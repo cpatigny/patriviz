@@ -2,6 +2,46 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+### Database
+
+This project is set up to use [Neon Local](https://neon.com/docs/local/neon-local) for local database access. Neon Local runs a Docker proxy on `localhost:5432` and connects it to a persistent Neon development branch, so local writes do not hit `main`.
+
+1. Create a Neon project on the free tier.
+2. Create a persistent `dev` branch in Neon.
+3. Create a Neon API key in the Neon console.
+4. Copy the project ID and `dev` branch ID from the Neon console.
+5. Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+6. Fill in these values in `.env`:
+
+```bash
+NEON_API_KEY=...
+NEON_PROJECT_ID=...
+BRANCH_ID=...
+```
+
+`BRANCH_ID` should be your persistent `dev` branch ID. This keeps local development data across container and PC restarts while keeping `main` untouched.
+
+Start the local database proxy:
+
+```bash
+docker compose up db
+# or, if your Docker install uses the legacy Compose command:
+docker-compose up db
+```
+
+Use this local connection string from the app:
+
+```bash
+DATABASE_URL=postgres://neon:npg@localhost:5432/neondb?sslmode=require
+```
+
+Replace `neondb` if your Neon database uses a different database name.
+
 First, run the development server:
 
 ```bash
