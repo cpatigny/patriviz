@@ -42,6 +42,22 @@ DATABASE_URL=postgres://neon:npg@localhost:5432/neondb?sslmode=require
 
 Replace `neondb` if your Neon database uses a different database name.
 
+### Prisma
+
+Prisma ORM is configured for the same Postgres database URL:
+
+```bash
+npx prisma generate
+npx prisma migrate dev
+npx prisma studio
+```
+
+Keep `DATABASE_URL` pointed at the local Neon proxy during development:
+
+```bash
+DATABASE_URL=postgres://neon:npg@localhost:5432/neondb?sslmode=require
+```
+
 First, run the development server:
 
 ```bash
