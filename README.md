@@ -58,6 +58,27 @@ Keep `DATABASE_URL` pointed at the local Neon proxy during development:
 DATABASE_URL=postgres://neon:npg@localhost:5432/neondb?sslmode=require
 ```
 
+### Authentication
+
+Auth.js / NextAuth is configured with Prisma and a Google provider.
+
+Add these values to `.env`:
+
+```bash
+AUTH_SECRET=...
+AUTH_GOOGLE_ID=...
+AUTH_GOOGLE_SECRET=...
+```
+
+Then apply the Prisma schema changes:
+
+```bash
+npx prisma migrate dev --name auth
+```
+
+Auth routes are exposed at `/api/auth/*`, the login page is `/login`, and the
+protected example route is `/dashboard`.
+
 First, run the development server:
 
 ```bash
