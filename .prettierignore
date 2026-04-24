@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+build
+coverage
+.vercel
+.neon_local
+.env
+.env.local
+.env.development
+.env.production
+package-lock.json
+lib/generated/prisma
