@@ -79,6 +79,17 @@ npx prisma migrate dev --name auth
 Auth routes are exposed at `/api/auth/*`, the login page is `/login`, and the
 protected example route is `/dashboard`.
 
+Only allowlisted email addresses can sign in. Add approved users to the
+`AllowedUser` table with lowercase email addresses, for example through Prisma
+Studio:
+
+```bash
+npx prisma studio
+```
+
+If an account is not in `AllowedUser`, Google sign-in is denied and the user is
+sent back to `/login`.
+
 ### Testing
 
 Unit tests use Vitest and browser smoke tests use Playwright.
@@ -98,6 +109,13 @@ tests isolated from your normal development data. `playwright.config.ts` loads
 `.env.test` using Next's `@next/env` loader, and `prisma.test.config.ts` uses
 the same file for test migrations, so browser tests and test DB setup follow
 the same environment variable rules as the app.
+
+Database-backed integration tests use the same `.env.test` database and can be
+run separately from the fast unit suite:
+
+```bash
+npm run test:integration
+```
 
 First, run the development server:
 

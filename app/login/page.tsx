@@ -1,8 +1,15 @@
-import { auth } from "@/auth";
-import { SignInButton } from "@/components/auth-buttons";
+import { auth } from '@/auth';
+import { SignInButton } from '@/components/auth-buttons';
 
-export default async function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string | string[] }>;
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   const session = await auth();
+  const { error } = await searchParams;
+  const errorCode = Array.isArray(error) ? error[0] : error;
+  const showAccessDenied = errorCode === 'AccessDenied';
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-6 py-16">
@@ -15,18 +22,23 @@ export default async function LoginPage() {
             Sign in to Patriviz
           </h1>
           <p className="text-sm leading-6 text-zinc-600">
-            Use Google to access the development dashboard and verify the
-            NextAuth setup.
+            Use Google to access the private app. Only approved accounts can
+            sign in.
           </p>
         </div>
 
         <div className="mt-8 space-y-4">
+          {showAccessDenied ? (
+            <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              This Google account is not authorized for this site.
+            </p>
+          ) : null}
           <SignInButton />
           {session?.user ? (
             <p className="text-sm text-zinc-600">
-              Signed in as{" "}
+              Signed in as{' '}
               <span className="font-medium text-zinc-950">
-                {session.user.email ?? session.user.name ?? "unknown user"}
+                {session.user.email ?? session.user.name ?? 'unknown user'}
               </span>
               .
             </p>

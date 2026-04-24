@@ -2,6 +2,7 @@ import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
+import { getAllowlistedSignInResult } from '@/lib/auth/allowlist';
 import { prisma } from '@/lib/prisma';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -20,20 +21,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    authorized({ auth, request: { nextUrl } }) {
-      const isLoggedIn = Boolean(auth?.user);
-      const isOnDashboard = nextUrl.pathname.startsWith('/dashboard');
-      const isOnLogin = nextUrl.pathname.startsWith('/login');
-
-      if (isOnDashboard) {
-        return isLoggedIn;
-      }
-
-      if (isOnLogin && isLoggedIn) {
-        return Response.redirect(new URL('/dashboard', nextUrl));
-      }
-
-      return true;
+    // Reject unapproved emails before Auth.js creates a user/session via the adapter.
+    async signIn({ user }) {
+      return getAllowlistedSignInResult(prisma, user.email);
     },
   },
 });
