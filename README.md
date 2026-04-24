@@ -79,6 +79,26 @@ npx prisma migrate dev --name auth
 Auth routes are exposed at `/api/auth/*`, the login page is `/login`, and the
 protected example route is `/dashboard`.
 
+### Testing
+
+Unit tests use Vitest and browser smoke tests use Playwright.
+
+For local Playwright runs, use the dedicated test database instead of your main
+development database:
+
+```bash
+cp .env.test.example .env.test
+docker compose up -d test-db
+npm run db:test:migrate
+npm run test:e2e
+```
+
+This starts a separate Postgres instance on `localhost:5433` and keeps browser
+tests isolated from your normal development data. `playwright.config.ts` loads
+`.env.test` using Next's `@next/env` loader, and `prisma.test.config.ts` uses
+the same file for test migrations, so browser tests and test DB setup follow
+the same environment variable rules as the app.
+
 First, run the development server:
 
 ```bash

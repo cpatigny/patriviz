@@ -1,21 +1,29 @@
-import { defineConfig, devices } from "@playwright/test";
+import './scripts/load-test-env.mjs';
+import { defineConfig, devices } from '@playwright/test';
+
+const baseURL = 'http://127.0.0.1:3001';
 
 export default defineConfig({
-  testDir: "./tests/e2e",
-  fullyParallel: true,
+  testDir: './tests/e2e',
+  fullyParallel: false,
   use: {
-    baseURL: "http://127.0.0.1:3000",
-    trace: "on-first-retry",
+    baseURL,
+    trace: 'on-first-retry',
   },
   webServer: {
-    command: "npm run dev",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
+    command: 'npm run build && npm run start:test:e2e',
+    env: {
+      ...process.env,
+      NODE_ENV: 'production',
+    },
+    url: baseURL,
+    reuseExistingServer: false,
+    timeout: 120_000,
   },
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
 });

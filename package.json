@@ -7,9 +7,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "start:test:e2e": "next start --port 3001",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "db:test:up": "docker compose up -d test-db",
+    "db:test:down": "docker compose stop test-db",
+    "db:test:migrate": "npx prisma --config prisma.test.config.ts migrate deploy",
     "test": "vitest",
     "test:run": "vitest run",
     "test:e2e": "playwright test"

@@ -1,0 +1,9 @@
+import { loadEnvConfig } from '@next/env';
+
+// Playwright and Prisma test config run outside the Next.js runtime.
+// Force test mode here so @next/env resolves .env.test consistently.
+if (!process.env.NODE_ENV) {
+  process.env.NODE_ENV = 'test';
+}
+
+loadEnvConfig(process.cwd());
