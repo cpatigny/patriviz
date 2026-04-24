@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { auth } from "@/auth";
 import { SignInButton, SignOutButton } from "@/components/auth-buttons";
+import { HeroContent } from "@/components/hero-content/hero-content";
 
 export default async function Home() {
   const session = await auth();
@@ -19,7 +20,7 @@ export default async function Home() {
             </h1>
             <p className="max-w-2xl text-base leading-7 text-zinc-600">
               The homepage reads the server session, the login route triggers
-              GitHub sign-in, and the dashboard is protected through Next.js
+              Google sign-in, and the dashboard is protected through Next.js
               proxy.
             </p>
           </div>
@@ -35,24 +36,12 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Session status
-            </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user ? "Authenticated" : "Signed out"}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Current user
-            </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.email ?? session?.user?.name ?? "No active session"}
-            </p>
-          </div>
-        </section>
+        <HeroContent
+          isAuthenticated={Boolean(session?.user)}
+          currentUserLabel={
+            session?.user?.email ?? session?.user?.name ?? "No active session"
+          }
+        />
       </div>
     </main>
   );
