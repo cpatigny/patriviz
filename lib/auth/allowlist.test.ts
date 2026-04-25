@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   ACCESS_DENIED_REDIRECT,
+  DEFAULT_ADMIN_ROLE,
   getAllowlistedSignInResult,
+  isBootstrapAdminEmail,
+  syncBootstrapAdminRole,
 } from '@/lib/auth/allowlist';
 
 describe('getAllowlistedSignInResult', () => {
@@ -22,6 +25,18 @@ describe('getAllowlistedSignInResult', () => {
       select: { id: true },
     });
     expect(userCreate).not.toHaveBeenCalled();
+  });
+
+  it('allows the bootstrap admin email without consulting AllowedUser', async () => {
+    const findUnique = vi.fn();
+    const db = {
+      allowedUser: { findUnique },
+    };
+
+    await expect(
+      getAllowlistedSignInResult(db, 'owner@example.com', 'owner@example.com'),
+    ).resolves.toBe(true);
+    expect(findUnique).not.toHaveBeenCalled();
   });
 
   it('denies sign-in and performs no user write for a non-allowlisted email', async () => {
@@ -52,5 +67,29 @@ describe('getAllowlistedSignInResult', () => {
       ACCESS_DENIED_REDIRECT,
     );
     expect(findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe('bootstrap admin helpers', () => {
+  it('matches bootstrap admin emails case-insensitively', () => {
+    expect(
+      isBootstrapAdminEmail('Owner@Example.com', 'owner@example.com'),
+    ).toBe(true);
+  });
+
+  it('promotes a persisted bootstrap admin user to ADMIN', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const db = {
+      allowedUser: { findUnique: vi.fn() },
+      user: { updateMany },
+    };
+
+    await expect(
+      syncBootstrapAdminRole(db, 'owner@example.com', 'owner@example.com'),
+    ).resolves.toBe(true);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { email: 'owner@example.com' },
+      data: { role: DEFAULT_ADMIN_ROLE },
+    });
   });
 });

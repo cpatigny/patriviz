@@ -1,3 +1,10 @@
+/**
+ * @fileoverview Database helpers for auth integration and Playwright tests.
+ *
+ * This file seeds allowlist entries, users, and sessions in the isolated test
+ * database so auth policy and route protection can be exercised end to end.
+ */
+
 import '../../scripts/load-test-env.mjs';
 
 import { randomUUID } from 'node:crypto';
@@ -41,33 +48,45 @@ export async function seedAllowedUser(email: string, note?: string) {
 export async function seedAuthenticatedSession(input: {
   email: string;
   name?: string;
+  role?: string;
 }) {
-  const email = input.email.trim().toLowerCase();
-  const userId = randomUUID();
+  const user = await seedUser(input);
   const sessionToken = randomUUID();
   const expires = new Date(Date.now() + 1000 * 60 * 60);
-
-  const userResult = await pool.query(
-    `INSERT INTO "User" ("id", "email", "name")
-     VALUES ($1, $2, $3)
-     RETURNING "id", "email", "name"`,
-    [userId, email, input.name ?? null],
-  );
 
   await pool.query(
     `INSERT INTO "Session" ("id", "sessionToken", "userId", "expires")
      VALUES ($1, $2, $3, $4)`,
-    [randomUUID(), sessionToken, userId, expires],
+    [randomUUID(), sessionToken, user.id, expires],
   );
 
   return {
-    user: userResult.rows[0] as {
-      id: string;
-      email: string;
-      name: string | null;
-    },
+    user,
     sessionToken,
     expires,
+  };
+}
+
+export async function seedUser(input: {
+  email: string;
+  name?: string;
+  role?: string;
+}) {
+  const email = input.email.trim().toLowerCase();
+  const userId = randomUUID();
+
+  const userResult = await pool.query(
+    `INSERT INTO "User" ("id", "email", "name", "role")
+     VALUES ($1, $2, $3, $4)
+     RETURNING "id", "email", "name", "role"`,
+    [userId, email, input.name ?? null, input.role ?? 'USER'],
+  );
+
+  return userResult.rows[0] as {
+    id: string;
+    email: string;
+    name: string | null;
+    role: string;
   };
 }
 
@@ -90,6 +109,19 @@ export function createAllowlistReader() {
         return { id: result.rows[0].id as string };
       },
     },
+    user: {
+      async updateMany(args: {
+        where: { email: string };
+        data: { role: string };
+      }) {
+        const result = await pool.query(
+          `UPDATE "User" SET "role" = $2 WHERE "email" = $1`,
+          [args.where.email, args.data.role],
+        );
+
+        return { count: result.rowCount ?? 0 };
+      },
+    },
   };
 }
 
@@ -100,4 +132,13 @@ export async function countUsersByEmail(email: string) {
   );
 
   return result.rows[0]?.count ?? 0;
+}
+
+export async function getUserRoleByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT "role" FROM "User" WHERE "email" = $1 LIMIT 1`,
+    [email.trim().toLowerCase()],
+  );
+
+  return (result.rows[0]?.role as string | undefined) ?? null;
 }

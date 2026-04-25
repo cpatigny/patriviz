@@ -7,18 +7,31 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   ACCESS_DENIED_REDIRECT,
+  DEFAULT_ADMIN_ROLE,
+  DEFAULT_USER_ROLE,
   getAllowlistedSignInResult,
+  syncBootstrapAdminRole,
 } from '@/lib/auth/allowlist';
+import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 
 import {
   countUsersByEmail,
   createAllowlistReader,
   disconnectTestDb,
+  getUserRoleByEmail,
   resetTestAuthState,
   seedAllowedUser,
+  seedAuthenticatedSession,
+  seedUser,
 } from '../support/test-auth-db';
 
 describe('allowlist auth integration', () => {
+  const adminEmail = 'owner@example.com';
+  const callbacks = createAuthCallbacks(createAllowlistReader(), {
+    adminEmail,
+  });
+  const events = createAuthEvents(createAllowlistReader(), { adminEmail });
+
   beforeEach(async () => {
     await resetTestAuthState();
   });
@@ -46,5 +59,70 @@ describe('allowlist auth integration', () => {
       ),
     ).resolves.toBe(ACCESS_DENIED_REDIRECT);
     await expect(countUsersByEmail('outsider@example.com')).resolves.toBe(0);
+  });
+
+  it('allows the bootstrap admin email and promotes its User role to ADMIN', async () => {
+    await expect(
+      getAllowlistedSignInResult(
+        createAllowlistReader(),
+        adminEmail,
+        adminEmail,
+      ),
+    ).resolves.toBe(true);
+
+    await seedAuthenticatedSession({
+      email: adminEmail,
+      name: 'Owner',
+    });
+
+    await expect(
+      syncBootstrapAdminRole(createAllowlistReader(), adminEmail, adminEmail),
+    ).resolves.toBe(true);
+    await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
+      DEFAULT_ADMIN_ROLE,
+    );
+  });
+
+  it('auth config signIn callback allows an allowlisted email', async () => {
+    await seedAllowedUser('brother@example.com', 'Family access');
+
+    await expect(
+      callbacks.signIn({
+        user: { email: 'brother@example.com' },
+      }),
+    ).resolves.toBe(true);
+  });
+
+  it('auth config signIn callback denies a non-allowlisted email', async () => {
+    await expect(
+      callbacks.signIn({
+        user: { email: 'outsider@example.com' },
+      }),
+    ).resolves.toBe(ACCESS_DENIED_REDIRECT);
+    await expect(countUsersByEmail('outsider@example.com')).resolves.toBe(0);
+  });
+
+  it('auth config events.signIn promotes the bootstrap admin to ADMIN', async () => {
+    await seedUser({ email: adminEmail, name: 'Owner' });
+
+    await events.signIn({
+      user: { email: adminEmail },
+    });
+
+    await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
+      DEFAULT_ADMIN_ROLE,
+    );
+  });
+
+  it('auth config events.signIn keeps allowlisted non-admin users as USER', async () => {
+    const email = 'brother@example.com';
+    await seedAllowedUser(email, 'Family access');
+    await seedUser({ email, name: 'Brother' });
+
+    await events.signIn({
+      user: { email },
+    });
+
+    await expect(getUserRoleByEmail(email)).resolves.toBe(DEFAULT_USER_ROLE);
   });
 });

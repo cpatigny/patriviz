@@ -90,6 +90,11 @@ npx prisma studio
 If an account is not in `AllowedUser`, Google sign-in is denied and the user is
 sent back to `/login`.
 
+For the very first owner, you can also set `ADMIN_EMAIL` in `.env`. If that
+email signs in, it bypasses `AllowedUser` once and the corresponding `User`
+record is promoted to `ADMIN`. After that bootstrap path, `AllowedUser`
+continues to act only as an allowed-email list.
+
 ### Testing
 
 Unit tests use Vitest and browser smoke tests use Playwright.

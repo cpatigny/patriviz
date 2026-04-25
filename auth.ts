@@ -1,11 +1,11 @@
-import NextAuth from 'next-auth';
+import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
-import { getAllowlistedSignInResult } from '@/lib/auth/allowlist';
+import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { prisma } from '@/lib/prisma';
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const authConfig = {
   adapter: PrismaAdapter(prisma),
   trustHost: true,
   pages: {
@@ -20,10 +20,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
     }),
   ],
-  callbacks: {
-    // Reject unapproved emails before Auth.js creates a user/session via the adapter.
-    async signIn({ user }) {
-      return getAllowlistedSignInResult(prisma, user.email);
-    },
-  },
-});
+  callbacks: createAuthCallbacks(prisma),
+  events: createAuthEvents(prisma),
+} satisfies NextAuthConfig;
+
+export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);
