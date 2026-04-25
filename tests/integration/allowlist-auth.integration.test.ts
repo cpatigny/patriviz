@@ -1,9 +1,10 @@
 /**
- * @vitest-environment node
+ * @jest-environment node
  */
+
 import '../../scripts/load-test-env.mjs';
 
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
   ACCESS_DENIED_REDIRECT,

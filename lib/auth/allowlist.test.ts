@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   ACCESS_DENIED_REDIRECT,
@@ -10,8 +10,8 @@ import {
 
 describe('getAllowlistedSignInResult', () => {
   it('allows sign-in for an allowlisted email', async () => {
-    const findUnique = vi.fn().mockResolvedValue({ id: 'allowed-user-id' });
-    const userCreate = vi.fn();
+    const findUnique = jest.fn().mockResolvedValue({ id: 'allowed-user-id' });
+    const userCreate = jest.fn();
     const db = {
       allowedUser: { findUnique },
       user: { create: userCreate },
@@ -28,7 +28,7 @@ describe('getAllowlistedSignInResult', () => {
   });
 
   it('allows the bootstrap admin email without consulting AllowedUser', async () => {
-    const findUnique = vi.fn();
+    const findUnique = jest.fn();
     const db = {
       allowedUser: { findUnique },
     };
@@ -40,8 +40,8 @@ describe('getAllowlistedSignInResult', () => {
   });
 
   it('denies sign-in and performs no user write for a non-allowlisted email', async () => {
-    const findUnique = vi.fn().mockResolvedValue(null);
-    const userCreate = vi.fn();
+    const findUnique = jest.fn().mockResolvedValue(null);
+    const userCreate = jest.fn();
     const db = {
       allowedUser: { findUnique },
       user: { create: userCreate },
@@ -58,7 +58,7 @@ describe('getAllowlistedSignInResult', () => {
   });
 
   it('denies sign-in when no email is provided', async () => {
-    const findUnique = vi.fn();
+    const findUnique = jest.fn();
     const db = {
       allowedUser: { findUnique },
     };
@@ -78,9 +78,9 @@ describe('bootstrap admin helpers', () => {
   });
 
   it('promotes a persisted bootstrap admin user to ADMIN', async () => {
-    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const db = {
-      allowedUser: { findUnique: vi.fn() },
+      allowedUser: { findUnique: jest.fn() },
       user: { updateMany },
     };
 
