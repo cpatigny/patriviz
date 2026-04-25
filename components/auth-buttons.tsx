@@ -2,6 +2,7 @@ import { signIn, signOut } from '@/auth';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { Button } from '@/components/ui/button';
 
 type AuthButtonProps = {
   className?: string;
@@ -50,15 +51,16 @@ export function SignInButton({ className }: AuthButtonProps) {
       }}
       className="w-full"
     >
-      <button
+      <Button
         type="submit"
-        className={`inline-flex h-12 cursor-pointer items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-[#e3e7ec] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 active:bg-[#e3e7ec] ${className ?? ''}`}
+        variant="outline"
+        className={`h-12 w-full justify-center rounded-xl border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-[#e3e7ec] focus-visible:ring-zinc-400 active:bg-[#e3e7ec] dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-[#e3e7ec] ${className ?? ''}`}
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-transparent">
           <GoogleIcon />
         </span>
         <span>{LOGIN_COPY.signInButton}</span>
-      </button>
+      </Button>
     </form>
   );
 }
@@ -74,12 +76,13 @@ export function SignOutButton({ className }: AuthButtonProps) {
         await signOut({ redirectTo: APP_ROUTES.login });
       }}
     >
-      <button
+      <Button
         type="submit"
-        className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-md border border-zinc-300 px-4 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 ${className ?? ''}`}
+        variant="outline"
+        className={`h-10 rounded-md border-zinc-300 px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-100 focus-visible:ring-zinc-400 dark:border-zinc-300 dark:bg-transparent dark:text-zinc-900 dark:hover:bg-zinc-100 ${className ?? ''}`}
       >
         Se déconnecter
-      </button>
+      </Button>
     </form>
   );
 }
