@@ -14,7 +14,7 @@ export function HeroContent({
           Session status
         </p>
         <p className="mt-2 text-base font-medium text-zinc-950">
-          {isAuthenticated ? "Authenticated" : "Signed out"}
+          {isAuthenticated ? 'Authenticated' : 'Signed out'}
         </p>
       </div>
       <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">

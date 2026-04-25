@@ -1,5 +1,6 @@
 import { auth } from '@/auth';
 import { SignInButton } from '@/components/auth-buttons';
+import { AUTH_ERROR_CODES } from '@/lib/constants/routes';
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string | string[] }>;
@@ -9,7 +10,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const session = await auth();
   const { error } = await searchParams;
   const errorCode = Array.isArray(error) ? error[0] : error;
-  const showAccessDenied = errorCode === 'AccessDenied';
+  const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-6 py-16">

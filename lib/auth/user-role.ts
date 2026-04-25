@@ -1,0 +1,26 @@
+/**
+ * @fileoverview Read helpers for persisted user roles used by server-rendered
+ * auth surfaces.
+ */
+
+import { USER_ROLES } from '@/lib/constants/auth';
+import { prisma } from '@/lib/prisma';
+
+/**
+ * Returns the stored role for a signed-in user email. Missing users fall back
+ * to USER so protected pages can render a conservative default.
+ */
+export async function getPersistedUserRole(email?: string | null) {
+  const normalizedEmail = email?.trim().toLowerCase();
+
+  if (!normalizedEmail) {
+    return USER_ROLES.user;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { role: true },
+  });
+
+  return user?.role ?? USER_ROLES.user;
+}

@@ -11,6 +11,8 @@ import { randomUUID } from 'node:crypto';
 
 import { Pool } from 'pg';
 
+import { USER_ROLES } from '../../lib/constants/auth';
+
 const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
@@ -18,14 +20,22 @@ if (!connectionString) {
 }
 
 const pool = new Pool({ connectionString });
+const testSessionLifetimeMs = 1000 * 60 * 60;
 
 export const testBaseUrl = 'http://127.0.0.1:3001';
 export const sessionCookieName = 'authjs.session-token';
 
+/**
+ * Closes the shared test database pool after integration and Playwright runs
+ * finish.
+ */
 export async function disconnectTestDb() {
   await pool.end();
 }
 
+/**
+ * Removes auth-related rows so each test starts from a clean database state.
+ */
 export async function resetTestAuthState() {
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
@@ -33,8 +43,11 @@ export async function resetTestAuthState() {
   await pool.query('DELETE FROM "AllowedUser"');
 }
 
+/**
+ * Inserts an email into the allowlist table used by the sign-in policy.
+ */
 export async function seedAllowedUser(email: string, note?: string) {
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = normalizeTestEmail(email);
   const result = await pool.query(
     `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
      VALUES ($1, $2, $3, NOW(), NOW())
@@ -45,6 +58,10 @@ export async function seedAllowedUser(email: string, note?: string) {
   return result.rows[0] as { id: string; email: string; note: string | null };
 }
 
+/**
+ * Creates a persisted user and matching session row so browser tests can start
+ * from an authenticated state without going through Google OAuth.
+ */
 export async function seedAuthenticatedSession(input: {
   email: string;
   name?: string;
@@ -52,7 +69,7 @@ export async function seedAuthenticatedSession(input: {
 }) {
   const user = await seedUser(input);
   const sessionToken = randomUUID();
-  const expires = new Date(Date.now() + 1000 * 60 * 60);
+  const expires = new Date(Date.now() + testSessionLifetimeMs);
 
   await pool.query(
     `INSERT INTO "Session" ("id", "sessionToken", "userId", "expires")
@@ -67,19 +84,22 @@ export async function seedAuthenticatedSession(input: {
   };
 }
 
+/**
+ * Inserts a User row with the requested role for auth integration tests.
+ */
 export async function seedUser(input: {
   email: string;
   name?: string;
   role?: string;
 }) {
-  const email = input.email.trim().toLowerCase();
+  const email = normalizeTestEmail(input.email);
   const userId = randomUUID();
 
   const userResult = await pool.query(
     `INSERT INTO "User" ("id", "email", "name", "role")
      VALUES ($1, $2, $3, $4)
      RETURNING "id", "email", "name", "role"`,
-    [userId, email, input.name ?? null, input.role ?? 'USER'],
+    [userId, email, input.name ?? null, input.role ?? USER_ROLES.user],
   );
 
   return userResult.rows[0] as {
@@ -90,6 +110,9 @@ export async function seedUser(input: {
   };
 }
 
+/**
+ * Returns the minimal Prisma-like contract the auth policy factories expect.
+ */
 export function createAllowlistReader() {
   return {
     allowedUser: {
@@ -125,20 +148,31 @@ export function createAllowlistReader() {
   };
 }
 
+/**
+ * Counts persisted users for an email so denial paths can assert that no row
+ * was created.
+ */
 export async function countUsersByEmail(email: string) {
   const result = await pool.query(
     `SELECT COUNT(*)::int AS "count" FROM "User" WHERE "email" = $1`,
-    [email.trim().toLowerCase()],
+    [normalizeTestEmail(email)],
   );
 
   return result.rows[0]?.count ?? 0;
 }
 
+/**
+ * Reads the stored role for a user after auth event handlers mutate the row.
+ */
 export async function getUserRoleByEmail(email: string) {
   const result = await pool.query(
     `SELECT "role" FROM "User" WHERE "email" = $1 LIMIT 1`,
-    [email.trim().toLowerCase()],
+    [normalizeTestEmail(email)],
   );
 
   return (result.rows[0]?.role as string | undefined) ?? null;
+}
+
+function normalizeTestEmail(email: string) {
+  return email.trim().toLowerCase();
 }

@@ -1,8 +1,9 @@
-import Link from "next/link";
+import Link from 'next/link';
 
-import { auth } from "@/auth";
-import { SignInButton, SignOutButton } from "@/components/auth-buttons";
-import { HeroContent } from "@/components/hero-content/hero-content";
+import { auth } from '@/auth';
+import { SignInButton, SignOutButton } from '@/components/auth-buttons';
+import { HeroContent } from '@/components/hero-content/hero-content';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 export default async function Home() {
   const session = await auth();
@@ -28,10 +29,10 @@ export default async function Home() {
           <div className="flex flex-wrap items-center gap-3">
             {session?.user ? <SignOutButton /> : <SignInButton />}
             <Link
-              href={session?.user ? "/dashboard" : "/login"}
+              href={session?.user ? APP_ROUTES.dashboard : APP_ROUTES.login}
               className="inline-flex h-10 items-center justify-center rounded-md border border-zinc-300 px-4 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100"
             >
-              {session?.user ? "Open dashboard" : "Open login"}
+              {session?.user ? 'Open dashboard' : 'Open login'}
             </Link>
           </div>
         </section>
@@ -39,7 +40,7 @@ export default async function Home() {
         <HeroContent
           isAuthenticated={Boolean(session?.user)}
           currentUserLabel={
-            session?.user?.email ?? session?.user?.name ?? "No active session"
+            session?.user?.email ?? session?.user?.name ?? 'No active session'
           }
         />
       </div>

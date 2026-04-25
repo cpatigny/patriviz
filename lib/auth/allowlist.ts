@@ -1,6 +1,8 @@
-const ACCESS_DENIED_REDIRECT = '/login?error=AccessDenied';
-const DEFAULT_USER_ROLE = 'USER';
-const DEFAULT_ADMIN_ROLE = 'ADMIN';
+import { USER_ROLES } from '@/lib/constants/auth';
+import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
+
+const DEFAULT_USER_ROLE = USER_ROLES.user;
+const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
 
 /**
  * Minimal read contract needed to decide whether an email may continue the

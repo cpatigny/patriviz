@@ -1,8 +1,10 @@
-import { auth } from "@/auth";
-import { SignOutButton } from "@/components/auth-buttons";
+import { auth } from '@/auth';
+import { SignOutButton } from '@/components/auth-buttons';
+import { getPersistedUserRole } from '@/lib/auth/user-role';
 
 export default async function DashboardPage() {
   const session = await auth();
+  const role = await getPersistedUserRole(session?.user?.email);
 
   return (
     <main className="min-h-screen bg-zinc-50 px-6 py-16">
@@ -24,13 +26,13 @@ export default async function DashboardPage() {
           <SignOutButton />
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
               Name
             </p>
             <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.name ?? "Not provided"}
+              {session?.user?.name ?? 'Not provided'}
             </p>
           </div>
           <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
@@ -38,8 +40,14 @@ export default async function DashboardPage() {
               Email
             </p>
             <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.email ?? "Not provided"}
+              {session?.user?.email ?? 'Not provided'}
             </p>
+          </div>
+          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+              Role
+            </p>
+            <p className="mt-2 text-base font-medium text-zinc-950">{role}</p>
           </div>
         </section>
       </div>

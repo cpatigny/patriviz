@@ -1,11 +1,19 @@
-import { signIn, signOut } from "@/auth";
+import { signIn, signOut } from '@/auth';
+import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
+/**
+ * Starts the Google sign-in flow and returns users to the protected dashboard
+ * after Auth.js creates or resumes their session.
+ */
 export function SignInButton() {
   return (
     <form
       action={async () => {
-        "use server";
-        await signIn("google", { redirectTo: "/dashboard" });
+        'use server';
+        await signIn(AUTH_PROVIDER_IDS.google, {
+          redirectTo: APP_ROUTES.dashboard,
+        });
       }}
     >
       <button
@@ -18,12 +26,15 @@ export function SignInButton() {
   );
 }
 
+/**
+ * Ends the current session and sends the user back to the public login page.
+ */
 export function SignOutButton() {
   return (
     <form
       action={async () => {
-        "use server";
-        await signOut({ redirectTo: "/" });
+        'use server';
+        await signOut({ redirectTo: APP_ROUTES.login });
       }}
     >
       <button

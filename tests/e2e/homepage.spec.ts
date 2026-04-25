@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+import { APP_ROUTES } from '../../lib/constants/routes';
+
 test('unauthenticated users are redirected to the login page', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto(APP_ROUTES.home);
 
-  await expect(page).toHaveURL(/\/login(\?|$)/);
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'Sign in to Patriviz',
   );
