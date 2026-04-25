@@ -2,6 +2,7 @@ import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
+import { LOGIN_COPY } from '../../lib/constants/login';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
 import {
   resetTestAuthState,
@@ -36,12 +37,10 @@ async function signInWithSeededSession(
 test('login page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Se connecter à Patriviz',
-  );
   await expect(
-    page.getByText("Ce compte Google n'est pas autorisé sur ce site."),
+    page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
   ).toBeVisible();
+  await expect(page.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
 });
 
 test('authenticated users visiting /login are redirected to /dashboard', async ({
@@ -99,9 +98,9 @@ test('signing out clears the session and sends the user back to the login page',
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Se connecter à Patriviz',
-  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
+  ).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
