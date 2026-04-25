@@ -17,12 +17,13 @@ export default async function Home() {
               Patriviz
             </p>
             <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-zinc-950">
-              NextAuth is connected to Prisma and ready for provider testing.
+              Auth.js est connecté à Prisma et prêt pour les tests du
+              fournisseur.
             </h1>
             <p className="max-w-2xl text-base leading-7 text-zinc-600">
-              The homepage reads the server session, the login route triggers
-              Google sign-in, and the dashboard is protected through Next.js
-              proxy.
+              La page d&apos;accueil lit la session serveur, la page de
+              connexion déclenche la connexion Google et le tableau de bord est
+              protégé par le proxy Next.js.
             </p>
           </div>
 
@@ -32,7 +33,9 @@ export default async function Home() {
               href={session?.user ? APP_ROUTES.dashboard : APP_ROUTES.login}
               className="inline-flex h-10 items-center justify-center rounded-md border border-zinc-300 px-4 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100"
             >
-              {session?.user ? 'Open dashboard' : 'Open login'}
+              {session?.user
+                ? 'Ouvrir le tableau de bord'
+                : 'Ouvrir la page de connexion'}
             </Link>
           </div>
         </section>
@@ -40,7 +43,9 @@ export default async function Home() {
         <HeroContent
           isAuthenticated={Boolean(session?.user)}
           currentUserLabel={
-            session?.user?.email ?? session?.user?.name ?? 'No active session'
+            session?.user?.email ??
+            session?.user?.name ??
+            'Aucune session active'
           }
         />
       </div>

@@ -8,12 +8,12 @@ describe('HeroContent', () => {
     render(
       <HeroContent
         isAuthenticated={false}
-        currentUserLabel="No active session"
+        currentUserLabel="Aucune session active"
       />,
     );
 
-    expect(screen.getByText('Signed out')).toBeInTheDocument();
-    expect(screen.getByText('No active session')).toBeInTheDocument();
+    expect(screen.getByText('Déconnecté')).toBeInTheDocument();
+    expect(screen.getByText('Aucune session active')).toBeInTheDocument();
   });
 
   it('shows authenticated state and current user label', () => {
@@ -21,7 +21,7 @@ describe('HeroContent', () => {
       <HeroContent isAuthenticated currentUserLabel="brother@example.com" />,
     );
 
-    expect(screen.getByText('Authenticated')).toBeInTheDocument();
+    expect(screen.getByText('Authentifié')).toBeInTheDocument();
     expect(screen.getByText('brother@example.com')).toBeInTheDocument();
   });
 });

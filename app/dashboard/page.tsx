@@ -1,6 +1,7 @@
 import { auth } from '@/auth';
 import { SignOutButton } from '@/components/auth-buttons';
 import { getPersistedUserRole } from '@/lib/auth/user-role';
+import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -12,15 +13,15 @@ export default async function DashboardPage() {
         <header className="flex items-start justify-between gap-6">
           <div className="space-y-3">
             <p className="text-sm font-medium uppercase tracking-[0.16em] text-zinc-500">
-              Dashboard
+              Tableau de bord
             </p>
             <h1 className="text-3xl font-semibold text-zinc-950">
-              Authenticated session is working
+              La session authentifiée fonctionne
             </h1>
             <p className="max-w-2xl text-sm leading-6 text-zinc-600">
-              This route is protected by Auth.js through Next.js proxy. If you
-              can see this page, the session cookie, route handler, and
-              database-backed session flow are wired correctly.
+              Cette page est protégée par Auth.js via le proxy Next.js. Si vous
+              la voyez, le cookie de session, la route d&apos;authentification
+              et la persistance de session en base fonctionnent correctement.
             </p>
           </div>
           <SignOutButton />
@@ -29,10 +30,10 @@ export default async function DashboardPage() {
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Name
+              Nom
             </p>
             <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.name ?? 'Not provided'}
+              {session?.user?.name ?? 'Non renseigné'}
             </p>
           </div>
           <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
@@ -40,14 +41,16 @@ export default async function DashboardPage() {
               Email
             </p>
             <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.email ?? 'Not provided'}
+              {session?.user?.email ?? 'Non renseigné'}
             </p>
           </div>
           <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Role
+              Rôle
             </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">{role}</p>
+            <p className="mt-2 text-base font-medium text-zinc-950">
+              {USER_ROLE_LABELS[role]}
+            </p>
           </div>
         </section>
       </div>

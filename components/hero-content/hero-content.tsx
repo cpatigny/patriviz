@@ -11,15 +11,15 @@ export function HeroContent({
     <section className="grid gap-4 sm:grid-cols-2">
       <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-          Session status
+          État de la session
         </p>
         <p className="mt-2 text-base font-medium text-zinc-950">
-          {isAuthenticated ? 'Authenticated' : 'Signed out'}
+          {isAuthenticated ? 'Authentifié' : 'Déconnecté'}
         </p>
       </div>
       <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
         <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-          Current user
+          Utilisateur actuel
         </p>
         <p className="mt-2 text-base font-medium text-zinc-950">
           {currentUserLabel}

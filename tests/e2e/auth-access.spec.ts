@@ -1,7 +1,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-import { USER_ROLES } from '../../lib/constants/auth';
+import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
 import {
   resetTestAuthState,
@@ -37,10 +37,10 @@ test('login page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Sign in to Patriviz',
+    'Se connecter à Patriviz',
   );
   await expect(
-    page.getByText('This Google account is not authorized for this site.'),
+    page.getByText("Ce compte Google n'est pas autorisé sur ce site."),
   ).toBeVisible();
 });
 
@@ -57,10 +57,12 @@ test('authenticated users visiting /login are redirected to /dashboard', async (
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Authenticated session is working',
+    'La session authentifiée fonctionne',
   );
   await expect(page.getByText(user.email!)).toBeVisible();
-  await expect(page.getByText(USER_ROLES.user, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(USER_ROLE_LABELS[USER_ROLES.user], { exact: true }),
+  ).toBeVisible();
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({
@@ -76,10 +78,12 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await page.goto(APP_ROUTES.dashboard);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Authenticated session is working',
+    'La session authentifiée fonctionne',
   );
   await expect(page.getByText(user.email!)).toBeVisible();
-  await expect(page.getByText(USER_ROLES.admin, { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
+  ).toBeVisible();
 });
 
 test('signing out clears the session and sends the user back to the login page', async ({
@@ -92,11 +96,11 @@ test('signing out clears the session and sends the user back to the login page',
   });
 
   await page.goto(APP_ROUTES.dashboard);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Sign in to Patriviz',
+    'Se connecter à Patriviz',
   );
 
   await page.goto(APP_ROUTES.dashboard);

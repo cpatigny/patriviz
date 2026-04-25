@@ -9,14 +9,14 @@ test('unauthenticated users are redirected to the login page', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Sign in to Patriviz',
+    'Se connecter à Patriviz',
   );
   await expect(
     page.getByRole('button', {
-      name: 'Sign in with Google',
+      name: 'Se connecter avec Google',
     }),
   ).toBeVisible();
   await expect(
-    page.getByText('Only approved accounts can sign in.'),
+    page.getByText('Seuls les comptes autorisés peuvent se connecter.'),
   ).toBeVisible();
 });
