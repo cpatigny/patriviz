@@ -6,6 +6,7 @@ import { LOGIN_COPY } from '../../lib/constants/login';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
 import {
   resetTestAuthState,
+  seedAllowedUser,
   seedAuthenticatedSession,
   sessionCookieName,
   testBaseUrl,
@@ -94,6 +95,44 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await expect(
     page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
   ).toBeVisible();
+});
+
+test('admins can access the allowlist page and see current entries', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await seedAllowedUser('owner@example.com', 'Administrateur principal');
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptes autorisés' }),
+  ).toBeVisible();
+  await expect(page.getByText('brother@example.com')).toBeVisible();
+  await expect(page.getByText('owner@example.com')).toBeVisible();
+});
+
+test('non-admin users are redirected away from the allowlist page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'La session authentifiée fonctionne',
+  );
 });
 
 test('signing out clears the session and sends the user back to the public entry page', async ({

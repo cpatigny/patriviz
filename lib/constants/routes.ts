@@ -6,6 +6,7 @@
 export const APP_ROUTES = {
   home: '/',
   dashboard: '/dashboard',
+  adminAllowlist: '/admin/allowlist',
 } as const;
 
 export const AUTH_QUERY_PARAMS = {

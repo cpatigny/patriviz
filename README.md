@@ -95,6 +95,9 @@ email signs in, it bypasses `AllowedUser` once and the corresponding `User`
 record is promoted to `ADMIN`. After that bootstrap path, `AllowedUser`
 continues to act only as an allowed-email list.
 
+Administrators can review the current allowlist from `/admin/allowlist`. That
+screen is restricted to persisted `ADMIN` users.
+
 ### Testing
 
 Unit tests use Jest and browser smoke tests use Playwright.
