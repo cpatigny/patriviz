@@ -89,7 +89,7 @@ export function AddAllowlistEntryForm() {
           aria-invalid={state.emailError ? 'true' : undefined}
           disabled={pending}
         />
-        <p id={emailHelpId} className="text-sm leading-6 text-zinc-500">
+        <p id={emailHelpId} className="text-app-text-muted text-sm leading-6">
           L’adresse sera normalisée en minuscules avant enregistrement.
         </p>
       </div>
@@ -109,7 +109,7 @@ export function AddAllowlistEntryForm() {
           onChange={(event) => setNote(event.target.value)}
           disabled={pending}
         />
-        <p className="text-sm leading-6 text-zinc-500">
+        <p className="text-app-text-muted text-sm leading-6">
           Champ optionnel pour garder un repère sur l’origine de l’accès.
         </p>
       </div>

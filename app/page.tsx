@@ -6,7 +6,6 @@ import {
   WalletCards,
 } from 'lucide-react';
 
-import { auth } from '@/auth';
 import { SignInButton } from '@/components/auth/sign-in-button';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { AUTH_ERROR_CODES } from '@/lib/constants/routes';
@@ -17,7 +16,6 @@ type HomePageProps = {
 
 type LoginPanelProps = {
   titleId: string;
-  currentUserLabel?: string | null;
   showAccessDenied: boolean;
 };
 
@@ -63,16 +61,12 @@ const oversightSignals = [
   },
 ] as const;
 
-function LoginPanel({
-  titleId,
-  currentUserLabel,
-  showAccessDenied,
-}: LoginPanelProps) {
+function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
   return (
-    <div className="w-full rounded-[24px] border border-app-border bg-app-panel px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
+    <div className="w-full rounded-[24px] border border-app-border bg-app-panel px-8 py-8 sm:px-10 sm:py-10">
       <div className="space-y-7">
         <div className="space-y-3">
-          <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
+          <p className="text-app-accent text-sm font-medium uppercase tracking-[0.14em]">
             Authentification
           </p>
           <h1
@@ -91,7 +85,7 @@ function LoginPanel({
         {showAccessDenied ? (
           <div
             role="alert"
-            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-200"
+            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-100"
           >
             {LOGIN_COPY.accessDenied}
           </div>
@@ -99,35 +93,27 @@ function LoginPanel({
 
         <SignInButton className="w-full justify-center" />
 
-        <p className="text-sm leading-6 text-zinc-500">{LOGIN_COPY.consent}</p>
+        <p className="text-app-text-muted text-sm leading-6">
+          {LOGIN_COPY.consent}
+        </p>
 
         <div className="rounded-xl border border-app-border bg-app-fill-subtle px-4 py-4">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+          <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
             Accès
           </p>
           <p className="mt-2 text-sm leading-6 text-zinc-400">
-            Connexion réservée aux comptes approuvés, avec session persistée
-            pour retrouver l’espace privé sans friction.
+            Connexion réservée aux comptes approuvés, pour retrouver votre
+            espace privé plus facilement.
           </p>
         </div>
-
-        {currentUserLabel ? (
-          <div className="rounded-xl border border-app-border bg-app-fill-subtle px-4 py-3 text-sm leading-6 text-zinc-400">
-            {LOGIN_COPY.currentSession}{' '}
-            <span className="font-medium text-white">{currentUserLabel}</span>.
-          </div>
-        ) : null}
       </div>
     </div>
   );
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const session = await auth();
   const { error } = await searchParams;
   const errorCode = Array.isArray(error) ? error[0] : error;
-  const currentUserLabel =
-    session?.user?.email ?? session?.user?.name ?? LOGIN_COPY.signedInFallback;
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
@@ -143,7 +129,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
                   Patriviz
                 </p>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
+                <p className="text-app-text-muted mt-2 max-w-xl text-sm leading-6">
                   {LOGIN_COPY.intro}
                 </p>
               </div>
@@ -177,15 +163,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             >
               <LoginPanel
                 titleId="login-panel-title-mobile"
-                currentUserLabel={currentUserLabel}
                 showAccessDenied={showAccessDenied}
               />
             </section>
 
-            <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel-muted shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+            <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                  <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                     Synthèse patrimoniale
                   </p>
                   <p className="mt-3 text-3xl font-semibold tracking-tight text-white [font-variant-numeric:tabular-nums]">
@@ -212,7 +197,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         <p className="truncate text-sm font-medium text-white">
                           {label}
                         </p>
-                        <p className="truncate text-sm text-zinc-500">
+                        <p className="text-app-text-muted truncate text-sm">
                           {metric}
                         </p>
                       </div>
@@ -230,13 +215,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             {oversightSignals.map(({ detail, title }) => (
               <article
                 key={title}
-                className="rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-app-border-hover hover:bg-app-fill-soft-hover"
+                className="rounded-2xl border border-app-border bg-app-panel px-4 py-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-app-border-hover hover:bg-app-fill-subtle"
               >
                 <div className="flex items-center gap-3">
                   <span className="bg-app-accent h-2 w-2 shrink-0 rounded-full" />
                   <p className="text-sm font-medium text-white">{title}</p>
                 </div>
-                <p className="mt-3 text-sm leading-6 text-zinc-500">{detail}</p>
+                <p className="text-app-text-muted mt-3 text-sm leading-6">
+                  {detail}
+                </p>
               </article>
             ))}
           </div>
@@ -248,7 +235,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         >
           <LoginPanel
             titleId="login-panel-title"
-            currentUserLabel={currentUserLabel}
             showAccessDenied={showAccessDenied}
           />
         </section>

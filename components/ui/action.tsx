@@ -7,11 +7,11 @@ import { cn } from '@/lib/utils';
 import { Button } from './button';
 
 const actionVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  'group inline-flex items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
   {
     variants: {
       variant: {
-        dark: 'h-11 border-app-border-strong bg-app-fill-soft text-white shadow-none hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
+        dark: 'h-11 border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
       },
     },
     defaultVariants: {

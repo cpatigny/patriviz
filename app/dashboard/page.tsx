@@ -16,6 +16,7 @@ import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type IdentityCard = {
+  description: string;
   icon: typeof UserRound;
   label: string;
   value: string;
@@ -26,16 +27,19 @@ export default async function DashboardPage() {
   const role = await getPersistedUserRole(session?.user?.email);
   const identityCards: IdentityCard[] = [
     {
+      description: 'Nom affiché dans la session active.',
       icon: UserRound,
       label: 'Nom',
       value: session?.user?.name ?? 'Non renseigné',
     },
     {
+      description: 'Adresse utilisée pour l’authentification.',
       icon: Mail,
       label: 'E-mail',
       value: session?.user?.email ?? 'Non renseigné',
     },
     {
+      description: 'Rôle appliqué aux accès de cette session.',
       icon: ShieldCheck,
       label: 'Rôle',
       value: USER_ROLE_LABELS[role],
@@ -75,10 +79,10 @@ export default async function DashboardPage() {
         </header>
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <section className="rounded-[24px] border border-app-border bg-app-panel shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+          <section className="rounded-[24px] border border-app-border bg-app-panel">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
               <div className="space-y-3">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                   Contrôle d’accès
                 </p>
                 <div className="space-y-2">
@@ -98,33 +102,37 @@ export default async function DashboardPage() {
             </div>
 
             <div className="grid gap-0 divide-y divide-app-border">
-              {identityCards.map(({ icon: Icon, label, value }) => (
-                <article
-                  key={label}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5 transition-colors hover:bg-app-fill-subtle"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                      <Icon aria-hidden="true" className="h-4.5 w-4.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-white">{label}</p>
-                      <p className="text-sm text-zinc-500">
-                        Information résolue côté serveur
-                      </p>
+              {identityCards.map(
+                ({ description, icon: Icon, label, value }) => (
+                  <article
+                    key={label}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5 transition-colors hover:bg-app-fill-subtle"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+                        <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-white">
+                          {label}
+                        </p>
+                        <p className="text-app-text-muted text-sm">
+                          {description}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <p className="max-w-[14rem] text-right text-sm font-medium text-white sm:max-w-[20rem]">
-                    {value}
-                  </p>
-                </article>
-              ))}
+                    <p className="max-w-[14rem] text-right text-sm font-medium text-white sm:max-w-[20rem]">
+                      {value}
+                    </p>
+                  </article>
+                ),
+              )}
             </div>
           </section>
 
           <section className="flex flex-col gap-4">
-            <article className="rounded-[24px] border border-app-border bg-app-panel-muted px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
+              <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                 Vérification
               </p>
               <h2 className="mt-3 text-xl font-semibold tracking-tight text-white">
@@ -137,10 +145,10 @@ export default async function DashboardPage() {
             </article>
 
             {isAdminRole(role) ? (
-              <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+              <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                    <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                       Administration
                     </p>
                     <h2 className="text-xl font-semibold tracking-tight text-white">
@@ -155,7 +163,10 @@ export default async function DashboardPage() {
                     href={APP_ROUTES.adminAllowlist}
                     className="focus-visible:ring-offset-app-panel"
                     iconEnd={
-                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+                      />
                     }
                   >
                     Ouvrir la page admin

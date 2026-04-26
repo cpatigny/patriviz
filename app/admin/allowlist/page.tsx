@@ -65,10 +65,10 @@ export default async function AdminAllowlistPage() {
         </header>
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+          <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
               <div className="space-y-3">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                   Accès autorisés
                 </p>
                 <div className="space-y-2">
@@ -94,25 +94,25 @@ export default async function AdminAllowlistPage() {
                     <tr>
                       <th
                         scope="col"
-                        className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-zinc-500"
+                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
                       >
                         E-mail
                       </th>
                       <th
                         scope="col"
-                        className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-zinc-500"
+                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
                       >
                         Note
                       </th>
                       <th
                         scope="col"
-                        className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-zinc-500"
+                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
                       >
                         Ajouté le
                       </th>
                       <th
                         scope="col"
-                        className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-zinc-500"
+                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
                       >
                         Mis à jour
                       </th>
@@ -152,7 +152,7 @@ export default async function AdminAllowlistPage() {
           </section>
 
           <section className="flex flex-col gap-4">
-            <article className="rounded-[24px] border border-app-border bg-app-panel-muted px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
               <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                 Ajout
               </p>
@@ -172,10 +172,10 @@ export default async function AdminAllowlistPage() {
               </div>
             </article>
 
-            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                  <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
                     Repères
                   </p>
                   <h2 className="text-xl font-semibold tracking-tight text-white">
