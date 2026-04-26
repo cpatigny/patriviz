@@ -11,7 +11,7 @@ const actionVariants = cva(
   {
     variants: {
       variant: {
-        dark: 'h-11 border-white/10 bg-white/[0.03] text-white shadow-none hover:bg-white/[0.06] hover:text-white focus-visible:ring-white/30',
+        dark: 'h-11 border-app-border-strong bg-app-fill-soft text-white shadow-none hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
       },
     },
     defaultVariants: {

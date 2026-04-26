@@ -26,12 +26,12 @@ export default async function AdminAllowlistPage() {
   const entries = await listAllowlistEntries();
 
   return (
-    <main className="min-h-screen bg-[#090b0f] text-white">
+    <main className="min-h-screen bg-app-page text-white">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
-        <header className="flex flex-col gap-6 border-b border-white/8 pb-6 lg:flex-row lg:items-start lg:justify-between">
+        <header className="flex flex-col gap-6 border-b border-app-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
+              <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
                 Administration
               </p>
               <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
@@ -46,10 +46,10 @@ export default async function AdminAllowlistPage() {
           </div>
 
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-app-border-strong bg-app-fill-soft px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
               <ShieldCheck
                 aria-hidden="true"
-                className="h-3.5 w-3.5 text-[#2fe0a0]"
+                className="text-app-accent h-3.5 w-3.5"
               />
               Accès administrateur
             </div>
@@ -63,8 +63,8 @@ export default async function AdminAllowlistPage() {
         </header>
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <section className="overflow-hidden rounded-[24px] border border-white/8 bg-[#11161c] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 px-6 py-6">
+          <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
               <div className="space-y-3">
                 <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
                   Accès autorisés
@@ -79,7 +79,7 @@ export default async function AdminAllowlistPage() {
                   </p>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#2fe0a0]/10 px-3 py-1 text-xs font-medium text-[#67f2bf]">
+              <div className="inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
                 <UserRoundCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {entries.length} entrée{entries.length > 1 ? 's' : ''}
               </div>
@@ -87,8 +87,8 @@ export default async function AdminAllowlistPage() {
 
             {entries.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-white/8">
-                  <thead className="bg-white/[0.02]">
+                <table className="min-w-full divide-y divide-app-border">
+                  <thead className="bg-app-fill-subtle">
                     <tr>
                       <th
                         scope="col"
@@ -116,11 +116,11 @@ export default async function AdminAllowlistPage() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/8 bg-transparent">
+                  <tbody className="divide-y divide-app-border bg-transparent">
                     {entries.map((entry) => (
                       <tr
                         key={entry.id}
-                        className="transition-colors hover:bg-white/[0.02]"
+                        className="transition-colors hover:bg-app-fill-subtle"
                       >
                         <td className="px-6 py-4 text-sm font-medium text-white">
                           {entry.email}
@@ -150,7 +150,7 @@ export default async function AdminAllowlistPage() {
           </section>
 
           <section className="flex flex-col gap-4">
-            <article className="rounded-[24px] border border-white/8 bg-[#0f1318] px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+            <article className="rounded-[24px] border border-app-border bg-app-panel-muted px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
               <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
                 Portée
               </p>
@@ -164,7 +164,7 @@ export default async function AdminAllowlistPage() {
               </p>
             </article>
 
-            <article className="rounded-[24px] border border-white/8 bg-[#11161c] px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
               <div className="space-y-4">
                 <div className="space-y-2">
                   <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
@@ -176,8 +176,8 @@ export default async function AdminAllowlistPage() {
                 </div>
 
                 <div className="grid gap-3">
-                  <div className="flex items-start gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-4">
-                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-zinc-100">
+                  <div className="flex items-start gap-3 rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4">
+                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
                       <FileText aria-hidden="true" className="h-4.5 w-4.5" />
                     </span>
                     <div>
@@ -189,8 +189,8 @@ export default async function AdminAllowlistPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-4">
-                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-zinc-100">
+                  <div className="flex items-start gap-3 rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4">
+                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
                       <CalendarClock
                         aria-hidden="true"
                         className="h-4.5 w-4.5"

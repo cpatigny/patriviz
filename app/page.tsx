@@ -69,7 +69,7 @@ function LoginPanel({
   showAccessDenied,
 }: LoginPanelProps) {
   return (
-    <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
+    <div className="w-full rounded-[24px] border border-app-border bg-app-panel px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
       <div className="space-y-7">
         <div className="space-y-3">
           <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
@@ -86,7 +86,7 @@ function LoginPanel({
           </p>
         </div>
 
-        <div className="h-px bg-gradient-to-r from-[#2fe0a0]/90 via-[#2fe0a0]/20 to-transparent" />
+        <div className="h-px bg-gradient-to-r from-app-divider-accent-strong via-app-divider-accent-soft to-transparent" />
 
         {showAccessDenied ? (
           <div
@@ -101,7 +101,7 @@ function LoginPanel({
 
         <p className="text-sm leading-6 text-zinc-500">{LOGIN_COPY.consent}</p>
 
-        <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4">
+        <div className="rounded-xl border border-app-border bg-app-fill-subtle px-4 py-4">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
             Accès
           </p>
@@ -112,7 +112,7 @@ function LoginPanel({
         </div>
 
         {currentUserLabel ? (
-          <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-zinc-400">
+          <div className="rounded-xl border border-app-border bg-app-fill-subtle px-4 py-3 text-sm leading-6 text-zinc-400">
             {LOGIN_COPY.currentSession}{' '}
             <span className="font-medium text-white">{currentUserLabel}</span>.
           </div>
@@ -131,30 +131,30 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
-    <main className="min-h-screen bg-[#090b0f] text-white">
+    <main className="min-h-screen bg-app-page text-white">
       <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:gap-12 lg:px-10 lg:py-10">
         <section
           aria-labelledby="login-overview-title"
           className="flex min-w-0 flex-col justify-between lg:order-1"
         >
           <div className="space-y-8 lg:space-y-10">
-            <header className="flex items-center justify-between border-b border-white/8 pb-6">
+            <header className="flex items-center justify-between border-b border-app-border pb-6">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
+                <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
                   Patriviz
                 </p>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
                   {LOGIN_COPY.intro}
                 </p>
               </div>
-              <div className="hidden rounded-full border border-white/8 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-400 lg:block">
+              <div className="hidden rounded-full border border-app-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-400 lg:block">
                 Plateforme privée
               </div>
             </header>
 
             <div className="max-w-3xl space-y-5">
               <div className="space-y-3">
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
+                <p className="text-app-accent text-sm font-semibold uppercase tracking-[0.18em]">
                   {LOGIN_COPY.supportedUniverse}
                 </p>
                 <h2
@@ -182,8 +182,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               />
             </section>
 
-            <section className="overflow-hidden rounded-[24px] border border-white/8 bg-[#0f1318] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 px-6 py-6">
+            <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel-muted shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
                     Synthèse patrimoniale
@@ -192,20 +192,20 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     1,84 M€
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#2fe0a0]/10 px-3 py-1 text-xs font-medium text-[#67f2bf]">
+                <span className="inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
                   +2,4 % sur 30 j
                   <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
                 </span>
               </div>
 
-              <div className="grid gap-0 divide-y divide-white/8">
+              <div className="grid gap-0 divide-y divide-app-border">
                 {portfolioSlices.map(({ icon: Icon, label, metric, value }) => (
                   <div
                     key={label}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-white/[0.02]"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-app-fill-subtle"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-zinc-100">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
                         <Icon aria-hidden="true" className="h-4.5 w-4.5" />
                       </span>
                       <div className="min-w-0">
@@ -230,10 +230,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             {oversightSignals.map(({ detail, title }) => (
               <article
                 key={title}
-                className="rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-white/12 hover:bg-white/[0.035]"
+                className="rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-app-border-hover hover:bg-app-fill-soft-hover"
               >
                 <div className="flex items-center gap-3">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#2fe0a0]" />
+                  <span className="bg-app-accent h-2 w-2 shrink-0 rounded-full" />
                   <p className="text-sm font-medium text-white">{title}</p>
                 </div>
                 <p className="mt-3 text-sm leading-6 text-zinc-500">{detail}</p>
