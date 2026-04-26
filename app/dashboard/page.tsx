@@ -1,89 +1,170 @@
-import Link from 'next/link';
+import {
+  ArrowRight,
+  Landmark,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+} from 'lucide-react';
 
 import { auth } from '@/auth';
-import { SignOutButton } from '@/components/auth-buttons';
+import { SignOutButton } from '@/components/auth/sign-out-button';
+import { ActionLink } from '@/components/ui/action';
 import { isAdminRole } from '@/lib/auth/admin';
 import { getPersistedUserRole } from '@/lib/auth/user-role';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
+type IdentityCard = {
+  icon: typeof UserRound;
+  label: string;
+  value: string;
+};
+
 export default async function DashboardPage() {
   const session = await auth();
   const role = await getPersistedUserRole(session?.user?.email);
+  const identityCards: IdentityCard[] = [
+    {
+      icon: UserRound,
+      label: 'Nom',
+      value: session?.user?.name ?? 'Non renseigné',
+    },
+    {
+      icon: Mail,
+      label: 'E-mail',
+      value: session?.user?.email ?? 'Non renseigné',
+    },
+    {
+      icon: ShieldCheck,
+      label: 'Rôle',
+      value: USER_ROLE_LABELS[role],
+    },
+  ];
 
   return (
-    <main className="min-h-screen bg-zinc-50 px-6 py-16">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-8">
-        <header className="flex items-start justify-between gap-6">
-          <div className="space-y-3">
-            <p className="text-sm font-medium uppercase tracking-[0.16em] text-zinc-500">
-              Tableau de bord
-            </p>
-            <h1 className="text-3xl font-semibold text-zinc-950">
-              La session authentifiée fonctionne
-            </h1>
-            <p className="max-w-2xl text-sm leading-6 text-zinc-600">
-              Cette page est protégée par Auth.js via le proxy Next.js. Si vous
-              la voyez, le cookie de session, la route d&apos;authentification
-              et la persistance de session en base fonctionnent correctement.
+    <main className="min-h-screen bg-[#090b0f] text-white">
+      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+        <header className="flex flex-col gap-6 border-b border-white/8 pb-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-3xl space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
+                Espace privé
+              </p>
+              <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                La session authentifiée fonctionne
+              </h1>
+            </div>
+            <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
+              Cette vue confirme que l’authentification, la session persistée et
+              la protection des routes fonctionnent correctement avant d’ajouter
+              les outils de suivi patrimonial.
             </p>
           </div>
-          <SignOutButton />
+
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+              <Sparkles
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[#2fe0a0]"
+              />
+              Session active
+            </div>
+            <SignOutButton />
+          </div>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Nom
-            </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.name ?? 'Non renseigné'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Email
-            </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">
-              {session?.user?.email ?? 'Non renseigné'}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-              Rôle
-            </p>
-            <p className="mt-2 text-base font-medium text-zinc-950">
-              {USER_ROLE_LABELS[role]}
-            </p>
-          </div>
-        </section>
-
-        {isAdminRole(role) ? (
-          <section className="rounded-lg border border-zinc-200 bg-white p-5 shadow-sm">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-2">
+        <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
+          <section className="rounded-[24px] border border-white/8 bg-[#11161c] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 px-6 py-6">
+              <div className="space-y-3">
                 <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-                  Administration
+                  Contrôle d’accès
                 </p>
-                <div>
-                  <h2 className="text-lg font-semibold text-zinc-950">
-                    Gérer l’allowlist
+                <div className="space-y-2">
+                  <h2 className="text-2xl font-semibold tracking-tight text-white">
+                    Identité de session
                   </h2>
-                  <p className="mt-1 text-sm leading-6 text-zinc-600">
-                    Consultez les adresses autorisées avant d’ajouter ou retirer
-                    des accès.
+                  <p className="max-w-2xl text-sm leading-6 text-zinc-400">
+                    Les informations ci-dessous sont lues côté serveur à partir
+                    de la session Auth.js et du rôle persisté en base.
                   </p>
                 </div>
               </div>
-              <Link
-                href={APP_ROUTES.adminAllowlist}
-                className="inline-flex h-10 items-center justify-center rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2"
-              >
-                Ouvrir la page admin
-              </Link>
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#2fe0a0]/10 px-3 py-1 text-xs font-medium text-[#67f2bf]">
+                <Landmark aria-hidden="true" className="h-3.5 w-3.5" />
+                Accès protégé
+              </div>
+            </div>
+
+            <div className="grid gap-0 divide-y divide-white/8">
+              {identityCards.map(({ icon: Icon, label, value }) => (
+                <article
+                  key={label}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5 transition-colors hover:bg-white/[0.02]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-zinc-100">
+                      <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-white">{label}</p>
+                      <p className="text-sm text-zinc-500">
+                        Information résolue côté serveur
+                      </p>
+                    </div>
+                  </div>
+                  <p className="max-w-[14rem] text-right text-sm font-medium text-white sm:max-w-[20rem]">
+                    {value}
+                  </p>
+                </article>
+              ))}
             </div>
           </section>
-        ) : null}
+
+          <section className="flex flex-col gap-4">
+            <article className="rounded-[24px] border border-white/8 bg-[#0f1318] px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                Vérification
+              </p>
+              <h2 className="mt-3 text-xl font-semibold tracking-tight text-white">
+                Surface prête pour l’espace privé
+              </h2>
+              <p className="mt-3 text-sm leading-6 text-zinc-400">
+                La route est protégée, le cookie de session est reconnu et le
+                rôle utilisateur est disponible pour conditionner les accès.
+              </p>
+            </article>
+
+            {isAdminRole(role) ? (
+              <article className="rounded-[24px] border border-white/8 bg-[#11161c] px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                      Administration
+                    </p>
+                    <h2 className="text-xl font-semibold tracking-tight text-white">
+                      Gérer les comptes autorisés
+                    </h2>
+                    <p className="text-sm leading-6 text-zinc-400">
+                      Accédez à la page d’administration pour consulter
+                      l’allowlist avant d’ajouter ou retirer des accès.
+                    </p>
+                  </div>
+                  <ActionLink
+                    href={APP_ROUTES.adminAllowlist}
+                    className="focus-visible:ring-offset-[#11161c]"
+                    iconEnd={
+                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                    }
+                  >
+                    Ouvrir la page admin
+                  </ActionLink>
+                </div>
+              </article>
+            ) : null}
+          </section>
+        </section>
       </div>
     </main>
   );

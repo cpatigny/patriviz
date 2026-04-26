@@ -1,10 +1,11 @@
-import { signIn, signOut } from '@/auth';
+import { signIn } from '@/auth';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { Button } from '@/components/ui/button';
 
-type AuthButtonProps = {
+import { Button } from '../ui/button';
+
+type SignInButtonProps = {
   className?: string;
 };
 
@@ -40,7 +41,7 @@ function GoogleIcon() {
  * Starts the Google sign-in flow and returns users to the protected dashboard
  * after Auth.js creates or resumes their session.
  */
-export function SignInButton({ className }: AuthButtonProps) {
+export function SignInButton({ className }: SignInButtonProps) {
   return (
     <form
       action={async () => {
@@ -60,28 +61,6 @@ export function SignInButton({ className }: AuthButtonProps) {
           <GoogleIcon />
         </span>
         <span>{LOGIN_COPY.signInButton}</span>
-      </Button>
-    </form>
-  );
-}
-
-/**
- * Ends the current session and sends the user back to the public entry page.
- */
-export function SignOutButton({ className }: AuthButtonProps) {
-  return (
-    <form
-      action={async () => {
-        'use server';
-        await signOut({ redirectTo: APP_ROUTES.home });
-      }}
-    >
-      <Button
-        type="submit"
-        variant="outline"
-        className={`h-10 rounded-md border-zinc-300 px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-100 focus-visible:ring-zinc-400 dark:border-zinc-300 dark:bg-transparent dark:text-zinc-900 dark:hover:bg-zinc-100 ${className ?? ''}`}
-      >
-        Se déconnecter
       </Button>
     </form>
   );
