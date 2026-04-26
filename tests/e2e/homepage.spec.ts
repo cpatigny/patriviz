@@ -9,13 +9,23 @@ test('unauthenticated users are redirected to the login page', async ({
   await page.goto(APP_ROUTES.home);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
+  const visibleLoginPanel = page
+    .locator('section:visible')
+    .filter({
+      has: page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
+    })
+    .first();
+
   await expect(
-    page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
+    visibleLoginPanel.getByRole('heading', {
+      level: 1,
+      name: LOGIN_COPY.heading,
+    }),
   ).toBeVisible();
   await expect(
-    page.getByRole('button', {
+    visibleLoginPanel.getByRole('button', {
       name: LOGIN_COPY.signInButton,
     }),
   ).toBeVisible();
-  await expect(page.getByText(LOGIN_COPY.helper)).toBeVisible();
+  await expect(visibleLoginPanel.getByText(LOGIN_COPY.helper)).toBeVisible();
 });

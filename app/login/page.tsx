@@ -65,12 +65,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="min-h-screen bg-[#090b0f] text-white">
-      <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-12 px-6 py-8 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:px-10 lg:py-10">
+      <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:gap-12 lg:px-10 lg:py-10">
         <section
           aria-labelledby="login-overview-title"
-          className="flex min-w-0 flex-col justify-between"
+          className="flex min-w-0 flex-col justify-between lg:order-1"
         >
-          <div className="space-y-10">
+          <div className="space-y-8 lg:space-y-10">
             <header className="flex items-center justify-between border-b border-white/8 pb-6">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
@@ -86,21 +86,86 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </header>
 
             <div className="max-w-3xl space-y-5">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
-                {LOGIN_COPY.supportedUniverse}
-              </p>
-              <h2
-                id="login-overview-title"
-                className="max-w-2xl text-balance text-[2.8rem] font-semibold leading-[1.02] tracking-tight text-white sm:text-[3.35rem]"
-              >
-                Un patrimoine, une vue.
-              </h2>
-              <p className="max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg">
-                Patriviz rassemble PEA, assurance-vie, CTO et crypto dans une
-                lecture patrimoniale unique, pensée pour suivre l’allocation, la
-                liquidité et les mouvements importants sans bruit inutile.
-              </p>
+              <div className="space-y-3">
+                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#2fe0a0]">
+                  {LOGIN_COPY.supportedUniverse}
+                </p>
+                <h2
+                  id="login-overview-title"
+                  className="max-w-2xl text-balance text-[2.4rem] font-semibold leading-[1.02] tracking-tight text-white sm:text-[2.8rem] lg:text-[3.35rem]"
+                >
+                  Un patrimoine, une vue.
+                </h2>
+                <p className="max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg">
+                  Patriviz rassemble PEA, assurance-vie, CTO et crypto dans une
+                  lecture patrimoniale unique, pensée pour suivre l’allocation,
+                  la liquidité et les mouvements importants sans bruit inutile.
+                </p>
+              </div>
             </div>
+
+            <section
+              aria-labelledby="login-panel-title-mobile"
+              className="flex items-center justify-center lg:hidden"
+            >
+              <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
+                <div className="space-y-7">
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
+                      Authentification
+                    </p>
+                    <h1
+                      id="login-panel-title-mobile"
+                      className="text-balance text-3xl font-semibold tracking-tight text-white"
+                    >
+                      {LOGIN_COPY.heading}
+                    </h1>
+                    <p className="text-base leading-7 text-zinc-400">
+                      {LOGIN_COPY.helper}
+                    </p>
+                  </div>
+
+                  <div className="h-px bg-gradient-to-r from-[#2fe0a0]/90 via-[#2fe0a0]/20 to-transparent" />
+
+                  {showAccessDenied ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-200"
+                    >
+                      {LOGIN_COPY.accessDenied}
+                    </div>
+                  ) : null}
+
+                  <SignInButton className="w-full justify-center" />
+
+                  <p className="text-sm leading-6 text-zinc-500">
+                    {LOGIN_COPY.consent}
+                  </p>
+
+                  <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4">
+                    <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+                      Accès
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-zinc-400">
+                      Connexion réservée aux comptes approuvés, avec session
+                      persistée pour retrouver l’espace privé sans friction.
+                    </p>
+                  </div>
+
+                  {session?.user ? (
+                    <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-zinc-400">
+                      {LOGIN_COPY.currentSession}{' '}
+                      <span className="font-medium text-white">
+                        {session.user.email ??
+                          session.user.name ??
+                          LOGIN_COPY.signedInFallback}
+                      </span>
+                      .
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </section>
 
             <section className="overflow-hidden rounded-[24px] border border-white/8 bg-[#0f1318] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/8 px-6 py-6">
@@ -146,7 +211,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             </section>
           </div>
 
-          <div className="mt-10 grid gap-3 lg:max-w-3xl lg:grid-cols-3">
+          <div className="mt-8 grid gap-3 lg:mt-10 lg:max-w-3xl lg:grid-cols-3">
             {oversightSignals.map(({ detail, title }) => (
               <article
                 key={title}
@@ -164,7 +229,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
         <section
           aria-labelledby="login-panel-title"
-          className="flex items-center justify-center"
+          className="order-1 hidden items-center justify-center lg:order-2 lg:flex"
         >
           <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
             <div className="space-y-7">
