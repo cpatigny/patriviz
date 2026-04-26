@@ -147,8 +147,8 @@ export default async function DashboardPage() {
                       Gérer les comptes autorisés
                     </h2>
                     <p className="text-sm leading-6 text-zinc-400">
-                      Accédez à la page d’administration pour consulter
-                      l’allowlist avant d’ajouter ou retirer des accès.
+                      Accédez à la page d’administration pour consulter la liste
+                      des accès autorisés avant d’ajouter ou retirer des accès.
                     </p>
                   </div>
                   <ActionLink
