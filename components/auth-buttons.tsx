@@ -66,14 +66,14 @@ export function SignInButton({ className }: AuthButtonProps) {
 }
 
 /**
- * Ends the current session and sends the user back to the public login page.
+ * Ends the current session and sends the user back to the public entry page.
  */
 export function SignOutButton({ className }: AuthButtonProps) {
   return (
     <form
       action={async () => {
         'use server';
-        await signOut({ redirectTo: APP_ROUTES.login });
+        await signOut({ redirectTo: APP_ROUTES.home });
       }}
     >
       <Button

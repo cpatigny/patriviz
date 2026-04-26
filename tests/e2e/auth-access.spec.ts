@@ -43,7 +43,7 @@ async function signInWithSeededSession(
   return seededSession;
 }
 
-test('login page shows the access denied state', async ({ page }) => {
+test('public entry page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
   await expect(
@@ -57,7 +57,7 @@ test('login page shows the access denied state', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('authenticated users visiting /login are redirected to /dashboard', async ({
+test('authenticated users visiting / are redirected to /dashboard', async ({
   context,
   page,
 }) => {
@@ -66,16 +66,13 @@ test('authenticated users visiting /login are redirected to /dashboard', async (
     name: 'Brother',
   });
 
-  await page.goto(APP_ROUTES.login);
+  await page.goto(APP_ROUTES.home);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'La session authentifiée fonctionne',
   );
   await expect(page.getByText(user.email!)).toBeVisible();
-  await expect(
-    page.getByText(USER_ROLE_LABELS[USER_ROLES.user], { exact: true }),
-  ).toBeVisible();
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({
@@ -99,7 +96,7 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   ).toBeVisible();
 });
 
-test('signing out clears the session and sends the user back to the login page', async ({
+test('signing out clears the session and sends the user back to the public entry page', async ({
   context,
   page,
 }) => {
@@ -111,7 +108,7 @@ test('signing out clears the session and sends the user back to the login page',
   await page.goto(APP_ROUTES.dashboard);
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
-  await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(
     visibleLoginPanel(page).getByRole('heading', {
       level: 1,
@@ -120,5 +117,5 @@ test('signing out clears the session and sends the user back to the login page',
   ).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
-  await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
 });

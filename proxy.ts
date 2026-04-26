@@ -1,6 +1,6 @@
 /**
- * @fileoverview Request-time access policy for the private app's public login
- * page and protected routes.
+ * @fileoverview Request-time access policy for the app's public entry page and
+ * protected routes.
  */
 
 import { NextResponse } from 'next/server';
@@ -8,21 +8,25 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-// Apply the login redirect policy before rendering any matched page:
-// - signed-in users should not stay on /login
-// - anonymous users should only be able to see /login
+function isPublicEntryPath(pathname: string) {
+  return pathname === APP_ROUTES.home;
+}
+
+// Apply the public-entry redirect policy before rendering any matched page:
+// - signed-in users should not stay on `/`
+// - anonymous users should only be able to see the public entry page
 export const proxy = auth((request) => {
   const isLoggedIn = Boolean(request.auth?.user);
-  const isOnLogin = request.nextUrl.pathname.startsWith(APP_ROUTES.login);
+  const isOnPublicEntry = isPublicEntryPath(request.nextUrl.pathname);
 
-  if (isOnLogin && isLoggedIn) {
+  if (isOnPublicEntry && isLoggedIn) {
     return NextResponse.redirect(
       new URL(APP_ROUTES.dashboard, request.nextUrl),
     );
   }
 
-  if (!isOnLogin && !isLoggedIn) {
-    return NextResponse.redirect(new URL(APP_ROUTES.login, request.nextUrl));
+  if (!isOnPublicEntry && !isLoggedIn) {
+    return NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl));
   }
 
   return NextResponse.next();

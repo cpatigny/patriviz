@@ -1,3 +1,9 @@
+/**
+ * @fileoverview Public entry page for anonymous users. It centralizes the
+ * shared login experience rendered directly at the public entry route.
+ */
+
+import type { Session } from 'next-auth';
 import {
   ArrowUpRight,
   BriefcaseBusiness,
@@ -6,13 +12,18 @@ import {
   WalletCards,
 } from 'lucide-react';
 
-import { auth } from '@/auth';
 import { SignInButton } from '@/components/auth-buttons';
 import { LOGIN_COPY } from '@/lib/constants/login';
-import { AUTH_ERROR_CODES } from '@/lib/constants/routes';
 
-type LoginPageProps = {
-  searchParams: Promise<{ error?: string | string[] }>;
+type LoginPageContentProps = {
+  session: Session | null;
+  showAccessDenied: boolean;
+};
+
+type LoginPanelProps = {
+  titleId: string;
+  session: Session | null;
+  showAccessDenied: boolean;
 };
 
 const portfolioSlices = [
@@ -57,12 +68,73 @@ const oversightSignals = [
   },
 ] as const;
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const session = await auth();
-  const { error } = await searchParams;
-  const errorCode = Array.isArray(error) ? error[0] : error;
-  const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
+function LoginPanel({ titleId, session, showAccessDenied }: LoginPanelProps) {
+  return (
+    <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
+      <div className="space-y-7">
+        <div className="space-y-3">
+          <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
+            Authentification
+          </p>
+          <h1
+            id={titleId}
+            className="text-balance text-3xl font-semibold tracking-tight text-white"
+          >
+            {LOGIN_COPY.heading}
+          </h1>
+          <p className="text-base leading-7 text-zinc-400">
+            {LOGIN_COPY.helper}
+          </p>
+        </div>
 
+        <div className="h-px bg-gradient-to-r from-[#2fe0a0]/90 via-[#2fe0a0]/20 to-transparent" />
+
+        {showAccessDenied ? (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-200"
+          >
+            {LOGIN_COPY.accessDenied}
+          </div>
+        ) : null}
+
+        <SignInButton className="w-full justify-center" />
+
+        <p className="text-sm leading-6 text-zinc-500">{LOGIN_COPY.consent}</p>
+
+        <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
+            Accès
+          </p>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">
+            Connexion réservée aux comptes approuvés, avec session persistée
+            pour retrouver l’espace privé sans friction.
+          </p>
+        </div>
+
+        {session?.user ? (
+          <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-zinc-400">
+            {LOGIN_COPY.currentSession}{' '}
+            <span className="font-medium text-white">
+              {session.user.email ??
+                session.user.name ??
+                LOGIN_COPY.signedInFallback}
+            </span>
+            .
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Renders the public entry experience shown to anonymous users at `/`.
+ */
+export function LoginPageContent({
+  session,
+  showAccessDenied,
+}: LoginPageContentProps) {
   return (
     <main className="min-h-screen bg-[#090b0f] text-white">
       <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:gap-12 lg:px-10 lg:py-10">
@@ -108,63 +180,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               aria-labelledby="login-panel-title-mobile"
               className="flex items-center justify-center lg:hidden"
             >
-              <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
-                <div className="space-y-7">
-                  <div className="space-y-3">
-                    <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
-                      Authentification
-                    </p>
-                    <h1
-                      id="login-panel-title-mobile"
-                      className="text-balance text-3xl font-semibold tracking-tight text-white"
-                    >
-                      {LOGIN_COPY.heading}
-                    </h1>
-                    <p className="text-base leading-7 text-zinc-400">
-                      {LOGIN_COPY.helper}
-                    </p>
-                  </div>
-
-                  <div className="h-px bg-gradient-to-r from-[#2fe0a0]/90 via-[#2fe0a0]/20 to-transparent" />
-
-                  {showAccessDenied ? (
-                    <div
-                      role="alert"
-                      className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-200"
-                    >
-                      {LOGIN_COPY.accessDenied}
-                    </div>
-                  ) : null}
-
-                  <SignInButton className="w-full justify-center" />
-
-                  <p className="text-sm leading-6 text-zinc-500">
-                    {LOGIN_COPY.consent}
-                  </p>
-
-                  <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4">
-                    <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-                      Accès
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-zinc-400">
-                      Connexion réservée aux comptes approuvés, avec session
-                      persistée pour retrouver l’espace privé sans friction.
-                    </p>
-                  </div>
-
-                  {session?.user ? (
-                    <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-zinc-400">
-                      {LOGIN_COPY.currentSession}{' '}
-                      <span className="font-medium text-white">
-                        {session.user.email ??
-                          session.user.name ??
-                          LOGIN_COPY.signedInFallback}
-                      </span>
-                      .
-                    </div>
-                  ) : null}
-                </div>
-              </div>
+              <LoginPanel
+                titleId="login-panel-title-mobile"
+                session={session}
+                showAccessDenied={showAccessDenied}
+              />
             </section>
 
             <section className="overflow-hidden rounded-[24px] border border-white/8 bg-[#0f1318] shadow-[0_28px_70px_rgba(0,0,0,0.28)]">
@@ -231,63 +251,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           aria-labelledby="login-panel-title"
           className="order-1 hidden items-center justify-center lg:order-2 lg:flex"
         >
-          <div className="w-full rounded-[24px] border border-white/8 bg-[#11161c] px-8 py-8 shadow-[0_28px_70px_rgba(0,0,0,0.3)] sm:px-10 sm:py-10">
-            <div className="space-y-7">
-              <div className="space-y-3">
-                <p className="text-sm font-medium uppercase tracking-[0.14em] text-zinc-500">
-                  Authentification
-                </p>
-                <h1
-                  id="login-panel-title"
-                  className="text-balance text-3xl font-semibold tracking-tight text-white"
-                >
-                  {LOGIN_COPY.heading}
-                </h1>
-                <p className="text-base leading-7 text-zinc-400">
-                  {LOGIN_COPY.helper}
-                </p>
-              </div>
-
-              <div className="h-px bg-gradient-to-r from-[#2fe0a0]/90 via-[#2fe0a0]/20 to-transparent" />
-
-              {showAccessDenied ? (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-200"
-                >
-                  {LOGIN_COPY.accessDenied}
-                </div>
-              ) : null}
-
-              <SignInButton className="w-full justify-center" />
-
-              <p className="text-sm leading-6 text-zinc-500">
-                {LOGIN_COPY.consent}
-              </p>
-
-              <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-4">
-                <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-                  Accès
-                </p>
-                <p className="mt-2 text-sm leading-6 text-zinc-400">
-                  Connexion réservée aux comptes approuvés, avec session
-                  persistée pour retrouver l’espace privé sans friction.
-                </p>
-              </div>
-
-              {session?.user ? (
-                <div className="rounded-xl border border-white/8 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-zinc-400">
-                  {LOGIN_COPY.currentSession}{' '}
-                  <span className="font-medium text-white">
-                    {session.user.email ??
-                      session.user.name ??
-                      LOGIN_COPY.signedInFallback}
-                  </span>
-                  .
-                </div>
-              ) : null}
-            </div>
-          </div>
+          <LoginPanel
+            titleId="login-panel-title"
+            session={session}
+            showAccessDenied={showAccessDenied}
+          />
         </section>
       </div>
     </main>

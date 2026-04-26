@@ -15,7 +15,7 @@ const authConfig = {
   adapter: PrismaAdapter(prisma),
   trustHost: true,
   pages: {
-    signIn: APP_ROUTES.login,
+    signIn: APP_ROUTES.home,
   },
   session: {
     strategy: 'database',
