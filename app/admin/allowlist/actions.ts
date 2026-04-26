@@ -1,0 +1,59 @@
+'use server';
+
+import { refresh } from 'next/cache';
+
+import { auth } from '@/auth';
+import { CREATE_ALLOWLIST_ENTRY_ERRORS } from '@/lib/auth/allowlist-admin';
+import { requireAdminAccess } from '@/lib/auth/admin';
+import { createPrismaAllowlistEntry } from '@/lib/auth/allowlist-admin-repository';
+
+export type AddAllowlistEntryState = {
+  emailError: string | null;
+  focusField: 'email' | null;
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+/**
+ * Server action used by the admin allowlist form to create a new authorized
+ * email entry.
+ */
+export async function addAllowlistEntryAction(
+  _previousState: AddAllowlistEntryState,
+  formData: FormData,
+): Promise<AddAllowlistEntryState> {
+  const session = await auth();
+  await requireAdminAccess(session?.user?.email);
+
+  const result = await createPrismaAllowlistEntry({
+    email: formData.get('email')?.toString(),
+    note: formData.get('note')?.toString(),
+  });
+
+  if (!result.ok) {
+    if (result.code === CREATE_ALLOWLIST_ENTRY_ERRORS.invalidEmail) {
+      return {
+        emailError: 'Renseignez une adresse e-mail valide.',
+        focusField: 'email',
+        message: 'Ajout impossible tant que l’adresse e-mail n’est pas valide.',
+        status: 'error',
+      };
+    }
+
+    return {
+      emailError: 'Cette adresse est déjà présente dans la liste.',
+      focusField: 'email',
+      message: 'L’adresse existe déjà dans les accès autorisés.',
+      status: 'error',
+    };
+  }
+
+  refresh();
+
+  return {
+    emailError: null,
+    focusField: null,
+    message: `Adresse ajoutée : ${result.entry.email}.`,
+    status: 'success',
+  };
+}

@@ -2,16 +2,18 @@ import {
   ArrowLeft,
   CalendarClock,
   FileText,
+  Sparkles,
   ShieldCheck,
   UserRoundCheck,
 } from 'lucide-react';
 
 import { auth } from '@/auth';
+import { ActionLink } from '@/components/ui/action';
 import { requireAdminAccess } from '@/lib/auth/admin';
-import { listAllowlistEntries } from '@/lib/auth/allowlist-admin';
+import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { ActionLink } from '@/components/ui/action';
+import { AddAllowlistEntryForm } from './add-allowlist-entry-form';
 
 function formatAdminDate(date: Date) {
   return new Intl.DateTimeFormat('fr-FR', {
@@ -40,8 +42,8 @@ export default async function AdminAllowlistPage() {
             </div>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
               Cette vue centralise les adresses actuellement autorisées à
-              accéder à Patriviz. Elle sert de base à la gestion de la liste des
-              accès autorisés avant l’ajout des actions d’administration.
+              accéder à Patriviz. Elle permet déjà d’ajouter un compte, avant
+              l’ajout du retrait depuis l’interface.
             </p>
           </div>
 
@@ -151,17 +153,23 @@ export default async function AdminAllowlistPage() {
 
           <section className="flex flex-col gap-4">
             <article className="rounded-[24px] border border-app-border bg-app-panel-muted px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-zinc-500">
-                Portée
+              <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
+                Ajout
               </p>
               <h2 className="mt-3 text-xl font-semibold tracking-tight text-white">
-                Lecture seule pour l’instant
+                Ajouter une adresse
               </h2>
               <p className="mt-3 text-sm leading-6 text-zinc-400">
-                Cette première version permet de vérifier l’état actuel de la
-                liste des accès autorisés avant l’ajout des actions d’ajout et
-                de suppression.
+                Ajoutez une nouvelle adresse à la liste des accès autorisés.
+                L’accès s’appliquera aux prochaines connexions de ce compte.
               </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
+                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                Actif au prochain login
+              </div>
+              <div className="mt-6">
+                <AddAllowlistEntryForm />
+              </div>
             </article>
 
             <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6 shadow-[0_28px_70px_rgba(0,0,0,0.22)]">

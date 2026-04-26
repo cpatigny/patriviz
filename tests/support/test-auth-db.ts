@@ -59,6 +59,57 @@ export async function seedAllowedUser(email: string, note?: string) {
 }
 
 /**
+ * Returns the minimal Prisma-like contract the allowlist admin mutation helpers
+ * expect for reading and creating entries.
+ */
+export function createAllowlistAdminDb() {
+  return {
+    allowedUser: {
+      async findUnique(args: {
+        where: { email: string };
+        select: { id: true };
+      }) {
+        const result = await pool.query(
+          `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
+          [args.where.email],
+        );
+
+        if (!result.rows[0]) {
+          return null;
+        }
+
+        return { id: result.rows[0].id as string };
+      },
+      async create(args: {
+        data: { email: string; note: string | null };
+        select: {
+          id: true;
+          email: true;
+          note: true;
+          createdAt: true;
+          updatedAt: true;
+        };
+      }) {
+        const result = await pool.query(
+          `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, NOW(), NOW())
+           RETURNING "id", "email", "note", "createdAt", "updatedAt"`,
+          [randomUUID(), args.data.email, args.data.note],
+        );
+
+        return result.rows[0] as {
+          id: string;
+          email: string;
+          note: string | null;
+          createdAt: Date;
+          updatedAt: Date;
+        };
+      },
+    },
+  };
+}
+
+/**
  * Creates a persisted user and matching session row so browser tests can start
  * from an authenticated state without going through Google OAuth.
  */
@@ -159,6 +210,30 @@ export async function countUsersByEmail(email: string) {
   );
 
   return result.rows[0]?.count ?? 0;
+}
+
+/**
+ * Counts allowlist entries for a given email.
+ */
+export async function countAllowedUsersByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS "count" FROM "AllowedUser" WHERE "email" = $1`,
+    [normalizeTestEmail(email)],
+  );
+
+  return result.rows[0]?.count ?? 0;
+}
+
+/**
+ * Reads the stored note for an allowlist entry.
+ */
+export async function getAllowedUserNoteByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT "note" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
+    [normalizeTestEmail(email)],
+  );
+
+  return (result.rows[0]?.note as string | null | undefined) ?? null;
 }
 
 /**

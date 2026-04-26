@@ -13,12 +13,19 @@ import {
   getAllowlistedSignInResult,
   syncBootstrapAdminRole,
 } from '@/lib/auth/allowlist';
+import {
+  CREATE_ALLOWLIST_ENTRY_ERRORS,
+  createAllowlistEntry,
+} from '@/lib/auth/allowlist-admin';
+import { createAllowlistAdminDb } from '@/tests/support/test-auth-db';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 
 import {
   countUsersByEmail,
   createAllowlistReader,
+  countAllowedUsersByEmail,
   disconnectTestDb,
+  getAllowedUserNoteByEmail,
   getUserRoleByEmail,
   resetTestAuthState,
   seedAllowedUser,
@@ -125,5 +132,44 @@ describe('allowlist auth integration', () => {
     });
 
     await expect(getUserRoleByEmail(email)).resolves.toBe(DEFAULT_USER_ROLE);
+  });
+
+  it('creates a normalized allowlist entry from admin form data', async () => {
+    await expect(
+      createAllowlistEntry(createAllowlistAdminDb(), {
+        email: ' Brother@Example.com ',
+        note: '  Famille  ',
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      entry: {
+        email: 'brother@example.com',
+        note: 'Famille',
+      },
+    });
+
+    await expect(countAllowedUsersByEmail('brother@example.com')).resolves.toBe(
+      1,
+    );
+    await expect(
+      getAllowedUserNoteByEmail('brother@example.com'),
+    ).resolves.toBe('Famille');
+  });
+
+  it('rejects duplicate allowlist entries', async () => {
+    await seedAllowedUser('brother@example.com', 'Famille');
+
+    await expect(
+      createAllowlistEntry(createAllowlistAdminDb(), {
+        email: 'Brother@example.com',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_ALLOWLIST_ENTRY_ERRORS.duplicate,
+    });
+
+    await expect(countAllowedUsersByEmail('brother@example.com')).resolves.toBe(
+      1,
+    );
   });
 });

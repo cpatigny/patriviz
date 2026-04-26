@@ -118,6 +118,95 @@ test('admins can access the allowlist page and see current entries', async ({
   await expect(page.getByText('owner@example.com')).toBeVisible();
 });
 
+test('admins can add a new allowlist entry from the admin page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+  await page.getByLabel('Adresse e-mail').fill('brother@example.com');
+  await page.getByLabel('Note').fill('Famille');
+  await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
+
+  await expect(
+    page.getByText('Adresse ajoutée : brother@example.com.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'brother@example.com', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Famille')).toBeVisible();
+});
+
+test('admins get a field-level error when adding a duplicate allowlist entry', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+  await page.getByLabel('Adresse e-mail').fill('Brother@example.com');
+  await page.getByLabel('Note').fill('Famille');
+  await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
+
+  await expect(
+    page.getByText('L’adresse existe déjà dans les accès autorisés.'),
+  ).toBeVisible();
+  await expect(page.getByLabel('Adresse e-mail')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(page.getByLabel('Adresse e-mail')).toHaveValue(
+    'Brother@example.com',
+  );
+  await expect(page.getByLabel('Note')).toHaveValue('Famille');
+});
+
+test('admins get a validation error when adding an invalid email', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+  await page
+    .locator('form')
+    .evaluate((form) => form.setAttribute('novalidate', 'true'));
+  await page.getByLabel('Adresse e-mail').fill('adresse-invalide');
+  await page.getByLabel('Note').fill('Test');
+  await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
+
+  await expect(
+    page.getByText(
+      'Ajout impossible tant que l’adresse e-mail n’est pas valide.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel('Adresse e-mail')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(page.getByLabel('Adresse e-mail')).toHaveValue(
+    'adresse-invalide',
+  );
+  await expect(page.getByLabel('Note')).toHaveValue('Test');
+  await expect(
+    page.getByRole('cell', { name: 'adresse-invalide', exact: true }),
+  ).toHaveCount(0);
+});
+
 test('non-admin users are redirected away from the allowlist page', async ({
   context,
   page,

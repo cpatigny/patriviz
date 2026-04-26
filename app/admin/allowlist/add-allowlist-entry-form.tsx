@@ -1,0 +1,134 @@
+'use client';
+
+import { useActionState, useEffect, useRef, useState } from 'react';
+
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { StatusAlert } from '@/components/ui/status-alert';
+import { Textarea } from '@/components/ui/textarea';
+
+import {
+  addAllowlistEntryAction,
+  type AddAllowlistEntryState,
+} from './actions';
+
+const INITIAL_ADD_ALLOWLIST_ENTRY_STATE: AddAllowlistEntryState = {
+  emailError: null,
+  focusField: null,
+  message: null,
+  status: 'idle',
+};
+
+/**
+ * Client form for adding a new allowed email from the admin allowlist page.
+ */
+export function AddAllowlistEntryForm() {
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const [email, setEmail] = useState('');
+  const [note, setNote] = useState('');
+  const [state, formAction, pending] = useActionState(
+    addAllowlistEntryAction,
+    INITIAL_ADD_ALLOWLIST_ENTRY_STATE,
+  );
+
+  useEffect(() => {
+    if (state.status === 'success' && state.message) {
+      queueMicrotask(() => {
+        setEmail('');
+        setNote('');
+      });
+      emailInputRef.current?.focus();
+      toast.success(state.message);
+      return;
+    }
+
+    if (state.focusField === 'email') {
+      emailInputRef.current?.focus();
+    }
+  }, [state.focusField, state.message, state.status]);
+
+  const emailHelpId = 'allowlist-email-help';
+  const emailAlertId = 'allowlist-form-alert';
+  const emailDescribedBy =
+    state.status === 'error' && state.message
+      ? `${emailHelpId} ${emailAlertId}`
+      : emailHelpId;
+
+  return (
+    <form action={formAction} className="space-y-4">
+      {state.status === 'error' && state.message ? (
+        <StatusAlert
+          id={emailAlertId}
+          className="rounded-xl !px-4 !py-4"
+          variant="error"
+          description={state.message}
+        />
+      ) : null}
+
+      <div className="space-y-2">
+        <label
+          htmlFor="allowlist-email"
+          className="text-sm font-medium text-white"
+        >
+          Adresse e-mail
+        </label>
+        <Input
+          ref={emailInputRef}
+          id="allowlist-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="prenom@exemple.com"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          aria-describedby={emailDescribedBy}
+          aria-invalid={state.emailError ? 'true' : undefined}
+          disabled={pending}
+        />
+        <p id={emailHelpId} className="text-sm leading-6 text-zinc-500">
+          L’adresse sera normalisée en minuscules avant enregistrement.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="allowlist-note"
+          className="text-sm font-medium text-white"
+        >
+          Note
+        </label>
+        <Textarea
+          id="allowlist-note"
+          name="note"
+          placeholder="Contexte d’accès, membre de la famille, test..."
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          disabled={pending}
+        />
+        <p className="text-sm leading-6 text-zinc-500">
+          Champ optionnel pour garder un repère sur l’origine de l’accès.
+        </p>
+      </div>
+
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending}
+        className="h-11 w-full rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
+      >
+        {pending ? (
+          <>
+            <LoadingSpinner className="text-zinc-700" />
+            <span>Ajout en cours...</span>
+          </>
+        ) : (
+          'Ajouter l’adresse'
+        )}
+      </Button>
+    </form>
+  );
+}
