@@ -7,6 +7,14 @@ import {
 } from 'lucide-react';
 
 import { SignInButton } from '@/components/auth/sign-in-button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { AUTH_ERROR_CODES } from '@/lib/constants/routes';
 
@@ -63,22 +71,18 @@ const oversightSignals = [
 
 function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
   return (
-    <div className="w-full rounded-[24px] border border-app-border bg-app-panel px-8 py-8 sm:px-10 sm:py-10">
+    <Card className="w-full px-8 py-8 sm:px-10 sm:py-10">
       <div className="space-y-7">
-        <div className="space-y-3">
-          <p className="text-app-accent text-sm font-medium uppercase tracking-[0.14em]">
-            Authentification
-          </p>
+        <CardHeader className="space-y-3">
+          <CardLabel size="md">Authentification</CardLabel>
           <h1
             id={titleId}
             className="text-balance text-3xl font-semibold tracking-tight text-white"
           >
             {LOGIN_COPY.heading}
           </h1>
-          <p className="text-base leading-7 text-zinc-400">
-            {LOGIN_COPY.helper}
-          </p>
-        </div>
+          <CardDescription size="lg">{LOGIN_COPY.helper}</CardDescription>
+        </CardHeader>
 
         <div className="h-px bg-gradient-to-r from-app-divider-accent-strong via-app-divider-accent-soft to-transparent" />
 
@@ -97,17 +101,15 @@ function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
           {LOGIN_COPY.consent}
         </p>
 
-        <div className="rounded-xl border border-app-border bg-app-fill-subtle px-4 py-4">
-          <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-            Accès
-          </p>
-          <p className="mt-2 text-sm leading-6 text-zinc-400">
+        <Card variant="subtle" className="rounded-xl px-4 py-4">
+          <CardLabel>Accès</CardLabel>
+          <CardDescription className="mt-2">
             Connexion réservée aux comptes approuvés, pour retrouver votre
             espace privé plus facilement.
-          </p>
-        </div>
+          </CardDescription>
+        </Card>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -167,21 +169,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               />
             </section>
 
-            <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
+            <Card className="overflow-hidden">
+              <CardHeader
+                layout="split"
+                className="border-b border-app-border px-6 py-6"
+              >
                 <div>
-                  <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                    Synthèse patrimoniale
-                  </p>
-                  <p className="mt-3 text-3xl font-semibold tracking-tight text-white [font-variant-numeric:tabular-nums]">
+                  <CardLabel>Synthèse patrimoniale</CardLabel>
+                  <CardTitle className="mt-3 text-3xl [font-variant-numeric:tabular-nums]">
                     1,84 M€
-                  </p>
+                  </CardTitle>
                 </div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
+                <Badge>
                   +2,4 % sur 30 j
                   <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </span>
-              </div>
+                </Badge>
+              </CardHeader>
 
               <div className="grid gap-0 divide-y divide-app-border">
                 {portfolioSlices.map(({ icon: Icon, label, metric, value }) => (
@@ -208,14 +211,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   </div>
                 ))}
               </div>
-            </section>
+            </Card>
           </div>
 
           <div className="mt-8 grid gap-3 lg:mt-10 lg:max-w-3xl lg:grid-cols-3">
             {oversightSignals.map(({ detail, title }) => (
-              <article
+              <Card
                 key={title}
-                className="rounded-2xl border border-app-border bg-app-panel px-4 py-4 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-app-border-hover hover:bg-app-fill-subtle"
+                variant="interactive"
+                className="rounded-2xl px-4 py-4 hover:-translate-y-0.5"
               >
                 <div className="flex items-center gap-3">
                   <span className="bg-app-accent h-2 w-2 shrink-0 rounded-full" />
@@ -224,7 +228,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <p className="text-app-text-muted mt-3 text-sm leading-6">
                   {detail}
                 </p>
-              </article>
+              </Card>
             ))}
           </div>
         </section>

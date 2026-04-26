@@ -10,6 +10,14 @@ import {
 import { auth } from '@/auth';
 import { SignOutButton } from '@/components/auth/sign-out-button';
 import { ActionLink } from '@/components/ui/action';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
 import { isAdminRole } from '@/lib/auth/admin';
 import { getPersistedUserRole } from '@/lib/auth/user-role';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
@@ -67,39 +75,38 @@ export default async function DashboardPage() {
           </div>
 
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-app-border-strong bg-app-fill-soft px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+            <Badge variant="surface" size="pill">
               <Sparkles
                 aria-hidden="true"
                 className="text-app-accent h-3.5 w-3.5"
               />
               Session active
-            </div>
+            </Badge>
             <SignOutButton />
           </div>
         </header>
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <section className="rounded-[24px] border border-app-border bg-app-panel">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
+          <Card>
+            <CardHeader
+              layout="split"
+              className="border-b border-app-border px-6 py-6"
+            >
               <div className="space-y-3">
-                <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                  Contrôle d’accès
-                </p>
+                <CardLabel>Contrôle d’accès</CardLabel>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-semibold tracking-tight text-white">
-                    Identité de session
-                  </h2>
-                  <p className="max-w-2xl text-sm leading-6 text-zinc-400">
+                  <CardTitle size="xl">Identité de session</CardTitle>
+                  <CardDescription className="max-w-2xl">
                     Les informations ci-dessous sont lues côté serveur à partir
                     de la session Auth.js et du rôle persisté en base.
-                  </p>
+                  </CardDescription>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
+              <Badge>
                 <Landmark aria-hidden="true" className="h-3.5 w-3.5" />
                 Accès protégé
-              </div>
-            </div>
+              </Badge>
+            </CardHeader>
 
             <div className="grid gap-0 divide-y divide-app-border">
               {identityCards.map(
@@ -128,36 +135,30 @@ export default async function DashboardPage() {
                 ),
               )}
             </div>
-          </section>
+          </Card>
 
           <section className="flex flex-col gap-4">
-            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
-              <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                Vérification
-              </p>
-              <h2 className="mt-3 text-xl font-semibold tracking-tight text-white">
+            <Card className="px-6 py-6">
+              <CardLabel>Vérification</CardLabel>
+              <CardTitle size="lg" className="mt-3">
                 Surface prête pour l’espace privé
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-zinc-400">
+              </CardTitle>
+              <CardDescription className="mt-3">
                 La route est protégée, le cookie de session est reconnu et le
                 rôle utilisateur est disponible pour conditionner les accès.
-              </p>
-            </article>
+              </CardDescription>
+            </Card>
 
             {isAdminRole(role) ? (
-              <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
+              <Card className="px-6 py-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                      Administration
-                    </p>
-                    <h2 className="text-xl font-semibold tracking-tight text-white">
-                      Gérer les comptes autorisés
-                    </h2>
-                    <p className="text-sm leading-6 text-zinc-400">
+                    <CardLabel>Administration</CardLabel>
+                    <CardTitle size="lg">Gérer les comptes autorisés</CardTitle>
+                    <CardDescription>
                       Accédez à la page d’administration pour consulter la liste
                       des accès autorisés avant d’ajouter ou retirer des accès.
-                    </p>
+                    </CardDescription>
                   </div>
                   <ActionLink
                     href={APP_ROUTES.adminAllowlist}
@@ -172,7 +173,7 @@ export default async function DashboardPage() {
                     Ouvrir la page admin
                   </ActionLink>
                 </div>
-              </article>
+              </Card>
             ) : null}
           </section>
         </section>

@@ -3,12 +3,19 @@ import {
   CalendarClock,
   FileText,
   Sparkles,
-  ShieldCheck,
   UserRoundCheck,
 } from 'lucide-react';
 
 import { auth } from '@/auth';
 import { ActionLink } from '@/components/ui/action';
+import { Badge } from '@/components/ui/badge';
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
 import { requireAdminAccess } from '@/lib/auth/admin';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -48,16 +55,14 @@ export default async function AdminAllowlistPage() {
           </div>
 
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-app-border-strong bg-app-fill-soft px-3 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
-              <ShieldCheck
-                aria-hidden="true"
-                className="text-app-accent h-3.5 w-3.5"
-              />
-              Accès administrateur
-            </div>
             <ActionLink
               href={APP_ROUTES.dashboard}
-              iconStart={<ArrowLeft aria-hidden="true" className="h-4 w-4" />}
+              iconStart={
+                <ArrowLeft
+                  aria-hidden="true"
+                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
+                />
+              }
             >
               Retour au tableau de bord
             </ActionLink>
@@ -65,27 +70,26 @@ export default async function AdminAllowlistPage() {
         </header>
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <section className="overflow-hidden rounded-[24px] border border-app-border bg-app-panel">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-app-border px-6 py-6">
+          <Card className="overflow-hidden">
+            <CardHeader
+              layout="split"
+              className="border-b border-app-border px-6 py-6"
+            >
               <div className="space-y-3">
-                <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                  Accès autorisés
-                </p>
+                <CardLabel>Accès autorisés</CardLabel>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-semibold tracking-tight text-white">
-                    Adresses e-mail autorisées
-                  </h2>
-                  <p className="max-w-2xl text-sm leading-6 text-zinc-400">
+                  <CardTitle size="xl">Adresses e-mail autorisées</CardTitle>
+                  <CardDescription className="max-w-2xl">
                     Les retraits bloqueront les prochaines connexions, sans
                     couper les sessions déjà ouvertes.
-                  </p>
+                  </CardDescription>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
+              <Badge>
                 <UserRoundCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {entries.length} entrée{entries.length > 1 ? 's' : ''}
-              </div>
-            </div>
+              </Badge>
+            </CardHeader>
 
             {entries.length > 0 ? (
               <div className="overflow-x-auto">
@@ -149,74 +153,72 @@ export default async function AdminAllowlistPage() {
                 </p>
               </div>
             )}
-          </section>
+          </Card>
 
           <section className="flex flex-col gap-4">
-            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
-              <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                Ajout
-              </p>
-              <h2 className="mt-3 text-xl font-semibold tracking-tight text-white">
+            <Card className="px-6 py-6">
+              <CardLabel>Ajout</CardLabel>
+              <CardTitle size="lg" className="mt-3">
                 Ajouter une adresse
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-zinc-400">
+              </CardTitle>
+              <CardDescription className="mt-3">
                 Ajoutez une nouvelle adresse à la liste des accès autorisés.
                 L’accès s’appliquera aux prochaines connexions de ce compte.
-              </p>
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-app-accent-muted px-3 py-1 text-xs font-medium text-app-accent-soft">
+              </CardDescription>
+              <Badge className="mt-4">
                 <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                Actif au prochain login
-              </div>
+                Pris en compte à la prochaine connexion
+              </Badge>
               <div className="mt-6">
                 <AddAllowlistEntryForm />
               </div>
-            </article>
+            </Card>
 
-            <article className="rounded-[24px] border border-app-border bg-app-panel px-6 py-6">
+            <Card className="px-6 py-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-app-accent text-xs font-medium uppercase tracking-[0.14em]">
-                    Repères
-                  </p>
-                  <h2 className="text-xl font-semibold tracking-tight text-white">
-                    Informations exposées
-                  </h2>
+                  <CardLabel>Repères</CardLabel>
+                  <CardTitle size="lg">Informations exposées</CardTitle>
                 </div>
 
                 <div className="grid gap-3">
-                  <div className="flex items-start gap-3 rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4">
-                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                      <FileText aria-hidden="true" className="h-4.5 w-4.5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium text-white">Note</p>
-                      <p className="mt-1 text-sm leading-6 text-zinc-400">
-                        Une note libre permet de rappeler le contexte d’accès de
-                        chaque adresse.
-                      </p>
+                  <Card variant="subtle" className="rounded-2xl px-4 py-4">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+                        <FileText aria-hidden="true" className="h-4.5 w-4.5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-white">Note</p>
+                        <p className="mt-1 text-sm leading-6 text-zinc-400">
+                          Une note libre permet de rappeler le contexte d’accès
+                          de chaque adresse.
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </Card>
 
-                  <div className="flex items-start gap-3 rounded-2xl border border-app-border bg-app-fill-subtle px-4 py-4">
-                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                      <CalendarClock
-                        aria-hidden="true"
-                        className="h-4.5 w-4.5"
-                      />
-                    </span>
-                    <div>
-                      <p className="text-sm font-medium text-white">
-                        Horodatage
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-zinc-400">
-                        Les dates d’ajout et de mise à jour aident à relire
-                        l’historique de la liste avant toute mutation.
-                      </p>
+                  <Card variant="subtle" className="rounded-2xl px-4 py-4">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+                        <CalendarClock
+                          aria-hidden="true"
+                          className="h-4.5 w-4.5"
+                        />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-white">
+                          Horodatage
+                        </p>
+                        <p className="mt-1 text-sm leading-6 text-zinc-400">
+                          Les dates d’ajout et de mise à jour aident à relire
+                          l’historique de la liste avant toute mutation.
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  </Card>
                 </div>
               </div>
-            </article>
+            </Card>
           </section>
         </section>
       </div>

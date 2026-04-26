@@ -19,18 +19,32 @@ describe('Action components', () => {
     const button = screen.getByRole('button', { name: 'Se déconnecter' });
 
     expect(button).toBeInTheDocument();
+    expect(button.className).toContain('border-app-border-strong');
+    expect(button.className).toContain('bg-app-fill-soft');
     expect(screen.getByTestId('start-icon')).toBeInTheDocument();
     expect(screen.getByTestId('end-icon')).toBeInTheDocument();
   });
 
-  it('renders ActionLink as a link with the provided href', () => {
-    render(
+  it('renders ActionLink variants with the provided href', () => {
+    const { rerender } = render(
       <ActionLink href="/admin/allowlist">Ouvrir la page admin</ActionLink>,
     );
 
-    const link = screen.getByRole('link', { name: 'Ouvrir la page admin' });
+    let link = screen.getByRole('link', { name: 'Ouvrir la page admin' });
 
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/admin/allowlist');
+    expect(link.className).toContain('h-11');
+
+    rerender(
+      <ActionLink href="/dashboard" variant="subtle" size="compact">
+        Retour
+      </ActionLink>,
+    );
+
+    link = screen.getByRole('link', { name: 'Retour' });
+    expect(link).toHaveAttribute('href', '/dashboard');
+    expect(link.className).toContain('bg-transparent');
+    expect(link.className).toContain('h-10');
   });
 });

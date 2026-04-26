@@ -5,13 +5,14 @@
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { prisma } from '@/lib/prisma';
+import { normalizeEmail } from '@/lib/auth/email';
 
 /**
  * Returns the stored role for a signed-in user email. Missing users fall back
  * to USER so protected pages can render a conservative default.
  */
 export async function getPersistedUserRole(email?: string | null) {
-  const normalizedEmail = email?.trim().toLowerCase();
+  const normalizedEmail = normalizeEmail(email);
 
   if (!normalizedEmail) {
     return USER_ROLES.user;

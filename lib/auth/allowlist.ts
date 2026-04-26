@@ -1,5 +1,6 @@
 import { USER_ROLES } from '@/lib/constants/auth';
 import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
+import { normalizeEmail } from '@/lib/auth/email';
 
 const DEFAULT_USER_ROLE = USER_ROLES.user;
 const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
@@ -26,14 +27,6 @@ type BootstrapAdminWriter = {
     updateMany(args: unknown): Promise<{ count: number }>;
   };
 };
-
-/**
- * Normalizes user emails so allowlist checks and bootstrap-admin comparisons
- * stay case-insensitive and ignore accidental surrounding whitespace.
- */
-export function normalizeEmail(email?: string | null) {
-  return email?.trim().toLowerCase() ?? null;
-}
 
 /**
  * Returns true when the incoming email matches the bootstrap admin address from
@@ -111,3 +104,4 @@ export async function syncBootstrapAdminRole(
 }
 
 export { ACCESS_DENIED_REDIRECT, DEFAULT_ADMIN_ROLE, DEFAULT_USER_ROLE };
+export { normalizeEmail };

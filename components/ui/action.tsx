@@ -7,15 +7,23 @@ import { cn } from '@/lib/utils';
 import { Button } from './button';
 
 const actionVariants = cva(
-  'group inline-flex items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  'group inline-flex items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
   {
     variants: {
       variant: {
-        dark: 'h-11 border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
+        surface:
+          'border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
+        subtle:
+          'border-app-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-app-fill-subtle hover:text-white focus-visible:ring-white/20',
+      },
+      size: {
+        default: 'h-11 px-4',
+        compact: 'h-10 px-3.5',
       },
     },
     defaultVariants: {
-      variant: 'dark',
+      variant: 'surface',
+      size: 'default',
     },
   },
 );
@@ -67,13 +75,14 @@ export function ActionButton({
   children,
   iconStart,
   iconEnd,
+  size,
   variant,
   ...props
 }: ActionButtonProps) {
   return (
     <Button
       variant="outline"
-      className={cn(actionVariants({ variant }), className)}
+      className={cn(actionVariants({ size, variant }), className)}
       {...props}
     >
       <ActionContent iconStart={iconStart} iconEnd={iconEnd}>
@@ -92,11 +101,15 @@ export function ActionLink({
   children,
   iconStart,
   iconEnd,
+  size,
   variant,
   ...props
 }: ActionLinkProps) {
   return (
-    <Link className={cn(actionVariants({ variant }), className)} {...props}>
+    <Link
+      className={cn(actionVariants({ size, variant }), className)}
+      {...props}
+    >
       <ActionContent iconStart={iconStart} iconEnd={iconEnd}>
         {children}
       </ActionContent>

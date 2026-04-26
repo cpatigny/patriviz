@@ -3,6 +3,8 @@
  * services.
  */
 
+import { normalizeEmail } from '@/lib/auth/email';
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -61,7 +63,7 @@ export type CreateAllowlistEntryResult =
  * Normalizes an admin-provided allowlist email before validation and storage.
  */
 export function normalizeAllowlistEmail(email?: string | null) {
-  return email?.trim().toLowerCase() ?? '';
+  return normalizeEmail(email) ?? '';
 }
 
 /**

@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { appFormControlClassName } from '@/lib/styles/form-controls';
 import { cn } from '@/lib/utils';
 
 const Textarea = React.forwardRef<
@@ -11,7 +12,7 @@ const Textarea = React.forwardRef<
       ref={ref}
       data-slot="textarea"
       className={cn(
-        'flex min-h-28 w-full rounded-xl border border-app-border bg-app-fill-subtle px-4 py-3 text-sm text-white shadow-none outline-none transition-colors placeholder:text-app-text-subtle focus-visible:border-app-border-hover focus-visible:ring-2 focus-visible:ring-app-accent-muted disabled:cursor-not-allowed disabled:opacity-50',
+        `flex min-h-28 w-full rounded-xl border px-4 py-3 text-sm ${appFormControlClassName}`,
         className,
       )}
       {...props}

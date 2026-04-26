@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import { Pool } from 'pg';
 
+import { normalizeEmail } from '../../lib/auth/email';
 import { USER_ROLES } from '../../lib/constants/auth';
 
 const connectionString = process.env.DATABASE_URL;
@@ -249,5 +250,5 @@ export async function getUserRoleByEmail(email: string) {
 }
 
 function normalizeTestEmail(email: string) {
-  return email.trim().toLowerCase();
+  return normalizeEmail(email) ?? '';
 }
