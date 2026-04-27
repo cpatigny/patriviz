@@ -8,12 +8,34 @@ import type {
   AddAllowlistEntryState,
   RemoveAllowlistEntryState,
 } from './actions';
+import type { UserRole } from '@/lib/types/auth';
 
-const authMock = jest.fn();
-const requireAdminAccessMock = jest.fn();
-const createPrismaAllowlistEntryMock = jest.fn();
-const removePrismaAllowlistEntryMock = jest.fn();
-const refreshMock = jest.fn();
+type AuthSession = { user?: { email?: string | null } } | null;
+type AuthMock = () => Promise<AuthSession>;
+type RequireAdminAccessMock = (email?: string | null) => Promise<UserRole>;
+type CreateAllowlistRepositoryResult =
+  | { ok: false; code: string }
+  | { ok: true; entry: { email: string } };
+type CreatePrismaAllowlistEntryMock = (input: {
+  email?: string | null;
+  note?: string | null;
+}) => Promise<CreateAllowlistRepositoryResult>;
+type RemoveAllowlistRepositoryResult =
+  | { ok: false; code: string }
+  | { ok: true; entry: { email: string } };
+type RemovePrismaAllowlistEntryMock = (input: {
+  id?: string | null;
+}) => Promise<RemoveAllowlistRepositoryResult>;
+type RefreshMock = () => void;
+
+const authMock = jest.fn() as jest.MockedFunction<AuthMock>;
+const requireAdminAccessMock =
+  jest.fn() as jest.MockedFunction<RequireAdminAccessMock>;
+const createPrismaAllowlistEntryMock =
+  jest.fn() as jest.MockedFunction<CreatePrismaAllowlistEntryMock>;
+const removePrismaAllowlistEntryMock =
+  jest.fn() as jest.MockedFunction<RemovePrismaAllowlistEntryMock>;
+const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/auth', () => ({
   auth: authMock,

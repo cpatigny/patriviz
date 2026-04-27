@@ -8,6 +8,8 @@ import {
   normalizeAllowlistNote,
 } from './allowlist-admin';
 
+type AllowlistRepository = Parameters<typeof createAllowlistEntry>[0];
+
 describe('allowlist admin helpers', () => {
   it('normalizes admin emails before storing them', () => {
     expect(normalizeAllowlistEmail(' Owner@Example.com ')).toBe(
@@ -25,16 +27,26 @@ describe('allowlist admin helpers', () => {
   });
 
   it('rejects invalid emails before touching the database', async () => {
-    const findAllowlistEntryByEmail = jest.fn();
-    const createAllowlistEntrySpy = jest.fn();
+    const findAllowlistEntryByEmail = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryByEmail']
+    >;
+    const createAllowlistEntrySpy = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['createAllowlistEntry']
+    >;
+    const deleteAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['deleteAllowlistEntryById']
+    >;
+    const findAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryById']
+    >;
 
     await expect(
       createAllowlistEntry(
         {
           createAllowlistEntry: createAllowlistEntrySpy,
-          deleteAllowlistEntryById: jest.fn(),
+          deleteAllowlistEntryById,
           findAllowlistEntryByEmail,
-          findAllowlistEntryById: jest.fn(),
+          findAllowlistEntryById,
         },
         { email: 'not-an-email' },
       ),
@@ -48,17 +60,27 @@ describe('allowlist admin helpers', () => {
   });
 
   it('rejects duplicate emails before creating a new row', async () => {
-    const createAllowlistEntrySpy = jest.fn();
+    const createAllowlistEntrySpy = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['createAllowlistEntry']
+    >;
+    const findAllowlistEntryByEmail = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryByEmail']
+    >;
+    const deleteAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['deleteAllowlistEntryById']
+    >;
+    const findAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryById']
+    >;
+    findAllowlistEntryByEmail.mockResolvedValue({ id: 'existing' });
 
     await expect(
       createAllowlistEntry(
         {
           createAllowlistEntry: createAllowlistEntrySpy,
-          deleteAllowlistEntryById: jest.fn(),
-          findAllowlistEntryByEmail: jest
-            .fn()
-            .mockResolvedValue({ id: 'existing' }),
-          findAllowlistEntryById: jest.fn(),
+          deleteAllowlistEntryById,
+          findAllowlistEntryByEmail,
+          findAllowlistEntryById,
         },
         { email: 'owner@example.com' },
       ),

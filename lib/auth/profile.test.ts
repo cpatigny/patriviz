@@ -1,10 +1,15 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { type CurrentProfile, resolveCurrentProfile } from './profile';
+import {
+  type CurrentProfile,
+  type FindCurrentProfileByEmail,
+  resolveCurrentProfile,
+} from './profile';
 
 describe('resolveCurrentProfile', () => {
   it('returns null when the session email is missing', async () => {
-    const findCurrentProfileByEmail = jest.fn();
+    const findCurrentProfileByEmail =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
 
     await expect(
       resolveCurrentProfile(findCurrentProfileByEmail, null),
@@ -13,7 +18,9 @@ describe('resolveCurrentProfile', () => {
   });
 
   it('returns null when the persisted user is missing', async () => {
-    const findCurrentProfileByEmail = jest.fn().mockResolvedValue(null);
+    const findCurrentProfileByEmail =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
+    findCurrentProfileByEmail.mockResolvedValue(null);
 
     await expect(
       resolveCurrentProfile(findCurrentProfileByEmail, 'owner@example.com'),
@@ -22,25 +29,21 @@ describe('resolveCurrentProfile', () => {
   });
 
   it('returns the linked persisted profile for a valid email', async () => {
-    const findCurrentProfileByEmail = jest.fn().mockResolvedValue({
+    const currentProfile: CurrentProfile = {
       email: 'owner@example.com',
       userId: 'user-id',
       profile: {
         displayName: 'Owner',
         id: 'profile-id',
       },
-    });
+    };
+    const findCurrentProfileByEmail =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
+    findCurrentProfileByEmail.mockResolvedValue(currentProfile);
 
     await expect(
       resolveCurrentProfile(findCurrentProfileByEmail, ' Owner@Example.com '),
-    ).resolves.toEqual<CurrentProfile>({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-id',
-      },
-      userId: 'user-id',
-    });
+    ).resolves.toEqual(currentProfile);
     expect(findCurrentProfileByEmail).toHaveBeenCalledWith('owner@example.com');
   });
 });

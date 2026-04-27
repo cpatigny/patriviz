@@ -4,6 +4,7 @@ import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
+import type { UserRole } from '../../lib/types/auth';
 import {
   resetTestAuthState,
   seedAllowedUser,
@@ -30,7 +31,7 @@ test.beforeEach(async () => {
 
 async function signInWithSeededSession(
   context: BrowserContext,
-  input: { email: string; name?: string; role?: string },
+  input: { email: string; name?: string; role?: UserRole },
 ) {
   const seededSession = await seedAuthenticatedSession(input);
 

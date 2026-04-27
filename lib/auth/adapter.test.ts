@@ -1,19 +1,24 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import type { AdapterUser } from '@auth/core/adapters';
+import type { Adapter, AdapterUser } from '@auth/core/adapters';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/profiled-adapter';
 
 describe('createProfiledAuthAdapter', () => {
   it('overrides createUser to persist a linked profile payload', async () => {
-    const createUserSpy = jest.fn().mockResolvedValue({
+    type PersistProfiledUser = Parameters<typeof createProfiledAuthAdapter>[1];
+    const createUserSpy = jest.fn() as jest.MockedFunction<PersistProfiledUser>;
+    createUserSpy.mockResolvedValue({
       id: 'created-user-id',
       email: 'owner@example.com',
       emailVerified: null,
       name: 'Owner',
       image: null,
     });
-    const baseAdapter = {
-      deleteSession: jest.fn(),
+    const deleteSession: NonNullable<Adapter['deleteSession']> = jest.fn(
+      async () => null,
+    );
+    const baseAdapter: Adapter = {
+      deleteSession,
     };
     const adapter = createProfiledAuthAdapter(baseAdapter, createUserSpy);
     const authUser: AdapterUser = {
@@ -41,6 +46,6 @@ describe('createProfiledAuthAdapter', () => {
       id: 'created-user-id',
       email: 'owner@example.com',
     });
-    expect(adapter.deleteSession).toBe(baseAdapter.deleteSession);
+    expect(adapter.deleteSession).toBe(deleteSession);
   });
 });

@@ -10,6 +10,7 @@ import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
+import type { UserRole } from '@/lib/types/auth';
 
 function requireEnv(name: 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET') {
   const value = process.env[name];
@@ -28,11 +29,13 @@ const authPolicyDependencies = {
       select: { id: true },
     });
   },
-  updateUserRoleByEmail(email: string, role: string) {
-    return prisma.user.updateMany({
+  async updateUserRoleByEmail(email: string, role: UserRole) {
+    const result = await prisma.user.updateMany({
       where: { email },
       data: { role },
     });
+
+    return result.count;
   },
 };
 
