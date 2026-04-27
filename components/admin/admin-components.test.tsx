@@ -1,0 +1,58 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { AdminPageHeader } from './admin-page-header';
+import { AdminTableCard } from './admin-table-card';
+
+describe('admin shared components', () => {
+  it('renders the shared admin page header', () => {
+    render(
+      <AdminPageHeader
+        eyebrow="Administration"
+        title="Centre d’administration"
+        description="Description admin"
+        actions={<button type="button">Retour</button>}
+      />,
+    );
+
+    expect(screen.getByText('Administration')).toHaveAttribute(
+      'data-slot',
+      'card-label',
+    );
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Centre d’administration',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Description admin')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retour' })).toBeInTheDocument();
+  });
+
+  it('renders the shared admin table card header and empty state', () => {
+    render(
+      <AdminTableCard
+        eyebrow="Comptes"
+        title="Identités persistées"
+        description="Description de test"
+        emptyMessage="Aucune ligne."
+        actions={<span>2 comptes</span>}
+      />,
+    );
+
+    expect(screen.getByText('Comptes')).toHaveAttribute(
+      'data-slot',
+      'card-label',
+    );
+    expect(screen.getByText('Identités persistées')).toHaveAttribute(
+      'data-slot',
+      'card-title',
+    );
+    expect(screen.getByText('Description de test')).toHaveAttribute(
+      'data-slot',
+      'card-description',
+    );
+    expect(screen.getByText('2 comptes')).toBeInTheDocument();
+    expect(screen.getByText('Aucune ligne.')).toBeInTheDocument();
+  });
+});

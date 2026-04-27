@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
+import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
@@ -7,9 +8,12 @@ import {
   resetTestAuthState,
   seedAllowedUser,
   seedAuthenticatedSession,
+  seedUser,
   sessionCookieName,
   testBaseUrl,
 } from '../support/test-auth-db';
+
+const bootstrapAdminEmail = process.env.ADMIN_EMAIL ?? 'owner@example.com';
 
 function visibleLoginPanel(page: Page) {
   return page
@@ -96,6 +100,23 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   ).toBeVisible();
 });
 
+test('admins can access the admin hub', async ({ context, page }) => {
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.admin);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Centre d’administration' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Ouvrir' }).first(),
+  ).toBeVisible();
+});
+
 test('admins can access the allowlist page and see current entries', async ({
   context,
   page,
@@ -115,6 +136,62 @@ test('admins can access the allowlist page and see current entries', async ({
   ).toBeVisible();
   await expect(page.getByText('brother@example.com')).toBeVisible();
   await expect(page.getByText('owner@example.com')).toBeVisible();
+});
+
+test('admins can access the accounts page and see linked profile status', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await seedUser({
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  await seedUser({
+    email: 'former@example.com',
+    name: 'Former',
+  });
+  await signInWithSeededSession(context, {
+    email: bootstrapAdminEmail,
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptes connectés' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'brother@example.com', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'former@example.com', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', {
+        name: bootstrapAdminEmail,
+        exact: true,
+      }),
+    }),
+  ).toContainText(ACCOUNT_ACCESS_LABELS.bootstrap);
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', {
+        name: 'brother@example.com',
+        exact: true,
+      }),
+    }),
+  ).toContainText(ACCOUNT_ACCESS_LABELS.allowlisted);
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', {
+        name: 'former@example.com',
+        exact: true,
+      }),
+    }),
+  ).toContainText(ACCOUNT_ACCESS_LABELS.removed);
 });
 
 test('admins can add a new allowlist entry from the admin page', async ({
@@ -294,6 +371,40 @@ test('non-admin users are redirected away from the allowlist page', async ({
   });
 
   await page.goto(APP_ROUTES.adminAllowlist);
+
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'La session authentifiée fonctionne',
+  );
+});
+
+test('non-admin users are redirected away from the accounts page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'La session authentifiée fonctionne',
+  );
+});
+
+test('non-admin users are redirected away from the admin hub', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+
+  await page.goto(APP_ROUTES.admin);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(

@@ -1,15 +1,10 @@
 import { ArrowLeft, UserRoundCheck } from 'lucide-react';
 
 import { auth } from '@/auth';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import { requireAdminAccess } from '@/lib/auth/admin';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -32,26 +27,14 @@ export default async function AdminAllowlistPage() {
   return (
     <main className="min-h-screen bg-app-page text-white">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
-        <header className="flex flex-col gap-6 border-b border-app-border pb-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-3xl space-y-4">
-            <div className="space-y-2">
-              <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
-                Administration
-              </p>
-              <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Comptes autorisés
-              </h1>
-            </div>
-            <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Cette vue centralise les adresses actuellement autorisées à
-              accéder à Patriviz. Elle permet d’ajouter ou de retirer un compte
-              depuis la même interface.
-            </p>
-          </div>
-
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <AdminPageHeader
+          eyebrow="Administration"
+          title="Comptes autorisés"
+          description="Cette vue centralise les adresses actuellement autorisées à accéder à Patriviz. Elle permet d’ajouter ou de retirer un compte depuis la même interface."
+          actions={
             <ActionLink
-              href={APP_ROUTES.dashboard}
+              href={APP_ROUTES.admin}
+              variant="subtle"
               iconStart={
                 <ArrowLeft
                   aria-hidden="true"
@@ -59,36 +42,26 @@ export default async function AdminAllowlistPage() {
                 />
               }
             >
-              Retour au tableau de bord
+              Retour à l’administration
             </ActionLink>
-          </div>
-        </header>
+          }
+        />
 
-        <Card className="overflow-hidden">
-          <CardHeader
-            layout="split"
-            className="border-b border-app-border px-6 py-6"
-          >
-            <div className="space-y-3">
-              <CardLabel>Accès autorisés</CardLabel>
-              <div className="space-y-2">
-                <CardTitle size="xl">Adresses e-mail autorisées</CardTitle>
-                <CardDescription className="max-w-2xl">
-                  Les retraits bloquent les prochaines connexions sans couper
-                  les sessions déjà ouvertes.
-                </CardDescription>
-              </div>
-            </div>
-
-            <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        <AdminTableCard
+          eyebrow="Accès autorisés"
+          title="Adresses e-mail autorisées"
+          description="Les retraits bloquent les prochaines connexions sans couper les sessions déjà ouvertes."
+          emptyMessage="Aucune adresse n’est encore présente dans la liste des accès autorisés."
+          actions={
+            <>
               <Badge>
                 <UserRoundCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {entries.length} entrée{entries.length > 1 ? 's' : ''}
               </Badge>
               <AddAllowlistEntryDialog />
-            </div>
-          </CardHeader>
-
+            </>
+          }
+        >
           {entries.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full divide-y divide-app-border">
@@ -161,15 +134,8 @@ export default async function AdminAllowlistPage() {
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="px-6 py-10">
-              <p className="text-sm leading-6 text-zinc-400">
-                Aucune adresse n’est encore présente dans la liste des accès
-                autorisés.
-              </p>
-            </div>
-          )}
-        </Card>
+          ) : null}
+        </AdminTableCard>
       </div>
     </main>
   );

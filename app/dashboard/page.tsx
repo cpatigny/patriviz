@@ -154,14 +154,14 @@ export default async function DashboardPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <CardLabel>Administration</CardLabel>
-                    <CardTitle size="lg">Gérer les comptes autorisés</CardTitle>
+                    <CardTitle size="lg">Ouvrir l’administration</CardTitle>
                     <CardDescription>
-                      Accédez à la page d’administration pour consulter la liste
-                      des accès autorisés avant d’ajouter ou retirer des accès.
+                      Accédez au centre d’administration pour consulter les
+                      comptes persistés et gérer les accès autorisés.
                     </CardDescription>
                   </div>
                   <ActionLink
-                    href={APP_ROUTES.adminAllowlist}
+                    href={APP_ROUTES.admin}
                     className="focus-visible:ring-offset-app-panel"
                     iconEnd={
                       <ArrowRight
@@ -170,7 +170,7 @@ export default async function DashboardPage() {
                       />
                     }
                   >
-                    Ouvrir la page admin
+                    Ouvrir l’administration
                   </ActionLink>
                 </div>
               </Card>

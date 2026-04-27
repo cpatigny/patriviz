@@ -5,7 +5,9 @@
 
 export const APP_ROUTES = {
   home: '/',
+  admin: '/admin',
   dashboard: '/dashboard',
+  adminAccounts: '/admin/accounts',
   adminAllowlist: '/admin/allowlist',
 } as const;
 
