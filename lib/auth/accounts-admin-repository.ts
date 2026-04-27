@@ -5,6 +5,7 @@
 
 import { isBootstrapAdminEmail } from '@/lib/auth/allowlist';
 import { prisma } from '@/lib/prisma';
+import type { ProfileSummary, UserRole } from '@/lib/types/auth';
 
 export const ACCOUNT_ACCESS_STATES = {
   allowlisted: 'allowlisted',
@@ -20,11 +21,8 @@ export type AdminAccountEntry = {
   id: string;
   email: string | null;
   name: string | null;
-  profile: {
-    displayName: string | null;
-    id: string;
-  };
-  role: string;
+  profile: ProfileSummary;
+  role: UserRole;
 };
 
 /**

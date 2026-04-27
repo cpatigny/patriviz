@@ -4,24 +4,20 @@
  */
 
 import { normalizeEmail } from '@/lib/auth/email';
+import type {
+  AllowlistEntry,
+  AllowlistEntryIdentifier,
+} from '@/lib/types/auth';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Minimal write contract for admin allowlist mutations.
  */
-type AllowlistEntry = {
-  id: string;
-  email: string;
-  note: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type AllowlistEntryIdentifier = {
-  id: string;
-  email: string;
-};
+export type {
+  AllowlistEntry,
+  AllowlistEntryIdentifier,
+} from '@/lib/types/auth';
 
 type AllowlistRepository = {
   createAllowlistEntry(input: {

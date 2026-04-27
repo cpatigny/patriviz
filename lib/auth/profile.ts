@@ -4,13 +4,13 @@
  */
 
 import { normalizeEmail } from '@/lib/auth/email';
+import type { ProfileSummary } from '@/lib/types/auth';
+
+export type { ProfileSummary } from '@/lib/types/auth';
 
 export type CurrentProfile = {
   email: string;
-  profile: {
-    displayName: string | null;
-    id: string;
-  };
+  profile: ProfileSummary;
   userId: string;
 };
 

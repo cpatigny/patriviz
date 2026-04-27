@@ -13,6 +13,11 @@ import { Pool } from 'pg';
 
 import { normalizeEmail } from '../../lib/auth/email';
 import { USER_ROLES } from '../../lib/constants/auth';
+import type {
+  AllowlistEntry,
+  AllowlistEntryIdentifier,
+  UserRole,
+} from '../../lib/types/auth';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -74,13 +79,7 @@ export function createAllowlistAdminDb() {
         [randomUUID(), input.email, input.note],
       );
 
-      return result.rows[0] as {
-        id: string;
-        email: string;
-        note: string | null;
-        createdAt: Date;
-        updatedAt: Date;
-      };
+      return result.rows[0] as AllowlistEntry;
     },
     async deleteAllowlistEntryById(id: string) {
       const result = await pool.query(
@@ -90,10 +89,7 @@ export function createAllowlistAdminDb() {
         [id],
       );
 
-      return result.rows[0] as {
-        id: string;
-        email: string;
-      };
+      return result.rows[0] as AllowlistEntryIdentifier;
     },
     async findAllowlistEntryByEmail(email: string) {
       const result = await pool.query(
@@ -132,7 +128,7 @@ export function createAllowlistAdminDb() {
 export async function seedAuthenticatedSession(input: {
   email: string;
   name?: string;
-  role?: string;
+  role?: UserRole;
 }) {
   const user = await seedUser(input);
   const sessionToken = randomUUID();
@@ -157,7 +153,7 @@ export async function seedAuthenticatedSession(input: {
 export async function seedUser(input: {
   email: string;
   name?: string;
-  role?: string;
+  role?: UserRole;
 }) {
   const email = normalizeTestEmail(input.email);
   const profileId = randomUUID();
@@ -187,7 +183,7 @@ export async function seedUser(input: {
     profileId: string;
     email: string;
     name: string | null;
-    role: string;
+    role: UserRole;
   };
 }
 
@@ -208,7 +204,7 @@ export function createAllowlistReader() {
 
       return { id: result.rows[0].id as string };
     },
-    async updateUserRoleByEmail(email: string, role: string) {
+    async updateUserRoleByEmail(email: string, role: UserRole) {
       const result = await pool.query(
         `UPDATE "User" SET "role" = $2 WHERE "email" = $1`,
         [email, role],

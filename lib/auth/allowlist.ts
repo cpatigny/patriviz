@@ -1,6 +1,7 @@
 import { USER_ROLES } from '@/lib/constants/auth';
 import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
 import { normalizeEmail } from '@/lib/auth/email';
+import type { UserRole } from '@/lib/types/auth';
 
 const DEFAULT_USER_ROLE = USER_ROLES.user;
 const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
@@ -19,7 +20,7 @@ export type FindAllowedUserByEmail = (
  */
 export type UpdateUserRoleByEmail = (
   email: string,
-  role: string,
+  role: UserRole,
 ) => Promise<number | void>;
 
 /**
