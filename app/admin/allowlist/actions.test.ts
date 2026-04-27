@@ -19,7 +19,7 @@ jest.mock('@/auth', () => ({
   auth: authMock,
 }));
 
-jest.mock('@/lib/auth/admin', () => ({
+jest.mock('@/lib/auth/admin-runtime', () => ({
   requireAdminAccess: requireAdminAccessMock,
 }));
 

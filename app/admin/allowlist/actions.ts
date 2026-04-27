@@ -4,7 +4,7 @@ import { refresh } from 'next/cache';
 
 import { auth } from '@/auth';
 import { CREATE_ALLOWLIST_ENTRY_ERRORS } from '@/lib/auth/allowlist-admin';
-import { requireAdminAccess } from '@/lib/auth/admin';
+import { requireAdminAccess } from '@/lib/auth/admin-runtime';
 import {
   createPrismaAllowlistEntry,
   removePrismaAllowlistEntry,

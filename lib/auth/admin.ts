@@ -1,12 +1,8 @@
 /**
- * @fileoverview Shared admin-access helpers for server-rendered admin routes
- * and their tests.
+ * @fileoverview Pure admin-access helpers shared by runtime code and tests.
  */
 
-import { redirect } from 'next/navigation';
-
 import { USER_ROLES } from '@/lib/constants/auth';
-import { APP_ROUTES } from '@/lib/constants/routes';
 
 /**
  * Minimal role lookup contract used by the admin access helpers.
@@ -34,19 +30,4 @@ export async function resolveAdminAccess(
     role,
     isAdmin: isAdminRole(role),
   };
-}
-
-/**
- * Redirects non-admin users away from admin-only surfaces and returns the
- * resolved admin role for callers that need it.
- */
-export async function requireAdminAccess(email?: string | null) {
-  const { getPersistedUserRole } = await import('./user-role');
-  const access = await resolveAdminAccess(getPersistedUserRole, email);
-
-  if (!access.isAdmin) {
-    redirect(APP_ROUTES.dashboard);
-  }
-
-  return access.role;
 }

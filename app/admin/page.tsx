@@ -5,7 +5,7 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ActionLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { requireAdminAccess } from '@/lib/auth/admin';
+import { requireAdminAccess } from '@/lib/auth/admin-runtime';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type AdminEntryCard = {

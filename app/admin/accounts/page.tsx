@@ -13,7 +13,7 @@ import {
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
-import { requireAdminAccess } from '@/lib/auth/admin';
+import { requireAdminAccess } from '@/lib/auth/admin-runtime';
 import {
   ACCOUNT_ACCESS_STATES,
   listAdminAccounts,
