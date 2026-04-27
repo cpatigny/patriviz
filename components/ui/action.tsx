@@ -31,10 +31,10 @@ const actionVariants = cva(
 );
 
 type ActionSharedProps = VariantProps<typeof actionVariants> & {
-  className?: string;
+  className?: string | undefined;
   children: React.ReactNode;
-  iconStart?: React.ReactNode;
-  iconEnd?: React.ReactNode;
+  iconStart?: React.ReactNode | undefined;
+  iconEnd?: React.ReactNode | undefined;
 };
 
 type ActionButtonProps = ActionSharedProps &

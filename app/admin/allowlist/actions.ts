@@ -32,10 +32,12 @@ export async function addAllowlistEntryAction(
 ): Promise<AddAllowlistEntryState> {
   const session = await auth();
   await requireAdminAccess(session?.user?.email);
+  const email = formData.get('email')?.toString();
+  const note = formData.get('note')?.toString();
 
   const result = await createPrismaAllowlistEntry({
-    email: formData.get('email')?.toString(),
-    note: formData.get('note')?.toString(),
+    ...(email !== undefined ? { email } : {}),
+    ...(note !== undefined ? { note } : {}),
   });
 
   if (!result.ok) {
@@ -76,9 +78,10 @@ export async function removeAllowlistEntryAction(
 ): Promise<RemoveAllowlistEntryState> {
   const session = await auth();
   await requireAdminAccess(session?.user?.email);
+  const id = formData.get('entryId')?.toString();
 
   const result = await removePrismaAllowlistEntry({
-    id: formData.get('entryId')?.toString(),
+    ...(id !== undefined ? { id } : {}),
   });
 
   if (!result.ok) {

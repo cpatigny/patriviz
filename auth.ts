@@ -11,6 +11,16 @@ import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
 
+function requireEnv(name: 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET') {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
 const authConfig = {
   adapter: PrismaAdapter(prisma),
   trustHost: true,
@@ -22,8 +32,8 @@ const authConfig = {
   },
   providers: [
     Google({
-      clientId: process.env.AUTH_GOOGLE_ID,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      clientId: requireEnv('AUTH_GOOGLE_ID'),
+      clientSecret: requireEnv('AUTH_GOOGLE_SECRET'),
     }),
   ],
   callbacks: createAuthCallbacks(prisma),

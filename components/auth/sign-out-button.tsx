@@ -6,7 +6,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { ActionButton } from '../ui/action';
 
 type SignOutButtonProps = {
-  className?: string;
+  className?: string | undefined;
 };
 
 /**

@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 type LoadingSpinnerProps = {
-  className?: string;
+  className?: string | undefined;
 };
 
 /**

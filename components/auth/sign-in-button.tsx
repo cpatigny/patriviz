@@ -6,7 +6,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { Button } from '../ui/button';
 
 type SignInButtonProps = {
-  className?: string;
+  className?: string | undefined;
 };
 
 function GoogleIcon() {

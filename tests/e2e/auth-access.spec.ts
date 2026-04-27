@@ -1,5 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';

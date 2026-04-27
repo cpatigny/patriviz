@@ -30,10 +30,10 @@ const statusAlertIcons = {
 } as const;
 
 type StatusAlertProps = VariantProps<typeof statusAlertVariants> & {
-  className?: string;
+  className?: string | undefined;
   description: string;
-  id?: string;
-  title?: string;
+  id?: string | undefined;
+  title?: string | undefined;
 };
 
 type StatusAlertVariant = NonNullable<StatusAlertProps['variant']>;
