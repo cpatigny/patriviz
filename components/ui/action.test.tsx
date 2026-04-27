@@ -25,6 +25,21 @@ describe('Action components', () => {
     expect(screen.getByTestId('end-icon')).toBeInTheDocument();
   });
 
+  it('renders the destructive ActionButton variant', () => {
+    render(
+      <ActionButton type="button" variant="destructive" size="compact">
+        Supprimer
+      </ActionButton>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Supprimer' });
+
+    expect(button.className).toContain('border-transparent');
+    expect(button.className).toContain('bg-[#2a1719]');
+    expect(button.className).toContain('text-[#f27777]');
+    expect(button.className).toContain('h-10');
+  });
+
   it('renders ActionLink variants with the provided href', () => {
     const { rerender } = render(
       <ActionLink href="/admin/allowlist">Ouvrir la page admin</ActionLink>,

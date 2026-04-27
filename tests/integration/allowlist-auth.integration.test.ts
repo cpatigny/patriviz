@@ -16,6 +16,8 @@ import {
 import {
   CREATE_ALLOWLIST_ENTRY_ERRORS,
   createAllowlistEntry,
+  REMOVE_ALLOWLIST_ENTRY_ERRORS,
+  removeAllowlistEntry,
 } from '@/lib/auth/allowlist-admin';
 import { createAllowlistAdminDb } from '@/tests/support/test-auth-db';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
@@ -171,5 +173,36 @@ describe('allowlist auth integration', () => {
     await expect(countAllowedUsersByEmail('brother@example.com')).resolves.toBe(
       1,
     );
+  });
+
+  it('removes an existing allowlist entry by id', async () => {
+    const seededEntry = await seedAllowedUser('brother@example.com', 'Famille');
+
+    await expect(
+      removeAllowlistEntry(createAllowlistAdminDb(), {
+        id: seededEntry.id,
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      entry: {
+        id: seededEntry.id,
+        email: 'brother@example.com',
+      },
+    });
+
+    await expect(countAllowedUsersByEmail('brother@example.com')).resolves.toBe(
+      0,
+    );
+  });
+
+  it('reports when an allowlist entry is already missing during removal', async () => {
+    await expect(
+      removeAllowlistEntry(createAllowlistAdminDb(), {
+        id: 'missing-entry',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.notFound,
+    });
   });
 });

@@ -13,9 +13,9 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type AllowlistWriter = {
   allowedUser: {
     findUnique(args: {
-      where: { email: string };
-      select: { id: true };
-    }): Promise<{ id: string } | null>;
+      where: { email: string } | { id: string };
+      select: { id: true } | { id: true; email: true };
+    }): Promise<{ id: string } | { id: string; email: string } | null>;
     create(args: {
       data: { email: string; note: string | null };
       select: {
@@ -32,6 +32,13 @@ type AllowlistWriter = {
       createdAt: Date;
       updatedAt: Date;
     }>;
+    delete(args: {
+      where: { id: string };
+      select: { id: true; email: true };
+    }): Promise<{
+      id: string;
+      email: string;
+    }>;
   };
 };
 
@@ -40,8 +47,15 @@ export const CREATE_ALLOWLIST_ENTRY_ERRORS = {
   invalidEmail: 'invalid_email',
 } as const;
 
+export const REMOVE_ALLOWLIST_ENTRY_ERRORS = {
+  notFound: 'not_found',
+} as const;
+
 type CreateAllowlistEntryErrorCode =
   (typeof CREATE_ALLOWLIST_ENTRY_ERRORS)[keyof typeof CREATE_ALLOWLIST_ENTRY_ERRORS];
+
+type RemoveAllowlistEntryErrorCode =
+  (typeof REMOVE_ALLOWLIST_ENTRY_ERRORS)[keyof typeof REMOVE_ALLOWLIST_ENTRY_ERRORS];
 
 export type CreateAllowlistEntryResult =
   | {
@@ -57,6 +71,19 @@ export type CreateAllowlistEntryResult =
   | {
       ok: false;
       code: CreateAllowlistEntryErrorCode;
+    };
+
+export type RemoveAllowlistEntryResult =
+  | {
+      ok: true;
+      entry: {
+        id: string;
+        email: string;
+      };
+    }
+  | {
+      ok: false;
+      code: RemoveAllowlistEntryErrorCode;
     };
 
 /**
@@ -128,6 +155,47 @@ export async function createAllowlistEntry(
       createdAt: true,
       updatedAt: true,
     },
+  });
+
+  return {
+    ok: true,
+    entry,
+  };
+}
+
+/**
+ * Removes an existing allowlist entry by id. Missing rows are reported
+ * explicitly so the admin UI can surface a clear message if the list changed
+ * concurrently.
+ */
+export async function removeAllowlistEntry(
+  db: AllowlistWriter,
+  input: { id?: string | null },
+): Promise<RemoveAllowlistEntryResult> {
+  const id = input.id?.trim() ?? '';
+
+  if (!id) {
+    return {
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.notFound,
+    };
+  }
+
+  const existingEntry = await db.allowedUser.findUnique({
+    where: { id },
+    select: { id: true, email: true },
+  });
+
+  if (!existingEntry || !('email' in existingEntry)) {
+    return {
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.notFound,
+    };
+  }
+
+  const entry = await db.allowedUser.delete({
+    where: { id },
+    select: { id: true, email: true },
   });
 
   return {

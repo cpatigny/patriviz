@@ -4,11 +4,15 @@
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import type { AddAllowlistEntryState } from './actions';
+import type {
+  AddAllowlistEntryState,
+  RemoveAllowlistEntryState,
+} from './actions';
 
 const authMock = jest.fn();
 const requireAdminAccessMock = jest.fn();
-const createAllowlistEntryMock = jest.fn();
+const createPrismaAllowlistEntryMock = jest.fn();
+const removePrismaAllowlistEntryMock = jest.fn();
 const refreshMock = jest.fn();
 
 jest.mock('@/auth', () => ({
@@ -24,21 +28,29 @@ jest.mock('@/lib/auth/allowlist-admin', () => ({
     duplicate: 'duplicate',
     invalidEmail: 'invalid_email',
   },
-  createAllowlistEntry: createAllowlistEntryMock,
+  REMOVE_ALLOWLIST_ENTRY_ERRORS: {
+    notFound: 'not_found',
+  },
 }));
 
-jest.mock('@/lib/prisma', () => ({
-  prisma: {},
+jest.mock('@/lib/auth/allowlist-admin-repository', () => ({
+  createPrismaAllowlistEntry: createPrismaAllowlistEntryMock,
+  removePrismaAllowlistEntry: removePrismaAllowlistEntryMock,
 }));
 
 jest.mock('next/cache', () => ({
   refresh: refreshMock,
 }));
 
-describe('addAllowlistEntryAction', () => {
-  const initialState: AddAllowlistEntryState = {
+describe('allowlist admin actions', () => {
+  const initialAddState: AddAllowlistEntryState = {
     emailError: null,
     focusField: null,
+    message: null,
+    status: 'idle',
+  };
+
+  const initialRemoveState: RemoveAllowlistEntryState = {
     message: null,
     status: 'idle',
   };
@@ -46,11 +58,12 @@ describe('addAllowlistEntryAction', () => {
   beforeEach(() => {
     authMock.mockReset();
     requireAdminAccessMock.mockReset();
-    createAllowlistEntryMock.mockReset();
+    createPrismaAllowlistEntryMock.mockReset();
+    removePrismaAllowlistEntryMock.mockReset();
     refreshMock.mockReset();
   });
 
-  it('blocks direct submissions from non-admin sessions before any write', async () => {
+  it('blocks direct add submissions from non-admin sessions before any write', async () => {
     authMock.mockResolvedValue({
       user: {
         email: 'brother@example.com',
@@ -64,11 +77,11 @@ describe('addAllowlistEntryAction', () => {
     formData.set('note', 'Should not be created');
 
     await expect(
-      addAllowlistEntryAction(initialState, formData),
+      addAllowlistEntryAction(initialAddState, formData),
     ).rejects.toThrow('NEXT_REDIRECT');
 
     expect(requireAdminAccessMock).toHaveBeenCalledWith('brother@example.com');
-    expect(createAllowlistEntryMock).not.toHaveBeenCalled();
+    expect(createPrismaAllowlistEntryMock).not.toHaveBeenCalled();
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -79,7 +92,7 @@ describe('addAllowlistEntryAction', () => {
       },
     });
     requireAdminAccessMock.mockResolvedValue('ADMIN');
-    createAllowlistEntryMock.mockResolvedValue({
+    createPrismaAllowlistEntryMock.mockResolvedValue({
       ok: false,
       code: 'duplicate',
     });
@@ -89,11 +102,57 @@ describe('addAllowlistEntryAction', () => {
     formData.set('email', 'owner@example.com');
 
     await expect(
-      addAllowlistEntryAction(initialState, formData),
+      addAllowlistEntryAction(initialAddState, formData),
     ).resolves.toEqual({
       emailError: 'Cette adresse est déjà présente dans la liste.',
       focusField: 'email',
       message: 'L’adresse existe déjà dans les accès autorisés.',
+      status: 'error',
+    });
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks direct remove submissions from non-admin sessions before any delete', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'brother@example.com',
+      },
+    });
+    requireAdminAccessMock.mockRejectedValue(new Error('NEXT_REDIRECT'));
+
+    const { removeAllowlistEntryAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('entryId', 'entry-1');
+
+    await expect(
+      removeAllowlistEntryAction(initialRemoveState, formData),
+    ).rejects.toThrow('NEXT_REDIRECT');
+
+    expect(requireAdminAccessMock).toHaveBeenCalledWith('brother@example.com');
+    expect(removePrismaAllowlistEntryMock).not.toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a remove error state when the entry no longer exists', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'owner@example.com',
+      },
+    });
+    requireAdminAccessMock.mockResolvedValue('ADMIN');
+    removePrismaAllowlistEntryMock.mockResolvedValue({
+      ok: false,
+      code: 'not_found',
+    });
+
+    const { removeAllowlistEntryAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('entryId', 'missing-entry');
+
+    await expect(
+      removeAllowlistEntryAction(initialRemoveState, formData),
+    ).resolves.toEqual({
+      message: 'Cette adresse n’est plus présente dans les accès autorisés.',
       status: 'error',
     });
     expect(refreshMock).not.toHaveBeenCalled();

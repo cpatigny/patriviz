@@ -129,6 +129,7 @@ test('admins can add a new allowlist entry from the admin page', async ({
   });
 
   await page.goto(APP_ROUTES.adminAllowlist);
+  await page.getByRole('button', { name: 'Ajouter une adresse' }).click();
   await page.getByLabel('Adresse e-mail').fill('brother@example.com');
   await page.getByLabel('Note').fill('Famille');
   await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
@@ -140,6 +141,36 @@ test('admins can add a new allowlist entry from the admin page', async ({
     page.getByRole('cell', { name: 'brother@example.com', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Famille')).toBeVisible();
+});
+
+test('admins can remove an allowlist entry from the admin page', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'brother@example.com',
+      exact: true,
+    }),
+  });
+
+  await row.getByRole('button', { name: 'Supprimer' }).click();
+
+  await expect(
+    page.getByText('Adresse retirée : brother@example.com.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'brother@example.com', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('admins get a field-level error when adding a duplicate allowlist entry', async ({
@@ -154,6 +185,7 @@ test('admins get a field-level error when adding a duplicate allowlist entry', a
   });
 
   await page.goto(APP_ROUTES.adminAllowlist);
+  await page.getByRole('button', { name: 'Ajouter une adresse' }).click();
   await page.getByLabel('Adresse e-mail').fill('Brother@example.com');
   await page.getByLabel('Note').fill('Famille');
   await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
@@ -182,6 +214,7 @@ test('admins get a validation error when adding an invalid email', async ({
   });
 
   await page.goto(APP_ROUTES.adminAllowlist);
+  await page.getByRole('button', { name: 'Ajouter une adresse' }).click();
   await page
     .locator('form')
     .evaluate((form) => form.setAttribute('novalidate', 'true'));

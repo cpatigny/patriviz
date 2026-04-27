@@ -61,25 +61,35 @@ export async function seedAllowedUser(email: string, note?: string) {
 
 /**
  * Returns the minimal Prisma-like contract the allowlist admin mutation helpers
- * expect for reading and creating entries.
+ * expect for reading and mutating entries.
  */
 export function createAllowlistAdminDb() {
   return {
     allowedUser: {
       async findUnique(args: {
-        where: { email: string };
-        select: { id: true };
+        where: { email: string } | { id: string };
+        select: { id: true } | { id: true; email: true };
       }) {
+        const queryValue =
+          'email' in args.where ? args.where.email : args.where.id;
+        const queryField = 'email' in args.where ? 'email' : 'id';
         const result = await pool.query(
-          `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
-          [args.where.email],
+          `SELECT "id", "email" FROM "AllowedUser" WHERE "${queryField}" = $1 LIMIT 1`,
+          [queryValue],
         );
 
         if (!result.rows[0]) {
           return null;
         }
 
-        return { id: result.rows[0].id as string };
+        if ('email' in args.where) {
+          return { id: result.rows[0].id as string };
+        }
+
+        return {
+          id: result.rows[0].id as string,
+          email: result.rows[0].email as string,
+        };
       },
       async create(args: {
         data: { email: string; note: string | null };
@@ -104,6 +114,22 @@ export function createAllowlistAdminDb() {
           note: string | null;
           createdAt: Date;
           updatedAt: Date;
+        };
+      },
+      async delete(args: {
+        where: { id: string };
+        select: { id: true; email: true };
+      }) {
+        const result = await pool.query(
+          `DELETE FROM "AllowedUser"
+           WHERE "id" = $1
+           RETURNING "id", "email"`,
+          [args.where.id],
+        );
+
+        return result.rows[0] as {
+          id: string;
+          email: string;
         };
       },
     },

@@ -1,10 +1,4 @@
-import {
-  ArrowLeft,
-  CalendarClock,
-  FileText,
-  Sparkles,
-  UserRoundCheck,
-} from 'lucide-react';
+import { ArrowLeft, UserRoundCheck } from 'lucide-react';
 
 import { auth } from '@/auth';
 import { ActionLink } from '@/components/ui/action';
@@ -20,7 +14,8 @@ import { requireAdminAccess } from '@/lib/auth/admin';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { AddAllowlistEntryForm } from './add-allowlist-entry-form';
+import { AddAllowlistEntryDialog } from './add-allowlist-entry-dialog';
+import { RemoveAllowlistEntryButton } from './remove-allowlist-entry-button';
 
 function formatAdminDate(date: Date) {
   return new Intl.DateTimeFormat('fr-FR', {
@@ -49,8 +44,8 @@ export default async function AdminAllowlistPage() {
             </div>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
               Cette vue centralise les adresses actuellement autorisées à
-              accéder à Patriviz. Elle permet déjà d’ajouter un compte, avant
-              l’ajout du retrait depuis l’interface.
+              accéder à Patriviz. Elle permet d’ajouter ou de retirer un compte
+              depuis la même interface.
             </p>
           </div>
 
@@ -69,158 +64,112 @@ export default async function AdminAllowlistPage() {
           </div>
         </header>
 
-        <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-          <Card className="overflow-hidden">
-            <CardHeader
-              layout="split"
-              className="border-b border-app-border px-6 py-6"
-            >
-              <div className="space-y-3">
-                <CardLabel>Accès autorisés</CardLabel>
-                <div className="space-y-2">
-                  <CardTitle size="xl">Adresses e-mail autorisées</CardTitle>
-                  <CardDescription className="max-w-2xl">
-                    Les retraits bloqueront les prochaines connexions, sans
-                    couper les sessions déjà ouvertes.
-                  </CardDescription>
-                </div>
+        <Card className="overflow-hidden">
+          <CardHeader
+            layout="split"
+            className="border-b border-app-border px-6 py-6"
+          >
+            <div className="space-y-3">
+              <CardLabel>Accès autorisés</CardLabel>
+              <div className="space-y-2">
+                <CardTitle size="xl">Adresses e-mail autorisées</CardTitle>
+                <CardDescription className="max-w-2xl">
+                  Les retraits bloquent les prochaines connexions sans couper
+                  les sessions déjà ouvertes.
+                </CardDescription>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-start gap-3 sm:justify-end">
               <Badge>
                 <UserRoundCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {entries.length} entrée{entries.length > 1 ? 's' : ''}
               </Badge>
-            </CardHeader>
+              <AddAllowlistEntryDialog />
+            </div>
+          </CardHeader>
 
-            {entries.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-app-border">
-                  <thead className="bg-app-fill-subtle">
-                    <tr>
-                      <th
-                        scope="col"
-                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                      >
-                        E-mail
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                      >
-                        Note
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                      >
-                        Ajouté le
-                      </th>
-                      <th
-                        scope="col"
-                        className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                      >
-                        Mis à jour
-                      </th>
+          {entries.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full divide-y divide-app-border">
+                <colgroup>
+                  <col className="w-[30%]" />
+                  <col className="w-[24%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[17%]" />
+                  <col className="w-[12%]" />
+                </colgroup>
+                <thead className="bg-app-fill-subtle">
+                  <tr>
+                    <th
+                      scope="col"
+                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
+                    >
+                      E-mail
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
+                    >
+                      Note
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
+                    >
+                      Ajouté le
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
+                    >
+                      Mis à jour
+                    </th>
+                    <th
+                      scope="col"
+                      className="text-app-text-muted px-6 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
+                    >
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-app-border bg-transparent">
+                  {entries.map((entry) => (
+                    <tr
+                      key={entry.id}
+                      className="transition-colors hover:bg-app-fill-subtle"
+                    >
+                      <td className="px-6 py-4 text-sm font-medium text-white">
+                        {entry.email}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-zinc-400">
+                        {entry.note ?? 'Aucune note'}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-zinc-400 whitespace-nowrap">
+                        {formatAdminDate(entry.createdAt)}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-zinc-400 whitespace-nowrap">
+                        {formatAdminDate(entry.updatedAt)}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex justify-end">
+                          <RemoveAllowlistEntryButton entryId={entry.id} />
+                        </div>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-app-border bg-transparent">
-                    {entries.map((entry) => (
-                      <tr
-                        key={entry.id}
-                        className="transition-colors hover:bg-app-fill-subtle"
-                      >
-                        <td className="px-6 py-4 text-sm font-medium text-white">
-                          {entry.email}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-zinc-400">
-                          {entry.note ?? 'Aucune note'}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-zinc-400">
-                          {formatAdminDate(entry.createdAt)}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-zinc-400">
-                          {formatAdminDate(entry.updatedAt)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="px-6 py-10">
-                <p className="text-sm leading-6 text-zinc-400">
-                  Aucune adresse n’est encore présente dans la liste des accès
-                  autorisés.
-                </p>
-              </div>
-            )}
-          </Card>
-
-          <section className="flex flex-col gap-4">
-            <Card className="px-6 py-6">
-              <CardLabel>Ajout</CardLabel>
-              <CardTitle size="lg" className="mt-3">
-                Ajouter une adresse
-              </CardTitle>
-              <CardDescription className="mt-3">
-                Ajoutez une nouvelle adresse à la liste des accès autorisés.
-                L’accès s’appliquera aux prochaines connexions de ce compte.
-              </CardDescription>
-              <Badge className="mt-4">
-                <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                Pris en compte à la prochaine connexion
-              </Badge>
-              <div className="mt-6">
-                <AddAllowlistEntryForm />
-              </div>
-            </Card>
-
-            <Card className="px-6 py-6">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <CardLabel>Repères</CardLabel>
-                  <CardTitle size="lg">Informations exposées</CardTitle>
-                </div>
-
-                <div className="grid gap-3">
-                  <Card variant="subtle" className="rounded-2xl px-4 py-4">
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                        <FileText aria-hidden="true" className="h-4.5 w-4.5" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-medium text-white">Note</p>
-                        <p className="mt-1 text-sm leading-6 text-zinc-400">
-                          Une note libre permet de rappeler le contexte d’accès
-                          de chaque adresse.
-                        </p>
-                      </div>
-                    </div>
-                  </Card>
-
-                  <Card variant="subtle" className="rounded-2xl px-4 py-4">
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                        <CalendarClock
-                          aria-hidden="true"
-                          className="h-4.5 w-4.5"
-                        />
-                      </span>
-                      <div>
-                        <p className="text-sm font-medium text-white">
-                          Horodatage
-                        </p>
-                        <p className="mt-1 text-sm leading-6 text-zinc-400">
-                          Les dates d’ajout et de mise à jour aident à relire
-                          l’historique de la liste avant toute mutation.
-                        </p>
-                      </div>
-                    </div>
-                  </Card>
-                </div>
-              </div>
-            </Card>
-          </section>
-        </section>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="px-6 py-10">
+              <p className="text-sm leading-6 text-zinc-400">
+                Aucune adresse n’est encore présente dans la liste des accès
+                autorisés.
+              </p>
+            </div>
+          )}
+        </Card>
       </div>
     </main>
   );

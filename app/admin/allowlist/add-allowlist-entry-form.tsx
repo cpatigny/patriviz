@@ -25,8 +25,13 @@ const INITIAL_ADD_ALLOWLIST_ENTRY_STATE: AddAllowlistEntryState = {
 /**
  * Client form for adding a new allowed email from the admin allowlist page.
  */
-export function AddAllowlistEntryForm() {
+export function AddAllowlistEntryForm({
+  onSuccess,
+}: {
+  onSuccess?: () => void;
+}) {
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [state, formAction, pending] = useActionState(
@@ -36,19 +41,29 @@ export function AddAllowlistEntryForm() {
 
   useEffect(() => {
     if (state.status === 'success' && state.message) {
+      if (lastHandledSuccessMessageRef.current === state.message) {
+        return;
+      }
+
+      lastHandledSuccessMessageRef.current = state.message;
       queueMicrotask(() => {
         setEmail('');
         setNote('');
       });
       emailInputRef.current?.focus();
       toast.success(state.message);
+      onSuccess?.();
       return;
+    }
+
+    if (state.status !== 'success') {
+      lastHandledSuccessMessageRef.current = null;
     }
 
     if (state.focusField === 'email') {
       emailInputRef.current?.focus();
     }
-  }, [state.focusField, state.message, state.status]);
+  }, [onSuccess, state.focusField, state.message, state.status]);
 
   const emailHelpId = 'allowlist-email-help';
   const emailAlertId = 'allowlist-form-alert';

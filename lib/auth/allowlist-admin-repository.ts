@@ -5,7 +5,9 @@
 
 import {
   createAllowlistEntry,
+  removeAllowlistEntry,
   type CreateAllowlistEntryResult,
+  type RemoveAllowlistEntryResult,
 } from '@/lib/auth/allowlist-admin';
 import { prisma } from '@/lib/prisma';
 
@@ -34,4 +36,14 @@ export async function createPrismaAllowlistEntry(input: {
   note?: string | null;
 }): Promise<CreateAllowlistEntryResult> {
   return createAllowlistEntry(prisma, input);
+}
+
+/**
+ * Removes an allowlist entry through the shared admin allowlist service using
+ * the Prisma-backed repository implementation.
+ */
+export async function removePrismaAllowlistEntry(input: {
+  id?: string | null;
+}): Promise<RemoveAllowlistEntryResult> {
+  return removeAllowlistEntry(prisma, input);
 }

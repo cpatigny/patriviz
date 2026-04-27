@@ -5,11 +5,19 @@ import { refresh } from 'next/cache';
 import { auth } from '@/auth';
 import { CREATE_ALLOWLIST_ENTRY_ERRORS } from '@/lib/auth/allowlist-admin';
 import { requireAdminAccess } from '@/lib/auth/admin';
-import { createPrismaAllowlistEntry } from '@/lib/auth/allowlist-admin-repository';
+import {
+  createPrismaAllowlistEntry,
+  removePrismaAllowlistEntry,
+} from '@/lib/auth/allowlist-admin-repository';
 
 export type AddAllowlistEntryState = {
   emailError: string | null;
   focusField: 'email' | null;
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+export type RemoveAllowlistEntryState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
@@ -54,6 +62,34 @@ export async function addAllowlistEntryAction(
     emailError: null,
     focusField: null,
     message: `Adresse ajoutée : ${result.entry.email}.`,
+    status: 'success',
+  };
+}
+
+/**
+ * Server action used by the admin allowlist table to remove an authorized
+ * email entry.
+ */
+export async function removeAllowlistEntryAction(
+  _previousState: RemoveAllowlistEntryState,
+  formData: FormData,
+): Promise<RemoveAllowlistEntryState> {
+  const session = await auth();
+  await requireAdminAccess(session?.user?.email);
+
+  const result = await removePrismaAllowlistEntry({
+    id: formData.get('entryId')?.toString(),
+  });
+
+  if (!result.ok) {
+    return {
+      message: 'Cette adresse n’est plus présente dans les accès autorisés.',
+      status: 'error',
+    };
+  }
+
+  return {
+    message: `Adresse retirée : ${result.entry.email}.`,
     status: 'success',
   };
 }

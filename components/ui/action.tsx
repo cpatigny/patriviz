@@ -15,6 +15,8 @@ const actionVariants = cva(
           'border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
         subtle:
           'border-app-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-app-fill-subtle hover:text-white focus-visible:ring-white/20',
+        destructive:
+          'border-transparent bg-[#2a1719] text-[#f27777] shadow-none hover:bg-[#331b1e] hover:text-[#ff8a8a] focus-visible:ring-red-500/25',
       },
       size: {
         default: 'h-11 px-4',
@@ -38,7 +40,7 @@ type ActionSharedProps = VariantProps<typeof actionVariants> & {
 type ActionButtonProps = ActionSharedProps &
   Omit<
     React.ComponentProps<typeof Button>,
-    'variant' | 'className' | 'children'
+    'variant' | 'size' | 'className' | 'children'
   >;
 
 type ActionLinkProps = ActionSharedProps &
