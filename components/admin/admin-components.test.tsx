@@ -2,6 +2,14 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import { AdminPageHeader } from './admin-page-header';
+import {
+  AdminTable,
+  AdminTableBody,
+  AdminTableCell,
+  AdminTableHead,
+  AdminTableHeader,
+  AdminTableRow,
+} from './admin-table';
 import { AdminTableCard } from './admin-table-card';
 
 describe('admin shared components', () => {
@@ -54,5 +62,30 @@ describe('admin shared components', () => {
     );
     expect(screen.getByText('2 comptes')).toBeInTheDocument();
     expect(screen.getByText('Aucune ligne.')).toBeInTheDocument();
+  });
+
+  it('renders the shared admin table wrappers on top of the shadcn primitive', () => {
+    render(
+      <AdminTable>
+        <AdminTableHeader>
+          <AdminTableRow>
+            <AdminTableHead>Nom</AdminTableHead>
+          </AdminTableRow>
+        </AdminTableHeader>
+        <AdminTableBody>
+          <AdminTableRow>
+            <AdminTableCell>Owner</AdminTableCell>
+          </AdminTableRow>
+        </AdminTableBody>
+      </AdminTable>,
+    );
+
+    expect(screen.getByText('Nom')).toHaveAttribute('data-slot', 'table-head');
+    expect(screen.getByText('Nom').className).toContain('text-app-text-muted');
+    expect(screen.getByText('Owner')).toHaveAttribute(
+      'data-slot',
+      'table-cell',
+    );
+    expect(screen.getByText('Owner').className).toContain('px-6');
   });
 });

@@ -2,6 +2,14 @@ import { ArrowLeft, UserRoundCheck } from 'lucide-react';
 
 import { auth } from '@/auth';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import {
+  AdminTable,
+  AdminTableBody,
+  AdminTableCell,
+  AdminTableHead,
+  AdminTableHeader,
+  AdminTableRow,
+} from '@/components/admin/admin-table';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
@@ -63,77 +71,55 @@ export default async function AdminAllowlistPage() {
           }
         >
           {entries.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full divide-y divide-app-border">
-                <colgroup>
-                  <col className="w-[28%]" />
-                  <col className="w-[30%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[12%]" />
-                </colgroup>
-                <thead className="bg-app-fill-subtle">
-                  <tr>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                    >
-                      E-mail
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted min-w-[10rem] px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                    >
-                      Note
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
-                    >
-                      Ajouté le
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
-                    >
-                      Mis à jour
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
-                    >
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-app-border bg-transparent">
-                  {entries.map((entry) => (
-                    <tr
-                      key={entry.id}
-                      className="transition-colors hover:bg-app-fill-subtle"
-                    >
-                      <td className="px-6 py-4 text-sm font-medium text-white">
-                        {entry.email}
-                      </td>
-                      <td className="min-w-[10rem] px-6 py-4 text-sm text-zinc-400">
-                        {entry.note ?? 'Aucune note'}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-zinc-400 whitespace-nowrap">
-                        {formatAdminDate(entry.createdAt)}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-zinc-400 whitespace-nowrap">
-                        {formatAdminDate(entry.updatedAt)}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex justify-end">
-                          <RemoveAllowlistEntryButton entryId={entry.id} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminTable>
+              <colgroup>
+                <col className="w-[28%]" />
+                <col className="w-[30%]" />
+                <col className="w-[15%]" />
+                <col className="w-[15%]" />
+                <col className="w-[12%]" />
+              </colgroup>
+              <AdminTableHeader>
+                <AdminTableRow>
+                  <AdminTableHead scope="col">E-mail</AdminTableHead>
+                  <AdminTableHead scope="col" className="min-w-[10rem]">
+                    Note
+                  </AdminTableHead>
+                  <AdminTableHead scope="col" className="whitespace-nowrap">
+                    Ajouté le
+                  </AdminTableHead>
+                  <AdminTableHead scope="col" className="whitespace-nowrap">
+                    Mis à jour
+                  </AdminTableHead>
+                  <AdminTableHead scope="col" className="whitespace-nowrap">
+                    Actions
+                  </AdminTableHead>
+                </AdminTableRow>
+              </AdminTableHeader>
+              <AdminTableBody>
+                {entries.map((entry) => (
+                  <AdminTableRow key={entry.id}>
+                    <AdminTableCell className="text-sm font-medium text-white">
+                      {entry.email}
+                    </AdminTableCell>
+                    <AdminTableCell className="min-w-[10rem] text-sm text-zinc-400 whitespace-normal">
+                      {entry.note ?? 'Aucune note'}
+                    </AdminTableCell>
+                    <AdminTableCell className="text-sm text-zinc-400 whitespace-nowrap">
+                      {formatAdminDate(entry.createdAt)}
+                    </AdminTableCell>
+                    <AdminTableCell className="text-sm text-zinc-400 whitespace-nowrap">
+                      {formatAdminDate(entry.updatedAt)}
+                    </AdminTableCell>
+                    <AdminTableCell className="whitespace-nowrap">
+                      <div className="flex justify-end">
+                        <RemoveAllowlistEntryButton entryId={entry.id} />
+                      </div>
+                    </AdminTableCell>
+                  </AdminTableRow>
+                ))}
+              </AdminTableBody>
+            </AdminTable>
           ) : null}
         </AdminTableCard>
       </div>

@@ -2,6 +2,14 @@ import { ArrowLeft, Link2, ShieldCheck, UsersRound } from 'lucide-react';
 
 import { auth } from '@/auth';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import {
+  AdminTable,
+  AdminTableBody,
+  AdminTableCell,
+  AdminTableHead,
+  AdminTableHeader,
+  AdminTableRow,
+} from '@/components/admin/admin-table';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
@@ -77,93 +85,67 @@ export default async function AdminAccountsPage() {
           }
         >
           {accounts.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full divide-y divide-app-border">
-                <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[28%]" />
-                  <col className="w-[14%]" />
-                  <col className="w-[22%]" />
-                  <col className="w-[12%]" />
-                </colgroup>
-                <thead className="bg-app-fill-subtle">
-                  <tr>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                    >
-                      Nom
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                    >
-                      E-mail
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
-                    >
-                      Rôle
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
-                    >
-                      Titulaire
-                    </th>
-                    <th
-                      scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
-                    >
-                      Accès
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-app-border bg-transparent">
-                  {accounts.map((account) => (
-                    <tr
-                      key={account.id}
-                      className="transition-colors hover:bg-app-fill-subtle"
-                    >
-                      <td className="px-6 py-4 text-sm font-medium text-white">
-                        {account.name ?? 'Nom non renseigné'}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-zinc-300">
-                        {account.email ?? 'Adresse non renseignée'}
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge variant="surface">
-                          <ShieldCheck
-                            aria-hidden="true"
-                            className="h-3.5 w-3.5"
-                          />
-                          {
-                            USER_ROLE_LABELS[
-                              account.role as keyof typeof USER_ROLE_LABELS
-                            ]
-                          }
-                        </Badge>
-                      </td>
-                      <td className="px-6 py-4">
-                        <p className="text-sm font-medium text-white">
-                          {account.profile.displayName ?? 'Profil sans nom'}
-                        </p>
-                      </td>
-                      <td className="px-6 py-4">
-                        <Badge
-                          variant={getAccessBadgeVariant(account.accessState)}
-                          className="whitespace-nowrap"
-                        >
-                          <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
-                          {getAccessLabel(account.accessState)}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AdminTable>
+              <colgroup>
+                <col className="w-[24%]" />
+                <col className="w-[28%]" />
+                <col className="w-[14%]" />
+                <col className="w-[22%]" />
+                <col className="w-[12%]" />
+              </colgroup>
+              <AdminTableHeader>
+                <AdminTableRow>
+                  <AdminTableHead scope="col">Nom</AdminTableHead>
+                  <AdminTableHead scope="col">E-mail</AdminTableHead>
+                  <AdminTableHead scope="col" className="whitespace-nowrap">
+                    Rôle
+                  </AdminTableHead>
+                  <AdminTableHead scope="col">Titulaire</AdminTableHead>
+                  <AdminTableHead scope="col" className="whitespace-nowrap">
+                    Accès
+                  </AdminTableHead>
+                </AdminTableRow>
+              </AdminTableHeader>
+              <AdminTableBody>
+                {accounts.map((account) => (
+                  <AdminTableRow key={account.id}>
+                    <AdminTableCell className="text-sm font-medium text-white">
+                      {account.name ?? 'Nom non renseigné'}
+                    </AdminTableCell>
+                    <AdminTableCell className="text-sm text-zinc-300">
+                      {account.email ?? 'Adresse non renseignée'}
+                    </AdminTableCell>
+                    <AdminTableCell>
+                      <Badge variant="surface">
+                        <ShieldCheck
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5"
+                        />
+                        {
+                          USER_ROLE_LABELS[
+                            account.role as keyof typeof USER_ROLE_LABELS
+                          ]
+                        }
+                      </Badge>
+                    </AdminTableCell>
+                    <AdminTableCell>
+                      <p className="text-sm font-medium text-white">
+                        {account.profile.displayName ?? 'Profil sans nom'}
+                      </p>
+                    </AdminTableCell>
+                    <AdminTableCell>
+                      <Badge
+                        variant={getAccessBadgeVariant(account.accessState)}
+                        className="whitespace-nowrap"
+                      >
+                        <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        {getAccessLabel(account.accessState)}
+                      </Badge>
+                    </AdminTableCell>
+                  </AdminTableRow>
+                ))}
+              </AdminTableBody>
+            </AdminTable>
           ) : null}
         </AdminTableCard>
       </div>
