@@ -127,7 +127,7 @@ export default async function AdminAllowlistPage() {
                     </th>
                     <th
                       scope="col"
-                      className="text-app-text-muted px-6 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
+                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] whitespace-nowrap"
                     >
                       Actions
                     </th>
