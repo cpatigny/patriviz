@@ -56,7 +56,7 @@ describe('allowlist auth integration', () => {
 
     await expect(
       getAllowlistedSignInResult(
-        createAllowlistReader(),
+        createAllowlistReader().findAllowedUserByEmail,
         'Brother@example.com',
       ),
     ).resolves.toBe(true);
@@ -65,7 +65,7 @@ describe('allowlist auth integration', () => {
   it('denies a non-allowlisted email without creating a user row', async () => {
     await expect(
       getAllowlistedSignInResult(
-        createAllowlistReader(),
+        createAllowlistReader().findAllowedUserByEmail,
         'outsider@example.com',
       ),
     ).resolves.toBe(ACCESS_DENIED_REDIRECT);
@@ -75,7 +75,7 @@ describe('allowlist auth integration', () => {
   it('allows the bootstrap admin email and promotes its User role to ADMIN', async () => {
     await expect(
       getAllowlistedSignInResult(
-        createAllowlistReader(),
+        createAllowlistReader().findAllowedUserByEmail,
         adminEmail,
         adminEmail,
       ),
@@ -87,7 +87,11 @@ describe('allowlist auth integration', () => {
     });
 
     await expect(
-      syncBootstrapAdminRole(createAllowlistReader(), adminEmail, adminEmail),
+      syncBootstrapAdminRole(
+        createAllowlistReader().updateUserRoleByEmail,
+        adminEmail,
+        adminEmail,
+      ),
     ).resolves.toBe(true);
     await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
       DEFAULT_ADMIN_ROLE,

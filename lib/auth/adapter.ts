@@ -16,5 +16,7 @@ type ProfiledAuthDb = Parameters<typeof PrismaAdapter>[0];
  * identity before any portfolio data is introduced.
  */
 export function createProfiledAuthAdapter(prisma: ProfiledAuthDb): Adapter {
-  return createWrappedProfiledAuthAdapter(PrismaAdapter(prisma), prisma);
+  return createWrappedProfiledAuthAdapter(PrismaAdapter(prisma), (data) =>
+    prisma.user.create({ data }),
+  );
 }

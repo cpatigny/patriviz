@@ -6,25 +6,20 @@
  */
 
 import {
+  type FindAllowedUserByEmail,
   getAllowlistedSignInResult,
   syncBootstrapAdminRole,
+  type UpdateUserRoleByEmail,
 } from '@/lib/auth/allowlist';
 
 /**
- * Minimal database surface the auth policy needs from Prisma. Keeping this
- * narrow makes the policy functions testable without importing the full
- * NextAuth runtime or the generated Prisma client everywhere.
+ * Minimal function contracts the auth policy needs. Keeping these narrow makes
+ * the policy functions testable without importing the full NextAuth runtime or
+ * generated Prisma client everywhere.
  */
-type AuthPolicyDb = {
-  allowedUser: {
-    findUnique(args: {
-      where: { email: string };
-      select: { id: true };
-    }): Promise<{ id: string } | null>;
-  };
-  user: {
-    updateMany(args: unknown): Promise<{ count: number }>;
-  };
+type AuthPolicyDependencies = {
+  findAllowedUserByEmail: FindAllowedUserByEmail;
+  updateUserRoleByEmail?: UpdateUserRoleByEmail;
 };
 
 /**
@@ -41,12 +36,16 @@ type AuthPolicyOptions = {
  * exercise the exact policy without importing the NextAuth runtime wrapper.
  */
 export function createAuthCallbacks(
-  db: AuthPolicyDb,
+  dependencies: AuthPolicyDependencies,
   options: AuthPolicyOptions = {},
 ) {
   return {
     async signIn({ user }: { user: { email?: string | null } }) {
-      return getAllowlistedSignInResult(db, user.email, options.adminEmail);
+      return getAllowlistedSignInResult(
+        dependencies.findAllowedUserByEmail,
+        user.email,
+        options.adminEmail,
+      );
     },
   };
 }
@@ -56,12 +55,16 @@ export function createAuthCallbacks(
  * admin path lives here because it needs a stored User row to promote.
  */
 export function createAuthEvents(
-  db: AuthPolicyDb,
+  dependencies: AuthPolicyDependencies,
   options: AuthPolicyOptions = {},
 ) {
   return {
     async signIn({ user }: { user: { email?: string | null } }) {
-      await syncBootstrapAdminRole(db, user.email, options.adminEmail);
+      await syncBootstrapAdminRole(
+        dependencies.updateUserRoleByEmail,
+        user.email,
+        options.adminEmail,
+      );
     },
   };
 }

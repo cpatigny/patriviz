@@ -21,6 +21,21 @@ function requireEnv(name: 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET') {
   return value;
 }
 
+const authPolicyDependencies = {
+  findAllowedUserByEmail(email: string) {
+    return prisma.allowedUser.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+  },
+  updateUserRoleByEmail(email: string, role: string) {
+    return prisma.user.updateMany({
+      where: { email },
+      data: { role },
+    });
+  },
+};
+
 const authConfig = {
   adapter: createProfiledAuthAdapter(prisma),
   trustHost: true,
@@ -36,8 +51,8 @@ const authConfig = {
       clientSecret: requireEnv('AUTH_GOOGLE_SECRET'),
     }),
   ],
-  callbacks: createAuthCallbacks(prisma),
-  events: createAuthEvents(prisma),
+  callbacks: createAuthCallbacks(authPolicyDependencies),
+  events: createAuthEvents(authPolicyDependencies),
 } satisfies NextAuthConfig;
 
 export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);

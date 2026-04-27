@@ -14,30 +14,9 @@ export type CurrentProfile = {
   userId: string;
 };
 
-type ProfileReader = {
-  user: {
-    findUnique(args: {
-      where: { email: string };
-      select: {
-        email: true;
-        id: true;
-        profile: {
-          select: {
-            displayName: true;
-            id: true;
-          };
-        };
-      };
-    }): Promise<{
-      email: string | null;
-      id: string;
-      profile: {
-        displayName: string | null;
-        id: string;
-      };
-    } | null>;
-  };
-};
+export type FindCurrentProfileByEmail = (
+  email: string,
+) => Promise<CurrentProfile | null>;
 
 /**
  * Resolves the persisted Profile owner for an authenticated email. Returns
@@ -45,7 +24,7 @@ type ProfileReader = {
  * exists yet.
  */
 export async function resolveCurrentProfile(
-  db: ProfileReader,
+  findCurrentProfileByEmail: FindCurrentProfileByEmail,
   email?: string | null,
 ): Promise<CurrentProfile | null> {
   const normalizedEmail = normalizeEmail(email);
@@ -54,27 +33,5 @@ export async function resolveCurrentProfile(
     return null;
   }
 
-  const user = await db.user.findUnique({
-    where: { email: normalizedEmail },
-    select: {
-      email: true,
-      id: true,
-      profile: {
-        select: {
-          displayName: true,
-          id: true,
-        },
-      },
-    },
-  });
-
-  if (!user?.email) {
-    return null;
-  }
-
-  return {
-    email: user.email,
-    profile: user.profile,
-    userId: user.id,
-  };
+  return findCurrentProfileByEmail(normalizedEmail);
 }

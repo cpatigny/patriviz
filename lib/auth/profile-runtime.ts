@@ -6,7 +6,37 @@
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 
-import { type CurrentProfile, resolveCurrentProfile } from './profile';
+import {
+  type CurrentProfile,
+  resolveCurrentProfile,
+  type FindCurrentProfileByEmail,
+} from './profile';
+
+const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+    select: {
+      email: true,
+      id: true,
+      profile: {
+        select: {
+          displayName: true,
+          id: true,
+        },
+      },
+    },
+  });
+
+  if (!user?.email) {
+    return null;
+  }
+
+  return {
+    email: user.email,
+    profile: user.profile,
+    userId: user.id,
+  };
+};
 
 /**
  * Returns the current authenticated Profile owner for server-side app code.
@@ -14,5 +44,5 @@ import { type CurrentProfile, resolveCurrentProfile } from './profile';
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const session = await auth();
 
-  return resolveCurrentProfile(prisma, session?.user?.email);
+  return resolveCurrentProfile(findCurrentProfileByEmail, session?.user?.email);
 }

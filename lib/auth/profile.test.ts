@@ -1,68 +1,38 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import { type CurrentProfile, resolveCurrentProfile } from './profile';
 
-const findUniqueMock = jest.fn();
-
 describe('resolveCurrentProfile', () => {
-  beforeEach(() => {
-    findUniqueMock.mockReset();
-  });
-
   it('returns null when the session email is missing', async () => {
-    const db = {
-      user: {
-        findUnique: findUniqueMock,
-      },
-    };
+    const findCurrentProfileByEmail = jest.fn();
 
-    await expect(resolveCurrentProfile(db, null)).resolves.toBeNull();
-    expect(findUniqueMock).not.toHaveBeenCalled();
+    await expect(
+      resolveCurrentProfile(findCurrentProfileByEmail, null),
+    ).resolves.toBeNull();
+    expect(findCurrentProfileByEmail).not.toHaveBeenCalled();
   });
 
   it('returns null when the persisted user is missing', async () => {
-    findUniqueMock.mockResolvedValue(null);
-    const db = {
-      user: {
-        findUnique: findUniqueMock,
-      },
-    };
+    const findCurrentProfileByEmail = jest.fn().mockResolvedValue(null);
 
     await expect(
-      resolveCurrentProfile(db, 'owner@example.com'),
+      resolveCurrentProfile(findCurrentProfileByEmail, 'owner@example.com'),
     ).resolves.toBeNull();
-    expect(findUniqueMock).toHaveBeenCalledWith({
-      where: { email: 'owner@example.com' },
-      select: {
-        email: true,
-        id: true,
-        profile: {
-          select: {
-            displayName: true,
-            id: true,
-          },
-        },
-      },
-    });
+    expect(findCurrentProfileByEmail).toHaveBeenCalledWith('owner@example.com');
   });
 
   it('returns the linked persisted profile for a valid email', async () => {
-    findUniqueMock.mockResolvedValue({
+    const findCurrentProfileByEmail = jest.fn().mockResolvedValue({
       email: 'owner@example.com',
-      id: 'user-id',
+      userId: 'user-id',
       profile: {
         displayName: 'Owner',
         id: 'profile-id',
       },
     });
-    const db = {
-      user: {
-        findUnique: findUniqueMock,
-      },
-    };
 
     await expect(
-      resolveCurrentProfile(db, ' Owner@Example.com '),
+      resolveCurrentProfile(findCurrentProfileByEmail, ' Owner@Example.com '),
     ).resolves.toEqual<CurrentProfile>({
       email: 'owner@example.com',
       profile: {
@@ -71,5 +41,6 @@ describe('resolveCurrentProfile', () => {
       },
       userId: 'user-id',
     });
+    expect(findCurrentProfileByEmail).toHaveBeenCalledWith('owner@example.com');
   });
 });

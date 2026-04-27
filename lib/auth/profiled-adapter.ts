@@ -7,13 +7,9 @@ import type { Adapter, AdapterUser } from '@auth/core/adapters';
 
 import { buildProfiledUserCreateData } from '@/lib/auth/profile-user';
 
-type ProfiledAuthDb = {
-  user: {
-    create(args: {
-      data: ReturnType<typeof buildProfiledUserCreateData>;
-    }): Promise<AdapterUser>;
-  };
-};
+type PersistProfiledUser = (
+  data: ReturnType<typeof buildProfiledUserCreateData>,
+) => Promise<AdapterUser>;
 
 /**
  * Wraps a base Auth.js adapter so new persisted users always get a linked
@@ -21,14 +17,12 @@ type ProfiledAuthDb = {
  */
 export function createProfiledAuthAdapter(
   baseAdapter: Adapter,
-  prisma: ProfiledAuthDb,
+  persistProfiledUser: PersistProfiledUser,
 ): Adapter {
   return {
     ...baseAdapter,
     createUser(user) {
-      return prisma.user.create({
-        data: buildProfiledUserCreateData(user),
-      }) as Promise<AdapterUser>;
+      return persistProfiledUser(buildProfiledUserCreateData(user));
     },
   };
 }

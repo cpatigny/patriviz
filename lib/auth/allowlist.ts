@@ -9,24 +9,18 @@ const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
  * Minimal read contract needed to decide whether an email may continue the
  * sign-in flow.
  */
-type AllowlistReader = {
-  allowedUser: {
-    findUnique(args: {
-      where: { email: string };
-      select: { id: true };
-    }): Promise<{ id: string } | null>;
-  };
-};
+export type FindAllowedUserByEmail = (
+  email: string,
+) => Promise<{ id: string } | null>;
 
 /**
  * Additional write contract used only after persistence, when the bootstrap
  * admin needs to be promoted from USER to ADMIN.
  */
-type BootstrapAdminWriter = {
-  user?: {
-    updateMany(args: unknown): Promise<{ count: number }>;
-  };
-};
+export type UpdateUserRoleByEmail = (
+  email: string,
+  role: string,
+) => Promise<number | void>;
 
 /**
  * Returns true when the incoming email matches the bootstrap admin address from
@@ -53,7 +47,7 @@ export function isBootstrapAdminEmail(
  * must already exist in AllowedUser.
  */
 export async function getAllowlistedSignInResult(
-  db: AllowlistReader,
+  findAllowedUserByEmail: FindAllowedUserByEmail,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
 ) {
@@ -67,10 +61,7 @@ export async function getAllowlistedSignInResult(
     return true;
   }
 
-  const allowedUser = await db.allowedUser.findUnique({
-    where: { email: normalizedEmail },
-    select: { id: true },
-  });
+  const allowedUser = await findAllowedUserByEmail(normalizedEmail);
 
   return allowedUser ? true : ACCESS_DENIED_REDIRECT;
 }
@@ -81,24 +72,21 @@ export async function getAllowlistedSignInResult(
  * only updates existing records and does not participate in access checks.
  */
 export async function syncBootstrapAdminRole(
-  db: AllowlistReader & BootstrapAdminWriter,
+  updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
 ) {
   const normalizedEmail = normalizeEmail(email);
 
-  if (
-    !normalizedEmail ||
-    !db.user ||
-    !isBootstrapAdminEmail(normalizedEmail, adminEmail)
-  ) {
+  if (!normalizedEmail || !updateUserRoleByEmail) {
     return false;
   }
 
-  await db.user.updateMany({
-    where: { email: normalizedEmail },
-    data: { role: DEFAULT_ADMIN_ROLE },
-  });
+  if (!isBootstrapAdminEmail(normalizedEmail, adminEmail)) {
+    return false;
+  }
+
+  await updateUserRoleByEmail(normalizedEmail, DEFAULT_ADMIN_ROLE);
 
   return true;
 }

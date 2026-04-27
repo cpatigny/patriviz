@@ -25,16 +25,16 @@ describe('allowlist admin helpers', () => {
   });
 
   it('rejects invalid emails before touching the database', async () => {
-    const findUnique = jest.fn();
-    const create = jest.fn();
+    const findAllowlistEntryByEmail = jest.fn();
+    const createAllowlistEntrySpy = jest.fn();
 
     await expect(
       createAllowlistEntry(
         {
-          allowedUser: {
-            findUnique,
-            create,
-          },
+          createAllowlistEntry: createAllowlistEntrySpy,
+          deleteAllowlistEntryById: jest.fn(),
+          findAllowlistEntryByEmail,
+          findAllowlistEntryById: jest.fn(),
         },
         { email: 'not-an-email' },
       ),
@@ -43,20 +43,22 @@ describe('allowlist admin helpers', () => {
       code: CREATE_ALLOWLIST_ENTRY_ERRORS.invalidEmail,
     });
 
-    expect(findUnique).not.toHaveBeenCalled();
-    expect(create).not.toHaveBeenCalled();
+    expect(findAllowlistEntryByEmail).not.toHaveBeenCalled();
+    expect(createAllowlistEntrySpy).not.toHaveBeenCalled();
   });
 
   it('rejects duplicate emails before creating a new row', async () => {
-    const create = jest.fn();
+    const createAllowlistEntrySpy = jest.fn();
 
     await expect(
       createAllowlistEntry(
         {
-          allowedUser: {
-            findUnique: jest.fn().mockResolvedValue({ id: 'existing' }),
-            create,
-          },
+          createAllowlistEntry: createAllowlistEntrySpy,
+          deleteAllowlistEntryById: jest.fn(),
+          findAllowlistEntryByEmail: jest
+            .fn()
+            .mockResolvedValue({ id: 'existing' }),
+          findAllowlistEntryById: jest.fn(),
         },
         { email: 'owner@example.com' },
       ),
@@ -65,6 +67,6 @@ describe('allowlist admin helpers', () => {
       code: CREATE_ALLOWLIST_ENTRY_ERRORS.duplicate,
     });
 
-    expect(create).not.toHaveBeenCalled();
+    expect(createAllowlistEntrySpy).not.toHaveBeenCalled();
   });
 });

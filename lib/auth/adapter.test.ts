@@ -15,12 +15,7 @@ describe('createProfiledAuthAdapter', () => {
     const baseAdapter = {
       deleteSession: jest.fn(),
     };
-    const prisma = {
-      user: {
-        create: createUserSpy,
-      },
-    };
-    const adapter = createProfiledAuthAdapter(baseAdapter, prisma);
+    const adapter = createProfiledAuthAdapter(baseAdapter, createUserSpy);
     const authUser: AdapterUser = {
       id: 'google-user-id',
       email: 'owner@example.com',
@@ -32,15 +27,13 @@ describe('createProfiledAuthAdapter', () => {
     const createdUser = await adapter.createUser!(authUser);
 
     expect(createUserSpy).toHaveBeenCalledWith({
-      data: {
-        email: 'owner@example.com',
-        emailVerified: null,
-        image: null,
-        name: 'Owner',
-        profile: {
-          create: {
-            displayName: 'Owner',
-          },
+      email: 'owner@example.com',
+      emailVerified: null,
+      image: null,
+      name: 'Owner',
+      profile: {
+        create: {
+          displayName: 'Owner',
         },
       },
     });

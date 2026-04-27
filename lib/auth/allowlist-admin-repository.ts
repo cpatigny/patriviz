@@ -11,6 +11,39 @@ import {
 } from '@/lib/auth/allowlist-admin';
 import { prisma } from '@/lib/prisma';
 
+const allowlistRepository = {
+  createAllowlistEntry(input: { email: string; note: string | null }) {
+    return prisma.allowedUser.create({
+      data: input,
+      select: {
+        id: true,
+        email: true,
+        note: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  },
+  deleteAllowlistEntryById(id: string) {
+    return prisma.allowedUser.delete({
+      where: { id },
+      select: { id: true, email: true },
+    });
+  },
+  findAllowlistEntryByEmail(email: string) {
+    return prisma.allowedUser.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+  },
+  findAllowlistEntryById(id: string) {
+    return prisma.allowedUser.findUnique({
+      where: { id },
+      select: { id: true, email: true },
+    });
+  },
+};
+
 /**
  * Returns the allowlisted email entries shown in the admin screen.
  */
@@ -35,7 +68,7 @@ export async function createPrismaAllowlistEntry(input: {
   email?: string | null;
   note?: string | null;
 }): Promise<CreateAllowlistEntryResult> {
-  return createAllowlistEntry(prisma, input);
+  return createAllowlistEntry(allowlistRepository, input);
 }
 
 /**
@@ -45,5 +78,5 @@ export async function createPrismaAllowlistEntry(input: {
 export async function removePrismaAllowlistEntry(input: {
   id?: string | null;
 }): Promise<RemoveAllowlistEntryResult> {
-  return removeAllowlistEntry(prisma, input);
+  return removeAllowlistEntry(allowlistRepository, input);
 }

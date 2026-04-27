@@ -61,78 +61,66 @@ export async function seedAllowedUser(email: string, note?: string) {
 }
 
 /**
- * Returns the minimal Prisma-like contract the allowlist admin mutation helpers
+ * Returns the minimal repository contract the allowlist admin mutation helpers
  * expect for reading and mutating entries.
  */
 export function createAllowlistAdminDb() {
   return {
-    allowedUser: {
-      async findUnique(args: {
-        where: { email: string } | { id: string };
-        select: { id: true } | { id: true; email: true };
-      }) {
-        const queryValue =
-          'email' in args.where ? args.where.email : args.where.id;
-        const queryField = 'email' in args.where ? 'email' : 'id';
-        const result = await pool.query(
-          `SELECT "id", "email" FROM "AllowedUser" WHERE "${queryField}" = $1 LIMIT 1`,
-          [queryValue],
-        );
+    async createAllowlistEntry(input: { email: string; note: string | null }) {
+      const result = await pool.query(
+        `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, NOW(), NOW())
+         RETURNING "id", "email", "note", "createdAt", "updatedAt"`,
+        [randomUUID(), input.email, input.note],
+      );
 
-        if (!result.rows[0]) {
-          return null;
-        }
+      return result.rows[0] as {
+        id: string;
+        email: string;
+        note: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+    },
+    async deleteAllowlistEntryById(id: string) {
+      const result = await pool.query(
+        `DELETE FROM "AllowedUser"
+         WHERE "id" = $1
+         RETURNING "id", "email"`,
+        [id],
+      );
 
-        if ('email' in args.where) {
-          return { id: result.rows[0].id as string };
-        }
+      return result.rows[0] as {
+        id: string;
+        email: string;
+      };
+    },
+    async findAllowlistEntryByEmail(email: string) {
+      const result = await pool.query(
+        `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
+        [email],
+      );
 
-        return {
-          id: result.rows[0].id as string,
-          email: result.rows[0].email as string,
-        };
-      },
-      async create(args: {
-        data: { email: string; note: string | null };
-        select: {
-          id: true;
-          email: true;
-          note: true;
-          createdAt: true;
-          updatedAt: true;
-        };
-      }) {
-        const result = await pool.query(
-          `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
-           VALUES ($1, $2, $3, NOW(), NOW())
-           RETURNING "id", "email", "note", "createdAt", "updatedAt"`,
-          [randomUUID(), args.data.email, args.data.note],
-        );
+      if (!result.rows[0]) {
+        return null;
+      }
 
-        return result.rows[0] as {
-          id: string;
-          email: string;
-          note: string | null;
-          createdAt: Date;
-          updatedAt: Date;
-        };
-      },
-      async delete(args: {
-        where: { id: string };
-        select: { id: true; email: true };
-      }) {
-        const result = await pool.query(
-          `DELETE FROM "AllowedUser"
-           WHERE "id" = $1
-           RETURNING "id", "email"`,
-          [args.where.id],
-        );
+      return { id: result.rows[0].id as string };
+    },
+    async findAllowlistEntryById(id: string) {
+      const result = await pool.query(
+        `SELECT "id", "email" FROM "AllowedUser" WHERE "id" = $1 LIMIT 1`,
+        [id],
+      );
 
-        return result.rows[0] as {
-          id: string;
-          email: string;
-        };
-      },
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+        email: result.rows[0].email as string,
+      };
     },
   };
 }
@@ -204,39 +192,29 @@ export async function seedUser(input: {
 }
 
 /**
- * Returns the minimal Prisma-like contract the auth policy factories expect.
+ * Returns the minimal function contracts the auth policy factories expect.
  */
 export function createAllowlistReader() {
   return {
-    allowedUser: {
-      async findUnique(args: {
-        where: { email: string };
-        select: { id: true };
-      }) {
-        const result = await pool.query(
-          `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
-          [args.where.email],
-        );
+    async findAllowedUserByEmail(email: string) {
+      const result = await pool.query(
+        `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
+        [email],
+      );
 
-        if (!result.rows[0]) {
-          return null;
-        }
+      if (!result.rows[0]) {
+        return null;
+      }
 
-        return { id: result.rows[0].id as string };
-      },
+      return { id: result.rows[0].id as string };
     },
-    user: {
-      async updateMany(args: {
-        where: { email: string };
-        data: { role: string };
-      }) {
-        const result = await pool.query(
-          `UPDATE "User" SET "role" = $2 WHERE "email" = $1`,
-          [args.where.email, args.data.role],
-        );
+    async updateUserRoleByEmail(email: string, role: string) {
+      const result = await pool.query(
+        `UPDATE "User" SET "role" = $2 WHERE "email" = $1`,
+        [email, role],
+      );
 
-        return { count: result.rowCount ?? 0 };
-      },
+      return result.rowCount ?? 0;
     },
   };
 }

@@ -10,36 +10,27 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /**
  * Minimal write contract for admin allowlist mutations.
  */
-type AllowlistWriter = {
-  allowedUser: {
-    findUnique(args: {
-      where: { email: string } | { id: string };
-      select: { id: true } | { id: true; email: true };
-    }): Promise<{ id: string } | { id: string; email: string } | null>;
-    create(args: {
-      data: { email: string; note: string | null };
-      select: {
-        id: true;
-        email: true;
-        note: true;
-        createdAt: true;
-        updatedAt: true;
-      };
-    }): Promise<{
-      id: string;
-      email: string;
-      note: string | null;
-      createdAt: Date;
-      updatedAt: Date;
-    }>;
-    delete(args: {
-      where: { id: string };
-      select: { id: true; email: true };
-    }): Promise<{
-      id: string;
-      email: string;
-    }>;
-  };
+type AllowlistEntry = {
+  id: string;
+  email: string;
+  note: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+type AllowlistEntryIdentifier = {
+  id: string;
+  email: string;
+};
+
+type AllowlistRepository = {
+  createAllowlistEntry(input: {
+    email: string;
+    note: string | null;
+  }): Promise<AllowlistEntry>;
+  deleteAllowlistEntryById(id: string): Promise<AllowlistEntryIdentifier>;
+  findAllowlistEntryByEmail(email: string): Promise<{ id: string } | null>;
+  findAllowlistEntryById(id: string): Promise<AllowlistEntryIdentifier | null>;
 };
 
 export const CREATE_ALLOWLIST_ENTRY_ERRORS = {
@@ -115,7 +106,7 @@ export function isValidAllowlistEmail(email: string) {
  * admin-facing message.
  */
 export async function createAllowlistEntry(
-  db: AllowlistWriter,
+  repository: AllowlistRepository,
   input: {
     email?: string | null;
     note?: string | null;
@@ -131,10 +122,7 @@ export async function createAllowlistEntry(
     };
   }
 
-  const existingEntry = await db.allowedUser.findUnique({
-    where: { email },
-    select: { id: true },
-  });
+  const existingEntry = await repository.findAllowlistEntryByEmail(email);
 
   if (existingEntry) {
     return {
@@ -143,19 +131,7 @@ export async function createAllowlistEntry(
     };
   }
 
-  const entry = await db.allowedUser.create({
-    data: {
-      email,
-      note,
-    },
-    select: {
-      id: true,
-      email: true,
-      note: true,
-      createdAt: true,
-      updatedAt: true,
-    },
-  });
+  const entry = await repository.createAllowlistEntry({ email, note });
 
   return {
     ok: true,
@@ -169,7 +145,7 @@ export async function createAllowlistEntry(
  * concurrently.
  */
 export async function removeAllowlistEntry(
-  db: AllowlistWriter,
+  repository: AllowlistRepository,
   input: { id?: string | null },
 ): Promise<RemoveAllowlistEntryResult> {
   const id = input.id?.trim() ?? '';
@@ -181,22 +157,16 @@ export async function removeAllowlistEntry(
     };
   }
 
-  const existingEntry = await db.allowedUser.findUnique({
-    where: { id },
-    select: { id: true, email: true },
-  });
+  const existingEntry = await repository.findAllowlistEntryById(id);
 
-  if (!existingEntry || !('email' in existingEntry)) {
+  if (!existingEntry) {
     return {
       ok: false,
       code: REMOVE_ALLOWLIST_ENTRY_ERRORS.notFound,
     };
   }
 
-  const entry = await db.allowedUser.delete({
-    where: { id },
-    select: { id: true, email: true },
-  });
+  const entry = await repository.deleteAllowlistEntryById(id);
 
   return {
     ok: true,
