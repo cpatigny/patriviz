@@ -40,6 +40,12 @@ const eslintConfig = defineConfig([
       'no-duplicate-imports': 'error',
     },
   },
+  {
+    files: ['scripts/check-mojibake.js', 'scripts/**/*.test.js'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

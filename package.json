@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "start:test:e2e": "next start --port 3001",
+    "check:encoding": "node scripts/check-mojibake.js",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
