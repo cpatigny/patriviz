@@ -80,7 +80,7 @@ export default async function AdminAllowlistPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-start gap-3 sm:justify-end">
+            <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
               <Badge>
                 <UserRoundCheck aria-hidden="true" className="h-3.5 w-3.5" />
                 {entries.length} entrée{entries.length > 1 ? 's' : ''}
@@ -93,10 +93,10 @@ export default async function AdminAllowlistPage() {
             <div className="overflow-x-auto">
               <table className="w-full divide-y divide-app-border">
                 <colgroup>
+                  <col className="w-[28%]" />
                   <col className="w-[30%]" />
-                  <col className="w-[24%]" />
-                  <col className="w-[17%]" />
-                  <col className="w-[17%]" />
+                  <col className="w-[15%]" />
+                  <col className="w-[15%]" />
                   <col className="w-[12%]" />
                 </colgroup>
                 <thead className="bg-app-fill-subtle">
@@ -109,7 +109,7 @@ export default async function AdminAllowlistPage() {
                     </th>
                     <th
                       scope="col"
-                      className="text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
+                      className="text-app-text-muted min-w-[10rem] px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]"
                     >
                       Note
                     </th>
@@ -142,7 +142,7 @@ export default async function AdminAllowlistPage() {
                       <td className="px-6 py-4 text-sm font-medium text-white">
                         {entry.email}
                       </td>
-                      <td className="px-6 py-4 text-sm text-zinc-400">
+                      <td className="min-w-[10rem] px-6 py-4 text-sm text-zinc-400">
                         {entry.note ?? 'Aucune note'}
                       </td>
                       <td className="px-6 py-4 text-sm text-zinc-400 whitespace-nowrap">
