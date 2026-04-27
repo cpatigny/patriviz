@@ -16,7 +16,7 @@ const actionVariants = cva(
         subtle:
           'border-app-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-app-fill-subtle hover:text-white focus-visible:ring-white/20',
         destructive:
-          'border-transparent bg-[#2a1719] text-[#f27777] shadow-none hover:bg-[#331b1e] hover:text-[#ff8a8a] focus-visible:ring-red-500/25',
+          'border-transparent bg-[#391517] text-[#ff7f7f] shadow-none hover:bg-[#4a191c] hover:text-[#ff9b9b] focus-visible:ring-red-500/30',
       },
       size: {
         default: 'h-11 px-4',

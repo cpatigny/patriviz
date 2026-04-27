@@ -163,6 +163,12 @@ test('admins can remove an allowlist entry from the admin page', async ({
   });
 
   await row.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Supprimer cette adresse autorisée ?',
+    }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
 
   await expect(
     page.getByText('Adresse retirée : brother@example.com.'),
@@ -170,6 +176,45 @@ test('admins can remove an allowlist entry from the admin page', async ({
   await expect(
     page.getByRole('cell', { name: 'brother@example.com', exact: true }),
   ).toHaveCount(0);
+});
+
+test('admins can cancel allowlist removal from the confirmation dialog', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAllowlist);
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'brother@example.com',
+      exact: true,
+    }),
+  });
+
+  await row.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Supprimer cette adresse autorisée ?',
+    }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Annuler' }).click();
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Supprimer cette adresse autorisée ?',
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('cell', { name: 'brother@example.com', exact: true }),
+  ).toBeVisible();
 });
 
 test('admins get a field-level error when adding a duplicate allowlist entry', async ({

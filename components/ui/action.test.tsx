@@ -35,8 +35,8 @@ describe('Action components', () => {
     const button = screen.getByRole('button', { name: 'Supprimer' });
 
     expect(button.className).toContain('border-transparent');
-    expect(button.className).toContain('bg-[#2a1719]');
-    expect(button.className).toContain('text-[#f27777]');
+    expect(button.className).toContain('bg-[#391517]');
+    expect(button.className).toContain('text-[#ff7f7f]');
     expect(button.className).toContain('h-10');
   });
 
