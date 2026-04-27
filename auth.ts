@@ -5,8 +5,8 @@
 
 import NextAuth, { type NextAuthConfig } from 'next-auth';
 import Google from 'next-auth/providers/google';
-import { PrismaAdapter } from '@auth/prisma-adapter';
 
+import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
@@ -22,7 +22,7 @@ function requireEnv(name: 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET') {
 }
 
 const authConfig = {
-  adapter: PrismaAdapter(prisma),
+  adapter: createProfiledAuthAdapter(prisma),
   trustHost: true,
   pages: {
     signIn: APP_ROUTES.home,

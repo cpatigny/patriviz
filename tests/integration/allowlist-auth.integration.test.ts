@@ -24,10 +24,11 @@ import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 
 import {
   countUsersByEmail,
-  createAllowlistReader,
   countAllowedUsersByEmail,
+  createAllowlistReader,
   disconnectTestDb,
   getAllowedUserNoteByEmail,
+  getUserProfileLinkByEmail,
   getUserRoleByEmail,
   resetTestAuthState,
   seedAllowedUser,
@@ -134,6 +135,21 @@ describe('allowlist auth integration', () => {
     });
 
     await expect(getUserRoleByEmail(email)).resolves.toBe(DEFAULT_USER_ROLE);
+  });
+
+  it('stores persisted auth users with a required linked profile row', async () => {
+    await seedUser({
+      email: 'owner@example.com',
+      name: 'Owner',
+    });
+
+    await expect(
+      getUserProfileLinkByEmail('owner@example.com'),
+    ).resolves.toEqual({
+      userId: expect.any(String),
+      profileDisplayName: 'Owner',
+      profileId: expect.any(String),
+    });
   });
 
   it('creates a normalized allowlist entry from admin form data', async () => {

@@ -42,6 +42,7 @@ export async function resetTestAuthState() {
   await pool.query('DELETE FROM "Account"');
   await pool.query('DELETE FROM "User"');
   await pool.query('DELETE FROM "AllowedUser"');
+  await pool.query('DELETE FROM "Profile"');
 }
 
 /**
@@ -171,17 +172,31 @@ export async function seedUser(input: {
   role?: string;
 }) {
   const email = normalizeTestEmail(input.email);
+  const profileId = randomUUID();
   const userId = randomUUID();
 
+  await pool.query(
+    `INSERT INTO "Profile" ("id", "displayName", "createdAt", "updatedAt")
+     VALUES ($1, $2, NOW(), NOW())`,
+    [profileId, input.name ?? null],
+  );
+
   const userResult = await pool.query(
-    `INSERT INTO "User" ("id", "email", "name", "role")
-     VALUES ($1, $2, $3, $4)
-     RETURNING "id", "email", "name", "role"`,
-    [userId, email, input.name ?? null, input.role ?? USER_ROLES.user],
+    `INSERT INTO "User" ("id", "profileId", "email", "name", "role")
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING "id", "profileId", "email", "name", "role"`,
+    [
+      userId,
+      profileId,
+      email,
+      input.name ?? null,
+      input.role ?? USER_ROLES.user,
+    ],
   );
 
   return userResult.rows[0] as {
     id: string;
+    profileId: string;
     email: string;
     name: string | null;
     role: string;
@@ -273,6 +288,34 @@ export async function getUserRoleByEmail(email: string) {
   );
 
   return (result.rows[0]?.role as string | undefined) ?? null;
+}
+
+/**
+ * Reads the stored user/profile link for a persisted auth user.
+ */
+export async function getUserProfileLinkByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT
+       "User"."id" AS "userId",
+       "User"."profileId" AS "profileId",
+       "Profile"."displayName" AS "profileDisplayName"
+     FROM "User"
+     INNER JOIN "Profile" ON "Profile"."id" = "User"."profileId"
+     WHERE "User"."email" = $1
+     LIMIT 1`,
+    [normalizeTestEmail(email)],
+  );
+
+  if (!result.rows[0]) {
+    return null;
+  }
+
+  return {
+    userId: result.rows[0].userId as string,
+    profileId: result.rows[0].profileId as string,
+    profileDisplayName:
+      (result.rows[0].profileDisplayName as string | null | undefined) ?? null,
+  };
 }
 
 function normalizeTestEmail(email: string) {

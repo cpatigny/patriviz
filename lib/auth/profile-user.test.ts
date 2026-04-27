@@ -1,0 +1,46 @@
+import { describe, expect, it } from '@jest/globals';
+import type { AdapterUser } from '@auth/core/adapters';
+
+import { buildProfiledUserCreateData } from '@/lib/auth/profile-user';
+
+describe('buildProfiledUserCreateData', () => {
+  it('creates a nested profile with the current display name', () => {
+    const data = buildProfiledUserCreateData({
+      id: 'user-id',
+      email: 'owner@example.com',
+      emailVerified: null,
+      name: 'Owner',
+      image: 'https://example.com/avatar.png',
+    });
+
+    expect(data).toEqual({
+      email: 'owner@example.com',
+      emailVerified: null,
+      image: 'https://example.com/avatar.png',
+      name: 'Owner',
+      profile: {
+        create: {
+          displayName: 'Owner',
+        },
+      },
+    });
+  });
+
+  it('keeps optional auth fields omitted when undefined', () => {
+    const data = buildProfiledUserCreateData({
+      id: 'user-id',
+      email: 'owner@example.com',
+      emailVerified: null,
+    } as AdapterUser);
+
+    expect(data).toEqual({
+      email: 'owner@example.com',
+      emailVerified: null,
+      profile: {
+        create: {
+          displayName: null,
+        },
+      },
+    });
+  });
+});
