@@ -12,6 +12,10 @@ function isPublicEntryPath(pathname: string) {
   return pathname === APP_ROUTES.home;
 }
 
+function isPublicAnonymousPath(pathname: string) {
+  return pathname === APP_ROUTES.home || pathname === APP_ROUTES.authError;
+}
+
 // Apply the public-entry redirect policy before rendering any matched page:
 // - signed-in users should not stay on `/`
 // - anonymous users should only be able to see the public entry page
@@ -25,7 +29,7 @@ export const proxy = auth((request) => {
     );
   }
 
-  if (!isOnPublicEntry && !isLoggedIn) {
+  if (!isPublicAnonymousPath(request.nextUrl.pathname) && !isLoggedIn) {
     return NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl));
   }
 

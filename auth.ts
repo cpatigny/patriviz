@@ -43,6 +43,7 @@ const authConfig = {
   adapter: createProfiledAuthAdapter(prisma),
   trustHost: true,
   pages: {
+    error: APP_ROUTES.authError,
     signIn: APP_ROUTES.home,
   },
   session: {

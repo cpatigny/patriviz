@@ -3,8 +3,11 @@
  * test suite.
  */
 
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+
 export const APP_ROUTES = {
   home: '/',
+  authError: '/auth/error',
   admin: '/admin',
   dashboard: '/dashboard',
   adminAccounts: '/admin/accounts',
@@ -13,10 +16,6 @@ export const APP_ROUTES = {
 
 export const AUTH_QUERY_PARAMS = {
   error: 'error',
-} as const;
-
-export const AUTH_ERROR_CODES = {
-  accessDenied: 'AccessDenied',
 } as const;
 
 export const ACCESS_DENIED_REDIRECT = `${APP_ROUTES.home}?${AUTH_QUERY_PARAMS.error}=${AUTH_ERROR_CODES.accessDenied}`;

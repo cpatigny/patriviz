@@ -15,8 +15,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
-import { AUTH_ERROR_CODES } from '@/lib/constants/routes';
 
 type HomePageProps = {
   searchParams: Promise<{ error?: string | string[] }>;
