@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
@@ -84,12 +85,9 @@ export function AddAllowlistEntryForm({
       ) : null}
 
       <div className="space-y-2">
-        <label
-          htmlFor="allowlist-email"
-          className="text-sm font-medium text-white"
-        >
+        <FormFieldLabel htmlFor="allowlist-email" required>
           Adresse e-mail
-        </label>
+        </FormFieldLabel>
         <Input
           ref={emailInputRef}
           id="allowlist-email"
@@ -110,12 +108,9 @@ export function AddAllowlistEntryForm({
       </div>
 
       <div className="space-y-2">
-        <label
-          htmlFor="allowlist-note"
-          className="text-sm font-medium text-white"
-        >
+        <FormFieldLabel htmlFor="allowlist-note" optional>
           Note
-        </label>
+        </FormFieldLabel>
         <Textarea
           id="allowlist-note"
           name="note"

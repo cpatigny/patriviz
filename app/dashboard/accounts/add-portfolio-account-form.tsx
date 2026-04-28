@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
@@ -103,12 +104,9 @@ export function AddPortfolioAccountForm({
       ) : null}
 
       <div className="space-y-2">
-        <label
-          htmlFor="portfolio-account-name"
-          className="text-sm font-medium text-white"
-        >
+        <FormFieldLabel htmlFor="portfolio-account-name" required>
           Nom du compte
-        </label>
+        </FormFieldLabel>
         <Input
           ref={nameInputRef}
           id="portfolio-account-name"
@@ -127,7 +125,7 @@ export function AddPortfolioAccountForm({
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-white">Type de compte</label>
+        <FormFieldLabel required>Type de compte</FormFieldLabel>
         <input type="hidden" name="kind" value={kind} />
         <Select
           value={kind}
@@ -153,12 +151,9 @@ export function AddPortfolioAccountForm({
       </div>
 
       <div className="space-y-2">
-        <label
-          htmlFor="portfolio-account-institution"
-          className="text-sm font-medium text-white"
-        >
+        <FormFieldLabel htmlFor="portfolio-account-institution" optional>
           Établissement
-        </label>
+        </FormFieldLabel>
         <Input
           id="portfolio-account-institution"
           name="institution"
