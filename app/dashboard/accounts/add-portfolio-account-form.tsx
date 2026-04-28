@@ -20,6 +20,10 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
+import {
+  MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH,
+  MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH,
+} from '@/lib/validation/portfolio';
 
 import {
   createPortfolioAccountAction,
@@ -112,6 +116,7 @@ export function AddPortfolioAccountForm({
           id="portfolio-account-name"
           name="name"
           placeholder="PEA principal"
+          maxLength={MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH}
           required
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -158,6 +163,7 @@ export function AddPortfolioAccountForm({
           id="portfolio-account-institution"
           name="institution"
           placeholder="Boursobank, Spirica, Ledger..."
+          maxLength={MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH}
           value={institution}
           onChange={(event) => setInstitution(event.target.value)}
           disabled={pending}

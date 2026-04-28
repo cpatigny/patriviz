@@ -9,6 +9,12 @@ import {
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
   createPortfolioAccount,
 } from '@/lib/portfolio/portfolio-accounts';
+import {
+  CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
+  MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH,
+  MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH,
+  parseCreatePortfolioAccountFormData,
+} from '@/lib/validation/portfolio';
 
 export type CreatePortfolioAccountState = {
   focusField: 'name' | null;
@@ -30,23 +36,64 @@ export async function createPortfolioAccountAction(
     throw new Error('Current authenticated profile is missing.');
   }
 
-  const name = formData.get('name')?.toString();
-  const kind = formData.get('kind')?.toString();
-  const institution = formData.get('institution')?.toString();
+  const parsedFormData = parseCreatePortfolioAccountFormData(formData);
+
+  if (!parsedFormData.ok) {
+    if (
+      parsedFormData.code ===
+      CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong
+    ) {
+      return {
+        focusField: null,
+        nameError: null,
+        message: `Le nom de l’établissement dépasse ${MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH} caractères`,
+        status: 'error',
+      };
+    }
+
+    if (
+      parsedFormData.code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind
+    ) {
+      return {
+        focusField: null,
+        nameError: null,
+        message: 'Le type de compte est invalide',
+        status: 'error',
+      };
+    }
+
+    if (
+      parsedFormData.code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong
+    ) {
+      return {
+        focusField: 'name',
+        nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+        message: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+        status: 'error',
+      };
+    }
+
+    return {
+      focusField: 'name',
+      nameError: 'Le nom du compte est requis',
+      message: 'Le nom du compte est requis',
+      status: 'error',
+    };
+  }
 
   const result = await createPortfolioAccount(createPrismaPortfolioAccount, {
     profileId: currentProfile.profile.id,
-    name,
-    kind,
-    institution,
+    name: parsedFormData.data.name,
+    kind: parsedFormData.data.kind,
+    institution: parsedFormData.data.institution,
   });
 
   if (!result.ok) {
     if (result.code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.missingName) {
       return {
         focusField: 'name',
-        nameError: 'Renseignez un nom de compte.',
-        message: 'Ajout impossible tant que le nom du compte est vide.',
+        nameError: `Le nom du compte ne peut pas dépasser ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+        message: 'Le nom du compte est requis',
         status: 'error',
       };
     }
@@ -54,7 +101,7 @@ export async function createPortfolioAccountAction(
     return {
       focusField: null,
       nameError: null,
-      message: 'Le type de compte sélectionné est invalide.',
+      message: 'Le type de compte est invalide',
       status: 'error',
     };
   }

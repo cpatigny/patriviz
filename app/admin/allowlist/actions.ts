@@ -9,6 +9,12 @@ import {
   createPrismaAllowlistEntry,
   removePrismaAllowlistEntry,
 } from '@/lib/auth/allowlist-admin-repository';
+import {
+  ADD_ALLOWLIST_ENTRY_FORM_ERRORS,
+  MAX_ALLOWLIST_NOTE_LENGTH,
+  parseAddAllowlistEntryFormData,
+  parseRemoveAllowlistEntryFormData,
+} from '@/lib/validation/allowlist';
 
 export type AddAllowlistEntryState = {
   emailError: string | null;
@@ -32,28 +38,48 @@ export async function addAllowlistEntryAction(
 ): Promise<AddAllowlistEntryState> {
   const session = await auth();
   await requireAdminAccess(session?.user?.email);
-  const email = formData.get('email')?.toString();
-  const note = formData.get('note')?.toString();
 
-  const result = await createPrismaAllowlistEntry({
-    ...(email !== undefined ? { email } : {}),
-    ...(note !== undefined ? { note } : {}),
-  });
+  const parsedFormData = parseAddAllowlistEntryFormData(formData);
 
-  if (!result.ok) {
-    if (result.code === CREATE_ALLOWLIST_ENTRY_ERRORS.invalidEmail) {
+  if (!parsedFormData.ok) {
+    if (parsedFormData.code === ADD_ALLOWLIST_ENTRY_FORM_ERRORS.noteTooLong) {
       return {
-        emailError: 'Renseignez une adresse e-mail valide.',
-        focusField: 'email',
-        message: 'Ajout impossible tant que l’adresse e-mail n’est pas valide.',
+        emailError: null,
+        focusField: null,
+        message: `La note dépasse ${MAX_ALLOWLIST_NOTE_LENGTH} caractères`,
         status: 'error',
       };
     }
 
     return {
-      emailError: 'Cette adresse est déjà présente dans la liste.',
+      emailError: 'L’adresse e-mail est invalide',
       focusField: 'email',
-      message: 'L’adresse existe déjà dans les accès autorisés.',
+      message: 'L’adresse e-mail est invalide',
+      status: 'error',
+    };
+  }
+
+  const result = await createPrismaAllowlistEntry({
+    email: parsedFormData.data.email,
+    ...(parsedFormData.data.note !== undefined
+      ? { note: parsedFormData.data.note }
+      : {}),
+  });
+
+  if (!result.ok) {
+    if (result.code === CREATE_ALLOWLIST_ENTRY_ERRORS.invalidEmail) {
+      return {
+        emailError: 'L’adresse e-mail est invalide',
+        focusField: 'email',
+        message: 'L’adresse e-mail est invalide',
+        status: 'error',
+      };
+    }
+
+    return {
+      emailError: 'Cette adresse est déjà présente dans la liste',
+      focusField: 'email',
+      message: 'Cette adresse existe déjà dans les accès autorisés',
       status: 'error',
     };
   }
@@ -78,15 +104,23 @@ export async function removeAllowlistEntryAction(
 ): Promise<RemoveAllowlistEntryState> {
   const session = await auth();
   await requireAdminAccess(session?.user?.email);
-  const id = formData.get('entryId')?.toString();
+
+  const parsedFormData = parseRemoveAllowlistEntryFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'Cette adresse n’est plus présente dans les accès autorisés',
+      status: 'error',
+    };
+  }
 
   const result = await removePrismaAllowlistEntry({
-    ...(id !== undefined ? { id } : {}),
+    id: parsedFormData.data.entryId,
   });
 
   if (!result.ok) {
     return {
-      message: 'Cette adresse n’est plus présente dans les accès autorisés.',
+      message: 'Cette adresse n’est plus présente dans les accès autorisés',
       status: 'error',
     };
   }

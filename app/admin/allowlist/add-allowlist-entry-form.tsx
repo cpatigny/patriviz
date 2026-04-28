@@ -10,6 +10,10 @@ import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  MAX_ALLOWLIST_EMAIL_LENGTH,
+  MAX_ALLOWLIST_NOTE_LENGTH,
+} from '@/lib/validation/allowlist';
 
 import {
   addAllowlistEntryAction,
@@ -95,6 +99,7 @@ export function AddAllowlistEntryForm({
           type="email"
           autoComplete="email"
           placeholder="prenom@exemple.com"
+          maxLength={MAX_ALLOWLIST_EMAIL_LENGTH}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -114,6 +119,7 @@ export function AddAllowlistEntryForm({
         <Textarea
           id="allowlist-note"
           name="note"
+          maxLength={MAX_ALLOWLIST_NOTE_LENGTH}
           placeholder="Contexte d’accès, membre de la famille, test..."
           value={note}
           onChange={(event) => setNote(event.target.value)}

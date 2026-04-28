@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+﻿import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
@@ -346,7 +346,7 @@ test('admins get a field-level error when adding a duplicate allowlist entry', a
   await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
 
   await expect(
-    page.getByText('L’adresse existe déjà dans les accès autorisés.'),
+    page.getByText('Cette adresse existe déjà dans les accès autorisés'),
   ).toBeVisible();
   await expect(page.getByLabel('Adresse e-mail')).toHaveAttribute(
     'aria-invalid',
@@ -377,11 +377,7 @@ test('admins get a validation error when adding an invalid email', async ({
   await page.getByLabel('Note').fill('Test');
   await page.getByRole('button', { name: 'Ajouter l’adresse' }).click();
 
-  await expect(
-    page.getByText(
-      'Ajout impossible tant que l’adresse e-mail n’est pas valide.',
-    ),
-  ).toBeVisible();
+  await expect(page.getByText('L’adresse e-mail est invalide')).toBeVisible();
   await expect(page.getByLabel('Adresse e-mail')).toHaveAttribute(
     'aria-invalid',
     'true',

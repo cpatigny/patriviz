@@ -4,11 +4,12 @@
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import type { UserRole } from '@/lib/types/auth';
+
 import type {
   AddAllowlistEntryState,
   RemoveAllowlistEntryState,
 } from './actions';
-import type { UserRole } from '@/lib/types/auth';
 
 type AuthSession = { user?: { email?: string | null } } | null;
 type AuthMock = () => Promise<AuthSession>;
@@ -49,9 +50,6 @@ jest.mock('@/lib/auth/allowlist-admin', () => ({
   CREATE_ALLOWLIST_ENTRY_ERRORS: {
     duplicate: 'duplicate',
     invalidEmail: 'invalid_email',
-  },
-  REMOVE_ALLOWLIST_ENTRY_ERRORS: {
-    notFound: 'not_found',
   },
 }));
 
@@ -126,11 +124,37 @@ describe('allowlist admin actions', () => {
     await expect(
       addAllowlistEntryAction(initialAddState, formData),
     ).resolves.toEqual({
-      emailError: 'Cette adresse est déjà présente dans la liste.',
+      emailError: 'Cette adresse est déjà présente dans la liste',
       focusField: 'email',
-      message: 'L’adresse existe déjà dans les accès autorisés.',
+      message: 'Cette adresse existe déjà dans les accès autorisés',
       status: 'error',
     });
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a schema validation error when the note is too long', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'owner@example.com',
+      },
+    });
+    requireAdminAccessMock.mockResolvedValue('ADMIN');
+
+    const { addAllowlistEntryAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('email', 'owner@example.com');
+    formData.set('note', 'a'.repeat(501));
+
+    await expect(
+      addAllowlistEntryAction(initialAddState, formData),
+    ).resolves.toEqual({
+      emailError: null,
+      focusField: null,
+      message: 'La note dépasse 500 caractères',
+      status: 'error',
+    });
+
+    expect(createPrismaAllowlistEntryMock).not.toHaveBeenCalled();
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -174,7 +198,7 @@ describe('allowlist admin actions', () => {
     await expect(
       removeAllowlistEntryAction(initialRemoveState, formData),
     ).resolves.toEqual({
-      message: 'Cette adresse n’est plus présente dans les accès autorisés.',
+      message: 'Cette adresse n’est plus présente dans les accès autorisés',
       status: 'error',
     });
     expect(refreshMock).not.toHaveBeenCalled();
