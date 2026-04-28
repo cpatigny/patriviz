@@ -55,7 +55,7 @@ export function DialogContent({
         <div className="dialog-scrollbar min-h-0 flex-1 overflow-y-auto rounded-[20px] px-[1.375rem] py-1 pr-1 sm:px-[1.625rem] sm:py-2">
           {children}
         </div>
-        <DialogClose className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-muted text-zinc-300 transition-colors hover:bg-app-fill-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20">
+        <DialogClose className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center text-zinc-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20">
           <X aria-hidden="true" className="h-4 w-4" />
           <span className="sr-only">Fermer</span>
         </DialogClose>
