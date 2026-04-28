@@ -159,3 +159,38 @@ body {
     @apply font-sans;
   }
 }
+
+.dialog-scrollbar {
+  scrollbar-color: rgb(205 223 255 / 0.16);
+}
+
+.dialog-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+
+.dialog-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dialog-scrollbar::-webkit-scrollbar-button {
+  display: block;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+.dialog-scrollbar::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.dialog-scrollbar::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(205 223 255 / 0.16);
+  background-clip: padding-box;
+}
+
+.dialog-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgb(205 223 255 / 0.22);
+  background-clip: padding-box;
+}
