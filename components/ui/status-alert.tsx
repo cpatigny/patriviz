@@ -52,7 +52,7 @@ export function StatusAlert({
 
   return (
     <Alert id={id} className={cn(statusAlertVariants({ variant }), className)}>
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="mt-0.5 mr-1 size-4" />
       {title ? <AlertTitle>{title}</AlertTitle> : null}
       <AlertDescription>{description}</AlertDescription>
     </Alert>

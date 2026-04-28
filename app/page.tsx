@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { StatusAlert } from '@/components/ui/status-alert';
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
 
@@ -87,12 +88,11 @@ function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
         <div className="h-px bg-gradient-to-r from-app-divider-accent-strong via-app-divider-accent-soft to-transparent" />
 
         {showAccessDenied ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm leading-6 text-red-100"
-          >
-            {LOGIN_COPY.accessDenied}
-          </div>
+          <StatusAlert
+            className="rounded-xl !px-4 !py-4"
+            variant="error"
+            description={LOGIN_COPY.accessDenied}
+          />
         ) : null}
 
         <SignInButton className="w-full justify-center" />
