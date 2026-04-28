@@ -1,12 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { ErrorScreen } from './error-screen';
+import { StatusScreen } from './status-screen';
 
-describe('ErrorScreen', () => {
+describe('StatusScreen', () => {
   it('renders the shared error presentation and home action', () => {
     render(
-      <ErrorScreen
+      <StatusScreen
         title="Une erreur est survenue"
         description="Un problème inattendu s’est produit."
       />,
@@ -24,5 +24,20 @@ describe('ErrorScreen', () => {
     expect(
       screen.getByRole('link', { name: 'Retour à l’accueil' }),
     ).toHaveAttribute('href', '/');
+  });
+
+  it('renders the numeric not-found visual when a code is provided', () => {
+    render(
+      <StatusScreen
+        code="404"
+        title="Page non trouvée"
+        description="La page demandée est introuvable."
+      />,
+    );
+
+    expect(screen.getByText('404')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Page non trouvée' }),
+    ).toBeInTheDocument();
   });
 });

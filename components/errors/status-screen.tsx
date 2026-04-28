@@ -1,30 +1,51 @@
+/**
+ * @fileoverview Shared full-page status presentation for app-wide error and
+ * not-found states.
+ */
+
 import { AlertTriangle, House } from 'lucide-react';
 
 import { ActionLink } from '@/components/ui/action';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-type ErrorScreenProps = {
+type StatusScreenProps = {
+  code?: string | undefined;
   description: string;
   homeLabel?: string | undefined;
   title: string;
 };
 
+function StatusScreenVisual({ code }: { code?: string | undefined }) {
+  if (code) {
+    return (
+      <span className="mb-6 text-8xl font-bold tracking-tight text-white sm:mb-8 sm:text-9xl">
+        {code}
+      </span>
+    );
+  }
+
+  return (
+    <span className="mb-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#29100f] text-[#ff4b3e]">
+      <AlertTriangle aria-hidden="true" className="h-7 w-7" />
+    </span>
+  );
+}
+
 /**
- * Shared full-page error presentation for auth-specific and generic app
- * failures.
+ * Renders the shared full-screen status layout used by application error
+ * states and the global not-found page.
  */
-export function ErrorScreen({
+export function StatusScreen({
+  code,
   description,
   homeLabel = 'Retour à l’accueil',
   title,
-}: ErrorScreenProps) {
+}: StatusScreenProps) {
   return (
     <main className="min-h-screen bg-app-page px-6 py-6 text-white lg:px-10 lg:py-10">
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl items-center justify-center">
         <div className="flex w-full max-w-xl flex-col items-center text-center">
-          <span className="mb-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#29100f] text-[#ff4b3e]">
-            <AlertTriangle aria-hidden="true" className="h-7 w-7" />
-          </span>
+          <StatusScreenVisual code={code} />
 
           <div className="space-y-4">
             <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">

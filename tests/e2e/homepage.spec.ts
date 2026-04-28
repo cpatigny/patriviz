@@ -52,3 +52,20 @@ test('unauthenticated users can access the custom auth error page', async ({
   ).toBeVisible();
   await expect(page.getByText('Code d’erreur')).toHaveCount(0);
 });
+
+test('unknown public routes render the shared 404 page', async ({ page }) => {
+  await page.goto('/route-introuvable');
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Page non trouvée' }),
+  ).toBeVisible();
+  await expect(page.getByText('404')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Désolé, la page que vous recherchez n’existe pas ou a été déplacée.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Retour à l’accueil' }),
+  ).toBeVisible();
+});

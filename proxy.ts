@@ -16,21 +16,34 @@ function isPublicAnonymousPath(pathname: string) {
   return pathname === APP_ROUTES.home || pathname === APP_ROUTES.authError;
 }
 
+function isProtectedPath(pathname: string) {
+  return (
+    pathname === APP_ROUTES.dashboard ||
+    pathname.startsWith(`${APP_ROUTES.dashboard}/`) ||
+    pathname === APP_ROUTES.admin ||
+    pathname.startsWith(`${APP_ROUTES.admin}/`)
+  );
+}
+
 // Apply the public-entry redirect policy before rendering any matched page:
 // - signed-in users should not stay on `/`
-// - anonymous users should only be able to see the public entry page
+// - anonymous users should not access protected app surfaces
 export const proxy = auth((request) => {
+  const pathname = request.nextUrl.pathname;
   const isLoggedIn = Boolean(request.auth?.user);
-  const isOnPublicEntry = isPublicEntryPath(request.nextUrl.pathname);
 
-  if (isOnPublicEntry && isLoggedIn) {
+  if (isPublicEntryPath(pathname) && isLoggedIn) {
     return NextResponse.redirect(
       new URL(APP_ROUTES.dashboard, request.nextUrl),
     );
   }
 
-  if (!isPublicAnonymousPath(request.nextUrl.pathname) && !isLoggedIn) {
+  if (isProtectedPath(pathname) && !isLoggedIn) {
     return NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl));
+  }
+
+  if (isPublicAnonymousPath(pathname)) {
+    return NextResponse.next();
   }
 
   return NextResponse.next();

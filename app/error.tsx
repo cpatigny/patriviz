@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { ErrorScreen } from '@/components/errors/error-screen';
+import { StatusScreen } from '@/components/errors/status-screen';
 
 type GlobalAppErrorProps = {
   error: Error & { digest?: string };
@@ -21,7 +21,7 @@ export default function Error({ error }: GlobalAppErrorProps) {
   }, [error]);
 
   return (
-    <ErrorScreen
+    <StatusScreen
       title={APP_ERROR_CONTENT.title}
       description={APP_ERROR_CONTENT.description}
     />

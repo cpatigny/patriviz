@@ -1,4 +1,4 @@
-import { ErrorScreen } from '@/components/errors/error-screen';
+import { StatusScreen } from '@/components/errors/status-screen';
 import {
   AUTH_ERROR_CODES,
   AUTH_ERROR_CONTENT,
@@ -24,6 +24,6 @@ export default async function AuthErrorPage({
   const content = resolveAuthErrorContent(errorCode);
 
   return (
-    <ErrorScreen title={content.title} description={content.description} />
+    <StatusScreen title={content.title} description={content.description} />
   );
 }
