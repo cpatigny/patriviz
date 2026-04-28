@@ -59,7 +59,7 @@ export function StatusScreen({
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <ActionLink
               href={APP_ROUTES.home}
-              variant="surface"
+              variant="primary"
               className="inline-flex justify-center"
               iconStart={<House aria-hidden="true" className="h-4 w-4" />}
             >

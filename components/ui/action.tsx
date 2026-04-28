@@ -11,6 +11,8 @@ const actionVariants = cva(
   {
     variants: {
       variant: {
+        primary:
+          'border-white bg-white text-zinc-950 shadow-none hover:border-white hover:bg-[#e3e7ec] hover:text-zinc-950 focus-visible:ring-white/20',
         surface:
           'border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
         subtle:
@@ -31,10 +33,10 @@ const actionVariants = cva(
 );
 
 type ActionSharedProps = VariantProps<typeof actionVariants> & {
-  className?: string | undefined;
   children: React.ReactNode;
-  iconStart?: React.ReactNode | undefined;
+  className?: string | undefined;
   iconEnd?: React.ReactNode | undefined;
+  iconStart?: React.ReactNode | undefined;
 };
 
 type ActionButtonProps = ActionSharedProps &
@@ -48,9 +50,9 @@ type ActionLinkProps = ActionSharedProps &
 
 function ActionContent({
   children,
-  iconStart,
   iconEnd,
-}: Pick<ActionSharedProps, 'children' | 'iconStart' | 'iconEnd'>) {
+  iconStart,
+}: Pick<ActionSharedProps, 'children' | 'iconEnd' | 'iconStart'>) {
   return (
     <>
       {iconStart ? (
@@ -69,14 +71,14 @@ function ActionContent({
 }
 
 /**
- * Shared secondary button for product surfaces that need an explicit in-place
- * action with optional icons.
+ * Shared button for product surfaces that need an explicit in-place action
+ * with optional icons.
  */
 export function ActionButton({
-  className,
   children,
-  iconStart,
+  className,
   iconEnd,
+  iconStart,
   size,
   variant,
   ...props
@@ -95,14 +97,14 @@ export function ActionButton({
 }
 
 /**
- * Shared secondary link for product surfaces that need a navigation CTA with
- * the same visual language as {@link ActionButton}.
+ * Shared link for product surfaces that need a navigation CTA with the same
+ * visual language as {@link ActionButton}.
  */
 export function ActionLink({
-  className,
   children,
-  iconStart,
+  className,
   iconEnd,
+  iconStart,
   size,
   variant,
   ...props

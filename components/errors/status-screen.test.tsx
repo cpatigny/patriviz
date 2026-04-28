@@ -12,6 +12,8 @@ describe('StatusScreen', () => {
       />,
     );
 
+    const homeLink = screen.getByRole('link', { name: 'Retour à l’accueil' });
+
     expect(
       screen.getByRole('heading', {
         level: 1,
@@ -21,9 +23,8 @@ describe('StatusScreen', () => {
     expect(
       screen.getByText('Un problème inattendu s’est produit.'),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Retour à l’accueil' }),
-    ).toHaveAttribute('href', '/');
+    expect(homeLink).toHaveAttribute('href', '/');
+    expect(homeLink.className).toContain('bg-white');
   });
 
   it('renders the numeric not-found visual when a code is provided', () => {
