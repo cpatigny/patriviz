@@ -13,11 +13,16 @@ import { Pool } from 'pg';
 
 import { normalizeEmail } from '../../lib/auth/email';
 import { USER_ROLES } from '../../lib/constants/auth';
+import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '../../lib/constants/portfolio';
 import type {
   AllowlistEntry,
   AllowlistEntryIdentifier,
   UserRole,
 } from '../../lib/types/auth';
+import type {
+  PortfolioAccountKind,
+  PortfolioAccountSummary,
+} from '../../lib/types/portfolio';
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -27,6 +32,7 @@ if (!connectionString) {
 
 const pool = new Pool({ connectionString });
 const testSessionLifetimeMs = 1000 * 60 * 60;
+let testDbDisconnected = false;
 
 export const testBaseUrl = 'http://127.0.0.1:3001';
 export const sessionCookieName = 'authjs.session-token';
@@ -36,13 +42,19 @@ export const sessionCookieName = 'authjs.session-token';
  * finish.
  */
 export async function disconnectTestDb() {
+  if (testDbDisconnected) {
+    return;
+  }
+
   await pool.end();
+  testDbDisconnected = true;
 }
 
 /**
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
+  await pool.query('DELETE FROM "PortfolioAccount"');
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
   await pool.query('DELETE FROM "User"');
@@ -122,6 +134,49 @@ export function createAllowlistAdminDb() {
 }
 
 /**
+ * Returns the minimal portfolio-account repository contract used by
+ * integration tests.
+ */
+export function createPortfolioAccountDb() {
+  return {
+    async createPortfolioAccountRecord(input: {
+      profileId: string;
+      name: string;
+      kind: PortfolioAccountKind;
+      institution: string | null;
+      currency: string;
+    }) {
+      const result = await pool.query(
+        `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
+         RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+        [
+          randomUUID(),
+          input.profileId,
+          input.name,
+          input.kind,
+          input.institution,
+          input.currency,
+        ],
+      );
+
+      return result.rows[0] as PortfolioAccountSummary;
+    },
+    async listPortfolioAccountsByProfileId(profileId: string) {
+      const result = await pool.query(
+        `SELECT "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"
+         FROM "PortfolioAccount"
+         WHERE "profileId" = $1 AND "isArchived" = FALSE
+         ORDER BY "createdAt" ASC`,
+        [profileId],
+      );
+
+      return result.rows as PortfolioAccountSummary[];
+    },
+  };
+}
+
+/**
  * Creates a persisted user and matching session row so browser tests can start
  * from an authenticated state without going through Google OAuth.
  */
@@ -185,6 +240,33 @@ export async function seedUser(input: {
     name: string | null;
     role: UserRole;
   };
+}
+
+/**
+ * Inserts a portfolio account for the requested profile owner.
+ */
+export async function seedPortfolioAccount(input: {
+  profileId: string;
+  name: string;
+  kind: PortfolioAccountKind;
+  institution?: string;
+  currency?: string;
+}) {
+  const result = await pool.query(
+    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
+     RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+    [
+      randomUUID(),
+      input.profileId,
+      input.name,
+      input.kind,
+      input.institution ?? null,
+      input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+    ],
+  );
+
+  return result.rows[0] as PortfolioAccountSummary;
 }
 
 /**

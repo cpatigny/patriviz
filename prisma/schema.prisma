@@ -15,12 +15,20 @@ enum UserRole {
   ADMIN
 }
 
+enum PortfolioAccountKind {
+  PEA
+  LIFE_INSURANCE
+  BROKERAGE
+  CRYPTO
+}
+
 model Profile {
-  id          String   @id @default(cuid())
-  displayName String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  users       User[]
+  id                String             @id @default(cuid())
+  displayName       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  users             User[]
+  portfolioAccounts PortfolioAccount[]
 }
 
 model User {
@@ -77,4 +85,19 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model PortfolioAccount {
+  id          String               @id @default(cuid())
+  profileId   String
+  name        String
+  kind        PortfolioAccountKind
+  institution String?
+  currency    String               @default("EUR")
+  isArchived  Boolean              @default(false)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  profile     Profile              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, kind])
 }

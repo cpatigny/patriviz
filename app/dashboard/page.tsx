@@ -139,6 +139,30 @@ export default async function DashboardPage() {
 
           <section className="flex flex-col gap-4">
             <Card className="px-6 py-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <CardLabel>Comptes</CardLabel>
+                  <CardTitle size="lg">Structurer le patrimoine</CardTitle>
+                  <CardDescription>
+                    Créez vos premiers comptes PEA, assurance-vie, CTO ou crypto
+                    pour organiser les futures positions et valorisations de
+                    votre profil.
+                  </CardDescription>
+                </div>
+                <ActionLink
+                  href={APP_ROUTES.dashboardAccounts}
+                  iconEnd={
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+                    />
+                  }
+                >
+                  Gérer les comptes
+                </ActionLink>
+              </div>
+            </Card>
+            <Card className="px-6 py-6">
               <CardLabel>Vérification</CardLabel>
               <CardTitle size="lg" className="mt-3">
                 Surface prête pour l’espace privé

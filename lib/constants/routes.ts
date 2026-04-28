@@ -10,6 +10,7 @@ export const APP_ROUTES = {
   authError: '/auth/error',
   admin: '/admin',
   dashboard: '/dashboard',
+  dashboardAccounts: '/dashboard/accounts',
   adminAccounts: '/admin/accounts',
   adminAllowlist: '/admin/allowlist',
 } as const;

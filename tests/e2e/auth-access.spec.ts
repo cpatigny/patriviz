@@ -101,6 +101,39 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   ).toBeVisible();
 });
 
+test('authenticated users can create a portfolio account from the accounts page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+
+  await page.goto(APP_ROUTES.dashboardAccounts);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptes d’investissement' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Aucun compte créé pour le moment'),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
+  await page.getByLabel('Nom du compte').fill('PEA principal');
+  await page.getByLabel('Établissement').fill('Boursobank');
+  await page.getByRole('button', { name: 'Ajouter le compte' }).click();
+
+  await expect(page.getByText('PEA ajouté : PEA principal.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'PEA principal' }),
+  ).toBeVisible();
+  await expect(page.getByText('Boursobank')).toBeVisible();
+  await expect(
+    page.getByRole('main').getByText('PEA', { exact: true }),
+  ).toBeVisible();
+});
+
 test('admins can access the admin hub', async ({ context, page }) => {
   await signInWithSeededSession(context, {
     email: 'owner@example.com',
