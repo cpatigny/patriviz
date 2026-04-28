@@ -11,7 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const adminTableHeadClassName =
-  'text-app-text-muted px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]';
+  'text-muted-foreground px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em]';
 const adminTableCellClassName = 'px-6 py-4';
 
 /**
@@ -22,7 +22,7 @@ export function AdminTable({
   ...props
 }: React.ComponentProps<typeof Table>) {
   return (
-    <Table className={cn('divide-y divide-app-border', className)} {...props} />
+    <Table className={cn('divide-y divide-border', className)} {...props} />
   );
 }
 
@@ -35,7 +35,7 @@ export function AdminTableHeader({
 }: React.ComponentProps<typeof TableHeader>) {
   return (
     <TableHeader
-      className={cn('bg-app-fill-subtle [&_tr]:border-app-border', className)}
+      className={cn('bg-muted [&_tr]:border-border', className)}
       {...props}
     />
   );
@@ -50,7 +50,7 @@ export function AdminTableBody({
 }: React.ComponentProps<typeof TableBody>) {
   return (
     <TableBody
-      className={cn('[&_tr]:border-app-border bg-transparent', className)}
+      className={cn('[&_tr]:border-border bg-transparent', className)}
       {...props}
     />
   );
@@ -66,7 +66,7 @@ export function AdminTableRow({
   return (
     <TableRow
       className={cn(
-        'border-b border-app-border transition-colors hover:bg-app-fill-subtle',
+        'border-b border-border transition-colors hover:bg-muted',
         className,
       )}
       {...props}

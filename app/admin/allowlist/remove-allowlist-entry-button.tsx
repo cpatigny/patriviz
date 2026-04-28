@@ -94,7 +94,7 @@ export function RemoveAllowlistEntryButton({
         <AlertDialogFooter>
           <AlertDialogClose
             className={cn(
-              'inline-flex h-11 items-center justify-center rounded-xl border border-app-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-app-fill-subtle hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
+              'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
             )}
           >
             Annuler

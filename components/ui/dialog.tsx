@@ -47,13 +47,13 @@ export function DialogContent({
       <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <BaseDialog.Popup
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-app-border bg-app-panel p-6 text-white shadow-[0_28px_80px_rgba(0,0,0,0.45)] outline-none transition-all data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 sm:p-7',
+          'fixed top-1/2 left-1/2 z-50 w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-border bg-card p-6 text-white shadow-[0_28px_80px_rgba(0,0,0,0.45)] outline-none transition-all data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 sm:p-7',
           className,
         )}
         {...props}
       >
         {children}
-        <DialogClose className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-app-border bg-app-fill-subtle text-zinc-300 transition-colors hover:bg-app-fill-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20">
+        <DialogClose className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-muted text-zinc-300 transition-colors hover:bg-app-fill-hover hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20">
           <X aria-hidden="true" className="h-4 w-4" />
           <span className="sr-only">Fermer</span>
         </DialogClose>

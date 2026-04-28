@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
-const cardLabelVariants = cva('text-app-accent font-medium uppercase', {
+const cardLabelVariants = cva('text-accent font-medium uppercase', {
   variants: {
     size: {
       default: 'text-xs tracking-[0.14em]',

@@ -10,7 +10,7 @@ const statusAlertVariants = cva('', {
     variant: {
       error:
         'border-red-700/60 bg-[#241315] text-red-400 [&_[data-slot=alert-description]]:text-red-400 [&_[data-slot=alert-title]]:text-red-300 [&_svg]:text-red-500',
-      info: 'border-app-border bg-app-fill-subtle text-white [&_[data-slot=alert-description]]:text-zinc-400 [&_[data-slot=alert-title]]:text-white [&_svg]:text-app-accent-soft',
+      info: 'border-border bg-muted text-white [&_[data-slot=alert-description]]:text-muted-foreground [&_[data-slot=alert-title]]:text-white [&_svg]:text-app-accent-soft',
       success:
         'border-emerald-500/20 bg-emerald-500/12 text-emerald-50 [&_[data-slot=alert-description]]:text-emerald-100/90 [&_[data-slot=alert-title]]:text-emerald-50 [&_svg]:text-emerald-300',
       warning:

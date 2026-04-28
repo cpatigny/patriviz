@@ -30,10 +30,7 @@ export function AdminTableCard({
 }: AdminTableCardProps) {
   return (
     <Card className="overflow-hidden">
-      <CardHeader
-        layout="split"
-        className="border-b border-app-border px-6 py-6"
-      >
+      <CardHeader layout="split" className="border-b border-border px-6 py-6">
         <div className="space-y-3">
           <CardLabel>{eyebrow}</CardLabel>
           <div className="space-y-2">

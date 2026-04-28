@@ -55,12 +55,12 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-app-page text-white">
+    <main className="min-h-screen bg-background text-white">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
-        <header className="flex flex-col gap-6 border-b border-app-border pb-6 lg:flex-row lg:items-start lg:justify-between">
+        <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
-              <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
+              <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
                 Espace privé
               </p>
               <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
@@ -78,7 +78,7 @@ export default async function DashboardPage() {
             <Badge variant="surface" size="pill">
               <Sparkles
                 aria-hidden="true"
-                className="text-app-accent h-3.5 w-3.5"
+                className="text-accent h-3.5 w-3.5"
               />
               Session active
             </Badge>
@@ -90,7 +90,7 @@ export default async function DashboardPage() {
           <Card>
             <CardHeader
               layout="split"
-              className="border-b border-app-border px-6 py-6"
+              className="border-b border-border px-6 py-6"
             >
               <div className="space-y-3">
                 <CardLabel>Contrôle d’accès</CardLabel>
@@ -108,12 +108,12 @@ export default async function DashboardPage() {
               </Badge>
             </CardHeader>
 
-            <div className="grid gap-0 divide-y divide-app-border">
+            <div className="grid gap-0 divide-y divide-border">
               {identityCards.map(
                 ({ description, icon: Icon, label, value }) => (
                   <article
                     key={label}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5 transition-colors hover:bg-app-fill-subtle"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5 transition-colors hover:bg-muted"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
@@ -123,7 +123,7 @@ export default async function DashboardPage() {
                         <p className="text-sm font-medium text-white">
                           {label}
                         </p>
-                        <p className="text-app-text-muted text-sm">
+                        <p className="text-muted-foreground text-sm">
                           {description}
                         </p>
                       </div>
@@ -162,7 +162,7 @@ export default async function DashboardPage() {
                   </div>
                   <ActionLink
                     href={APP_ROUTES.admin}
-                    className="focus-visible:ring-offset-app-panel"
+                    className="focus-visible:ring-offset-card"
                     iconEnd={
                       <ArrowRight
                         aria-hidden="true"

@@ -18,8 +18,8 @@ describe('shared UI primitives', () => {
     rerender(<Badge variant="neutral">Actif</Badge>);
 
     badge = screen.getByText('Actif');
-    expect(badge.className).toContain('bg-app-fill-subtle');
-    expect(badge.className).toContain('text-app-text-muted');
+    expect(badge.className).toContain('bg-muted');
+    expect(badge.className).toContain('text-muted-foreground');
 
     rerender(<Badge variant="danger">Actif</Badge>);
 
@@ -34,8 +34,8 @@ describe('shared UI primitives', () => {
     );
 
     badge = screen.getByText('Actif');
-    expect(badge.className).toContain('border-app-border-strong');
-    expect(badge.className).toContain('bg-app-fill-soft');
+    expect(badge.className).toContain('border-input');
+    expect(badge.className).toContain('bg-secondary');
     expect(badge.className).toContain('uppercase');
   });
 
@@ -45,18 +45,18 @@ describe('shared UI primitives', () => {
     let card = screen.getByText('Contenu');
 
     expect(card).toHaveAttribute('data-slot', 'card');
-    expect(card.className).toContain('bg-app-panel');
+    expect(card.className).toContain('bg-card');
 
     rerender(<Card variant="subtle">Contenu</Card>);
 
     card = screen.getByText('Contenu');
-    expect(card.className).toContain('bg-app-fill-subtle');
+    expect(card.className).toContain('bg-muted');
 
     rerender(<Card variant="interactive">Contenu</Card>);
 
     card = screen.getByText('Contenu');
     expect(card.className).toContain('hover:border-app-border-hover');
-    expect(card.className).toContain('hover:bg-app-fill-subtle');
+    expect(card.className).toContain('hover:bg-muted');
   });
 
   it('renders card header, title, description, and card label variants', () => {

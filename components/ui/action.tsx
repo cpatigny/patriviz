@@ -14,9 +14,9 @@ const actionVariants = cva(
         primary:
           'border-white bg-white text-zinc-950 shadow-none hover:border-white hover:bg-[#e3e7ec] hover:text-zinc-950 focus-visible:ring-white/20',
         surface:
-          'border-app-border-strong bg-app-fill-soft text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
+          'border-input bg-secondary text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
         subtle:
-          'border-app-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-app-fill-subtle hover:text-white focus-visible:ring-white/20',
+          'border-border bg-transparent text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:ring-white/20',
         destructive:
           'border-transparent bg-[#391517] text-[#ff7f7f] shadow-none hover:bg-[#4a191c] hover:text-[#ff9b9b] focus-visible:ring-red-500/30',
       },

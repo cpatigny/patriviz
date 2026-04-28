@@ -6,9 +6,9 @@ const badgeVariants = cva('inline-flex items-center gap-2 rounded-full', {
   variants: {
     variant: {
       accent: 'bg-app-accent-muted text-app-accent-soft',
-      neutral: 'bg-app-fill-subtle text-app-text-muted',
+      neutral: 'bg-muted text-muted-foreground',
       danger: 'bg-[#241315] text-red-400',
-      surface: 'border border-app-border-strong bg-app-fill-soft text-zinc-300',
+      surface: 'border border-input bg-secondary text-zinc-300',
     },
     size: {
       default: 'px-3 py-1 text-xs font-medium',

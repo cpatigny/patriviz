@@ -19,8 +19,8 @@ describe('Action components', () => {
     const button = screen.getByRole('button', { name: 'Se déconnecter' });
 
     expect(button).toBeInTheDocument();
-    expect(button.className).toContain('border-app-border-strong');
-    expect(button.className).toContain('bg-app-fill-soft');
+    expect(button.className).toContain('border-input');
+    expect(button.className).toContain('bg-secondary');
     expect(screen.getByTestId('start-icon')).toBeInTheDocument();
     expect(screen.getByTestId('end-icon')).toBeInTheDocument();
   });
@@ -72,6 +72,7 @@ describe('Action components', () => {
     link = screen.getByRole('link', { name: 'Retour' });
     expect(link).toHaveAttribute('href', '/dashboard');
     expect(link.className).toContain('bg-transparent');
+    expect(link.className).toContain('hover:bg-muted');
     expect(link.className).toContain('h-10');
   });
 });

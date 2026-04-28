@@ -50,7 +50,7 @@ export default async function AdminAccountsPage() {
   const accounts = await listAdminAccounts();
 
   return (
-    <main className="min-h-screen bg-app-page text-white">
+    <main className="min-h-screen bg-background text-white">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
         <AdminPageHeader
           eyebrow="Administration"

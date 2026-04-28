@@ -97,7 +97,7 @@ function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
 
         <SignInButton className="w-full justify-center" />
 
-        <p className="text-app-text-muted text-sm leading-6">
+        <p className="text-muted-foreground text-sm leading-6">
           {LOGIN_COPY.consent}
         </p>
 
@@ -119,30 +119,30 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
-    <main className="min-h-screen bg-app-page text-white">
+    <main className="min-h-screen bg-background text-white">
       <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:gap-12 lg:px-10 lg:py-10">
         <section
           aria-labelledby="login-overview-title"
           className="flex min-w-0 flex-col justify-between lg:order-1"
         >
           <div className="space-y-8 lg:space-y-10">
-            <header className="flex items-center justify-between border-b border-app-border pb-6">
+            <header className="flex items-center justify-between border-b border-border pb-6">
               <div className="min-w-0">
-                <p className="text-app-accent text-xs font-semibold uppercase tracking-[0.18em]">
+                <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
                   Patriviz
                 </p>
-                <p className="text-app-text-muted mt-2 max-w-xl text-sm leading-6">
+                <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-6">
                   {LOGIN_COPY.intro}
                 </p>
               </div>
-              <div className="hidden rounded-full border border-app-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-400 lg:block">
+              <div className="hidden rounded-full border border-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-400 lg:block">
                 Plateforme privée
               </div>
             </header>
 
             <div className="max-w-3xl space-y-5">
               <div className="space-y-3">
-                <p className="text-app-accent text-sm font-semibold uppercase tracking-[0.18em]">
+                <p className="text-accent text-sm font-semibold uppercase tracking-[0.18em]">
                   {LOGIN_COPY.supportedUniverse}
                 </p>
                 <h2
@@ -172,7 +172,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <Card className="overflow-hidden">
               <CardHeader
                 layout="split"
-                className="border-b border-app-border px-6 py-6"
+                className="border-b border-border px-6 py-6"
               >
                 <div>
                   <CardLabel>Synthèse patrimoniale</CardLabel>
@@ -186,11 +186,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </Badge>
               </CardHeader>
 
-              <div className="grid gap-0 divide-y divide-app-border">
+              <div className="grid gap-0 divide-y divide-border">
                 {portfolioSlices.map(({ icon: Icon, label, metric, value }) => (
                   <div
                     key={label}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-app-fill-subtle"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-muted"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
@@ -200,7 +200,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         <p className="truncate text-sm font-medium text-white">
                           {label}
                         </p>
-                        <p className="text-app-text-muted truncate text-sm">
+                        <p className="text-muted-foreground truncate text-sm">
                           {metric}
                         </p>
                       </div>
@@ -222,10 +222,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 className="rounded-2xl px-4 py-4 hover:-translate-y-0.5"
               >
                 <div className="flex items-center gap-3">
-                  <span className="bg-app-accent h-2 w-2 shrink-0 rounded-full" />
+                  <span className="bg-accent h-2 w-2 shrink-0 rounded-full" />
                   <p className="text-sm font-medium text-white">{title}</p>
                 </div>
-                <p className="text-app-text-muted mt-3 text-sm leading-6">
+                <p className="text-muted-foreground mt-3 text-sm leading-6">
                   {detail}
                 </p>
               </Card>

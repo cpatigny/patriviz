@@ -12,12 +12,12 @@ import {
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 const toasterStyle = {
-  '--normal-bg': 'var(--app-panel)',
+  '--normal-bg': 'var(--card)',
   '--normal-text': 'white',
-  '--normal-border': 'var(--app-border)',
-  '--success-bg': 'var(--app-panel)',
+  '--normal-border': 'var(--border)',
+  '--success-bg': 'var(--card)',
   '--success-text': 'white',
-  '--success-border': 'var(--app-border)',
+  '--success-border': 'var(--border)',
   '--error-bg': 'rgb(127 29 29 / 0.9)',
   '--error-text': 'rgb(254 202 202)',
   '--error-border': 'rgb(248 113 113 / 0.25)',
@@ -46,14 +46,14 @@ export function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            'border border-app-border bg-app-panel text-white shadow-[0_18px_50px_rgba(0,0,0,0.35)]',
+            'border border-border bg-card text-white shadow-[0_18px_50px_rgba(0,0,0,0.35)]',
           title: 'text-sm font-medium',
-          description: 'text-sm text-zinc-400',
+          description: 'text-sm text-muted-foreground',
           actionButton:
             'bg-white text-zinc-950 transition-colors hover:bg-[#e3e7ec]',
           cancelButton:
-            'border border-app-border bg-app-fill-subtle text-white transition-colors hover:bg-app-fill-hover',
-          success: 'border border-app-border bg-app-panel text-white',
+            'border border-border bg-muted text-white transition-colors hover:bg-app-fill-hover',
+          success: 'border border-border bg-card text-white',
           error: 'border border-red-500/25 bg-red-950/90 text-red-100',
         },
       }}

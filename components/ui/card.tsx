@@ -3,13 +3,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
-const cardVariants = cva('rounded-[24px] border border-app-border', {
+const cardVariants = cva('rounded-[24px] border border-border', {
   variants: {
     variant: {
-      panel: 'bg-app-panel',
-      subtle: 'bg-app-fill-subtle',
+      panel: 'bg-card',
+      subtle: 'bg-muted',
       interactive:
-        'bg-app-panel transition-all duration-200 ease-out hover:border-app-border-hover hover:bg-app-fill-subtle',
+        'bg-card transition-all duration-200 ease-out hover:border-app-border-hover hover:bg-muted',
     },
   },
   defaultVariants: {
@@ -45,7 +45,7 @@ const cardTitleVariants = cva('font-semibold tracking-tight text-white', {
   },
 });
 
-const cardDescriptionVariants = cva('text-zinc-400', {
+const cardDescriptionVariants = cva('text-muted-foreground', {
   variants: {
     size: {
       default: 'text-sm leading-6',

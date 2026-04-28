@@ -42,7 +42,7 @@ export function StatusScreen({
   title,
 }: StatusScreenProps) {
   return (
-    <main className="min-h-screen bg-app-page px-6 py-6 text-white lg:px-10 lg:py-10">
+    <main className="min-h-screen bg-background px-6 py-6 text-white lg:px-10 lg:py-10">
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl items-center justify-center">
         <div className="flex w-full max-w-xl flex-col items-center text-center">
           <StatusScreenVisual code={code} />

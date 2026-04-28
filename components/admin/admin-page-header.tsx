@@ -19,7 +19,7 @@ export function AdminPageHeader({
   title,
 }: AdminPageHeaderProps) {
   return (
-    <header className="flex flex-col gap-6 border-b border-app-border pb-6 lg:flex-row lg:items-start lg:justify-between">
+    <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
       <div className="max-w-3xl space-y-4">
         <div className="space-y-2">
           <CardLabel>{eyebrow}</CardLabel>
@@ -27,7 +27,7 @@ export function AdminPageHeader({
             {title}
           </h1>
         </div>
-        <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
+        <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
           {description}
         </p>
       </div>

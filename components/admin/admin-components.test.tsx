@@ -81,7 +81,9 @@ describe('admin shared components', () => {
     );
 
     expect(screen.getByText('Nom')).toHaveAttribute('data-slot', 'table-head');
-    expect(screen.getByText('Nom').className).toContain('text-app-text-muted');
+    expect(screen.getByText('Nom').className).toContain(
+      'text-muted-foreground',
+    );
     expect(screen.getByText('Owner')).toHaveAttribute(
       'data-slot',
       'table-cell',
