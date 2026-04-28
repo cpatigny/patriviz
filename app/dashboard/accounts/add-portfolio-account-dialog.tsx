@@ -42,7 +42,7 @@ export function AddPortfolioAccountDialog() {
           <DialogTitle className="text-xl font-semibold tracking-tight text-white">
             Ajouter un compte
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-sm leading-6">
+          <DialogDescription className="text-sm leading-6 text-muted-foreground">
             Créez un premier conteneur patrimonial pour organiser votre PEA,
             assurance-vie, CTO ou exposition crypto.
           </DialogDescription>

@@ -15,6 +15,10 @@ export const APP_ROUTES = {
   adminAllowlist: '/admin/allowlist',
 } as const;
 
+export function getDashboardAccountRoute(accountId: string) {
+  return `${APP_ROUTES.dashboardAccounts}/${accountId}`;
+}
+
 export const AUTH_QUERY_PARAMS = {
   error: 'error',
 } as const;

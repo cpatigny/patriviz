@@ -22,6 +22,16 @@ enum PortfolioAccountKind {
   CRYPTO
 }
 
+enum PortfolioPositionAssetType {
+  STOCK
+  ETF
+  FUND
+  BOND
+  CRYPTO
+  CASH
+  OTHER
+}
+
 model Profile {
   id                String             @id @default(cuid())
   displayName       String?
@@ -88,16 +98,32 @@ model VerificationToken {
 }
 
 model PortfolioAccount {
-  id          String               @id @default(cuid())
+  id          String              @id @default(cuid())
   profileId   String
   name        String
   kind        PortfolioAccountKind
   institution String?
-  currency    String               @default("EUR")
-  isArchived  Boolean              @default(false)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-  profile     Profile              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  currency    String              @default("EUR")
+  isArchived  Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  profile     Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  positions   PortfolioPosition[]
 
   @@index([profileId, kind])
+}
+
+model PortfolioPosition {
+  id                 String                     @id @default(cuid())
+  portfolioAccountId String
+  label              String
+  symbol             String?
+  isin               String?
+  assetType          PortfolioPositionAssetType
+  quantity           Decimal                    @db.Decimal(20, 8)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioAccountId, createdAt])
 }

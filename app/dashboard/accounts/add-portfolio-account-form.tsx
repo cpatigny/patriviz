@@ -124,7 +124,7 @@ export function AddPortfolioAccountForm({
           aria-invalid={state.nameError ? 'true' : undefined}
           disabled={pending}
         />
-        <p id={nameHelpId} className="text-muted-foreground text-sm leading-6">
+        <p id={nameHelpId} className="text-sm leading-6 text-muted-foreground">
           Donnez un nom lisible pour distinguer ce compte dans votre patrimoine.
         </p>
       </div>
@@ -143,7 +143,11 @@ export function AddPortfolioAccountForm({
             size="lg"
             disabled={pending}
           >
-            <SelectValue placeholder="Sélectionnez un type" />
+            <SelectValue placeholder="Sélectionnez un type">
+              {PORTFOLIO_ACCOUNT_KIND_LABELS[
+                kind as keyof typeof PORTFOLIO_ACCOUNT_KIND_LABELS
+              ] ?? 'Sélectionnez un type'}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl border-border bg-card text-white">
             {portfolioAccountKindOptions.map((option) => (
@@ -168,7 +172,7 @@ export function AddPortfolioAccountForm({
           onChange={(event) => setInstitution(event.target.value)}
           disabled={pending}
         />
-        <p className="text-muted-foreground text-sm leading-6">
+        <p className="text-sm leading-6 text-muted-foreground">
           Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
         </p>
       </div>

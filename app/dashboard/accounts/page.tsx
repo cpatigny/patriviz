@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRight,
   BadgeEuro,
   BriefcaseBusiness,
   Building2,
@@ -18,7 +19,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import { APP_ROUTES, getDashboardAccountRoute } from '@/lib/constants/routes';
 import { listPrismaPortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
@@ -116,6 +117,18 @@ export default async function DashboardAccountsPage() {
                           <span>{account.currency}</span>
                         </div>
                       </div>
+
+                      <ActionLink
+                        href={getDashboardAccountRoute(account.id)}
+                        iconEnd={
+                          <ArrowRight
+                            aria-hidden="true"
+                            className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+                          />
+                        }
+                      >
+                        Ouvrir le compte
+                      </ActionLink>
                     </div>
                   </Card>
                 );

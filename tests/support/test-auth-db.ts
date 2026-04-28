@@ -21,6 +21,8 @@ import type {
 } from '../../lib/types/auth';
 import type {
   PortfolioAccountKind,
+  PortfolioPositionAssetType,
+  PortfolioPositionSummary,
   PortfolioAccountSummary,
 } from '../../lib/types/portfolio';
 
@@ -54,6 +56,7 @@ export async function disconnectTestDb() {
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
+  await pool.query('DELETE FROM "PortfolioPosition"');
   await pool.query('DELETE FROM "PortfolioAccount"');
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
@@ -177,6 +180,74 @@ export function createPortfolioAccountDb() {
 }
 
 /**
+ * Returns the minimal portfolio-position repository contracts used by
+ * integration tests.
+ */
+export function createPortfolioPositionDb() {
+  return {
+    async createPortfolioPositionRecord(input: {
+      assetType: PortfolioPositionAssetType;
+      isin: string | null;
+      label: string;
+      portfolioAccountId: string;
+      quantity: string;
+      symbol: string | null;
+    }) {
+      const result = await pool.query(
+        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+         RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+        [
+          randomUUID(),
+          input.portfolioAccountId,
+          input.label,
+          input.symbol,
+          input.isin,
+          input.assetType,
+          input.quantity,
+        ],
+      );
+
+      return {
+        ...result.rows[0],
+        quantity: normalizeDecimalString(result.rows[0].quantity),
+      } as PortfolioPositionSummary;
+    },
+    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
+      const result = await pool.query(
+        `SELECT "id"
+         FROM "PortfolioAccount"
+         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
+         LIMIT 1`,
+        [accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+      };
+    },
+    async listPortfolioPositionsByAccountId(accountId: string) {
+      const result = await pool.query(
+        `SELECT "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"
+         FROM "PortfolioPosition"
+         WHERE "portfolioAccountId" = $1
+         ORDER BY "createdAt" ASC, "id" ASC`,
+        [accountId],
+      );
+
+      return result.rows.map((row) => ({
+        ...row,
+        quantity: normalizeDecimalString(row.quantity),
+      })) as PortfolioPositionSummary[];
+    },
+  };
+}
+
+/**
  * Creates a persisted user and matching session row so browser tests can start
  * from an authenticated state without going through Google OAuth.
  */
@@ -267,6 +338,38 @@ export async function seedPortfolioAccount(input: {
   );
 
   return result.rows[0] as PortfolioAccountSummary;
+}
+
+/**
+ * Inserts a manual position for the requested account.
+ */
+export async function seedPortfolioPosition(input: {
+  accountId: string;
+  assetType: PortfolioPositionAssetType;
+  isin?: string;
+  label: string;
+  quantity: string;
+  symbol?: string;
+}) {
+  const result = await pool.query(
+    `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+     RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+    [
+      randomUUID(),
+      input.accountId,
+      input.label,
+      input.symbol ?? null,
+      input.isin ?? null,
+      input.assetType,
+      input.quantity,
+    ],
+  );
+
+  return {
+    ...result.rows[0],
+    quantity: normalizeDecimalString(result.rows[0].quantity),
+  } as PortfolioPositionSummary;
 }
 
 /**
@@ -376,4 +479,8 @@ export async function getUserProfileLinkByEmail(email: string) {
 
 function normalizeTestEmail(email: string) {
   return normalizeEmail(email) ?? '';
+}
+
+function normalizeDecimalString(value: unknown) {
+  return String(value).replace(/(?:\.0+|(\.\d*?[1-9])0+)$/, '$1');
 }

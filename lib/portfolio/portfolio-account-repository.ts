@@ -5,7 +5,10 @@
 import 'server-only';
 
 import { prisma } from '@/lib/prisma';
-import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountDetail,
+  PortfolioAccountSummary,
+} from '@/lib/types/portfolio';
 
 import type { PersistPortfolioAccountInput } from './portfolio-accounts';
 
@@ -21,6 +24,32 @@ export async function listPrismaPortfolioAccountsByProfileId(
       isArchived: false,
     },
     orderBy: [{ createdAt: 'asc' }],
+    select: {
+      id: true,
+      name: true,
+      kind: true,
+      institution: true,
+      currency: true,
+      isArchived: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+}
+
+/**
+ * Reads one active portfolio account for a given profile.
+ */
+export async function findPrismaPortfolioAccountByIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioAccountDetail | null> {
+  return prisma.portfolioAccount.findFirst({
+    where: {
+      id: accountId,
+      profileId,
+      isArchived: false,
+    },
     select: {
       id: true,
       name: true,

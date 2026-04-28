@@ -92,7 +92,7 @@ export async function createPortfolioAccountAction(
     if (result.code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.missingName) {
       return {
         focusField: 'name',
-        nameError: `Le nom du compte ne peut pas dépasser ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+        nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
         message: 'Le nom du compte est requis',
         status: 'error',
       };

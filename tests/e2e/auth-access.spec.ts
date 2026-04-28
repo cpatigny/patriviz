@@ -3,12 +3,22 @@
 import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';
-import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '../../lib/constants/portfolio';
+import {
+  ACCESS_DENIED_REDIRECT,
+  APP_ROUTES,
+  getDashboardAccountRoute,
+} from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
 import {
   resetTestAuthState,
   seedAllowedUser,
   seedAuthenticatedSession,
+  seedPortfolioAccount,
+  seedPortfolioPosition,
   seedUser,
   sessionCookieName,
   testBaseUrl,
@@ -132,6 +142,122 @@ test('authenticated users can create a portfolio account from the accounts page'
   await expect(
     page.getByRole('main').getByText('PEA', { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Ouvrir le compte' }),
+  ).toBeVisible();
+});
+
+test('authenticated users can add a manual position from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA principal' }),
+  ).toBeVisible();
+  await expect(page.getByText('Aucune position pour le moment')).toBeVisible();
+  await expect(page.getByText('0 position', { exact: true })).toBeVisible();
+
+  await page
+    .getByRole('button', { name: 'Ajouter une position' })
+    .first()
+    .click();
+  await page.getByLabel('Nom de la position').fill('Air Liquide');
+  await page.getByLabel('Symbole').fill('AI');
+  await page.getByLabel('ISIN').fill('FR0000120073');
+  await page.getByLabel('Quantité').fill('12.5');
+  await page.getByRole('button', { name: 'Ajouter la position' }).click();
+
+  await expect(page.getByText('Position ajoutée : Air Liquide.')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Air Liquide', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'ETF', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'AI', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'FR0000120073', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '12.5', exact: true }),
+  ).toBeVisible();
+});
+
+test('users cannot access another profile account detail page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const stranger = await seedUser({
+    email: 'stranger@example.com',
+    name: 'Stranger',
+  });
+  const strangerAccount = await seedPortfolioAccount({
+    profileId: stranger.profileId,
+    name: 'CTO privé',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+  });
+
+  await page.goto(getDashboardAccountRoute(strangerAccount.id));
+
+  await expect(page.getByText('404', { exact: true })).toBeVisible();
+  await expect(page.getByText('Page non trouvée')).toBeVisible();
+});
+
+test('account detail pages list existing manual positions', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'CW8',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    quantity: '3',
+    symbol: 'CW8',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const row = page
+    .getByRole('row')
+    .filter({
+      has: page.getByRole('cell', { name: 'CW8', exact: true }).nth(1),
+    });
+
+  await expect(row).toContainText('CW8');
+  await expect(row).toContainText('ETF');
+  await expect(row).toContainText('LU1681043599');
+  await expect(row).toContainText('3');
 });
 
 test('admins can access the admin hub', async ({ context, page }) => {
