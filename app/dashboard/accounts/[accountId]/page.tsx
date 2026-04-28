@@ -32,6 +32,9 @@ import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfo
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
 
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
+import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 
 const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
@@ -102,15 +105,9 @@ export default async function DashboardAccountDetailPage({
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <Badge
-              variant="surface"
-              size="pill"
-              className="normal-case tracking-normal"
-            >
-              {positions.length} position{positions.length > 1 ? 's' : ''}
-            </Badge>
-            <AddPortfolioPositionDialog accountId={account.id} />
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+            <EditPortfolioAccountDialog account={account} />
+            <ArchivePortfolioAccountButton accountId={account.id} />
           </div>
         </header>
 
@@ -123,9 +120,7 @@ export default async function DashboardAccountDetailPage({
                   <CardTitle size="lg">{account.name}</CardTitle>
                 </div>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                  {AccountIcon ? (
-                    <AccountIcon aria-hidden="true" className="h-4.5 w-4.5" />
-                  ) : null}
+                  <AccountIcon aria-hidden="true" className="h-4.5 w-4.5" />
                 </span>
               </div>
 
@@ -157,32 +152,46 @@ export default async function DashboardAccountDetailPage({
         </section>
 
         <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Badge
+              variant="surface"
+              size="pill"
+              className="normal-case tracking-normal"
+            >
+              {positions.length} position{positions.length > 1 ? 's' : ''}
+            </Badge>
+            <AddPortfolioPositionDialog accountId={account.id} />
+          </div>
+
           {positions.length > 0 ? (
             <Card className="overflow-hidden px-0 py-0">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader className="bg-muted/40">
                   <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="px-6 py-4 text-muted-foreground">
+                    <TableHead className="w-[36%] px-6 py-4 text-muted-foreground">
                       Position
                     </TableHead>
-                    <TableHead className="px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
                       Type
                     </TableHead>
-                    <TableHead className="px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
                       Symbole
                     </TableHead>
-                    <TableHead className="px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[9.5rem] px-4 py-4 text-muted-foreground">
                       ISIN
                     </TableHead>
-                    <TableHead className="px-6 py-4 text-right text-muted-foreground">
+                    <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
                       Quantité
+                    </TableHead>
+                    <TableHead className="w-16 px-4 py-4 text-right text-muted-foreground">
+                      <span className="sr-only">Actions</span>
                     </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {positions.map((position) => (
                     <TableRow key={position.id} className="border-border">
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-6 py-4 whitespace-normal">
                         <div className="space-y-1">
                           <p className="font-medium text-white">
                             {position.label}
@@ -204,6 +213,14 @@ export default async function DashboardAccountDetailPage({
                       </TableCell>
                       <TableCell className="px-6 py-4 text-right font-medium text-white">
                         {position.quantity}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right">
+                        <div className="flex justify-end">
+                          <PortfolioPositionRowActions
+                            accountId={account.id}
+                            position={position}
+                          />
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

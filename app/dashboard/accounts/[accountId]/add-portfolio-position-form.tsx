@@ -28,10 +28,10 @@ import {
 
 import {
   createPortfolioPositionAction,
-  type CreatePortfolioPositionState,
+  type PortfolioPositionFormState,
 } from './actions';
 
-const INITIAL_CREATE_PORTFOLIO_POSITION_STATE: CreatePortfolioPositionState = {
+const INITIAL_PORTFOLIO_POSITION_FORM_STATE: PortfolioPositionFormState = {
   focusField: null,
   labelError: null,
   message: null,
@@ -52,8 +52,18 @@ const portfolioPositionTypeOptions = [
   PORTFOLIO_POSITION_ASSET_TYPES.other,
 ] as const;
 
+export type PortfolioPositionFormValues = {
+  accountId: string;
+  assetType: string;
+  isin: string;
+  label: string;
+  positionId?: string;
+  quantity: string;
+  symbol: string;
+};
+
 function focusField(
-  target: CreatePortfolioPositionState['focusField'],
+  target: PortfolioPositionFormState['focusField'],
   refs: {
     isin: React.RefObject<HTMLInputElement | null>;
     label: React.RefObject<HTMLInputElement | null>;
@@ -77,30 +87,43 @@ function focusField(
   }
 }
 
+type PortfolioPositionFormProps = {
+  action?: (
+    state: PortfolioPositionFormState,
+    formData: FormData,
+  ) => Promise<PortfolioPositionFormState>;
+  initialValues: PortfolioPositionFormValues;
+  onCancel?: () => void;
+  onSuccess?: () => void;
+  pendingLabel?: string;
+  submitLabel?: string;
+  successMode?: 'close' | 'reset';
+};
+
 /**
- * Client form for creating a manual position inside one investment account.
+ * Shared portfolio-position form used for both creation and edition.
  */
 export function AddPortfolioPositionForm({
-  accountId,
+  action = createPortfolioPositionAction,
+  initialValues,
+  onCancel,
   onSuccess,
-}: {
-  accountId: string;
-  onSuccess?: () => void;
-}) {
+  pendingLabel = 'Ajout...',
+  submitLabel = 'Ajouter',
+  successMode = 'reset',
+}: PortfolioPositionFormProps) {
   const labelInputRef = useRef<HTMLInputElement>(null);
   const isinInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const lastHandledSuccessMessageRef = useRef<string | null>(null);
-  const [label, setLabel] = useState('');
-  const [assetType, setAssetType] = useState<string>(
-    DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE,
-  );
-  const [symbol, setSymbol] = useState('');
-  const [isin, setIsin] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [label, setLabel] = useState(initialValues.label);
+  const [assetType, setAssetType] = useState<string>(initialValues.assetType);
+  const [symbol, setSymbol] = useState(initialValues.symbol);
+  const [isin, setIsin] = useState(initialValues.isin);
+  const [quantity, setQuantity] = useState(initialValues.quantity);
   const [state, formAction, pending] = useActionState(
-    createPortfolioPositionAction,
-    INITIAL_CREATE_PORTFOLIO_POSITION_STATE,
+    action,
+    INITIAL_PORTFOLIO_POSITION_FORM_STATE,
   );
 
   useEffect(() => {
@@ -110,13 +133,17 @@ export function AddPortfolioPositionForm({
       }
 
       lastHandledSuccessMessageRef.current = state.message;
-      queueMicrotask(() => {
-        setLabel('');
-        setAssetType(DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE);
-        setSymbol('');
-        setIsin('');
-        setQuantity('');
-      });
+
+      if (successMode === 'reset') {
+        queueMicrotask(() => {
+          setLabel('');
+          setAssetType(DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE);
+          setSymbol('');
+          setIsin('');
+          setQuantity('');
+        });
+      }
+
       labelInputRef.current?.focus();
       toast.success(state.message);
       onSuccess?.();
@@ -132,13 +159,93 @@ export function AddPortfolioPositionForm({
       label: labelInputRef,
       quantity: quantityInputRef,
     });
-  }, [onSuccess, state.focusField, state.message, state.status]);
+  }, [onSuccess, state.focusField, state.message, state.status, successMode]);
 
   const alertId = 'portfolio-position-form-alert';
 
   return (
+    <PortfolioPositionFormView
+      accountId={initialValues.accountId}
+      alertId={alertId}
+      assetType={assetType}
+      formAction={formAction}
+      isin={isin}
+      isinInputRef={isinInputRef}
+      label={label}
+      labelInputRef={labelInputRef}
+      pending={pending}
+      pendingLabel={pendingLabel}
+      onCancel={onCancel}
+      positionId={initialValues.positionId}
+      quantity={quantity}
+      quantityInputRef={quantityInputRef}
+      setAssetType={setAssetType}
+      setIsin={setIsin}
+      setLabel={setLabel}
+      setQuantity={setQuantity}
+      setSymbol={setSymbol}
+      state={state}
+      submitLabel={submitLabel}
+      symbol={symbol}
+    />
+  );
+}
+
+type PortfolioPositionFormViewProps = {
+  accountId: string;
+  alertId: string;
+  assetType: string;
+  formAction: (formData: FormData) => void;
+  isin: string;
+  isinInputRef: React.RefObject<HTMLInputElement | null>;
+  label: string;
+  labelInputRef: React.RefObject<HTMLInputElement | null>;
+  pending: boolean;
+  pendingLabel: string;
+  onCancel?: (() => void) | undefined;
+  positionId?: string | undefined;
+  quantity: string;
+  quantityInputRef: React.RefObject<HTMLInputElement | null>;
+  setAssetType: React.Dispatch<React.SetStateAction<string>>;
+  setIsin: React.Dispatch<React.SetStateAction<string>>;
+  setLabel: React.Dispatch<React.SetStateAction<string>>;
+  setQuantity: React.Dispatch<React.SetStateAction<string>>;
+  setSymbol: React.Dispatch<React.SetStateAction<string>>;
+  state: PortfolioPositionFormState;
+  submitLabel: string;
+  symbol: string;
+};
+
+function PortfolioPositionFormView({
+  accountId,
+  alertId,
+  assetType,
+  formAction,
+  isin,
+  isinInputRef,
+  label,
+  labelInputRef,
+  pending,
+  pendingLabel,
+  onCancel,
+  positionId,
+  quantity,
+  quantityInputRef,
+  setAssetType,
+  setIsin,
+  setLabel,
+  setQuantity,
+  setSymbol,
+  state,
+  submitLabel,
+  symbol,
+}: PortfolioPositionFormViewProps) {
+  return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="accountId" value={accountId} />
+      {positionId ? (
+        <input type="hidden" name="positionId" value={positionId} />
+      ) : null}
 
       {state.status === 'error' && state.message ? (
         <StatusAlert
@@ -254,21 +361,36 @@ export function AddPortfolioPositionForm({
         />
       </div>
 
-      <Button
-        type="submit"
-        size="lg"
-        disabled={pending}
-        className="h-11 w-full rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
-      >
-        {pending ? (
-          <>
-            <LoadingSpinner className="text-zinc-700" />
-            <span>Ajout en cours...</span>
-          </>
-        ) : (
-          'Ajouter la position'
-        )}
-      </Button>
+      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+        {onCancel ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
+            onClick={onCancel}
+            disabled={pending}
+          >
+            Annuler
+          </Button>
+        ) : null}
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={pending}
+          className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
+        >
+          {pending ? (
+            <>
+              <LoadingSpinner className="text-zinc-700" />
+              <span>{pendingLabel}</span>
+            </>
+          ) : (
+            submitLabel
+          )}
+        </Button>
+      </div>
     </form>
   );
 }

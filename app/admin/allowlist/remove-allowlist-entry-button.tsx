@@ -115,7 +115,7 @@ export function RemoveAllowlistEntryButton({
                 )
               }
             >
-              {pending ? 'Suppression...' : 'Confirmer la suppression'}
+              {pending ? 'Suppression...' : 'Confirmer'}
             </ActionButton>
           </form>
         </AlertDialogFooter>

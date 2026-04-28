@@ -1,0 +1,137 @@
+'use client';
+
+import { useActionState, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { AlertTriangle, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+
+import { ActionButton } from '@/components/ui/action';
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { cn } from '@/lib/utils';
+
+import {
+  deletePortfolioPositionAction,
+  type DeletePortfolioPositionState,
+} from './actions';
+
+const INITIAL_DELETE_PORTFOLIO_POSITION_STATE: DeletePortfolioPositionState = {
+  message: null,
+  status: 'idle',
+};
+
+type DeletePortfolioPositionButtonProps = {
+  accountId: string;
+  hideTrigger?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  open?: boolean;
+  positionId: string;
+  positionLabel: string;
+};
+
+/**
+ * Confirmation flow used to delete one manual position.
+ */
+export function DeletePortfolioPositionButton({
+  accountId,
+  hideTrigger = false,
+  onOpenChange,
+  open,
+  positionId,
+  positionLabel,
+}: DeletePortfolioPositionButtonProps) {
+  const router = useRouter();
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [state, formAction, pending] = useActionState(
+    deletePortfolioPositionAction,
+    INITIAL_DELETE_PORTFOLIO_POSITION_STATE,
+  );
+  const controlled = open !== undefined && onOpenChange !== undefined;
+  const requestedOpen = controlled ? open : internalOpen;
+  const setRequestedOpen = controlled ? onOpenChange : setInternalOpen;
+  const dialogOpen = requestedOpen && state.status !== 'success';
+
+  useEffect(() => {
+    if (!state.message) {
+      return;
+    }
+
+    if (state.status === 'success') {
+      toast.success(state.message);
+      router.refresh();
+      return;
+    }
+
+    toast.error(state.message);
+  }, [router, state.message, state.status]);
+
+  return (
+    <AlertDialog open={dialogOpen} onOpenChange={setRequestedOpen}>
+      {!hideTrigger ? (
+        <AlertDialogTrigger
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"
+          aria-label={`Supprimer ${positionLabel}`}
+        >
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+        </AlertDialogTrigger>
+      ) : null}
+
+      <AlertDialogContent>
+        <AlertDialogHeader className="items-center text-center">
+          <div className="inline-flex h-14 w-14 items-center justify-center self-center rounded-full border border-red-600/25 bg-[#241315] text-red-500">
+            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
+          </div>
+          <div className="space-y-2">
+            <AlertDialogTitle className="text-lg font-semibold text-white">
+              Supprimer cette position ?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
+              Cette ligne manuelle sera retirée du compte. Vous pourrez la
+              recréer plus tard si nécessaire.
+            </AlertDialogDescription>
+          </div>
+        </AlertDialogHeader>
+
+        <AlertDialogFooter>
+          <AlertDialogClose
+            className={cn(
+              'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
+            )}
+          >
+            Annuler
+          </AlertDialogClose>
+
+          <form action={formAction}>
+            <input type="hidden" name="accountId" value={accountId} />
+            <input type="hidden" name="positionId" value={positionId} />
+            <ActionButton
+              type="submit"
+              variant="destructive"
+              className="w-full sm:w-auto"
+              disabled={pending}
+              iconStart={
+                pending ? (
+                  <LoadingSpinner className="text-red-200" />
+                ) : (
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                )
+              }
+            >
+              {pending ? 'Suppression...' : 'Confirmer'}
+            </ActionButton>
+          </form>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

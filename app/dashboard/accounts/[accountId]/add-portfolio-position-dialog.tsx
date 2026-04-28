@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
@@ -54,7 +55,15 @@ export function AddPortfolioPositionDialog({
 
         <div className="mt-6">
           <AddPortfolioPositionForm
-            accountId={accountId}
+            initialValues={{
+              accountId,
+              assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+              isin: '',
+              label: '',
+              quantity: '',
+              symbol: '',
+            }}
+            onCancel={() => setOpen(false)}
             onSuccess={() => setOpen(false)}
           />
         </div>

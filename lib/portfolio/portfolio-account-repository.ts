@@ -10,7 +10,10 @@ import type {
   PortfolioAccountSummary,
 } from '@/lib/types/portfolio';
 
-import type { PersistPortfolioAccountInput } from './portfolio-accounts';
+import type {
+  PersistPortfolioAccountInput,
+  UpdatePersistPortfolioAccountInput,
+} from './portfolio-accounts';
 
 /**
  * Lists active portfolio accounts for a single profile in stable UI order.
@@ -24,16 +27,7 @@ export async function listPrismaPortfolioAccountsByProfileId(
       isArchived: false,
     },
     orderBy: [{ createdAt: 'asc' }],
-    select: {
-      id: true,
-      name: true,
-      kind: true,
-      institution: true,
-      currency: true,
-      isArchived: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: portfolioAccountSelect,
   });
 }
 
@@ -50,16 +44,7 @@ export async function findPrismaPortfolioAccountByIdForProfile(
       profileId,
       isArchived: false,
     },
-    select: {
-      id: true,
-      name: true,
-      kind: true,
-      institution: true,
-      currency: true,
-      isArchived: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: portfolioAccountSelect,
   });
 }
 
@@ -77,15 +62,50 @@ export async function createPrismaPortfolioAccount(
       institution: input.institution,
       currency: input.currency,
     },
-    select: {
-      id: true,
-      name: true,
-      kind: true,
-      institution: true,
-      currency: true,
+    select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Updates one existing portfolio account.
+ */
+export async function updatePrismaPortfolioAccount(
+  input: UpdatePersistPortfolioAccountInput,
+): Promise<PortfolioAccountSummary> {
+  return prisma.portfolioAccount.update({
+    where: {
+      id: input.accountId,
+    },
+    data: {
+      name: input.name,
+      kind: input.kind,
+      institution: input.institution,
+    },
+    select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Archives one existing portfolio account.
+ */
+export async function archivePrismaPortfolioAccount(accountId: string) {
+  await prisma.portfolioAccount.update({
+    where: {
+      id: accountId,
+    },
+    data: {
       isArchived: true,
-      createdAt: true,
-      updatedAt: true,
     },
   });
 }
+
+const portfolioAccountSelect = {
+  id: true,
+  name: true,
+  kind: true,
+  institution: true,
+  currency: true,
+  isArchived: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;

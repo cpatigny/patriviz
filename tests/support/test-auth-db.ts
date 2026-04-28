@@ -142,6 +142,14 @@ export function createAllowlistAdminDb() {
  */
 export function createPortfolioAccountDb() {
   return {
+    async archivePortfolioAccountRecord(accountId: string) {
+      await pool.query(
+        `UPDATE "PortfolioAccount"
+         SET "isArchived" = TRUE, "updatedAt" = NOW()
+         WHERE "id" = $1`,
+        [accountId],
+      );
+    },
     async createPortfolioAccountRecord(input: {
       profileId: string;
       name: string;
@@ -165,6 +173,23 @@ export function createPortfolioAccountDb() {
 
       return result.rows[0] as PortfolioAccountSummary;
     },
+    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
+      const result = await pool.query(
+        `SELECT "id"
+         FROM "PortfolioAccount"
+         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
+         LIMIT 1`,
+        [accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+      };
+    },
     async listPortfolioAccountsByProfileId(profileId: string) {
       const result = await pool.query(
         `SELECT "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"
@@ -175,6 +200,22 @@ export function createPortfolioAccountDb() {
       );
 
       return result.rows as PortfolioAccountSummary[];
+    },
+    async updatePortfolioAccountRecord(input: {
+      accountId: string;
+      institution: string | null;
+      kind: PortfolioAccountKind;
+      name: string;
+    }) {
+      const result = await pool.query(
+        `UPDATE "PortfolioAccount"
+         SET "name" = $2, "kind" = $3, "institution" = $4, "updatedAt" = NOW()
+         WHERE "id" = $1
+         RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+        [input.accountId, input.name, input.kind, input.institution],
+      );
+
+      return result.rows[0] as PortfolioAccountSummary;
     },
   };
 }
@@ -230,6 +271,33 @@ export function createPortfolioPositionDb() {
         id: result.rows[0].id as string,
       };
     },
+    async findAccessiblePortfolioPosition(
+      profileId: string,
+      accountId: string,
+      positionId: string,
+    ) {
+      const result = await pool.query(
+        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."portfolioAccountId"
+         FROM "PortfolioPosition"
+         INNER JOIN "PortfolioAccount"
+           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+         WHERE "PortfolioPosition"."id" = $1
+           AND "PortfolioPosition"."portfolioAccountId" = $2
+           AND "PortfolioAccount"."profileId" = $3
+           AND "PortfolioAccount"."isArchived" = FALSE
+         LIMIT 1`,
+        [positionId, accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+        portfolioAccountId: result.rows[0].portfolioAccountId as string,
+      };
+    },
     async listPortfolioPositionsByAccountId(accountId: string) {
       const result = await pool.query(
         `SELECT "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"
@@ -243,6 +311,40 @@ export function createPortfolioPositionDb() {
         ...row,
         quantity: normalizeDecimalString(row.quantity),
       })) as PortfolioPositionSummary[];
+    },
+    async updatePortfolioPositionRecord(input: {
+      assetType: PortfolioPositionAssetType;
+      isin: string | null;
+      label: string;
+      positionId: string;
+      portfolioAccountId: string;
+      quantity: string;
+      symbol: string | null;
+    }) {
+      const result = await pool.query(
+        `UPDATE "PortfolioPosition"
+         SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "quantity" = $6, "updatedAt" = NOW()
+         WHERE "id" = $1
+         RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+        [
+          input.positionId,
+          input.label,
+          input.symbol,
+          input.isin,
+          input.assetType,
+          input.quantity,
+        ],
+      );
+
+      return {
+        ...result.rows[0],
+        quantity: normalizeDecimalString(result.rows[0].quantity),
+      } as PortfolioPositionSummary;
+    },
+    async deletePortfolioPositionRecord(positionId: string) {
+      await pool.query(`DELETE FROM "PortfolioPosition" WHERE "id" = $1`, [
+        positionId,
+      ]);
     },
   };
 }

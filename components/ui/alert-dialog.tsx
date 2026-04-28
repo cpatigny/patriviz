@@ -14,6 +14,11 @@ export const AlertDialog = BaseAlertDialog.Root;
 export const AlertDialogPortal = BaseAlertDialog.Portal;
 
 /**
+ * Shared alert dialog trigger primitive.
+ */
+export const AlertDialogTrigger = BaseAlertDialog.Trigger;
+
+/**
  * Shared alert dialog title primitive.
  */
 export const AlertDialogTitle = BaseAlertDialog.Title;

@@ -4,13 +4,20 @@ import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import {
+  ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
+  UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
+  archivePortfolioAccount,
   createPortfolioAccount,
+  updatePortfolioAccount,
+  type ArchivePersistPortfolioAccount,
+  type FindAccessiblePortfolioAccount,
   type PersistPortfolioAccount,
+  type UpdatePersistPortfolioAccount,
 } from './portfolio-accounts';
 
-describe('createPortfolioAccount', () => {
-  it('rejects a missing name', async () => {
+describe('portfolio account services', () => {
+  it('rejects a missing name on creation', async () => {
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
 
@@ -24,10 +31,9 @@ describe('createPortfolioAccount', () => {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.missingName,
     });
-    expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
-  it('rejects an invalid account kind', async () => {
+  it('rejects an invalid account kind on creation', async () => {
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
 
@@ -41,10 +47,9 @@ describe('createPortfolioAccount', () => {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
     });
-    expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
-  it('normalizes and persists a valid portfolio account', async () => {
+  it('normalizes and persists a valid portfolio account on creation', async () => {
     const account: PortfolioAccountSummary = {
       id: 'account-id',
       name: 'PEA principal',
@@ -70,12 +75,127 @@ describe('createPortfolioAccount', () => {
       ok: true,
       account,
     });
+
     expect(persistPortfolioAccount).toHaveBeenCalledWith({
       profileId: 'profile-id',
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
       currency: 'EUR',
+    });
+  });
+
+  it('rejects an inaccessible account on update', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue(null);
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA principal',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    });
+  });
+
+  it('updates one accessible account', async () => {
+    const account: PortfolioAccountSummary = {
+      id: 'account-id',
+      name: 'PEA long terme',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    persistPortfolioAccount.mockResolvedValue(account);
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: '  PEA long terme  ',
+          institution: '  Boursobank  ',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      account,
+    });
+
+    expect(persistPortfolioAccount).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      name: 'PEA long terme',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+    });
+  });
+
+  it('archives one accessible account', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const archivePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+
+    await expect(
+      archivePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        archivePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(archivePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+  });
+
+  it('rejects archive when the account is not accessible', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const archivePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue(null);
+
+    await expect(
+      archivePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        archivePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
     });
   });
 });

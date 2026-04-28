@@ -20,6 +20,7 @@ export const MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_LABEL_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH = 32;
 export const PORTFOLIO_POSITION_ISIN_LENGTH = 12;
+
 const portfolioAccountKindValues = Object.values(PORTFOLIO_ACCOUNT_KINDS) as [
   PortfolioAccountKind,
   ...PortfolioAccountKind[],
@@ -35,14 +36,17 @@ export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   nameTooLong: 'NAME_TOO_LONG',
 } as const;
 
-type CreatePortfolioAccountFormErrorCode =
-  (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS];
+export const UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
+  institutionTooLong: 'INSTITUTION_TOO_LONG',
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidKind: 'INVALID_KIND',
+  missingName: 'MISSING_NAME',
+  nameTooLong: 'NAME_TOO_LONG',
+} as const;
 
-type CreatePortfolioAccountFormData = {
-  institution?: string | undefined;
-  kind: PortfolioAccountKind;
-  name: string;
-};
+export const ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+} as const;
 
 export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
@@ -54,8 +58,46 @@ export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   symbolTooLong: 'SYMBOL_TOO_LONG',
 } as const;
 
+export const UPDATE_PORTFOLIO_POSITION_FORM_ERRORS = {
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidAssetType: 'INVALID_ASSET_TYPE',
+  invalidIsin: 'INVALID_ISIN',
+  invalidPositionId: 'INVALID_POSITION_ID',
+  invalidQuantity: 'INVALID_QUANTITY',
+  labelTooLong: 'LABEL_TOO_LONG',
+  missingLabel: 'MISSING_LABEL',
+  symbolTooLong: 'SYMBOL_TOO_LONG',
+} as const;
+
+export const DELETE_PORTFOLIO_POSITION_FORM_ERRORS = {
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidPositionId: 'INVALID_POSITION_ID',
+} as const;
+
+type CreatePortfolioAccountFormErrorCode =
+  (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS];
+
+type UpdatePortfolioAccountFormErrorCode =
+  (typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS];
+
 type CreatePortfolioPositionFormErrorCode =
   (typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS];
+
+type UpdatePortfolioPositionFormErrorCode =
+  (typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS];
+
+type DeletePortfolioPositionFormErrorCode =
+  (typeof DELETE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof DELETE_PORTFOLIO_POSITION_FORM_ERRORS];
+
+type CreatePortfolioAccountFormData = {
+  institution?: string | undefined;
+  kind: PortfolioAccountKind;
+  name: string;
+};
+
+type UpdatePortfolioAccountFormData = CreatePortfolioAccountFormData & {
+  accountId: string;
+};
 
 type CreatePortfolioPositionFormData = {
   accountId: string;
@@ -66,7 +108,11 @@ type CreatePortfolioPositionFormData = {
   symbol?: string | undefined;
 };
 
-const createPortfolioAccountSchema = z.object({
+type UpdatePortfolioPositionFormData = CreatePortfolioPositionFormData & {
+  positionId: string;
+};
+
+const portfolioAccountFieldsSchema = z.object({
   name: z.string().trim().min(1).max(MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH),
   kind: z.enum(portfolioAccountKindValues),
   institution: z
@@ -77,8 +123,7 @@ const createPortfolioAccountSchema = z.object({
     .transform((value) => value || undefined),
 });
 
-const createPortfolioPositionSchema = z.object({
-  accountId: z.string().trim().min(1),
+const portfolioPositionFieldsSchema = z.object({
   label: z.string().trim().min(1).max(MAX_PORTFOLIO_POSITION_LABEL_LENGTH),
   assetType: z.enum(portfolioPositionAssetTypeValues),
   quantity: z
@@ -114,7 +159,38 @@ export function parseCreatePortfolioAccountFormData(
 ):
   | { ok: true; data: CreatePortfolioAccountFormData }
   | { code: CreatePortfolioAccountFormErrorCode; ok: false } {
-  const result = createPortfolioAccountSchema.safeParse({
+  const result = portfolioAccountFieldsSchema.safeParse({
+    name: getOptionalFormDataString(formData, 'name'),
+    kind: getOptionalFormDataString(formData, 'kind'),
+    institution: getOptionalFormDataString(formData, 'institution'),
+  });
+
+  if (result.success) {
+    return { ok: true, data: result.data };
+  }
+
+  return mapCreatePortfolioAccountFormError(result.error.issues[0]);
+}
+
+/**
+ * Parses and validates the portfolio-account update form payload.
+ */
+export function parseUpdatePortfolioAccountFormData(
+  formData: FormData,
+):
+  | { ok: true; data: UpdatePortfolioAccountFormData }
+  | { code: UpdatePortfolioAccountFormErrorCode; ok: false } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  const result = portfolioAccountFieldsSchema.safeParse({
     name: getOptionalFormDataString(formData, 'name'),
     kind: getOptionalFormDataString(formData, 'kind'),
     institution: getOptionalFormDataString(formData, 'institution'),
@@ -123,27 +199,182 @@ export function parseCreatePortfolioAccountFormData(
   if (result.success) {
     return {
       ok: true,
-      data: result.data,
+      data: {
+        accountId,
+        ...result.data,
+      },
     };
   }
 
-  const issuePath = result.error.issues[0]?.path[0];
+  return mapUpdatePortfolioAccountFormError(result.error.issues[0]);
+}
 
-  if (issuePath === 'institution') {
+/**
+ * Parses and validates the portfolio-account archive payload.
+ */
+export function parseArchivePortfolioAccountFormData(
+  formData: FormData,
+):
+  | { ok: true; data: { accountId: string } }
+  | {
+      code: typeof ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId;
+      ok: false;
+    } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  return {
+    ok: true,
+    data: { accountId },
+  };
+}
+
+/**
+ * Parses and validates the manual portfolio-position creation payload.
+ */
+export function parseCreatePortfolioPositionFormData(
+  formData: FormData,
+):
+  | { ok: true; data: CreatePortfolioPositionFormData }
+  | { code: CreatePortfolioPositionFormErrorCode; ok: false } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  const result = portfolioPositionFieldsSchema.safeParse({
+    label: getOptionalFormDataString(formData, 'label'),
+    assetType: getOptionalFormDataString(formData, 'assetType'),
+    quantity: getOptionalFormDataString(formData, 'quantity'),
+    symbol: getOptionalFormDataString(formData, 'symbol'),
+    isin: getOptionalFormDataString(formData, 'isin'),
+  });
+
+  if (result.success) {
+    return {
+      ok: true,
+      data: {
+        accountId,
+        ...result.data,
+      },
+    };
+  }
+
+  return mapCreatePortfolioPositionFormError(result.error.issues[0]);
+}
+
+/**
+ * Parses and validates the manual portfolio-position update payload.
+ */
+export function parseUpdatePortfolioPositionFormData(
+  formData: FormData,
+):
+  | { ok: true; data: UpdatePortfolioPositionFormData }
+  | { code: UpdatePortfolioPositionFormErrorCode; ok: false } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+  const positionId =
+    getOptionalFormDataString(formData, 'positionId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  if (!positionId) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidPositionId,
+    };
+  }
+
+  const result = portfolioPositionFieldsSchema.safeParse({
+    label: getOptionalFormDataString(formData, 'label'),
+    assetType: getOptionalFormDataString(formData, 'assetType'),
+    quantity: getOptionalFormDataString(formData, 'quantity'),
+    symbol: getOptionalFormDataString(formData, 'symbol'),
+    isin: getOptionalFormDataString(formData, 'isin'),
+  });
+
+  if (result.success) {
+    return {
+      ok: true,
+      data: {
+        accountId,
+        positionId,
+        ...result.data,
+      },
+    };
+  }
+
+  return mapUpdatePortfolioPositionFormError(result.error.issues[0]);
+}
+
+/**
+ * Parses and validates the manual portfolio-position deletion payload.
+ */
+export function parseDeletePortfolioPositionFormData(
+  formData: FormData,
+):
+  | { ok: true; data: { accountId: string; positionId: string } }
+  | { code: DeletePortfolioPositionFormErrorCode; ok: false } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+  const positionId =
+    getOptionalFormDataString(formData, 'positionId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  if (!positionId) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_FORM_ERRORS.invalidPositionId,
+    };
+  }
+
+  return {
+    ok: true,
+    data: { accountId, positionId },
+  };
+}
+
+function mapCreatePortfolioAccountFormError(
+  issue: z.core.$ZodIssue | undefined,
+): { code: CreatePortfolioAccountFormErrorCode; ok: false } {
+  if (issue?.path[0] === 'institution') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
     };
   }
 
-  if (issuePath === 'name' && result.error.issues[0]?.code === 'too_big') {
+  if (issue?.path[0] === 'name' && issue.code === 'too_big') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong,
     };
   }
 
-  if (issuePath === 'kind') {
+  if (issue?.path[0] === 'kind') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
@@ -156,69 +387,68 @@ export function parseCreatePortfolioAccountFormData(
   };
 }
 
-/**
- * Parses and validates the manual portfolio-position creation payload.
- */
-export function parseCreatePortfolioPositionFormData(
-  formData: FormData,
-):
-  | { ok: true; data: CreatePortfolioPositionFormData }
-  | { code: CreatePortfolioPositionFormErrorCode; ok: false } {
-  const result = createPortfolioPositionSchema.safeParse({
-    accountId: getOptionalFormDataString(formData, 'accountId'),
-    label: getOptionalFormDataString(formData, 'label'),
-    assetType: getOptionalFormDataString(formData, 'assetType'),
-    quantity: getOptionalFormDataString(formData, 'quantity'),
-    symbol: getOptionalFormDataString(formData, 'symbol'),
-    isin: getOptionalFormDataString(formData, 'isin'),
-  });
-
-  if (result.success) {
-    return {
-      ok: true,
-      data: result.data,
-    };
-  }
-
-  const issue = result.error.issues[0];
-  const issuePath = issue?.path[0];
-
-  if (issuePath === 'accountId') {
+function mapUpdatePortfolioAccountFormError(
+  issue: z.core.$ZodIssue | undefined,
+): { code: UpdatePortfolioAccountFormErrorCode; ok: false } {
+  if (issue?.path[0] === 'institution') {
     return {
       ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
     };
   }
 
-  if (issuePath === 'label' && issue?.code === 'too_big') {
+  if (issue?.path[0] === 'name' && issue.code === 'too_big') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong,
+    };
+  }
+
+  if (issue?.path[0] === 'kind') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+    };
+  }
+
+  return {
+    ok: false,
+    code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.missingName,
+  };
+}
+
+function mapCreatePortfolioPositionFormError(
+  issue: z.core.$ZodIssue | undefined,
+): { code: CreatePortfolioPositionFormErrorCode; ok: false } {
+  if (issue?.path[0] === 'label' && issue.code === 'too_big') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong,
     };
   }
 
-  if (issuePath === 'assetType') {
+  if (issue?.path[0] === 'assetType') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAssetType,
     };
   }
 
-  if (issuePath === 'quantity') {
+  if (issue?.path[0] === 'quantity') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity,
     };
   }
 
-  if (issuePath === 'symbol') {
+  if (issue?.path[0] === 'symbol') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.symbolTooLong,
     };
   }
 
-  if (issuePath === 'isin') {
+  if (issue?.path[0] === 'isin') {
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidIsin,
@@ -228,5 +458,49 @@ export function parseCreatePortfolioPositionFormData(
   return {
     ok: false,
     code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.missingLabel,
+  };
+}
+
+function mapUpdatePortfolioPositionFormError(
+  issue: z.core.$ZodIssue | undefined,
+): { code: UpdatePortfolioPositionFormErrorCode; ok: false } {
+  if (issue?.path[0] === 'label' && issue.code === 'too_big') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong,
+    };
+  }
+
+  if (issue?.path[0] === 'assetType') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAssetType,
+    };
+  }
+
+  if (issue?.path[0] === 'quantity') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity,
+    };
+  }
+
+  if (issue?.path[0] === 'symbol') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.symbolTooLong,
+    };
+  }
+
+  if (issue?.path[0] === 'isin') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidIsin,
+    };
+  }
+
+  return {
+    ok: false,
+    code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.missingLabel,
   };
 }

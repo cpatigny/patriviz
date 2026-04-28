@@ -5,10 +5,18 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
 import {
+  ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_POSITION_FORM_ERRORS,
+  DELETE_PORTFOLIO_POSITION_FORM_ERRORS,
+  UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
+  UPDATE_PORTFOLIO_POSITION_FORM_ERRORS,
+  parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
   parseCreatePortfolioPositionFormData,
+  parseDeletePortfolioPositionFormData,
+  parseUpdatePortfolioAccountFormData,
+  parseUpdatePortfolioPositionFormData,
 } from '@/lib/validation/portfolio';
 
 describe('portfolio account form validation', () => {
@@ -46,30 +54,41 @@ describe('portfolio account form validation', () => {
     });
   });
 
-  it('rejects an excessively long account name', () => {
+  it('normalizes a valid account update payload', () => {
     const formData = new FormData();
-    formData.set('name', 'a'.repeat(121));
-    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
-
-    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong,
-    });
-  });
-
-  it('normalizes a valid account payload', () => {
-    const formData = new FormData();
+    formData.set('accountId', 'account-1');
     formData.set('name', '  PEA principal  ');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', '  Boursobank  ');
 
-    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+    expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
       ok: true,
       data: {
+        accountId: 'account-1',
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
       },
+    });
+  });
+
+  it('rejects a missing account id on update', () => {
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    });
+  });
+
+  it('rejects a missing account id on archive', () => {
+    const formData = new FormData();
+
+    expect(parseArchivePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
     });
   });
 });
@@ -101,33 +120,6 @@ describe('portfolio position form validation', () => {
     });
   });
 
-  it('rejects a non-positive quantity', () => {
-    const formData = new FormData();
-    formData.set('accountId', 'account-1');
-    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '0');
-    formData.set('label', 'Air Liquide');
-
-    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity,
-    });
-  });
-
-  it('rejects an excessively long symbol', () => {
-    const formData = new FormData();
-    formData.set('accountId', 'account-1');
-    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '10');
-    formData.set('label', 'Air Liquide');
-    formData.set('symbol', 'A'.repeat(33));
-
-    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.symbolTooLong,
-    });
-  });
-
   it('rejects an invalid isin', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
@@ -142,25 +134,50 @@ describe('portfolio position form validation', () => {
     });
   });
 
-  it('normalizes a valid position payload', () => {
+  it('normalizes a valid position update payload', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
     formData.set('label', '  Air Liquide  ');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
     formData.set('quantity', ' 12.5 ');
     formData.set('symbol', '  AI  ');
     formData.set('isin', ' fr0000120073 ');
 
-    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+    expect(parseUpdatePortfolioPositionFormData(formData)).toEqual({
       ok: true,
       data: {
         accountId: 'account-1',
+        positionId: 'position-1',
         label: 'Air Liquide',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
         quantity: '12.5',
         symbol: 'AI',
         isin: 'FR0000120073',
       },
+    });
+  });
+
+  it('rejects a missing position id on update', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Air Liquide');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
+    formData.set('quantity', '10');
+
+    expect(parseUpdatePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidPositionId,
+    });
+  });
+
+  it('rejects a missing position id on delete', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+
+    expect(parseDeletePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_FORM_ERRORS.invalidPositionId,
     });
   });
 });

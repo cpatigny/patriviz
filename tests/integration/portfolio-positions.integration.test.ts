@@ -10,13 +10,18 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
-import { createPortfolioPosition } from '@/lib/portfolio/portfolio-positions';
+import {
+  createPortfolioPosition,
+  deletePortfolioPosition,
+  updatePortfolioPosition,
+} from '@/lib/portfolio/portfolio-positions';
 
 import {
   createPortfolioPositionDb,
   disconnectTestDb,
   resetTestAuthState,
   seedPortfolioAccount,
+  seedPortfolioPosition,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -67,6 +72,86 @@ describe('portfolio position integration', () => {
     });
   });
 
+  it('updates one manual position in a profile-owned account', async () => {
+    const owner = await seedUser({
+      email: 'owner@example.com',
+      name: 'Owner',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      quantity: '10',
+      symbol: 'AI',
+      isin: 'FR0000120073',
+    });
+
+    await expect(
+      updatePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().updatePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: position.id,
+          label: '  Amundi World  ',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          quantity: ' 8 ',
+          symbol: '  CW8  ',
+          isin: '  lu1681043599  ',
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: true,
+      position: {
+        label: 'Amundi World',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        quantity: '8',
+        symbol: 'CW8',
+        isin: 'LU1681043599',
+      },
+    });
+  });
+
+  it('deletes one manual position in a profile-owned account', async () => {
+    const owner = await seedUser({
+      email: 'owner@example.com',
+      name: 'Owner',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      quantity: '10',
+    });
+
+    await expect(
+      deletePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().deletePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: position.id,
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    await expect(
+      createPortfolioPositionDb().listPortfolioPositionsByAccountId(account.id),
+    ).resolves.toEqual([]);
+  });
+
   it('lists only positions that belong to the requested account', async () => {
     const owner = await seedUser({
       email: 'owner@example.com',
@@ -92,7 +177,6 @@ describe('portfolio position integration', () => {
         label: 'Air Liquide',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
         quantity: '10',
-        isin: undefined,
       },
     );
     await createPortfolioPosition(
@@ -104,7 +188,6 @@ describe('portfolio position integration', () => {
         label: 'CW8',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
         quantity: '5',
-        isin: undefined,
       },
     );
 

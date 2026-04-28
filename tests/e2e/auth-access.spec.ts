@@ -132,7 +132,7 @@ test('authenticated users can create a portfolio account from the accounts page'
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
   await page.getByLabel('Nom du compte').fill('PEA principal');
   await page.getByLabel('Établissement').fill('Boursobank');
-  await page.getByRole('button', { name: 'Ajouter le compte' }).click();
+  await page.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(page.getByText('PEA ajouté : PEA principal.')).toBeVisible();
   await expect(
@@ -178,7 +178,7 @@ test('authenticated users can add a manual position from an account detail page'
   await page.getByLabel('Symbole').fill('AI');
   await page.getByLabel('ISIN').fill('FR0000120073');
   await page.getByLabel('Quantité').fill('12.5');
-  await page.getByRole('button', { name: 'Ajouter la position' }).click();
+  await page.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(page.getByText('Position ajoutée : Air Liquide.')).toBeVisible();
   await expect(
@@ -196,6 +196,149 @@ test('authenticated users can add a manual position from an account detail page'
   await expect(
     page.getByRole('cell', { name: '12.5', exact: true }),
   ).toBeVisible();
+});
+
+test('authenticated users can edit a manual position from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    quantity: '10',
+    symbol: 'AI',
+    isin: 'FR0000120073',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier' }).click();
+  await page.getByLabel('Nom de la position').fill('Amundi World');
+  await page.getByLabel('Symbole').fill('CW8');
+  await page.getByLabel('ISIN').fill('LU1681043599');
+  await page.getByLabel('Quantité').fill('8');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    page.getByText('Position mise à jour : Amundi World.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Amundi World', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'CW8', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'LU1681043599', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '8', exact: true }),
+  ).toBeVisible();
+});
+
+test('authenticated users can delete a manual position from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    quantity: '10',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(page.getByText('Aucune position pour le moment')).toBeVisible();
+});
+
+test('authenticated users can edit an investment account from the detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  await page.getByLabel('Nom du compte').fill('PEA long terme');
+  await page.getByLabel('Établissement').fill('Fortuneo');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    page.getByText('Compte mis à jour : PEA long terme.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA long terme' }),
+  ).toBeVisible();
+  await expect(page.getByText('Fortuneo')).toBeVisible();
+});
+
+test('authenticated users can archive an investment account from the detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page.getByRole('button', { name: 'Archiver' }).click();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.dashboardAccounts}$`));
+  await expect(
+    page.getByRole('button', { name: 'Ajouter un compte' }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'PEA principal' }),
+  ).toHaveCount(0);
 });
 
 test('users cannot access another profile account detail page', async ({
@@ -248,11 +391,9 @@ test('account detail pages list existing manual positions', async ({
 
   await page.goto(getDashboardAccountRoute(account.id));
 
-  const row = page
-    .getByRole('row')
-    .filter({
-      has: page.getByRole('cell', { name: 'CW8', exact: true }).nth(1),
-    });
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'CW8', exact: true }).nth(1),
+  });
 
   await expect(row).toContainText('CW8');
   await expect(row).toContainText('ETF');
@@ -405,7 +546,7 @@ test('admins can remove an allowlist entry from the admin page', async ({
       name: 'Supprimer cette adresse autorisée ?',
     }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmer la suppression' }).click();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(
     page.getByText('Adresse retirée : brother@example.com.'),

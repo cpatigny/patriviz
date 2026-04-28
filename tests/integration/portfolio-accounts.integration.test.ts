@@ -7,7 +7,11 @@ import '../../scripts/load-test-env.mjs';
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
-import { createPortfolioAccount } from '@/lib/portfolio/portfolio-accounts';
+import {
+  archivePortfolioAccount,
+  createPortfolioAccount,
+  updatePortfolioAccount,
+} from '@/lib/portfolio/portfolio-accounts';
 
 import {
   createPortfolioAccountDb,
@@ -50,6 +54,83 @@ describe('portfolio account integration', () => {
         currency: 'EUR',
       },
     });
+  });
+
+  it('updates one active portfolio account for a profile', async () => {
+    const user = await seedUser({
+      email: 'owner@example.com',
+      name: 'Owner',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'PEA principal',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        institution: 'Boursobank',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed account for update integration test');
+    }
+
+    await expect(
+      updatePortfolioAccount(
+        createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().updatePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          name: '  PEA long terme  ',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          institution: '  Fortuneo  ',
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: true,
+      account: {
+        name: 'PEA long terme',
+        institution: 'Fortuneo',
+      },
+    });
+  });
+
+  it('archives one active portfolio account for a profile', async () => {
+    const user = await seedUser({
+      email: 'owner@example.com',
+      name: 'Owner',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'PEA principal',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        institution: 'Boursobank',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed account for archive integration test');
+    }
+
+    await expect(
+      archivePortfolioAccount(
+        createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().archivePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    await expect(
+      createPortfolioAccountDb().listPortfolioAccountsByProfileId(
+        user.profileId,
+      ),
+    ).resolves.toEqual([]);
   });
 
   it('lists only the accounts that belong to the requested profile', async () => {

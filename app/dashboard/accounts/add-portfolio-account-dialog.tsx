@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioAccountForm } from './add-portfolio-account-form';
@@ -49,7 +50,15 @@ export function AddPortfolioAccountDialog() {
         </DialogHeader>
 
         <div className="mt-6">
-          <AddPortfolioAccountForm onSuccess={() => setOpen(false)} />
+          <AddPortfolioAccountForm
+            initialValues={{
+              institution: '',
+              kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+              name: '',
+            }}
+            onCancel={() => setOpen(false)}
+            onSuccess={() => setOpen(false)}
+          />
         </div>
       </DialogContent>
     </Dialog>

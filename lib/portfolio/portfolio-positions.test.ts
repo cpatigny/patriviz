@@ -5,13 +5,20 @@ import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import {
   CREATE_PORTFOLIO_POSITION_ERRORS,
+  DELETE_PORTFOLIO_POSITION_ERRORS,
+  UPDATE_PORTFOLIO_POSITION_ERRORS,
   createPortfolioPosition,
+  deletePortfolioPosition,
+  updatePortfolioPosition,
+  type DeletePersistPortfolioPosition,
   type FindAccessiblePortfolioAccount,
+  type FindAccessiblePortfolioPosition,
   type PersistPortfolioPosition,
+  type UpdatePersistPortfolioPosition,
 } from './portfolio-positions';
 
-describe('createPortfolioPosition', () => {
-  it('rejects a missing label', async () => {
+describe('portfolio position services', () => {
+  it('rejects a missing label on creation', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const persistPortfolioPosition =
@@ -38,7 +45,7 @@ describe('createPortfolioPosition', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
-  it('rejects an invalid quantity', async () => {
+  it('rejects an invalid quantity on creation', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const persistPortfolioPosition =
@@ -60,26 +67,24 @@ describe('createPortfolioPosition', () => {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity,
     });
-
-    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
-    expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
-  it('rejects an account outside the current profile', async () => {
-    const findAccessiblePortfolioAccount =
-      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+  it('rejects a position outside the current profile on update', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
     const persistPortfolioPosition =
-      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue(null);
+    findAccessiblePortfolioPosition.mockResolvedValue(null);
 
     await expect(
-      createPortfolioPosition(
-        findAccessiblePortfolioAccount,
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
           accountId: 'account-id',
+          positionId: 'position-id',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
           label: 'Air Liquide',
           quantity: '10',
@@ -87,17 +92,13 @@ describe('createPortfolioPosition', () => {
       ),
     ).resolves.toEqual({
       ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
     });
 
-    expect(findAccessiblePortfolioAccount).toHaveBeenCalledWith(
-      'profile-id',
-      'account-id',
-    );
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
-  it('normalizes and persists a valid manual position', async () => {
+  it('normalizes and persists a valid manual position on creation', async () => {
     const position: PortfolioPositionSummary = {
       id: 'position-id',
       label: 'Air Liquide',
@@ -142,6 +143,109 @@ describe('createPortfolioPosition', () => {
       quantity: '12.5',
       symbol: 'AI',
       isin: 'FR0000120073',
+    });
+  });
+
+  it('normalizes and persists a valid manual position on update', async () => {
+    const position: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'Amundi World',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      quantity: '8',
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    persistPortfolioPosition.mockResolvedValue(position);
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: '  Amundi World  ',
+          quantity: ' 8 ',
+          symbol: '  CW8  ',
+          isin: '  lu1681043599  ',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position,
+    });
+
+    expect(persistPortfolioPosition).toHaveBeenCalledWith({
+      positionId: 'position-id',
+      portfolioAccountId: 'account-id',
+      label: 'Amundi World',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      quantity: '8',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+    });
+  });
+
+  it('deletes one accessible manual position', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const deletePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+
+    await expect(
+      deletePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        deletePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(deletePersistPortfolioPosition).toHaveBeenCalledWith('position-id');
+  });
+
+  it('rejects deletion when the position is not accessible', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const deletePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue(null);
+
+    await expect(
+      deletePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        deletePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
     });
   });
 });

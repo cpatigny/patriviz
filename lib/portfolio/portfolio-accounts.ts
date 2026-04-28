@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pure portfolio-account service helpers for validation and
- * creation.
+ * mutations.
  */
 
 import {
@@ -17,13 +17,38 @@ export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
   missingName: 'MISSING_NAME',
 } as const;
 
+export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
+  accountNotFound: 'ACCOUNT_NOT_FOUND',
+  invalidKind: 'INVALID_KIND',
+  missingName: 'MISSING_NAME',
+} as const;
+
+export const ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS = {
+  accountNotFound: 'ACCOUNT_NOT_FOUND',
+} as const;
+
 export type CreatePortfolioAccountErrorCode =
   (typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS];
+
+export type UpdatePortfolioAccountErrorCode =
+  (typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS];
+
+export type ArchivePortfolioAccountErrorCode =
+  (typeof ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS];
 
 export type CreatePortfolioAccountInput = {
   institution?: string | null | undefined;
   kind?: string | null | undefined;
   name?: string | null | undefined;
+  profileId: string;
+};
+
+export type UpdatePortfolioAccountInput = CreatePortfolioAccountInput & {
+  accountId: string;
+};
+
+export type ArchivePortfolioAccountInput = {
+  accountId: string;
   profileId: string;
 };
 
@@ -35,13 +60,41 @@ export type PersistPortfolioAccountInput = {
   profileId: string;
 };
 
+export type UpdatePersistPortfolioAccountInput = Omit<
+  PersistPortfolioAccountInput,
+  'currency' | 'profileId'
+> & {
+  accountId: string;
+};
+
 export type PersistPortfolioAccount = (
   input: PersistPortfolioAccountInput,
 ) => Promise<PortfolioAccountSummary>;
 
+export type UpdatePersistPortfolioAccount = (
+  input: UpdatePersistPortfolioAccountInput,
+) => Promise<PortfolioAccountSummary>;
+
+export type ArchivePersistPortfolioAccount = (
+  accountId: string,
+) => Promise<void>;
+
+export type FindAccessiblePortfolioAccount = (
+  profileId: string,
+  accountId: string,
+) => Promise<{ id: string } | null>;
+
 export type CreatePortfolioAccountResult =
   | { account: PortfolioAccountSummary; ok: true }
   | { code: CreatePortfolioAccountErrorCode; ok: false };
+
+export type UpdatePortfolioAccountResult =
+  | { account: PortfolioAccountSummary; ok: true }
+  | { code: UpdatePortfolioAccountErrorCode; ok: false };
+
+export type ArchivePortfolioAccountResult =
+  | { ok: true }
+  | { code: ArchivePortfolioAccountErrorCode; ok: false };
 
 /**
  * Creates a normalized portfolio account from raw form-like input.
@@ -68,16 +121,90 @@ export async function createPortfolioAccount(
 
   const account = await persistPortfolioAccount({
     profileId: input.profileId,
-    name: normalizedName,
-    kind: input.kind,
-    institution: normalizeOptionalText(input.institution),
     currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+    institution: normalizeOptionalText(input.institution),
+    kind: input.kind,
+    name: normalizedName,
   });
 
   return {
     ok: true,
     account,
   };
+}
+
+/**
+ * Updates one portfolio account owned by the current profile.
+ */
+export async function updatePortfolioAccount(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  persistPortfolioAccount: UpdatePersistPortfolioAccount,
+  input: UpdatePortfolioAccountInput,
+): Promise<UpdatePortfolioAccountResult> {
+  const normalizedName = input.name?.trim() ?? '';
+
+  if (!normalizedName) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.missingName,
+    };
+  }
+
+  if (!isPortfolioAccountKind(input.kind)) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
+    };
+  }
+
+  const accessibleAccount = await findAccessiblePortfolioAccount(
+    input.profileId,
+    input.accountId,
+  );
+
+  if (!accessibleAccount) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
+
+  const account = await persistPortfolioAccount({
+    accountId: accessibleAccount.id,
+    institution: normalizeOptionalText(input.institution),
+    kind: input.kind,
+    name: normalizedName,
+  });
+
+  return {
+    ok: true,
+    account,
+  };
+}
+
+/**
+ * Archives one portfolio account owned by the current profile.
+ */
+export async function archivePortfolioAccount(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  persistPortfolioAccount: ArchivePersistPortfolioAccount,
+  input: ArchivePortfolioAccountInput,
+): Promise<ArchivePortfolioAccountResult> {
+  const accessibleAccount = await findAccessiblePortfolioAccount(
+    input.profileId,
+    input.accountId,
+  );
+
+  if (!accessibleAccount) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
+
+  await persistPortfolioAccount(accessibleAccount.id);
+
+  return { ok: true };
 }
 
 function isPortfolioAccountKind(
