@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  BadgeEuro,
   BriefcaseBusiness,
   Building2,
   Landmark,
@@ -102,10 +101,6 @@ export default async function DashboardAccountsPage() {
                             {account.institution ??
                               'Établissement non renseigné'}
                           </span>
-                        </div>
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          <BadgeEuro aria-hidden="true" className="h-4 w-4" />
-                          <span>{account.currency}</span>
                         </div>
                       </div>
 
