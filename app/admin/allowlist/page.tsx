@@ -1,6 +1,7 @@
-import { ArrowLeft, UserRoundCheck } from 'lucide-react';
+import { UserRoundCheck } from 'lucide-react';
 
-import { auth } from '@/auth';
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import {
   AdminTable,
@@ -11,11 +12,9 @@ import {
   AdminTableRow,
 } from '@/components/admin/admin-table';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
-import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
-import { requireAdminAccess } from '@/lib/auth/admin-runtime';
+import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
-import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { AddAllowlistEntryDialog } from './add-allowlist-entry-dialog';
 import { RemoveAllowlistEntryButton } from './remove-allowlist-entry-button';
@@ -28,31 +27,16 @@ function formatAdminDate(date: Date) {
 }
 
 export default async function AdminAllowlistPage() {
-  const session = await auth();
-  await requireAdminAccess(session?.user?.email);
+  const user = await requireAuthenticatedAdminAppUser();
   const entries = await listAllowlistEntries();
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+    <AppShell user={user}>
+      <AppPage>
         <AdminPageHeader
           eyebrow="Administration"
           title="Comptes autorisés"
           description="Cette vue centralise les adresses actuellement autorisées à accéder à Patriviz. Elle permet d’ajouter ou de retirer un compte depuis la même interface."
-          actions={
-            <ActionLink
-              href={APP_ROUTES.admin}
-              variant="subtle"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
-              Retour à l’administration
-            </ActionLink>
-          }
         />
 
         <AdminTableCard
@@ -122,7 +106,7 @@ export default async function AdminAllowlistPage() {
             </AdminTable>
           ) : null}
         </AdminTableCard>
-      </div>
-    </main>
+      </AppPage>
+    </AppShell>
   );
 }

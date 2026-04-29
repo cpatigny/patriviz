@@ -1,11 +1,12 @@
-import { ArrowLeft, ArrowRight, LockKeyhole, UsersRound } from 'lucide-react';
+import { ArrowRight, LockKeyhole, UsersRound } from 'lucide-react';
 
-import { auth } from '@/auth';
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { ActionLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { requireAdminAccess } from '@/lib/auth/admin-runtime';
+import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type AdminEntryCard = {
@@ -17,9 +18,7 @@ type AdminEntryCard = {
 };
 
 export default async function AdminPage() {
-  const session = await auth();
-  await requireAdminAccess(session?.user?.email);
-
+  const user = await requireAuthenticatedAdminAppUser();
   const adminEntries: AdminEntryCard[] = [
     {
       description:
@@ -40,26 +39,12 @@ export default async function AdminPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+    <AppShell user={user}>
+      <AppPage>
         <AdminPageHeader
           eyebrow="Administration"
           title="Centre d’administration"
           description="Ce hub regroupe les surfaces d’administration de Patriviz. Utilisez-le pour naviguer entre les comptes persistés et la liste des accès autorisés."
-          actions={
-            <ActionLink
-              href={APP_ROUTES.dashboard}
-              variant="subtle"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
-              Retour au tableau de bord
-            </ActionLink>
-          }
         />
 
         <section className="grid gap-4 lg:grid-cols-2">
@@ -99,7 +84,7 @@ export default async function AdminPage() {
             ),
           )}
         </section>
-      </div>
-    </main>
+      </AppPage>
+    </AppShell>
   );
 }

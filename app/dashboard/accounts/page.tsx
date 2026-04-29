@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   ArrowRight,
   BadgeEuro,
   BriefcaseBusiness,
@@ -10,10 +9,13 @@ import {
 } from 'lucide-react';
 import { redirect } from 'next/navigation';
 
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -32,6 +34,7 @@ const portfolioAccountKindIcons = {
 } as const;
 
 export default async function DashboardAccountsPage() {
+  const user = await getAuthenticatedAppUser();
   const currentProfile = await getCurrentProfile();
 
   if (!currentProfile) {
@@ -43,8 +46,8 @@ export default async function DashboardAccountsPage() {
   );
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+    <AppShell user={user}>
+      <AppPage>
         <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
@@ -60,19 +63,7 @@ export default async function DashboardAccountsPage() {
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-            <ActionLink
-              href={APP_ROUTES.dashboard}
-              variant="subtle"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
-              Retour au tableau de bord
-            </ActionLink>
+          <div className="flex items-center">
             <AddPortfolioAccountDialog />
           </div>
         </header>
@@ -153,7 +144,7 @@ export default async function DashboardAccountsPage() {
             </Card>
           )}
         </section>
-      </div>
-    </main>
+      </AppPage>
+    </AppShell>
   );
 }

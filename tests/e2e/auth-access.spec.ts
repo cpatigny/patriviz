@@ -4,6 +4,10 @@ import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';
 import {
+  APP_NAVIGATION_ITEMS,
+  APP_SHELL_COPY,
+} from '../../lib/constants/navigation';
+import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '../../lib/constants/portfolio';
@@ -76,7 +80,7 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
   context,
   page,
 }) => {
-  const { user } = await signInWithSeededSession(context, {
+  await signInWithSeededSession(context, {
     email: 'brother@example.com',
     name: 'Brother',
   });
@@ -87,14 +91,16 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'La session authentifiée fonctionne',
   );
-  await expect(page.getByText(user.email!)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
+  ).toContainText('Brother');
 });
 
 test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard', async ({
   context,
   page,
 }) => {
-  const { user } = await signInWithSeededSession(context, {
+  await signInWithSeededSession(context, {
     email: 'owner@example.com',
     name: 'Owner',
     role: USER_ROLES.admin,
@@ -105,9 +111,74 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
     'La session authentifiée fonctionne',
   );
-  await expect(page.getByText(user.email!)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
+  ).toContainText('Owner');
   await expect(
     page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
+  ).toBeVisible();
+});
+
+test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+
+  await page.goto(APP_ROUTES.dashboardAccounts);
+
+  await expect(
+    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[0].label }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[1].label }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
+  ).toContainText('Brother');
+});
+
+test('admins can open shared mobile navigation and reach the admin hub', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP_ROUTES.dashboard);
+
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  await expect(
+    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('dialog', { name: APP_SHELL_COPY.navigationTitle })
+      .getByText('owner@example.com'),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('dialog', { name: APP_SHELL_COPY.navigationTitle })
+      .getByText('Administrateur'),
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }).click();
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.admin);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Centre d’administration',
+    }),
   ).toBeVisible();
 });
 
@@ -436,7 +507,9 @@ test('admins can access the allowlist page and see current entries', async ({
     page.getByRole('heading', { level: 1, name: 'Comptes autorisés' }),
   ).toBeVisible();
   await expect(page.getByText('brother@example.com')).toBeVisible();
-  await expect(page.getByText('owner@example.com')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
+  ).toContainText('Owner');
 });
 
 test('admins can access the accounts page and see linked profile status', async ({
@@ -638,6 +711,7 @@ test('admins get a validation error when adding an invalid email', async ({
   await page.goto(APP_ROUTES.adminAllowlist);
   await page.getByRole('button', { name: 'Ajouter une adresse' }).click();
   await page
+    .getByRole('dialog', { name: 'Ajouter une adresse' })
     .locator('form')
     .evaluate((form) => form.setAttribute('novalidate', 'true'));
   await page.getByLabel('Adresse e-mail').fill('adresse-invalide');
@@ -718,8 +792,9 @@ test('signing out clears the session and sends the user back to the public entry
     name: 'Brother',
   });
 
-  await page.goto(APP_ROUTES.dashboard);
-  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page.goto(APP_ROUTES.dashboardAccounts);
+  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
+  await page.getByText(APP_SHELL_COPY.signOut, { exact: true }).click();
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(

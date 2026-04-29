@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -21,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -52,6 +55,7 @@ type DashboardAccountDetailPageProps = {
 export default async function DashboardAccountDetailPage({
   params,
 }: DashboardAccountDetailPageProps) {
+  const user = await getAuthenticatedAppUser();
   const currentProfile = await getCurrentProfile();
 
   if (!currentProfile) {
@@ -72,8 +76,8 @@ export default async function DashboardAccountDetailPage({
   const AccountIcon = portfolioAccountKindIcons[account.kind];
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+    <AppShell user={user}>
+      <AppPage>
         <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-3">
@@ -245,7 +249,7 @@ export default async function DashboardAccountDetailPage({
             </Card>
           )}
         </section>
-      </div>
-    </main>
+      </AppPage>
+    </AppShell>
   );
 }

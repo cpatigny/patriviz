@@ -1,14 +1,7 @@
-import {
-  ArrowRight,
-  Landmark,
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  UserRound,
-} from 'lucide-react';
+import { Landmark, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
 
-import { auth } from '@/auth';
-import { SignOutButton } from '@/components/auth/sign-out-button';
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -18,8 +11,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
-import { getPersistedUserRole } from '@/lib/auth/user-role';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
@@ -31,32 +24,31 @@ type IdentityCard = {
 };
 
 export default async function DashboardPage() {
-  const session = await auth();
-  const role = await getPersistedUserRole(session?.user?.email);
+  const user = await getAuthenticatedAppUser();
   const identityCards: IdentityCard[] = [
     {
       description: 'Nom affiché dans la session active.',
       icon: UserRound,
       label: 'Nom',
-      value: session?.user?.name ?? 'Non renseigné',
+      value: user.name ?? 'Non renseigné',
     },
     {
       description: 'Adresse utilisée pour l’authentification.',
       icon: Mail,
       label: 'E-mail',
-      value: session?.user?.email ?? 'Non renseigné',
+      value: user.email,
     },
     {
       description: 'Rôle appliqué aux accès de cette session.',
       icon: ShieldCheck,
       label: 'Rôle',
-      value: USER_ROLE_LABELS[role],
+      value: USER_ROLE_LABELS[user.role],
     },
   ];
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-6 lg:gap-10 lg:px-10 lg:py-10">
+    <AppShell user={user}>
+      <AppPage>
         <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
@@ -74,7 +66,7 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center">
             <Badge variant="surface" size="pill">
               <Sparkles
                 aria-hidden="true"
@@ -82,7 +74,6 @@ export default async function DashboardPage() {
               />
               Session active
             </Badge>
-            <SignOutButton />
           </div>
         </header>
 
@@ -149,19 +140,12 @@ export default async function DashboardPage() {
                     votre profil.
                   </CardDescription>
                 </div>
-                <ActionLink
-                  href={APP_ROUTES.dashboardAccounts}
-                  iconEnd={
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                    />
-                  }
-                >
+                <ActionLink href={APP_ROUTES.dashboardAccounts}>
                   Gérer les comptes
                 </ActionLink>
               </div>
             </Card>
+
             <Card className="px-6 py-6">
               <CardLabel>Vérification</CardLabel>
               <CardTitle size="lg" className="mt-3">
@@ -173,7 +157,7 @@ export default async function DashboardPage() {
               </CardDescription>
             </Card>
 
-            {isAdminRole(role) ? (
+            {isAdminRole(user.role) ? (
               <Card className="px-6 py-6">
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -184,16 +168,7 @@ export default async function DashboardPage() {
                       comptes persistés et gérer les accès autorisés.
                     </CardDescription>
                   </div>
-                  <ActionLink
-                    href={APP_ROUTES.admin}
-                    className="focus-visible:ring-offset-card"
-                    iconEnd={
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                      />
-                    }
-                  >
+                  <ActionLink href={APP_ROUTES.admin}>
                     Ouvrir l’administration
                   </ActionLink>
                 </div>
@@ -201,7 +176,7 @@ export default async function DashboardPage() {
             ) : null}
           </section>
         </section>
-      </div>
-    </main>
+      </AppPage>
+    </AppShell>
   );
 }

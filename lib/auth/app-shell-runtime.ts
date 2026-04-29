@@ -1,0 +1,57 @@
+/**
+ * @fileoverview Cached runtime helpers that resolve the authenticated app user
+ * for the shared protected navigation shell.
+ */
+
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
+
+import { auth } from '@/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
+import type { UserRole } from '@/lib/types/auth';
+
+import { isAdminRole } from './admin';
+import { getPersistedUserRole } from './user-role';
+
+export type AuthenticatedAppUser = {
+  email: string;
+  isAdmin: boolean;
+  name: string | null;
+  role: UserRole;
+};
+
+/**
+ * Resolves the authenticated identity used by the protected app shell. Missing
+ * sessions are redirected back to the public entry point.
+ */
+export const getAuthenticatedAppUser = cache(async () => {
+  const session = await auth();
+  const email = session?.user?.email?.trim();
+  const name = session?.user?.name ?? null;
+
+  if (!email) {
+    redirect(APP_ROUTES.home);
+  }
+
+  const role = await getPersistedUserRole(email);
+
+  return {
+    email,
+    isAdmin: isAdminRole(role),
+    name,
+    role,
+  } satisfies AuthenticatedAppUser;
+});
+
+/**
+ * Ensures the current authenticated user can access admin-only surfaces.
+ */
+export async function requireAuthenticatedAdminAppUser() {
+  const user = await getAuthenticatedAppUser();
+
+  if (!user.isAdmin) {
+    redirect(APP_ROUTES.dashboard);
+  }
+
+  return user;
+}
