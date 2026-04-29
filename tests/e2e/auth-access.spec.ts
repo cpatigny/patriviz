@@ -10,6 +10,7 @@ import {
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import {
   ACCESS_DENIED_REDIRECT,
@@ -23,6 +24,7 @@ import {
   seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
   seedUser,
   sessionCookieName,
   testBaseUrl,
@@ -269,6 +271,49 @@ test('authenticated users can add a manual position from an account detail page'
   ).toBeVisible();
 });
 
+test('authenticated users can add a cash movement from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
+  await expect(page.getByText('0 opération', { exact: true })).toBeVisible();
+
+  await page
+    .getByRole('button', { name: 'Ajouter une opération' })
+    .first()
+    .click();
+  await page.getByLabel('Montant').fill('500');
+  await page.getByLabel('Libellé').fill('Virement entrant');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  await expect(page.getByText('Opération ajoutée : Versement')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Virement entrant' }),
+  ).toBeVisible();
+  await expect(page.getByText('+500,00 €')).toBeVisible();
+  await expect(
+    page.locator('[data-slot="card"]').filter({
+      has: page.getByText('Liquidités', { exact: true }),
+    }),
+  ).toContainText('500,00 €');
+});
+
 test('authenticated users can edit a manual position from an account detail page', async ({
   context,
   page,
@@ -470,6 +515,40 @@ test('account detail pages list existing manual positions', async ({
   await expect(row).toContainText('ETF');
   await expect(row).toContainText('LU1681043599');
   await expect(row).toContainText('3');
+});
+
+test('account detail pages list existing account movements', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    amount: '500.00',
+    description: 'Virement entrant',
+    executedAt: new Date('2025-12-06T00:00:00.000Z'),
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'Versement', exact: true }),
+  });
+
+  await expect(row).toContainText('06/12/2025');
+  await expect(row).toContainText('Versement');
+  await expect(row).toContainText('Virement entrant');
+  await expect(row).toContainText('+500,00 €');
 });
 
 test('admins can access the admin hub', async ({ context, page }) => {

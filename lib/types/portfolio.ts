@@ -5,6 +5,7 @@
 import type {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 
 export type PortfolioAccountKind =
@@ -12,6 +13,9 @@ export type PortfolioAccountKind =
 
 export type PortfolioPositionAssetType =
   (typeof PORTFOLIO_POSITION_ASSET_TYPES)[keyof typeof PORTFOLIO_POSITION_ASSET_TYPES];
+
+export type PortfolioTransactionKind =
+  (typeof PORTFOLIO_TRANSACTION_KINDS)[keyof typeof PORTFOLIO_TRANSACTION_KINDS];
 
 export type PortfolioAccountSummary = {
   createdAt: Date;
@@ -34,5 +38,16 @@ export type PortfolioPositionSummary = {
   label: string;
   quantity: string;
   symbol: string | null;
+  updatedAt: Date;
+};
+
+export type PortfolioTransactionSummary = {
+  amount: string;
+  createdAt: Date;
+  currency: string;
+  description: string | null;
+  executedAt: Date;
+  id: string;
+  kind: PortfolioTransactionKind;
   updatedAt: Date;
 };

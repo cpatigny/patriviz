@@ -29,12 +29,18 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
+  PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
+import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
+import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
+import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
@@ -52,17 +58,23 @@ type DashboardAccountDetailPageProps = {
   }>;
 };
 
+/**
+ * Account detail page showing summary cards, transaction timeline, and
+ * currently tracked positions.
+ */
 export default async function DashboardAccountDetailPage({
   params,
 }: DashboardAccountDetailPageProps) {
-  const user = await getAuthenticatedAppUser();
-  const currentProfile = await getCurrentProfile();
+  const [{ accountId }, user, currentProfile] = await Promise.all([
+    params,
+    getAuthenticatedAppUser(),
+    getCurrentProfile(),
+  ]);
 
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
   }
 
-  const { accountId } = await params;
   const account = await findPrismaPortfolioAccountByIdForProfile(
     currentProfile.profile.id,
     accountId,
@@ -72,7 +84,11 @@ export default async function DashboardAccountDetailPage({
     notFound();
   }
 
-  const positions = await listPrismaPortfolioPositionsByAccountId(account.id);
+  const [positions, transactions] = await Promise.all([
+    listPrismaPortfolioPositionsByAccountId(account.id),
+    listPrismaPortfolioTransactionsByAccountId(account.id),
+  ]);
+  const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
   const AccountIcon = portfolioAccountKindIcons[account.kind];
 
   return (
@@ -104,8 +120,9 @@ export default async function DashboardAccountDetailPage({
               </div>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Ajoutez les positions déjà détenues dans ce compte pour commencer
-              à suivre votre portefeuille.
+              Suivez les opérations déjà passées sur ce compte et conservez vos
+              positions manuelles tant que l&apos;historique d&apos;achats et de
+              ventes n&apos;est pas encore saisi.
             </p>
           </div>
 
@@ -144,15 +161,90 @@ export default async function DashboardAccountDetailPage({
           </Card>
 
           <Card className="px-6 py-6">
-            <CardLabel>Usage</CardLabel>
-            <CardTitle size="lg" className="mt-3">
-              Suivi manuel des positions
+            <CardLabel>Liquidités</CardLabel>
+            <CardTitle size="xl" className="mt-3">
+              {formatCurrency(accountCashBalance, account.currency)}
             </CardTitle>
             <CardDescription className="mt-3">
-              Commencez par renseigner les positions présentes dans ce compte.
-              Vous pourrez ensuite y ajouter les mouvements et la valorisation.
+              Solde calculé à partir des versements, retraits, dividendes et
+              frais déjà enregistrés sur ce compte.
             </CardDescription>
           </Card>
+        </section>
+
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Badge
+              variant="surface"
+              size="pill"
+              className="normal-case tracking-normal"
+            >
+              {transactions.length} opération
+              {transactions.length > 1 ? 's' : ''}
+            </Badge>
+            <AddPortfolioTransactionDialog accountId={account.id} />
+          </div>
+
+          {transactions.length > 0 ? (
+            <Card className="overflow-hidden px-0 py-0">
+              <Table className="table-fixed">
+                <TableHeader className="bg-muted/40">
+                  <TableRow className="border-border hover:bg-transparent">
+                    <TableHead className="w-[18%] px-6 py-4 text-muted-foreground">
+                      Date
+                    </TableHead>
+                    <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                      Type
+                    </TableHead>
+                    <TableHead className="px-4 py-4 text-muted-foreground">
+                      Libellé
+                    </TableHead>
+                    <TableHead className="w-[18%] px-6 py-4 text-right text-muted-foreground">
+                      Montant
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {transactions.map((transaction) => (
+                    <TableRow key={transaction.id} className="border-border">
+                      <TableCell className="px-6 py-4 text-muted-foreground">
+                        {formatDate(transaction.executedAt)}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-muted-foreground">
+                        {PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-muted-foreground">
+                        {transaction.description ?? '—'}
+                      </TableCell>
+                      <TableCell
+                        className={`px-6 py-4 text-right font-medium ${getTransactionAmountTone(
+                          transaction,
+                        )}`}
+                      >
+                        {formatSignedTransactionAmount(transaction)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          ) : (
+            <Card className="px-6 py-8">
+              <div className="mx-auto max-w-2xl text-center">
+                <CardLabel size="md">Opérations</CardLabel>
+                <CardTitle size="xl" className="mt-3">
+                  Aucune opération pour le moment
+                </CardTitle>
+                <CardDescription size="lg" className="mt-3">
+                  Commencez par enregistrer les versements, retraits, dividendes
+                  ou frais déjà passés sur ce compte.
+                </CardDescription>
+                <div className="mt-6 flex justify-center">
+                  <AddPortfolioTransactionDialog accountId={account.id} />
+                </div>
+              </div>
+            </Card>
+          )}
         </section>
 
         <section className="space-y-4">
@@ -196,11 +288,9 @@ export default async function DashboardAccountDetailPage({
                   {positions.map((position) => (
                     <TableRow key={position.id} className="border-border">
                       <TableCell className="px-6 py-4 whitespace-normal">
-                        <div className="space-y-1">
-                          <p className="font-medium text-white">
-                            {position.label}
-                          </p>
-                        </div>
+                        <p className="font-medium text-white">
+                          {position.label}
+                        </p>
                       </TableCell>
                       <TableCell className="px-4 py-4 text-muted-foreground">
                         {
@@ -240,7 +330,7 @@ export default async function DashboardAccountDetailPage({
                 </CardTitle>
                 <CardDescription size="lg" className="mt-3">
                   Ajoutez une première position pour commencer à suivre le
-                  contenu de ce compte d’investissement.
+                  contenu de ce compte d&apos;investissement.
                 </CardDescription>
                 <div className="mt-6 flex justify-center">
                   <AddPortfolioPositionDialog accountId={account.id} />
@@ -252,4 +342,37 @@ export default async function DashboardAccountDetailPage({
       </AppPage>
     </AppShell>
   );
+}
+
+function formatDate(value: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(value);
+}
+
+function formatCurrency(amount: string, currency: string) {
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency,
+  }).format(Number(amount));
+}
+
+function formatSignedTransactionAmount(
+  transaction: PortfolioTransactionSummary,
+) {
+  const sign =
+    PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind] === 'credit'
+      ? '+'
+      : '-';
+
+  return `${sign}${formatCurrency(transaction.amount, transaction.currency)}`;
+}
+
+function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
+  return PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind] === 'credit'
+    ? 'text-accent'
+    : 'text-red-300';
 }

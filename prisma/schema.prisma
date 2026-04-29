@@ -32,6 +32,13 @@ enum PortfolioPositionAssetType {
   OTHER
 }
 
+enum PortfolioTransactionKind {
+  CASH_DEPOSIT
+  CASH_WITHDRAWAL
+  DIVIDEND
+  FEE
+}
+
 model Profile {
   id                String             @id @default(cuid())
   displayName       String?
@@ -109,6 +116,7 @@ model PortfolioAccount {
   updatedAt   DateTime            @updatedAt
   profile     Profile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
   positions   PortfolioPosition[]
+  transactions PortfolioTransaction[]
 
   @@index([profileId, kind])
 }
@@ -126,4 +134,19 @@ model PortfolioPosition {
   portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
 
   @@index([portfolioAccountId, createdAt])
+}
+
+model PortfolioTransaction {
+  id                 String                   @id @default(cuid())
+  portfolioAccountId String
+  kind               PortfolioTransactionKind
+  amount             Decimal                  @db.Decimal(20, 2)
+  currency           String                   @default("EUR")
+  description        String?
+  executedAt         DateTime                 @db.Date
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  portfolioAccount   PortfolioAccount         @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioAccountId, executedAt, createdAt])
 }

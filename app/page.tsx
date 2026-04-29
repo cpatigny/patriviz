@@ -65,7 +65,7 @@ const oversightSignals = [
     title: 'Répartition',
   },
   {
-    detail: 'Les mouvements importants restent visibles.',
+    detail: 'Les opérations importantes restent visibles.',
     title: 'Suivi',
   },
 ] as const;
@@ -154,7 +154,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <p className="max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg">
                   Patriviz rassemble PEA, assurance-vie, CTO et crypto dans une
                   lecture patrimoniale unique, pensée pour suivre l’allocation,
-                  la liquidité et les mouvements importants sans bruit inutile.
+                  la liquidité et les opérations importantes sans bruit inutile.
                 </p>
               </div>
             </div>

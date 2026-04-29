@@ -58,7 +58,7 @@ export default async function DashboardAccountsPage() {
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
               Créez vos comptes patrimoniaux pour organiser votre PEA, votre
               assurance-vie, votre CTO et votre poche crypto avant d’y ajouter
-              vos positions et mouvements.
+              vos positions et opérations.
             </p>
           </div>
 

@@ -22,8 +22,10 @@ import type {
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
-  PortfolioPositionSummary,
   PortfolioAccountSummary,
+  PortfolioPositionSummary,
+  PortfolioTransactionKind,
+  PortfolioTransactionSummary,
 } from '../../lib/types/portfolio';
 
 const connectionString = process.env.DATABASE_URL;
@@ -57,6 +59,7 @@ export async function disconnectTestDb() {
  */
 export async function resetTestAuthState() {
   await pool.query('DELETE FROM "PortfolioPosition"');
+  await pool.query('DELETE FROM "PortfolioTransaction"');
   await pool.query('DELETE FROM "PortfolioAccount"');
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
@@ -350,6 +353,74 @@ export function createPortfolioPositionDb() {
 }
 
 /**
+ * Returns the minimal portfolio-transaction repository contracts used by
+ * integration tests.
+ */
+export function createPortfolioTransactionDb() {
+  return {
+    async createPortfolioTransactionRecord(input: {
+      amount: string;
+      currency: string;
+      description: string | null;
+      executedAt: Date;
+      kind: PortfolioTransactionKind;
+      portfolioAccountId: string;
+    }) {
+      const result = await pool.query(
+        `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+         RETURNING "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"`,
+        [
+          randomUUID(),
+          input.portfolioAccountId,
+          input.kind,
+          input.amount,
+          input.currency,
+          input.description,
+          input.executedAt,
+        ],
+      );
+
+      return {
+        ...result.rows[0],
+        amount: normalizeDecimalString(result.rows[0].amount),
+      } as PortfolioTransactionSummary;
+    },
+    async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
+      const result = await pool.query(
+        `SELECT "id"
+         FROM "PortfolioAccount"
+         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
+         LIMIT 1`,
+        [accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+      };
+    },
+    async listPortfolioTransactionsByAccountId(accountId: string) {
+      const result = await pool.query(
+        `SELECT "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"
+         FROM "PortfolioTransaction"
+         WHERE "portfolioAccountId" = $1
+         ORDER BY "executedAt" DESC, "createdAt" DESC, "id" DESC`,
+        [accountId],
+      );
+
+      return result.rows.map((row) => ({
+        ...row,
+        amount: normalizeDecimalString(row.amount),
+      })) as PortfolioTransactionSummary[];
+    },
+  };
+}
+
+/**
  * Creates a persisted user and matching session row so browser tests can start
  * from an authenticated state without going through Google OAuth.
  */
@@ -472,6 +543,38 @@ export async function seedPortfolioPosition(input: {
     ...result.rows[0],
     quantity: normalizeDecimalString(result.rows[0].quantity),
   } as PortfolioPositionSummary;
+}
+
+/**
+ * Inserts one account transaction for the requested account.
+ */
+export async function seedPortfolioTransaction(input: {
+  accountId: string;
+  amount: string;
+  description?: string;
+  executedAt: Date;
+  kind: PortfolioTransactionKind;
+  currency?: string;
+}) {
+  const result = await pool.query(
+    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+     RETURNING "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"`,
+    [
+      randomUUID(),
+      input.accountId,
+      input.kind,
+      input.amount,
+      input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+      input.description ?? null,
+      input.executedAt,
+    ],
+  );
+
+  return {
+    ...result.rows[0],
+    amount: normalizeDecimalString(result.rows[0].amount),
+  } as PortfolioTransactionSummary;
 }
 
 /**

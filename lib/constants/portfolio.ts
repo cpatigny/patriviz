@@ -1,5 +1,6 @@
 /**
- * @fileoverview Shared portfolio account and position identifiers and labels.
+ * @fileoverview Shared portfolio account, position, and transaction
+ * identifiers and labels.
  */
 
 export const PORTFOLIO_ACCOUNT_KINDS = {
@@ -34,6 +35,27 @@ export const PORTFOLIO_POSITION_ASSET_TYPE_LABELS = {
   [PORTFOLIO_POSITION_ASSET_TYPES.crypto]: 'Crypto',
   [PORTFOLIO_POSITION_ASSET_TYPES.cash]: 'Liquidités',
   [PORTFOLIO_POSITION_ASSET_TYPES.other]: 'Autre',
+} as const;
+
+export const PORTFOLIO_TRANSACTION_KINDS = {
+  cashDeposit: 'CASH_DEPOSIT',
+  cashWithdrawal: 'CASH_WITHDRAWAL',
+  dividend: 'DIVIDEND',
+  fee: 'FEE',
+} as const;
+
+export const PORTFOLIO_TRANSACTION_KIND_LABELS = {
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]: 'Versement',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]: 'Retrait',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]: 'Dividende',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]: 'Frais',
+} as const;
+
+export const PORTFOLIO_TRANSACTION_KIND_DIRECTIONS = {
+  [PORTFOLIO_TRANSACTION_KINDS.cashDeposit]: 'credit',
+  [PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal]: 'debit',
+  [PORTFOLIO_TRANSACTION_KINDS.dividend]: 'credit',
+  [PORTFOLIO_TRANSACTION_KINDS.fee]: 'debit',
 } as const;
 
 export const DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY = 'EUR';
