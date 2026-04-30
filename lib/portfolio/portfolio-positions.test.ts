@@ -73,6 +73,113 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects an invalid asset type on creation', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: 'REAL_ESTATE',
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
+    });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('rejects an inaccessible account on creation', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue(null);
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound,
+    });
+
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing label on update', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+          label: '   ',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.missingLabel,
+    });
+
+    expect(findAccessiblePortfolioPosition).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid asset type on update', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: 'REAL_ESTATE',
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
+    });
+
+    expect(findAccessiblePortfolioPosition).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('normalizes and persists a valid manual position on creation', async () => {
     const position: PortfolioPositionSummary = {
       id: 'position-id',
@@ -165,6 +272,92 @@ describe('portfolio position services', () => {
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       symbol: 'CW8',
       isin: 'LU1681043599',
+    });
+  });
+
+  it('normalizes empty optional symbol and isin values to null', async () => {
+    const createdPosition: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'Amundi World',
+      symbol: null,
+      isin: null,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    };
+    const updatedPosition: PortfolioPositionSummary = {
+      ...createdPosition,
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const createPersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const updatePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    createPersistPortfolioPosition.mockResolvedValue(createdPosition);
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    updatePersistPortfolioPosition.mockResolvedValue(updatedPosition);
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        createPersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+          symbol: '   ',
+          isin: '   ',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position: createdPosition,
+    });
+
+    expect(createPersistPortfolioPosition).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-id',
+      label: 'Amundi World',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      symbol: null,
+      isin: null,
+    });
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        updatePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+          symbol: '   ',
+          isin: '   ',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position: updatedPosition,
+    });
+
+    expect(updatePersistPortfolioPosition).toHaveBeenCalledWith({
+      positionId: 'position-id',
+      portfolioAccountId: 'account-id',
+      label: 'Amundi World',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      symbol: null,
+      isin: null,
     });
   });
 
