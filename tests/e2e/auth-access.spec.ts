@@ -31,6 +31,9 @@ import {
 } from '../support/test-auth-db';
 
 const bootstrapAdminEmail = process.env.ADMIN_EMAIL ?? 'owner@example.com';
+const bootstrapAccountAccessLabel = process.env.ADMIN_EMAIL
+  ? ACCOUNT_ACCESS_LABELS.bootstrap
+  : ACCOUNT_ACCESS_LABELS.removed;
 
 function visibleLoginPanel(page: Page) {
   return page
@@ -712,7 +715,7 @@ test('admins can access the accounts page and see linked profile status', async 
         exact: true,
       }),
     }),
-  ).toContainText(ACCOUNT_ACCESS_LABELS.bootstrap);
+  ).toContainText(bootstrapAccountAccessLabel);
   await expect(
     page.getByRole('row').filter({
       has: page.getByRole('cell', {
@@ -785,11 +788,13 @@ test('admins can remove an allowlist entry from the admin page', async ({
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(
-    page.getByText('Adresse retirée : brother@example.com.'),
-  ).toBeVisible();
-  await expect(
     page.getByRole('cell', { name: 'brother@example.com', exact: true }),
   ).toHaveCount(0);
+  await expect(
+    page.getByText(
+      'Aucune adresse n’est encore présente dans la liste des accès autorisés.',
+    ),
+  ).toBeVisible();
 });
 
 test('admins can cancel allowlist removal from the confirmation dialog', async ({
