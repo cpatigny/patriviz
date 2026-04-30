@@ -3,12 +3,11 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { USER_ROLES } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-const authMock =
-  jest.fn<
-    () => Promise<{
-      user?: { email?: string | null; name?: string | null };
-    } | null>
-  >();
+const authMock = jest.fn<
+  () => Promise<{
+    user?: { email?: string | null; name?: string | null };
+  } | null>
+>();
 const redirectMock = jest.fn<(href: string) => never>();
 const getPersistedUserRoleMock =
   jest.fn<
