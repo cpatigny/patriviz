@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import { USER_ROLES } from '@/lib/constants/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+const authMock =
+  jest.fn<
+    () => Promise<{
+      user?: { email?: string | null; name?: string | null };
+    } | null>
+  >();
+const redirectMock = jest.fn<(href: string) => never>();
+const getPersistedUserRoleMock =
+  jest.fn<
+    (email: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
+  >();
+
+jest.mock('@/auth', () => ({
+  auth: authMock,
+}));
+
+jest.mock('next/navigation', () => ({
+  redirect: redirectMock,
+}));
+
+jest.mock('./user-role', () => ({
+  getPersistedUserRole: getPersistedUserRoleMock,
+}));
+
+describe('app shell runtime', () => {
+  beforeEach(() => {
+    authMock.mockReset();
+    redirectMock.mockReset();
+    getPersistedUserRoleMock.mockReset();
+  });
+
+  it('redirects anonymous users away from the protected shell', async () => {
+    authMock.mockResolvedValue(null);
+    redirectMock.mockImplementation(() => {
+      throw new Error('REDIRECT_HOME');
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).rejects.toThrow('REDIRECT_HOME');
+    expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.home);
+  });
+
+  it('resolves the authenticated shell user with admin access', async () => {
+    authMock.mockResolvedValue({
+      user: { email: 'admin@example.com', name: 'Admin Owner' },
+    });
+    getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.admin);
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toEqual({
+      email: 'admin@example.com',
+      isAdmin: true,
+      name: 'Admin Owner',
+      role: USER_ROLES.admin,
+    });
+  });
+
+  it('redirects non-admin users from admin-only shell surfaces', async () => {
+    authMock.mockResolvedValue({
+      user: { email: 'owner@example.com', name: 'Owner' },
+    });
+    getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.user);
+    redirectMock.mockImplementation(() => {
+      throw new Error('REDIRECT_DASHBOARD');
+    });
+
+    const { requireAuthenticatedAdminAppUser } =
+      await import('./app-shell-runtime');
+
+    await expect(requireAuthenticatedAdminAppUser()).rejects.toThrow(
+      'REDIRECT_DASHBOARD',
+    );
+    expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.dashboard);
+  });
+});

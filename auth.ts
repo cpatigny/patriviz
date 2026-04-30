@@ -12,7 +12,9 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
-function requireEnv(name: 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET') {
+type RequiredAuthEnv = 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET' | 'AUTH_SECRET';
+
+function requireEnv(name: RequiredAuthEnv) {
   const value = process.env[name];
 
   if (!value) {
@@ -41,6 +43,7 @@ const authPolicyDependencies = {
 
 const authConfig = {
   adapter: createProfiledAuthAdapter(prisma),
+  secret: requireEnv('AUTH_SECRET'),
   trustHost: true,
   pages: {
     error: APP_ROUTES.authError,
