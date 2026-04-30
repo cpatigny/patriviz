@@ -149,6 +149,31 @@ describe('portfolio account actions', () => {
     });
   });
 
+  it('returns a schema validation error when the account name is missing on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', '   ');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'name',
+      message: 'Le nom du compte est requis',
+      nameError: 'Le nom du compte est requis',
+      status: 'error',
+    });
+  });
+
   it('returns a schema validation error when the account name is too long on create', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -301,6 +326,59 @@ describe('portfolio account actions', () => {
     });
   });
 
+  it('returns a schema validation error when the edited institution is too long', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', 'PEA long terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('institution', 'a'.repeat(121));
+
+    await expect(
+      updatePortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Le nom de l’établissement dépasse 120 caractères',
+      nameError: null,
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the edited account name is missing', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', '   ');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    await expect(
+      updatePortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'name',
+      message: 'Le nom du compte est requis',
+      nameError: 'Le nom du compte est requis',
+      status: 'error',
+    });
+  });
+
   it('returns a schema validation error when the edited account id is invalid', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -383,5 +461,28 @@ describe('portfolio account actions', () => {
     expect(archivePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
     expect(refreshMock).toHaveBeenCalled();
     expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.dashboardAccounts);
+  });
+
+  it('returns an error when archiving an inaccessible account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(null);
+
+    const { archivePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+
+    await expect(
+      archivePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    });
   });
 });

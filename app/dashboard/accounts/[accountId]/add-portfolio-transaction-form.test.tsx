@@ -139,7 +139,7 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('combobox', { name: /Type d.opération/i }),
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
     );
 
     expect(screen.getByText('Compte')).toBeVisible();
@@ -170,6 +170,133 @@ describe('AddPortfolioTransactionForm', () => {
     ).toBeVisible();
   });
 
+  it('shows an amount-based opening form for assurance-vie accounts', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIFE_INSURANCE"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(screen.getByRole('spinbutton', { name: /Montant/i })).toBeVisible();
+    expect(screen.queryByRole('spinbutton', { name: /Quantité/i })).toBeNull();
+    expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
+    expect(
+      screen.getByPlaceholderText(
+        'Support déjà détenu avant le début du suivi...',
+      ),
+    ).toBeVisible();
+  });
+
+  it('uses integer quantity controls for PEA trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
+    const unitPriceInput = screen.getByRole('spinbutton', {
+      name: /Prix unitaire/i,
+    });
+
+    expect(quantityInput).toHaveAttribute('min', '1');
+    expect(quantityInput).toHaveAttribute('step', '1');
+    expect(quantityInput).toHaveAttribute('placeholder', '2');
+    expect(unitPriceInput).toHaveAttribute('min', '0.01');
+    expect(unitPriceInput).toHaveAttribute('step', '0.01');
+    expect(unitPriceInput).toHaveAttribute('placeholder', '512.30');
+  });
+
+  it('uses decimal quantity controls for crypto trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="CRYPTO"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    const quantityInput = screen.getByRole('spinbutton', { name: /Quantité/i });
+    const unitPriceInput = screen.getByRole('spinbutton', {
+      name: /Prix unitaire/i,
+    });
+
+    expect(quantityInput).toHaveAttribute('min', '0.00000001');
+    expect(quantityInput).toHaveAttribute('step', 'any');
+    expect(quantityInput).toHaveAttribute('placeholder', '0.025');
+    expect(unitPriceInput).toHaveAttribute('min', '0.00000001');
+    expect(unitPriceInput).toHaveAttribute('step', 'any');
+    expect(unitPriceInput).toHaveAttribute('placeholder', '84250.125');
+    expect(
+      screen.getByPlaceholderText(
+        'Achat au comptant, renforcement progressif...',
+      ),
+    ).toBeVisible();
+  });
+
+  it('uses the dividend label and placeholder for position income operations', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'DIVIDEND',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(screen.getByText('Libellé')).toBeVisible();
+    expect(
+      screen.getByPlaceholderText(
+        'Dividende Air Liquide, coupon obligataire...',
+      ),
+    ).toBeVisible();
+  });
+
+  it('uses the note label and life-insurance sell placeholder for trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIFE_INSURANCE"
+        initialValues={{
+          ...initialValues,
+          kind: 'SELL',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(screen.getByText('Note')).toBeVisible();
+    expect(
+      screen.getByPlaceholderText(
+        'Rachat partiel, arbitrage sortant, désinvestissement...',
+      ),
+    ).toBeVisible();
+  });
+
   it('does not offer dividende in the crypto operation type list', () => {
     render(
       <AddPortfolioTransactionForm
@@ -181,7 +308,7 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     fireEvent.click(
-      screen.getByRole('combobox', { name: /Type d.opération/i }),
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
     );
 
     expect(screen.queryByText('Dividende')).toBeNull();

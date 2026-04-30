@@ -295,6 +295,46 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('returns a validation error when the unit price is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+    formData.set('unitPrice', '0');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'unitPrice',
+      message: 'Le prix unitaire doit être supérieur à 0',
+      status: 'error',
+    });
+  });
+
   it('returns a validation error when the note is too long', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -561,6 +601,46 @@ describe('portfolio transaction actions', () => {
       amountError: null,
       focusField: 'positionId',
       message: 'Cette position est introuvable',
+      status: 'error',
+    });
+  });
+
+  it('returns a validation error when the amount is invalid for an assurance-vie trade', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Assurance-vie principale',
+      kind: 'LIFE_INSURANCE',
+      institution: 'Spirica',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '0');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError:
+        'Le montant doit être supérieur à 0 avec 2 décimales maximum',
+      focusField: 'amount',
+      message: 'Le montant doit être supérieur à 0 avec 2 décimales maximum',
       status: 'error',
     });
   });

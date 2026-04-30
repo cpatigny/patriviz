@@ -165,6 +165,76 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('returns a schema validation error when the account id is invalid on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'La position ciblée est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the asset type is invalid on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', 'NOT_AN_ASSET_TYPE');
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Le type de position est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the symbol is too long on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+    formData.set('symbol', 'a'.repeat(33));
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Le symbole dépasse 32 caractères',
+      status: 'error',
+    });
+  });
+
   it('returns an error when the target account is not accessible on create', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -265,6 +335,79 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('returns a schema validation error when the asset type is invalid on update', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', 'NOT_AN_ASSET_TYPE');
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Le type de position est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the symbol is too long on update', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+    formData.set('symbol', 'a'.repeat(33));
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Le symbole dépasse 32 caractères',
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the position id is invalid on update', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', '   ');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'La position ciblée est invalide',
+      status: 'error',
+    });
+  });
+
   it('returns an error when the delete payload is invalid', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -338,5 +481,28 @@ describe('portfolio position actions', () => {
       'position-1',
     );
     expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('returns an error when deleting an inaccessible position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Cette position est introuvable',
+      status: 'error',
+    });
   });
 });

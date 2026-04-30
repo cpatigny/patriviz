@@ -225,6 +225,242 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('rejects a dividend without a linked position', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          executedAt: '2025-12-15',
+          amount: '18',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId,
+    });
+  });
+
+  it('rejects an invalid opening amount for an assurance-vie position', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    });
+  });
+
+  it('rejects an invalid opening quantity for a crypto position', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'CRYPTO',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
+    });
+  });
+
+  it('rejects an invalid amount for an amount-based buy', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    });
+  });
+
+  it('rejects an invalid fee format for an amount-based buy', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '250',
+          feeAmount: '1.999',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+  });
+
+  it('rejects an invalid quantity for a crypto trade', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'CRYPTO',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0',
+          unitPrice: '512.30',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
+    });
+  });
+
+  it('rejects an invalid unit price for a crypto trade', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'CRYPTO',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '0.5',
+          unitPrice: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
+    });
+  });
+
+  it('rejects an invalid fee format for a security trade', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '2',
+          unitPrice: '512.30',
+          feeAmount: '1.999',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+  });
+
   it('rejects an invalid unit price for a security trade', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -513,6 +749,21 @@ describe('portfolio transaction services', () => {
     ).toBe('215.00');
   });
 
+  it('ignores neutral transactions when deriving cash', () => {
+    expect(
+      calculatePortfolioAccountCashBalance([
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          amount: '1000.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '500.00',
+        },
+      ]),
+    ).toBe('500.00');
+  });
+
   it('derives security holdings from opening, buy, and sell transactions', () => {
     const positions: PortfolioPositionSummary[] = [
       {
@@ -673,6 +924,50 @@ describe('portfolio transaction services', () => {
         id: 'position-1',
         holdingMetric: 'AMOUNT',
         holdingValue: '1150.00',
+      }),
+    ]);
+  });
+
+  it('keeps positions with no matching holding transactions at zero', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      {
+        id: 'tx-1',
+        portfolioPositionId: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'position-1',
+        holdingMetric: 'QUANTITY',
+        holdingValue: '0.00000000',
       }),
     ]);
   });
