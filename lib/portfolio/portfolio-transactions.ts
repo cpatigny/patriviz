@@ -238,6 +238,10 @@ function isPositionHoldingTransaction(
   );
 }
 
+/**
+ * Applies one amount-based transaction to a support tracked in currency rather
+ * than in units.
+ */
 function applyAmountHoldingTransaction(
   holdingsByPositionId: Map<string, string>,
   transaction: PortfolioTransactionSummary & {
@@ -254,6 +258,9 @@ function applyAmountHoldingTransaction(
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
 
+/**
+ * Applies one quantity-based transaction to a security or crypto position.
+ */
 function applyQuantityHoldingTransaction(
   holdingsByPositionId: Map<string, string>,
   transaction: PortfolioTransactionSummary & {
@@ -274,6 +281,10 @@ function applyQuantityHoldingTransaction(
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
 
+/**
+ * Validates and normalizes the raw transaction input before any ownership
+ * lookup or persistence happens.
+ */
 function normalizePortfolioTransactionInput(
   input: CreatePortfolioTransactionInput,
 ):
@@ -318,6 +329,10 @@ function normalizePortfolioTransactionInput(
   };
 }
 
+/**
+ * Rejects transaction kinds that are not compatible with the target account
+ * model.
+ */
 function isAccountKindCompatibleTransaction(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
@@ -332,6 +347,10 @@ function isAccountKindCompatibleTransaction(
   );
 }
 
+/**
+ * Resolves the linked position only when the normalized payload actually needs
+ * one.
+ */
 async function resolveLinkedPortfolioPosition(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   profileId: string,
@@ -345,6 +364,10 @@ async function resolveLinkedPortfolioPosition(
   return findAccessiblePortfolioPosition(profileId, accountId, positionId);
 }
 
+/**
+ * Converts one normalized transaction payload into the persistence contract
+ * expected by the repository layer.
+ */
 function buildPersistPortfolioTransactionInput(
   portfolioAccountId: string,
   accountKind: PortfolioAccountKind,
@@ -375,6 +398,10 @@ function buildPersistPortfolioTransactionInput(
   };
 }
 
+/**
+ * Drops quantity and unit price for amount-only account kinds such as
+ * assurance-vie.
+ */
 function getPersistTradeFields(
   accountKind: PortfolioAccountKind,
   normalizedInput: NormalizedTransactionPayload,
@@ -388,6 +415,9 @@ function getPersistTradeFields(
       };
 }
 
+/**
+ * Narrows one raw string to a supported transaction kind constant.
+ */
 function isPortfolioTransactionKind(
   value?: string | null,
 ): value is PortfolioTransactionKind {
@@ -396,6 +426,9 @@ function isPortfolioTransactionKind(
   );
 }
 
+/**
+ * Narrows one transaction kind to buy or sell operations.
+ */
 function isPositionTradeTransactionKind(
   value: PortfolioTransactionKind,
 ): value is
@@ -407,18 +440,30 @@ function isPositionTradeTransactionKind(
   );
 }
 
+/**
+ * Narrows one transaction kind to the synthetic opening operation used to seed
+ * existing holdings.
+ */
 function isPositionOpeningTransactionKind(
   value: PortfolioTransactionKind,
 ): value is (typeof PORTFOLIO_TRANSACTION_KINDS)['positionOpening'] {
   return value === PORTFOLIO_TRANSACTION_KINDS.positionOpening;
 }
 
+/**
+ * Narrows one transaction kind to amount-based position income such as
+ * dividends.
+ */
 function isPositionLinkedAmountTransactionKind(
   value: PortfolioTransactionKind,
 ): value is (typeof PORTFOLIO_TRANSACTION_KINDS)['dividend'] {
   return value === PORTFOLIO_TRANSACTION_KINDS.dividend;
 }
 
+/**
+ * Dispatches the raw payload to the account-kind-specific normalization path
+ * required by the selected transaction kind.
+ */
 function normalizePortfolioTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
@@ -441,6 +486,9 @@ function normalizePortfolioTransactionPayload(
   return normalizeAccountAmountTransactionPayload(input);
 }
 
+/**
+ * Normalizes one account-level money movement that does not target a position.
+ */
 function normalizeAccountAmountTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
@@ -465,6 +513,9 @@ function normalizeAccountAmountTransactionPayload(
   };
 }
 
+/**
+ * Normalizes one amount-based position-linked operation such as a dividend.
+ */
 function normalizePositionAmountTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
@@ -498,6 +549,10 @@ function normalizePositionAmountTransactionPayload(
   };
 }
 
+/**
+ * Normalizes one opening operation used to seed a position before ongoing
+ * ledger tracking begins.
+ */
 function normalizePositionOpeningTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
@@ -556,6 +611,10 @@ function normalizePositionOpeningTransactionPayload(
   };
 }
 
+/**
+ * Normalizes one buy or sell payload and derives its resulting account cash
+ * impact.
+ */
 function normalizeTradeTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
@@ -675,23 +734,36 @@ function normalizeTradeTransactionPayload(
   };
 }
 
+/**
+ * Resolves the trade input mode associated with one account kind.
+ */
 function getPortfolioAccountTradeInputMode(
   accountKind: PortfolioAccountKind,
 ): PortfolioAccountTradeInputMode {
   return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
 }
 
+/**
+ * Returns one required trimmed string or `null` when it is missing.
+ */
 function normalizeRequiredText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
   return normalizedValue || null;
 }
 
+/**
+ * Returns one optional trimmed string or `null` when it is empty.
+ */
 function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
   return normalizedValue ? normalizedValue : null;
 }
 
+/**
+ * Validates one strictly positive money amount with two decimal digits at
+ * most.
+ */
 function normalizeMoneyAmount(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
@@ -708,6 +780,9 @@ function normalizeMoneyAmount(value?: string | null) {
   return `${integerPart}.${decimalPart.padEnd(2, '0')}`;
 }
 
+/**
+ * Validates one strictly positive integer represented as text.
+ */
 function normalizePositiveInteger(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
@@ -718,18 +793,29 @@ function normalizePositiveInteger(value?: string | null) {
   return Number(normalizedValue) > 0 ? normalizedValue : null;
 }
 
+/**
+ * Normalizes one security quantity that must remain an integer number of
+ * units.
+ */
 function normalizeSecurityQuantity(value?: string | null) {
   const normalizedValue = normalizePositiveInteger(value);
 
   return normalizedValue ? normalizeScaledDecimal(normalizedValue, 8) : null;
 }
 
+/**
+ * Normalizes one unit price for integer-quantity securities.
+ */
 function normalizeSecurityUnitPrice(value?: string | null) {
   const normalizedValue = normalizeMoneyAmount(value);
 
   return normalizedValue ? normalizeScaledDecimal(normalizedValue, 8) : null;
 }
 
+/**
+ * Validates one optional fee amount while preserving the distinction between
+ * empty, invalid, and positive values.
+ */
 function normalizeOptionalFeeAmount(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
@@ -750,6 +836,9 @@ function normalizeOptionalFeeAmount(value?: string | null) {
   return `${integerPart}.${decimalPart.padEnd(2, '0')}`;
 }
 
+/**
+ * Normalizes one strictly positive decimal value at the requested scale.
+ */
 function normalizeScaledDecimal(
   value: string | null | undefined,
   scale: number,
@@ -770,6 +859,9 @@ function normalizeScaledDecimal(
   return `${integerPart}.${decimalPart.padEnd(scale, '0')}`;
 }
 
+/**
+ * Parses one `YYYY-MM-DD` string into a UTC date anchored at midnight.
+ */
 function normalizeDateOnly(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
@@ -782,6 +874,10 @@ function normalizeDateOnly(value?: string | null) {
   return Number.isNaN(normalizedDate.getTime()) ? null : normalizedDate;
 }
 
+/**
+ * Computes the net cash impact of one buy or sell expressed with quantity and
+ * unit price.
+ */
 function calculateTradeTransactionAmount(
   kind:
     | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
@@ -807,6 +903,10 @@ function calculateTradeTransactionAmount(
   return minorUnitsToMoneyAmount(netMinorUnits);
 }
 
+/**
+ * Computes the net cash impact of one buy or sell already expressed as a gross
+ * amount.
+ */
 function calculateTradeTransactionAmountFromGrossAmount(
   kind:
     | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
@@ -829,6 +929,9 @@ function calculateTradeTransactionAmountFromGrossAmount(
   return minorUnitsToMoneyAmount(netMinorUnits);
 }
 
+/**
+ * Converts one decimal string into a scaled bigint for exact arithmetic.
+ */
 function scaledDecimalToBigInt(value: string, scale: number) {
   const [integerPart = '0', decimalPart = ''] = value.split('.');
   const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
@@ -839,6 +942,9 @@ function scaledDecimalToBigInt(value: string, scale: number) {
   );
 }
 
+/**
+ * Rounds one scaled bigint down to a lower scale using half-up rounding.
+ */
 function roundScaledBigInt(value: bigint, fromScale: number, toScale: number) {
   if (fromScale <= toScale) {
     return Number(value * BigInt(10) ** BigInt(toScale - fromScale));
@@ -853,10 +959,16 @@ function roundScaledBigInt(value: bigint, fromScale: number, toScale: number) {
   return Number(rounded);
 }
 
+/**
+ * Converts one normalized money string to integer minor units.
+ */
 function moneyAmountToMinorUnits(value: string) {
   return Math.round(Number(value) * 100);
 }
 
+/**
+ * Converts integer minor units back to a normalized money string.
+ */
 function minorUnitsToMoneyAmount(value: number) {
   const sign = value < 0 ? '-' : '';
   const absoluteValue = Math.abs(value);
@@ -866,18 +978,27 @@ function minorUnitsToMoneyAmount(value: number) {
   return `${sign}${integerPart}.${decimalPart.toString().padStart(2, '0')}`;
 }
 
+/**
+ * Adds two normalized money amounts.
+ */
 function addMoneyAmounts(left: string, right: string) {
   return minorUnitsToMoneyAmount(
     moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
   );
 }
 
+/**
+ * Subtracts one normalized money amount from another.
+ */
 function subtractMoneyAmounts(left: string, right: string) {
   return minorUnitsToMoneyAmount(
     moneyAmountToMinorUnits(left) - moneyAmountToMinorUnits(right),
   );
 }
 
+/**
+ * Adds two scaled decimal strings while preserving the requested precision.
+ */
 function addScaledDecimals(left: string, right: string, scale: number) {
   return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) + scaledDecimalToBigInt(right, scale),
@@ -885,6 +1006,10 @@ function addScaledDecimals(left: string, right: string, scale: number) {
   );
 }
 
+/**
+ * Subtracts one scaled decimal string from another while preserving the
+ * requested precision.
+ */
 function subtractScaledDecimals(left: string, right: string, scale: number) {
   return scaledBigIntToDecimalString(
     scaledDecimalToBigInt(left, scale) - scaledDecimalToBigInt(right, scale),
@@ -892,6 +1017,9 @@ function subtractScaledDecimals(left: string, right: string, scale: number) {
   );
 }
 
+/**
+ * Converts one scaled bigint back to a normalized decimal string.
+ */
 function scaledBigIntToDecimalString(value: bigint, scale: number) {
   const zero = BigInt(0);
   const sign = value < zero ? '-' : '';

@@ -341,6 +341,9 @@ export function parseDeletePortfolioPositionFormData(
   };
 }
 
+/**
+ * Maps the first account-creation zod issue to a stable UI-facing error code.
+ */
 function mapCreatePortfolioAccountFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: CreatePortfolioAccountFormErrorCode; ok: false } {
@@ -371,6 +374,9 @@ function mapCreatePortfolioAccountFormError(
   };
 }
 
+/**
+ * Maps the first account-update zod issue to a stable UI-facing error code.
+ */
 function mapUpdatePortfolioAccountFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: UpdatePortfolioAccountFormErrorCode; ok: false } {
@@ -401,6 +407,9 @@ function mapUpdatePortfolioAccountFormError(
   };
 }
 
+/**
+ * Maps the first position-creation zod issue to a stable UI-facing error code.
+ */
 function mapCreatePortfolioPositionFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: CreatePortfolioPositionFormErrorCode; ok: false } {
@@ -438,6 +447,9 @@ function mapCreatePortfolioPositionFormError(
   };
 }
 
+/**
+ * Maps the first position-update zod issue to a stable UI-facing error code.
+ */
 function mapUpdatePortfolioPositionFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: UpdatePortfolioPositionFormErrorCode; ok: false } {

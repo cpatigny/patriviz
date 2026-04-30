@@ -23,6 +23,8 @@ export type AuthenticatedAppUser = {
 /**
  * Resolves the authenticated identity used by the protected app shell. Missing
  * sessions are redirected back to the public entry point.
+ *
+ * @returns The authenticated shell user required by protected app pages.
  */
 export const getAuthenticatedAppUser = cache(async () => {
   const session = await auth();
@@ -45,6 +47,8 @@ export const getAuthenticatedAppUser = cache(async () => {
 
 /**
  * Ensures the current authenticated user can access admin-only surfaces.
+ *
+ * @returns The authenticated shell user after the admin access check passes.
  */
 export async function requireAuthenticatedAdminAppUser() {
   const user = await getAuthenticatedAppUser();

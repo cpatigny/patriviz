@@ -14,6 +14,11 @@ type PersistProfiledUser = (
 /**
  * Wraps a base Auth.js adapter so new persisted users always get a linked
  * Profile row.
+ *
+ * @param baseAdapter Existing Auth.js adapter implementation to extend.
+ * @param persistProfiledUser Persistence callback able to create a user with a
+ * linked Profile row.
+ * @returns A wrapped adapter that intercepts user creation.
  */
 export function createProfiledAuthAdapter(
   baseAdapter: Adapter,

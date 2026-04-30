@@ -27,6 +27,10 @@ export type UpdateUserRoleByEmail = (
  * Returns true when the incoming email matches the bootstrap admin address from
  * configuration. This path exists only to let the first owner into a locked
  * down app without a manual database edit.
+ *
+ * @param email Candidate sign-in email.
+ * @param adminEmail Bootstrap admin email configured for the app.
+ * @returns `true` when the candidate is the configured bootstrap admin.
  */
 export function isBootstrapAdminEmail(
   email?: string | null,
@@ -46,6 +50,13 @@ export function isBootstrapAdminEmail(
  * Decides whether a Google account is allowed to continue the sign-in flow.
  * The bootstrap admin email bypasses the allowlist once; every other account
  * must already exist in AllowedUser.
+ *
+ * @param findAllowedUserByEmail Read contract used to check allowlist
+ * persistence.
+ * @param email Candidate sign-in email.
+ * @param adminEmail Bootstrap admin email configured for the app.
+ * @returns `true` when access is allowed, otherwise the shared access-denied
+ * redirect target.
  */
 export async function getAllowlistedSignInResult(
   findAllowedUserByEmail: FindAllowedUserByEmail,
@@ -71,6 +82,12 @@ export async function getAllowlistedSignInResult(
  * Promotes the persisted User row to ADMIN after the bootstrap admin has
  * successfully signed in. This runs after Auth.js has created the user, so it
  * only updates existing records and does not participate in access checks.
+ *
+ * @param updateUserRoleByEmail Optional persistence callback able to promote a
+ * stored user role.
+ * @param email Candidate authenticated email.
+ * @param adminEmail Bootstrap admin email configured for the app.
+ * @returns `true` when a bootstrap-admin promotion was attempted.
  */
 export async function syncBootstrapAdminRole(
   updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,

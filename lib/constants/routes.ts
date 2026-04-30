@@ -15,6 +15,12 @@ export const APP_ROUTES = {
   adminAllowlist: '/admin/allowlist',
 } as const;
 
+/**
+ * Builds the protected account-detail route for one persisted account id.
+ *
+ * @param accountId Persisted investment account identifier.
+ * @returns The canonical dashboard URL for that account detail page.
+ */
 export function getDashboardAccountRoute(accountId: string) {
   return `${APP_ROUTES.dashboardAccounts}/${accountId}`;
 }

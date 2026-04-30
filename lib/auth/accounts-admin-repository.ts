@@ -28,6 +28,8 @@ export type AdminAccountEntry = {
 /**
  * Returns persisted login identities with their linked Profile owner and
  * current allowlist status.
+ *
+ * @returns Admin-facing account rows enriched with their current access state.
  */
 export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
   const [users, allowlistedEmails] = await Promise.all([
@@ -62,6 +64,15 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
   }));
 }
 
+/**
+ * Resolves the allowlist access state shown in the admin accounts table for
+ * one persisted login identity.
+ *
+ * @param email Persisted login email for the current row.
+ * @param allowlistedEmailSet Preloaded allowlisted email set used to avoid one
+ * query per row.
+ * @returns The admin-facing access state label for the row.
+ */
 function resolveAccessState(
   email: string | null,
   allowlistedEmailSet: Set<string>,

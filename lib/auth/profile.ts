@@ -22,6 +22,11 @@ export type FindCurrentProfileByEmail = (
  * Resolves the persisted Profile owner for an authenticated email. Returns
  * null when the session is missing, the email is invalid, or no persisted user
  * exists yet.
+ *
+ * @param findCurrentProfileByEmail Read contract used to resolve one stored
+ * profile owner.
+ * @param email Candidate authenticated email.
+ * @returns The persisted profile owner or `null` when it cannot be resolved.
  */
 export async function resolveCurrentProfile(
   findCurrentProfileByEmail: FindCurrentProfileByEmail,

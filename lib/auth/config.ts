@@ -34,6 +34,10 @@ type AuthPolicyOptions = {
  * Returns the auth callbacks that gate sign-in before Auth.js persists any
  * user/session data. Keeping this as a plain function lets integration tests
  * exercise the exact policy without importing the NextAuth runtime wrapper.
+ *
+ * @param dependencies Narrow persistence contracts used by the sign-in policy.
+ * @param options Optional overrides for bootstrap-admin tests and setup flows.
+ * @returns The Auth.js callback handlers used before persistence.
  */
 export function createAuthCallbacks(
   dependencies: AuthPolicyDependencies,
@@ -53,6 +57,11 @@ export function createAuthCallbacks(
 /**
  * Returns the auth event handlers that run after persistence. The bootstrap
  * admin path lives here because it needs a stored User row to promote.
+ *
+ * @param dependencies Narrow persistence contracts used by the post-sign-in
+ * policy.
+ * @param options Optional overrides for bootstrap-admin tests and setup flows.
+ * @returns The Auth.js event handlers used after persistence.
  */
 export function createAuthEvents(
   dependencies: AuthPolicyDependencies,

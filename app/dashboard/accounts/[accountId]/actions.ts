@@ -1,5 +1,10 @@
 'use server';
 
+/**
+ * @fileoverview Server actions for creating, updating, and deleting portfolio
+ * positions inside one investment account.
+ */
+
 import { refresh } from 'next/cache';
 
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -43,7 +48,15 @@ export type DeletePortfolioPositionState = {
 };
 
 /**
- * Server action used by the position creation form.
+ * Creates one position shell for the current authenticated profile inside the
+ * targeted investment account.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the create-position
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function createPortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
@@ -84,7 +97,15 @@ export async function createPortfolioPositionAction(
 }
 
 /**
- * Server action used by the position edit form.
+ * Updates one existing position shell owned by the current authenticated
+ * profile.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the edit-position
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function updatePortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
@@ -126,7 +147,14 @@ export async function updatePortfolioPositionAction(
 }
 
 /**
- * Server action used by the position delete confirmation dialog.
+ * Deletes one position shell when it belongs to the current profile and still
+ * has no linked transaction history.
+ *
+ * @param _previousState Previous confirmation state returned by the server
+ * action reducer contract.
+ * @param formData Raw browser form payload submitted by the delete-position
+ * dialog.
+ * @returns The next confirmation state with a success or error message.
  */
 export async function deletePortfolioPositionAction(
   _previousState: DeletePortfolioPositionState,
@@ -171,6 +199,10 @@ export async function deletePortfolioPositionAction(
   };
 }
 
+/**
+ * Resolves the authenticated profile required by account-scoped position
+ * actions.
+ */
 async function requireCurrentProfile() {
   const currentProfile = await getCurrentProfile();
 
@@ -181,6 +213,10 @@ async function requireCurrentProfile() {
   return currentProfile;
 }
 
+/**
+ * Narrows one accessible account lookup to the minimal shape expected by the
+ * position service.
+ */
 async function findPrismaPortfolioAccountByIdForProfileForActions(
   profileId: string,
   accountId: string,
@@ -197,6 +233,9 @@ async function findPrismaPortfolioAccountByIdForProfileForActions(
   return { id: account.id };
 }
 
+/**
+ * Maps position-creation parser failures to one UI-focused form state.
+ */
 function getCreatePortfolioPositionFormErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS],
 ): PortfolioPositionFormState {
@@ -253,6 +292,9 @@ function getCreatePortfolioPositionFormErrorState(
   };
 }
 
+/**
+ * Maps position-update parser failures to one UI-focused form state.
+ */
 function getUpdatePortfolioPositionFormErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS],
 ): PortfolioPositionFormState {
@@ -312,6 +354,9 @@ function getUpdatePortfolioPositionFormErrorState(
   };
 }
 
+/**
+ * Maps position-creation service failures to one UI-focused form state.
+ */
 function getCreatePortfolioPositionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
@@ -332,6 +377,9 @@ function getCreatePortfolioPositionServiceErrorState(
   };
 }
 
+/**
+ * Maps position-update service failures to one UI-focused form state.
+ */
 function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {

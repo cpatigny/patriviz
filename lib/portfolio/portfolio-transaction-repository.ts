@@ -11,6 +11,9 @@ import type { PersistPortfolioTransactionInput } from './portfolio-transactions'
 
 /**
  * Lists transactions for one account in reverse chronological order.
+ *
+ * @param accountId Identifier of the account whose ledger should be listed.
+ * @returns Persisted transactions mapped into the shared summary shape.
  */
 export async function listPrismaPortfolioTransactionsByAccountId(
   accountId: string,
@@ -28,6 +31,9 @@ export async function listPrismaPortfolioTransactionsByAccountId(
 
 /**
  * Persists one account transaction.
+ *
+ * @param input Normalized transaction payload ready for persistence.
+ * @returns The created transaction summary row used by UI and services.
  */
 export async function createPrismaPortfolioTransaction(
   input: PersistPortfolioTransactionInput,
@@ -74,6 +80,13 @@ const portfolioTransactionSelect = {
   updatedAt: true,
 } as const;
 
+/**
+ * Converts Prisma Decimal-backed transaction fields into plain string values
+ * expected by the shared portfolio transaction type.
+ *
+ * @param transaction Raw Prisma-selected transaction record.
+ * @returns A transaction summary with serialized numeric fields.
+ */
 function mapPortfolioTransactionRecord(
   transaction: Omit<
     PortfolioTransactionSummary,

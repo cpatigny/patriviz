@@ -2,7 +2,7 @@
 
 # This is NOT the Next.js you know
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 
 <!-- END:nextjs-agent-rules -->
 
@@ -26,4 +26,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Prefer early returns and guard clauses when they make control flow clearer, especially in server actions, auth checks, validation paths, and UI state handling. Avoid deep nesting when a simple early exit expresses the logic more directly.
 - Before finishing a task that changes TypeScript code, run the relevant static checks explicitly. At minimum, run `npm run typecheck` when the change can affect typings, shared contracts, or runtime wiring.
 - Prefer commit messages with a short subject and a brief body explaining intent when the change is more than a trivial one-line fix or formatting-only update.
-- Always document non-trivial code. Add concise documentation for functions, methods, and types when their intent is not obvious from the implementation alone. Add file-level documentation with `@fileoverview` when a file exists to define a policy, shared contract, or other important module-level responsibility.
+- Always document code intentionally, not opportunistically. Every server action, exported function, service entry point, validation parser, repository function, and meaningful business helper should have concise documentation explaining its responsibility. Use full JSDoc with `@param`, `@returns`, and when relevant `@throws` on non-trivial exported functions, services, parsers, repositories, and policy helpers. Keep shorter comments or no comments for trivial local UI glue where TypeScript and the implementation are already self-explanatory.
+- Add file-level documentation with `@fileoverview` when a file defines a policy, shared contract, server-action surface, repository, validation module, or other important module-level responsibility.
+- Document types when they encode real business meaning, lifecycle state, or persistence contracts rather than obvious structural data.
+- When existing documentation is present but no longer explains the real behavior or tradeoffs, update it in the same change instead of leaving stale comments in place.

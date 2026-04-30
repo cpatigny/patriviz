@@ -14,6 +14,10 @@ type ProfiledAuthDb = Parameters<typeof PrismaAdapter>[0];
  * Wraps the official Prisma adapter so newly persisted auth users always get a
  * linked Profile row. This keeps business ownership separate from login
  * identity before any portfolio data is introduced.
+ *
+ * @param prisma Prisma client used by the official Auth.js adapter.
+ * @returns An Auth.js adapter that provisions a linked Profile for each new
+ * user.
  */
 export function createProfiledAuthAdapter(prisma: ProfiledAuthDb): Adapter {
   return createWrappedProfiledAuthAdapter(PrismaAdapter(prisma), (data) =>

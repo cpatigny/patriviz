@@ -17,6 +17,9 @@ import type {
 
 /**
  * Lists active portfolio accounts for a single profile in stable UI order.
+ *
+ * @param profileId Persisted profile owner whose accounts should be listed.
+ * @returns Active investment accounts sorted for stable dashboard rendering.
  */
 export async function listPrismaPortfolioAccountsByProfileId(
   profileId: string,
@@ -33,6 +36,10 @@ export async function listPrismaPortfolioAccountsByProfileId(
 
 /**
  * Reads one active portfolio account for a given profile.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate account identifier.
+ * @returns One active account detail row or `null` when inaccessible.
  */
 export async function findPrismaPortfolioAccountByIdForProfile(
   profileId: string,
@@ -50,6 +57,9 @@ export async function findPrismaPortfolioAccountByIdForProfile(
 
 /**
  * Persists a new portfolio account for a profile.
+ *
+ * @param input Normalized account payload ready for persistence.
+ * @returns The created account summary row used by the UI.
  */
 export async function createPrismaPortfolioAccount(
   input: PersistPortfolioAccountInput,
@@ -68,6 +78,9 @@ export async function createPrismaPortfolioAccount(
 
 /**
  * Updates one existing portfolio account.
+ *
+ * @param input Normalized account update payload ready for persistence.
+ * @returns The updated account summary row used by the UI.
  */
 export async function updatePrismaPortfolioAccount(
   input: UpdatePersistPortfolioAccountInput,
@@ -87,6 +100,8 @@ export async function updatePrismaPortfolioAccount(
 
 /**
  * Archives one existing portfolio account.
+ *
+ * @param accountId Identifier of the account that should leave active lists.
  */
 export async function archivePrismaPortfolioAccount(accountId: string) {
   await prisma.portfolioAccount.update({

@@ -63,6 +63,9 @@ export async function listAllowlistEntries() {
 /**
  * Creates an allowlist entry through the shared admin allowlist service using
  * the Prisma-backed repository implementation.
+ *
+ * @param input Raw allowlist entry payload coming from the admin surface.
+ * @returns The normalized service result for create allowlist entry.
  */
 export async function createPrismaAllowlistEntry(input: {
   email?: string | null;
@@ -74,6 +77,9 @@ export async function createPrismaAllowlistEntry(input: {
 /**
  * Removes an allowlist entry through the shared admin allowlist service using
  * the Prisma-backed repository implementation.
+ *
+ * @param input Raw allowlist entry identifier coming from the admin surface.
+ * @returns The normalized service result for remove allowlist entry.
  */
 export async function removePrismaAllowlistEntry(input: {
   id?: string | null;

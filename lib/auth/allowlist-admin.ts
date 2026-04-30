@@ -75,6 +75,9 @@ export type RemoveAllowlistEntryResult =
 
 /**
  * Normalizes an admin-provided allowlist email before validation and storage.
+ *
+ * @param email Raw email received from admin input.
+ * @returns A lowercased normalized email or an empty string when invalid.
  */
 export function normalizeAllowlistEmail(email?: string | null) {
   return normalizeEmail(email) ?? '';
@@ -82,6 +85,9 @@ export function normalizeAllowlistEmail(email?: string | null) {
 
 /**
  * Normalizes the optional note attached to an allowlist entry.
+ *
+ * @param note Optional admin note attached to the allowlist entry.
+ * @returns A trimmed note or `null` when the note is empty.
  */
 export function normalizeAllowlistNote(note?: string | null) {
   const trimmedNote = note?.trim() ?? '';
@@ -91,6 +97,9 @@ export function normalizeAllowlistNote(note?: string | null) {
 
 /**
  * Returns whether the provided email is valid enough for the allowlist form.
+ *
+ * @param email Normalized allowlist email candidate.
+ * @returns `true` when the candidate matches the expected email shape.
  */
 export function isValidAllowlistEmail(email: string) {
   return EMAIL_PATTERN.test(email);
@@ -100,6 +109,10 @@ export function isValidAllowlistEmail(email: string) {
  * Creates a new allowlist entry after normalizing and validating the form
  * input. Duplicate emails are reported explicitly so the UI can give a clear
  * admin-facing message.
+ *
+ * @param repository Persistence contract used by the pure allowlist service.
+ * @param input Raw admin-provided allowlist payload.
+ * @returns A success result with the created entry or a stable domain error.
  */
 export async function createAllowlistEntry(
   repository: AllowlistRepository,
@@ -139,6 +152,10 @@ export async function createAllowlistEntry(
  * Removes an existing allowlist entry by id. Missing rows are reported
  * explicitly so the admin UI can surface a clear message if the list changed
  * concurrently.
+ *
+ * @param repository Persistence contract used by the pure allowlist service.
+ * @param input Raw allowlist identifier payload.
+ * @returns A success result with the removed entry or a stable domain error.
  */
 export async function removeAllowlistEntry(
   repository: AllowlistRepository,

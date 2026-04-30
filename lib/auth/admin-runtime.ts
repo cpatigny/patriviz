@@ -13,6 +13,9 @@ import { getPersistedUserRole } from './user-role';
 /**
  * Redirects non-admin users away from admin-only surfaces and returns the
  * resolved admin role for callers that need it.
+ *
+ * @param email Session email resolved by the caller from Auth.js runtime data.
+ * @returns The persisted admin role when access is granted.
  */
 export async function requireAdminAccess(email?: string | null) {
   const access = await resolveAdminAccess(getPersistedUserRole, email);

@@ -1,5 +1,9 @@
 'use server';
 
+/**
+ * @fileoverview Server actions for the admin allowlist management surface.
+ */
+
 import { refresh } from 'next/cache';
 
 import { auth } from '@/auth';
@@ -29,8 +33,14 @@ export type RemoveAllowlistEntryState = {
 };
 
 /**
- * Server action used by the admin allowlist form to create a new authorized
- * email entry.
+ * Creates one allowlist entry after validating admin access and the submitted
+ * form payload.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the allowlist dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function addAllowlistEntryAction(
   _previousState: AddAllowlistEntryState,
@@ -95,8 +105,14 @@ export async function addAllowlistEntryAction(
 }
 
 /**
- * Server action used by the admin allowlist table to remove an authorized
- * email entry.
+ * Removes one allowlist entry after validating admin access and the submitted
+ * identifier payload.
+ *
+ * @param _previousState Previous confirmation state returned by the server
+ * action reducer contract.
+ * @param formData Raw browser form payload submitted by the remove-entry
+ * dialog.
+ * @returns The next confirmation state with a success or error message.
  */
 export async function removeAllowlistEntryAction(
   _previousState: RemoveAllowlistEntryState,
@@ -124,6 +140,8 @@ export async function removeAllowlistEntryAction(
       status: 'error',
     };
   }
+
+  refresh();
 
   return {
     message: `Adresse retirée : ${result.entry.email}.`,

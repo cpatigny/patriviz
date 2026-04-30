@@ -40,6 +40,9 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
 
 /**
  * Returns the current authenticated Profile owner for server-side app code.
+ *
+ * @returns The persisted profile owner linked to the current authenticated
+ * session, or `null` when none is available.
  */
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const session = await auth();

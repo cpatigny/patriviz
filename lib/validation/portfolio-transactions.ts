@@ -281,6 +281,10 @@ export function parseCreatePortfolioTransactionFormData(
   return mapCreatePortfolioTransactionFormError(result.error.issues[0]);
 }
 
+/**
+ * Parses position-linked transaction fields using the account-kind-specific
+ * schema required by the selected operation kind.
+ */
 function parsePositionLinkedPortfolioTransactionFormData(
   formData: FormData,
   accountKind: PortfolioAccountKind,
@@ -335,12 +339,19 @@ function parsePositionLinkedPortfolioTransactionFormData(
   return null;
 }
 
+/**
+ * Resolves the trade input mode associated with one account kind.
+ */
 function getPortfolioAccountTradeInputMode(
   accountKind: PortfolioAccountKind,
 ): PortfolioAccountTradeInputMode {
   return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
 }
 
+/**
+ * Checks whether one position-linked transaction kind is allowed for the given
+ * account kind.
+ */
 function isAllowedPositionTransactionKind(
   accountKind: PortfolioAccountKind,
   kind: string | null | undefined,
@@ -353,6 +364,10 @@ function isAllowedPositionTransactionKind(
   );
 }
 
+/**
+ * Maps the first zod issue from transaction parsing to one stable UI-facing
+ * form error code.
+ */
 function mapCreatePortfolioTransactionFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: CreatePortfolioTransactionFormErrorCode; ok: false } {

@@ -14,6 +14,10 @@ import type {
 
 /**
  * Lists positions for one account in stable UI order.
+ *
+ * @param accountId Identifier of the account whose position shells should be
+ * listed.
+ * @returns Persisted positions mapped into the shared summary shape.
  */
 export async function listPrismaPortfolioPositionsByAccountId(
   accountId: string,
@@ -31,6 +35,11 @@ export async function listPrismaPortfolioPositionsByAccountId(
 
 /**
  * Finds one position that belongs to the current profile and account.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate investment account identifier.
+ * @param positionId Candidate position identifier linked to that account.
+ * @returns The linked position shell or `null` when inaccessible.
  */
 export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
   profileId: string,
@@ -59,6 +68,9 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
 
 /**
  * Persists a new manual position for one investment account.
+ *
+ * @param input Normalized position shell payload ready for persistence.
+ * @returns The created position summary row.
  */
 export async function createPrismaPortfolioPosition(
   input: PersistPortfolioPositionInput,
@@ -79,6 +91,9 @@ export async function createPrismaPortfolioPosition(
 
 /**
  * Updates one existing position shell.
+ *
+ * @param input Normalized position update payload ready for persistence.
+ * @returns The updated position summary row.
  */
 export async function updatePrismaPortfolioPosition(
   input: UpdatePersistPortfolioPositionInput,
@@ -101,6 +116,8 @@ export async function updatePrismaPortfolioPosition(
 
 /**
  * Deletes one manual position.
+ *
+ * @param positionId Identifier of the position shell to delete.
  */
 export async function deletePrismaPortfolioPosition(positionId: string) {
   await prisma.portfolioPosition.delete({
@@ -112,6 +129,9 @@ export async function deletePrismaPortfolioPosition(positionId: string) {
 
 /**
  * Counts how many transactions still reference one position.
+ *
+ * @param positionId Identifier of the position shell to inspect.
+ * @returns Number of persisted transactions still linked to the position.
  */
 export async function countPrismaPortfolioTransactionsForPosition(
   positionId: string,
@@ -133,6 +153,13 @@ const portfolioPositionSelect = {
   updatedAt: true,
 } as const;
 
+/**
+ * Keeps the repository return type explicit even though the current Prisma
+ * select already matches the shared position summary shape.
+ *
+ * @param position Raw Prisma-selected position row.
+ * @returns The shared portfolio position summary shape.
+ */
 function mapPortfolioPositionRecord(
   position: PortfolioPositionSummary,
 ): PortfolioPositionSummary {

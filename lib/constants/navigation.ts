@@ -1,6 +1,6 @@
 /**
- * @fileoverview Shared application navigation definitions used by the protected
- * app shell on desktop and mobile surfaces.
+ * @fileoverview Shared application navigation definitions used by the
+ * protected app shell on desktop and mobile surfaces.
  */
 
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -55,6 +55,10 @@ export const APP_SHELL_COPY = {
 /**
  * Resolves whether a protected-app navigation item should be highlighted for
  * the current pathname.
+ *
+ * @param pathname Current pathname resolved by the shell.
+ * @param item Navigation item candidate being rendered.
+ * @returns `true` when the item should be shown as active.
  */
 export function isAppNavigationItemActive(
   pathname: string | null,

@@ -42,7 +42,14 @@ export type ArchivePortfolioAccountState = {
 };
 
 /**
- * Server action used by the authenticated portfolio-account creation form.
+ * Creates one investment account for the current authenticated profile.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the create-account
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function createPortfolioAccountAction(
   _previousState: PortfolioAccountFormState,
@@ -77,7 +84,15 @@ export async function createPortfolioAccountAction(
 }
 
 /**
- * Server action used by the authenticated portfolio-account edit form.
+ * Updates one existing investment account owned by the current authenticated
+ * profile.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the edit-account
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function updatePortfolioAccountAction(
   _previousState: PortfolioAccountFormState,
@@ -117,7 +132,15 @@ export async function updatePortfolioAccountAction(
 }
 
 /**
- * Server action used by the portfolio-account archive confirmation dialog.
+ * Archives one existing investment account after ownership and payload
+ * validation.
+ *
+ * @param _previousState Previous confirmation state returned by the server
+ * action reducer contract.
+ * @param formData Raw browser form payload submitted by the archive
+ * confirmation dialog.
+ * @returns The next confirmation state when validation fails. On success, this
+ * action redirects back to the account list after refreshing cached data.
  */
 export async function archivePortfolioAccountAction(
   _previousState: ArchivePortfolioAccountState,

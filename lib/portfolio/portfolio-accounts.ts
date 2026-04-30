@@ -207,6 +207,9 @@ export async function archivePortfolioAccount(
   return { ok: true };
 }
 
+/**
+ * Narrows one raw string to a supported portfolio account kind.
+ */
 function isPortfolioAccountKind(
   value?: string | null,
 ): value is PortfolioAccountKind {
@@ -215,6 +218,9 @@ function isPortfolioAccountKind(
   );
 }
 
+/**
+ * Returns one optional trimmed text field or `null` when it is empty.
+ */
 function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 

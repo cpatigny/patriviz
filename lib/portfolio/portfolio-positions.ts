@@ -243,6 +243,9 @@ export async function deletePortfolioPosition(
   return { ok: true };
 }
 
+/**
+ * Narrows one raw string to a supported portfolio position asset type.
+ */
 function isPortfolioPositionAssetType(
   value?: string | null,
 ): value is PortfolioPositionAssetType {
@@ -251,12 +254,19 @@ function isPortfolioPositionAssetType(
   );
 }
 
+/**
+ * Returns one optional trimmed text field or `null` when it is empty.
+ */
 function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
   return normalizedValue ? normalizedValue : null;
 }
 
+/**
+ * Returns one optional ISIN normalized to uppercase or `null` when it is
+ * empty.
+ */
 function normalizeOptionalIsin(value?: string | null) {
   const normalizedValue = value?.trim().toUpperCase() ?? '';
 

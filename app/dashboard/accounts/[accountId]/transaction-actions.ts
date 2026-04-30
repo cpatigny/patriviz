@@ -1,5 +1,10 @@
 'use server';
 
+/**
+ * @fileoverview Server actions for creating account-level and position-linked
+ * portfolio transactions.
+ */
+
 import { refresh } from 'next/cache';
 
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -20,7 +25,15 @@ import {
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
 /**
- * Server action used by the account transaction form.
+ * Creates one account-level or position-linked transaction in the current
+ * authenticated profile account.
+ *
+ * @param _previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the add-transaction
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
  */
 export async function createPortfolioTransactionAction(
   _previousState: PortfolioTransactionFormState,
@@ -106,6 +119,10 @@ export async function createPortfolioTransactionAction(
   };
 }
 
+/**
+ * Resolves the authenticated profile required by account-scoped transaction
+ * actions.
+ */
 async function requireCurrentProfile() {
   const currentProfile = await getCurrentProfile();
 
@@ -116,6 +133,10 @@ async function requireCurrentProfile() {
   return currentProfile;
 }
 
+/**
+ * Narrows one accessible position lookup to the contract expected by the
+ * transaction service.
+ */
 async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
   profileId: string,
   accountId: string,
@@ -128,10 +149,17 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
   );
 }
 
+/**
+ * Extracts the raw account identifier before the account-kind-specific parser
+ * can run.
+ */
 function getTransactionAccountId(formData: FormData) {
   return formData.get('accountId')?.toString().trim() ?? '';
 }
 
+/**
+ * Maps transaction form-parser failures to one UI-focused form state.
+ */
 function getCreatePortfolioTransactionFormErrorState(
   code: (typeof CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS],
 ): PortfolioTransactionFormState {
@@ -210,6 +238,9 @@ function getCreatePortfolioTransactionFormErrorState(
   };
 }
 
+/**
+ * Maps transaction-service failures to one UI-focused form state.
+ */
 function getCreatePortfolioTransactionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS)[keyof typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS],
 ): PortfolioTransactionFormState {
