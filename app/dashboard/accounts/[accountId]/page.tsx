@@ -133,9 +133,7 @@ export default async function DashboardAccountDetailPage({
               </div>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Suivez les opérations déjà passées sur ce compte et laissez les
-              ouvertures, achats, ventes et dividendes faire vivre vos positions
-              dans le temps.
+              {getAccountDetailDescription(account.kind)}
             </p>
           </div>
 
@@ -483,4 +481,17 @@ function formatPositionHolding(
   return position.holdingMetric === 'AMOUNT'
     ? formatCurrency(position.holdingValue, currency)
     : formatQuantity(position.holdingValue);
+}
+
+function getAccountDetailDescription(accountKind: PortfolioAccountKind) {
+  switch (accountKind) {
+    case PORTFOLIO_ACCOUNT_KINDS.pea:
+      return 'Retrouvez les opérations passées sur ce PEA et suivez l’évolution de vos lignes au fil du temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.brokerage:
+      return 'Retrouvez les opérations passées sur ce CTO et suivez l’évolution de vos lignes au fil du temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.lifeInsurance:
+      return 'Retrouvez les opérations passées sur ce contrat et suivez l’évolution de vos supports dans le temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.crypto:
+      return 'Retrouvez les opérations passées sur ce compte crypto et suivez l’évolution de vos actifs dans le temps.';
+  }
 }
