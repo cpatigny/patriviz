@@ -12,18 +12,17 @@ import type {
 export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   invalidAssetType: 'INVALID_ASSET_TYPE',
-  invalidQuantity: 'INVALID_QUANTITY',
   missingLabel: 'MISSING_LABEL',
 } as const;
 
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
   invalidAssetType: 'INVALID_ASSET_TYPE',
-  invalidQuantity: 'INVALID_QUANTITY',
   missingLabel: 'MISSING_LABEL',
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
 export const DELETE_PORTFOLIO_POSITION_ERRORS = {
+  linkedTransactionsExist: 'LINKED_TRANSACTIONS_EXIST',
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
@@ -42,7 +41,6 @@ export type CreatePortfolioPositionInput = {
   isin?: string | null | undefined;
   label?: string | null | undefined;
   profileId: string;
-  quantity?: string | null | undefined;
   symbol?: string | null | undefined;
 };
 
@@ -61,7 +59,6 @@ export type PersistPortfolioPositionInput = {
   isin: string | null;
   label: string;
   portfolioAccountId: string;
-  quantity: string;
   symbol: string | null;
 };
 
@@ -93,6 +90,10 @@ export type FindAccessiblePortfolioPosition = (
   positionId: string,
 ) => Promise<{ id: string; portfolioAccountId: string } | null>;
 
+export type CountLinkedPortfolioTransactions = (
+  positionId: string,
+) => Promise<number>;
+
 export type CreatePortfolioPositionResult =
   | { ok: true; position: PortfolioPositionSummary }
   | { code: CreatePortfolioPositionErrorCode; ok: false };
@@ -106,7 +107,7 @@ export type DeletePortfolioPositionResult =
   | { code: DeletePortfolioPositionErrorCode; ok: false };
 
 /**
- * Creates a normalized manual position for one profile-owned investment
+ * Creates one normalized position shell for a profile-owned investment
  * account.
  */
 export async function createPortfolioPosition(
@@ -130,15 +131,6 @@ export async function createPortfolioPosition(
     };
   }
 
-  const normalizedQuantity = normalizeQuantity(input.quantity);
-
-  if (!normalizedQuantity) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity,
-    };
-  }
-
   const accessibleAccount = await findAccessiblePortfolioAccount(
     input.profileId,
     input.accountId,
@@ -156,7 +148,6 @@ export async function createPortfolioPosition(
     assetType: input.assetType,
     isin: normalizeOptionalIsin(input.isin),
     label: normalizedLabel,
-    quantity: normalizedQuantity,
     symbol: normalizeOptionalText(input.symbol),
   });
 
@@ -167,7 +158,7 @@ export async function createPortfolioPosition(
 }
 
 /**
- * Updates one existing manual position that belongs to the current profile.
+ * Updates one existing position shell that belongs to the current profile.
  */
 export async function updatePortfolioPosition(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
@@ -190,15 +181,6 @@ export async function updatePortfolioPosition(
     };
   }
 
-  const normalizedQuantity = normalizeQuantity(input.quantity);
-
-  if (!normalizedQuantity) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity,
-    };
-  }
-
   const accessiblePosition = await findAccessiblePortfolioPosition(
     input.profileId,
     input.accountId,
@@ -218,7 +200,6 @@ export async function updatePortfolioPosition(
     assetType: input.assetType,
     isin: normalizeOptionalIsin(input.isin),
     label: normalizedLabel,
-    quantity: normalizedQuantity,
     symbol: normalizeOptionalText(input.symbol),
   });
 
@@ -233,6 +214,7 @@ export async function updatePortfolioPosition(
  */
 export async function deletePortfolioPosition(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  countLinkedPortfolioTransactions: CountLinkedPortfolioTransactions,
   deletePersistPortfolioPosition: DeletePersistPortfolioPosition,
   input: DeletePortfolioPositionInput,
 ): Promise<DeletePortfolioPositionResult> {
@@ -246,6 +228,13 @@ export async function deletePortfolioPosition(
     return {
       ok: false,
       code: DELETE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
+
+  if ((await countLinkedPortfolioTransactions(accessiblePosition.id)) > 0) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist,
     };
   }
 
@@ -272,20 +261,4 @@ function normalizeOptionalIsin(value?: string | null) {
   const normalizedValue = value?.trim().toUpperCase() ?? '';
 
   return normalizedValue ? normalizedValue : null;
-}
-
-function normalizeQuantity(value?: string | null) {
-  const normalizedValue = value?.trim() ?? '';
-
-  if (!normalizedValue) {
-    return null;
-  }
-
-  const parsedQuantity = Number(normalizedValue);
-
-  if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
-    return null;
-  }
-
-  return normalizedValue;
 }

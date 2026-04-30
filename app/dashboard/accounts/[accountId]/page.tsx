@@ -36,9 +36,16 @@ import {
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
-import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
+import {
+  calculatePortfolioAccountCashBalance,
+  calculatePortfolioPositionHoldings,
+} from '@/lib/portfolio/portfolio-transactions';
 import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
-import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
@@ -85,11 +92,16 @@ export default async function DashboardAccountDetailPage({
     notFound();
   }
 
-  const [positions, transactions] = await Promise.all([
+  const [positionShells, transactions] = await Promise.all([
     listPrismaPortfolioPositionsByAccountId(account.id),
     listPrismaPortfolioTransactionsByAccountId(account.id),
   ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
+  const positions = calculatePortfolioPositionHoldings(
+    account.kind,
+    positionShells,
+    transactions,
+  );
   const AccountIcon = portfolioAccountKindIcons[account.kind];
 
   return (
@@ -121,9 +133,9 @@ export default async function DashboardAccountDetailPage({
               </div>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Suivez les opérations déjà passées sur ce compte et conservez vos
-              positions manuelles tant que l&apos;historique d&apos;achats et de
-              ventes n&apos;est pas encore saisi.
+              Suivez les opérations déjà passées sur ce compte et laissez les
+              ouvertures, achats, ventes et dividendes faire vivre vos positions
+              dans le temps.
             </p>
           </div>
 
@@ -185,7 +197,7 @@ export default async function DashboardAccountDetailPage({
             <AddPortfolioTransactionDialog
               accountId={account.id}
               accountKind={account.kind}
-              positions={positions}
+              positions={positionShells}
             />
           </div>
 
@@ -253,7 +265,7 @@ export default async function DashboardAccountDetailPage({
                   <AddPortfolioTransactionDialog
                     accountId={account.id}
                     accountKind={account.kind}
-                    positions={positions}
+                    positions={positionShells}
                   />
                 </div>
               </div>
@@ -291,7 +303,7 @@ export default async function DashboardAccountDetailPage({
                       ISIN
                     </TableHead>
                     <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
-                      Quantité
+                      {getPositionHoldingColumnLabel(account.kind)}
                     </TableHead>
                     <TableHead className="w-16 px-4 py-4 text-right text-muted-foreground">
                       <span className="sr-only">Actions</span>
@@ -320,7 +332,7 @@ export default async function DashboardAccountDetailPage({
                         {position.isin ?? '—'}
                       </TableCell>
                       <TableCell className="px-6 py-4 text-right font-medium text-white">
-                        {position.quantity}
+                        {formatPositionHolding(position, account.currency)}
                       </TableCell>
                       <TableCell className="px-4 py-4 text-right">
                         <div className="flex justify-end">
@@ -377,18 +389,27 @@ function formatCurrency(amount: string, currency: string) {
 function formatSignedTransactionAmount(
   transaction: PortfolioTransactionSummary,
 ) {
-  const sign =
-    PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind] === 'credit'
-      ? '+'
-      : '-';
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'neutral') {
+    return transaction.amount === '0.00'
+      ? '—'
+      : formatCurrency(transaction.amount, transaction.currency);
+  }
+
+  const sign = direction === 'credit' ? '+' : '-';
 
   return `${sign}${formatCurrency(transaction.amount, transaction.currency)}`;
 }
 
 function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
-  return PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind] === 'credit'
-    ? 'text-accent'
-    : 'text-red-300';
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'neutral') {
+    return 'text-white';
+  }
+
+  return direction === 'credit' ? 'text-accent' : 'text-red-300';
 }
 
 function TransactionDetailCell({
@@ -396,7 +417,7 @@ function TransactionDetailCell({
 }: {
   transaction: PortfolioTransactionSummary;
 }) {
-  if (!isTradePortfolioTransaction(transaction)) {
+  if (!isPositionValuationTransaction(transaction)) {
     return (
       <span className="text-muted-foreground">
         {transaction.description ?? '—'}
@@ -406,6 +427,10 @@ function TransactionDetailCell({
 
   const metadata = [
     transaction.assetSymbol,
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening &&
+    transaction.quantity
+      ? formatQuantity(transaction.quantity)
+      : null,
     transaction.quantity && transaction.unitPrice
       ? `${formatQuantity(transaction.quantity)} × ${formatCurrency(
           transaction.unitPrice,
@@ -429,8 +454,11 @@ function TransactionDetailCell({
   );
 }
 
-function isTradePortfolioTransaction(transaction: PortfolioTransactionSummary) {
+function isPositionValuationTransaction(
+  transaction: PortfolioTransactionSummary,
+) {
   return (
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
   );
@@ -440,4 +468,19 @@ function formatQuantity(quantity: string) {
   return new Intl.NumberFormat('fr-FR', {
     maximumFractionDigits: 8,
   }).format(Number(quantity));
+}
+
+function getPositionHoldingColumnLabel(accountKind: PortfolioAccountKind) {
+  return accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance
+    ? 'Montant'
+    : 'Quantité';
+}
+
+function formatPositionHolding(
+  position: PortfolioPositionHoldingSummary,
+  currency: string,
+) {
+  return position.holdingMetric === 'AMOUNT'
+    ? formatCurrency(position.holdingValue, currency)
+    : formatQuantity(position.holdingValue);
 }

@@ -72,7 +72,6 @@ export function EditPortfolioPositionDialog({
               isin: position.isin ?? '',
               label: position.label,
               positionId: position.id,
-              quantity: position.quantity,
               symbol: position.symbol ?? '',
             }}
             onCancel={() => setDialogOpen(false)}

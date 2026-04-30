@@ -58,8 +58,8 @@ export async function disconnectTestDb() {
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
-  await pool.query('DELETE FROM "PortfolioPosition"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
+  await pool.query('DELETE FROM "PortfolioPosition"');
   await pool.query('DELETE FROM "PortfolioAccount"');
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
@@ -235,13 +235,12 @@ export function createPortfolioPositionDb() {
       isin: string | null;
       label: string;
       portfolioAccountId: string;
-      quantity: string;
       symbol: string | null;
     }) {
       const result = await pool.query(
-        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-         RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+         RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
         [
           randomUUID(),
           input.portfolioAccountId,
@@ -249,14 +248,10 @@ export function createPortfolioPositionDb() {
           input.symbol,
           input.isin,
           input.assetType,
-          input.quantity,
         ],
       );
 
-      return {
-        ...result.rows[0],
-        quantity: normalizeDecimalString(result.rows[0].quantity),
-      } as PortfolioPositionSummary;
+      return result.rows[0] as PortfolioPositionSummary;
     },
     async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
       const result = await pool.query(
@@ -305,17 +300,14 @@ export function createPortfolioPositionDb() {
     },
     async listPortfolioPositionsByAccountId(accountId: string) {
       const result = await pool.query(
-        `SELECT "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"
+        `SELECT "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"
          FROM "PortfolioPosition"
          WHERE "portfolioAccountId" = $1
          ORDER BY "createdAt" ASC, "id" ASC`,
         [accountId],
       );
 
-      return result.rows.map((row) => ({
-        ...row,
-        quantity: normalizeDecimalString(row.quantity),
-      })) as PortfolioPositionSummary[];
+      return result.rows as PortfolioPositionSummary[];
     },
     async updatePortfolioPositionRecord(input: {
       assetType: PortfolioPositionAssetType;
@@ -323,33 +315,38 @@ export function createPortfolioPositionDb() {
       label: string;
       positionId: string;
       portfolioAccountId: string;
-      quantity: string;
       symbol: string | null;
     }) {
       const result = await pool.query(
         `UPDATE "PortfolioPosition"
-         SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "quantity" = $6, "updatedAt" = NOW()
+         SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "updatedAt" = NOW()
          WHERE "id" = $1
-         RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+         RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
         [
           input.positionId,
           input.label,
           input.symbol,
           input.isin,
           input.assetType,
-          input.quantity,
         ],
       );
 
-      return {
-        ...result.rows[0],
-        quantity: normalizeDecimalString(result.rows[0].quantity),
-      } as PortfolioPositionSummary;
+      return result.rows[0] as PortfolioPositionSummary;
     },
     async deletePortfolioPositionRecord(positionId: string) {
       await pool.query(`DELETE FROM "PortfolioPosition" WHERE "id" = $1`, [
         positionId,
       ]);
+    },
+    async countLinkedPortfolioTransactions(positionId: string) {
+      const result = await pool.query(
+        `SELECT COUNT(*)::int AS "count"
+         FROM "PortfolioTransaction"
+         WHERE "portfolioPositionId" = $1`,
+        [positionId],
+      );
+
+      return result.rows[0]?.count ?? 0;
     },
   };
 }
@@ -575,20 +572,19 @@ export async function seedPortfolioAccount(input: {
 }
 
 /**
- * Inserts a manual position for the requested account.
+ * Inserts one position shell for the requested account.
  */
 export async function seedPortfolioPosition(input: {
   accountId: string;
   assetType: PortfolioPositionAssetType;
   isin?: string;
   label: string;
-  quantity: string;
   symbol?: string;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-     RETURNING "id", "label", "symbol", "isin", "assetType", "quantity", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+     RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
@@ -596,14 +592,10 @@ export async function seedPortfolioPosition(input: {
       input.symbol ?? null,
       input.isin ?? null,
       input.assetType,
-      input.quantity,
     ],
   );
 
-  return {
-    ...result.rows[0],
-    quantity: normalizeDecimalString(result.rows[0].quantity),
-  } as PortfolioPositionSummary;
+  return result.rows[0] as PortfolioPositionSummary;
 }
 
 /**

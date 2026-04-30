@@ -52,7 +52,6 @@ export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidIsin: 'INVALID_ISIN',
-  invalidQuantity: 'INVALID_QUANTITY',
   labelTooLong: 'LABEL_TOO_LONG',
   missingLabel: 'MISSING_LABEL',
   symbolTooLong: 'SYMBOL_TOO_LONG',
@@ -63,7 +62,6 @@ export const UPDATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidIsin: 'INVALID_ISIN',
   invalidPositionId: 'INVALID_POSITION_ID',
-  invalidQuantity: 'INVALID_QUANTITY',
   labelTooLong: 'LABEL_TOO_LONG',
   missingLabel: 'MISSING_LABEL',
   symbolTooLong: 'SYMBOL_TOO_LONG',
@@ -104,7 +102,6 @@ type CreatePortfolioPositionFormData = {
   assetType: PortfolioPositionAssetType;
   isin?: string | undefined;
   label: string;
-  quantity: string;
   symbol?: string | undefined;
 };
 
@@ -126,15 +123,6 @@ const portfolioAccountFieldsSchema = z.object({
 const portfolioPositionFieldsSchema = z.object({
   label: z.string().trim().min(1).max(MAX_PORTFOLIO_POSITION_LABEL_LENGTH),
   assetType: z.enum(portfolioPositionAssetTypeValues),
-  quantity: z
-    .string()
-    .trim()
-    .min(1)
-    .refine((value) => {
-      const parsedValue = Number(value);
-
-      return Number.isFinite(parsedValue) && parsedValue > 0;
-    }),
   symbol: z
     .string()
     .trim()
@@ -212,9 +200,7 @@ export function parseUpdatePortfolioAccountFormData(
 /**
  * Parses and validates the portfolio-account archive payload.
  */
-export function parseArchivePortfolioAccountFormData(
-  formData: FormData,
-):
+export function parseArchivePortfolioAccountFormData(formData: FormData):
   | { ok: true; data: { accountId: string } }
   | {
       code: typeof ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId;
@@ -257,7 +243,6 @@ export function parseCreatePortfolioPositionFormData(
   const result = portfolioPositionFieldsSchema.safeParse({
     label: getOptionalFormDataString(formData, 'label'),
     assetType: getOptionalFormDataString(formData, 'assetType'),
-    quantity: getOptionalFormDataString(formData, 'quantity'),
     symbol: getOptionalFormDataString(formData, 'symbol'),
     isin: getOptionalFormDataString(formData, 'isin'),
   });
@@ -305,7 +290,6 @@ export function parseUpdatePortfolioPositionFormData(
   const result = portfolioPositionFieldsSchema.safeParse({
     label: getOptionalFormDataString(formData, 'label'),
     assetType: getOptionalFormDataString(formData, 'assetType'),
-    quantity: getOptionalFormDataString(formData, 'quantity'),
     symbol: getOptionalFormDataString(formData, 'symbol'),
     isin: getOptionalFormDataString(formData, 'isin'),
   });
@@ -434,13 +418,6 @@ function mapCreatePortfolioPositionFormError(
     };
   }
 
-  if (issue?.path[0] === 'quantity') {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity,
-    };
-  }
-
   if (issue?.path[0] === 'symbol') {
     return {
       ok: false,
@@ -475,13 +452,6 @@ function mapUpdatePortfolioPositionFormError(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAssetType,
-    };
-  }
-
-  if (issue?.path[0] === 'quantity') {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity,
     };
   }
 

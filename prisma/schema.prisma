@@ -35,6 +35,7 @@ enum PortfolioPositionAssetType {
 enum PortfolioTransactionKind {
   CASH_DEPOSIT
   CASH_WITHDRAWAL
+  POSITION_OPENING
   BUY
   SELL
   DIVIDEND
@@ -130,7 +131,6 @@ model PortfolioPosition {
   symbol             String?
   isin               String?
   assetType          PortfolioPositionAssetType
-  quantity           Decimal                    @db.Decimal(20, 8)
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
   portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
@@ -158,7 +158,7 @@ model PortfolioTransaction {
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   portfolioAccount   PortfolioAccount         @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
-  portfolioPosition  PortfolioPosition?       @relation(fields: [portfolioPositionId], references: [id], onDelete: SetNull)
+  portfolioPosition  PortfolioPosition?       @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
 
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioPositionId, executedAt, createdAt])

@@ -120,7 +120,6 @@ describe('portfolio transaction integration', () => {
         label: 'Amundi MSCI World ETF',
         symbol: 'CW8',
         isin: 'LU1681043599',
-        quantity: '2',
       });
 
     await expect(

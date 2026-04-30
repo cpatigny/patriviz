@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
 
 /**
- * Client-side dialog trigger and container for the manual position form.
+ * Client-side dialog trigger and container for the position form.
  */
 export function AddPortfolioPositionDialog({
   accountId,
@@ -48,8 +48,8 @@ export function AddPortfolioPositionDialog({
             Ajouter une position
           </DialogTitle>
           <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Renseignez une ligne manuelle pour représenter ce que vous détenez
-            déjà dans ce compte d’investissement.
+            Créez une ligne d’actif pour pouvoir y rattacher ensuite vos
+            opérations d’ouverture, d’achat, de vente ou de dividende.
           </DialogDescription>
         </DialogHeader>
 
@@ -60,7 +60,6 @@ export function AddPortfolioPositionDialog({
               assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
               isin: '',
               label: '',
-              quantity: '',
               symbol: '',
             }}
             onCancel={() => setOpen(false)}

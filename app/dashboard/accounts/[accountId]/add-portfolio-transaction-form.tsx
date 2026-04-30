@@ -226,15 +226,10 @@ export function AddPortfolioTransactionForm({
     });
   }, [onSuccess, state.focusField, state.message, state.status]);
 
-  const isTradeOperation = isTradePortfolioTransactionKind(kind);
-  const isPositionAmountOperation =
-    isPositionAmountPortfolioTransactionKind(kind);
-  const showsTradeAmountInput =
-    isTradeOperation &&
-    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
-  const showsMissingPositionNotice = shouldShowMissingPositionNotice(
-    positions.length,
+  const transactionUiState = getPortfolioTransactionUiState(
     kind,
+    positions.length,
+    tradeInputMode,
   );
   const alertId = 'portfolio-transaction-form-alert';
 
@@ -276,13 +271,13 @@ export function AddPortfolioTransactionForm({
         quantity={quantity}
         quantityInputRef={quantityInputRef}
         showAlertDescription={Boolean(state.message)}
-        showsAmountInput={!isTradeOperation || showsTradeAmountInput}
+        showsAmountInput={transactionUiState.showsAmountInput}
         onAmountChange={setAmount}
         onExecutedAtChange={setExecutedAt}
         onQuantityChange={setQuantity}
       />
 
-      {(isTradeOperation || isPositionAmountOperation) && (
+      {transactionUiState.isPositionLinkedOperation && (
         <PositionComboboxField
           ref={positionInputRef}
           alertId={alertId}
@@ -296,23 +291,23 @@ export function AddPortfolioTransactionForm({
         />
       )}
 
-      {showsMissingPositionNotice ? (
+      {transactionUiState.showsMissingPositionNotice ? (
         <StatusAlert
           variant="notice"
           title="Aucune position disponible"
-          description="Créez d’abord une position dans ce compte pour enregistrer un achat, une vente ou un dividende."
+          description="Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un dividende."
           className="rounded-xl"
         />
       ) : null}
 
-      {isTradeOperation ? (
+      {transactionUiState.isTradeOperation ? (
         <PortfolioTransactionTradeFields
           accountKind={accountKind}
           alertId={alertId}
           disabled={pending}
           feeAmount={feeAmount}
           feeAmountInputRef={feeAmountInputRef}
-          showsUnitPriceInput={!showsTradeAmountInput}
+          showsUnitPriceInput={!transactionUiState.showsTradeAmountInput}
           unitPrice={unitPrice}
           unitPriceInputRef={unitPriceInputRef}
           onFeeAmountChange={setFeeAmount}
@@ -835,9 +830,44 @@ function shouldShowMissingPositionNotice(
 ) {
   return (
     positionsCount === 0 &&
-    (isTradePortfolioTransactionKind(kind) ||
+    (kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+      isTradePortfolioTransactionKind(kind) ||
       isPositionAmountPortfolioTransactionKind(kind))
   );
+}
+
+function getPortfolioTransactionUiState(
+  kind: PortfolioTransactionKind,
+  positionsCount: number,
+  tradeInputMode: PortfolioAccountTradeInputMode,
+) {
+  const isTradeOperation = isTradePortfolioTransactionKind(kind);
+  const isPositionOpeningOperation =
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening;
+  const isPositionAmountOperation =
+    isPositionAmountPortfolioTransactionKind(kind);
+  const isPositionLinkedOperation =
+    isPositionOpeningOperation || isTradeOperation || isPositionAmountOperation;
+  const showsTradeAmountInput =
+    isTradeOperation &&
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+  const showsOpeningAmountInput =
+    isPositionOpeningOperation &&
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
+
+  return {
+    isPositionLinkedOperation,
+    isTradeOperation,
+    showsAmountInput:
+      (!isTradeOperation && !isPositionOpeningOperation) ||
+      showsTradeAmountInput ||
+      showsOpeningAmountInput,
+    showsMissingPositionNotice: shouldShowMissingPositionNotice(
+      positionsCount,
+      kind,
+    ),
+    showsTradeAmountInput,
+  };
 }
 
 function getPortfolioAccountTradeInputMode(
@@ -885,43 +915,59 @@ function getUnitPriceInputPlaceholder(mode: PortfolioAccountTradeInputMode) {
 function getPortfolioTransactionDescriptionLabel(
   kind: PortfolioTransactionKind,
 ) {
-  return isTradePortfolioTransactionKind(kind) ? 'Note' : 'Libellé';
+  return isTradePortfolioTransactionKind(kind) ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening
+    ? 'Note'
+    : 'Libellé';
 }
 
 function getPortfolioTransactionDescriptionPlaceholder(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
 ) {
-  if (kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
-    return 'Virement entrant, transfert depuis votre compte courant...';
+  switch (kind) {
+    case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
+      return getPositionOpeningPlaceholder(accountKind);
+    case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
+      return 'Virement entrant, transfert depuis votre compte courant...';
+    case PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal:
+      return 'Retrait vers votre compte bancaire, arbitrage sortant...';
+    case PORTFOLIO_TRANSACTION_KINDS.fee:
+      return "Frais de tenue, commission d'ordre, frais de gestion...";
+    case PORTFOLIO_TRANSACTION_KINDS.dividend:
+      return 'Dividende Air Liquide, coupon obligataire...';
+    case PORTFOLIO_TRANSACTION_KINDS.buy:
+      return getBuyPlaceholder(accountKind);
+    case PORTFOLIO_TRANSACTION_KINDS.sell:
+      return getSellPlaceholder(accountKind);
+  }
+}
+
+function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
+  if (accountKind === 'LIFE_INSURANCE') {
+    return 'Support déjà détenu avant le début du suivi...';
   }
 
-  if (kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
-    return 'Retrait vers votre compte bancaire, arbitrage sortant...';
+  if (accountKind === 'CRYPTO') {
+    return 'Position déjà détenue avant le début du suivi...';
   }
 
-  if (kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
-    return "Frais de tenue, commission d'ordre, frais de gestion...";
+  return 'Ligne déjà détenue avant le début du suivi...';
+}
+
+function getBuyPlaceholder(accountKind: PortfolioAccountKind) {
+  if (accountKind === 'LIFE_INSURANCE') {
+    return 'Versement sur fonds euros, investissement sur une UC...';
   }
 
-  if (kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
-    return accountKind === 'CRYPTO'
-      ? 'Récompense de staking, distribution exceptionnelle...'
-      : 'Dividende Air Liquide, coupon obligataire...';
+  if (accountKind === 'CRYPTO') {
+    return 'Achat au comptant, renforcement progressif...';
   }
 
-  if (kind === PORTFOLIO_TRANSACTION_KINDS.buy) {
-    if (accountKind === 'LIFE_INSURANCE') {
-      return 'Versement sur fonds euros, investissement sur une UC...';
-    }
+  return 'Ordre PEA, ordre CTO, renforcement mensuel...';
+}
 
-    if (accountKind === 'CRYPTO') {
-      return 'Achat au comptant, renforcement progressif...';
-    }
-
-    return 'Ordre PEA, ordre CTO, renforcement mensuel...';
-  }
-
+function getSellPlaceholder(accountKind: PortfolioAccountKind) {
   if (accountKind === 'LIFE_INSURANCE') {
     return 'Rachat partiel, arbitrage sortant, désinvestissement...';
   }

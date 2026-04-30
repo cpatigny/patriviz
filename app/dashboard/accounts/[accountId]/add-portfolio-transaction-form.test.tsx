@@ -25,7 +25,6 @@ const seededPosition = {
   id: 'position-1',
   isin: 'LU1681043599',
   label: 'Amundi MSCI World ETF',
-  quantity: '2',
   symbol: 'CW8',
   updatedAt: new Date('2026-04-10T10:00:00.000Z'),
 };
@@ -124,7 +123,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Aucune position disponible')).toBeVisible();
     expect(
       screen.getByText(
-        'Créez d’abord une position dans ce compte pour enregistrer un achat, une vente ou un dividende.',
+        'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un dividende.',
       ),
     ).toBeVisible();
   });

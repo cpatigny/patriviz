@@ -10,6 +10,7 @@ import {
   createPortfolioPosition,
   deletePortfolioPosition,
   updatePortfolioPosition,
+  type CountLinkedPortfolioTransactions,
   type DeletePersistPortfolioPosition,
   type FindAccessiblePortfolioAccount,
   type FindAccessiblePortfolioPosition,
@@ -33,7 +34,6 @@ describe('portfolio position services', () => {
           accountId: 'account-id',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
           label: '   ',
-          quantity: '10',
         },
       ),
     ).resolves.toEqual({
@@ -43,30 +43,6 @@ describe('portfolio position services', () => {
 
     expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
-  });
-
-  it('rejects an invalid quantity on creation', async () => {
-    const findAccessiblePortfolioAccount =
-      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
-    const persistPortfolioPosition =
-      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
-
-    await expect(
-      createPortfolioPosition(
-        findAccessiblePortfolioAccount,
-        persistPortfolioPosition,
-        {
-          profileId: 'profile-id',
-          accountId: 'account-id',
-          assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-          label: 'Air Liquide',
-          quantity: '0',
-        },
-      ),
-    ).resolves.toEqual({
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity,
-    });
   });
 
   it('rejects a position outside the current profile on update', async () => {
@@ -87,7 +63,6 @@ describe('portfolio position services', () => {
           positionId: 'position-id',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
           label: 'Air Liquide',
-          quantity: '10',
         },
       ),
     ).resolves.toEqual({
@@ -105,7 +80,6 @@ describe('portfolio position services', () => {
       symbol: 'AI',
       isin: 'FR0000120073',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      quantity: '12.5',
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     };
@@ -126,7 +100,6 @@ describe('portfolio position services', () => {
           accountId: 'account-id',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
           label: '  Air Liquide  ',
-          quantity: ' 12.5 ',
           symbol: '  AI  ',
           isin: '  fr0000120073  ',
         },
@@ -140,7 +113,6 @@ describe('portfolio position services', () => {
       portfolioAccountId: 'account-id',
       label: 'Air Liquide',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      quantity: '12.5',
       symbol: 'AI',
       isin: 'FR0000120073',
     });
@@ -153,7 +125,6 @@ describe('portfolio position services', () => {
       symbol: 'CW8',
       isin: 'LU1681043599',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      quantity: '8',
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-02T10:00:00.000Z'),
     };
@@ -178,7 +149,6 @@ describe('portfolio position services', () => {
           positionId: 'position-id',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
           label: '  Amundi World  ',
-          quantity: ' 8 ',
           symbol: '  CW8  ',
           isin: '  lu1681043599  ',
         },
@@ -193,7 +163,6 @@ describe('portfolio position services', () => {
       portfolioAccountId: 'account-id',
       label: 'Amundi World',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      quantity: '8',
       symbol: 'CW8',
       isin: 'LU1681043599',
     });
@@ -202,6 +171,8 @@ describe('portfolio position services', () => {
   it('deletes one accessible manual position', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
     const deletePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
@@ -209,10 +180,12 @@ describe('portfolio position services', () => {
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
+    countLinkedPortfolioTransactions.mockResolvedValue(0);
 
     await expect(
       deletePortfolioPosition(
         findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
         deletePersistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -225,9 +198,42 @@ describe('portfolio position services', () => {
     expect(deletePersistPortfolioPosition).toHaveBeenCalledWith('position-id');
   });
 
+  it('rejects deletion when transactions are still linked', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const deletePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    countLinkedPortfolioTransactions.mockResolvedValue(1);
+
+    await expect(
+      deletePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        deletePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist,
+    });
+  });
+
   it('rejects deletion when the position is not accessible', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
     const deletePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
@@ -236,6 +242,7 @@ describe('portfolio position services', () => {
     await expect(
       deletePortfolioPosition(
         findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
         deletePersistPortfolioPosition,
         {
           profileId: 'profile-id',

@@ -32,12 +32,15 @@ type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
   positionId: string,
 ) => Promise<{ id: string; portfolioAccountId: string } | null>;
 
+type CountPrismaPortfolioTransactionsForPositionMock = (
+  positionId: string,
+) => Promise<number>;
+
 type CreatePrismaPortfolioPositionMock = (input: {
   assetType: string;
   isin: string | null;
   label: string;
   portfolioAccountId: string;
-  quantity: string;
   symbol: string | null;
 }) => Promise<PortfolioPositionSummary>;
 
@@ -47,7 +50,6 @@ type UpdatePrismaPortfolioPositionMock = (input: {
   label: string;
   portfolioAccountId: string;
   positionId: string;
-  quantity: string;
   symbol: string | null;
 }) => Promise<PortfolioPositionSummary>;
 
@@ -61,6 +63,8 @@ const findPrismaPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
+const countPrismaPortfolioTransactionsForPositionMock =
+  jest.fn() as jest.MockedFunction<CountPrismaPortfolioTransactionsForPositionMock>;
 const createPrismaPortfolioPositionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioPositionMock>;
 const updatePrismaPortfolioPositionMock =
@@ -79,6 +83,8 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  countPrismaPortfolioTransactionsForPosition:
+    countPrismaPortfolioTransactionsForPositionMock,
   createPrismaPortfolioPosition: createPrismaPortfolioPositionMock,
   deletePrismaPortfolioPosition: deletePrismaPortfolioPositionMock,
   findPrismaPortfolioPositionByIdForProfileAndAccount:
@@ -95,7 +101,6 @@ describe('portfolio position actions', () => {
     focusField: null,
     labelError: null,
     message: null,
-    quantityError: null,
     status: 'idle',
   };
   const initialDeleteState: DeletePortfolioPositionState = {
@@ -107,47 +112,40 @@ describe('portfolio position actions', () => {
     getCurrentProfileMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
+    countPrismaPortfolioTransactionsForPositionMock.mockReset();
     createPrismaPortfolioPositionMock.mockReset();
     updatePrismaPortfolioPositionMock.mockReset();
     deletePrismaPortfolioPositionMock.mockReset();
     refreshMock.mockReset();
   });
 
-  it('returns a schema validation error when quantity is invalid on create', async () => {
+  it('returns a schema validation error when the label is missing on create', async () => {
     getCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-      },
+      profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
 
     const { createPortfolioPositionAction } = await import('./actions');
     const formData = new FormData();
     formData.set('accountId', 'account-1');
-    formData.set('label', 'Air Liquide');
+    formData.set('label', '   ');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '0');
 
     await expect(
       createPortfolioPositionAction(initialFormState, formData),
     ).resolves.toEqual({
-      focusField: 'quantity',
-      labelError: null,
-      message: 'La quantité doit être supérieure à 0',
-      quantityError: 'La quantité doit être supérieure à 0',
+      focusField: 'label',
+      labelError: 'Le nom de la position est requis',
+      message: 'Le nom de la position est requis',
       status: 'error',
     });
   });
 
-  it('returns a success state after updating a valid position', async () => {
+  it('returns a success state after updating a valid position shell', async () => {
     getCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-      },
+      profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
@@ -160,7 +158,6 @@ describe('portfolio position actions', () => {
       symbol: 'CW8',
       isin: 'LU1681043599',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      quantity: '8',
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-02T10:00:00.000Z'),
     });
@@ -171,7 +168,6 @@ describe('portfolio position actions', () => {
     formData.set('positionId', 'position-1');
     formData.set('label', 'Amundi World');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
-    formData.set('quantity', '8');
     formData.set('symbol', 'CW8');
     formData.set('isin', 'lu1681043599');
 
@@ -181,7 +177,6 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message: 'Position mise à jour : Amundi World.',
-      quantityError: null,
       status: 'success',
     });
 
@@ -190,58 +185,48 @@ describe('portfolio position actions', () => {
       portfolioAccountId: 'account-1',
       label: 'Amundi World',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      quantity: '8',
       symbol: 'CW8',
       isin: 'LU1681043599',
     });
     expect(refreshMock).toHaveBeenCalled();
   });
 
-  it('returns an error when the edited position is not accessible', async () => {
+  it('returns an error when deleting a position still linked to transactions', async () => {
     getCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-      },
-      userId: 'user-1',
-    });
-    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
-    );
-
-    const { updatePortfolioPositionAction } = await import('./actions');
-    const formData = new FormData();
-    formData.set('accountId', 'account-1');
-    formData.set('positionId', 'position-1');
-    formData.set('label', 'Amundi World');
-    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
-    formData.set('quantity', '8');
-
-    await expect(
-      updatePortfolioPositionAction(initialFormState, formData),
-    ).resolves.toEqual({
-      focusField: null,
-      labelError: null,
-      message: 'Cette position est introuvable',
-      quantityError: null,
-      status: 'error',
-    });
-  });
-
-  it('returns a success state after deleting an accessible position', async () => {
-    getCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-      },
+      profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
+    countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(2);
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Supprimez d’abord les opérations liées à cette position',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after deleting an accessible position shell', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
+    countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(0);
 
     const { deletePortfolioPositionAction } = await import('./actions');
     const formData = new FormData();

@@ -70,7 +70,6 @@ export async function createPrismaPortfolioPosition(
       symbol: input.symbol,
       isin: input.isin,
       assetType: input.assetType,
-      quantity: input.quantity,
     },
     select: portfolioPositionSelect,
   });
@@ -79,7 +78,7 @@ export async function createPrismaPortfolioPosition(
 }
 
 /**
- * Updates one existing manual position.
+ * Updates one existing position shell.
  */
 export async function updatePrismaPortfolioPosition(
   input: UpdatePersistPortfolioPositionInput,
@@ -93,7 +92,6 @@ export async function updatePrismaPortfolioPosition(
       symbol: input.symbol,
       isin: input.isin,
       assetType: input.assetType,
-      quantity: input.quantity,
     },
     select: portfolioPositionSelect,
   });
@@ -112,24 +110,31 @@ export async function deletePrismaPortfolioPosition(positionId: string) {
   });
 }
 
+/**
+ * Counts how many transactions still reference one position.
+ */
+export async function countPrismaPortfolioTransactionsForPosition(
+  positionId: string,
+) {
+  return prisma.portfolioTransaction.count({
+    where: {
+      portfolioPositionId: positionId,
+    },
+  });
+}
+
 const portfolioPositionSelect = {
   id: true,
   label: true,
   symbol: true,
   isin: true,
   assetType: true,
-  quantity: true,
   createdAt: true,
   updatedAt: true,
 } as const;
 
 function mapPortfolioPositionRecord(
-  position: Omit<PortfolioPositionSummary, 'quantity'> & {
-    quantity: { toString(): string };
-  },
+  position: PortfolioPositionSummary,
 ): PortfolioPositionSummary {
-  return {
-    ...position,
-    quantity: position.quantity.toString(),
-  };
+  return position;
 }

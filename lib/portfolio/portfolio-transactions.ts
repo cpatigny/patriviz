@@ -1,12 +1,12 @@
 /**
- * @fileoverview Pure portfolio-transaction service helpers and cash
- * derivation.
+ * @fileoverview Pure portfolio-transaction service helpers plus account and
+ * position state derivation.
  */
 
 import {
+  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
-  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
@@ -15,6 +15,8 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
   PortfolioPositionAssetType,
+  PortfolioPositionHoldingSummary,
+  PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
@@ -90,6 +92,14 @@ export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
   | { code: CreatePortfolioTransactionErrorCode; ok: false };
 
+type NormalizedTransactionPayload = {
+  amount: string;
+  feeAmount: string | null;
+  positionId: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
+};
+
 /**
  * Creates one normalized account transaction for a profile-owned account.
  */
@@ -148,16 +158,129 @@ export async function createPortfolioTransaction(
   };
 }
 
+/**
+ * Derives the current cash balance of one account from its transaction ledger.
+ */
+export function calculatePortfolioAccountCashBalance(
+  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+) {
+  const balanceInMinorUnits = transactions.reduce((total, transaction) => {
+    const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
+    const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+    if (direction === 'neutral') {
+      return total;
+    }
+
+    return direction === 'credit'
+      ? total + amountInMinorUnits
+      : total - amountInMinorUnits;
+  }, 0);
+
+  return minorUnitsToMoneyAmount(balanceInMinorUnits);
+}
+
+/**
+ * Derives current position holdings from the transaction ledger.
+ */
+export function calculatePortfolioPositionHoldings(
+  accountKind: PortfolioAccountKind,
+  positions: readonly PortfolioPositionSummary[],
+  transactions: readonly PortfolioTransactionSummary[],
+): PortfolioPositionHoldingSummary[] {
+  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
+  const positionsById = new Map(
+    positions.map((position) => [position.id, position]),
+  );
+  const holdingsByPositionId = new Map<string, string>();
+
+  for (const transaction of transactions) {
+    if (!isPositionHoldingTransaction(transaction, positionsById)) {
+      continue;
+    }
+
+    const linkedTransaction = transaction as PortfolioTransactionSummary & {
+      portfolioPositionId: string;
+    };
+
+    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
+      continue;
+    }
+
+    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
+  }
+
+  return positions.map((position) => ({
+    ...position,
+    holdingMetric:
+      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+        ? 'AMOUNT'
+        : 'QUANTITY',
+    holdingValue:
+      holdingsByPositionId.get(position.id) ??
+      (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+        ? '0.00'
+        : '0.00000000'),
+  }));
+}
+
+function isPositionHoldingTransaction(
+  transaction: PortfolioTransactionSummary,
+  positionsById: ReadonlyMap<string, PortfolioPositionSummary>,
+) {
+  return Boolean(
+    transaction.portfolioPositionId &&
+    positionsById.has(transaction.portfolioPositionId) &&
+    (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell),
+  );
+}
+
+function applyAmountHoldingTransaction(
+  holdingsByPositionId: Map<string, string>,
+  transaction: PortfolioTransactionSummary & {
+    portfolioPositionId: string;
+  },
+) {
+  const previousValue =
+    holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00';
+  const nextValue =
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+      ? subtractMoneyAmounts(previousValue, transaction.amount)
+      : addMoneyAmounts(previousValue, transaction.amount);
+
+  holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
+}
+
+function applyQuantityHoldingTransaction(
+  holdingsByPositionId: Map<string, string>,
+  transaction: PortfolioTransactionSummary & {
+    portfolioPositionId: string;
+  },
+) {
+  if (!transaction.quantity) {
+    return;
+  }
+
+  const previousValue =
+    holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00000000';
+  const nextValue =
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+      ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
+      : addScaledDecimals(previousValue, transaction.quantity, 8);
+
+  holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
+}
+
 function normalizePortfolioTransactionInput(
   input: CreatePortfolioTransactionInput,
 ):
   | ({
       executedAt: Date;
       kind: PortfolioTransactionKind;
-    } & Extract<
-      ReturnType<typeof normalizePortfolioTransactionPayload>,
-      { ok: true }
-    >)
+    } & { ok: true } & NormalizedTransactionPayload)
   | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   if (!isPortfolioTransactionKind(input.kind)) {
     return {
@@ -227,13 +350,8 @@ function buildPersistPortfolioTransactionInput(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
   description: string | null | undefined,
-  normalizedInput: {
-    amount: string;
+  normalizedInput: NormalizedTransactionPayload & {
     executedAt: Date;
-    feeAmount: string | null;
-    positionId: string | null;
-    quantity: string | null;
-    unitPrice: string | null;
   },
   linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
 ): PersistPortfolioTransactionInput {
@@ -259,14 +377,7 @@ function buildPersistPortfolioTransactionInput(
 
 function getPersistTradeFields(
   accountKind: PortfolioAccountKind,
-  normalizedInput: {
-    amount: string;
-    executedAt: Date;
-    feeAmount: string | null;
-    positionId: string | null;
-    quantity: string | null;
-    unitPrice: string | null;
-  },
+  normalizedInput: NormalizedTransactionPayload,
 ) {
   return getPortfolioAccountTradeInputMode(accountKind) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
@@ -275,24 +386,6 @@ function getPersistTradeFields(
         quantity: normalizedInput.quantity,
         unitPrice: normalizedInput.unitPrice,
       };
-}
-
-/**
- * Derives the current cash balance of one account from its transaction ledger.
- */
-export function calculatePortfolioAccountCashBalance(
-  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
-) {
-  const balanceInMinorUnits = transactions.reduce((total, transaction) => {
-    const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-    const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
-
-    return direction === 'credit'
-      ? total + amountInMinorUnits
-      : total - amountInMinorUnits;
-  }, 0);
-
-  return minorUnitsToMoneyAmount(balanceInMinorUnits);
 }
 
 function isPortfolioTransactionKind(
@@ -314,6 +407,12 @@ function isPositionTradeTransactionKind(
   );
 }
 
+function isPositionOpeningTransactionKind(
+  value: PortfolioTransactionKind,
+): value is (typeof PORTFOLIO_TRANSACTION_KINDS)['positionOpening'] {
+  return value === PORTFOLIO_TRANSACTION_KINDS.positionOpening;
+}
+
 function isPositionLinkedAmountTransactionKind(
   value: PortfolioTransactionKind,
 ): value is (typeof PORTFOLIO_TRANSACTION_KINDS)['dividend'] {
@@ -323,24 +422,19 @@ function isPositionLinkedAmountTransactionKind(
 function normalizePortfolioTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
-  | {
-      ok: true;
-      amount: string;
-      feeAmount: string | null;
-      positionId: string | null;
-      quantity: string | null;
-      unitPrice: string | null;
-    }
+  | ({ ok: true } & NormalizedTransactionPayload)
   | { code: CreatePortfolioTransactionErrorCode; ok: false } {
-  if (isPositionTradeTransactionKind(input.kind as PortfolioTransactionKind)) {
+  const kind = input.kind as PortfolioTransactionKind;
+
+  if (isPositionOpeningTransactionKind(kind)) {
+    return normalizePositionOpeningTransactionPayload(input);
+  }
+
+  if (isPositionTradeTransactionKind(kind)) {
     return normalizeTradeTransactionPayload(input);
   }
 
-  if (
-    isPositionLinkedAmountTransactionKind(
-      input.kind as typeof PORTFOLIO_TRANSACTION_KINDS.dividend,
-    )
-  ) {
+  if (isPositionLinkedAmountTransactionKind(kind)) {
     return normalizePositionAmountTransactionPayload(input);
   }
 
@@ -350,14 +444,7 @@ function normalizePortfolioTransactionPayload(
 function normalizeAccountAmountTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
-  | {
-      ok: true;
-      amount: string;
-      feeAmount: null;
-      positionId: null;
-      quantity: null;
-      unitPrice: null;
-    }
+  | ({ ok: true } & NormalizedTransactionPayload)
   | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   const normalizedAmount = normalizeMoneyAmount(input.amount);
 
@@ -381,14 +468,7 @@ function normalizeAccountAmountTransactionPayload(
 function normalizePositionAmountTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
-  | {
-      ok: true;
-      amount: string;
-      feeAmount: null;
-      positionId: string;
-      quantity: null;
-      unitPrice: null;
-    }
+  | ({ ok: true } & NormalizedTransactionPayload)
   | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   const normalizedPositionId = normalizeRequiredText(input.positionId);
 
@@ -418,17 +498,68 @@ function normalizePositionAmountTransactionPayload(
   };
 }
 
+function normalizePositionOpeningTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+):
+  | ({ ok: true } & NormalizedTransactionPayload)
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const normalizedPositionId = normalizeRequiredText(input.positionId);
+
+  if (!normalizedPositionId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId,
+    };
+  }
+
+  const tradeInputMode = getPortfolioAccountTradeInputMode(input.accountKind);
+
+  if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+    const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+    if (!normalizedAmount) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+      };
+    }
+
+    return {
+      ok: true,
+      amount: normalizedAmount,
+      feeAmount: null,
+      positionId: normalizedPositionId,
+      quantity: null,
+      unitPrice: null,
+    };
+  }
+
+  const normalizedQuantity =
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
+      ? normalizeSecurityQuantity(input.quantity)
+      : normalizeScaledDecimal(input.quantity, 8);
+
+  if (!normalizedQuantity) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
+    };
+  }
+
+  return {
+    ok: true,
+    amount: '0.00',
+    feeAmount: null,
+    positionId: normalizedPositionId,
+    quantity: normalizedQuantity,
+    unitPrice: null,
+  };
+}
+
 function normalizeTradeTransactionPayload(
   input: CreatePortfolioTransactionInput,
 ):
-  | {
-      ok: true;
-      amount: string;
-      feeAmount: string | null;
-      positionId: string;
-      quantity: string | null;
-      unitPrice: string | null;
-    }
+  | ({ ok: true } & NormalizedTransactionPayload)
   | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   const normalizedPositionId = normalizeRequiredText(input.positionId);
 
@@ -462,8 +593,8 @@ function normalizeTradeTransactionPayload(
 
     const tradeAmount = calculateTradeTransactionAmountFromGrossAmount(
       input.kind as
-        | typeof PORTFOLIO_TRANSACTION_KINDS.buy
-        | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+        | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+        | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
       normalizedAmount,
       normalizedFeeAmount,
     );
@@ -520,8 +651,8 @@ function normalizeTradeTransactionPayload(
 
   const tradeAmount = calculateTradeTransactionAmount(
     input.kind as
-      | typeof PORTFOLIO_TRANSACTION_KINDS.buy
-      | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+      | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+      | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
     normalizedQuantity,
     normalizedUnitPrice,
     normalizedFeeAmount,
@@ -653,8 +784,8 @@ function normalizeDateOnly(value?: string | null) {
 
 function calculateTradeTransactionAmount(
   kind:
-    | typeof PORTFOLIO_TRANSACTION_KINDS.buy
-    | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+    | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+    | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
   quantity: string,
   unitPrice: string,
   feeAmount: string | null,
@@ -678,8 +809,8 @@ function calculateTradeTransactionAmount(
 
 function calculateTradeTransactionAmountFromGrossAmount(
   kind:
-    | typeof PORTFOLIO_TRANSACTION_KINDS.buy
-    | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+    | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+    | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
   amount: string,
   feeAmount: string | null,
 ) {
@@ -733,4 +864,43 @@ function minorUnitsToMoneyAmount(value: number) {
   const decimalPart = absoluteValue % 100;
 
   return `${sign}${integerPart}.${decimalPart.toString().padStart(2, '0')}`;
+}
+
+function addMoneyAmounts(left: string, right: string) {
+  return minorUnitsToMoneyAmount(
+    moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
+  );
+}
+
+function subtractMoneyAmounts(left: string, right: string) {
+  return minorUnitsToMoneyAmount(
+    moneyAmountToMinorUnits(left) - moneyAmountToMinorUnits(right),
+  );
+}
+
+function addScaledDecimals(left: string, right: string, scale: number) {
+  return scaledBigIntToDecimalString(
+    scaledDecimalToBigInt(left, scale) + scaledDecimalToBigInt(right, scale),
+    scale,
+  );
+}
+
+function subtractScaledDecimals(left: string, right: string, scale: number) {
+  return scaledBigIntToDecimalString(
+    scaledDecimalToBigInt(left, scale) - scaledDecimalToBigInt(right, scale),
+    scale,
+  );
+}
+
+function scaledBigIntToDecimalString(value: bigint, scale: number) {
+  const zero = BigInt(0);
+  const sign = value < zero ? '-' : '';
+  const absoluteValue = value < zero ? value * BigInt(-1) : value;
+  const divisor = BigInt(10) ** BigInt(scale);
+  const integerPart = absoluteValue / divisor;
+  const decimalPart = absoluteValue % divisor;
+
+  return `${sign}${integerPart.toString()}.${decimalPart
+    .toString()
+    .padStart(scale, '0')}`;
 }

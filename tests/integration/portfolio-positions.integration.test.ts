@@ -9,6 +9,7 @@ import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
   createPortfolioPosition,
@@ -22,6 +23,7 @@ import {
   resetTestAuthState,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -34,7 +36,7 @@ describe('portfolio position integration', () => {
     await disconnectTestDb();
   });
 
-  it('creates a normalized manual position for one profile-owned account', async () => {
+  it('creates a normalized position shell for one profile-owned account', async () => {
     const user = await seedUser({
       email: 'owner@example.com',
       name: 'Owner',
@@ -55,7 +57,6 @@ describe('portfolio position integration', () => {
           accountId: account.id,
           label: '  Air Liquide  ',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-          quantity: ' 12.5 ',
           symbol: '  AI  ',
           isin: '  fr0000120073  ',
         },
@@ -65,14 +66,13 @@ describe('portfolio position integration', () => {
       position: {
         label: 'Air Liquide',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-        quantity: '12.5',
         symbol: 'AI',
         isin: 'FR0000120073',
       },
     });
   });
 
-  it('updates one manual position in a profile-owned account', async () => {
+  it('updates one position shell in a profile-owned account', async () => {
     const owner = await seedUser({
       email: 'owner@example.com',
       name: 'Owner',
@@ -86,7 +86,6 @@ describe('portfolio position integration', () => {
       accountId: account.id,
       label: 'Air Liquide',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      quantity: '10',
       symbol: 'AI',
       isin: 'FR0000120073',
     });
@@ -101,7 +100,6 @@ describe('portfolio position integration', () => {
           positionId: position.id,
           label: '  Amundi World  ',
           assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-          quantity: ' 8 ',
           symbol: '  CW8  ',
           isin: '  lu1681043599  ',
         },
@@ -111,14 +109,13 @@ describe('portfolio position integration', () => {
       position: {
         label: 'Amundi World',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-        quantity: '8',
         symbol: 'CW8',
         isin: 'LU1681043599',
       },
     });
   });
 
-  it('deletes one manual position in a profile-owned account', async () => {
+  it('deletes one accessible position shell with no linked transactions', async () => {
     const owner = await seedUser({
       email: 'owner@example.com',
       name: 'Owner',
@@ -132,12 +129,12 @@ describe('portfolio position integration', () => {
       accountId: account.id,
       label: 'Air Liquide',
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      quantity: '10',
     });
 
     await expect(
       deletePortfolioPosition(
         createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
         createPortfolioPositionDb().deletePortfolioPositionRecord,
         {
           profileId: owner.profileId,
@@ -152,7 +149,7 @@ describe('portfolio position integration', () => {
     ).resolves.toEqual([]);
   });
 
-  it('lists only positions that belong to the requested account', async () => {
+  it('rejects deletion when a transaction is still linked to the position', async () => {
     const owner = await seedUser({
       email: 'owner@example.com',
       name: 'Owner',
@@ -162,42 +159,39 @@ describe('portfolio position integration', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
     });
-    const siblingAccount = await seedPortfolioAccount({
-      profileId: owner.profileId,
-      name: 'CTO secondaire',
-      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
     });
 
-    await createPortfolioPosition(
-      createPortfolioPositionDb().findAccessiblePortfolioAccount,
-      createPortfolioPositionDb().createPortfolioPositionRecord,
-      {
-        profileId: owner.profileId,
-        accountId: account.id,
-        label: 'Air Liquide',
-        assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-        quantity: '10',
-      },
-    );
-    await createPortfolioPosition(
-      createPortfolioPositionDb().findAccessiblePortfolioAccount,
-      createPortfolioPositionDb().createPortfolioPositionRecord,
-      {
-        profileId: owner.profileId,
-        accountId: siblingAccount.id,
-        label: 'CW8',
-        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-        quantity: '5',
-      },
-    );
+    await seedPortfolioTransaction({
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      executedAt: new Date('2026-04-01T00:00:00.000Z'),
+      portfolioPositionId: position.id,
+      assetLabel: position.label,
+      assetType: position.assetType,
+      ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+      quantity: '10.00000000',
+      amount: '0.00',
+    });
 
     await expect(
-      createPortfolioPositionDb().listPortfolioPositionsByAccountId(account.id),
-    ).resolves.toMatchObject([
-      {
-        label: 'Air Liquide',
-        assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      },
-    ]);
+      deletePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().deletePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: position.id,
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'LINKED_TRANSACTIONS_EXIST',
+    });
   });
 });

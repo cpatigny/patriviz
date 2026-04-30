@@ -160,21 +160,21 @@ test('admins can open shared mobile navigation and reach the admin hub', async (
   await page.goto(APP_ROUTES.dashboard);
 
   await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+  const mobileNavigation = page.getByRole('dialog', {
+    name: APP_SHELL_COPY.navigationTitle,
+  });
+  await expect(mobileNavigation).toBeVisible();
   await expect(
-    page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
+    mobileNavigation.getByRole('link', {
+      name: APP_NAVIGATION_ITEMS[2].label,
+    }),
   ).toBeVisible();
-  await expect(
-    page
-      .getByRole('dialog', { name: APP_SHELL_COPY.navigationTitle })
-      .getByText('owner@example.com'),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('dialog', { name: APP_SHELL_COPY.navigationTitle })
-      .getByText('Administrateur'),
-  ).toBeVisible();
+  await expect(mobileNavigation.getByText('owner@example.com')).toBeVisible();
+  await expect(mobileNavigation.getByText('Administrateur')).toBeVisible();
 
-  await page.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }).click();
+  await mobileNavigation
+    .getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label })
+    .click();
   await page.waitForURL((url) => url.pathname === APP_ROUTES.admin);
   await expect(
     page.getByRole('heading', {
@@ -250,7 +250,6 @@ test('authenticated users can add a manual position from an account detail page'
   await page.getByLabel('Nom de la position').fill('Air Liquide');
   await page.getByLabel('Symbole').fill('AI');
   await page.getByLabel('ISIN').fill('FR0000120073');
-  await page.getByLabel('Quantité').fill('12.5');
   await page.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(page.getByText('Position ajoutée : Air Liquide.')).toBeVisible();
@@ -267,7 +266,7 @@ test('authenticated users can add a manual position from an account detail page'
     page.getByRole('cell', { name: 'FR0000120073', exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('cell', { name: '12.5', exact: true }),
+    page.getByRole('cell', { name: '0', exact: true }),
   ).toBeVisible();
 });
 
@@ -295,17 +294,23 @@ test('authenticated users can add a cash movement from an account detail page', 
     .getByRole('button', { name: 'Ajouter une opération' })
     .first()
     .click();
+  await page.getByRole('combobox', { name: 'Type d’opération' }).click();
+  await page.getByRole('option', { name: 'Versement' }).click();
   await page.getByLabel('Montant').fill('500');
   await page.getByLabel('Libellé').fill('Virement entrant');
   await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  const depositRow = page
+    .getByRole('row')
+    .filter({
+      has: page.getByRole('cell', { name: 'Versement', exact: true }),
+    });
 
   await expect(page.getByText('Opération ajoutée : Versement')).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'Versement', exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'Virement entrant' }),
-  ).toBeVisible();
+  await expect(depositRow).toContainText('Virement entrant');
   await expect(page.getByText('+500,00 €')).toBeVisible();
   await expect(
     page.locator('[data-slot="card"]').filter({
@@ -332,7 +337,6 @@ test('authenticated users can add a buy operation from an account detail page', 
     accountId: account.id,
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
     label: 'Amundi MSCI World ETF',
-    quantity: '2',
     symbol: 'CW8',
     isin: 'LU1681043599',
   });
@@ -343,10 +347,21 @@ test('authenticated users can add a buy operation from an account detail page', 
     .getByRole('button', { name: 'Ajouter une opération' })
     .first()
     .click();
-  await page.getByRole('combobox', { name: /type d’opération/i }).click();
-  await page.getByRole('option', { name: 'Achat' }).click();
+  const addOperationDialog = page.getByRole('dialog', {
+    name: 'Ajouter une opération',
+  });
+  await page.getByRole('combobox', { name: 'Position concernée' }).click();
+  const positionOption = page
+    .locator('[data-slot="combobox-content"]')
+    .getByRole('option', {
+      name: 'Amundi MSCI World ETF ETF · CW8 · LU1681043599',
+    });
+  await expect(positionOption).toBeVisible();
+  await positionOption.click();
   await expect(
-    page.getByText(/ETF · CW8 · LU1681043599/).first(),
+    addOperationDialog
+      .locator('p')
+      .filter({ hasText: 'ETF · CW8 · LU1681043599' }),
   ).toBeVisible();
   await page.getByLabel('Quantité').fill('2');
   await page.getByLabel('Prix unitaire').fill('512.30');
@@ -392,7 +407,6 @@ test('authenticated users can edit a manual position from an account detail page
     accountId: account.id,
     label: 'Air Liquide',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-    quantity: '10',
     symbol: 'AI',
     isin: 'FR0000120073',
   });
@@ -406,7 +420,6 @@ test('authenticated users can edit a manual position from an account detail page
   await page.getByLabel('Nom de la position').fill('Amundi World');
   await page.getByLabel('Symbole').fill('CW8');
   await page.getByLabel('ISIN').fill('LU1681043599');
-  await page.getByLabel('Quantité').fill('8');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(
@@ -420,9 +433,6 @@ test('authenticated users can edit a manual position from an account detail page
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'LU1681043599', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: '8', exact: true }),
   ).toBeVisible();
 });
 
@@ -443,7 +453,6 @@ test('authenticated users can delete a manual position from an account detail pa
     accountId: account.id,
     label: 'Air Liquide',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-    quantity: '10',
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
@@ -556,15 +565,26 @@ test('account detail pages list existing manual positions', async ({
     kind: PORTFOLIO_ACCOUNT_KINDS.pea,
     institution: 'Boursobank',
   });
-  await seedPortfolioPosition({
+  const position = await seedPortfolioPosition({
     accountId: account.id,
     label: 'CW8',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
     isin: 'LU1681043599',
-    quantity: '3',
     symbol: 'CW8',
   });
-
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    amount: '0.00',
+    description: 'Position déjà détenue',
+    executedAt: new Date('2025-12-01T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetType: position.assetType,
+    ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+    ...(position.isin ? { assetIsin: position.isin } : {}),
+    quantity: '3.00000000',
+  });
   await page.goto(getDashboardAccountRoute(account.id));
 
   const row = page.getByRole('row').filter({

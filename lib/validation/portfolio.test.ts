@@ -98,7 +98,6 @@ describe('portfolio position form validation', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '10');
     formData.set('label', '   ');
 
     expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
@@ -111,7 +110,6 @@ describe('portfolio position form validation', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('assetType', 'REAL_ESTATE');
-    formData.set('quantity', '10');
     formData.set('label', 'Air Liquide');
 
     expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
@@ -124,7 +122,6 @@ describe('portfolio position form validation', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '10');
     formData.set('label', 'Air Liquide');
     formData.set('isin', 'ABC');
 
@@ -140,7 +137,6 @@ describe('portfolio position form validation', () => {
     formData.set('positionId', 'position-1');
     formData.set('label', '  Air Liquide  ');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', ' 12.5 ');
     formData.set('symbol', '  AI  ');
     formData.set('isin', ' fr0000120073 ');
 
@@ -151,7 +147,6 @@ describe('portfolio position form validation', () => {
         positionId: 'position-1',
         label: 'Air Liquide',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-        quantity: '12.5',
         symbol: 'AI',
         isin: 'FR0000120073',
       },
@@ -163,7 +158,6 @@ describe('portfolio position form validation', () => {
     formData.set('accountId', 'account-1');
     formData.set('label', 'Air Liquide');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.stock);
-    formData.set('quantity', '10');
 
     expect(parseUpdatePortfolioPositionFormData(formData)).toEqual({
       ok: false,

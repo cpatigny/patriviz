@@ -5,13 +5,15 @@ import { refresh } from 'next/cache';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
+  countPrismaPortfolioTransactionsForPosition,
+  createPrismaPortfolioPosition,
   deletePrismaPortfolioPosition,
   findPrismaPortfolioPositionByIdForProfileAndAccount,
   updatePrismaPortfolioPosition,
-  createPrismaPortfolioPosition,
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
   CREATE_PORTFOLIO_POSITION_ERRORS,
+  DELETE_PORTFOLIO_POSITION_ERRORS,
   UPDATE_PORTFOLIO_POSITION_ERRORS,
   createPortfolioPosition,
   deletePortfolioPosition,
@@ -29,10 +31,9 @@ import {
 } from '@/lib/validation/portfolio';
 
 export type PortfolioPositionFormState = {
-  focusField: 'isin' | 'label' | 'quantity' | null;
+  focusField: 'isin' | 'label' | null;
   labelError: string | null;
   message: string | null;
-  quantityError: string | null;
   status: 'error' | 'idle' | 'success';
 };
 
@@ -42,7 +43,7 @@ export type DeletePortfolioPositionState = {
 };
 
 /**
- * Server action used by the manual position creation form.
+ * Server action used by the position creation form.
  */
 export async function createPortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
@@ -63,7 +64,6 @@ export async function createPortfolioPositionAction(
       accountId: parsedFormData.data.accountId,
       label: parsedFormData.data.label,
       assetType: parsedFormData.data.assetType,
-      quantity: parsedFormData.data.quantity,
       symbol: parsedFormData.data.symbol,
       isin: parsedFormData.data.isin,
     },
@@ -79,13 +79,12 @@ export async function createPortfolioPositionAction(
     focusField: null,
     labelError: null,
     message: `Position ajoutée : ${result.position.label}.`,
-    quantityError: null,
     status: 'success',
   };
 }
 
 /**
- * Server action used by the manual position edit form.
+ * Server action used by the position edit form.
  */
 export async function updatePortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
@@ -107,7 +106,6 @@ export async function updatePortfolioPositionAction(
       positionId: parsedFormData.data.positionId,
       label: parsedFormData.data.label,
       assetType: parsedFormData.data.assetType,
-      quantity: parsedFormData.data.quantity,
       symbol: parsedFormData.data.symbol,
       isin: parsedFormData.data.isin,
     },
@@ -123,7 +121,6 @@ export async function updatePortfolioPositionAction(
     focusField: null,
     labelError: null,
     message: `Position mise à jour : ${result.position.label}.`,
-    quantityError: null,
     status: 'success',
   };
 }
@@ -147,6 +144,7 @@ export async function deletePortfolioPositionAction(
 
   const result = await deletePortfolioPosition(
     findPrismaPortfolioPositionByIdForProfileAndAccount,
+    countPrismaPortfolioTransactionsForPosition,
     deletePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
@@ -157,7 +155,10 @@ export async function deletePortfolioPositionAction(
 
   if (!result.ok) {
     return {
-      message: 'Cette position est introuvable',
+      message:
+        result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist
+          ? 'Supprimez d’abord les opérations liées à cette position'
+          : 'Cette position est introuvable',
       status: 'error',
     };
   }
@@ -204,7 +205,6 @@ function getCreatePortfolioPositionFormErrorState(
       focusField: 'label',
       labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
       message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -214,17 +214,6 @@ function getCreatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: 'Le type de position est invalide',
-      quantityError: null,
-      status: 'error',
-    };
-  }
-
-  if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity) {
-    return {
-      focusField: 'quantity',
-      labelError: null,
-      message: 'La quantité doit être supérieure à 0',
-      quantityError: 'La quantité doit être supérieure à 0',
       status: 'error',
     };
   }
@@ -234,7 +223,6 @@ function getCreatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: `Le symbole dépasse ${MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH} caractères`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -244,7 +232,6 @@ function getCreatePortfolioPositionFormErrorState(
       focusField: 'isin',
       labelError: null,
       message: `L’ISIN doit contenir ${PORTFOLIO_POSITION_ISIN_LENGTH} caractères au format valide`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -254,7 +241,6 @@ function getCreatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: 'La position ciblée est invalide',
-      quantityError: null,
       status: 'error',
     };
   }
@@ -263,7 +249,6 @@ function getCreatePortfolioPositionFormErrorState(
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    quantityError: null,
     status: 'error',
   };
 }
@@ -276,7 +261,6 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: 'label',
       labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
       message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -286,17 +270,6 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: 'Le type de position est invalide',
-      quantityError: null,
-      status: 'error',
-    };
-  }
-
-  if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidQuantity) {
-    return {
-      focusField: 'quantity',
-      labelError: null,
-      message: 'La quantité doit être supérieure à 0',
-      quantityError: 'La quantité doit être supérieure à 0',
       status: 'error',
     };
   }
@@ -306,7 +279,6 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: `Le symbole dépasse ${MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH} caractères`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -316,7 +288,6 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: 'isin',
       labelError: null,
       message: `L’ISIN doit contenir ${PORTFOLIO_POSITION_ISIN_LENGTH} caractères au format valide`,
-      quantityError: null,
       status: 'error',
     };
   }
@@ -329,7 +300,6 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: null,
       labelError: null,
       message: 'La position ciblée est invalide',
-      quantityError: null,
       status: 'error',
     };
   }
@@ -338,7 +308,6 @@ function getUpdatePortfolioPositionFormErrorState(
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    quantityError: null,
     status: 'error',
   };
 }
@@ -350,18 +319,7 @@ function getCreatePortfolioPositionServiceErrorState(
     return {
       focusField: null,
       labelError: null,
-      message: 'Ce compte d’investissement est introuvable',
-      quantityError: null,
-      status: 'error',
-    };
-  }
-
-  if (code === CREATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity) {
-    return {
-      focusField: 'quantity',
-      labelError: null,
-      message: 'La quantité doit être supérieure à 0',
-      quantityError: 'La quantité doit être supérieure à 0',
+      message: "Ce compte d'investissement est introuvable",
       status: 'error',
     };
   }
@@ -370,7 +328,6 @@ function getCreatePortfolioPositionServiceErrorState(
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    quantityError: null,
     status: 'error',
   };
 }
@@ -378,22 +335,11 @@ function getCreatePortfolioPositionServiceErrorState(
 function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
-  if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.invalidQuantity) {
-    return {
-      focusField: 'quantity',
-      labelError: null,
-      message: 'La quantité doit être supérieure à 0',
-      quantityError: 'La quantité doit être supérieure à 0',
-      status: 'error',
-    };
-  }
-
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound) {
     return {
       focusField: null,
       labelError: null,
       message: 'Cette position est introuvable',
-      quantityError: null,
       status: 'error',
     };
   }
@@ -402,7 +348,6 @@ function getUpdatePortfolioPositionServiceErrorState(
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    quantityError: null,
     status: 'error',
   };
 }

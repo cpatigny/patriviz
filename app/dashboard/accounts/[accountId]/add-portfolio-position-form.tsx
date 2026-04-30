@@ -35,7 +35,6 @@ const INITIAL_PORTFOLIO_POSITION_FORM_STATE: PortfolioPositionFormState = {
   focusField: null,
   labelError: null,
   message: null,
-  quantityError: null,
   status: 'idle',
 };
 
@@ -58,7 +57,6 @@ export type PortfolioPositionFormValues = {
   isin: string;
   label: string;
   positionId?: string;
-  quantity: string;
   symbol: string;
 };
 
@@ -67,7 +65,6 @@ function focusField(
   refs: {
     isin: React.RefObject<HTMLInputElement | null>;
     label: React.RefObject<HTMLInputElement | null>;
-    quantity: React.RefObject<HTMLInputElement | null>;
   },
 ) {
   switch (target) {
@@ -76,9 +73,6 @@ function focusField(
       return;
     case 'isin':
       refs.isin.current?.focus();
-      return;
-    case 'quantity':
-      refs.quantity.current?.focus();
       return;
     case null:
       return;
@@ -114,13 +108,11 @@ export function AddPortfolioPositionForm({
 }: PortfolioPositionFormProps) {
   const labelInputRef = useRef<HTMLInputElement>(null);
   const isinInputRef = useRef<HTMLInputElement>(null);
-  const quantityInputRef = useRef<HTMLInputElement>(null);
   const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [label, setLabel] = useState(initialValues.label);
   const [assetType, setAssetType] = useState<string>(initialValues.assetType);
   const [symbol, setSymbol] = useState(initialValues.symbol);
   const [isin, setIsin] = useState(initialValues.isin);
-  const [quantity, setQuantity] = useState(initialValues.quantity);
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
@@ -140,7 +132,6 @@ export function AddPortfolioPositionForm({
           setAssetType(DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE);
           setSymbol('');
           setIsin('');
-          setQuantity('');
         });
       }
 
@@ -157,7 +148,6 @@ export function AddPortfolioPositionForm({
     focusField(state.focusField, {
       isin: isinInputRef,
       label: labelInputRef,
-      quantity: quantityInputRef,
     });
   }, [onSuccess, state.focusField, state.message, state.status, successMode]);
 
@@ -177,12 +167,9 @@ export function AddPortfolioPositionForm({
       pendingLabel={pendingLabel}
       onCancel={onCancel}
       positionId={initialValues.positionId}
-      quantity={quantity}
-      quantityInputRef={quantityInputRef}
       setAssetType={setAssetType}
       setIsin={setIsin}
       setLabel={setLabel}
-      setQuantity={setQuantity}
       setSymbol={setSymbol}
       state={state}
       submitLabel={submitLabel}
@@ -204,12 +191,9 @@ type PortfolioPositionFormViewProps = {
   pendingLabel: string;
   onCancel?: (() => void) | undefined;
   positionId?: string | undefined;
-  quantity: string;
-  quantityInputRef: React.RefObject<HTMLInputElement | null>;
   setAssetType: React.Dispatch<React.SetStateAction<string>>;
   setIsin: React.Dispatch<React.SetStateAction<string>>;
   setLabel: React.Dispatch<React.SetStateAction<string>>;
-  setQuantity: React.Dispatch<React.SetStateAction<string>>;
   setSymbol: React.Dispatch<React.SetStateAction<string>>;
   state: PortfolioPositionFormState;
   submitLabel: string;
@@ -229,12 +213,9 @@ function PortfolioPositionFormView({
   pendingLabel,
   onCancel,
   positionId,
-  quantity,
-  quantityInputRef,
   setAssetType,
   setIsin,
   setLabel,
-  setQuantity,
   setSymbol,
   state,
   submitLabel,
@@ -337,28 +318,6 @@ function PortfolioPositionFormView({
             disabled={pending}
           />
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-position-quantity" required>
-          Quantité
-        </FormFieldLabel>
-        <Input
-          ref={quantityInputRef}
-          id="portfolio-position-quantity"
-          name="quantity"
-          type="number"
-          inputMode="decimal"
-          min="0.00000001"
-          step="any"
-          placeholder="10"
-          required
-          value={quantity}
-          onChange={(event) => setQuantity(event.target.value)}
-          aria-describedby={state.message ? alertId : undefined}
-          aria-invalid={state.quantityError ? 'true' : undefined}
-          disabled={pending}
-        />
       </div>
 
       <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">

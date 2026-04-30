@@ -40,9 +40,15 @@ export type PortfolioPositionSummary = {
   id: string;
   isin: string | null;
   label: string;
-  quantity: string;
   symbol: string | null;
   updatedAt: Date;
+};
+
+export type PortfolioPositionHoldingMetric = 'AMOUNT' | 'QUANTITY';
+
+export type PortfolioPositionHoldingSummary = PortfolioPositionSummary & {
+  holdingMetric: PortfolioPositionHoldingMetric;
+  holdingValue: string;
 };
 
 export type PortfolioTransactionSummary = {
