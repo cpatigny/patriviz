@@ -9,7 +9,7 @@ import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
 
 import type { PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
-type GetCurrentProfileMock = () => Promise<{
+type RequireCurrentProfileMock = () => Promise<{
   email: string;
   profile: { displayName: string | null; id: string };
   userId: string;
@@ -60,8 +60,8 @@ type CreatePrismaPortfolioTransactionMock = (input: {
 
 type RefreshMock = () => void;
 
-const getCurrentProfileMock =
-  jest.fn() as jest.MockedFunction<GetCurrentProfileMock>;
+const requireCurrentProfileMock =
+  jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const findPrismaPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
@@ -71,7 +71,7 @@ const createPrismaPortfolioTransactionMock =
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
-  getCurrentProfile: getCurrentProfileMock,
+  requireCurrentProfile: requireCurrentProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -101,7 +101,7 @@ describe('portfolio transaction actions', () => {
   };
 
   beforeEach(() => {
-    getCurrentProfileMock.mockReset();
+    requireCurrentProfileMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
@@ -109,7 +109,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('returns a validation error when the amount is invalid', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -148,7 +148,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('returns a validation error when a linked operation omits the position', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -187,7 +187,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('returns a success state after creating a valid cash operation', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -262,7 +262,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('returns a success state after creating a valid buy operation linked to a position', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -346,7 +346,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('returns an error when the target account is not accessible', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -375,7 +375,7 @@ describe('portfolio transaction actions', () => {
   });
 
   it('rejects a fractional quantity for a PEA buy', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',

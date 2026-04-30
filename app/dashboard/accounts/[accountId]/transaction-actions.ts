@@ -7,7 +7,7 @@
 
 import { refresh } from 'next/cache';
 
-import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
@@ -117,20 +117,6 @@ export async function createPortfolioTransactionAction(
     message: `Opération ajoutée : ${PORTFOLIO_TRANSACTION_KIND_LABELS[result.transaction.kind]}`,
     status: 'success',
   };
-}
-
-/**
- * Resolves the authenticated profile required by account-scoped transaction
- * actions.
- */
-async function requireCurrentProfile() {
-  const currentProfile = await getCurrentProfile();
-
-  if (!currentProfile) {
-    throw new Error('Current authenticated profile is missing.');
-  }
-
-  return currentProfile;
 }
 
 /**

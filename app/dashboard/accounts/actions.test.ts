@@ -13,7 +13,7 @@ import type {
   PortfolioAccountFormState,
 } from './actions';
 
-type GetCurrentProfileMock = () => Promise<{
+type RequireCurrentProfileMock = () => Promise<{
   email: string;
   profile: { displayName: string | null; id: string };
   userId: string;
@@ -43,8 +43,8 @@ type ArchivePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
 type RefreshMock = () => void;
 type RedirectMock = (href: string) => never;
 
-const getCurrentProfileMock =
-  jest.fn() as jest.MockedFunction<GetCurrentProfileMock>;
+const requireCurrentProfileMock =
+  jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const createPrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioAccountMock>;
 const findPrismaPortfolioAccountByIdForProfileMock =
@@ -57,7 +57,7 @@ const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 const redirectMock = jest.fn() as jest.MockedFunction<RedirectMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
-  getCurrentProfile: getCurrentProfileMock,
+  requireCurrentProfile: requireCurrentProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -89,7 +89,7 @@ describe('portfolio account actions', () => {
   };
 
   beforeEach(() => {
-    getCurrentProfileMock.mockReset();
+    requireCurrentProfileMock.mockReset();
     createPrismaPortfolioAccountMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     updatePrismaPortfolioAccountMock.mockReset();
@@ -99,7 +99,7 @@ describe('portfolio account actions', () => {
   });
 
   it('returns a schema validation error when the institution is too long', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -125,7 +125,7 @@ describe('portfolio account actions', () => {
   });
 
   it('returns a success state after updating a valid account', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -180,7 +180,7 @@ describe('portfolio account actions', () => {
   });
 
   it('returns an error when the edited account is not accessible', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
@@ -207,7 +207,7 @@ describe('portfolio account actions', () => {
   });
 
   it('redirects to the accounts list after archiving an accessible account', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',

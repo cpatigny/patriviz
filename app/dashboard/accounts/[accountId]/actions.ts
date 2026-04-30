@@ -7,7 +7,7 @@
 
 import { refresh } from 'next/cache';
 
-import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   countPrismaPortfolioTransactionsForPosition,
@@ -197,20 +197,6 @@ export async function deletePortfolioPositionAction(
     message: 'Position supprimée',
     status: 'success',
   };
-}
-
-/**
- * Resolves the authenticated profile required by account-scoped position
- * actions.
- */
-async function requireCurrentProfile() {
-  const currentProfile = await getCurrentProfile();
-
-  if (!currentProfile) {
-    throw new Error('Current authenticated profile is missing.');
-  }
-
-  return currentProfile;
 }
 
 /**

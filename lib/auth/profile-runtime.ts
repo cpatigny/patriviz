@@ -49,3 +49,21 @@ export async function getCurrentProfile(): Promise<CurrentProfile | null> {
 
   return resolveCurrentProfile(findCurrentProfileByEmail, session?.user?.email);
 }
+
+/**
+ * Returns the current authenticated Profile owner for server-side app code and
+ * throws when the session cannot be resolved to a persisted owner.
+ *
+ * @returns The persisted profile owner linked to the current authenticated
+ * session.
+ * @throws {Error} When the current authenticated profile cannot be resolved.
+ */
+export async function requireCurrentProfile(): Promise<CurrentProfile> {
+  const currentProfile = await getCurrentProfile();
+
+  if (!currentProfile) {
+    throw new Error('Current authenticated profile is missing.');
+  }
+
+  return currentProfile;
+}

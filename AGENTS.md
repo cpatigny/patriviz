@@ -15,8 +15,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 ## Security and Configuration
 
-- Never read `.env` files or any file that may contain real secrets.
+- Do not inspect or read real `.env` files manually in normal task work.
 - Read only example env files such as `.env.example` when the variable structure matters.
+- Framework or tooling configuration that legitimately loads environment files at runtime (for example Next.js, Prisma, or Playwright test setup) is allowed, but do not add ad hoc secret-reading code in application modules or scripts unless explicitly required.
 - Never print, request, or expose API keys, tokens, passwords, or secret values.
 - When adding or changing environment variables, update the relevant setup documentation and any CI workflow that needs those variables for build, test, or E2E execution.
 

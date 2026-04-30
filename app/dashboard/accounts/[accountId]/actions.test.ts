@@ -15,7 +15,7 @@ import type {
   PortfolioPositionFormState,
 } from './actions';
 
-type GetCurrentProfileMock = () => Promise<{
+type RequireCurrentProfileMock = () => Promise<{
   email: string;
   profile: { displayName: string | null; id: string };
   userId: string;
@@ -57,8 +57,8 @@ type DeletePrismaPortfolioPositionMock = (positionId: string) => Promise<void>;
 
 type RefreshMock = () => void;
 
-const getCurrentProfileMock =
-  jest.fn() as jest.MockedFunction<GetCurrentProfileMock>;
+const requireCurrentProfileMock =
+  jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const findPrismaPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
@@ -74,7 +74,7 @@ const deletePrismaPortfolioPositionMock =
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
-  getCurrentProfile: getCurrentProfileMock,
+  requireCurrentProfile: requireCurrentProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -109,7 +109,7 @@ describe('portfolio position actions', () => {
   };
 
   beforeEach(() => {
-    getCurrentProfileMock.mockReset();
+    requireCurrentProfileMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     countPrismaPortfolioTransactionsForPositionMock.mockReset();
@@ -120,7 +120,7 @@ describe('portfolio position actions', () => {
   });
 
   it('returns a schema validation error when the label is missing on create', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
@@ -143,7 +143,7 @@ describe('portfolio position actions', () => {
   });
 
   it('returns a success state after updating a valid position shell', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
@@ -192,7 +192,7 @@ describe('portfolio position actions', () => {
   });
 
   it('returns an error when deleting a position still linked to transactions', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
@@ -217,7 +217,7 @@ describe('portfolio position actions', () => {
   });
 
   it('returns a success state after deleting an accessible position shell', async () => {
-    getCurrentProfileMock.mockResolvedValue({
+    requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',

@@ -3,7 +3,7 @@
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
@@ -174,16 +174,6 @@ export async function archivePortfolioAccountAction(
 
   refresh();
   redirect(APP_ROUTES.dashboardAccounts);
-}
-
-async function requireCurrentProfile() {
-  const currentProfile = await getCurrentProfile();
-
-  if (!currentProfile) {
-    throw new Error('Current authenticated profile is missing.');
-  }
-
-  return currentProfile;
 }
 
 async function findPrismaPortfolioAccountByIdForProfileForActions(
