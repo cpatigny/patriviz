@@ -15,6 +15,10 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
@@ -22,6 +26,8 @@ import { createPortfolioTransactionAction } from './transaction-actions';
 
 type AddPortfolioTransactionDialogProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
+  positions: PortfolioPositionSummary[];
 };
 
 /**
@@ -29,6 +35,8 @@ type AddPortfolioTransactionDialogProps = {
  */
 export function AddPortfolioTransactionDialog({
   accountId,
+  accountKind,
+  positions,
 }: AddPortfolioTransactionDialogProps) {
   const [open, setOpen] = useState(false);
 
@@ -51,8 +59,9 @@ export function AddPortfolioTransactionDialog({
             Ajouter une opération
           </DialogTitle>
           <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Enregistrez un versement, un retrait, un dividende ou un frais déjà
-            passé sur ce compte d&apos;investissement.
+            Enregistrez un versement, un retrait, un achat, une vente, un
+            dividende ou un frais déjà passé sur ce compte
+            d&apos;investissement.
           </DialogDescription>
         </DialogHeader>
 
@@ -64,8 +73,14 @@ export function AddPortfolioTransactionDialog({
               amount: '',
               description: '',
               executedAt: getTodayDateInputValue(),
-              kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+              feeAmount: '',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              positionId: '',
+              quantity: '',
+              unitPrice: '',
             }}
+            accountKind={accountKind}
+            positions={positions}
             onCancel={() => setOpen(false)}
             onSuccess={() => setOpen(false)}
           />

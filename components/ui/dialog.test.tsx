@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import { AlertDialog, AlertDialogContent } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
@@ -47,5 +47,23 @@ describe('dialog primitives', () => {
     expect(scrollContainer?.className).toContain('px-[1.375rem]');
     expect(scrollContainer?.className).toContain('py-1');
     expect(scrollContainer?.className).toContain('pr-1');
+  });
+
+  it('does not dismiss shared form dialogs on outside click by default', () => {
+    const onOpenChange = jest.fn();
+
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>Contenu</DialogContent>
+      </Dialog>,
+    );
+
+    const backdrop = document.querySelector('[data-slot="dialog-backdrop"]');
+
+    expect(backdrop).not.toBeNull();
+
+    fireEvent.click(backdrop as Element);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

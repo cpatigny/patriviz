@@ -7,7 +7,17 @@ import { cn } from '@/lib/utils';
 /**
  * Shared dialog root based on Base UI.
  */
-export const Dialog = BaseDialog.Root;
+export function Dialog({
+  disablePointerDismissal = true,
+  ...props
+}: React.ComponentProps<typeof BaseDialog.Root>) {
+  return (
+    <BaseDialog.Root
+      disablePointerDismissal={disablePointerDismissal}
+      {...props}
+    />
+  );
+}
 
 /**
  * Shared dialog trigger button element.
@@ -44,8 +54,12 @@ export function DialogContent({
 }: React.ComponentProps<typeof BaseDialog.Popup>) {
   return (
     <DialogPortal>
-      <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
+      <BaseDialog.Backdrop
+        data-slot="dialog-backdrop"
+        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
+      />
       <BaseDialog.Popup
+        data-slot="dialog-content"
         className={cn(
           'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(92vw,34rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden overscroll-contain rounded-[24px] border border-border bg-card px-0.5 py-5 text-white shadow-[0_28px_80px_rgba(0,0,0,0.45)] outline-none transition-all data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0 sm:max-h-[calc(100dvh-3rem)]',
           className,

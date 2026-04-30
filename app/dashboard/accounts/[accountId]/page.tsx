@@ -29,6 +29,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+  PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
@@ -166,8 +167,7 @@ export default async function DashboardAccountDetailPage({
               {formatCurrency(accountCashBalance, account.currency)}
             </CardTitle>
             <CardDescription className="mt-3">
-              Solde calculé à partir des versements, retraits, dividendes et
-              frais déjà enregistrés sur ce compte.
+              Solde déduit des opérations déjà enregistrées sur ce compte.
             </CardDescription>
           </Card>
         </section>
@@ -182,7 +182,11 @@ export default async function DashboardAccountDetailPage({
               {transactions.length} opération
               {transactions.length > 1 ? 's' : ''}
             </Badge>
-            <AddPortfolioTransactionDialog accountId={account.id} />
+            <AddPortfolioTransactionDialog
+              accountId={account.id}
+              accountKind={account.kind}
+              positions={positions}
+            />
           </div>
 
           {transactions.length > 0 ? (
@@ -190,14 +194,17 @@ export default async function DashboardAccountDetailPage({
               <Table className="table-fixed">
                 <TableHeader className="bg-muted/40">
                   <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="w-[18%] px-6 py-4 text-muted-foreground">
+                    <TableHead className="w-[16%] px-6 py-4 text-muted-foreground">
                       Date
                     </TableHead>
-                    <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[14%] px-4 py-4 text-muted-foreground">
                       Type
                     </TableHead>
-                    <TableHead className="px-4 py-4 text-muted-foreground">
-                      Libellé
+                    <TableHead className="w-[34%] px-4 py-4 text-muted-foreground">
+                      Détail
+                    </TableHead>
+                    <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                      Note
                     </TableHead>
                     <TableHead className="w-[18%] px-6 py-4 text-right text-muted-foreground">
                       Montant
@@ -213,7 +220,10 @@ export default async function DashboardAccountDetailPage({
                       <TableCell className="px-4 py-4 text-muted-foreground">
                         {PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}
                       </TableCell>
-                      <TableCell className="px-4 py-4 text-muted-foreground">
+                      <TableCell className="px-4 py-4">
+                        <TransactionDetailCell transaction={transaction} />
+                      </TableCell>
+                      <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
                         {transaction.description ?? '—'}
                       </TableCell>
                       <TableCell
@@ -240,7 +250,11 @@ export default async function DashboardAccountDetailPage({
                   ou frais déjà passés sur ce compte.
                 </CardDescription>
                 <div className="mt-6 flex justify-center">
-                  <AddPortfolioTransactionDialog accountId={account.id} />
+                  <AddPortfolioTransactionDialog
+                    accountId={account.id}
+                    accountKind={account.kind}
+                    positions={positions}
+                  />
                 </div>
               </div>
             </Card>
@@ -375,4 +389,55 @@ function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
   return PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind] === 'credit'
     ? 'text-accent'
     : 'text-red-300';
+}
+
+function TransactionDetailCell({
+  transaction,
+}: {
+  transaction: PortfolioTransactionSummary;
+}) {
+  if (!isTradePortfolioTransaction(transaction)) {
+    return (
+      <span className="text-muted-foreground">
+        {transaction.description ?? '—'}
+      </span>
+    );
+  }
+
+  const metadata = [
+    transaction.assetSymbol,
+    transaction.quantity && transaction.unitPrice
+      ? `${formatQuantity(transaction.quantity)} × ${formatCurrency(
+          transaction.unitPrice,
+          transaction.currency,
+        )}`
+      : null,
+    transaction.feeAmount
+      ? `frais ${formatCurrency(transaction.feeAmount, transaction.currency)}`
+      : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="space-y-1 whitespace-normal">
+      <p className="font-medium text-white">
+        {transaction.assetLabel ?? transaction.description ?? '—'}
+      </p>
+      {metadata.length > 0 ? (
+        <p className="text-sm text-muted-foreground">{metadata.join(' · ')}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function isTradePortfolioTransaction(transaction: PortfolioTransactionSummary) {
+  return (
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
+}
+
+function formatQuantity(quantity: string) {
+  return new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 8,
+  }).format(Number(quantity));
 }

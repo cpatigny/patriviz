@@ -178,7 +178,7 @@ export function createPortfolioAccountDb() {
     },
     async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
       const result = await pool.query(
-        `SELECT "id"
+        `SELECT "id", "kind"
          FROM "PortfolioAccount"
          WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
          LIMIT 1`,
@@ -191,6 +191,7 @@ export function createPortfolioAccountDb() {
 
       return {
         id: result.rows[0].id as string,
+        kind: result.rows[0].kind as PortfolioAccountKind,
       };
     },
     async listPortfolioAccountsByProfileId(profileId: string) {
@@ -259,7 +260,7 @@ export function createPortfolioPositionDb() {
     },
     async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
       const result = await pool.query(
-        `SELECT "id"
+        `SELECT "id", "kind"
          FROM "PortfolioAccount"
          WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
          LIMIT 1`,
@@ -272,6 +273,7 @@ export function createPortfolioPositionDb() {
 
       return {
         id: result.rows[0].id as string,
+        kind: result.rows[0].kind as PortfolioAccountKind,
       };
     },
     async findAccessiblePortfolioPosition(
@@ -360,23 +362,39 @@ export function createPortfolioTransactionDb() {
   return {
     async createPortfolioTransactionRecord(input: {
       amount: string;
+      assetIsin: string | null;
+      assetLabel: string | null;
+      assetSymbol: string | null;
+      assetType: PortfolioPositionAssetType | null;
       currency: string;
       description: string | null;
       executedAt: Date;
+      feeAmount: string | null;
       kind: PortfolioTransactionKind;
       portfolioAccountId: string;
+      portfolioPositionId: string | null;
+      quantity: string | null;
+      unitPrice: string | null;
     }) {
       const result = await pool.query(
-        `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-         RETURNING "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"`,
+        `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
+         RETURNING "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
         [
           randomUUID(),
           input.portfolioAccountId,
+          input.portfolioPositionId,
           input.kind,
           input.amount,
           input.currency,
           input.description,
+          input.assetType,
+          input.assetLabel,
+          input.assetSymbol,
+          input.assetIsin,
+          input.quantity,
+          input.unitPrice,
+          input.feeAmount,
           input.executedAt,
         ],
       );
@@ -384,11 +402,20 @@ export function createPortfolioTransactionDb() {
       return {
         ...result.rows[0],
         amount: normalizeDecimalString(result.rows[0].amount),
+        feeAmount: result.rows[0].feeAmount
+          ? normalizeDecimalString(result.rows[0].feeAmount)
+          : null,
+        quantity: result.rows[0].quantity
+          ? normalizeDecimalString(result.rows[0].quantity)
+          : null,
+        unitPrice: result.rows[0].unitPrice
+          ? normalizeDecimalString(result.rows[0].unitPrice)
+          : null,
       } as PortfolioTransactionSummary;
     },
     async findAccessiblePortfolioAccount(profileId: string, accountId: string) {
       const result = await pool.query(
-        `SELECT "id"
+        `SELECT "id", "kind"
          FROM "PortfolioAccount"
          WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE
          LIMIT 1`,
@@ -401,11 +428,42 @@ export function createPortfolioTransactionDb() {
 
       return {
         id: result.rows[0].id as string,
+        kind: result.rows[0].kind as PortfolioAccountKind,
+      };
+    },
+    async findAccessiblePortfolioPosition(
+      profileId: string,
+      accountId: string,
+      positionId: string,
+    ) {
+      const result = await pool.query(
+        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."label", "PortfolioPosition"."symbol", "PortfolioPosition"."isin", "PortfolioPosition"."assetType"
+         FROM "PortfolioPosition"
+         INNER JOIN "PortfolioAccount"
+           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+         WHERE "PortfolioPosition"."id" = $1
+           AND "PortfolioPosition"."portfolioAccountId" = $2
+           AND "PortfolioAccount"."profileId" = $3
+           AND "PortfolioAccount"."isArchived" = FALSE
+         LIMIT 1`,
+        [positionId, accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+        label: result.rows[0].label as string,
+        symbol: (result.rows[0].symbol as string | null | undefined) ?? null,
+        isin: (result.rows[0].isin as string | null | undefined) ?? null,
+        assetType: result.rows[0].assetType as PortfolioPositionAssetType,
       };
     },
     async listPortfolioTransactionsByAccountId(accountId: string) {
       const result = await pool.query(
-        `SELECT "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"
+        `SELECT "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"
          FROM "PortfolioTransaction"
          WHERE "portfolioAccountId" = $1
          ORDER BY "executedAt" DESC, "createdAt" DESC, "id" DESC`,
@@ -415,6 +473,9 @@ export function createPortfolioTransactionDb() {
       return result.rows.map((row) => ({
         ...row,
         amount: normalizeDecimalString(row.amount),
+        feeAmount: row.feeAmount ? normalizeDecimalString(row.feeAmount) : null,
+        quantity: row.quantity ? normalizeDecimalString(row.quantity) : null,
+        unitPrice: row.unitPrice ? normalizeDecimalString(row.unitPrice) : null,
       })) as PortfolioTransactionSummary[];
     },
   };
@@ -551,30 +612,45 @@ export async function seedPortfolioPosition(input: {
 export async function seedPortfolioTransaction(input: {
   accountId: string;
   amount: string;
+  assetIsin?: string;
+  assetLabel?: string;
+  assetSymbol?: string;
+  assetType?: PortfolioPositionAssetType;
   description?: string;
   executedAt: Date;
+  feeAmount?: string;
   kind: PortfolioTransactionKind;
+  portfolioPositionId?: string;
   currency?: string;
+  quantity?: string;
+  unitPrice?: string;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-     RETURNING "id", "kind", "amount", "currency", "description", "executedAt", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
+     RETURNING "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
+      input.portfolioPositionId ?? null,
       input.kind,
       input.amount,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
       input.description ?? null,
+      input.assetType ?? null,
+      input.assetLabel ?? null,
+      input.assetSymbol ?? null,
+      input.assetIsin ?? null,
+      input.quantity ?? null,
+      input.unitPrice ?? null,
+      input.feeAmount ?? null,
       input.executedAt,
     ],
   );
 
-  return {
-    ...result.rows[0],
-    amount: normalizeDecimalString(result.rows[0].amount),
-  } as PortfolioTransactionSummary;
+  return mapPortfolioTransactionRow(
+    result.rows[0] as Record<string, unknown>,
+  ) as PortfolioTransactionSummary;
 }
 
 /**
@@ -688,4 +764,14 @@ function normalizeTestEmail(email: string) {
 
 function normalizeDecimalString(value: unknown) {
   return String(value).replace(/(?:\.0+|(\.\d*?[1-9])0+)$/, '$1');
+}
+
+function mapPortfolioTransactionRow(row: Record<string, unknown>) {
+  return {
+    ...row,
+    amount: normalizeDecimalString(row.amount),
+    feeAmount: row.feeAmount ? normalizeDecimalString(row.feeAmount) : null,
+    quantity: row.quantity ? normalizeDecimalString(row.quantity) : null,
+    unitPrice: row.unitPrice ? normalizeDecimalString(row.unitPrice) : null,
+  };
 }

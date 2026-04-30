@@ -19,4 +19,22 @@ describe('StatusAlert', () => {
       screen.getByText('L’adresse existe déjà dans les accès autorisés.'),
     ).toBeInTheDocument();
   });
+
+  it('renders a notice alert with title and description', () => {
+    render(
+      <StatusAlert
+        variant="notice"
+        title="Aucune position disponible"
+        description="Créez d’abord une position pour enregistrer cette opération."
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('Aucune position disponible')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Créez d’abord une position pour enregistrer cette opération.',
+      ),
+    ).toBeInTheDocument();
+  });
 });

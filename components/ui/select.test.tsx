@@ -37,5 +37,6 @@ describe('SelectTrigger', () => {
 
     expect(item).toHaveAttribute('data-size', 'lg');
     expect(item.className).toContain('data-[size=lg]:py-2');
+    expect(item.className).toContain('rounded-[calc(var(--radius-lg)-4px)]');
   });
 });

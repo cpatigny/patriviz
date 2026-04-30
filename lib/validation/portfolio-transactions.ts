@@ -4,60 +4,187 @@
 
 import { z } from 'zod';
 
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioTransactionKind } from '@/lib/types/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
+  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
+  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioAccountTradeInputMode,
+  PortfolioTransactionKind,
+} from '@/lib/types/portfolio';
 import { getOptionalFormDataString } from '@/lib/validation/form-data';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
 
-const portfolioTransactionKindValues = Object.values(
-  PORTFOLIO_TRANSACTION_KINDS,
-) as [PortfolioTransactionKind, ...PortfolioTransactionKind[]];
+const accountPortfolioTransactionKindValues = [
+  PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+  PORTFOLIO_TRANSACTION_KINDS.fee,
+] as const satisfies readonly PortfolioTransactionKind[];
+
+const positionAmountPortfolioTransactionKindValues = [
+  PORTFOLIO_TRANSACTION_KINDS.dividend,
+] as const satisfies readonly PortfolioTransactionKind[];
+
+const positionTradePortfolioTransactionKindValues = [
+  PORTFOLIO_TRANSACTION_KINDS.buy,
+  PORTFOLIO_TRANSACTION_KINDS.sell,
+] as const satisfies readonly PortfolioTransactionKind[];
 
 export const CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS = {
   descriptionTooLong: 'DESCRIPTION_TOO_LONG',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAmount: 'INVALID_AMOUNT',
   invalidExecutedAt: 'INVALID_EXECUTED_AT',
+  invalidFeeAmount: 'INVALID_FEE_AMOUNT',
   invalidKind: 'INVALID_KIND',
+  invalidPositionId: 'INVALID_POSITION_ID',
+  invalidQuantity: 'INVALID_QUANTITY',
+  invalidUnitPrice: 'INVALID_UNIT_PRICE',
 } as const;
 
 type CreatePortfolioTransactionFormErrorCode =
   (typeof CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS];
 
-type CreatePortfolioTransactionFormData = {
+type CreateAccountPortfolioTransactionFormData = {
   accountId: string;
   amount: string;
   description?: string | undefined;
   executedAt: string;
-  kind: PortfolioTransactionKind;
+  kind: (typeof accountPortfolioTransactionKindValues)[number];
 };
 
-const portfolioTransactionFieldsSchema = z.object({
-  kind: z.enum(portfolioTransactionKindValues),
+type CreatePositionAmountPortfolioTransactionFormData = {
+  accountId: string;
+  amount: string;
+  description?: string | undefined;
+  executedAt: string;
+  kind: (typeof positionAmountPortfolioTransactionKindValues)[number];
+  positionId: string;
+};
+
+type CreatePositionTradePortfolioTransactionFormData = {
+  accountId: string;
+  amount?: string | undefined;
+  description?: string | undefined;
+  executedAt: string;
+  feeAmount?: string | undefined;
+  kind: (typeof positionTradePortfolioTransactionKindValues)[number];
+  positionId: string;
+  quantity?: string | undefined;
+  unitPrice?: string | undefined;
+};
+
+export type CreatePortfolioTransactionFormData =
+  | CreateAccountPortfolioTransactionFormData
+  | CreatePositionAmountPortfolioTransactionFormData
+  | CreatePositionTradePortfolioTransactionFormData;
+
+const optionalDescriptionSchema = z
+  .string()
+  .trim()
+  .max(MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH)
+  .optional()
+  .transform((value) => value || undefined);
+
+const positiveMoneyAmountSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(',', '.'))
+  .refine((value) => /^\d+(?:\.\d{1,2})?$/.test(value))
+  .refine((value) => Number(value) > 0);
+
+const positiveScaledQuantitySchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(',', '.'))
+  .refine((value) => /^\d+(?:\.\d{1,8})?$/.test(value))
+  .refine((value) => Number(value) > 0);
+
+const positiveIntegerQuantitySchema = z
+  .string()
+  .trim()
+  .refine((value) => /^\d+$/.test(value))
+  .refine((value) => Number(value) > 0);
+
+const requiredPositionIdSchema = z.string().trim().min(1);
+
+const accountPortfolioTransactionFieldsSchema = z.object({
+  kind: z.enum(accountPortfolioTransactionKindValues),
   executedAt: z
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/),
-  amount: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(',', '.'))
-    .refine((value) => /^\d+(?:\.\d{1,2})?$/.test(value))
-    .refine((value) => Number(value) > 0),
-  description: z
-    .string()
-    .trim()
-    .max(MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH)
-    .optional()
-    .transform((value) => value || undefined),
+  amount: positiveMoneyAmountSchema,
+  description: optionalDescriptionSchema,
 });
+
+const positionAmountPortfolioTransactionFieldsSchema = z.object({
+  kind: z.enum(positionAmountPortfolioTransactionKindValues),
+  executedAt: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/),
+  positionId: requiredPositionIdSchema,
+  amount: positiveMoneyAmountSchema,
+  description: optionalDescriptionSchema,
+});
+
+const optionalFeeAmountSchema = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(',', '.'))
+  .refine((value) => value === '' || /^\d+(?:\.\d{1,2})?$/.test(value))
+  .optional()
+  .transform((value) => value || undefined);
+
+const positionTradePortfolioTransactionFieldsSchemas = {
+  [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity]: z.object({
+    kind: z.enum(positionTradePortfolioTransactionKindValues),
+    executedAt: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    positionId: requiredPositionIdSchema,
+    quantity: positiveIntegerQuantitySchema,
+    unitPrice: positiveMoneyAmountSchema,
+    feeAmount: optionalFeeAmountSchema,
+    description: optionalDescriptionSchema,
+  }),
+  [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity]: z.object({
+    kind: z.enum(positionTradePortfolioTransactionKindValues),
+    executedAt: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    positionId: requiredPositionIdSchema,
+    quantity: positiveScaledQuantitySchema,
+    unitPrice: positiveScaledQuantitySchema,
+    feeAmount: optionalFeeAmountSchema,
+    description: optionalDescriptionSchema,
+  }),
+  [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly]: z.object({
+    kind: z.enum(positionTradePortfolioTransactionKindValues),
+    executedAt: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    positionId: requiredPositionIdSchema,
+    amount: positiveMoneyAmountSchema,
+    feeAmount: optionalFeeAmountSchema,
+    description: optionalDescriptionSchema,
+  }),
+} as const;
 
 /**
  * Parses and validates the portfolio-transaction creation payload.
  */
 export function parseCreatePortfolioTransactionFormData(
   formData: FormData,
+  accountKind: PortfolioAccountKind,
 ):
   | { ok: true; data: CreatePortfolioTransactionFormData }
   | { code: CreatePortfolioTransactionFormErrorCode; ok: false } {
@@ -71,12 +198,52 @@ export function parseCreatePortfolioTransactionFormData(
     };
   }
 
-  const result = portfolioTransactionFieldsSchema.safeParse({
-    kind: getOptionalFormDataString(formData, 'kind'),
+  const rawKind = getOptionalFormDataString(formData, 'kind');
+  const commonFields = {
+    kind: rawKind,
     executedAt: getOptionalFormDataString(formData, 'executedAt'),
-    amount: getOptionalFormDataString(formData, 'amount'),
     description: getOptionalFormDataString(formData, 'description'),
-  });
+  };
+
+  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
+  const result = accountPortfolioTransactionKindValues.includes(
+    rawKind as (typeof accountPortfolioTransactionKindValues)[number],
+  )
+    ? accountPortfolioTransactionFieldsSchema.safeParse({
+        ...commonFields,
+        amount: getOptionalFormDataString(formData, 'amount'),
+      })
+    : isAllowedPositionTransactionKind(accountKind, rawKind) &&
+        positionAmountPortfolioTransactionKindValues.includes(
+          rawKind as (typeof positionAmountPortfolioTransactionKindValues)[number],
+        )
+      ? positionAmountPortfolioTransactionFieldsSchema.safeParse({
+          ...commonFields,
+          amount: getOptionalFormDataString(formData, 'amount'),
+          positionId: getOptionalFormDataString(formData, 'positionId'),
+        })
+      : isAllowedPositionTransactionKind(accountKind, rawKind) &&
+          positionTradePortfolioTransactionKindValues.includes(
+            rawKind as (typeof positionTradePortfolioTransactionKindValues)[number],
+          )
+        ? positionTradePortfolioTransactionFieldsSchemas[
+            tradeInputMode
+          ].safeParse({
+            ...commonFields,
+            positionId: getOptionalFormDataString(formData, 'positionId'),
+            quantity: getOptionalFormDataString(formData, 'quantity'),
+            unitPrice: getOptionalFormDataString(formData, 'unitPrice'),
+            amount: getOptionalFormDataString(formData, 'amount'),
+            feeAmount: getOptionalFormDataString(formData, 'feeAmount'),
+          })
+        : null;
+
+  if (!result) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
+    };
+  }
 
   if (result.success) {
     return {
@@ -91,32 +258,43 @@ export function parseCreatePortfolioTransactionFormData(
   return mapCreatePortfolioTransactionFormError(result.error.issues[0]);
 }
 
+function getPortfolioAccountTradeInputMode(
+  accountKind: PortfolioAccountKind,
+): PortfolioAccountTradeInputMode {
+  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
+}
+
+function isAllowedPositionTransactionKind(
+  accountKind: PortfolioAccountKind,
+  kind: string | null | undefined,
+): kind is PortfolioTransactionKind {
+  return (
+    typeof kind === 'string' &&
+    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
+      (allowedKind) => allowedKind === kind,
+    )
+  );
+}
+
 function mapCreatePortfolioTransactionFormError(
   issue: z.core.$ZodIssue | undefined,
 ): { code: CreatePortfolioTransactionFormErrorCode; ok: false } {
-  if (issue?.path[0] === 'kind') {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
-    };
-  }
-
-  if (issue?.path[0] === 'executedAt') {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidExecutedAt,
-    };
-  }
-
-  if (issue?.path[0] === 'amount') {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAmount,
-    };
-  }
+  const pathToErrorCode: Partial<
+    Record<string, CreatePortfolioTransactionFormErrorCode>
+  > = {
+    amount: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAmount,
+    executedAt: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidExecutedAt,
+    feeAmount: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidFeeAmount,
+    kind: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
+    positionId: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
+    quantity: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidQuantity,
+    unitPrice: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidUnitPrice,
+  };
 
   return {
     ok: false,
-    code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.descriptionTooLong,
+    code:
+      pathToErrorCode[issue?.path[0] as string] ??
+      CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.descriptionTooLong,
   };
 }

@@ -35,6 +35,8 @@ enum PortfolioPositionAssetType {
 enum PortfolioTransactionKind {
   CASH_DEPOSIT
   CASH_WITHDRAWAL
+  BUY
+  SELL
   DIVIDEND
   FEE
 }
@@ -132,6 +134,7 @@ model PortfolioPosition {
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
   portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  transactions       PortfolioTransaction[]
 
   @@index([portfolioAccountId, createdAt])
 }
@@ -139,14 +142,24 @@ model PortfolioPosition {
 model PortfolioTransaction {
   id                 String                   @id @default(cuid())
   portfolioAccountId String
+  portfolioPositionId String?
   kind               PortfolioTransactionKind
   amount             Decimal                  @db.Decimal(20, 2)
   currency           String                   @default("EUR")
   description        String?
+  assetType          PortfolioPositionAssetType?
+  assetLabel         String?
+  assetSymbol        String?
+  assetIsin          String?
+  quantity           Decimal?                 @db.Decimal(20, 8)
+  unitPrice          Decimal?                 @db.Decimal(20, 8)
+  feeAmount          Decimal?                 @db.Decimal(20, 2)
   executedAt         DateTime                 @db.Date
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   portfolioAccount   PortfolioAccount         @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  portfolioPosition  PortfolioPosition?       @relation(fields: [portfolioPositionId], references: [id], onDelete: SetNull)
 
   @@index([portfolioAccountId, executedAt, createdAt])
+  @@index([portfolioPositionId, executedAt, createdAt])
 }

@@ -3,7 +3,14 @@
  */
 export type PortfolioTransactionFormState = {
   amountError: string | null;
-  focusField: 'amount' | 'executedAt' | null;
+  focusField:
+    | 'amount'
+    | 'executedAt'
+    | 'feeAmount'
+    | 'positionId'
+    | 'quantity'
+    | 'unitPrice'
+    | null;
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };

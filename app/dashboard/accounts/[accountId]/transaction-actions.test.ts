@@ -19,23 +19,43 @@ type FindPrismaPortfolioAccountByIdForProfileMock = (
   profileId: string,
   accountId: string,
 ) => Promise<{
-  id: string;
-  name: string;
-  kind: string;
-  institution: string | null;
-  currency: string;
-  isArchived: boolean;
   createdAt: Date;
+  currency: string;
+  id: string;
+  institution: string | null;
+  isArchived: boolean;
+  kind: 'PEA' | 'LIFE_INSURANCE' | 'BROKERAGE' | 'CRYPTO';
+  name: string;
   updatedAt: Date;
+} | null>;
+
+type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
+  profileId: string,
+  accountId: string,
+  positionId: string,
+) => Promise<{
+  assetType: 'ETF' | 'STOCK' | 'FUND' | 'BOND' | 'CRYPTO' | 'CASH' | 'OTHER';
+  id: string;
+  isin: string | null;
+  label: string;
+  symbol: string | null;
 } | null>;
 
 type CreatePrismaPortfolioTransactionMock = (input: {
   amount: string;
+  assetIsin: string | null;
+  assetLabel: string | null;
+  assetSymbol: string | null;
+  assetType: string | null;
   currency: string;
   description: string | null;
   executedAt: Date;
+  feeAmount: string | null;
   kind: string;
   portfolioAccountId: string;
+  portfolioPositionId: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
 }) => Promise<PortfolioTransactionSummary>;
 
 type RefreshMock = () => void;
@@ -44,6 +64,8 @@ const getCurrentProfileMock =
   jest.fn() as jest.MockedFunction<GetCurrentProfileMock>;
 const findPrismaPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
+const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const createPrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTransactionMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
@@ -55,6 +77,11 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   findPrismaPortfolioAccountByIdForProfile:
     findPrismaPortfolioAccountByIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  findPrismaPortfolioPositionByIdForProfileAndAccount:
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
@@ -76,6 +103,7 @@ describe('portfolio transaction actions', () => {
   beforeEach(() => {
     getCurrentProfileMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
     refreshMock.mockReset();
   });
@@ -88,6 +116,16 @@ describe('portfolio transaction actions', () => {
         id: 'profile-1',
       },
       userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
     const { createPortfolioTransactionAction } =
@@ -109,7 +147,46 @@ describe('portfolio transaction actions', () => {
     });
   });
 
-  it('returns a success state after creating a valid movement', async () => {
+  it('returns a validation error when a linked operation omits the position', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('quantity', '2');
+    formData.set('unitPrice', '512.30');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'positionId',
+      message: 'Sélectionnez une position',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after creating a valid cash operation', async () => {
     getCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
@@ -130,12 +207,20 @@ describe('portfolio transaction actions', () => {
     });
     createPrismaPortfolioTransactionMock.mockResolvedValue({
       id: 'transaction-1',
+      portfolioPositionId: null,
       kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
       amount: '500.00',
+      assetIsin: null,
+      assetLabel: null,
+      assetSymbol: null,
+      assetType: null,
       currency: 'EUR',
       description: 'Virement entrant',
       executedAt: new Date('2025-12-06T00:00:00.000Z'),
+      feeAmount: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      quantity: null,
+      unitPrice: null,
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -159,13 +244,105 @@ describe('portfolio transaction actions', () => {
 
     expect(createPrismaPortfolioTransactionMock).toHaveBeenCalledWith({
       portfolioAccountId: 'account-1',
+      portfolioPositionId: null,
       kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
       amount: '500.00',
+      assetIsin: null,
+      assetLabel: null,
+      assetSymbol: null,
+      assetType: null,
       currency: 'EUR',
       description: 'Virement entrant',
       executedAt: new Date('2025-12-06T00:00:00.000Z'),
+      feeAmount: null,
+      quantity: null,
+      unitPrice: null,
     });
     expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('returns a success state after creating a valid buy operation linked to a position', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      id: 'position-1',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+      assetType: 'ETF',
+    });
+    createPrismaPortfolioTransactionMock.mockResolvedValue({
+      id: 'transaction-2',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      amount: '1026.59',
+      assetIsin: 'LU1681043599',
+      assetLabel: 'Amundi MSCI World ETF',
+      assetSymbol: 'CW8',
+      assetType: 'ETF',
+      currency: 'EUR',
+      description: 'Ordre PEA',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: '1.99',
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      quantity: '2.00000000',
+      unitPrice: '512.30000000',
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+    formData.set('unitPrice', '512.30');
+    formData.set('feeAmount', '1.99');
+    formData.set('description', 'Ordre PEA');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Opération ajoutée : Achat',
+      status: 'success',
+    });
+
+    expect(createPrismaPortfolioTransactionMock).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      amount: '1026.59',
+      assetIsin: 'LU1681043599',
+      assetLabel: 'Amundi MSCI World ETF',
+      assetSymbol: 'CW8',
+      assetType: 'ETF',
+      currency: 'EUR',
+      description: 'Ordre PEA',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: '1.99',
+      quantity: '2.00000000',
+      unitPrice: '512.30000000',
+    });
   });
 
   it('returns an error when the target account is not accessible', async () => {
@@ -193,6 +370,46 @@ describe('portfolio transaction actions', () => {
       amountError: null,
       focusField: null,
       message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    });
+  });
+
+  it('rejects a fractional quantity for a PEA buy', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '0.1');
+    formData.set('unitPrice', '512.30');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'quantity',
+      message: 'La quantité doit être supérieure à 0',
       status: 'error',
     });
   });

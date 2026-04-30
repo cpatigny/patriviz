@@ -5,6 +5,7 @@ import { refresh } from 'next/cache';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
+import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { createPrismaPortfolioTransaction } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
@@ -26,22 +27,68 @@ export async function createPortfolioTransactionAction(
   formData: FormData,
 ): Promise<PortfolioTransactionFormState> {
   const currentProfile = await requireCurrentProfile();
-  const parsedFormData = parseCreatePortfolioTransactionFormData(formData);
+  const accountId = getTransactionAccountId(formData);
+
+  if (!accountId) {
+    return getCreatePortfolioTransactionFormErrorState(
+      CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAccountId,
+    );
+  }
+
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    currentProfile.profile.id,
+    accountId,
+  );
+
+  if (!account) {
+    return getCreatePortfolioTransactionServiceErrorState(
+      CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
+    );
+  }
+
+  const parsedFormData = parseCreatePortfolioTransactionFormData(
+    formData,
+    account.kind,
+  );
 
   if (!parsedFormData.ok) {
     return getCreatePortfolioTransactionFormErrorState(parsedFormData.code);
   }
 
   const result = await createPortfolioTransaction(
-    findPrismaPortfolioAccountByIdForProfileForActions,
+    async (profileId, targetAccountId) =>
+      profileId === currentProfile.profile.id && targetAccountId === account.id
+        ? { id: account.id, kind: account.kind }
+        : null,
+    findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
     createPrismaPortfolioTransaction,
     {
       profileId: currentProfile.profile.id,
+      accountKind: account.kind,
       accountId: parsedFormData.data.accountId,
       kind: parsedFormData.data.kind,
       executedAt: parsedFormData.data.executedAt,
-      amount: parsedFormData.data.amount,
+      amount:
+        'amount' in parsedFormData.data
+          ? parsedFormData.data.amount
+          : undefined,
       description: parsedFormData.data.description,
+      positionId:
+        'positionId' in parsedFormData.data
+          ? parsedFormData.data.positionId
+          : undefined,
+      quantity:
+        'quantity' in parsedFormData.data
+          ? parsedFormData.data.quantity
+          : undefined,
+      unitPrice:
+        'unitPrice' in parsedFormData.data
+          ? parsedFormData.data.unitPrice
+          : undefined,
+      feeAmount:
+        'feeAmount' in parsedFormData.data
+          ? parsedFormData.data.feeAmount
+          : undefined,
     },
   );
 
@@ -69,20 +116,20 @@ async function requireCurrentProfile() {
   return currentProfile;
 }
 
-async function findPrismaPortfolioAccountByIdForProfileForActions(
+async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
   profileId: string,
   accountId: string,
+  positionId: string,
 ) {
-  const account = await findPrismaPortfolioAccountByIdForProfile(
+  return findPrismaPortfolioPositionByIdForProfileAndAccount(
     profileId,
     accountId,
+    positionId,
   );
+}
 
-  if (!account) {
-    return null;
-  }
-
-  return { id: account.id };
+function getTransactionAccountId(formData: FormData) {
+  return formData.get('accountId')?.toString().trim() ?? '';
 }
 
 function getCreatePortfolioTransactionFormErrorState(
@@ -109,6 +156,15 @@ function getCreatePortfolioTransactionFormErrorState(
     };
   }
 
+  if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId) {
+    return {
+      amountError: null,
+      focusField: 'positionId',
+      message: 'Sélectionnez une position',
+      status: 'error',
+    };
+  }
+
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAmount) {
     return {
       amountError:
@@ -119,10 +175,37 @@ function getCreatePortfolioTransactionFormErrorState(
     };
   }
 
+  if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidQuantity) {
+    return {
+      amountError: null,
+      focusField: 'quantity',
+      message: 'La quantité doit être supérieure à 0',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidUnitPrice) {
+    return {
+      amountError: null,
+      focusField: 'unitPrice',
+      message: 'Le prix unitaire doit être supérieur à 0',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidFeeAmount) {
+    return {
+      amountError: null,
+      focusField: 'feeAmount',
+      message: 'Les frais sont invalides',
+      status: 'error',
+    };
+  }
+
   return {
     amountError: null,
     focusField: null,
-    message: `Le libellé dépasse ${MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH} caractères`,
+    message: `La note dépasse ${MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH} caractères`,
     status: 'error',
   };
 }
@@ -139,11 +222,29 @@ function getCreatePortfolioTransactionServiceErrorState(
     };
   }
 
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound) {
+    return {
+      amountError: null,
+      focusField: 'positionId',
+      message: 'Cette position est introuvable',
+      status: 'error',
+    };
+  }
+
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt) {
     return {
       amountError: null,
       focusField: 'executedAt',
       message: 'La date de l’opération est invalide',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId) {
+    return {
+      amountError: null,
+      focusField: 'positionId',
+      message: 'Sélectionnez une position',
       status: 'error',
     };
   }
@@ -154,6 +255,33 @@ function getCreatePortfolioTransactionServiceErrorState(
         'Le montant doit être supérieur à 0 avec 2 décimales maximum',
       focusField: 'amount',
       message: 'Le montant doit être supérieur à 0 avec 2 décimales maximum',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity) {
+    return {
+      amountError: null,
+      focusField: 'quantity',
+      message: 'La quantité doit être supérieure à 0',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice) {
+    return {
+      amountError: null,
+      focusField: 'unitPrice',
+      message: 'Le prix unitaire doit être supérieur à 0',
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount) {
+    return {
+      amountError: null,
+      focusField: 'feeAmount',
+      message: 'Les frais sont invalides',
       status: 'error',
     };
   }

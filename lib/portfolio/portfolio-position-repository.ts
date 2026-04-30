@@ -49,6 +49,10 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
     select: {
       id: true,
       portfolioAccountId: true,
+      label: true,
+      symbol: true,
+      isin: true,
+      assetType: true,
     },
   });
 }

@@ -4,11 +4,17 @@
  */
 
 import {
+  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
+  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountKind,
+  PortfolioAccountTradeInputMode,
+  PortfolioPositionAssetType,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
@@ -17,7 +23,12 @@ export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   invalidAmount: 'INVALID_AMOUNT',
   invalidExecutedAt: 'INVALID_EXECUTED_AT',
+  invalidFeeAmount: 'INVALID_FEE_AMOUNT',
   invalidKind: 'INVALID_KIND',
+  invalidPositionId: 'INVALID_POSITION_ID',
+  invalidQuantity: 'INVALID_QUANTITY',
+  invalidUnitPrice: 'INVALID_UNIT_PRICE',
+  positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
 export type CreatePortfolioTransactionErrorCode =
@@ -25,20 +36,33 @@ export type CreatePortfolioTransactionErrorCode =
 
 export type CreatePortfolioTransactionInput = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   amount?: string | null | undefined;
   description?: string | null | undefined;
   executedAt?: string | null | undefined;
+  feeAmount?: string | null | undefined;
   kind?: string | null | undefined;
+  positionId?: string | null | undefined;
   profileId: string;
+  quantity?: string | null | undefined;
+  unitPrice?: string | null | undefined;
 };
 
 export type PersistPortfolioTransactionInput = {
   amount: string;
+  assetIsin: string | null;
+  assetLabel: string | null;
+  assetSymbol: string | null;
+  assetType: PortfolioPositionAssetType | null;
   currency: string;
   description: string | null;
   executedAt: Date;
+  feeAmount: string | null;
   kind: PortfolioTransactionKind;
   portfolioAccountId: string;
+  portfolioPositionId: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
 };
 
 export type PersistPortfolioTransaction = (
@@ -48,7 +72,19 @@ export type PersistPortfolioTransaction = (
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
-) => Promise<{ id: string } | null>;
+) => Promise<{ id: string; kind: PortfolioAccountKind } | null>;
+
+export type FindAccessiblePortfolioPosition = (
+  profileId: string,
+  accountId: string,
+  positionId: string,
+) => Promise<{
+  assetType: PortfolioPositionAssetType;
+  id: string;
+  isin: string | null;
+  label: string;
+  symbol: string | null;
+} | null>;
 
 export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
@@ -59,32 +95,14 @@ export type CreatePortfolioTransactionResult =
  */
 export async function createPortfolioTransaction(
   findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   persistPortfolioTransaction: PersistPortfolioTransaction,
   input: CreatePortfolioTransactionInput,
 ): Promise<CreatePortfolioTransactionResult> {
-  if (!isPortfolioTransactionKind(input.kind)) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
-    };
-  }
+  const normalizedInput = normalizePortfolioTransactionInput(input);
 
-  const normalizedAmount = normalizeMoneyAmount(input.amount);
-
-  if (!normalizedAmount) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
-    };
-  }
-
-  const normalizedExecutedAt = normalizeDateOnly(input.executedAt);
-
-  if (!normalizedExecutedAt) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt,
-    };
+  if (!normalizedInput.ok) {
+    return normalizedInput;
   }
 
   const accessibleAccount = await findAccessiblePortfolioAccount(
@@ -99,19 +117,164 @@ export async function createPortfolioTransaction(
     };
   }
 
-  const transaction = await persistPortfolioTransaction({
-    portfolioAccountId: accessibleAccount.id,
-    kind: input.kind,
-    amount: normalizedAmount,
-    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-    description: normalizeOptionalText(input.description),
-    executedAt: normalizedExecutedAt,
-  });
+  const linkedPosition = await resolveLinkedPortfolioPosition(
+    findAccessiblePortfolioPosition,
+    input.profileId,
+    input.accountId,
+    normalizedInput.positionId,
+  );
+
+  if (normalizedInput.positionId && !linkedPosition) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    };
+  }
+
+  const transaction = await persistPortfolioTransaction(
+    buildPersistPortfolioTransactionInput(
+      accessibleAccount.id,
+      accessibleAccount.kind,
+      normalizedInput.kind,
+      input.description,
+      normalizedInput,
+      linkedPosition,
+    ),
+  );
 
   return {
     ok: true,
     transaction,
   };
+}
+
+function normalizePortfolioTransactionInput(
+  input: CreatePortfolioTransactionInput,
+):
+  | ({
+      executedAt: Date;
+      kind: PortfolioTransactionKind;
+    } & Extract<
+      ReturnType<typeof normalizePortfolioTransactionPayload>,
+      { ok: true }
+    >)
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  if (!isPortfolioTransactionKind(input.kind)) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
+    };
+  }
+
+  if (!isAccountKindCompatibleTransaction(input.accountKind, input.kind)) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
+    };
+  }
+
+  const normalizedExecutedAt = normalizeDateOnly(input.executedAt);
+
+  if (!normalizedExecutedAt) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt,
+    };
+  }
+
+  const normalizedPayload = normalizePortfolioTransactionPayload(input);
+
+  if (!normalizedPayload.ok) {
+    return normalizedPayload;
+  }
+
+  return {
+    ...normalizedPayload,
+    executedAt: normalizedExecutedAt,
+    kind: input.kind,
+  };
+}
+
+function isAccountKindCompatibleTransaction(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.fee ||
+    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
+      (allowedKind) => allowedKind === kind,
+    )
+  );
+}
+
+async function resolveLinkedPortfolioPosition(
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  profileId: string,
+  accountId: string,
+  positionId: string | null,
+) {
+  if (!positionId) {
+    return null;
+  }
+
+  return findAccessiblePortfolioPosition(profileId, accountId, positionId);
+}
+
+function buildPersistPortfolioTransactionInput(
+  portfolioAccountId: string,
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+  description: string | null | undefined,
+  normalizedInput: {
+    amount: string;
+    executedAt: Date;
+    feeAmount: string | null;
+    positionId: string | null;
+    quantity: string | null;
+    unitPrice: string | null;
+  },
+  linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
+): PersistPortfolioTransactionInput {
+  const tradeFields = getPersistTradeFields(accountKind, normalizedInput);
+
+  return {
+    portfolioAccountId,
+    portfolioPositionId: linkedPosition?.id ?? null,
+    kind,
+    amount: normalizedInput.amount,
+    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+    description: normalizeOptionalText(description),
+    executedAt: normalizedInput.executedAt,
+    assetType: linkedPosition?.assetType ?? null,
+    assetLabel: linkedPosition?.label ?? null,
+    assetSymbol: linkedPosition?.symbol ?? null,
+    assetIsin: linkedPosition?.isin ?? null,
+    quantity: tradeFields.quantity,
+    unitPrice: tradeFields.unitPrice,
+    feeAmount: normalizedInput.feeAmount,
+  };
+}
+
+function getPersistTradeFields(
+  accountKind: PortfolioAccountKind,
+  normalizedInput: {
+    amount: string;
+    executedAt: Date;
+    feeAmount: string | null;
+    positionId: string | null;
+    quantity: string | null;
+    unitPrice: string | null;
+  },
+) {
+  return getPortfolioAccountTradeInputMode(accountKind) ===
+    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+    ? { quantity: null, unitPrice: null }
+    : {
+        quantity: normalizedInput.quantity,
+        unitPrice: normalizedInput.unitPrice,
+      };
 }
 
 /**
@@ -140,6 +303,258 @@ function isPortfolioTransactionKind(
   );
 }
 
+function isPositionTradeTransactionKind(
+  value: PortfolioTransactionKind,
+): value is
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'] {
+  return (
+    value === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    value === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
+}
+
+function isPositionLinkedAmountTransactionKind(
+  value: PortfolioTransactionKind,
+): value is (typeof PORTFOLIO_TRANSACTION_KINDS)['dividend'] {
+  return value === PORTFOLIO_TRANSACTION_KINDS.dividend;
+}
+
+function normalizePortfolioTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+):
+  | {
+      ok: true;
+      amount: string;
+      feeAmount: string | null;
+      positionId: string | null;
+      quantity: string | null;
+      unitPrice: string | null;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  if (isPositionTradeTransactionKind(input.kind as PortfolioTransactionKind)) {
+    return normalizeTradeTransactionPayload(input);
+  }
+
+  if (
+    isPositionLinkedAmountTransactionKind(
+      input.kind as typeof PORTFOLIO_TRANSACTION_KINDS.dividend,
+    )
+  ) {
+    return normalizePositionAmountTransactionPayload(input);
+  }
+
+  return normalizeAccountAmountTransactionPayload(input);
+}
+
+function normalizeAccountAmountTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+):
+  | {
+      ok: true;
+      amount: string;
+      feeAmount: null;
+      positionId: null;
+      quantity: null;
+      unitPrice: null;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+  if (!normalizedAmount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    };
+  }
+
+  return {
+    ok: true,
+    amount: normalizedAmount,
+    feeAmount: null,
+    positionId: null,
+    quantity: null,
+    unitPrice: null,
+  };
+}
+
+function normalizePositionAmountTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+):
+  | {
+      ok: true;
+      amount: string;
+      feeAmount: null;
+      positionId: string;
+      quantity: null;
+      unitPrice: null;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const normalizedPositionId = normalizeRequiredText(input.positionId);
+
+  if (!normalizedPositionId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId,
+    };
+  }
+
+  const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+  if (!normalizedAmount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    };
+  }
+
+  return {
+    ok: true,
+    amount: normalizedAmount,
+    feeAmount: null,
+    positionId: normalizedPositionId,
+    quantity: null,
+    unitPrice: null,
+  };
+}
+
+function normalizeTradeTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+):
+  | {
+      ok: true;
+      amount: string;
+      feeAmount: string | null;
+      positionId: string;
+      quantity: string | null;
+      unitPrice: string | null;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const normalizedPositionId = normalizeRequiredText(input.positionId);
+
+  if (!normalizedPositionId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId,
+    };
+  }
+
+  const tradeInputMode = getPortfolioAccountTradeInputMode(input.accountKind);
+
+  if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+    const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+    if (!normalizedAmount) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+      };
+    }
+
+    const normalizedFeeAmount = normalizeOptionalFeeAmount(input.feeAmount);
+
+    if (normalizedFeeAmount === undefined) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+      };
+    }
+
+    const tradeAmount = calculateTradeTransactionAmountFromGrossAmount(
+      input.kind as
+        | typeof PORTFOLIO_TRANSACTION_KINDS.buy
+        | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+      normalizedAmount,
+      normalizedFeeAmount,
+    );
+
+    if (!tradeAmount) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+      };
+    }
+
+    return {
+      ok: true,
+      amount: tradeAmount,
+      feeAmount: normalizedFeeAmount,
+      positionId: normalizedPositionId,
+      quantity: null,
+      unitPrice: null,
+    };
+  }
+
+  const normalizedQuantity =
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
+      ? normalizeSecurityQuantity(input.quantity)
+      : normalizeScaledDecimal(input.quantity, 8);
+
+  if (!normalizedQuantity) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
+    };
+  }
+
+  const normalizedUnitPrice =
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
+      ? normalizeSecurityUnitPrice(input.unitPrice)
+      : normalizeScaledDecimal(input.unitPrice, 8);
+
+  if (!normalizedUnitPrice) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
+    };
+  }
+
+  const normalizedFeeAmount = normalizeOptionalFeeAmount(input.feeAmount);
+
+  if (normalizedFeeAmount === undefined) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    };
+  }
+
+  const tradeAmount = calculateTradeTransactionAmount(
+    input.kind as
+      | typeof PORTFOLIO_TRANSACTION_KINDS.buy
+      | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+    normalizedQuantity,
+    normalizedUnitPrice,
+    normalizedFeeAmount,
+  );
+
+  if (!tradeAmount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    };
+  }
+
+  return {
+    ok: true,
+    amount: tradeAmount,
+    feeAmount: normalizedFeeAmount,
+    positionId: normalizedPositionId,
+    quantity: normalizedQuantity,
+    unitPrice: normalizedUnitPrice,
+  };
+}
+
+function getPortfolioAccountTradeInputMode(
+  accountKind: PortfolioAccountKind,
+): PortfolioAccountTradeInputMode {
+  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
+}
+
+function normalizeRequiredText(value?: string | null) {
+  const normalizedValue = value?.trim() ?? '';
+  return normalizedValue || null;
+}
+
 function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
@@ -162,6 +577,68 @@ function normalizeMoneyAmount(value?: string | null) {
   return `${integerPart}.${decimalPart.padEnd(2, '0')}`;
 }
 
+function normalizePositiveInteger(value?: string | null) {
+  const normalizedValue = value?.trim() ?? '';
+
+  if (!/^\d+$/.test(normalizedValue)) {
+    return null;
+  }
+
+  return Number(normalizedValue) > 0 ? normalizedValue : null;
+}
+
+function normalizeSecurityQuantity(value?: string | null) {
+  const normalizedValue = normalizePositiveInteger(value);
+
+  return normalizedValue ? normalizeScaledDecimal(normalizedValue, 8) : null;
+}
+
+function normalizeSecurityUnitPrice(value?: string | null) {
+  const normalizedValue = normalizeMoneyAmount(value);
+
+  return normalizedValue ? normalizeScaledDecimal(normalizedValue, 8) : null;
+}
+
+function normalizeOptionalFeeAmount(value?: string | null) {
+  const normalizedValue = value?.trim().replace(',', '.') ?? '';
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
+    return undefined;
+  }
+
+  const [integerPart, decimalPart = ''] = normalizedValue.split('.');
+
+  if (Number(integerPart) === 0 && Number(decimalPart) === 0) {
+    return null;
+  }
+
+  return `${integerPart}.${decimalPart.padEnd(2, '0')}`;
+}
+
+function normalizeScaledDecimal(
+  value: string | null | undefined,
+  scale: number,
+) {
+  const normalizedValue = value?.trim().replace(',', '.') ?? '';
+  const regex = new RegExp(`^\\d+(?:\\.\\d{1,${scale}})?$`);
+
+  if (!regex.test(normalizedValue)) {
+    return null;
+  }
+
+  const [integerPart, decimalPart = ''] = normalizedValue.split('.');
+
+  if (Number(integerPart) === 0 && Number(decimalPart) === 0) {
+    return null;
+  }
+
+  return `${integerPart}.${decimalPart.padEnd(scale, '0')}`;
+}
+
 function normalizeDateOnly(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
@@ -172,6 +649,77 @@ function normalizeDateOnly(value?: string | null) {
   const normalizedDate = new Date(`${normalizedValue}T00:00:00.000Z`);
 
   return Number.isNaN(normalizedDate.getTime()) ? null : normalizedDate;
+}
+
+function calculateTradeTransactionAmount(
+  kind:
+    | typeof PORTFOLIO_TRANSACTION_KINDS.buy
+    | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+  quantity: string,
+  unitPrice: string,
+  feeAmount: string | null,
+) {
+  const grossInScale16 =
+    scaledDecimalToBigInt(quantity, 8) * scaledDecimalToBigInt(unitPrice, 8);
+  const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
+  const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
+
+  const netMinorUnits =
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy
+      ? grossInMinorUnits + feeInMinorUnits
+      : grossInMinorUnits - feeInMinorUnits;
+
+  if (netMinorUnits <= 0) {
+    return null;
+  }
+
+  return minorUnitsToMoneyAmount(netMinorUnits);
+}
+
+function calculateTradeTransactionAmountFromGrossAmount(
+  kind:
+    | typeof PORTFOLIO_TRANSACTION_KINDS.buy
+    | typeof PORTFOLIO_TRANSACTION_KINDS.sell,
+  amount: string,
+  feeAmount: string | null,
+) {
+  const grossInMinorUnits = moneyAmountToMinorUnits(amount);
+  const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
+
+  const netMinorUnits =
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy
+      ? grossInMinorUnits + feeInMinorUnits
+      : grossInMinorUnits - feeInMinorUnits;
+
+  if (netMinorUnits <= 0) {
+    return null;
+  }
+
+  return minorUnitsToMoneyAmount(netMinorUnits);
+}
+
+function scaledDecimalToBigInt(value: string, scale: number) {
+  const [integerPart = '0', decimalPart = ''] = value.split('.');
+  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
+
+  return (
+    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
+    BigInt(normalizedDecimalPart || '0')
+  );
+}
+
+function roundScaledBigInt(value: bigint, fromScale: number, toScale: number) {
+  if (fromScale <= toScale) {
+    return Number(value * BigInt(10) ** BigInt(toScale - fromScale));
+  }
+
+  const divisor = BigInt(10) ** BigInt(fromScale - toScale);
+  const quotient = value / divisor;
+  const remainder = value % divisor;
+  const rounded =
+    remainder * BigInt(2) >= divisor ? quotient + BigInt(1) : quotient;
+
+  return Number(rounded);
 }
 
 function moneyAmountToMinorUnits(value: string) {

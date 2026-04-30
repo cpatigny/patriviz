@@ -4,6 +4,7 @@
 
 import type {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -16,6 +17,9 @@ export type PortfolioPositionAssetType =
 
 export type PortfolioTransactionKind =
   (typeof PORTFOLIO_TRANSACTION_KINDS)[keyof typeof PORTFOLIO_TRANSACTION_KINDS];
+
+export type PortfolioAccountTradeInputMode =
+  (typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES)[keyof typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES];
 
 export type PortfolioAccountSummary = {
   createdAt: Date;
@@ -43,11 +47,19 @@ export type PortfolioPositionSummary = {
 
 export type PortfolioTransactionSummary = {
   amount: string;
+  assetIsin: string | null;
+  assetLabel: string | null;
+  assetSymbol: string | null;
+  assetType: PortfolioPositionAssetType | null;
   createdAt: Date;
   currency: string;
   description: string | null;
   executedAt: Date;
+  feeAmount: string | null;
   id: string;
   kind: PortfolioTransactionKind;
+  portfolioPositionId: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
   updatedAt: Date;
 };

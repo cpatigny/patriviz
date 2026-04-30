@@ -314,6 +314,66 @@ test('authenticated users can add a cash movement from an account detail page', 
   ).toContainText('500,00 €');
 });
 
+test('authenticated users can add a buy operation from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'trader@example.com',
+    name: 'Trader',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'Amundi MSCI World ETF',
+    quantity: '2',
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page
+    .getByRole('button', { name: 'Ajouter une opération' })
+    .first()
+    .click();
+  await page.getByRole('combobox', { name: /type d’opération/i }).click();
+  await page.getByRole('option', { name: 'Achat' }).click();
+  await expect(
+    page.getByText(/ETF · CW8 · LU1681043599/).first(),
+  ).toBeVisible();
+  await page.getByLabel('Quantité').fill('2');
+  await page.getByLabel('Prix unitaire').fill('512.30');
+  await page.getByLabel('Frais').fill('1.99');
+  await page.getByLabel('Note').fill('Ordre CTO');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  await expect(page.getByText('Opération ajoutée : Achat')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Achat', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('Amundi MSCI World ETF').first()).toBeVisible();
+  await expect(page.getByText(/2 × 512,30/)).toBeVisible();
+  await expect(page.getByText(/frais 1,99/)).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Ordre CTO', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '-1 026,59 €', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-slot="card"]').filter({
+      has: page.getByText('Liquidités', { exact: true }),
+    }),
+  ).toContainText('-1 026,59 €');
+});
+
 test('authenticated users can edit a manual position from an account detail page', async ({
   context,
   page,
