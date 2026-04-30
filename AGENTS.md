@@ -8,25 +8,91 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 # Project rules
 
-- Product context: Patriviz is a private French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts. UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
-- Always add tests when introducing or changing behavior. Choose the right level of coverage for the change: unit or component tests for isolated logic and UI, integration tests for database or policy seams, and end-to-end tests for user-facing flows.
-- Do not hardcode values that are likely to be reused or changed, such as route paths, status strings, or other shared identifiers. Prefer constants, and if the same value is needed in multiple files, move it into a shared constant module.
-- Prefer splitting pure helpers from runtime wiring instead of using `await import()` inside functions to sidestep runtime dependencies. When a helper needs framework or app-runtime services, keep the pure logic in one module and move the runtime-bound wrapper into a separate `*-runtime.ts` file.
-- In pure helpers and service modules, prefer small function-based contracts or repository-style interfaces that express the business operation directly, instead of mirroring ORM method shapes with nested `findUnique/create/update/delete` argument types. Keep Prisma/ORM query structure in runtime or repository modules.
-- When the same domain or contract shape appears in multiple modules, extract a shared type instead of repeating inline object types. Prefer shared domain-focused names over generic utility aliases.
-- Keep types local by default. Promote them to `lib/types/<domain>.ts` only when they are true cross-module domain or contract shapes with multiple real consumers. Do not move page props, component props, or repository-local shapes into shared type modules prematurely.
-- Before creating or changing reusable UI, check the existing shared components in `components/` (especially `components/ui`) and reuse them when they already fit the need. When a shared control or surface is needed, prefer extending an existing component with variants or adding a new variant to an existing primitive before creating a new component. Only introduce a new shared component when the behavior or structure is genuinely distinct and cannot be expressed cleanly through the existing primitives and their variants.
-- For this project, standardize on the `Base UI`-based `shadcn` components. Do not introduce `Radix`-based primitives or a second UI primitive layer unless explicitly requested.
+## Product Context
+
+- Patriviz is a private French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts.
+- UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
+
+## Security and Configuration
+
+- Never read `.env` files or any file that may contain real secrets.
+- Read only example env files such as `.env.example` when the variable structure matters.
+- Never print, request, or expose API keys, tokens, passwords, or secret values.
+- When adding or changing environment variables, update the relevant setup documentation and any CI workflow that needs those variables for build, test, or E2E execution.
+
+## Data and Migrations
+
+- When changing the Prisma schema, always generate a migration and keep the dev/test databases and the relevant integration or end-to-end coverage aligned with the schema change.
+- In pure helpers and service modules, prefer small function-based contracts or repository-style interfaces that express the business operation directly, instead of mirroring ORM method shapes with nested `findUnique/create/update/delete` argument types.
+- Keep Prisma/ORM query structure in runtime or repository modules.
+- When the same domain or contract shape appears in multiple modules, extract a shared type instead of repeating inline object types.
+- Prefer shared domain-focused names over generic utility aliases.
+- Keep types local by default.
+- Promote types to `lib/types/<domain>.ts` only when they are true cross-module domain or contract shapes with multiple real consumers.
+- Do not move page props, component props, or repository-local shapes into shared type modules prematurely.
+
+## Architecture and Code Design
+
+- Prefer splitting pure helpers from runtime wiring instead of using `await import()` inside functions to sidestep runtime dependencies.
+- When a helper needs framework or app-runtime services, keep the pure logic in one module and move the runtime-bound wrapper into a separate `*-runtime.ts` file.
+- Follow DRY and favor narrow responsibilities.
+- If the same business rule, validation rule, error mapping, or UI pattern appears more than once, extract the shared part instead of copying it.
+- Keep functions and methods focused.
+- Prefer flat control flow, early returns, and extracted helpers over deeply nested logic or god functions.
+- Prefer early returns and guard clauses when they make control flow clearer, especially in server actions, auth checks, validation paths, and UI state handling.
+- Avoid deep nesting when a simple early exit expresses the logic more directly.
+- Do not hardcode values that are likely to be reused or changed, such as route paths, status strings, or other shared identifiers.
+- Prefer constants, and if the same value is needed in multiple files, move it into a shared constant module.
+- Even single-use literals should be extracted when their meaning is not obvious from the code.
+- Validate untrusted boundaries instead of asserting through them.
+- Do not use `as T` or `as unknown as` on untrusted data such as form payloads, URL params, JSON, storage values, or API responses when Zod or a type guard should be used instead.
+- Avoid `eslint-disable` comments.
+- Fix the underlying issue or adjust the implementation unless the user explicitly asks for a temporary exception.
+
+## UI and Accessibility
+
+- Before creating or changing reusable UI, check the existing shared components in `components/` (especially `components/ui`) and reuse them when they already fit the need.
+- When a shared control or surface is needed, prefer extending an existing component with variants or adding a new variant to an existing primitive before creating a new component.
+- Only introduce a new shared component when the behavior or structure is genuinely distinct and cannot be expressed cleanly through the existing primitives and their variants.
+- For this project, standardize on the `Base UI`-based `shadcn` components.
+- Do not introduce `Radix`-based primitives or a second UI primitive layer unless explicitly requested.
 - When a needed shared primitive already exists in shadcn, add it through the official `shadcn` CLI first and then apply project-specific edits on top, instead of hand-rolling the initial component file.
-- Build accessible interfaces by default. Prefer the existing `shadcn`/Base UI components for interactive controls because they provide a stronger accessibility baseline, and preserve that baseline when customizing them.
-- For custom UI, ensure keyboard access, visible focus states, semantic structure, sufficient color contrast, and accessible names for interactive elements. Do not rely on color, hover, or pointer-only behavior to convey meaning or unlock functionality.
-- Prefer the shared theme tokens in `app/globals.css` for reusable colors, surfaces, borders, and interactive states. When the design language evolves, update the global CSS variables instead of scattering new hardcoded values across components.
-- Use one-off color values only for intentionally local experiments or page-specific exceptions. If a color or surface treatment starts repeating, promote it into the shared theme tokens.
-- Keep repository text files in UTF-8 and preserve readable French copy. When editing user-visible text, verify that accents and apostrophes remain valid UTF-8 and do not introduce mojibake sequences.
-- Prefer early returns and guard clauses when they make control flow clearer, especially in server actions, auth checks, validation paths, and UI state handling. Avoid deep nesting when a simple early exit expresses the logic more directly.
-- Before finishing a task that changes TypeScript code, run the relevant static checks explicitly. At minimum, run `npm run typecheck` when the change can affect typings, shared contracts, or runtime wiring.
-- Prefer commit messages with a short subject and a brief body explaining intent when the change is more than a trivial one-line fix or formatting-only update.
-- Always document code intentionally, not opportunistically. Every server action, exported function, service entry point, validation parser, repository function, and meaningful business helper should have concise documentation explaining its responsibility. Use full JSDoc with `@param`, `@returns`, and when relevant `@throws` on non-trivial exported functions, services, parsers, repositories, and policy helpers. Keep shorter comments or no comments for trivial local UI glue where TypeScript and the implementation are already self-explanatory.
+- Build accessible interfaces by default.
+- Prefer the existing `shadcn`/Base UI components for interactive controls because they provide a stronger accessibility baseline, and preserve that baseline when customizing them.
+- For custom UI, ensure keyboard access, visible focus states, semantic structure, sufficient color contrast, and accessible names for interactive elements.
+- Do not rely on color, hover, or pointer-only behavior to convey meaning or unlock functionality.
+- Link form controls to labels and error/help text, and use appropriate ARIA attributes when semantic HTML alone is not enough.
+- Use semantic landmarks and roles where they improve navigation or announce dynamic states correctly.
+- Prefer the shared theme tokens in `app/globals.css` for reusable colors, surfaces, borders, and interactive states.
+- When the design language evolves, update the global CSS variables instead of scattering new hardcoded values across components.
+- Use one-off color values only for intentionally local experiments or page-specific exceptions.
+- If a color or surface treatment starts repeating, promote it into the shared theme tokens.
+
+## Testing and Validation
+
+- Always add tests when introducing or changing behavior.
+- Choose the right level of coverage for the change: unit or component tests for isolated logic and UI, integration tests for database or policy seams, and end-to-end tests for user-facing flows.
+- When changing an existing feature, review and update the tests that already cover that behavior.
+- Do not leave stale assertions, fixtures, or mocks behind.
+- Do not skip tests (`.skip`, `xit`, `xdescribe`, `test.skip`) without explicit user approval.
+- Run the relevant full test slice before finishing, not just the single test file that was edited, when the change touches shared behavior or contracts.
+- Before finishing a task that changes TypeScript code, run the relevant static checks explicitly.
+- At minimum, run `npm run typecheck` when the change can affect typings, shared contracts, or runtime wiring.
+- Run `npm run lint` when the change affects application code, shared UI, hooks, services, validation, or runtime wiring.
+
+## Documentation and Text
+
+- Keep repository text files in UTF-8 and preserve readable French copy.
+- When editing user-visible text, verify that accents and apostrophes remain valid UTF-8 and do not introduce mojibake sequences.
+- Always document code intentionally, not opportunistically.
+- Every server action, exported function, service entry point, validation parser, repository function, and meaningful business helper should have concise documentation explaining its responsibility.
+- Use full JSDoc with `@param`, `@returns`, and when relevant `@throws` on non-trivial exported functions, services, parsers, repositories, and policy helpers.
+- Keep shorter comments or no comments for trivial local UI glue where TypeScript and the implementation are already self-explanatory.
 - Add file-level documentation with `@fileoverview` when a file defines a policy, shared contract, server-action surface, repository, validation module, or other important module-level responsibility.
 - Document types when they encode real business meaning, lifecycle state, or persistence contracts rather than obvious structural data.
 - When existing documentation is present but no longer explains the real behavior or tradeoffs, update it in the same change instead of leaving stale comments in place.
+- Update `README.md` when a change affects setup, configuration, environment variables, architecture, or important workflows.
+
+## Delivery Hygiene
+
+- Prefer commit messages with a short subject and a brief body explaining intent when the change is more than a trivial one-line fix or formatting-only update.
