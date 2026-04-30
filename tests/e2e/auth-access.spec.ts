@@ -300,11 +300,9 @@ test('authenticated users can add a cash movement from an account detail page', 
   await page.getByLabel('Libellé').fill('Virement entrant');
   await page.getByRole('button', { name: 'Ajouter' }).click();
 
-  const depositRow = page
-    .getByRole('row')
-    .filter({
-      has: page.getByRole('cell', { name: 'Versement', exact: true }),
-    });
+  const depositRow = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'Versement', exact: true }),
+  });
 
   await expect(page.getByText('Opération ajoutée : Versement')).toBeVisible();
   await expect(
@@ -387,6 +385,12 @@ test('authenticated users can add a buy operation from an account detail page', 
       has: page.getByText('Liquidités', { exact: true }),
     }),
   ).toContainText('-1 026,59 €');
+  await expect(page.getByText('Liquidités négatives')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Certaines opérations ont probablement été saisies avant les versements correspondants.',
+    ),
+  ).toBeVisible();
 });
 
 test('authenticated users can edit a manual position from an account detail page', async ({

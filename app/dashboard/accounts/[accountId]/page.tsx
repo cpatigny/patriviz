@@ -15,6 +15,7 @@ import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
   TableBody,
@@ -103,6 +104,7 @@ export default async function DashboardAccountDetailPage({
     transactions,
   );
   const AccountIcon = portfolioAccountKindIcons[account.kind];
+  const hasNegativeCashBalance = Number(accountCashBalance) < 0;
 
   return (
     <AppShell user={user}>
@@ -179,6 +181,14 @@ export default async function DashboardAccountDetailPage({
             <CardDescription className="mt-3">
               Solde déduit des opérations déjà enregistrées sur ce compte.
             </CardDescription>
+            {hasNegativeCashBalance ? (
+              <StatusAlert
+                variant="notice"
+                title="Liquidités négatives"
+                description="Certaines opérations ont probablement été saisies avant les versements correspondants."
+                className="mt-4 rounded-xl"
+              />
+            ) : null}
           </Card>
         </section>
 
