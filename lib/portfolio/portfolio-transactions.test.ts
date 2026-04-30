@@ -1,11 +1,15 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
 
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   calculatePortfolioAccountCashBalance,
+  calculatePortfolioPositionHoldings,
   createPortfolioTransaction,
   type FindAccessiblePortfolioAccount,
   type FindAccessiblePortfolioPosition,
@@ -66,6 +70,34 @@ describe('portfolio transaction services', () => {
     ).resolves.toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    });
+  });
+
+  it('rejects an invalid execution date', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '500',
+          executedAt: 'not-a-date',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt,
     });
   });
 
@@ -160,6 +192,66 @@ describe('portfolio transaction services', () => {
     ).resolves.toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    });
+  });
+
+  it('rejects a fee that would make an amount-based sell non-positive', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '10',
+          feeAmount: '10.01',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+  });
+
+  it('rejects an invalid unit price for a security trade', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '2',
+          unitPrice: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
     });
   });
 
@@ -419,6 +511,170 @@ describe('portfolio transaction services', () => {
         },
       ]),
     ).toBe('215.00');
+  });
+
+  it('derives security holdings from opening, buy, and sell transactions', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      {
+        id: 'tx-1',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        amount: '0.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        quantity: '10.00000000',
+        unitPrice: null,
+        updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'tx-2',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '100.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-02T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-02T00:00:00.000Z'),
+        quantity: '2.00000000',
+        unitPrice: '50.00000000',
+        updatedAt: new Date('2025-01-02T00:00:00.000Z'),
+      },
+      {
+        id: 'tx-3',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        amount: '50.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-03T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-03T00:00:00.000Z'),
+        quantity: '1.00000000',
+        unitPrice: '50.00000000',
+        updatedAt: new Date('2025-01-03T00:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'position-1',
+        holdingMetric: 'QUANTITY',
+        holdingValue: '11.00000000',
+      }),
+    ]);
+  });
+
+  it('derives assurance-vie holdings from amount-based transactions', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'FUND',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'FR001400XYZ1',
+        label: 'Fonds euros Suravenir',
+        symbol: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      {
+        id: 'tx-1',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        amount: '1000.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'tx-2',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '250.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-02T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-02T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-02T00:00:00.000Z'),
+      },
+      {
+        id: 'tx-3',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        amount: '100.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-03T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-03T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-03T00:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'LIFE_INSURANCE',
+        positions,
+        transactions,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'position-1',
+        holdingMetric: 'AMOUNT',
+        holdingValue: '1150.00',
+      }),
+    ]);
   });
 
   it('rejects a dividend transaction for a crypto account', async () => {

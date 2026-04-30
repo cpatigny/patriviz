@@ -147,6 +147,74 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('returns an error when the account id is invalid before loading the account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2025-12-06');
+    formData.set('amount', '500');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Le type d’opération est invalide',
+      status: 'error',
+    });
+
+    expect(findPrismaPortfolioAccountByIdForProfileMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a validation error when the operation date is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', 'invalid-date');
+    formData.set('amount', '500');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'executedAt',
+      message: 'La date de l’opération est invalide',
+      status: 'error',
+    });
+  });
+
   it('returns a validation error when a linked operation omits the position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -182,6 +250,86 @@ describe('portfolio transaction actions', () => {
       amountError: null,
       focusField: 'positionId',
       message: 'Sélectionnez une position',
+      status: 'error',
+    });
+  });
+
+  it('returns a validation error when the fee amount is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+    formData.set('unitPrice', '512.30');
+    formData.set('feeAmount', '1.999');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'feeAmount',
+      message: 'Les frais sont invalides',
+      status: 'error',
+    });
+  });
+
+  it('returns a validation error when the note is too long', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2025-12-06');
+    formData.set('amount', '500');
+    formData.set('description', 'a'.repeat(281));
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'La note dépasse 160 caractères',
       status: 'error',
     });
   });
@@ -374,6 +522,49 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('returns an error when the linked position is not accessible', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '2');
+    formData.set('unitPrice', '512.30');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'positionId',
+      message: 'Cette position est introuvable',
+      status: 'error',
+    });
+  });
+
   it('rejects a fractional quantity for a PEA buy', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -410,6 +601,45 @@ describe('portfolio transaction actions', () => {
       amountError: null,
       focusField: 'quantity',
       message: 'La quantité doit être supérieure à 0',
+      status: 'error',
+    });
+  });
+
+  it('rejects an operation kind that is invalid for the target account kind', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Compte crypto',
+      kind: 'CRYPTO',
+      institution: 'Coinbase',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    formData.set('executedAt', '2025-12-15');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '18');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Le type d’opération est invalide',
       status: 'error',
     });
   });

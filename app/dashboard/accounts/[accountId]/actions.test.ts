@@ -54,7 +54,6 @@ type UpdatePrismaPortfolioPositionMock = (input: {
 }) => Promise<PortfolioPositionSummary>;
 
 type DeletePrismaPortfolioPositionMock = (positionId: string) => Promise<void>;
-
 type RefreshMock = () => void;
 
 const requireCurrentProfileMock =
@@ -142,6 +141,54 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('returns a schema validation error when the ISIN is invalid on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+    formData.set('isin', 'INVALID');
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'isin',
+      labelError: null,
+      message: 'L’ISIN doit contenir 12 caractères au format valide',
+      status: 'error',
+    });
+  });
+
+  it('returns an error when the target account is not accessible on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(null);
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    });
+  });
+
   it('returns a success state after updating a valid position shell', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -189,6 +236,53 @@ describe('portfolio position actions', () => {
       isin: 'LU1681043599',
     });
     expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('returns an error when the edited position is not accessible', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+    formData.set('label', 'Amundi World');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Cette position est introuvable',
+      status: 'error',
+    });
+  });
+
+  it('returns an error when the delete payload is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', '   ');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'La position ciblée est invalide',
+      status: 'error',
+    });
   });
 
   it('returns an error when deleting a position still linked to transactions', async () => {

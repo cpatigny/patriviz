@@ -124,6 +124,101 @@ describe('portfolio account actions', () => {
     });
   });
 
+  it('returns a schema validation error when the account kind is invalid on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', 'NOT_A_KIND');
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Le type de compte est invalide',
+      nameError: null,
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the account name is too long on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'a'.repeat(121));
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'name',
+      message: 'Le nom du compte dépasse 120 caractères',
+      nameError: 'Le nom du compte dépasse 120 caractères',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after creating a valid account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    createPrismaPortfolioAccountMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('institution', 'Boursobank');
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'PEA ajouté : PEA principal.',
+      nameError: null,
+      status: 'success',
+    });
+
+    expect(createPrismaPortfolioAccountMock).toHaveBeenCalledWith({
+      currency: 'EUR',
+      institution: 'Boursobank',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      name: 'PEA principal',
+      profileId: 'profile-1',
+    });
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
   it('returns a success state after updating a valid account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -202,6 +297,54 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: "Ce compte d'investissement est introuvable",
       nameError: null,
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the edited account id is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+    formData.set('name', 'PEA long terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    await expect(
+      updatePortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Le compte ciblé est invalide',
+      nameError: null,
+      status: 'error',
+    });
+  });
+
+  it('returns an error when the archive payload is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { archivePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+
+    await expect(
+      archivePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Le compte ciblé est invalide',
       status: 'error',
     });
   });

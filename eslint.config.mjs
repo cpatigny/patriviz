@@ -54,6 +54,7 @@ const eslintConfig = defineConfig([
     'build/**',
     'next-env.d.ts',
     // Project-generated artifacts:
+    'coverage/**',
     'lib/generated/prisma/**',
     'playwright-report/**',
     'test-results/**',
