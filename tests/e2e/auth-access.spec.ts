@@ -351,7 +351,10 @@ test('authenticated users can add a buy operation from an account detail page', 
   const addOperationDialog = page.getByRole('dialog', {
     name: 'Ajouter une opération',
   });
-  await page.getByRole('combobox', { name: 'Position concernée' }).click();
+  await expect(addOperationDialog).toBeVisible();
+  await addOperationDialog
+    .getByRole('combobox', { name: 'Position concernée' })
+    .click();
   const positionOption = page
     .locator('[data-slot="combobox-content"]')
     .getByRole('option', {
@@ -393,6 +396,49 @@ test('authenticated users can add a buy operation from an account detail page', 
     page.getByText(
       'Certaines opérations ont probablement été saisies avant les versements correspondants.',
     ),
+  ).toBeVisible();
+});
+
+test('authenticated users can open a prefilled buy dialog from a position row shortcut', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'shortcut@example.com',
+    name: 'Shortcut User',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'Amundi MSCI World ETF',
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page
+    .getByRole('button', { name: 'Acheter Amundi MSCI World ETF' })
+    .click();
+
+  const addOperationDialog = page.getByRole('dialog', {
+    name: 'Ajouter une opération',
+  });
+
+  await expect(addOperationDialog).toBeVisible();
+  await expect(
+    addOperationDialog.getByRole('combobox', { name: 'Type d’opération' }),
+  ).toContainText('Achat');
+  await expect(
+    addOperationDialog
+      .locator('p')
+      .filter({ hasText: 'ETF · CW8 · LU1681043599' }),
   ).toBeVisible();
 });
 

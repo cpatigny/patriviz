@@ -1,8 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+/**
+ * @fileoverview Compact row actions for one tracked position, including
+ * transaction shortcuts that prefill the shared transaction dialog.
+ */
 
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+
+import { Ellipsis, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import {
   DropdownMenu,
@@ -10,50 +15,103 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+  PortfolioPositionSummary,
+  PortfolioTransactionKind,
+} from '@/lib/types/portfolio';
 
+import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { DeletePortfolioPositionButton } from './delete-portfolio-position-button';
 import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
 
 type PortfolioPositionRowActionsProps = {
   accountId: string;
-  position: PortfolioPositionSummary;
+  accountKind: PortfolioAccountKind;
+  position: PortfolioPositionHoldingSummary;
+  positions: PortfolioPositionSummary[];
 };
 
 /**
- * Compact actions menu for one manual position row.
+ * Compact actions menu for one tracked position row.
  */
 export function PortfolioPositionRowActions({
   accountId,
+  accountKind,
   position,
+  positions,
 }: PortfolioPositionRowActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [transactionShortcutKind, setTransactionShortcutKind] =
+    useState<PortfolioTransactionKind | null>(null);
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"
-          aria-label={`Ouvrir les actions pour ${position.label}`}
-        >
-          <Ellipsis aria-hidden="true" className="h-4 w-4" />
-        </DropdownMenuTrigger>
-
-        <DropdownMenuContent align="end" className="min-w-40">
-          <DropdownMenuItem onClick={() => setEditOpen(true)}>
-            <Pencil aria-hidden="true" className="h-4 w-4" />
-            <span>Modifier</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
+      <div className="flex items-center gap-1.5">
+        <PositionTransactionShortcutButton
+          actionLabel="Acheter"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-300 transition-colors hover:bg-emerald-500/18 hover:text-emerald-200"
+          icon={<Plus aria-hidden="true" className="h-3.5 w-3.5" />}
+          positionLabel={position.label}
+          onClick={() =>
+            setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.buy)
+          }
+        />
+        <PositionTransactionShortcutButton
+          actionLabel="Vendre"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/18 hover:text-red-200"
+          icon={<Minus aria-hidden="true" className="h-3.5 w-3.5" />}
+          positionLabel={position.label}
+          onClick={() =>
+            setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.sell)
+          }
+        />
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"
+            aria-label={`Ouvrir les actions pour ${position.label}`}
           >
-            <Trash2 aria-hidden="true" className="h-4 w-4" />
-            <span>Supprimer</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <Ellipsis aria-hidden="true" className="h-4 w-4" />
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="end" className="min-w-40">
+            <DropdownMenuItem onClick={() => setEditOpen(true)}>
+              <Pencil aria-hidden="true" className="h-4 w-4" />
+              <span>Modifier</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              <span>Supprimer</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <AddPortfolioTransactionDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        hideTrigger
+        initialKind={transactionShortcutKind ?? PORTFOLIO_TRANSACTION_KINDS.buy}
+        initialPositionId={position.id}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTransactionShortcutKind(null);
+          }
+        }}
+        open={transactionShortcutKind !== null}
+        positions={positions}
+      />
 
       <EditPortfolioPositionDialog
         accountId={accountId}
@@ -71,5 +129,39 @@ export function PortfolioPositionRowActions({
         positionLabel={position.label}
       />
     </>
+  );
+}
+
+function PositionTransactionShortcutButton({
+  actionLabel,
+  className,
+  icon,
+  onClick,
+  positionLabel,
+}: {
+  actionLabel: string;
+  className: string;
+  icon: ReactNode;
+  onClick: () => void;
+  positionLabel: string;
+}) {
+  const tooltipLabel = `${actionLabel} ${positionLabel}`;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            className={className}
+            aria-label={tooltipLabel}
+            onClick={onClick}
+          >
+            {icon}
+          </button>
+        }
+      />
+      <TooltipContent>{tooltipLabel}</TooltipContent>
+    </Tooltip>
   );
 }

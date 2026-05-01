@@ -3,6 +3,7 @@ import { Manrope } from 'next/font/google';
 
 import './globals.css';
 import { Toaster } from '@/components/ui/sonner';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 const manrope = Manrope({
@@ -35,7 +36,7 @@ export default function RootLayout({
       className={cn('h-full', 'antialiased', manrope.variable, 'font-sans')}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
       </body>
     </html>

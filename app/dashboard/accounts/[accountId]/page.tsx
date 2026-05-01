@@ -298,23 +298,23 @@ export default async function DashboardAccountDetailPage({
               <Table className="table-fixed">
                 <TableHeader className="bg-muted/40">
                   <TableRow className="border-border hover:bg-transparent">
-                    <TableHead className="w-[36%] px-6 py-4 text-muted-foreground">
+                    <TableHead className="w-[34%] px-6 py-4 text-muted-foreground">
                       Position
                     </TableHead>
-                    <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
                       Type
                     </TableHead>
-                    <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
                       Symbole
                     </TableHead>
-                    <TableHead className="w-[9.5rem] px-4 py-4 text-muted-foreground">
+                    <TableHead className="w-[8rem] px-4 py-4 text-muted-foreground">
                       ISIN
                     </TableHead>
-                    <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                    <TableHead className="w-[16%] px-4 py-4 pr-10 text-right text-muted-foreground">
                       {getPositionHoldingColumnLabel(account.kind)}
                     </TableHead>
-                    <TableHead className="w-16 px-4 py-4 text-right text-muted-foreground">
-                      <span className="sr-only">Actions</span>
+                    <TableHead className="w-28 px-6 py-4 text-right text-muted-foreground">
+                      Actions
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -339,14 +339,16 @@ export default async function DashboardAccountDetailPage({
                       <TableCell className="px-4 py-4 text-muted-foreground">
                         {position.isin ?? '—'}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right font-medium text-white">
+                      <TableCell className="px-4 py-4 pr-10 text-right font-medium text-white">
                         {formatPositionHolding(position, account.currency)}
                       </TableCell>
-                      <TableCell className="px-4 py-4 text-right">
+                      <TableCell className="px-6 py-4 text-right">
                         <div className="flex justify-end">
                           <PortfolioPositionRowActions
                             accountId={account.id}
+                            accountKind={account.kind}
                             position={position}
+                            positions={positionShells}
                           />
                         </div>
                       </TableCell>

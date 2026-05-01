@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @fileoverview Dialog wrapper for creating account transactions, including
+ * optional controlled opening and prefilled transaction context.
+ */
+
 import { useState } from 'react';
 
 import { Plus } from 'lucide-react';
@@ -18,6 +23,7 @@ import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
+  PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +33,11 @@ import { createPortfolioTransactionAction } from './transaction-actions';
 type AddPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  hideTrigger?: boolean;
+  initialKind?: PortfolioTransactionKind;
+  initialPositionId?: string;
+  onOpenChange?: (open: boolean) => void;
+  open?: boolean;
   positions: PortfolioPositionSummary[];
 };
 
@@ -36,21 +47,41 @@ type AddPortfolioTransactionDialogProps = {
 export function AddPortfolioTransactionDialog({
   accountId,
   accountKind,
+  hideTrigger = false,
+  initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
+  initialPositionId = '',
+  onOpenChange,
+  open,
   positions,
 }: AddPortfolioTransactionDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const controlled = open !== undefined && onOpenChange !== undefined;
+  const dialogOpen = controlled ? open : internalOpen;
+  const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
+  const initialValues = createInitialTransactionFormValues(
+    accountId,
+    initialKind,
+    initialPositionId,
+  );
+  const formKey = [
+    dialogOpen ? 'open' : 'closed',
+    initialValues.kind,
+    initialValues.positionId || 'none',
+  ].join(':');
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        className={cn(
-          buttonVariants({ size: 'lg' }),
-          'h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20',
-        )}
-      >
-        <Plus aria-hidden="true" className="h-4 w-4" />
-        <span>Ajouter une opération</span>
-      </DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {!hideTrigger ? (
+        <DialogTrigger
+          className={cn(
+            buttonVariants({ size: 'lg' }),
+            'h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20',
+          )}
+        >
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>Ajouter une opération</span>
+        </DialogTrigger>
+      ) : null}
 
       <DialogContent>
         <DialogHeader>
@@ -67,22 +98,13 @@ export function AddPortfolioTransactionDialog({
 
         <div className="mt-6">
           <AddPortfolioTransactionForm
+            key={formKey}
             action={createPortfolioTransactionAction}
-            initialValues={{
-              accountId,
-              amount: '',
-              description: '',
-              executedAt: getTodayDateInputValue(),
-              feeAmount: '',
-              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
-              positionId: '',
-              quantity: '',
-              unitPrice: '',
-            }}
+            initialValues={initialValues}
             accountKind={accountKind}
             positions={positions}
-            onCancel={() => setOpen(false)}
-            onSuccess={() => setOpen(false)}
+            onCancel={() => setDialogOpen(false)}
+            onSuccess={() => setDialogOpen(false)}
           />
         </div>
       </DialogContent>
@@ -95,4 +117,25 @@ function getTodayDateInputValue() {
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
 
   return localDate.toISOString().slice(0, 10);
+}
+
+/**
+ * Builds the initial form values for one new transaction dialog session.
+ */
+function createInitialTransactionFormValues(
+  accountId: string,
+  kind: PortfolioTransactionKind,
+  positionId: string,
+) {
+  return {
+    accountId,
+    amount: '',
+    description: '',
+    executedAt: getTodayDateInputValue(),
+    feeAmount: '',
+    kind,
+    positionId,
+    quantity: '',
+    unitPrice: '',
+  };
 }
