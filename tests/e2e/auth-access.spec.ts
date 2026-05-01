@@ -377,9 +377,21 @@ test('authenticated users can add a buy operation from an account detail page', 
   await expect(
     page.getByRole('cell', { name: 'Achat', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('Amundi MSCI World ETF').first()).toBeVisible();
-  await expect(page.getByText(/2 × 512,30/)).toBeVisible();
-  await expect(page.getByText(/frais 1,99/)).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: 'Achat', exact: true }),
+    }),
+  ).toContainText('Amundi MSCI World ETF');
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: 'Achat', exact: true }),
+    }),
+  ).toContainText('2 × 512,30');
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: 'Achat', exact: true }),
+    }),
+  ).toContainText('frais 1,99');
   await expect(
     page.getByRole('cell', { name: 'Ordre CTO', exact: true }),
   ).toBeVisible();
@@ -684,6 +696,77 @@ test('account detail pages list existing account movements', async ({
   await expect(row).toContainText('+500,00 €');
 });
 
+test('account detail pages expose stacked positions and operations on mobile', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'mobile@example.com',
+    name: 'Mobile User',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1026.59',
+    description: 'Ordre CTO',
+    executedAt: new Date('2025-12-08T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetType: position.assetType,
+    ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+    ...(position.isin ? { assetIsin: position.isin } : {}),
+    quantity: '2.00000000',
+    unitPrice: '512.30',
+    feeAmount: '1.99',
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await expect(page.getByText('Amundi MSCI World ETF').first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Acheter Amundi MSCI World ETF' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Vendre Amundi MSCI World ETF' }),
+  ).toBeVisible();
+  await expect(
+    page.locator('[data-slot="accordion-item"]').first(),
+  ).toContainText('Achat · Amundi MSCI World ETF');
+
+  await page.getByRole('button', { name: 'Détails de l’opération' }).click();
+  const mobileOperationItem = page
+    .locator('[data-slot="accordion-item"]')
+    .first();
+  await expect(
+    mobileOperationItem.locator('dt').filter({ hasText: 'Détail' }),
+  ).toBeVisible();
+  await expect(
+    mobileOperationItem.locator('dt').filter({ hasText: 'Note' }),
+  ).toBeVisible();
+  await expect(mobileOperationItem.getByText('Ordre CTO')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Détails de la position' }).click();
+  const mobilePositionItem = page
+    .locator('[data-slot="accordion-item"]')
+    .nth(1);
+  await expect(mobilePositionItem.getByText('ISIN')).toBeVisible();
+  await expect(mobilePositionItem.getByText('LU1681043599')).toBeVisible();
+});
+
 test('admins can access the admin hub', async ({ context, page }) => {
   await signInWithSeededSession(context, {
     email: 'owner@example.com',
@@ -722,6 +805,44 @@ test('admins can access the allowlist page and see current entries', async ({
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
   ).toContainText('Owner');
+});
+
+test('admins can inspect allowlist entries on mobile without horizontal scrolling', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await signInWithSeededSession(context, {
+    email: 'owner@example.com',
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP_ROUTES.adminAllowlist);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptes autorisés' }),
+  ).toBeVisible();
+
+  const mobileEntry = page
+    .locator('[data-slot="admin-responsive-list"] [data-slot="accordion-item"]')
+    .filter({ hasText: 'brother@example.com' })
+    .first();
+
+  await expect(mobileEntry).toContainText('brother@example.com');
+  await expect(
+    mobileEntry.getByRole('button', { name: 'Supprimer' }),
+  ).toBeVisible();
+  await mobileEntry.getByRole('button', { name: 'Détails de l’accès' }).click();
+  await expect(mobileEntry.getByText('Note')).toBeVisible();
+  await expect(mobileEntry.getByText('Famille')).toBeVisible();
+  await expect(
+    mobileEntry.locator('dt').filter({ hasText: 'Ajouté le' }),
+  ).toBeVisible();
+  await expect(
+    mobileEntry.locator('dt').filter({ hasText: 'Mis à jour' }),
+  ).toBeVisible();
 });
 
 test('admins can access the accounts page and see linked profile status', async ({
@@ -778,6 +899,53 @@ test('admins can access the accounts page and see linked profile status', async 
       }),
     }),
   ).toContainText(ACCOUNT_ACCESS_LABELS.removed);
+});
+
+test('admins can inspect connected accounts on mobile without horizontal scrolling', async ({
+  context,
+  page,
+}) => {
+  await seedAllowedUser('brother@example.com', 'Famille');
+  await seedUser({
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  await signInWithSeededSession(context, {
+    email: bootstrapAdminEmail,
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Comptes connectés' }),
+  ).toBeVisible();
+
+  const mobileAccount = page
+    .locator('[data-slot="admin-responsive-list"] [data-slot="accordion-item"]')
+    .filter({ hasText: 'brother@example.com' })
+    .first();
+
+  await expect(mobileAccount).toContainText('brother@example.com');
+  await expect(mobileAccount).toContainText(USER_ROLE_LABELS[USER_ROLES.user]);
+  await mobileAccount
+    .getByRole('button', { name: 'Détails du compte' })
+    .click();
+  await expect(
+    mobileAccount.locator('dt').filter({ hasText: 'Profil' }),
+  ).toBeVisible();
+  await expect(
+    mobileAccount
+      .locator('dt')
+      .filter({ hasText: 'Profil' })
+      .locator('xpath=following-sibling::dd[1]'),
+  ).toContainText('Brother');
+  await expect(
+    mobileAccount.locator('dt').filter({ hasText: 'Accès' }),
+  ).toBeVisible();
+  await expect(mobileAccount).toContainText(ACCOUNT_ACCESS_LABELS.allowlisted);
 });
 
 test('admins can add a new allowlist entry from the admin page', async ({

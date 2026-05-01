@@ -4,6 +4,11 @@ import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import {
+  AdminResponsiveDataRow,
+  AdminResponsiveList,
+  AdminResponsiveListItem,
+} from '@/components/admin/admin-responsive-list';
+import {
   AdminTable,
   AdminTableBody,
   AdminTableCell,
@@ -55,55 +60,98 @@ export default async function AdminAllowlistPage() {
           }
         >
           {entries.length > 0 ? (
-            <AdminTable>
-              <colgroup>
-                <col className="w-[28%]" />
-                <col className="w-[30%]" />
-                <col className="w-[15%]" />
-                <col className="w-[15%]" />
-                <col className="w-[12%]" />
-              </colgroup>
-              <AdminTableHeader>
-                <AdminTableRow>
-                  <AdminTableHead scope="col">E-mail</AdminTableHead>
-                  <AdminTableHead scope="col" className="min-w-[10rem]">
-                    Note
-                  </AdminTableHead>
-                  <AdminTableHead scope="col" className="whitespace-nowrap">
-                    Ajouté le
-                  </AdminTableHead>
-                  <AdminTableHead scope="col" className="whitespace-nowrap">
-                    Mis à jour
-                  </AdminTableHead>
-                  <AdminTableHead scope="col" className="whitespace-nowrap">
-                    Actions
-                  </AdminTableHead>
-                </AdminTableRow>
-              </AdminTableHeader>
-              <AdminTableBody>
+            <>
+              <AdminResponsiveList hideFromClassName="min-[980px]:hidden">
                 {entries.map((entry) => (
-                  <AdminTableRow key={entry.id}>
-                    <AdminTableCell className="text-sm font-medium text-white">
-                      {entry.email}
-                    </AdminTableCell>
-                    <AdminTableCell className="min-w-[10rem] text-sm text-zinc-400 whitespace-normal">
-                      {entry.note ?? 'Aucune note'}
-                    </AdminTableCell>
-                    <AdminTableCell className="text-sm text-zinc-400 whitespace-nowrap">
-                      {formatAdminDate(entry.createdAt)}
-                    </AdminTableCell>
-                    <AdminTableCell className="text-sm text-zinc-400 whitespace-nowrap">
-                      {formatAdminDate(entry.updatedAt)}
-                    </AdminTableCell>
-                    <AdminTableCell className="whitespace-nowrap">
-                      <div className="flex justify-end">
-                        <RemoveAllowlistEntryButton entryId={entry.id} />
+                  <AdminResponsiveListItem
+                    key={entry.id}
+                    value={entry.id}
+                    detailLabel="Détails de l’accès"
+                    actions={<RemoveAllowlistEntryButton entryId={entry.id} />}
+                    rowClassName="items-center"
+                    summaryClassName="flex min-h-9 items-center"
+                    summary={
+                      <div>
+                        <p className="text-sm font-semibold leading-6 text-white">
+                          {entry.email}
+                        </p>
                       </div>
-                    </AdminTableCell>
-                  </AdminTableRow>
+                    }
+                    details={
+                      <>
+                        {entry.note ? (
+                          <AdminResponsiveDataRow label="Note">
+                            <span className="text-zinc-300">{entry.note}</span>
+                          </AdminResponsiveDataRow>
+                        ) : null}
+                        <AdminResponsiveDataRow label="Ajouté le">
+                          <span className="text-zinc-300">
+                            {formatAdminDate(entry.createdAt)}
+                          </span>
+                        </AdminResponsiveDataRow>
+                        <AdminResponsiveDataRow label="Mis à jour">
+                          <span className="text-zinc-300">
+                            {formatAdminDate(entry.updatedAt)}
+                          </span>
+                        </AdminResponsiveDataRow>
+                      </>
+                    }
+                  />
                 ))}
-              </AdminTableBody>
-            </AdminTable>
+              </AdminResponsiveList>
+
+              <div className="hidden min-[980px]:block">
+                <AdminTable>
+                  <colgroup>
+                    <col className="w-[28%]" />
+                    <col className="w-[30%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[12%]" />
+                  </colgroup>
+                  <AdminTableHeader>
+                    <AdminTableRow>
+                      <AdminTableHead scope="col">E-mail</AdminTableHead>
+                      <AdminTableHead scope="col" className="min-w-[10rem]">
+                        Note
+                      </AdminTableHead>
+                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                        Ajouté le
+                      </AdminTableHead>
+                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                        Mis à jour
+                      </AdminTableHead>
+                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                        Actions
+                      </AdminTableHead>
+                    </AdminTableRow>
+                  </AdminTableHeader>
+                  <AdminTableBody>
+                    {entries.map((entry) => (
+                      <AdminTableRow key={entry.id}>
+                        <AdminTableCell className="text-sm font-medium text-white">
+                          {entry.email}
+                        </AdminTableCell>
+                        <AdminTableCell className="min-w-[10rem] whitespace-normal text-sm text-zinc-400">
+                          {entry.note ?? 'Aucune note'}
+                        </AdminTableCell>
+                        <AdminTableCell className="whitespace-nowrap text-sm text-zinc-400">
+                          {formatAdminDate(entry.createdAt)}
+                        </AdminTableCell>
+                        <AdminTableCell className="whitespace-nowrap text-sm text-zinc-400">
+                          {formatAdminDate(entry.updatedAt)}
+                        </AdminTableCell>
+                        <AdminTableCell className="whitespace-nowrap">
+                          <div className="flex justify-end">
+                            <RemoveAllowlistEntryButton entryId={entry.id} />
+                          </div>
+                        </AdminTableCell>
+                      </AdminTableRow>
+                    ))}
+                  </AdminTableBody>
+                </AdminTable>
+              </div>
+            </>
           ) : null}
         </AdminTableCard>
       </AppPage>

@@ -1,7 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AdminPageHeader } from './admin-page-header';
+import {
+  AdminResponsiveDataRow,
+  AdminResponsiveList,
+  AdminResponsiveListItem,
+} from './admin-responsive-list';
 import {
   AdminTable,
   AdminTableBody,
@@ -89,5 +94,48 @@ describe('admin shared components', () => {
       'table-cell',
     );
     expect(screen.getByText('Owner').className).toContain('px-6');
+  });
+
+  it('renders the shared responsive admin list wrappers', async () => {
+    render(
+      <AdminResponsiveList>
+        <AdminResponsiveListItem
+          value="entry-1"
+          summary={
+            <div>
+              <p>owner@example.com</p>
+              <p>Owner</p>
+            </div>
+          }
+          actions={<button type="button">Supprimer</button>}
+          detailLabel="Détails du compte"
+          details={
+            <>
+              <AdminResponsiveDataRow label="Rôle">
+                Administrateur
+              </AdminResponsiveDataRow>
+              <AdminResponsiveDataRow label="Accès">
+                Bootstrap
+              </AdminResponsiveDataRow>
+            </>
+          }
+        />
+      </AdminResponsiveList>,
+    );
+
+    expect(
+      screen.getByText('owner@example.com').closest('[data-slot]'),
+    ).toHaveAttribute('data-slot', 'accordion-item');
+    expect(
+      screen.getByRole('button', { name: 'Détails du compte' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Détails du compte' }));
+
+    expect(screen.getByText('Rôle')).toBeInTheDocument();
+    expect(screen.getByText('Administrateur')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Supprimer' }),
+    ).toBeInTheDocument();
   });
 });
