@@ -62,13 +62,13 @@ export default async function AdminAccountsPage() {
         <AdminPageHeader
           eyebrow="Administration"
           title="Comptes connectés"
-          description="Cette vue recense les identités Google déjà persistées dans Patriviz, le profil propriétaire auquel elles sont rattachées et leur statut d’accès actuel."
+          description="Retrouvez ici les comptes déjà reliés à Patriviz, le profil auquel ils appartiennent et leur niveau d’accès actuel."
         />
 
         <AdminTableCard
           eyebrow="Comptes"
-          title="Identités persistées"
-          description="Chaque compte de connexion est lié à un profil Patriviz stable. Les futures données métier devront appartenir à ce profil plutôt qu’à l’identité Google elle-même."
+          title="Comptes enregistrés"
+          description="Chaque compte connecté est rattaché à un profil Patriviz. Cette vue vous aide à vérifier rapidement à qui il appartient et s’il peut encore accéder à l’application."
           emptyMessage="Aucun compte n’a encore été persisté via la connexion Google."
           actions={
             <Badge>

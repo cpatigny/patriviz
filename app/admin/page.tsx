@@ -22,7 +22,7 @@ export default async function AdminPage() {
   const adminEntries: AdminEntryCard[] = [
     {
       description:
-        'Consultez les identités Google persistées, leur profil Patriviz lié et leur statut d’accès actuel.',
+        'Consultez les comptes déjà reliés à Patriviz, le profil associé et leur accès actuel.',
       href: APP_ROUTES.adminAccounts,
       icon: UsersRound,
       label: 'Comptes',
@@ -44,7 +44,7 @@ export default async function AdminPage() {
         <AdminPageHeader
           eyebrow="Administration"
           title="Centre d’administration"
-          description="Ce hub regroupe les surfaces d’administration de Patriviz. Utilisez-le pour naviguer entre les comptes persistés et la liste des accès autorisés."
+          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les comptes enregistrés et la liste des accès autorisés."
         />
 
         <section className="grid gap-4 lg:grid-cols-2">
