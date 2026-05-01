@@ -97,6 +97,7 @@ export type PortfolioTransactionFormValues = {
   kind: PortfolioTransactionKind;
   positionId: string;
   quantity: string;
+  transactionId?: string;
   unitPrice: string;
 };
 
@@ -110,6 +111,9 @@ type AddPortfolioTransactionFormProps = {
   positions: PortfolioPositionSummary[];
   onCancel?: () => void;
   onSuccess?: () => void;
+  pendingLabel?: string;
+  submitLabel?: string;
+  successMode?: 'close' | 'reset';
 };
 
 type PositionComboboxOption = {
@@ -120,7 +124,8 @@ type PositionComboboxOption = {
 };
 
 /**
- * Shared portfolio-transaction form used for account operation creation.
+ * Shared portfolio-transaction form used for account operation creation and
+ * editing.
  */
 export function AddPortfolioTransactionForm({
   action,
@@ -129,6 +134,9 @@ export function AddPortfolioTransactionForm({
   positions,
   onCancel,
   onSuccess,
+  pendingLabel = 'Ajout...',
+  submitLabel = 'Ajouter',
+  successMode = 'reset',
 }: AddPortfolioTransactionFormProps) {
   const amountInputRef = useRef<HTMLInputElement>(null);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
@@ -188,17 +196,20 @@ export function AddPortfolioTransactionForm({
 
       lastHandledSuccessMessageRef.current = state.message;
 
-      queueMicrotask(() => {
-        setKind(DEFAULT_PORTFOLIO_TRANSACTION_KIND);
-        setAmount('');
-        setDescription('');
-        setFeeAmount('');
-        setQuantity('');
-        setSelectedPositionId('');
-        setUnitPrice('');
-      });
+      if (successMode === 'reset') {
+        queueMicrotask(() => {
+          setKind(DEFAULT_PORTFOLIO_TRANSACTION_KIND);
+          setAmount('');
+          setDescription('');
+          setFeeAmount('');
+          setQuantity('');
+          setSelectedPositionId('');
+          setUnitPrice('');
+        });
 
-      amountInputRef.current?.focus();
+        amountInputRef.current?.focus();
+      }
+
       toast.success(state.message);
       onSuccess?.();
       return;
@@ -224,7 +235,7 @@ export function AddPortfolioTransactionForm({
       quantity: quantityInputRef,
       unitPrice: unitPriceInputRef,
     });
-  }, [onSuccess, state.focusField, state.message, state.status]);
+  }, [onSuccess, state.focusField, state.message, state.status, successMode]);
 
   const transactionUiState = getPortfolioTransactionUiState(
     kind,
@@ -237,6 +248,13 @@ export function AddPortfolioTransactionForm({
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="accountId" value={initialValues.accountId} />
       <input type="hidden" name="kind" value={kind} />
+      {initialValues.transactionId ? (
+        <input
+          type="hidden"
+          name="transactionId"
+          value={initialValues.transactionId}
+        />
+      ) : null}
 
       {state.status === 'error' && state.message ? (
         <StatusAlert
@@ -346,10 +364,10 @@ export function AddPortfolioTransactionForm({
           {pending ? (
             <>
               <LoadingSpinner className="text-zinc-700" />
-              <span>Ajout...</span>
+              <span>{pendingLabel}</span>
             </>
           ) : (
-            'Ajouter'
+            submitLabel
           )}
         </Button>
       </div>

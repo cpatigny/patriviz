@@ -60,6 +60,7 @@ import type {
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 
@@ -224,7 +225,10 @@ export default async function DashboardAccountDetailPage({
                 <Accordion multiple className="w-full">
                   {transactions.map((transaction) => (
                     <TransactionMobileAccordionItem
+                      accountId={account.id}
+                      accountKind={account.kind}
                       key={transaction.id}
+                      positions={positionShells}
                       transaction={transaction}
                     />
                   ))}
@@ -235,20 +239,23 @@ export default async function DashboardAccountDetailPage({
                 <Table className="table-fixed">
                   <TableHeader className="bg-muted/40">
                     <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="w-[16%] px-6 py-4 text-muted-foreground">
+                      <TableHead className="w-[15%] px-6 py-4 text-muted-foreground">
                         Date
                       </TableHead>
-                      <TableHead className="w-[14%] px-4 py-4 text-muted-foreground">
+                      <TableHead className="w-[13%] px-4 py-4 text-muted-foreground">
                         Type
                       </TableHead>
-                      <TableHead className="w-[34%] px-4 py-4 text-muted-foreground">
+                      <TableHead className="w-[30%] px-4 py-4 text-muted-foreground">
                         Détail
                       </TableHead>
-                      <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                      <TableHead className="w-[17%] px-4 py-4 text-muted-foreground">
                         Note
                       </TableHead>
-                      <TableHead className="w-[18%] px-6 py-4 text-right text-muted-foreground">
+                      <TableHead className="w-[15%] px-4 py-4 text-right text-muted-foreground">
                         Montant
+                      </TableHead>
+                      <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                        Actions
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -268,11 +275,21 @@ export default async function DashboardAccountDetailPage({
                           {transaction.description ?? '—'}
                         </TableCell>
                         <TableCell
-                          className={`px-6 py-4 text-right font-medium ${getTransactionAmountTone(
+                          className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
                             transaction,
                           )}`}
                         >
                           {formatSignedTransactionAmount(transaction)}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 text-right">
+                          <div className="flex justify-end">
+                            <PortfolioTransactionRowActions
+                              accountId={account.id}
+                              accountKind={account.kind}
+                              positions={positionShells}
+                              transaction={transaction}
+                            />
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -420,8 +437,14 @@ export default async function DashboardAccountDetailPage({
 }
 
 function TransactionMobileAccordionItem({
+  accountId,
+  accountKind,
+  positions,
   transaction,
 }: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  positions: PortfolioPositionSummary[];
   transaction: PortfolioTransactionSummary;
 }) {
   const summaryLabel = getTransactionMobileSummaryLabel(transaction);
@@ -446,13 +469,21 @@ function TransactionMobileAccordionItem({
             <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
           ) : null}
         </div>
-        <p
-          className={`shrink-0 text-right text-sm font-medium ${getTransactionAmountTone(
-            transaction,
-          )}`}
-        >
-          {formatSignedTransactionAmount(transaction)}
-        </p>
+        <div className="shrink-0 flex items-start gap-2">
+          <p
+            className={`pt-0.5 text-right text-sm font-medium ${getTransactionAmountTone(
+              transaction,
+            )}`}
+          >
+            {formatSignedTransactionAmount(transaction)}
+          </p>
+          <PortfolioTransactionRowActions
+            accountId={accountId}
+            accountKind={accountKind}
+            positions={positions}
+            transaction={transaction}
+          />
+        </div>
       </div>
 
       {hasDisclosureContent ? (

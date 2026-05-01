@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
+import { AlertTriangle } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -84,5 +85,31 @@ export function AlertDialogFooter({
       )}
       {...props}
     />
+  );
+}
+
+/**
+ * Shared destructive confirmation icon used by delete/archive dialogs.
+ */
+export function AlertDialogDangerIcon({
+  className,
+  iconClassName,
+  ...props
+}: React.ComponentProps<'div'> & {
+  iconClassName?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'inline-flex h-14 w-14 items-center justify-center self-center rounded-full bg-[#241315] text-red-500',
+        className,
+      )}
+      {...props}
+    >
+      <AlertTriangle
+        aria-hidden="true"
+        className={cn('h-5 w-5', iconClassName)}
+      />
+    </div>
   );
 }

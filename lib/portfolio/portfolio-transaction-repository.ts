@@ -30,6 +30,36 @@ export async function listPrismaPortfolioTransactionsByAccountId(
 }
 
 /**
+ * Finds one transaction by id only when it belongs to the requested
+ * profile-owned account.
+ *
+ * @param profileId Identifier of the profile that owns the target account.
+ * @param accountId Identifier of the account that should contain the
+ * transaction.
+ * @param transactionId Identifier of the transaction being read.
+ * @returns The transaction summary when it belongs to the profile/account pair,
+ * otherwise `null`.
+ */
+export async function findPrismaPortfolioTransactionByIdForProfileAndAccount(
+  profileId: string,
+  accountId: string,
+  transactionId: string,
+): Promise<PortfolioTransactionSummary | null> {
+  const transaction = await prisma.portfolioTransaction.findFirst({
+    where: {
+      id: transactionId,
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+    },
+    select: portfolioTransactionSelect,
+  });
+
+  return transaction ? mapPortfolioTransactionRecord(transaction) : null;
+}
+
+/**
  * Persists one account transaction.
  *
  * @param input Normalized transaction payload ready for persistence.
@@ -59,6 +89,55 @@ export async function createPrismaPortfolioTransaction(
   });
 
   return mapPortfolioTransactionRecord(transaction);
+}
+
+/**
+ * Updates one persisted transaction in place.
+ *
+ * @param transactionId Identifier of the transaction being updated.
+ * @param input Normalized transaction payload ready for persistence.
+ * @returns The updated transaction summary row used by UI and services.
+ */
+export async function updatePrismaPortfolioTransaction(
+  transactionId: string,
+  input: PersistPortfolioTransactionInput,
+): Promise<PortfolioTransactionSummary> {
+  const transaction = await prisma.portfolioTransaction.update({
+    where: {
+      id: transactionId,
+    },
+    data: {
+      portfolioPositionId: input.portfolioPositionId,
+      kind: input.kind,
+      amount: input.amount,
+      currency: input.currency,
+      description: input.description,
+      assetType: input.assetType,
+      assetLabel: input.assetLabel,
+      assetSymbol: input.assetSymbol,
+      assetIsin: input.assetIsin,
+      quantity: input.quantity,
+      unitPrice: input.unitPrice,
+      feeAmount: input.feeAmount,
+      executedAt: input.executedAt,
+    },
+    select: portfolioTransactionSelect,
+  });
+
+  return mapPortfolioTransactionRecord(transaction);
+}
+
+/**
+ * Deletes one persisted transaction.
+ *
+ * @param transactionId Identifier of the transaction being deleted.
+ */
+export async function deletePrismaPortfolioTransaction(transactionId: string) {
+  await prisma.portfolioTransaction.delete({
+    where: {
+      id: transactionId,
+    },
+  });
 }
 
 const portfolioTransactionSelect = {

@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { AlertTriangle, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/ui/action';
@@ -11,6 +11,7 @@ import {
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
+  AlertDialogDangerIcon,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
@@ -77,9 +78,7 @@ export function RemoveAllowlistEntryButton({
 
       <AlertDialogContent>
         <AlertDialogHeader className="items-center text-center">
-          <div className="inline-flex h-14 w-14 items-center justify-center self-center rounded-full border border-red-600/25 bg-[#241315] text-red-500">
-            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
-          </div>
+          <AlertDialogDangerIcon />
           <div className="space-y-2">
             <AlertDialogTitle className="text-lg font-semibold text-white">
               Supprimer cette adresse autorisée ?

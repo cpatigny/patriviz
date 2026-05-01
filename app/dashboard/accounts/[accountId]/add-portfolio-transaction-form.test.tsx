@@ -315,4 +315,24 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Achat')).toBeVisible();
     expect(screen.getByText('Vente')).toBeVisible();
   });
+
+  it('renders a custom submit label for edit flows', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+          transactionId: 'transaction-1',
+        }}
+        positions={[seededPosition]}
+        submitLabel="Enregistrer"
+        successMode="close"
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
+  });
 });

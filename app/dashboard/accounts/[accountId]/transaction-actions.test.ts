@@ -58,6 +58,36 @@ type CreatePrismaPortfolioTransactionMock = (input: {
   unitPrice: string | null;
 }) => Promise<PortfolioTransactionSummary>;
 
+type FindPrismaPortfolioTransactionByIdForProfileAndAccountMock = (
+  profileId: string,
+  accountId: string,
+  transactionId: string,
+) => Promise<PortfolioTransactionSummary | null>;
+
+type UpdatePrismaPortfolioTransactionMock = (
+  transactionId: string,
+  input: {
+    amount: string;
+    assetIsin: string | null;
+    assetLabel: string | null;
+    assetSymbol: string | null;
+    assetType: string | null;
+    currency: string;
+    description: string | null;
+    executedAt: Date;
+    feeAmount: string | null;
+    kind: string;
+    portfolioAccountId: string;
+    portfolioPositionId: string | null;
+    quantity: string | null;
+    unitPrice: string | null;
+  },
+) => Promise<PortfolioTransactionSummary>;
+
+type DeletePrismaPortfolioTransactionMock = (
+  transactionId: string,
+) => Promise<void>;
+
 type RefreshMock = () => void;
 
 const requireCurrentProfileMock =
@@ -68,6 +98,12 @@ const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const createPrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTransactionMock>;
+const findPrismaPortfolioTransactionByIdForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioTransactionByIdForProfileAndAccountMock>;
+const updatePrismaPortfolioTransactionMock =
+  jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioTransactionMock>;
+const deletePrismaPortfolioTransactionMock =
+  jest.fn() as jest.MockedFunction<DeletePrismaPortfolioTransactionMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -86,6 +122,10 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   createPrismaPortfolioTransaction: createPrismaPortfolioTransactionMock,
+  deletePrismaPortfolioTransaction: deletePrismaPortfolioTransactionMock,
+  findPrismaPortfolioTransactionByIdForProfileAndAccount:
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock,
+  updatePrismaPortfolioTransaction: updatePrismaPortfolioTransactionMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -105,6 +145,9 @@ describe('portfolio transaction actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockReset();
+    updatePrismaPortfolioTransactionMock.mockReset();
+    deletePrismaPortfolioTransactionMock.mockReset();
     refreshMock.mockReset();
   });
 
@@ -722,5 +765,206 @@ describe('portfolio transaction actions', () => {
       message: 'Le type d’opération est invalide',
       status: 'error',
     });
+  });
+  it('returns an error when the edited transaction is not accessible', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { updatePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2025-12-06');
+    formData.set('amount', '500');
+
+    await expect(
+      updatePortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Cette opération est introuvable',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after updating a valid transaction', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: 'Virement entrant',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+    updatePrismaPortfolioTransactionMock.mockResolvedValue({
+      id: 'transaction-1',
+      portfolioPositionId: null,
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+      amount: '200.00',
+      assetIsin: null,
+      assetLabel: null,
+      assetSymbol: null,
+      assetType: null,
+      currency: 'EUR',
+      description: 'Retrait',
+      executedAt: new Date('2025-12-07T00:00:00.000Z'),
+      feeAmount: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      quantity: null,
+      unitPrice: null,
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    });
+
+    const { updatePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal);
+    formData.set('executedAt', '2025-12-07');
+    formData.set('amount', '200');
+    formData.set('description', 'Retrait');
+
+    await expect(
+      updatePortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Opération mise à jour : Retrait',
+      status: 'success',
+    });
+
+    expect(updatePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
+      'transaction-1',
+      expect.objectContaining({
+        amount: '200.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+      }),
+    );
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('returns an error when deleting a transaction without a valid id', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { deletePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', '   ');
+
+    await expect(
+      deletePortfolioTransactionAction(undefined, formData),
+    ).resolves.toEqual({
+      message: 'Cette opération est introuvable',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after deleting an accessible transaction', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: 'Virement entrant',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+
+    const { deletePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+
+    await expect(
+      deletePortfolioTransactionAction(undefined, formData),
+    ).resolves.toEqual({
+      message: 'Opération supprimée : Versement',
+      status: 'success',
+    });
+
+    expect(deletePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
+      'transaction-1',
+    );
+    expect(refreshMock).toHaveBeenCalled();
   });
 });

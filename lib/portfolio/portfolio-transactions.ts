@@ -71,6 +71,16 @@ export type PersistPortfolioTransaction = (
   input: PersistPortfolioTransactionInput,
 ) => Promise<PortfolioTransactionSummary>;
 
+export type UpdatePortfolioTransactionInput =
+  CreatePortfolioTransactionInput & {
+    transactionId: string;
+  };
+
+export type PersistUpdatedPortfolioTransaction = (
+  transactionId: string,
+  input: PersistPortfolioTransactionInput,
+) => Promise<PortfolioTransactionSummary>;
+
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
@@ -109,6 +119,66 @@ export async function createPortfolioTransaction(
   persistPortfolioTransaction: PersistPortfolioTransaction,
   input: CreatePortfolioTransactionInput,
 ): Promise<CreatePortfolioTransactionResult> {
+  const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
+    findAccessiblePortfolioAccount,
+    findAccessiblePortfolioPosition,
+    input,
+  );
+
+  if (!resolvedInput.ok) {
+    return resolvedInput;
+  }
+
+  const transaction = await persistPortfolioTransaction(resolvedInput.payload);
+
+  return {
+    ok: true,
+    transaction,
+  };
+}
+
+/**
+ * Updates one normalized account transaction for a profile-owned account.
+ */
+export async function updatePortfolioTransaction(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  persistUpdatedPortfolioTransaction: PersistUpdatedPortfolioTransaction,
+  input: UpdatePortfolioTransactionInput,
+): Promise<CreatePortfolioTransactionResult> {
+  const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
+    findAccessiblePortfolioAccount,
+    findAccessiblePortfolioPosition,
+    input,
+  );
+
+  if (!resolvedInput.ok) {
+    return resolvedInput;
+  }
+
+  const transaction = await persistUpdatedPortfolioTransaction(
+    input.transactionId,
+    resolvedInput.payload,
+  );
+
+  return {
+    ok: true,
+    transaction,
+  };
+}
+
+/**
+ * Resolves one validated transaction form input into the persistence payload
+ * expected by the repository layer.
+ */
+async function resolvePortfolioTransactionPersistenceInput(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  input: CreatePortfolioTransactionInput,
+): Promise<
+  | { ok: true; payload: PersistPortfolioTransactionInput }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false }
+> {
   const normalizedInput = normalizePortfolioTransactionInput(input);
 
   if (!normalizedInput.ok) {
@@ -141,8 +211,9 @@ export async function createPortfolioTransaction(
     };
   }
 
-  const transaction = await persistPortfolioTransaction(
-    buildPersistPortfolioTransactionInput(
+  return {
+    ok: true,
+    payload: buildPersistPortfolioTransactionInput(
       accessibleAccount.id,
       accessibleAccount.kind,
       normalizedInput.kind,
@@ -150,11 +221,6 @@ export async function createPortfolioTransaction(
       normalizedInput,
       linkedPosition,
     ),
-  );
-
-  return {
-    ok: true,
-    transaction,
   };
 }
 

@@ -454,6 +454,96 @@ test('authenticated users can open a prefilled buy dialog from a position row sh
   ).toBeVisible();
 });
 
+test('authenticated users can edit a transaction from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'editor@example.com',
+    name: 'Editor',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    amount: '500.00',
+    description: 'Virement entrant',
+    executedAt: new Date('2025-12-06T00:00:00.000Z'),
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'Versement', exact: true }),
+  });
+
+  await row.getByRole('button', { name: /Ouvrir les actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Modifier' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Modifier l’opération' }),
+  ).toBeVisible();
+  await page.getByLabel('Montant').fill('600');
+  await page.getByLabel('Libellé').fill('Versement mensuel');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    page.getByText('Opération mise à jour : Versement'),
+  ).toBeVisible();
+  await expect(row).toContainText('Versement mensuel');
+  await expect(row).toContainText('+600,00 €');
+  await expect(
+    page.locator('[data-slot="card"]').filter({
+      has: page.getByText('Liquidités', { exact: true }),
+    }),
+  ).toContainText('600,00 €');
+});
+
+test('authenticated users can delete a transaction from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'deleter@example.com',
+    name: 'Deleter',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    amount: '500.00',
+    description: 'Virement entrant',
+    executedAt: new Date('2025-12-06T00:00:00.000Z'),
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', { name: 'Versement', exact: true }),
+  });
+
+  await row.getByRole('button', { name: /Ouvrir les actions/ }).click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Supprimer cette opération ?' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement', exact: true }),
+  ).toHaveCount(0);
+});
+
 test('authenticated users can edit a manual position from an account detail page', async ({
   context,
   page,

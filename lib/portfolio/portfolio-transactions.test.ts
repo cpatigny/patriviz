@@ -14,6 +14,8 @@ import {
   type FindAccessiblePortfolioAccount,
   type FindAccessiblePortfolioPosition,
   type PersistPortfolioTransaction,
+  type PersistUpdatedPortfolioTransaction,
+  updatePortfolioTransaction,
 } from './portfolio-transactions';
 
 describe('portfolio transaction services', () => {
@@ -724,6 +726,69 @@ describe('portfolio transaction services', () => {
       quantity: null,
       unitPrice: null,
     });
+  });
+
+  it('normalizes and persists an updated transaction in place', async () => {
+    const transaction: PortfolioTransactionSummary = {
+      id: 'transaction-1',
+      portfolioPositionId: null,
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+      amount: '200.00',
+      assetIsin: null,
+      assetLabel: null,
+      assetSymbol: null,
+      assetType: null,
+      currency: 'EUR',
+      description: 'Retrait',
+      executedAt: new Date('2025-12-07T00:00:00.000Z'),
+      feeAmount: null,
+      createdAt: new Date('2025-12-06T10:00:00.000Z'),
+      quantity: null,
+      unitPrice: null,
+      updatedAt: new Date('2025-12-07T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistUpdatedPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistUpdatedPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    persistUpdatedPortfolioTransaction.mockResolvedValue(transaction);
+
+    await expect(
+      updatePortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistUpdatedPortfolioTransaction,
+        {
+          transactionId: 'transaction-1',
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          amount: '200',
+          description: '  Retrait  ',
+          executedAt: '2025-12-07',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transaction,
+    });
+
+    expect(persistUpdatedPortfolioTransaction).toHaveBeenCalledWith(
+      'transaction-1',
+      expect.objectContaining({
+        amount: '200.00',
+        description: 'Retrait',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+      }),
+    );
   });
 
   it('derives the account cash balance from mixed operations', () => {

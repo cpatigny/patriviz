@@ -136,6 +136,7 @@ function createInitialTransactionFormValues(
     kind,
     positionId,
     quantity: '',
+    transactionId: '',
     unitPrice: '',
   };
 }
