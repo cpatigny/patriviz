@@ -760,7 +760,7 @@ function ValuationHistorySection({
           <div className="hidden md:block">
             <Table className="table-fixed border-separate [border-spacing:0]">
               <TableHeader>
-                <TableRow className="border-border hover:bg-transparent bg-card">
+                <TableRow className="border-border bg-card hover:bg-card">
                   <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-muted/40 px-6 py-4 text-muted-foreground">
                     Date
                   </TableHead>
@@ -789,6 +789,8 @@ function ValuationHistorySection({
                       snapshotIndex === datedSnapshots.length - 1;
                     const sharedCellClassName = [
                       'bg-card',
+                      'transition-colors',
+                      'group-hover:bg-[var(--surface-hover-subtle)]',
                       'border-border',
                       'border-b',
                       isFirstSnapshot ? 'border-t' : '',
@@ -799,19 +801,21 @@ function ValuationHistorySection({
                     return (
                       <TableRow
                         key={snapshot.id}
-                        className="border-0 hover:bg-transparent"
+                        className="group border-0 hover:bg-transparent"
                       >
                         {isFirstSnapshot ? (
                           <TableCell
                             rowSpan={datedSnapshots.length}
-                            className="rounded-l-xl border-x border-y border-border bg-card px-6 py-4 align-middle text-center text-sm text-muted-foreground"
+                            className="peer/date rounded-l-xl border-x border-y border-border bg-card px-6 py-4 align-middle text-center text-sm text-muted-foreground"
                           >
                             {formatDate(snapshot.valuedAt)}
                           </TableCell>
                         ) : null}
                         <TableCell
                           className={`px-4 py-4 whitespace-normal ${sharedCellClassName} ${
-                            isFirstSnapshot ? 'rounded-tl-none' : ''
+                            isFirstSnapshot
+                              ? 'rounded-tl-none peer-hover/date:bg-card'
+                              : ''
                           }`}
                         >
                           <p className="font-medium text-white">
@@ -819,19 +823,25 @@ function ValuationHistorySection({
                           </p>
                         </TableCell>
                         <TableCell
-                          className={`px-4 py-4 text-sm text-muted-foreground ${sharedCellClassName}`}
+                          className={`px-4 py-4 text-sm text-muted-foreground ${sharedCellClassName} ${
+                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
+                          }`}
                         >
                           {getValuationSnapshotMetadata(snapshot) || '—'}
                         </TableCell>
                         <TableCell
-                          className={`px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName}`}
+                          className={`px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName} ${
+                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
+                          }`}
                         >
                           {formatCurrency(snapshot.value, currency)}
                         </TableCell>
                         <TableCell
                           className={`border-r px-6 py-4 text-right ${sharedCellClassName} ${
                             isFirstSnapshot ? 'rounded-tr-xl' : ''
-                          } ${isLastSnapshot ? 'rounded-br-xl' : ''}`}
+                          } ${isLastSnapshot ? 'rounded-br-xl' : ''} ${
+                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
+                          }`}
                         >
                           <div className="flex justify-end">
                             <PortfolioValuationRowActions
