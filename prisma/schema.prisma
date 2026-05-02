@@ -42,6 +42,10 @@ enum PortfolioTransactionKind {
   FEE
 }
 
+enum PortfolioValuationSource {
+  MANUAL
+}
+
 model Profile {
   id                String             @id @default(cuid())
   displayName       String?
@@ -135,6 +139,7 @@ model PortfolioPosition {
   updatedAt          DateTime                   @updatedAt
   portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   transactions       PortfolioTransaction[]
+  valuationSnapshots PortfolioValuationSnapshot[]
 
   @@index([portfolioAccountId, createdAt])
 }
@@ -162,4 +167,17 @@ model PortfolioTransaction {
 
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioPositionId, executedAt, createdAt])
+}
+
+model PortfolioValuationSnapshot {
+  id                 String                   @id @default(cuid())
+  portfolioPositionId String
+  source             PortfolioValuationSource @default(MANUAL)
+  value              Decimal                  @db.Decimal(20, 2)
+  valuedAt           DateTime                 @db.Date
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  portfolioPosition  PortfolioPosition        @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
+
+  @@index([portfolioPositionId, valuedAt, createdAt])
 }

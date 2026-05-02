@@ -1,0 +1,117 @@
+/**
+ * @fileoverview Zod-backed form parsers for portfolio valuation snapshot
+ * actions.
+ */
+
+import { z } from 'zod';
+
+export const CREATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidEntries: 'INVALID_ENTRIES',
+  invalidValuedAt: 'INVALID_VALUED_AT',
+} as const;
+
+type CreatePortfolioValuationFormErrorCode =
+  (typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS];
+
+export type CreatePortfolioValuationFormEntry = {
+  positionId: string;
+  value: string;
+};
+
+export type CreatePortfolioValuationFormData = {
+  accountId: string;
+  entries: CreatePortfolioValuationFormEntry[];
+  valuedAt: string;
+};
+
+const createPortfolioValuationDateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const createPortfolioValuationValueSchema = z
+  .string()
+  .trim()
+  .transform((rawValue) => rawValue.replace(',', '.'))
+  .refine((rawValue) => /^\d+(?:\.\d{1,2})?$/.test(rawValue))
+  .refine((rawValue) => Number(rawValue) > 0);
+
+/**
+ * Parses one multi-position valuation payload submitted from the account
+ * detail page.
+ *
+ * @param formData Raw browser form payload submitted by the valuation dialog.
+ * @returns Validated form data or one stable form error code.
+ */
+export function parseCreatePortfolioValuationFormData(
+  formData: FormData,
+):
+  | { ok: true; data: CreatePortfolioValuationFormData }
+  | { code: CreatePortfolioValuationFormErrorCode; ok: false } {
+  const accountId = formData.get('accountId')?.toString().trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  const valuedAtResult = createPortfolioValuationDateSchema.safeParse(
+    formData.get('valuedAt'),
+  );
+
+  if (!valuedAtResult.success) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+    };
+  }
+
+  const positionIds = formData
+    .getAll('positionIds')
+    .map((value) => value.toString().trim());
+  const rawValues = formData
+    .getAll('positionValues')
+    .map((value) => value.toString().trim());
+  const entries: CreatePortfolioValuationFormEntry[] = [];
+
+  for (const [index, positionId] of positionIds.entries()) {
+    const rawValue = rawValues[index] ?? '';
+
+    if (!rawValue) {
+      continue;
+    }
+
+    const valueResult = createPortfolioValuationValueSchema.safeParse(rawValue);
+
+    if (!positionId || !valueResult.success) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidEntries,
+      };
+    }
+
+    entries.push({
+      positionId,
+      value: valueResult.data,
+    });
+  }
+
+  if (entries.length === 0) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidEntries,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      accountId,
+      entries,
+      valuedAt: valuedAtResult.data,
+    },
+  };
+}

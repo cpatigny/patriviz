@@ -7,6 +7,7 @@ import type {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 
 export type PortfolioAccountKind =
@@ -20,6 +21,9 @@ export type PortfolioTransactionKind =
 
 export type PortfolioAccountTradeInputMode =
   (typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES)[keyof typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES];
+
+export type PortfolioValuationSource =
+  (typeof PORTFOLIO_VALUATION_SOURCES)[keyof typeof PORTFOLIO_VALUATION_SOURCES];
 
 export type PortfolioAccountSummary = {
   createdAt: Date;
@@ -68,4 +72,36 @@ export type PortfolioTransactionSummary = {
   quantity: string | null;
   unitPrice: string | null;
   updatedAt: Date;
+};
+
+export type PortfolioValuationSnapshotSummary = {
+  createdAt: Date;
+  id: string;
+  portfolioPositionId: string;
+  positionAssetType: PortfolioPositionAssetType;
+  positionLabel: string;
+  positionSymbol: string | null;
+  source: PortfolioValuationSource;
+  updatedAt: Date;
+  valuedAt: Date;
+  value: string;
+};
+
+export type PortfolioPositionLatestValuationSummary = {
+  portfolioPositionId: string;
+  valuedAt: Date;
+  value: string;
+};
+
+export type PortfolioAccountValuationTimelinePoint = {
+  cashBalance: string;
+  positionValueTotal: string;
+  positions: Array<{
+    portfolioPositionId: string;
+    positionLabel: string;
+    positionSymbol: string | null;
+    value: string;
+  }>;
+  totalValue: string;
+  valuedAt: Date;
 };

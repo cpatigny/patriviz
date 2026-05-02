@@ -22,7 +22,7 @@ export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
 } as const;
 
 export const DELETE_PORTFOLIO_POSITION_ERRORS = {
-  linkedTransactionsExist: 'LINKED_TRANSACTIONS_EXIST',
+  linkedHistoryExists: 'LINKED_HISTORY_EXISTS',
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
@@ -91,6 +91,10 @@ export type FindAccessiblePortfolioPosition = (
 ) => Promise<{ id: string; portfolioAccountId: string } | null>;
 
 export type CountLinkedPortfolioTransactions = (
+  positionId: string,
+) => Promise<number>;
+
+export type CountLinkedPortfolioValuationSnapshots = (
   positionId: string,
 ) => Promise<number>;
 
@@ -215,6 +219,7 @@ export async function updatePortfolioPosition(
 export async function deletePortfolioPosition(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   countLinkedPortfolioTransactions: CountLinkedPortfolioTransactions,
+  countLinkedPortfolioValuationSnapshots: CountLinkedPortfolioValuationSnapshots,
   deletePersistPortfolioPosition: DeletePersistPortfolioPosition,
   input: DeletePortfolioPositionInput,
 ): Promise<DeletePortfolioPositionResult> {
@@ -231,10 +236,13 @@ export async function deletePortfolioPosition(
     };
   }
 
-  if ((await countLinkedPortfolioTransactions(accessiblePosition.id)) > 0) {
+  if (
+    (await countLinkedPortfolioTransactions(accessiblePosition.id)) > 0 ||
+    (await countLinkedPortfolioValuationSnapshots(accessiblePosition.id)) > 0
+  ) {
     return {
       ok: false,
-      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists,
     };
   }
 

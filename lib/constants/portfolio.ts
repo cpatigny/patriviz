@@ -111,3 +111,11 @@ export const PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS = {
 } as const;
 
 export const DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY = 'EUR';
+
+export const PORTFOLIO_VALUATION_SOURCES = {
+  manual: 'MANUAL',
+} as const;
+
+export const PORTFOLIO_VALUATION_SOURCE_LABELS = {
+  [PORTFOLIO_VALUATION_SOURCES.manual]: 'Saisie manuelle',
+} as const;

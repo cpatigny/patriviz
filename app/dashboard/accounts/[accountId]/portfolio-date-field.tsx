@@ -1,0 +1,143 @@
+'use client';
+
+/**
+ * @fileoverview Shared date picker field used by account transaction and
+ * valuation forms.
+ */
+
+import { format } from 'date-fns';
+import { CalendarDays } from 'lucide-react';
+import { useState, type RefObject } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { FormFieldLabel } from '@/components/ui/form-field-label';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { appFormControlClassName } from '@/lib/styles/form-controls';
+import { cn } from '@/lib/utils';
+
+type PortfolioDateFieldProps = {
+  ariaLabel: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  disabled?: boolean;
+  hiddenInputName?: string;
+  label: string;
+  value: string;
+  describedBy?: string | undefined;
+  onChange: (nextValue: string) => void;
+};
+
+/**
+ * Shared date field with a calendar popover and normalized `yyyy-MM-dd`
+ * output.
+ */
+export function PortfolioDateField({
+  ariaLabel,
+  buttonRef,
+  describedBy,
+  disabled = false,
+  hiddenInputName,
+  label,
+  value,
+  onChange,
+}: PortfolioDateFieldProps) {
+  const selectedDate = getDateFromInputValue(value);
+  const [isOpen, setIsOpen] = useState(false);
+  const [displayMonth, setDisplayMonth] = useState<Date>(
+    () => selectedDate ?? new Date(),
+  );
+  const today = new Date();
+  const startMonth = new Date(today.getFullYear() - 30, 0, 1);
+  const endMonth = new Date(today.getFullYear() + 1, 11, 1);
+
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel required>{label}</FormFieldLabel>
+      {hiddenInputName ? (
+        <input type="hidden" name={hiddenInputName} value={value} />
+      ) : null}
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger
+          render={
+            <Button
+              ref={buttonRef}
+              type="button"
+              variant="outline"
+              size="lg"
+              className={cn(
+                appFormControlClassName,
+                'h-11 w-full justify-between rounded-xl px-3.5 text-left font-normal hover:bg-app-fill-hover',
+                !selectedDate && 'text-app-text-subtle',
+              )}
+              aria-label={ariaLabel}
+              aria-describedby={describedBy}
+              disabled={disabled}
+            >
+              <span>
+                {selectedDate
+                  ? format(selectedDate, 'dd/MM/yyyy')
+                  : 'Sélectionnez une date'}
+              </span>
+              <CalendarDays
+                aria-hidden="true"
+                className="h-4 w-4 text-app-text-subtle"
+              />
+            </Button>
+          }
+        />
+        <PopoverContent
+          align="start"
+          className="w-auto overflow-hidden rounded-xl border-border bg-card p-0"
+        >
+          <Calendar
+            mode="single"
+            selected={selectedDate ?? undefined}
+            month={displayMonth}
+            onMonthChange={setDisplayMonth}
+            startMonth={startMonth}
+            endMonth={endMonth}
+            onSelect={(date) => {
+              if (!date) {
+                return;
+              }
+
+              onChange(formatDateInputValue(date));
+              setDisplayMonth(date);
+              setIsOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+export function getDateFromInputValue(value: string) {
+  if (!value) {
+    return null;
+  }
+
+  const [year, month, day] = value.split('-').map(Number);
+
+  if (!year || !month || !day) {
+    return null;
+  }
+
+  return new Date(year, month - 1, day);
+}
+
+export function formatDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+export function getTodayDateInputValue() {
+  return formatDateInputValue(new Date());
+}

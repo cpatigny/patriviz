@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 
 import {
   ArrowLeft,
@@ -13,13 +13,13 @@ import { notFound, redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
@@ -45,24 +45,33 @@ import {
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
   calculatePortfolioAccountCashBalance,
   calculatePortfolioPositionHoldings,
 } from '@/lib/portfolio/portfolio-transactions';
-import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioValuationSnapshotsByAccountId } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  calculateLatestPortfolioPositionValuations,
+  calculatePortfolioAccountValuationTimeline,
+} from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
+  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
+  PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
-import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
-import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
-import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
-import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
+import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 
 const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
@@ -103,9 +112,10 @@ export default async function DashboardAccountDetailPage({
     notFound();
   }
 
-  const [positionShells, transactions] = await Promise.all([
+  const [positionShells, transactions, valuationSnapshots] = await Promise.all([
     listPrismaPortfolioPositionsByAccountId(account.id),
     listPrismaPortfolioTransactionsByAccountId(account.id),
+    listPrismaPortfolioValuationSnapshotsByAccountId(account.id),
   ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
   const positions = calculatePortfolioPositionHoldings(
@@ -113,6 +123,15 @@ export default async function DashboardAccountDetailPage({
     positionShells,
     transactions,
   );
+  const latestPositionValuations = calculateLatestPortfolioPositionValuations(
+    positionShells,
+    valuationSnapshots,
+  );
+  const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
+    transactions,
+    valuationSnapshots,
+  );
+  const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const AccountIcon = portfolioAccountKindIcons[account.kind];
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
 
@@ -155,7 +174,7 @@ export default async function DashboardAccountDetailPage({
           </div>
         </header>
 
-        <section className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.7fr)_minmax(17rem,0.7fr)]">
           <Card className="px-6 py-6">
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-4">
@@ -200,10 +219,22 @@ export default async function DashboardAccountDetailPage({
               />
             ) : null}
           </Card>
+
+          <AccountValuationSummaryCard
+            currency={account.currency}
+            latestAccountValuation={latestAccountValuation}
+          />
         </section>
 
+        <ValuationHistorySection
+          accountId={account.id}
+          currency={account.currency}
+          positions={positionShells}
+          valuationSnapshots={valuationSnapshots}
+        />
+
         <section className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Badge
               variant="surface"
               size="pill"
@@ -321,7 +352,7 @@ export default async function DashboardAccountDetailPage({
         </section>
 
         <section className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Badge
               variant="surface"
               size="pill"
@@ -342,6 +373,9 @@ export default async function DashboardAccountDetailPage({
                       accountId={account.id}
                       accountKind={account.kind}
                       currency={account.currency}
+                      latestValuation={
+                        latestPositionValuations.get(position.id) ?? null
+                      }
                       position={position}
                       positions={positionShells}
                     />
@@ -353,7 +387,7 @@ export default async function DashboardAccountDetailPage({
                 <Table className="table-fixed">
                   <TableHeader className="bg-muted/40">
                     <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="w-[34%] px-6 py-4 text-muted-foreground">
+                      <TableHead className="w-[38%] px-6 py-4 text-muted-foreground">
                         Position
                       </TableHead>
                       <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
@@ -362,7 +396,7 @@ export default async function DashboardAccountDetailPage({
                       <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
                         Symbole
                       </TableHead>
-                      <TableHead className="w-[8rem] px-4 py-4 text-muted-foreground">
+                      <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
                         ISIN
                       </TableHead>
                       <TableHead className="w-[16%] px-4 py-4 pr-10 text-right text-muted-foreground">
@@ -380,6 +414,20 @@ export default async function DashboardAccountDetailPage({
                           <p className="font-medium text-white">
                             {position.label}
                           </p>
+                          {latestPositionValuations.get(position.id) ? (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {formatCurrency(
+                                latestPositionValuations.get(position.id)!
+                                  .value,
+                                account.currency,
+                              )}{' '}
+                              ·{' '}
+                              {formatDate(
+                                latestPositionValuations.get(position.id)!
+                                  .valuedAt,
+                              )}
+                            </p>
+                          ) : null}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-muted-foreground">
                           {
@@ -453,7 +501,6 @@ function TransactionMobileAccordionItem({
   const showsDetailDisclosure =
     isPositionValuationTransaction(transaction) ||
     (summaryLabel !== null && summaryLabel !== note);
-  const hasDisclosureContent = showsDetailDisclosure || note !== null;
 
   return (
     <AccordionItem value={transaction.id} className="border-border px-5 py-4">
@@ -469,7 +516,7 @@ function TransactionMobileAccordionItem({
             <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
           ) : null}
         </div>
-        <div className="shrink-0 flex items-start gap-2">
+        <div className="shrink-0">
           <p
             className={`pt-0.5 text-right text-sm font-medium ${getTransactionAmountTone(
               transaction,
@@ -477,47 +524,47 @@ function TransactionMobileAccordionItem({
           >
             {formatSignedTransactionAmount(transaction)}
           </p>
-          <PortfolioTransactionRowActions
-            accountId={accountId}
-            accountKind={accountKind}
-            positions={positions}
-            transaction={transaction}
-          />
         </div>
       </div>
 
-      {hasDisclosureContent ? (
-        <>
-          <AccordionTrigger className="mt-3 w-full rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-            Détails de l’opération
-          </AccordionTrigger>
-          <AccordionContent className="pt-4">
-            <dl className="space-y-3">
-              {showsDetailDisclosure ? (
-                <MobileDataRow
-                  label="Détail"
-                  value={
-                    <TransactionDetailCell
-                      transaction={transaction}
-                      hidePrimaryLabel={Boolean(transaction.assetLabel)}
-                    />
-                  }
+      <AccordionTrigger className="mt-3 w-full rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+        Détails de l’opération
+      </AccordionTrigger>
+      <AccordionContent className="pt-4">
+        <dl className="space-y-3">
+          {showsDetailDisclosure ? (
+            <MobileDataRow
+              label="Détail"
+              value={
+                <TransactionDetailCell
+                  transaction={transaction}
+                  hidePrimaryLabel={Boolean(transaction.assetLabel)}
                 />
-              ) : null}
-              {note ? (
-                <MobileDataRow
-                  label="Note"
-                  value={
-                    <span className="text-sm text-muted-foreground">
-                      {note}
-                    </span>
-                  }
-                />
-              ) : null}
-            </dl>
-          </AccordionContent>
-        </>
-      ) : null}
+              }
+            />
+          ) : null}
+          {note ? (
+            <MobileDataRow
+              label="Note"
+              value={
+                <span className="text-sm text-muted-foreground">{note}</span>
+              }
+            />
+          ) : null}
+          <MobileDataRow
+            label="Actions"
+            value={
+              <PortfolioTransactionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                layout="inline"
+                positions={positions}
+                transaction={transaction}
+              />
+            }
+          />
+        </dl>
+      </AccordionContent>
     </AccordionItem>
   );
 }
@@ -526,25 +573,28 @@ function PositionMobileAccordionItem({
   accountId,
   accountKind,
   currency,
+  latestValuation,
   position,
   positions,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
   currency: string;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionSummary[];
 }) {
-  const hasDisclosureContent = Boolean(position.symbol || position.isin);
-
   return (
     <AccordionItem value={position.id} className="border-border px-5 py-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <h3 className="text-base font-medium text-white">{position.label}</h3>
-          <p className="text-sm text-muted-foreground">
-            {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
-          </p>
+          {latestValuation ? (
+            <p className="text-xs text-muted-foreground">
+              {formatCurrency(latestValuation.value, currency)} ·{' '}
+              {formatDate(latestValuation.valuedAt)}
+            </p>
+          ) : null}
         </div>
         <div className="shrink-0 text-right">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -557,49 +607,67 @@ function PositionMobileAccordionItem({
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4">
-        {hasDisclosureContent ? (
-          <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-            Détails de la position
-          </AccordionTrigger>
-        ) : (
-          <span />
-        )}
+        <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+          Détails de la position
+        </AccordionTrigger>
         <div className="shrink-0">
           <PortfolioPositionRowActions
             accountId={accountId}
             accountKind={accountKind}
             position={position}
             positions={positions}
+            showManagementActions={false}
+            showTransactionShortcuts
           />
         </div>
       </div>
 
-      {hasDisclosureContent ? (
-        <AccordionContent className="pt-4">
-          <dl className="space-y-3">
-            {position.symbol ? (
-              <MobileDataRow
-                label="Symbole"
-                value={
-                  <span className="text-sm text-muted-foreground">
-                    {position.symbol}
-                  </span>
-                }
+      <AccordionContent className="pt-4">
+        <dl className="space-y-3">
+          <MobileDataRow
+            label="Type"
+            value={
+              <span className="text-sm text-muted-foreground">
+                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+              </span>
+            }
+          />
+          {position.symbol ? (
+            <MobileDataRow
+              label="Symbole"
+              value={
+                <span className="text-sm text-muted-foreground">
+                  {position.symbol}
+                </span>
+              }
+            />
+          ) : null}
+          {position.isin ? (
+            <MobileDataRow
+              label="ISIN"
+              value={
+                <span className="text-sm text-muted-foreground">
+                  {position.isin}
+                </span>
+              }
+            />
+          ) : null}
+          <MobileDataRow
+            label="Actions"
+            value={
+              <PortfolioPositionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                layout="inline"
+                position={position}
+                positions={positions}
+                showManagementActions
+                showTransactionShortcuts={false}
               />
-            ) : null}
-            {position.isin ? (
-              <MobileDataRow
-                label="ISIN"
-                value={
-                  <span className="text-sm text-muted-foreground">
-                    {position.isin}
-                  </span>
-                }
-              />
-            ) : null}
-          </dl>
-        </AccordionContent>
-      ) : null}
+            }
+          />
+        </dl>
+      </AccordionContent>
     </AccordionItem>
   );
 }
@@ -612,6 +680,232 @@ function MobileDataRow({ label, value }: { label: string; value: ReactNode }) {
       </dt>
       <dd className="min-w-0">{value}</dd>
     </div>
+  );
+}
+
+function AccountValuationSummaryCard({
+  currency,
+  latestAccountValuation,
+}: {
+  currency: string;
+  latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
+}) {
+  return (
+    <Card className="px-6 py-6">
+      <CardLabel>Dernière valorisation</CardLabel>
+      {latestAccountValuation ? (
+        <>
+          <CardTitle size="xl" className="mt-3">
+            {formatCurrency(latestAccountValuation.totalValue, currency)}
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Au {formatDate(latestAccountValuation.valuedAt)} ·{' '}
+            {formatCurrency(
+              latestAccountValuation.positionValueTotal,
+              currency,
+            )}{' '}
+            en positions et{' '}
+            {formatCurrency(latestAccountValuation.cashBalance, currency)} en
+            liquidités.
+          </CardDescription>
+        </>
+      ) : (
+        <>
+          <CardTitle size="lg" className="mt-3">
+            Aucune valorisation
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Ajoutez une première valorisation pour suivre l’évolution de ce
+            compte dans le temps.
+          </CardDescription>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function ValuationHistorySection({
+  accountId,
+  currency,
+  positions,
+  valuationSnapshots,
+}: {
+  accountId: string;
+  currency: string;
+  positions: PortfolioPositionSummary[];
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
+}) {
+  const snapshotsByDate = groupValuationSnapshotsByDate(valuationSnapshots);
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Badge
+          variant="surface"
+          size="pill"
+          className="normal-case tracking-normal"
+        >
+          {valuationSnapshots.length} valorisation
+          {valuationSnapshots.length > 1 ? 's' : ''}
+        </Badge>
+        <AddPortfolioValuationDialog
+          accountId={accountId}
+          positions={positions}
+        />
+      </div>
+
+      {valuationSnapshots.length > 0 ? (
+        <div className="space-y-4">
+          <div className="hidden md:block">
+            <Table className="table-fixed border-separate [border-spacing:0]">
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent bg-card">
+                  <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-muted/40 px-6 py-4 text-muted-foreground">
+                    Date
+                  </TableHead>
+                  <TableHead className="w-[58%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
+                    Position
+                  </TableHead>
+                  <TableHead className="w-[10%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
+                    Détail
+                  </TableHead>
+                  <TableHead className="w-[10rem] rounded-r-xl border-y border-r border-border bg-muted/40 px-6 py-4 text-right text-muted-foreground">
+                    Valeur
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
+                <TableBody
+                  key={dateKey}
+                  className="before:block before:h-2 before:content-['']"
+                >
+                  {datedSnapshots.map((snapshot, snapshotIndex) => {
+                    const isFirstSnapshot = snapshotIndex === 0;
+                    const isLastSnapshot =
+                      snapshotIndex === datedSnapshots.length - 1;
+                    const sharedCellClassName = [
+                      'bg-card',
+                      'border-border',
+                      'border-b',
+                      isFirstSnapshot ? 'border-t' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+
+                    return (
+                      <TableRow
+                        key={snapshot.id}
+                        className="border-0 hover:bg-transparent"
+                      >
+                        {isFirstSnapshot ? (
+                          <TableCell
+                            rowSpan={datedSnapshots.length}
+                            className="rounded-l-xl border-x border-y border-border bg-card px-6 py-4 align-middle text-center text-sm text-muted-foreground"
+                          >
+                            {formatDate(snapshot.valuedAt)}
+                          </TableCell>
+                        ) : null}
+                        <TableCell
+                          className={`px-4 py-4 whitespace-normal ${sharedCellClassName} ${
+                            isFirstSnapshot ? 'rounded-tl-none' : ''
+                          }`}
+                        >
+                          <p className="font-medium text-white">
+                            {snapshot.positionLabel}
+                          </p>
+                        </TableCell>
+                        <TableCell
+                          className={`px-4 py-4 text-sm text-muted-foreground ${sharedCellClassName}`}
+                        >
+                          {getValuationSnapshotMetadata(snapshot) || '—'}
+                        </TableCell>
+                        <TableCell
+                          className={`border-r px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName} ${
+                            isFirstSnapshot ? 'rounded-tr-xl' : ''
+                          } ${isLastSnapshot ? 'rounded-br-xl' : ''}`}
+                        >
+                          {formatCurrency(snapshot.value, currency)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              ))}
+            </Table>
+          </div>
+
+          <div className="space-y-2 md:hidden">
+            {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
+              <section
+                key={dateKey}
+                className="overflow-hidden rounded-xl border border-border bg-card"
+              >
+                <div className="border-b border-border px-5 py-4">
+                  <p className="text-sm font-medium text-white">
+                    {formatDate(datedSnapshots[0]!.valuedAt)}
+                  </p>
+                </div>
+
+                <div className="divide-y divide-border">
+                  {datedSnapshots.map((snapshot) => (
+                    <article key={snapshot.id} className="space-y-3 px-5 py-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <p className="min-w-0 text-sm font-medium text-white">
+                          {snapshot.positionLabel}
+                        </p>
+                        <p className="shrink-0 text-right text-sm font-medium text-white">
+                          {formatCurrency(snapshot.value, currency)}
+                        </p>
+                      </div>
+
+                      <dl className="space-y-3">
+                        <div className="text-sm text-muted-foreground">
+                          {
+                            PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
+                              snapshot.positionAssetType
+                            ]
+                          }
+                        </div>
+                        {snapshot.positionSymbol ? (
+                          <MobileDataRow
+                            label="Symbole"
+                            value={
+                              <span className="text-sm text-muted-foreground">
+                                {snapshot.positionSymbol}
+                              </span>
+                            }
+                          />
+                        ) : null}
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <Card className="px-6 py-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <CardLabel size="md">Valorisations</CardLabel>
+            <CardTitle size="xl" className="mt-3">
+              Aucune valorisation pour le moment
+            </CardTitle>
+            <CardDescription size="lg" className="mt-3">
+              Enregistrez la valeur d’une position à une date donnée, puis
+              ajoutez-en d’autres au fil du temps pour suivre l’évolution
+              globale du compte.
+            </CardDescription>
+            <div className="mt-6 flex justify-center">
+              <AddPortfolioValuationDialog
+                accountId={accountId}
+                positions={positions}
+              />
+            </div>
+          </div>
+        </Card>
+      )}
+    </section>
   );
 }
 
@@ -629,6 +923,44 @@ function formatCurrency(amount: string, currency: string) {
     style: 'currency',
     currency,
   }).format(Number(amount));
+}
+
+function getValuationSnapshotMetadata(
+  snapshot: PortfolioValuationSnapshotSummary,
+) {
+  return [
+    PORTFOLIO_POSITION_ASSET_TYPE_LABELS[snapshot.positionAssetType],
+    snapshot.positionSymbol,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function getDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function groupValuationSnapshotsByDate(
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  const groupedSnapshots = new Map<
+    string,
+    PortfolioValuationSnapshotSummary[]
+  >();
+
+  for (const snapshot of snapshots) {
+    const dayKey = getDateKey(snapshot.valuedAt);
+    const existingSnapshots = groupedSnapshots.get(dayKey);
+
+    if (existingSnapshots) {
+      existingSnapshots.push(snapshot);
+      continue;
+    }
+
+    groupedSnapshots.set(dayKey, [snapshot]);
+  }
+
+  return Array.from(groupedSnapshots.entries());
 }
 
 function formatSignedTransactionAmount(

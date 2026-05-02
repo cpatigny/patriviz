@@ -1,0 +1,74 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
+import { getTodayDateInputValue } from './portfolio-date-field';
+import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+
+const initialValues = {
+  accountId: 'account-1',
+  valuedAt: '2026-05-15',
+};
+
+const seededPositions = [
+  {
+    assetType: 'ETF' as const,
+    createdAt: new Date('2026-04-10T10:00:00.000Z'),
+    id: 'position-1',
+    isin: 'LU1681043599',
+    label: 'Amundi MSCI World ETF',
+    symbol: 'CW8',
+    updatedAt: new Date('2026-04-10T10:00:00.000Z'),
+  },
+  {
+    assetType: 'STOCK' as const,
+    createdAt: new Date('2026-04-10T10:00:00.000Z'),
+    id: 'position-2',
+    isin: null,
+    label: 'Air Liquide',
+    symbol: 'AI',
+    updatedAt: new Date('2026-04-10T10:00:00.000Z'),
+  },
+];
+
+const noopAction = async (
+  state: PortfolioValuationFormState,
+): Promise<PortfolioValuationFormState> => state;
+
+describe('AddPortfolioValuationForm', () => {
+  it('renders one valuation input row per position', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        initialValues={initialValues}
+        positions={seededPositions}
+      />,
+    );
+
+    expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
+    expect(screen.getByText('Air Liquide')).toBeVisible();
+    expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+  });
+
+  it('defaults the valuation date to today when no initial date is provided', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        initialValues={{
+          ...initialValues,
+          valuedAt: '',
+        }}
+        positions={seededPositions}
+      />,
+    );
+
+    const [year, month, day] = getTodayDateInputValue().split('-').map(Number);
+    const expectedLabel = `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Date de valorisation (requis)',
+      }),
+    ).toHaveTextContent(expectedLabel);
+  });
+});

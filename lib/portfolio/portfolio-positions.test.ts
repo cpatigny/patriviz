@@ -10,6 +10,7 @@ import {
   createPortfolioPosition,
   deletePortfolioPosition,
   updatePortfolioPosition,
+  type CountLinkedPortfolioValuationSnapshots,
   type CountLinkedPortfolioTransactions,
   type DeletePersistPortfolioPosition,
   type FindAccessiblePortfolioAccount,
@@ -366,6 +367,8 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
     const countLinkedPortfolioTransactions =
       jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
     const deletePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
@@ -374,11 +377,13 @@ describe('portfolio position services', () => {
       portfolioAccountId: 'account-id',
     });
     countLinkedPortfolioTransactions.mockResolvedValue(0);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
 
     await expect(
       deletePortfolioPosition(
         findAccessiblePortfolioPosition,
         countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
         deletePersistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -396,6 +401,8 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
     const countLinkedPortfolioTransactions =
       jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
     const deletePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
@@ -404,11 +411,13 @@ describe('portfolio position services', () => {
       portfolioAccountId: 'account-id',
     });
     countLinkedPortfolioTransactions.mockResolvedValue(1);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
 
     await expect(
       deletePortfolioPosition(
         findAccessiblePortfolioPosition,
         countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
         deletePersistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -418,7 +427,7 @@ describe('portfolio position services', () => {
       ),
     ).resolves.toEqual({
       ok: false,
-      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists,
     });
   });
 
@@ -427,6 +436,8 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
     const countLinkedPortfolioTransactions =
       jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
     const deletePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
@@ -436,6 +447,7 @@ describe('portfolio position services', () => {
       deletePortfolioPosition(
         findAccessiblePortfolioPosition,
         countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
         deletePersistPortfolioPosition,
         {
           profileId: 'profile-id',

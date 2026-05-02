@@ -135,6 +135,7 @@ describe('portfolio position integration', () => {
       deletePortfolioPosition(
         createPortfolioPositionDb().findAccessiblePortfolioPosition,
         createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
         createPortfolioPositionDb().deletePortfolioPositionRecord,
         {
           profileId: owner.profileId,
@@ -182,6 +183,7 @@ describe('portfolio position integration', () => {
       deletePortfolioPosition(
         createPortfolioPositionDb().findAccessiblePortfolioPosition,
         createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
         createPortfolioPositionDb().deletePortfolioPositionRecord,
         {
           profileId: owner.profileId,
@@ -191,7 +193,7 @@ describe('portfolio position integration', () => {
       ),
     ).resolves.toEqual({
       ok: false,
-      code: 'LINKED_TRANSACTIONS_EXIST',
+      code: 'LINKED_HISTORY_EXISTS',
     });
   });
 });

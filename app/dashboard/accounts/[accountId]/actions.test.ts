@@ -35,6 +35,9 @@ type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
 type CountPrismaPortfolioTransactionsForPositionMock = (
   positionId: string,
 ) => Promise<number>;
+type CountPrismaPortfolioValuationSnapshotsForPositionMock = (
+  positionId: string,
+) => Promise<number>;
 
 type CreatePrismaPortfolioPositionMock = (input: {
   assetType: string;
@@ -64,6 +67,8 @@ const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const countPrismaPortfolioTransactionsForPositionMock =
   jest.fn() as jest.MockedFunction<CountPrismaPortfolioTransactionsForPositionMock>;
+const countPrismaPortfolioValuationSnapshotsForPositionMock =
+  jest.fn() as jest.MockedFunction<CountPrismaPortfolioValuationSnapshotsForPositionMock>;
 const createPrismaPortfolioPositionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioPositionMock>;
 const updatePrismaPortfolioPositionMock =
@@ -84,6 +89,8 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   countPrismaPortfolioTransactionsForPosition:
     countPrismaPortfolioTransactionsForPositionMock,
+  countPrismaPortfolioValuationSnapshotsForPosition:
+    countPrismaPortfolioValuationSnapshotsForPositionMock,
   createPrismaPortfolioPosition: createPrismaPortfolioPositionMock,
   deletePrismaPortfolioPosition: deletePrismaPortfolioPositionMock,
   findPrismaPortfolioPositionByIdForProfileAndAccount:
@@ -112,6 +119,7 @@ describe('portfolio position actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     countPrismaPortfolioTransactionsForPositionMock.mockReset();
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockReset();
     createPrismaPortfolioPositionMock.mockReset();
     updatePrismaPortfolioPositionMock.mockReset();
     deletePrismaPortfolioPositionMock.mockReset();
@@ -439,6 +447,7 @@ describe('portfolio position actions', () => {
       portfolioAccountId: 'account-1',
     });
     countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(2);
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockResolvedValue(0);
 
     const { deletePortfolioPositionAction } = await import('./actions');
     const formData = new FormData();
@@ -448,7 +457,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Supprimez d’abord les opérations liées à cette position',
+      message: 'Supprimez d’abord l’historique lié à cette position',
       status: 'error',
     });
   });
@@ -464,6 +473,7 @@ describe('portfolio position actions', () => {
       portfolioAccountId: 'account-1',
     });
     countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(0);
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockResolvedValue(0);
 
     const { deletePortfolioPositionAction } = await import('./actions');
     const formData = new FormData();

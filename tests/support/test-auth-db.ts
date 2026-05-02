@@ -26,6 +26,8 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+  PortfolioValuationSource,
 } from '../../lib/types/portfolio';
 
 const connectionString = process.env.DATABASE_URL;
@@ -58,6 +60,7 @@ export async function disconnectTestDb() {
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
+  await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
   await pool.query('DELETE FROM "PortfolioPosition"');
   await pool.query('DELETE FROM "PortfolioAccount"');
@@ -347,6 +350,112 @@ export function createPortfolioPositionDb() {
       );
 
       return result.rows[0]?.count ?? 0;
+    },
+    async countLinkedPortfolioValuationSnapshots(positionId: string) {
+      const result = await pool.query(
+        `SELECT COUNT(*)::int AS "count"
+         FROM "PortfolioValuationSnapshot"
+         WHERE "portfolioPositionId" = $1`,
+        [positionId],
+      );
+
+      return result.rows[0]?.count ?? 0;
+    },
+  };
+}
+
+/**
+ * Returns the minimal portfolio-valuation repository contracts used by
+ * integration tests.
+ */
+export function createPortfolioValuationDb() {
+  return {
+    async createPortfolioValuationSnapshotRecord(input: {
+      portfolioPositionId: string;
+      source: PortfolioValuationSource;
+      valuedAt: Date;
+      value: string;
+    }) {
+      const result = await pool.query(
+        `INSERT INTO "PortfolioValuationSnapshot" ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+         RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
+        [
+          randomUUID(),
+          input.portfolioPositionId,
+          input.source,
+          input.value,
+          input.valuedAt,
+        ],
+      );
+
+      const positionResult = await pool.query(
+        `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
+         FROM "PortfolioPosition"
+         WHERE "id" = $1
+         LIMIT 1`,
+        [input.portfolioPositionId],
+      );
+
+      return mapPortfolioValuationSnapshotRow({
+        ...(result.rows[0] as Record<string, unknown>),
+        ...(positionResult.rows[0] as Record<string, unknown>),
+      });
+    },
+    async findAccessiblePortfolioPosition(
+      profileId: string,
+      accountId: string,
+      positionId: string,
+    ) {
+      const result = await pool.query(
+        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."label", "PortfolioPosition"."symbol", "PortfolioPosition"."isin", "PortfolioPosition"."assetType"
+         FROM "PortfolioPosition"
+         INNER JOIN "PortfolioAccount"
+           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+         WHERE "PortfolioPosition"."id" = $1
+           AND "PortfolioPosition"."portfolioAccountId" = $2
+           AND "PortfolioAccount"."profileId" = $3
+           AND "PortfolioAccount"."isArchived" = FALSE
+         LIMIT 1`,
+        [positionId, accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+        label: result.rows[0].label as string,
+        symbol: (result.rows[0].symbol as string | null | undefined) ?? null,
+        isin: (result.rows[0].isin as string | null | undefined) ?? null,
+        assetType: result.rows[0].assetType as PortfolioPositionAssetType,
+      };
+    },
+    async listPortfolioValuationSnapshotsByAccountId(accountId: string) {
+      const result = await pool.query(
+        `SELECT
+           "PortfolioValuationSnapshot"."id",
+           "PortfolioValuationSnapshot"."portfolioPositionId",
+           "PortfolioValuationSnapshot"."source",
+           "PortfolioValuationSnapshot"."value",
+           "PortfolioValuationSnapshot"."valuedAt",
+           "PortfolioValuationSnapshot"."createdAt",
+           "PortfolioValuationSnapshot"."updatedAt",
+           "PortfolioPosition"."label" AS "positionLabel",
+           "PortfolioPosition"."symbol" AS "positionSymbol",
+           "PortfolioPosition"."assetType" AS "positionAssetType"
+         FROM "PortfolioValuationSnapshot"
+         INNER JOIN "PortfolioPosition"
+           ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+         WHERE "PortfolioPosition"."portfolioAccountId" = $1
+         ORDER BY "PortfolioValuationSnapshot"."valuedAt" DESC, "PortfolioValuationSnapshot"."createdAt" DESC, "PortfolioValuationSnapshot"."id" DESC`,
+        [accountId],
+      );
+
+      return result.rows.map((row) =>
+        mapPortfolioValuationSnapshotRow(row as Record<string, unknown>),
+      ) as PortfolioValuationSnapshotSummary[];
     },
   };
 }
@@ -646,6 +755,49 @@ export async function seedPortfolioTransaction(input: {
 }
 
 /**
+ * Inserts one valuation snapshot for the requested position.
+ */
+export async function seedPortfolioValuationSnapshot(input: {
+  positionId: string;
+  source?: PortfolioValuationSource;
+  valuedAt: Date;
+  value: string;
+}) {
+  const result = await pool.query(
+    `INSERT INTO "PortfolioValuationSnapshot" ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+     RETURNING
+       "PortfolioValuationSnapshot"."id",
+       "PortfolioValuationSnapshot"."portfolioPositionId",
+       "PortfolioValuationSnapshot"."source",
+       "PortfolioValuationSnapshot"."value",
+       "PortfolioValuationSnapshot"."valuedAt",
+       "PortfolioValuationSnapshot"."createdAt",
+       "PortfolioValuationSnapshot"."updatedAt"`,
+    [
+      randomUUID(),
+      input.positionId,
+      input.source ?? 'MANUAL',
+      input.value,
+      input.valuedAt,
+    ],
+  );
+
+  const positionResult = await pool.query(
+    `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
+     FROM "PortfolioPosition"
+     WHERE "id" = $1
+     LIMIT 1`,
+    [input.positionId],
+  );
+
+  return mapPortfolioValuationSnapshotRow({
+    ...(result.rows[0] as Record<string, unknown>),
+    ...(positionResult.rows[0] as Record<string, unknown>),
+  }) as PortfolioValuationSnapshotSummary;
+}
+
+/**
  * Returns the minimal function contracts the auth policy factories expect.
  */
 export function createAllowlistReader() {
@@ -765,5 +917,20 @@ function mapPortfolioTransactionRow(row: Record<string, unknown>) {
     feeAmount: row.feeAmount ? normalizeDecimalString(row.feeAmount) : null,
     quantity: row.quantity ? normalizeDecimalString(row.quantity) : null,
     unitPrice: row.unitPrice ? normalizeDecimalString(row.unitPrice) : null,
+  };
+}
+
+function mapPortfolioValuationSnapshotRow(row: Record<string, unknown>) {
+  return {
+    id: row.id as string,
+    portfolioPositionId: row.portfolioPositionId as string,
+    source: row.source as PortfolioValuationSource,
+    value: normalizeDecimalString(row.value),
+    valuedAt: row.valuedAt as Date,
+    createdAt: row.createdAt as Date,
+    updatedAt: row.updatedAt as Date,
+    positionLabel: row.positionLabel as string,
+    positionSymbol: (row.positionSymbol as string | null | undefined) ?? null,
+    positionAssetType: row.positionAssetType as PortfolioPositionAssetType,
   };
 }

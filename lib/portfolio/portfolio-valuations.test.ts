@@ -1,0 +1,283 @@
+import { describe, expect, it } from '@jest/globals';
+
+import {
+  calculatePortfolioAccountValuationTimeline,
+  calculatePortfolioValuationDateCoverage,
+  createPortfolioValuationSnapshots,
+} from './portfolio-valuations';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
+
+describe('portfolio valuations', () => {
+  it('creates several valuation snapshots for one shared valuation date', async () => {
+    const findAccessiblePortfolioPosition = async (
+      profileId: string,
+      accountId: string,
+      positionId: string,
+    ) => ({
+      assetType: 'ETF' as const,
+      id: positionId,
+      isin: null,
+      label: `${profileId}-${accountId}-${positionId}`,
+      symbol: null,
+    });
+    const persistPortfolioValuationSnapshot = async (input: {
+      portfolioPositionId: string;
+      source: 'MANUAL';
+      valuedAt: Date;
+      value: string;
+    }) =>
+      createSnapshot({
+        id: `snapshot-${input.portfolioPositionId}`,
+        portfolioPositionId: input.portfolioPositionId,
+        positionLabel: input.portfolioPositionId,
+        valuedAt: input.valuedAt,
+        value: input.value,
+      });
+
+    await expect(
+      createPortfolioValuationSnapshots(
+        findAccessiblePortfolioPosition,
+        persistPortfolioValuationSnapshot,
+        {
+          accountId: 'account-1',
+          profileId: 'profile-1',
+          valuedAt: '2025-12-31',
+          entries: [
+            { positionId: 'position-1', value: '500' },
+            { positionId: 'position-2', value: '1250.50' },
+          ],
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: true,
+      snapshots: [
+        {
+          portfolioPositionId: 'position-1',
+          value: '500',
+        },
+        {
+          portfolioPositionId: 'position-2',
+          value: '1250.50',
+        },
+      ],
+    });
+  });
+
+  it('derives one dated account valuation history from snapshots and cash movements', () => {
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '1000.00',
+        executedAt: new Date('2025-12-01T00:00:00.000Z'),
+      }),
+      createTransaction({
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '400.00',
+        executedAt: new Date('2025-12-10T00:00:00.000Z'),
+        portfolioPositionId: 'position-1',
+        assetLabel: 'Amundi MSCI World ETF',
+        quantity: '1.00000000',
+        unitPrice: '400.00000000',
+      }),
+      createTransaction({
+        id: 'transaction-3',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '100.00',
+        executedAt: new Date('2025-12-20T00:00:00.000Z'),
+        portfolioPositionId: 'position-2',
+        assetLabel: 'Bitcoin',
+        quantity: '0.01000000',
+        unitPrice: '10000.00000000',
+      }),
+    ];
+
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+        value: '420.00',
+      }),
+      createSnapshot({
+        id: 'snapshot-2',
+        portfolioPositionId: 'position-2',
+        positionLabel: 'Bitcoin',
+        positionSymbol: 'BTC',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '120.00',
+      }),
+      createSnapshot({
+        id: 'snapshot-3',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '450.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(transactions, snapshots),
+    ).toEqual([
+      {
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        cashBalance: '500.00',
+        positionValueTotal: '570.00',
+        totalValue: '1070.00',
+        positions: [
+          {
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Amundi MSCI World ETF',
+            positionSymbol: 'CW8',
+            value: '450.00',
+          },
+          {
+            portfolioPositionId: 'position-2',
+            positionLabel: 'Bitcoin',
+            positionSymbol: 'BTC',
+            value: '120.00',
+          },
+        ],
+      },
+      {
+        valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+        cashBalance: '600.00',
+        positionValueTotal: '420.00',
+        totalValue: '1020.00',
+        positions: [
+          {
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Amundi MSCI World ETF',
+            positionSymbol: 'CW8',
+            value: '420.00',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('calculates whether one valuation date is complete or partial', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-2', label: 'Bitcoin' }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+        value: '420.00',
+      }),
+      createSnapshot({
+        id: 'snapshot-2',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '450.00',
+      }),
+      createSnapshot({
+        id: 'snapshot-3',
+        portfolioPositionId: 'position-2',
+        positionLabel: 'Bitcoin',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '120.00',
+      }),
+    ];
+
+    const coverageByDate = calculatePortfolioValuationDateCoverage(
+      positions,
+      snapshots,
+    );
+
+    expect(coverageByDate.get('2025-12-15')).toEqual({
+      isComplete: false,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 1,
+    });
+    expect(coverageByDate.get('2025-12-31')).toEqual({
+      isComplete: true,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 2,
+    });
+  });
+});
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> &
+    Pick<PortfolioTransactionSummary, 'amount' | 'executedAt' | 'id' | 'kind'>,
+): PortfolioTransactionSummary {
+  const transactionDefaults: Omit<
+    PortfolioTransactionSummary,
+    'amount' | 'executedAt' | 'id' | 'kind'
+  > = {
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: overrides.executedAt,
+    currency: 'EUR',
+    description: null,
+    feeAmount: null,
+    portfolioPositionId: null,
+    quantity: null,
+    unitPrice: null,
+    updatedAt: overrides.executedAt,
+  };
+
+  return {
+    ...transactionDefaults,
+    ...overrides,
+    id: overrides.id,
+    amount: overrides.amount,
+    executedAt: overrides.executedAt,
+    kind: overrides.kind,
+  };
+}
+
+function createSnapshot(
+  overrides: Partial<PortfolioValuationSnapshotSummary> &
+    Pick<
+      PortfolioValuationSnapshotSummary,
+      'id' | 'portfolioPositionId' | 'positionLabel' | 'valuedAt' | 'value'
+    >,
+): PortfolioValuationSnapshotSummary {
+  return {
+    id: overrides.id,
+    portfolioPositionId: overrides.portfolioPositionId,
+    positionAssetType: overrides.positionAssetType ?? 'ETF',
+    positionLabel: overrides.positionLabel,
+    positionSymbol: overrides.positionSymbol ?? null,
+    source: overrides.source ?? 'MANUAL',
+    value: overrides.value,
+    valuedAt: overrides.valuedAt,
+    createdAt: overrides.createdAt ?? overrides.valuedAt,
+    updatedAt: overrides.updatedAt ?? overrides.valuedAt,
+  };
+}
+
+function createPosition(
+  overrides: Partial<PortfolioPositionSummary> &
+    Pick<PortfolioPositionSummary, 'id' | 'label'>,
+): PortfolioPositionSummary {
+  const now = new Date('2026-04-10T10:00:00.000Z');
+
+  return {
+    assetType: overrides.assetType ?? 'ETF',
+    createdAt: overrides.createdAt ?? now,
+    id: overrides.id,
+    isin: overrides.isin ?? null,
+    label: overrides.label,
+    symbol: overrides.symbol ?? null,
+    updatedAt: overrides.updatedAt ?? now,
+  };
+}

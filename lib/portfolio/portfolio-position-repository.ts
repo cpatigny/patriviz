@@ -143,6 +143,23 @@ export async function countPrismaPortfolioTransactionsForPosition(
   });
 }
 
+/**
+ * Counts how many valuation snapshots still reference one position.
+ *
+ * @param positionId Identifier of the position shell to inspect.
+ * @returns Number of persisted valuation snapshots still linked to the
+ * position.
+ */
+export async function countPrismaPortfolioValuationSnapshotsForPosition(
+  positionId: string,
+) {
+  return prisma.portfolioValuationSnapshot.count({
+    where: {
+      portfolioPositionId: positionId,
+    },
+  });
+}
+
 const portfolioPositionSelect = {
   id: true,
   label: true,

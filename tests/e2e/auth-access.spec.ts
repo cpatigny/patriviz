@@ -25,6 +25,7 @@ import {
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
+  seedPortfolioValuationSnapshot,
   seedUser,
   sessionCookieName,
   testBaseUrl,
@@ -409,6 +410,72 @@ test('authenticated users can add a buy operation from an account detail page', 
       'Certaines opérations ont probablement été saisies avant les versements correspondants.',
     ),
   ).toBeVisible();
+});
+
+test('authenticated users can add a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(
+    new Date(
+      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 15),
+    ),
+  );
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuer@example.com',
+    name: 'Valuer',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await page
+    .getByRole('button', { name: 'Ajouter des valorisations' })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Ajouter des valorisations' }),
+  ).toBeVisible();
+  const valuationDialog = page.getByRole('dialog');
+  await valuationDialog.locator('[data-slot="popover-trigger"]').click();
+  await page.getByRole('gridcell', { name: '15' }).click();
+  await page.getByLabel('Valeur pour Amundi MSCI World ETF').fill('500');
+  await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
+
+  await expect(
+    page.getByText('Valorisation ajoutée : Amundi MSCI World ETF.'),
+  ).toBeVisible();
+  await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
+  await expect(page.getByText('500,00 €').first()).toBeVisible();
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toBeVisible();
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await expect(valuationRow).toBeVisible();
 });
 
 test('authenticated users can open a prefilled buy dialog from a position row shortcut', async ({
@@ -822,11 +889,15 @@ test('account detail pages expose stacked positions and operations on mobile', a
     unitPrice: '512.30',
     feeAmount: '1.99',
   });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+    value: '1200.00',
+  });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(getDashboardAccountRoute(account.id));
 
-  await expect(page.getByText('Amundi MSCI World ETF').first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Acheter Amundi MSCI World ETF' }),
   ).toBeVisible();
@@ -855,6 +926,13 @@ test('account detail pages expose stacked positions and operations on mobile', a
     .nth(1);
   await expect(mobilePositionItem.getByText('ISIN')).toBeVisible();
   await expect(mobilePositionItem.getByText('LU1681043599')).toBeVisible();
+  const mobileValuationGroup = page
+    .locator('section.overflow-hidden.rounded-xl.border.border-border.bg-card')
+    .filter({
+      has: page.getByText('15/12/2025', { exact: true }),
+    });
+  await expect(mobileValuationGroup).toContainText('Amundi MSCI World ETF');
+  await expect(mobileValuationGroup).toContainText('1 200,00 €');
 });
 
 test('admins can access the admin hub', async ({ context, page }) => {

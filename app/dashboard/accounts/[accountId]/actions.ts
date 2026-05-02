@@ -11,6 +11,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   countPrismaPortfolioTransactionsForPosition,
+  countPrismaPortfolioValuationSnapshotsForPosition,
   createPrismaPortfolioPosition,
   deletePrismaPortfolioPosition,
   findPrismaPortfolioPositionByIdForProfileAndAccount,
@@ -173,6 +174,7 @@ export async function deletePortfolioPositionAction(
   const result = await deletePortfolioPosition(
     findPrismaPortfolioPositionByIdForProfileAndAccount,
     countPrismaPortfolioTransactionsForPosition,
+    countPrismaPortfolioValuationSnapshotsForPosition,
     deletePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
@@ -184,8 +186,8 @@ export async function deletePortfolioPositionAction(
   if (!result.ok) {
     return {
       message:
-        result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedTransactionsExist
-          ? 'Supprimez d’abord les opérations liées à cette position'
+        result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists
+          ? 'Supprimez d’abord l’historique lié à cette position'
           : 'Cette position est introuvable',
       status: 'error',
     };

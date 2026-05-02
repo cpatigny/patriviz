@@ -35,8 +35,11 @@ import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
 type PortfolioPositionRowActionsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  layout?: 'inline' | 'menu';
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionSummary[];
+  showManagementActions?: boolean;
+  showTransactionShortcuts?: boolean;
 };
 
 /**
@@ -45,8 +48,11 @@ type PortfolioPositionRowActionsProps = {
 export function PortfolioPositionRowActions({
   accountId,
   accountKind,
+  layout = 'menu',
   position,
   positions,
+  showManagementActions = true,
+  showTransactionShortcuts = true,
 }: PortfolioPositionRowActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -56,46 +62,73 @@ export function PortfolioPositionRowActions({
   return (
     <>
       <div className="flex items-center gap-1.5">
-        <PositionTransactionShortcutButton
-          actionLabel="Acheter"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-300 transition-colors hover:bg-emerald-500/18 hover:text-emerald-200"
-          icon={<Plus aria-hidden="true" className="h-3.5 w-3.5" />}
-          positionLabel={position.label}
-          onClick={() =>
-            setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.buy)
-          }
-        />
-        <PositionTransactionShortcutButton
-          actionLabel="Vendre"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/18 hover:text-red-200"
-          icon={<Minus aria-hidden="true" className="h-3.5 w-3.5" />}
-          positionLabel={position.label}
-          onClick={() =>
-            setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.sell)
-          }
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"
-            aria-label={`Ouvrir les actions pour ${position.label}`}
-          >
-            <Ellipsis aria-hidden="true" className="h-4 w-4" />
-          </DropdownMenuTrigger>
+        {showTransactionShortcuts ? (
+          <>
+            <PositionTransactionShortcutButton
+              actionLabel="Acheter"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-300 transition-colors hover:bg-emerald-500/18 hover:text-emerald-200"
+              icon={<Plus aria-hidden="true" className="h-3.5 w-3.5" />}
+              positionLabel={position.label}
+              onClick={() =>
+                setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.buy)
+              }
+            />
+            <PositionTransactionShortcutButton
+              actionLabel="Vendre"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/18 hover:text-red-200"
+              icon={<Minus aria-hidden="true" className="h-3.5 w-3.5" />}
+              positionLabel={position.label}
+              onClick={() =>
+                setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.sell)
+              }
+            />
+          </>
+        ) : null}
+        {showManagementActions ? (
+          layout === 'menu' ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"
+                aria-label={`Ouvrir les actions pour ${position.label}`}
+              >
+                <Ellipsis aria-hidden="true" className="h-4 w-4" />
+              </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="min-w-40">
-            <DropdownMenuItem onClick={() => setEditOpen(true)}>
-              <Pencil aria-hidden="true" className="h-4 w-4" />
-              <span>Modifier</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => setDeleteOpen(true)}
-            >
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
-              <span>Supprimer</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuContent align="end" className="min-w-40">
+                <DropdownMenuItem onClick={() => setEditOpen(true)}>
+                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                  <span>Modifier</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  <span>Supprimer</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-muted text-zinc-200 transition-colors hover:bg-muted/80 hover:text-white"
+                aria-label={`Modifier ${position.label}`}
+                onClick={() => setEditOpen(true)}
+              >
+                <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/18 hover:text-red-200"
+                aria-label={`Supprimer ${position.label}`}
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )
+        ) : null}
       </div>
 
       <AddPortfolioTransactionDialog
