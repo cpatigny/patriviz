@@ -21,6 +21,7 @@ export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
   invalidValuedAt: 'INVALID_VALUED_AT',
   invalidValue: 'INVALID_VALUE',
   positionNotFound: 'POSITION_NOT_FOUND',
+  snapshotNotFound: 'SNAPSHOT_NOT_FOUND',
 } as const;
 
 export type CreatePortfolioValuationSnapshotErrorCode =
@@ -73,6 +74,29 @@ export type CreatePortfolioValuationSnapshotResult =
 
 export type CreatePortfolioValuationSnapshotBatchResult =
   | { ok: true; snapshots: PortfolioValuationSnapshotSummary[] }
+  | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
+
+export type UpdatePortfolioValuationSnapshotInput = {
+  accountId: string;
+  profileId: string;
+  snapshotId?: string | null | undefined;
+  valuedAt?: string | null | undefined;
+  value?: string | null | undefined;
+};
+
+export type UpdatePortfolioValuationSnapshot = (
+  snapshotId: string,
+  input: Pick<PersistPortfolioValuationSnapshotInput, 'valuedAt' | 'value'>,
+) => Promise<PortfolioValuationSnapshotSummary>;
+
+export type FindAccessiblePortfolioValuationSnapshot = (
+  profileId: string,
+  accountId: string,
+  snapshotId: string,
+) => Promise<PortfolioValuationSnapshotSummary | null>;
+
+export type UpdatePortfolioValuationSnapshotResult =
+  | { ok: true; snapshot: PortfolioValuationSnapshotSummary }
   | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
 export type PortfolioValuationDateCoverage = {
@@ -254,6 +278,66 @@ export function calculatePortfolioValuationDateCoverage(
   }
 
   return coverageByDate;
+}
+
+/**
+ * Updates one persisted manual valuation snapshot after validating the new
+ * date and value.
+ */
+export async function updatePortfolioValuationSnapshot(
+  findAccessiblePortfolioValuationSnapshot: FindAccessiblePortfolioValuationSnapshot,
+  updatePersistedPortfolioValuationSnapshot: UpdatePortfolioValuationSnapshot,
+  input: UpdatePortfolioValuationSnapshotInput,
+): Promise<UpdatePortfolioValuationSnapshotResult> {
+  const snapshotId = input.snapshotId?.trim() ?? '';
+
+  if (!snapshotId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound,
+    };
+  }
+
+  const valuedAt = normalizeValuationDate(input.valuedAt);
+
+  if (!valuedAt) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt,
+    };
+  }
+
+  const normalizedValue = normalizeValuationValue(input.value);
+
+  if (!normalizedValue) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValue,
+    };
+  }
+
+  const existingSnapshot = await findAccessiblePortfolioValuationSnapshot(
+    input.profileId,
+    input.accountId,
+    snapshotId,
+  );
+
+  if (!existingSnapshot) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound,
+    };
+  }
+
+  const snapshot = await updatePersistedPortfolioValuationSnapshot(snapshotId, {
+    value: normalizedValue,
+    valuedAt,
+  });
+
+  return {
+    ok: true,
+    snapshot,
+  };
 }
 
 /**

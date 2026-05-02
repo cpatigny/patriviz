@@ -58,6 +58,78 @@ export async function createPrismaPortfolioValuationSnapshot(
 }
 
 /**
+ * Finds one valuation snapshot only when it still belongs to the targeted
+ * account and authenticated profile.
+ *
+ * @param profileId Identifier of the current authenticated profile.
+ * @param accountId Identifier of the targeted account.
+ * @param snapshotId Identifier of the valuation snapshot to load.
+ * @returns The matching valuation snapshot summary, or `null` when ownership
+ * does not match.
+ */
+export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount(
+  profileId: string,
+  accountId: string,
+  snapshotId: string,
+): Promise<PortfolioValuationSnapshotSummary | null> {
+  const snapshot = await prisma.portfolioValuationSnapshot.findFirst({
+    where: {
+      id: snapshotId,
+      portfolioPosition: {
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          profileId,
+        },
+      },
+    },
+    select: portfolioValuationSnapshotSelect,
+  });
+
+  return snapshot ? mapPortfolioValuationSnapshotRecord(snapshot) : null;
+}
+
+/**
+ * Updates the persisted date or value of one manual valuation snapshot.
+ *
+ * @param snapshotId Identifier of the valuation snapshot to update.
+ * @param input Normalized valuation payload ready for persistence.
+ * @returns The updated valuation snapshot summary row.
+ */
+export async function updatePrismaPortfolioValuationSnapshot(
+  snapshotId: string,
+  input: Pick<PersistPortfolioValuationSnapshotInput, 'valuedAt' | 'value'>,
+): Promise<PortfolioValuationSnapshotSummary> {
+  const snapshot = await prisma.portfolioValuationSnapshot.update({
+    where: {
+      id: snapshotId,
+    },
+    data: {
+      value: input.value,
+      valuedAt: input.valuedAt,
+    },
+    select: portfolioValuationSnapshotSelect,
+  });
+
+  return mapPortfolioValuationSnapshotRecord(snapshot);
+}
+
+/**
+ * Deletes one persisted valuation snapshot.
+ *
+ * @param snapshotId Identifier of the valuation snapshot to delete.
+ * @returns Promise resolved once the deletion has been persisted.
+ */
+export async function deletePrismaPortfolioValuationSnapshot(
+  snapshotId: string,
+) {
+  await prisma.portfolioValuationSnapshot.deleteMany({
+    where: {
+      id: snapshotId,
+    },
+  });
+}
+
+/**
  * Counts how many valuation snapshots still reference one position.
  *
  * @param positionId Identifier of the position shell to inspect.

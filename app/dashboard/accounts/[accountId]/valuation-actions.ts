@@ -1,25 +1,38 @@
 'use server';
 
 /**
- * @fileoverview Server action for creating manual valuation snapshots on one
- * account detail page.
+ * @fileoverview Server actions for creating, updating, and deleting manual
+ * portfolio valuation snapshots on one account detail page.
  */
 
 import { refresh } from 'next/cache';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
-import { createPrismaPortfolioValuationSnapshot } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  createPrismaPortfolioValuationSnapshot,
+  deletePrismaPortfolioValuationSnapshot,
+  findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
+  updatePrismaPortfolioValuationSnapshot,
+} from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
   createPortfolioValuationSnapshots,
+  updatePortfolioValuationSnapshot,
 } from '@/lib/portfolio/portfolio-valuations';
 import {
   CREATE_PORTFOLIO_VALUATION_FORM_ERRORS,
   parseCreatePortfolioValuationFormData,
+  parseUpdatePortfolioValuationFormData,
+  UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS,
 } from '@/lib/validation/portfolio-valuations';
 
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+
+export type DeletePortfolioValuationState = {
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   focusField: null,
@@ -27,6 +40,21 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   status: 'idle',
   valueError: null,
 };
+
+const INITIAL_DELETE_PORTFOLIO_VALUATION_STATE: DeletePortfolioValuationState =
+  {
+    message: null,
+    status: 'idle',
+  };
+
+const INVALID_VALUED_AT_MESSAGE = 'La date de valorisation est invalide';
+const INVALID_VALUE_MESSAGE =
+  'Le montant doit être supérieur à 0 avec 2 décimales maximum';
+const INVALID_BATCH_VALUES_MESSAGE =
+  'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum';
+const POSITION_NOT_FOUND_MESSAGE =
+  'Une des positions sélectionnées est introuvable';
+const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
 
 /**
  * Creates one or more manual valuation snapshots for positions owned by the
@@ -48,7 +76,7 @@ export async function createPortfolioValuationSnapshotAction(
   const parsedFormData = parseCreatePortfolioValuationFormData(formData);
 
   if (!parsedFormData.ok) {
-    return getPortfolioValuationFormErrorState(parsedFormData.code);
+    return getPortfolioValuationCreateFormErrorState(parsedFormData.code);
   }
 
   const result = await createPortfolioValuationSnapshots(
@@ -79,13 +107,116 @@ export async function createPortfolioValuationSnapshotAction(
   };
 }
 
-function getPortfolioValuationFormErrorState(
+/**
+ * Updates one manual valuation snapshot owned by the current authenticated
+ * profile.
+ *
+ * @param previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the valuation edit
+ * dialog.
+ * @returns The next form state, including field focus hints and a user-facing
+ * success or error message.
+ */
+export async function updatePortfolioValuationSnapshotAction(
+  previousState: PortfolioValuationFormState = INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
+  formData: FormData,
+): Promise<PortfolioValuationFormState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseUpdatePortfolioValuationFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return getPortfolioValuationUpdateFormErrorState(parsedFormData.code);
+  }
+
+  const result = await updatePortfolioValuationSnapshot(
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
+    updatePrismaPortfolioValuationSnapshot,
+    {
+      accountId: parsedFormData.data.accountId,
+      profileId: currentProfile.profile.id,
+      snapshotId: parsedFormData.data.snapshotId,
+      valuedAt: parsedFormData.data.valuedAt,
+      value: parsedFormData.data.value,
+    },
+  );
+
+  if (!result.ok) {
+    return getPortfolioValuationServiceErrorState(result.code);
+  }
+
+  refresh();
+
+  return {
+    focusField: null,
+    message: `Valorisation mise à jour : ${result.snapshot.positionLabel}.`,
+    status: 'success',
+    valueError: null,
+  };
+}
+
+/**
+ * Deletes one valuation snapshot after validating ownership and account
+ * membership.
+ *
+ * @param previousState Previous delete confirmation state.
+ * @param formData Raw browser form payload submitted by the confirmation
+ * dialog.
+ * @returns The next delete confirmation state with one user-facing outcome
+ * message.
+ */
+export async function deletePortfolioValuationSnapshotAction(
+  previousState: DeletePortfolioValuationState = INITIAL_DELETE_PORTFOLIO_VALUATION_STATE,
+  formData: FormData,
+): Promise<DeletePortfolioValuationState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const accountId = formData.get('accountId')?.toString().trim() ?? '';
+  const snapshotId = formData.get('snapshotId')?.toString().trim() ?? '';
+
+  if (!accountId || !snapshotId) {
+    return {
+      message: SNAPSHOT_NOT_FOUND_MESSAGE,
+      status: 'error',
+    };
+  }
+
+  const snapshot =
+    await findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount(
+      currentProfile.profile.id,
+      accountId,
+      snapshotId,
+    );
+
+  if (!snapshot) {
+    return {
+      message: SNAPSHOT_NOT_FOUND_MESSAGE,
+      status: 'error',
+    };
+  }
+
+  await deletePrismaPortfolioValuationSnapshot(snapshotId);
+  refresh();
+
+  return {
+    message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
+    status: 'success',
+  };
+}
+
+/**
+ * Maps batch-creation form-parser failures to one UI-focused form state.
+ */
+function getPortfolioValuationCreateFormErrorState(
   code: (typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS],
 ): PortfolioValuationFormState {
   if (code === CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt) {
     return {
       focusField: 'valuedAt',
-      message: 'La date de valorisation est invalide',
+      message: INVALID_VALUED_AT_MESSAGE,
       status: 'error',
       valueError: null,
     };
@@ -93,21 +224,64 @@ function getPortfolioValuationFormErrorState(
 
   return {
     focusField: 'value',
-    message:
-      'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum',
+    message: INVALID_BATCH_VALUES_MESSAGE,
     status: 'error',
-    valueError:
-      'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum',
+    valueError: INVALID_BATCH_VALUES_MESSAGE,
   };
 }
 
+/**
+ * Maps single-snapshot update form-parser failures to one UI-focused form
+ * state.
+ */
+function getPortfolioValuationUpdateFormErrorState(
+  code: (typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS],
+): PortfolioValuationFormState {
+  if (code === UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt) {
+    return {
+      focusField: 'valuedAt',
+      message: INVALID_VALUED_AT_MESSAGE,
+      status: 'error',
+      valueError: null,
+    };
+  }
+
+  if (code === UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValue) {
+    return {
+      focusField: 'value',
+      message: INVALID_VALUE_MESSAGE,
+      status: 'error',
+      valueError: INVALID_VALUE_MESSAGE,
+    };
+  }
+
+  return {
+    focusField: null,
+    message: SNAPSHOT_NOT_FOUND_MESSAGE,
+    status: 'error',
+    valueError: null,
+  };
+}
+
+/**
+ * Maps valuation-service failures to one UI-focused form state.
+ */
 function getPortfolioValuationServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS],
 ): PortfolioValuationFormState {
   if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound) {
     return {
       focusField: 'value',
-      message: 'Une des positions sélectionnées est introuvable',
+      message: POSITION_NOT_FOUND_MESSAGE,
+      status: 'error',
+      valueError: null,
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound) {
+    return {
+      focusField: null,
+      message: SNAPSHOT_NOT_FOUND_MESSAGE,
       status: 'error',
       valueError: null,
     };
@@ -116,7 +290,7 @@ function getPortfolioValuationServiceErrorState(
   if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt) {
     return {
       focusField: 'valuedAt',
-      message: 'La date de valorisation est invalide',
+      message: INVALID_VALUED_AT_MESSAGE,
       status: 'error',
       valueError: null,
     };
@@ -124,10 +298,8 @@ function getPortfolioValuationServiceErrorState(
 
   return {
     focusField: 'value',
-    message:
-      'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum',
+    message: INVALID_VALUE_MESSAGE,
     status: 'error',
-    valueError:
-      'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum',
+    valueError: INVALID_VALUE_MESSAGE,
   };
 }

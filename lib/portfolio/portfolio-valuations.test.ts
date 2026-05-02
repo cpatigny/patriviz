@@ -4,6 +4,7 @@ import {
   calculatePortfolioAccountValuationTimeline,
   calculatePortfolioValuationDateCoverage,
   createPortfolioValuationSnapshots,
+  updatePortfolioValuationSnapshot,
 } from './portfolio-valuations';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -208,6 +209,60 @@ describe('portfolio valuations', () => {
       isComplete: true,
       totalPositionsCount: 2,
       valuedPositionsCount: 2,
+    });
+  });
+
+  it('updates one existing valuation snapshot after validating ownership and value', async () => {
+    const findAccessiblePortfolioValuationSnapshot = async (
+      profileId: string,
+      accountId: string,
+      snapshotId: string,
+    ) =>
+      profileId === 'profile-1' &&
+      accountId === 'account-1' &&
+      snapshotId === 'snapshot-1'
+        ? createSnapshot({
+            id: 'snapshot-1',
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Amundi MSCI World ETF',
+            value: '500.00',
+            valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+          })
+        : null;
+    const updatePersistedPortfolioValuationSnapshot = async (
+      snapshotId: string,
+      input: {
+        valuedAt: Date;
+        value: string;
+      },
+    ) =>
+      createSnapshot({
+        id: snapshotId,
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        value: input.value,
+        valuedAt: input.valuedAt,
+      });
+
+    await expect(
+      updatePortfolioValuationSnapshot(
+        findAccessiblePortfolioValuationSnapshot,
+        updatePersistedPortfolioValuationSnapshot,
+        {
+          accountId: 'account-1',
+          profileId: 'profile-1',
+          snapshotId: 'snapshot-1',
+          valuedAt: '2026-01-15',
+          value: '650.25',
+        },
+      ),
+    ).resolves.toMatchObject({
+      ok: true,
+      snapshot: {
+        id: 'snapshot-1',
+        value: '650.25',
+        valuedAt: new Date('2026-01-15T00:00:00.000Z'),
+      },
     });
   });
 });

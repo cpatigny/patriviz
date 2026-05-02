@@ -478,6 +478,141 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await expect(valuationRow).toBeVisible();
 });
 
+test('authenticated users can edit a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 2)));
+  const updatedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 18)));
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-editor@example.com',
+    name: 'Valuation Editor',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    value: '500.00',
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await valuationRow
+    .getByRole('button', {
+      name: 'Ouvrir les actions pour Amundi MSCI World ETF',
+    })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier' }).click();
+
+  const editDialog = page.getByRole('dialog', {
+    name: 'Modifier la valorisation',
+  });
+  await expect(editDialog).toBeVisible();
+  await editDialog.locator('[data-slot="popover-trigger"]').click();
+  await page.getByRole('gridcell', { name: '18' }).click();
+  await editDialog.getByLabel('Valeur').fill('650');
+  await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${updatedValuationDate}.*Amundi MSCI World ETF.*650,00`,
+      ),
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toHaveCount(0);
+});
+
+test('authenticated users can delete a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 2)));
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-deleter@example.com',
+    name: 'Valuation Deleter',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    value: '500.00',
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await valuationRow
+    .getByRole('button', {
+      name: 'Ouvrir les actions pour Amundi MSCI World ETF',
+    })
+    .click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+
+  await expect(page.getByText('Supprimer cette valorisation ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toHaveCount(0);
+});
+
 test('authenticated users can open a prefilled buy dialog from a position row shortcut', async ({
   context,
   page,

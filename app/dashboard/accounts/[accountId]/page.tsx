@@ -72,6 +72,7 @@ import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialo
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
+import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
 const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
@@ -763,14 +764,17 @@ function ValuationHistorySection({
                   <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-muted/40 px-6 py-4 text-muted-foreground">
                     Date
                   </TableHead>
-                  <TableHead className="w-[58%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
+                  <TableHead className="w-[50%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
                     Position
                   </TableHead>
                   <TableHead className="w-[10%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
                     Détail
                   </TableHead>
-                  <TableHead className="w-[10rem] rounded-r-xl border-y border-r border-border bg-muted/40 px-6 py-4 text-right text-muted-foreground">
+                  <TableHead className="w-[10rem] border-y border-border bg-muted/40 px-4 py-4 text-right text-muted-foreground">
                     Valeur
+                  </TableHead>
+                  <TableHead className="w-[6.5rem] rounded-r-xl border-y border-r border-border bg-muted/40 px-6 py-4 text-right text-muted-foreground">
+                    Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -820,11 +824,21 @@ function ValuationHistorySection({
                           {getValuationSnapshotMetadata(snapshot) || '—'}
                         </TableCell>
                         <TableCell
-                          className={`border-r px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName} ${
+                          className={`px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName}`}
+                        >
+                          {formatCurrency(snapshot.value, currency)}
+                        </TableCell>
+                        <TableCell
+                          className={`border-r px-6 py-4 text-right ${sharedCellClassName} ${
                             isFirstSnapshot ? 'rounded-tr-xl' : ''
                           } ${isLastSnapshot ? 'rounded-br-xl' : ''}`}
                         >
-                          {formatCurrency(snapshot.value, currency)}
+                          <div className="flex justify-end">
+                            <PortfolioValuationRowActions
+                              accountId={accountId}
+                              snapshot={snapshot}
+                            />
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -876,6 +890,13 @@ function ValuationHistorySection({
                             }
                           />
                         ) : null}
+                        <div>
+                          <PortfolioValuationRowActions
+                            accountId={accountId}
+                            layout="inline"
+                            snapshot={snapshot}
+                          />
+                        </div>
                       </dl>
                     </article>
                   ))}

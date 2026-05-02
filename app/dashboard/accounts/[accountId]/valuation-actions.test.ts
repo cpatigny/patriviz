@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
+import type { DeletePortfolioValuationState } from './valuation-actions';
 import type { PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 type RequireCurrentProfileMock = () => Promise<{
@@ -26,6 +27,12 @@ type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
   symbol: string | null;
 } | null>;
 
+type FindPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock = (
+  profileId: string,
+  accountId: string,
+  snapshotId: string,
+) => Promise<PortfolioValuationSnapshotSummary | null>;
+
 type CreatePrismaPortfolioValuationSnapshotMock = (input: {
   portfolioPositionId: string;
   source: 'MANUAL';
@@ -33,14 +40,32 @@ type CreatePrismaPortfolioValuationSnapshotMock = (input: {
   value: string;
 }) => Promise<PortfolioValuationSnapshotSummary>;
 
+type UpdatePrismaPortfolioValuationSnapshotMock = (
+  snapshotId: string,
+  input: {
+    valuedAt: Date;
+    value: string;
+  },
+) => Promise<PortfolioValuationSnapshotSummary>;
+
+type DeletePrismaPortfolioValuationSnapshotMock = (
+  snapshotId: string,
+) => Promise<void>;
+
 type RefreshMock = () => void;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
+const findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock>;
 const createPrismaPortfolioValuationSnapshotMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioValuationSnapshotMock>;
+const updatePrismaPortfolioValuationSnapshotMock =
+  jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioValuationSnapshotMock>;
+const deletePrismaPortfolioValuationSnapshotMock =
+  jest.fn() as jest.MockedFunction<DeletePrismaPortfolioValuationSnapshotMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -55,6 +80,12 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   createPrismaPortfolioValuationSnapshot:
     createPrismaPortfolioValuationSnapshotMock,
+  deletePrismaPortfolioValuationSnapshot:
+    deletePrismaPortfolioValuationSnapshotMock,
+  findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount:
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock,
+  updatePrismaPortfolioValuationSnapshot:
+    updatePrismaPortfolioValuationSnapshotMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -68,11 +99,18 @@ describe('portfolio valuation actions', () => {
     status: 'idle',
     valueError: null,
   };
+  const initialDeleteState: DeletePortfolioValuationState = {
+    message: null,
+    status: 'idle',
+  };
 
   beforeEach(() => {
     requireCurrentProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioValuationSnapshotMock.mockReset();
+    updatePrismaPortfolioValuationSnapshotMock.mockReset();
+    deletePrismaPortfolioValuationSnapshotMock.mockReset();
     refreshMock.mockReset();
   });
 
@@ -120,30 +158,24 @@ describe('portfolio valuation actions', () => {
       }),
     );
     createPrismaPortfolioValuationSnapshotMock
-      .mockResolvedValueOnce({
-        id: 'snapshot-1',
-        portfolioPositionId: 'position-1',
-        positionAssetType: 'ETF',
-        positionLabel: 'Amundi MSCI World ETF',
-        positionSymbol: 'CW8',
-        source: 'MANUAL',
-        value: '500.00',
-        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
-        createdAt: new Date('2025-12-31T10:00:00.000Z'),
-        updatedAt: new Date('2025-12-31T10:00:00.000Z'),
-      })
-      .mockResolvedValueOnce({
-        id: 'snapshot-2',
-        portfolioPositionId: 'position-2',
-        positionAssetType: 'ETF',
-        positionLabel: 'Air Liquide',
-        positionSymbol: 'AI',
-        source: 'MANUAL',
-        value: '1250.50',
-        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
-        createdAt: new Date('2025-12-31T10:00:00.000Z'),
-        updatedAt: new Date('2025-12-31T10:00:00.000Z'),
-      });
+      .mockResolvedValueOnce(
+        createSnapshotRecord({
+          id: 'snapshot-1',
+          portfolioPositionId: 'position-1',
+          positionLabel: 'Amundi MSCI World ETF',
+          positionSymbol: 'CW8',
+          value: '500.00',
+        }),
+      )
+      .mockResolvedValueOnce(
+        createSnapshotRecord({
+          id: 'snapshot-2',
+          portfolioPositionId: 'position-2',
+          positionLabel: 'Air Liquide',
+          positionSymbol: 'AI',
+          value: '1250.50',
+        }),
+      );
 
     const { createPortfolioValuationSnapshotAction } =
       await import('./valuation-actions');
@@ -184,4 +216,114 @@ describe('portfolio valuation actions', () => {
     );
     expect(refreshMock).toHaveBeenCalled();
   });
+
+  it('updates one existing valuation snapshot', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        value: '500.00',
+      }),
+    );
+    updatePrismaPortfolioValuationSnapshotMock.mockResolvedValue(
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        value: '650.25',
+        valuedAt: new Date('2026-01-15T00:00:00.000Z'),
+      }),
+    );
+
+    const { updatePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('snapshotId', 'snapshot-1');
+    formData.set('valuedAt', '2026-01-15');
+    formData.set('value', '650.25');
+
+    await expect(
+      updatePortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Valorisation mise à jour : Amundi MSCI World ETF.',
+      status: 'success',
+      valueError: null,
+    });
+
+    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
+      'snapshot-1',
+      {
+        valuedAt: new Date('2026-01-15T00:00:00.000Z'),
+        value: '650.25',
+      },
+    );
+    expect(refreshMock).toHaveBeenCalled();
+  });
+
+  it('deletes one existing valuation snapshot', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+      }),
+    );
+    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue();
+
+    const { deletePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('snapshotId', 'snapshot-1');
+
+    await expect(
+      deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Valorisation supprimée : Amundi MSCI World ETF.',
+      status: 'success',
+    });
+
+    expect(deletePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
+      'snapshot-1',
+    );
+    expect(refreshMock).toHaveBeenCalled();
+  });
 });
+
+function createSnapshotRecord(
+  overrides: Partial<PortfolioValuationSnapshotSummary> &
+    Pick<
+      PortfolioValuationSnapshotSummary,
+      'id' | 'portfolioPositionId' | 'positionLabel'
+    >,
+): PortfolioValuationSnapshotSummary {
+  const valuedAt = overrides.valuedAt ?? new Date('2025-12-31T00:00:00.000Z');
+
+  return {
+    createdAt: overrides.createdAt ?? valuedAt,
+    id: overrides.id,
+    portfolioPositionId: overrides.portfolioPositionId,
+    positionAssetType: overrides.positionAssetType ?? 'ETF',
+    positionLabel: overrides.positionLabel,
+    positionSymbol: overrides.positionSymbol ?? null,
+    source: overrides.source ?? 'MANUAL',
+    updatedAt: overrides.updatedAt ?? valuedAt,
+    valuedAt,
+    value: overrides.value ?? '500.00',
+  };
+}

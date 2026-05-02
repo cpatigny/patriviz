@@ -11,6 +11,13 @@ export const CREATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
   invalidValuedAt: 'INVALID_VALUED_AT',
 } as const;
 
+export const UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
+  invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidSnapshotId: 'INVALID_SNAPSHOT_ID',
+  invalidValuedAt: 'INVALID_VALUED_AT',
+  invalidValue: 'INVALID_VALUE',
+} as const;
+
 type CreatePortfolioValuationFormErrorCode =
   (typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS];
 
@@ -23,6 +30,16 @@ export type CreatePortfolioValuationFormData = {
   accountId: string;
   entries: CreatePortfolioValuationFormEntry[];
   valuedAt: string;
+};
+
+type UpdatePortfolioValuationFormErrorCode =
+  (typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS];
+
+export type UpdatePortfolioValuationFormData = {
+  accountId: string;
+  snapshotId: string;
+  valuedAt: string;
+  value: string;
 };
 
 const createPortfolioValuationDateSchema = z
@@ -112,6 +129,70 @@ export function parseCreatePortfolioValuationFormData(
       accountId,
       entries,
       valuedAt: valuedAtResult.data,
+    },
+  };
+}
+
+/**
+ * Parses one single-snapshot valuation update payload submitted from the
+ * account detail page.
+ *
+ * @param formData Raw browser form payload submitted by the valuation edit
+ * dialog.
+ * @returns Validated form data or one stable form error code.
+ */
+export function parseUpdatePortfolioValuationFormData(
+  formData: FormData,
+):
+  | { ok: true; data: UpdatePortfolioValuationFormData }
+  | { code: UpdatePortfolioValuationFormErrorCode; ok: false } {
+  const accountId = formData.get('accountId')?.toString().trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  const snapshotId = formData.get('snapshotId')?.toString().trim() ?? '';
+
+  if (!snapshotId) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidSnapshotId,
+    };
+  }
+
+  const valuedAtResult = createPortfolioValuationDateSchema.safeParse(
+    formData.get('valuedAt'),
+  );
+
+  if (!valuedAtResult.success) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+    };
+  }
+
+  const valueResult = createPortfolioValuationValueSchema.safeParse(
+    formData.get('value'),
+  );
+
+  if (!valueResult.success) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValue,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      accountId,
+      snapshotId,
+      valuedAt: valuedAtResult.data,
+      value: valueResult.data,
     },
   };
 }
