@@ -1,0 +1,161 @@
+import type { ReactNode } from 'react';
+
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { AppPage } from './app-page';
+
+type AppLoadingShellProps = {
+  children: ReactNode;
+};
+
+type AppLoadingHeaderProps = {
+  action?: boolean;
+  eyebrowWidth?: string;
+  titleWidth?: string;
+};
+
+type AppLoadingCardGridProps = {
+  count: number;
+  columnsClassName?: string;
+};
+
+/**
+ * Shared loading frame for protected pages whose page content waits on
+ * authentication, profile, or database-backed read models.
+ *
+ * @param children Route-specific skeleton content.
+ * @returns A protected-app shaped loading shell.
+ */
+export function AppLoadingShell({ children }: AppLoadingShellProps) {
+  return (
+    <div className="min-h-screen bg-background text-white">
+      <header className="border-b border-border bg-background/85">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
+          <Skeleton className="h-9 w-9 rounded-xl md:hidden" />
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <div className="ml-auto hidden items-center gap-3 md:flex">
+            <Skeleton className="h-10 w-28 rounded-xl" />
+            <Skeleton className="h-10 w-32 rounded-xl" />
+          </div>
+        </div>
+      </header>
+      <main className="flex-1">
+        <AppPage>{children}</AppPage>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Shared page title skeleton matching app page headers.
+ *
+ * @param action Whether to reserve space for a right-aligned header action.
+ * @param eyebrowWidth Width class for the eyebrow placeholder.
+ * @param titleWidth Width class for the title placeholder.
+ * @returns Header-shaped loading UI.
+ */
+export function AppLoadingHeader({
+  action = false,
+  eyebrowWidth = 'w-28',
+  titleWidth = 'w-72',
+}: AppLoadingHeaderProps) {
+  return (
+    <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
+      <div className="max-w-3xl space-y-4">
+        <div className="space-y-3">
+          <Skeleton className={`h-4 ${eyebrowWidth} rounded-full`} />
+          <Skeleton className={`h-10 max-w-full ${titleWidth} rounded-full`} />
+        </div>
+        <div className="max-w-2xl space-y-2">
+          <Skeleton className="h-4 w-full rounded-full" />
+          <Skeleton className="h-4 w-4/5 rounded-full" />
+        </div>
+      </div>
+
+      {action ? (
+        <div className="flex items-center">
+          <Skeleton className="h-11 w-40 rounded-xl" />
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+/**
+ * Shared repeated-card skeleton for dashboard and account list surfaces.
+ *
+ * @param count Number of placeholder cards to render.
+ * @param columnsClassName Responsive grid column classes.
+ * @returns Grid of loading cards.
+ */
+export function AppLoadingCardGrid({
+  count,
+  columnsClassName = 'md:grid-cols-2 xl:grid-cols-3',
+}: AppLoadingCardGridProps) {
+  return (
+    <div className={`grid gap-4 ${columnsClassName}`}>
+      {Array.from({ length: count }, (_, index) => (
+        <Card key={index} className="px-6 py-6">
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-3">
+                <Skeleton className="h-4 w-24 rounded-full" />
+                <Skeleton className="h-6 w-44 rounded-full" />
+              </div>
+              <Skeleton className="h-11 w-11 rounded-full" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-3/4 rounded-full" />
+              <Skeleton className="h-4 w-1/2 rounded-full" />
+            </div>
+            <Skeleton className="h-11 w-36 rounded-xl" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Table-shaped loading block for database-backed lists.
+ *
+ * @param rows Number of placeholder rows to render.
+ * @returns Responsive table/list skeleton.
+ */
+export function AppLoadingTable({ rows = 4 }: { rows?: number }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-8 w-64 max-w-full rounded-full" />
+          <Skeleton className="h-4 w-80 max-w-full rounded-full" />
+        </div>
+        <Skeleton className="h-10 w-32 rounded-xl" />
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="hidden border-b border-border px-6 py-4 min-[760px]:grid min-[760px]:grid-cols-4 min-[760px]:gap-4">
+          <Skeleton className="h-4 w-20 rounded-full" />
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="h-4 w-20 rounded-full" />
+          <Skeleton className="h-4 w-16 rounded-full" />
+        </div>
+        <div className="divide-y divide-border">
+          {Array.from({ length: rows }, (_, index) => (
+            <div
+              key={index}
+              className="grid gap-3 px-6 py-4 min-[760px]:grid-cols-4 min-[760px]:items-center"
+            >
+              <Skeleton className="h-5 w-44 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-32 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-28 max-w-full rounded-full" />
+              <Skeleton className="h-9 w-24 rounded-xl min-[760px]:justify-self-end" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    </section>
+  );
+}

@@ -1,0 +1,78 @@
+import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+
+/**
+ * Loading state for an account detail page while account, positions,
+ * operations, and valuations are read from persistence.
+ */
+export default function DashboardAccountDetailLoading() {
+  return (
+    <AppLoadingShell>
+      <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="max-w-3xl space-y-4">
+          <Skeleton className="h-10 w-36 rounded-xl" />
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-24 rounded-full" />
+            <Skeleton className="h-10 w-72 max-w-full rounded-full" />
+          </div>
+          <div className="max-w-2xl space-y-2">
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-4/5 rounded-full" />
+          </div>
+        </div>
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+          <Skeleton className="h-10 w-36 rounded-xl" />
+          <Skeleton className="h-10 w-28 rounded-xl" />
+        </div>
+      </header>
+
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.7fr)_minmax(17rem,0.7fr)]">
+        {Array.from({ length: 3 }, (_, index) => (
+          <Card key={index} className="px-6 py-6">
+            <div className="space-y-4">
+              <Skeleton className="h-4 w-28 rounded-full" />
+              <Skeleton className="h-8 w-40 rounded-full" />
+              <Skeleton className="h-4 w-3/4 rounded-full" />
+              {index === 0 ? (
+                <Skeleton className="h-4 w-1/2 rounded-full" />
+              ) : null}
+            </div>
+          </Card>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-6">
+        <div
+          aria-hidden="true"
+          className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[450px]:gap-1 min-[450px]:rounded-xl min-[450px]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
+        >
+          <Skeleton className="h-5 w-[3.8rem] min-[450px]:h-7 min-[450px]:w-[5rem] min-[450px]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.5rem] min-[450px]:h-7 min-[450px]:w-[5.7rem] min-[450px]:rounded-lg sm:h-10 sm:w-[6.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.8rem] min-[450px]:h-7 min-[450px]:w-[6.4rem] min-[450px]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
+        </div>
+
+        <Card className="px-6 py-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-8 w-28 rounded-full" />
+              <Skeleton className="h-10 w-40 rounded-xl" />
+            </div>
+            <div className="space-y-3">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div
+                  key={index}
+                  className="grid gap-3 rounded-xl border border-border px-4 py-4 md:grid-cols-[minmax(0,1fr)_8rem_8rem]"
+                >
+                  <Skeleton className="h-5 w-48 max-w-full rounded-full" />
+                  <Skeleton className="h-4 w-24 rounded-full" />
+                  <Skeleton className="h-4 w-20 rounded-full md:justify-self-end" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </section>
+    </AppLoadingShell>
+  );
+}
