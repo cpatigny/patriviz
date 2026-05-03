@@ -55,7 +55,11 @@ export function EditPortfolioTransactionDialog({
   const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      disablePointerDismissal
+    >
       {!hideTrigger ? (
         <DialogTrigger
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-muted hover:text-white"

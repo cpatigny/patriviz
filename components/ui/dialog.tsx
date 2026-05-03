@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
  * Shared dialog root based on Base UI.
  */
 export function Dialog({
-  disablePointerDismissal = true,
+  disablePointerDismissal = false,
   ...props
 }: React.ComponentProps<typeof BaseDialog.Root>) {
   return (

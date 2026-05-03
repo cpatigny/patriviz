@@ -49,11 +49,29 @@ describe('dialog primitives', () => {
     expect(scrollContainer?.className).toContain('pr-1');
   });
 
-  it('does not dismiss shared form dialogs on outside click by default', () => {
+  it('dismisses shared form dialogs on outside click by default', () => {
     const onOpenChange = jest.fn();
 
     render(
       <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>Contenu</DialogContent>
+      </Dialog>,
+    );
+
+    const backdrop = document.querySelector('[data-slot="dialog-backdrop"]');
+
+    expect(backdrop).not.toBeNull();
+
+    fireEvent.click(backdrop as Element);
+
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+  });
+
+  it('keeps shared form dialogs open on outside click when pointer dismissal is disabled', () => {
+    const onOpenChange = jest.fn();
+
+    render(
+      <Dialog open onOpenChange={onOpenChange} disablePointerDismissal>
         <DialogContent>Contenu</DialogContent>
       </Dialog>,
     );

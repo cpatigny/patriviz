@@ -70,7 +70,11 @@ export function AddPortfolioTransactionDialog({
   ].join(':');
 
   return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      disablePointerDismissal
+    >
       {!hideTrigger ? (
         <DialogTrigger
           className={cn(

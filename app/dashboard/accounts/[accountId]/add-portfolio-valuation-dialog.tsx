@@ -34,7 +34,7 @@ export function AddPortfolioValuationDialog({
   const disabled = positions.length === 0;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
       <DialogTrigger
         className={cn(
           buttonVariants({ size: 'lg' }),
