@@ -698,6 +698,8 @@ test('authenticated users can edit a transaction from an account detail page', a
   await page.goto(getDashboardAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
+  await expect(page.getByText('décembre 2025')).toBeVisible();
+  await expect(page.getByText('1 opération').first()).toBeVisible();
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
   });
@@ -963,6 +965,11 @@ test('account detail pages list existing manual positions', async ({
     ...(position.isin ? { assetIsin: position.isin } : {}),
     quantity: '3.00000000',
   });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+    value: '1200.00',
+  });
   await page.goto(getDashboardAccountRoute(account.id));
 
   const row = page.getByRole('row').filter({
@@ -973,6 +980,8 @@ test('account detail pages list existing manual positions', async ({
   await expect(row).toContainText('ETF');
   await expect(row).toContainText('LU1681043599');
   await expect(row).toContainText('3');
+  await expect(row).toContainText('1 200,00 €');
+  await expect(row).toContainText('15/12/2025');
 });
 
 test('account detail pages list existing account movements', async ({
@@ -1064,6 +1073,14 @@ test('account detail pages expose stacked positions and operations on mobile', a
   ).toBeVisible();
   await openAccountDetailTab(page, 'Opérations');
   const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
+  const mobileOperationGroup = activeTabPanel
+    .locator(
+      'section.overflow-hidden.rounded-\\[24px\\].border.border-border.bg-card',
+    )
+    .first();
+  await expect(mobileOperationGroup).toContainText('décembre 2025');
+  await expect(mobileOperationGroup).toContainText('1 opération');
+  await expect(mobileOperationGroup).toContainText('-1 026,59 €');
   await expect(
     activeTabPanel.locator('[data-slot="accordion-item"]').first(),
   ).toContainText('Achat · Amundi MSCI World ETF');
@@ -1091,8 +1108,10 @@ test('account detail pages expose stacked positions and operations on mobile', a
   const mobileValuationGroup = page
     .locator('section.overflow-hidden.rounded-xl.border.border-border.bg-card')
     .filter({
-      has: page.getByText('15/12/2025', { exact: true }),
+      has: page.getByText('Point du 15/12/2025', { exact: true }),
     });
+  await expect(mobileValuationGroup).toContainText('Point du 15/12/2025');
+  await expect(mobileValuationGroup).toContainText('1 position');
   await expect(mobileValuationGroup).toContainText('Amundi MSCI World ETF');
   await expect(mobileValuationGroup).toContainText('1 200,00 €');
 });

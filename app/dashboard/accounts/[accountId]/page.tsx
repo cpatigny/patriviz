@@ -272,6 +272,8 @@ function TransactionsSection({
   positionShells: PortfolioPositionSummary[];
   transactions: PortfolioTransactionSummary[];
 }) {
+  const transactionsByMonth = groupTransactionsByMonth(transactions);
+
   return (
     <section className="space-y-4">
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -288,80 +290,144 @@ function TransactionsSection({
 
       {transactions.length > 0 ? (
         <>
-          <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
-            <Accordion multiple className="w-full">
-              {transactions.map((transaction) => (
-                <TransactionMobileAccordionItem
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  key={transaction.id}
-                  positions={positionShells}
-                  transaction={transaction}
-                />
-              ))}
-            </Accordion>
+          <div className="space-y-3 lg:hidden">
+            {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
+              <section
+                key={monthKey}
+                className="overflow-hidden rounded-[24px] border border-border bg-card"
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                  <div>
+                    <CardLabel>
+                      {formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                    </CardLabel>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {monthlyTransactions.length} opération
+                      {monthlyTransactions.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <p className="text-right text-sm font-medium text-white">
+                    {formatSignedCurrency(
+                      getTransactionGroupTotal(monthlyTransactions),
+                      monthlyTransactions[0]!.currency,
+                    )}
+                  </p>
+                </div>
+
+                <Accordion multiple className="w-full">
+                  {monthlyTransactions.map((transaction) => (
+                    <TransactionMobileAccordionItem
+                      accountId={accountId}
+                      accountKind={accountKind}
+                      key={transaction.id}
+                      positions={positionShells}
+                      transaction={transaction}
+                    />
+                  ))}
+                </Accordion>
+              </section>
+            ))}
           </div>
 
           <div className="hidden lg:block">
-            <Table className="table-fixed">
-              <TableHeader>
-                <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="w-[15%] px-6 py-4 text-muted-foreground">
-                    Date
-                  </TableHead>
-                  <TableHead className="w-[13%] px-4 py-4 text-muted-foreground">
-                    Type
-                  </TableHead>
-                  <TableHead className="w-[30%] px-4 py-4 text-muted-foreground">
-                    Détail
-                  </TableHead>
-                  <TableHead className="w-[17%] px-4 py-4 text-muted-foreground">
-                    Note
-                  </TableHead>
-                  <TableHead className="w-[15%] px-4 py-4 text-right text-muted-foreground">
-                    Montant
-                  </TableHead>
-                  <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transactions.map((transaction) => (
-                  <TableRow key={transaction.id} className="border-border">
-                    <TableCell className="px-6 py-4 text-muted-foreground">
-                      {formatDate(transaction.executedAt)}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-muted-foreground">
-                      {PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}
-                    </TableCell>
-                    <TableCell className="px-4 py-4">
-                      <TransactionDetailCell transaction={transaction} />
-                    </TableCell>
-                    <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
-                      {transaction.description ?? '—'}
-                    </TableCell>
-                    <TableCell
-                      className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
-                        transaction,
-                      )}`}
-                    >
-                      {formatSignedTransactionAmount(transaction)}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right">
-                      <div className="flex justify-end">
-                        <PortfolioTransactionRowActions
-                          accountId={accountId}
-                          accountKind={accountKind}
-                          positions={positionShells}
-                          transaction={transaction}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <div className="space-y-4">
+              {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
+                <section
+                  key={monthKey}
+                  className="overflow-hidden rounded-[24px] border border-border bg-card"
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+                    <div>
+                      <CardLabel>
+                        {formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                      </CardLabel>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {monthlyTransactions.length} opération
+                        {monthlyTransactions.length > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <p className="text-right text-sm font-medium text-white">
+                      {formatSignedCurrency(
+                        getTransactionGroupTotal(monthlyTransactions),
+                        monthlyTransactions[0]!.currency,
+                      )}
+                    </p>
+                  </div>
+
+                  <Table
+                    className="table-fixed"
+                    containerClassName="rounded-none border-0 bg-transparent"
+                  >
+                    <TableHeader>
+                      <TableRow className="border-border hover:bg-transparent">
+                        <TableHead className="w-[12%] px-6 py-4 text-muted-foreground">
+                          Date
+                        </TableHead>
+                        <TableHead className="w-[14%] px-4 py-4 text-muted-foreground">
+                          Opération
+                        </TableHead>
+                        <TableHead className="w-[28%] px-4 py-4 text-muted-foreground">
+                          Détail
+                        </TableHead>
+                        <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                          Note
+                        </TableHead>
+                        <TableHead className="w-[16%] px-4 py-4 text-right text-muted-foreground">
+                          Montant
+                        </TableHead>
+                        <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
+                          Actions
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {monthlyTransactions.map((transaction) => (
+                        <TableRow
+                          key={transaction.id}
+                          className="border-border"
+                        >
+                          <TableCell className="px-6 py-4 text-muted-foreground">
+                            {formatDate(transaction.executedAt)}
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal">
+                            <p className="font-medium text-white">
+                              {
+                                PORTFOLIO_TRANSACTION_KIND_LABELS[
+                                  transaction.kind
+                                ]
+                              }
+                            </p>
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                            <TransactionDetailCell transaction={transaction} />
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                            {transaction.description ?? '—'}
+                          </TableCell>
+                          <TableCell
+                            className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
+                              transaction,
+                            )}`}
+                          >
+                            {formatSignedTransactionAmount(transaction)}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 text-right">
+                            <div className="flex justify-end">
+                              <PortfolioTransactionRowActions
+                                accountId={accountId}
+                                accountKind={accountKind}
+                                positions={positionShells}
+                                transaction={transaction}
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </section>
+              ))}
+            </div>
           </div>
         </>
       ) : (
@@ -440,68 +506,88 @@ function PositionsSection({
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="w-[38%] px-6 py-4 text-muted-foreground">
+                  <TableHead className="w-[26%] px-6 py-4 text-muted-foreground">
                     Position
                   </TableHead>
-                  <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
+                  <TableHead className="w-[8%] px-4 py-4 text-muted-foreground">
                     Type
                   </TableHead>
-                  <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
+                  <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
                     Symbole
                   </TableHead>
                   <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
                     ISIN
                   </TableHead>
-                  <TableHead className="w-[16%] px-4 py-4 pr-10 text-right text-muted-foreground">
+                  <TableHead className="w-[12%] px-4 py-4 text-right text-muted-foreground">
                     {getPositionHoldingColumnLabel(accountKind)}
                   </TableHead>
-                  <TableHead className="w-28 px-6 py-4 text-right text-muted-foreground">
+                  <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
+                    Dernière valeur
+                  </TableHead>
+                  <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
                     Actions
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {positions.map((position) => (
-                  <TableRow key={position.id} className="border-border">
-                    <TableCell className="px-6 py-4 whitespace-normal">
-                      <p className="font-medium text-white">{position.label}</p>
-                      {latestPositionValuations.get(position.id) ? (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatCurrency(
-                            latestPositionValuations.get(position.id)!.value,
-                            currency,
-                          )}{' '}
-                          ·{' '}
-                          {formatDate(
-                            latestPositionValuations.get(position.id)!.valuedAt,
-                          )}
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-muted-foreground">
-                      {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-muted-foreground">
-                      {position.symbol ?? '—'}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 text-muted-foreground">
-                      {position.isin ?? '—'}
-                    </TableCell>
-                    <TableCell className="px-4 py-4 pr-10 text-right font-medium text-white">
-                      {formatPositionHolding(position, currency)}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right">
-                      <div className="flex justify-end">
-                        <PortfolioPositionRowActions
-                          accountId={accountId}
-                          accountKind={accountKind}
-                          position={position}
-                          positions={positionShells}
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {positions.map((position) => {
+                  const latestValuation =
+                    latestPositionValuations.get(position.id) ?? null;
+
+                  return (
+                    <TableRow key={position.id} className="border-border">
+                      <TableCell className="px-6 py-4 whitespace-normal">
+                        <div className="space-y-1">
+                          <p className="font-medium text-white">
+                            {position.label}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-muted-foreground">
+                        {
+                          PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
+                            position.assetType
+                          ]
+                        }
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-muted-foreground">
+                        {position.symbol ?? '—'}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-muted-foreground">
+                        {position.isin ?? '—'}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right font-medium text-white">
+                        {formatPositionHolding(position, currency)}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right">
+                        {latestValuation ? (
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium text-white">
+                              {formatCurrency(latestValuation.value, currency)}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDate(latestValuation.valuedAt)}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            —
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right">
+                        <div className="flex min-w-[6.75rem] justify-end">
+                          <PortfolioPositionRowActions
+                            accountId={accountId}
+                            accountKind={accountKind}
+                            position={position}
+                            positions={positionShells}
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
@@ -795,95 +881,72 @@ function ValuationHistorySection({
 
       {valuationSnapshots.length > 0 ? (
         <div className="space-y-4">
-          <div className="hidden md:block">
-            <Table
-              className="table-fixed border-separate [border-spacing:0]"
-              containerClassName="rounded-none border-0 bg-transparent"
-            >
-              <TableHeader>
-                <TableRow className="border-border bg-card hover:bg-card">
-                  <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-[#15181D] px-6 py-4 text-muted-foreground">
-                    Date
-                  </TableHead>
-                  <TableHead className="w-[50%] border-y border-border bg-[#15181D] px-4 py-4 text-muted-foreground">
-                    Position
-                  </TableHead>
-                  <TableHead className="w-[10%] border-y border-border bg-[#15181D] px-4 py-4 text-muted-foreground">
-                    Détail
-                  </TableHead>
-                  <TableHead className="w-[10rem] border-y border-border bg-[#15181D] px-4 py-4 text-right text-muted-foreground">
-                    Valeur
-                  </TableHead>
-                  <TableHead className="w-[6.5rem] rounded-r-xl border-y border-r border-border bg-[#15181D] px-6 py-4 text-right text-muted-foreground">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
-                <TableBody
-                  key={dateKey}
-                  className="before:block before:h-2 before:content-['']"
-                >
-                  {datedSnapshots.map((snapshot, snapshotIndex) => {
-                    const isFirstSnapshot = snapshotIndex === 0;
-                    const isLastSnapshot =
-                      snapshotIndex === datedSnapshots.length - 1;
-                    const sharedCellClassName = [
-                      'bg-card',
-                      'transition-colors',
-                      'group-hover:bg-[var(--surface-hover-subtle)]',
-                      'border-border',
-                      'border-b',
-                      isFirstSnapshot ? 'border-t' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ');
+          <div className="hidden space-y-4 min-[900px]:block">
+            {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
+              <section
+                key={dateKey}
+                className="overflow-hidden rounded-[24px] border border-border bg-card"
+              >
+                <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+                  <div>
+                    <CardLabel>
+                      Point du {formatDate(datedSnapshots[0]!.valuedAt)}
+                    </CardLabel>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {datedSnapshots.length} position
+                      {datedSnapshots.length > 1 ? 's' : ''} valorisée
+                      {datedSnapshots.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <p className="text-right text-sm font-medium text-white">
+                    {formatCurrency(
+                      getValuationGroupTotal(datedSnapshots),
+                      currency,
+                    )}
+                  </p>
+                </div>
 
-                    return (
-                      <TableRow
-                        key={snapshot.id}
-                        className="group border-0 hover:bg-transparent"
-                      >
-                        {isFirstSnapshot ? (
-                          <TableCell
-                            rowSpan={datedSnapshots.length}
-                            className="peer/date rounded-l-xl border-x border-y border-border bg-card px-6 py-4 align-middle text-center text-sm text-muted-foreground"
-                          >
-                            {formatDate(snapshot.valuedAt)}
-                          </TableCell>
-                        ) : null}
-                        <TableCell
-                          className={`px-4 py-4 whitespace-normal ${sharedCellClassName} ${
-                            isFirstSnapshot
-                              ? 'rounded-tl-none peer-hover/date:bg-card'
-                              : ''
-                          }`}
-                        >
+                <Table
+                  className="table-fixed"
+                  containerClassName="rounded-none border-0 bg-transparent"
+                >
+                  <TableHeader>
+                    <TableRow className="border-border hover:bg-transparent">
+                      <TableHead className="w-[14%] px-6 py-4 text-muted-foreground">
+                        Date
+                      </TableHead>
+                      <TableHead className="w-[44%] px-4 py-4 text-muted-foreground">
+                        Position
+                      </TableHead>
+                      <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                        Détail
+                      </TableHead>
+                      <TableHead className="w-[14%] px-4 py-4 text-right text-muted-foreground">
+                        Valeur
+                      </TableHead>
+                      <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                        Actions
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {datedSnapshots.map((snapshot) => (
+                      <TableRow key={snapshot.id} className="border-border">
+                        <TableCell className="px-6 py-4 text-muted-foreground">
+                          {formatDate(snapshot.valuedAt)}
+                        </TableCell>
+                        <TableCell className="px-4 py-4 whitespace-normal">
                           <p className="font-medium text-white">
                             {snapshot.positionLabel}
                           </p>
                         </TableCell>
-                        <TableCell
-                          className={`px-4 py-4 text-sm text-muted-foreground ${sharedCellClassName} ${
-                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
-                          }`}
-                        >
+                        <TableCell className="px-4 py-4 text-sm text-muted-foreground">
                           {getValuationSnapshotMetadata(snapshot) || '—'}
                         </TableCell>
-                        <TableCell
-                          className={`px-6 py-4 text-right text-sm font-medium text-white ${sharedCellClassName} ${
-                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
-                          }`}
-                        >
+                        <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
                         </TableCell>
-                        <TableCell
-                          className={`border-r px-6 py-4 text-right ${sharedCellClassName} ${
-                            isFirstSnapshot ? 'rounded-tr-xl' : ''
-                          } ${isLastSnapshot ? 'rounded-br-xl' : ''} ${
-                            isFirstSnapshot ? 'peer-hover/date:bg-card' : ''
-                          }`}
-                        >
+                        <TableCell className="px-6 py-4 text-right">
                           <div className="flex justify-end">
                             <PortfolioValuationRowActions
                               accountId={accountId}
@@ -892,22 +955,34 @@ function ValuationHistorySection({
                           </div>
                         </TableCell>
                       </TableRow>
-                    );
-                  })}
-                </TableBody>
-              ))}
-            </Table>
+                    ))}
+                  </TableBody>
+                </Table>
+              </section>
+            ))}
           </div>
 
-          <div className="space-y-2 md:hidden">
+          <div className="space-y-2 min-[900px]:hidden">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
               <section
                 key={dateKey}
                 className="overflow-hidden rounded-xl border border-border bg-card"
               >
-                <div className="border-b border-border px-5 py-4">
-                  <p className="text-sm font-medium text-white">
-                    {formatDate(datedSnapshots[0]!.valuedAt)}
+                <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                  <div>
+                    <CardLabel>
+                      Point du {formatDate(datedSnapshots[0]!.valuedAt)}
+                    </CardLabel>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {datedSnapshots.length} position
+                      {datedSnapshots.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <p className="text-right text-sm font-medium text-white">
+                    {formatCurrency(
+                      getValuationGroupTotal(datedSnapshots),
+                      currency,
+                    )}
                   </p>
                 </div>
 
@@ -997,6 +1072,16 @@ function formatCurrency(amount: string, currency: string) {
   }).format(Number(amount));
 }
 
+function formatSignedCurrency(amount: number, currency: string) {
+  if (amount === 0) {
+    return formatCurrency('0.00', currency);
+  }
+
+  const formattedAmount = formatCurrency(Math.abs(amount).toFixed(2), currency);
+
+  return amount > 0 ? `+${formattedAmount}` : `-${formattedAmount}`;
+}
+
 function getValuationSnapshotMetadata(
   snapshot: PortfolioValuationSnapshotSummary,
 ) {
@@ -1010,6 +1095,18 @@ function getValuationSnapshotMetadata(
 
 function getDateKey(date: Date) {
   return date.toISOString().slice(0, 10);
+}
+
+function getMonthKey(date: Date) {
+  return date.toISOString().slice(0, 7);
+}
+
+function formatMonthYear(date: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 function groupValuationSnapshotsByDate(
@@ -1033,6 +1130,58 @@ function groupValuationSnapshotsByDate(
   }
 
   return Array.from(groupedSnapshots.entries());
+}
+
+function getValuationGroupTotal(
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  return snapshots
+    .reduce((total, snapshot) => total + Number(snapshot.value), 0)
+    .toFixed(2);
+}
+
+function groupTransactionsByMonth(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const groupedTransactions = new Map<string, PortfolioTransactionSummary[]>();
+
+  for (const transaction of transactions) {
+    const monthKey = getMonthKey(transaction.executedAt);
+    const existingTransactions = groupedTransactions.get(monthKey);
+
+    if (existingTransactions) {
+      existingTransactions.push(transaction);
+      continue;
+    }
+
+    groupedTransactions.set(monthKey, [transaction]);
+  }
+
+  return Array.from(groupedTransactions.entries());
+}
+
+function getTransactionGroupTotal(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  return transactions.reduce(
+    (total, transaction) => total + getTransactionSignedAmount(transaction),
+    0,
+  );
+}
+
+function getTransactionSignedAmount(transaction: PortfolioTransactionSummary) {
+  const amount = Number(transaction.amount);
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'credit') {
+    return amount;
+  }
+
+  if (direction === 'debit') {
+    return -amount;
+  }
+
+  return 0;
 }
 
 function formatSignedTransactionAmount(
