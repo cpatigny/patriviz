@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useState } from 'react';
 
 import { Archive } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/ui/action';
 import {
@@ -19,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { cn } from '@/lib/utils';
 
 import {
@@ -48,19 +48,14 @@ export function ArchivePortfolioAccountButton({
     INITIAL_ARCHIVE_PORTFOLIO_ACCOUNT_STATE,
   );
 
-  useEffect(() => {
-    if (state.status === 'success') {
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       router.push(APP_ROUTES.dashboardAccounts);
       router.refresh();
-      return;
-    }
-
-    if (!state.message) {
-      return;
-    }
-
-    toast.error(state.message);
-  }, [router, state.message, state.status]);
+    },
+    showErrorToast: true,
+    showSuccessToast: false,
+  });
 
   return (
     <AlertDialog open={requestedOpen} onOpenChange={setRequestedOpen}>

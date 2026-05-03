@@ -14,8 +14,6 @@ import {
   useState,
 } from 'react';
 
-import { toast } from 'sonner';
-
 import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
@@ -45,6 +43,7 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { cn } from '@/lib/utils';
 import { MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH } from '@/lib/validation/portfolio-transactions';
 
@@ -114,7 +113,6 @@ export function AddPortfolioTransactionForm({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const feeAmountInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const positionInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
@@ -136,14 +134,8 @@ export function AddPortfolioTransactionForm({
   );
   const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
 
-  useEffect(() => {
-    if (state.status === 'success' && state.message) {
-      if (lastHandledSuccessMessageRef.current === state.message) {
-        return;
-      }
-
-      lastHandledSuccessMessageRef.current = state.message;
-
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       if (successMode === 'reset') {
         queueMicrotask(() => {
           setKind(DEFAULT_PORTFOLIO_TRANSACTION_KIND);
@@ -158,13 +150,13 @@ export function AddPortfolioTransactionForm({
         amountInputRef.current?.focus();
       }
 
-      toast.success(state.message);
       onSuccess?.();
-      return;
-    }
+    },
+  });
 
-    if (state.status !== 'success') {
-      lastHandledSuccessMessageRef.current = null;
+  useEffect(() => {
+    if (state.status === 'success') {
+      return;
     }
 
     if (state.focusField === 'amount') {
@@ -183,7 +175,7 @@ export function AddPortfolioTransactionForm({
       quantity: quantityInputRef,
       unitPrice: unitPriceInputRef,
     });
-  }, [onSuccess, state.focusField, state.message, state.status, successMode]);
+  }, [state.focusField, state.status]);
 
   const transactionUiState = getPortfolioTransactionUiState(
     kind,

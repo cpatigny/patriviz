@@ -2,8 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 
-import { toast } from 'sonner';
-
 import { Button } from '@/components/ui/button';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
@@ -14,6 +12,7 @@ import {
   MAX_ALLOWLIST_EMAIL_LENGTH,
   MAX_ALLOWLIST_NOTE_LENGTH,
 } from '@/lib/validation/allowlist';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import {
   addAllowlistEntryAction,
@@ -36,7 +35,6 @@ export function AddAllowlistEntryForm({
   onSuccess?: () => void;
 }) {
   const emailInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [state, formAction, pending] = useActionState(
@@ -44,31 +42,26 @@ export function AddAllowlistEntryForm({
     INITIAL_ADD_ALLOWLIST_ENTRY_STATE,
   );
 
-  useEffect(() => {
-    if (state.status === 'success' && state.message) {
-      if (lastHandledSuccessMessageRef.current === state.message) {
-        return;
-      }
-
-      lastHandledSuccessMessageRef.current = state.message;
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       queueMicrotask(() => {
         setEmail('');
         setNote('');
       });
       emailInputRef.current?.focus();
-      toast.success(state.message);
       onSuccess?.();
-      return;
-    }
+    },
+  });
 
-    if (state.status !== 'success') {
-      lastHandledSuccessMessageRef.current = null;
+  useEffect(() => {
+    if (state.status === 'success' || state.focusField !== 'email') {
+      return;
     }
 
     if (state.focusField === 'email') {
       emailInputRef.current?.focus();
     }
-  }, [onSuccess, state.focusField, state.message, state.status]);
+  }, [state.focusField, state.status]);
 
   const emailHelpId = 'allowlist-email-help';
   const emailAlertId = 'allowlist-form-alert';

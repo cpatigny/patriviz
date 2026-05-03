@@ -2,8 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 
-import { toast } from 'sonner';
-
 import { Button } from '@/components/ui/button';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
@@ -25,6 +23,7 @@ import {
   MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH,
   PORTFOLIO_POSITION_ISIN_LENGTH,
 } from '@/lib/validation/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import {
   createPortfolioPositionAction,
@@ -108,7 +107,6 @@ export function AddPortfolioPositionForm({
 }: PortfolioPositionFormProps) {
   const labelInputRef = useRef<HTMLInputElement>(null);
   const isinInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [label, setLabel] = useState(initialValues.label);
   const [assetType, setAssetType] = useState<string>(initialValues.assetType);
   const [symbol, setSymbol] = useState(initialValues.symbol);
@@ -118,14 +116,8 @@ export function AddPortfolioPositionForm({
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
   );
 
-  useEffect(() => {
-    if (state.status === 'success' && state.message) {
-      if (lastHandledSuccessMessageRef.current === state.message) {
-        return;
-      }
-
-      lastHandledSuccessMessageRef.current = state.message;
-
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       if (successMode === 'reset') {
         queueMicrotask(() => {
           setLabel('');
@@ -136,20 +128,20 @@ export function AddPortfolioPositionForm({
       }
 
       labelInputRef.current?.focus();
-      toast.success(state.message);
       onSuccess?.();
-      return;
-    }
+    },
+  });
 
-    if (state.status !== 'success') {
-      lastHandledSuccessMessageRef.current = null;
+  useEffect(() => {
+    if (state.status === 'success') {
+      return;
     }
 
     focusField(state.focusField, {
       isin: isinInputRef,
       label: labelInputRef,
     });
-  }, [onSuccess, state.focusField, state.message, state.status, successMode]);
+  }, [state.focusField, state.status]);
 
   const alertId = 'portfolio-position-form-alert';
 

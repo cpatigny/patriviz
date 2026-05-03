@@ -2,8 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 
-import { toast } from 'sonner';
-
 import { Button } from '@/components/ui/button';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
@@ -24,6 +22,7 @@ import {
   MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH,
   MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH,
 } from '@/lib/validation/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import {
   createPortfolioAccountAction,
@@ -77,7 +76,6 @@ export function AddPortfolioAccountForm({
   successMode = 'reset',
 }: PortfolioAccountFormProps) {
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [name, setName] = useState(initialValues?.name ?? '');
   const [kind, setKind] = useState<string>(
     initialValues?.kind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
@@ -95,17 +93,24 @@ export function AddPortfolioAccountForm({
     setName,
   });
 
+  useActionStateFeedback(state, {
+    onSuccess: () => {
+      if (resetFields) {
+        queueMicrotask(resetFields);
+      }
+
+      nameInputRef.current?.focus();
+      onSuccess?.();
+    },
+  });
+
   useEffect(() => {
-    handlePortfolioAccountFormStateChange({
-      focusField: state.focusField,
-      message: state.message,
-      nameInputRef,
-      onSuccess,
-      resetFields,
-      status: state.status,
-      successMessageRef: lastHandledSuccessMessageRef,
-    });
-  }, [onSuccess, resetFields, state.focusField, state.message, state.status]);
+    if (state.status === 'success' || state.focusField !== 'name') {
+      return;
+    }
+
+    nameInputRef.current?.focus();
+  }, [state.focusField, state.status]);
 
   const nameHelpId = 'portfolio-account-name-help';
   const nameAlertId = 'portfolio-account-form-alert';
@@ -157,41 +162,6 @@ type PortfolioAccountFormViewProps = {
   state: PortfolioAccountFormState;
   submitLabel: string;
 };
-
-function handlePortfolioAccountFormStateChange(input: {
-  focusField: PortfolioAccountFormState['focusField'];
-  message: string | null;
-  nameInputRef: React.RefObject<HTMLInputElement | null>;
-  onSuccess?: (() => void) | undefined;
-  resetFields: (() => void) | null;
-  status: PortfolioAccountFormState['status'];
-  successMessageRef: React.MutableRefObject<string | null>;
-}) {
-  if (input.status === 'success' && input.message) {
-    if (input.successMessageRef.current === input.message) {
-      return;
-    }
-
-    input.successMessageRef.current = input.message;
-
-    if (input.resetFields) {
-      queueMicrotask(input.resetFields);
-    }
-
-    input.nameInputRef.current?.focus();
-    toast.success(input.message);
-    input.onSuccess?.();
-    return;
-  }
-
-  if (input.status !== 'success') {
-    input.successMessageRef.current = null;
-  }
-
-  if (input.focusField === 'name') {
-    input.nameInputRef.current?.focus();
-  }
-}
 
 function getPortfolioAccountResetFields(
   successMode: 'close' | 'reset',

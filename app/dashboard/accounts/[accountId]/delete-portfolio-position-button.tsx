@@ -1,10 +1,9 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/ui/action';
 import {
@@ -19,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { cn } from '@/lib/utils';
 
 import {
@@ -62,19 +62,12 @@ export function DeletePortfolioPositionButton({
   const setRequestedOpen = controlled ? onOpenChange : setInternalOpen;
   const dialogOpen = requestedOpen && state.status !== 'success';
 
-  useEffect(() => {
-    if (!state.message) {
-      return;
-    }
-
-    if (state.status === 'success') {
-      toast.success(state.message);
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       router.refresh();
-      return;
-    }
-
-    toast.error(state.message);
-  }, [router, state.message, state.status]);
+    },
+    showErrorToast: true,
+  });
 
   return (
     <AlertDialog open={dialogOpen} onOpenChange={setRequestedOpen}>

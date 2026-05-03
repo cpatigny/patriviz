@@ -7,7 +7,6 @@
 
 import * as React from 'react';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
@@ -15,6 +14,7 @@ import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import {
@@ -57,7 +57,6 @@ export function AddPortfolioValuationForm({
   positions,
 }: AddPortfolioValuationFormProps) {
   const dateButtonRef = useRef<HTMLButtonElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const valueInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [valuedAt, setValuedAt] = useState(
     initialValues.valuedAt || getTodayDateInputValue(),
@@ -85,21 +84,16 @@ export function AddPortfolioValuationForm({
     [positions],
   );
 
-  useEffect(() => {
-    if (state.status === 'success' && state.message) {
-      if (lastHandledSuccessMessageRef.current === state.message) {
-        return;
-      }
-
-      lastHandledSuccessMessageRef.current = state.message;
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       setValuesByPositionId({});
-      toast.success(state.message);
       onSuccess?.();
-      return;
-    }
+    },
+  });
 
-    if (state.status !== 'success') {
-      lastHandledSuccessMessageRef.current = null;
+  useEffect(() => {
+    if (state.status === 'success') {
+      return;
     }
 
     if (state.focusField === 'valuedAt') {
@@ -110,7 +104,7 @@ export function AddPortfolioValuationForm({
     if (state.focusField === 'value') {
       valueInputRefs.current.find(Boolean)?.focus();
     }
-  }, [onSuccess, state]);
+  }, [state.focusField, state.status]);
 
   return (
     <form action={formAction} className="space-y-4">

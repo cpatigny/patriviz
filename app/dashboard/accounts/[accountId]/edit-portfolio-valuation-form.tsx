@@ -6,13 +6,13 @@
  */
 
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import {
   getTodayDateInputValue,
@@ -55,7 +55,6 @@ export function EditPortfolioValuationForm({
 }: EditPortfolioValuationFormProps) {
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const valueInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledSuccessMessageRef = useRef<string | null>(null);
   const [valuedAt, setValuedAt] = useState(
     initialValues.valuedAt || getTodayDateInputValue(),
   );
@@ -65,20 +64,15 @@ export function EditPortfolioValuationForm({
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
 
-  useEffect(() => {
-    if (state.status === 'success' && state.message) {
-      if (lastHandledSuccessMessageRef.current === state.message) {
-        return;
-      }
-
-      lastHandledSuccessMessageRef.current = state.message;
-      toast.success(state.message);
+  useActionStateFeedback(state, {
+    onSuccess: () => {
       onSuccess?.();
-      return;
-    }
+    },
+  });
 
-    if (state.status !== 'success') {
-      lastHandledSuccessMessageRef.current = null;
+  useEffect(() => {
+    if (state.status === 'success') {
+      return;
     }
 
     if (state.focusField === 'valuedAt') {
@@ -89,7 +83,7 @@ export function EditPortfolioValuationForm({
     if (state.focusField === 'value') {
       valueInputRef.current?.focus();
     }
-  }, [onSuccess, state]);
+  }, [state.focusField, state.status]);
 
   return (
     <form action={formAction} className="space-y-4">
