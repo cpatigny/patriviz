@@ -698,8 +698,14 @@ test('authenticated users can edit a transaction from an account detail page', a
   await page.goto(getDashboardAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
-  await expect(page.getByText('décembre 2025')).toBeVisible();
-  await expect(page.getByText('1 opération').first()).toBeVisible();
+  const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
+  const operationGroup = activeTabPanel
+    .locator(
+      'section.overflow-hidden.rounded-\\[24px\\].border.border-border.bg-card',
+    )
+    .first();
+  await expect(operationGroup).toContainText('décembre 2025');
+  await expect(operationGroup).toContainText('1 opération');
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
   });

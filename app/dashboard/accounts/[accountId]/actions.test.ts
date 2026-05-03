@@ -313,7 +313,7 @@ describe('portfolio position actions', () => {
       symbol: 'CW8',
       isin: 'LU1681043599',
     });
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('returns an error when the edited position is not accessible', async () => {
@@ -490,7 +490,7 @@ describe('portfolio position actions', () => {
     expect(deletePrismaPortfolioPositionMock).toHaveBeenCalledWith(
       'position-1',
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('returns an error when deleting an inaccessible position', async () => {

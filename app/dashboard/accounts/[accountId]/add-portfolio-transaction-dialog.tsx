@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Plus } from 'lucide-react';
 
@@ -54,6 +55,7 @@ export function AddPortfolioTransactionDialog({
   open,
   positions,
 }: AddPortfolioTransactionDialogProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
@@ -108,7 +110,10 @@ export function AddPortfolioTransactionDialog({
             accountKind={accountKind}
             positions={positions}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => setDialogOpen(false)}
+            onSuccess={() => {
+              setDialogOpen(false);
+              router.refresh();
+            }}
           />
         </div>
       </DialogContent>

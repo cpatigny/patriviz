@@ -5,8 +5,6 @@
  * positions inside one investment account.
  */
 
-import { refresh } from 'next/cache';
-
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
@@ -87,8 +85,6 @@ export async function createPortfolioPositionAction(
     return getCreatePortfolioPositionServiceErrorState(result.code);
   }
 
-  refresh();
-
   return {
     focusField: null,
     labelError: null,
@@ -136,8 +132,6 @@ export async function updatePortfolioPositionAction(
   if (!result.ok) {
     return getUpdatePortfolioPositionServiceErrorState(result.code);
   }
-
-  refresh();
 
   return {
     focusField: null,
@@ -192,8 +186,6 @@ export async function deletePortfolioPositionAction(
       status: 'error',
     };
   }
-
-  refresh();
 
   return {
     message: 'Position supprimée',

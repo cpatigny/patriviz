@@ -5,8 +5,6 @@
  * account-level and position-linked portfolio transactions.
  */
 
-import { refresh } from 'next/cache';
-
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
@@ -155,8 +153,6 @@ export async function deletePortfolioTransactionAction(
   }
 
   await deletePrismaPortfolioTransaction(transactionId);
-  refresh();
-
   return {
     message: `${DELETED_TRANSACTION_MESSAGE_PREFIX} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}`,
     status: 'success',
@@ -215,8 +211,6 @@ async function submitPortfolioTransaction(
   if (!result.ok) {
     return getPortfolioTransactionServiceErrorState(result.code);
   }
-
-  refresh();
 
   return {
     amountError: null,

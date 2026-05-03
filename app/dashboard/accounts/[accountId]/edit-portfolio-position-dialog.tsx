@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Pencil } from 'lucide-react';
 
@@ -36,6 +37,7 @@ export function EditPortfolioPositionDialog({
   open,
   position,
 }: EditPortfolioPositionDialogProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
@@ -75,7 +77,10 @@ export function EditPortfolioPositionDialog({
               symbol: position.symbol ?? '',
             }}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => setDialogOpen(false)}
+            onSuccess={() => {
+              setDialogOpen(false);
+              router.refresh();
+            }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"
             successMode="close"

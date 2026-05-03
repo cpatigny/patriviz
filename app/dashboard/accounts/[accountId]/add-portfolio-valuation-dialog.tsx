@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
@@ -30,6 +31,7 @@ export function AddPortfolioValuationDialog({
   accountId: string;
   positions: PortfolioPositionSummary[];
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const disabled = positions.length === 0;
 
@@ -69,7 +71,10 @@ export function AddPortfolioValuationDialog({
             }}
             positions={positions}
             onCancel={() => setOpen(false)}
-            onSuccess={() => setOpen(false)}
+            onSuccess={() => {
+              setOpen(false);
+              router.refresh();
+            }}
           />
         </div>
       </DialogContent>

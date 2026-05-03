@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -41,6 +42,7 @@ export function EditPortfolioValuationDialog({
   open,
   snapshot,
 }: EditPortfolioValuationDialogProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
@@ -79,7 +81,10 @@ export function EditPortfolioValuationDialog({
               valuedAt: format(snapshot.valuedAt, 'yyyy-MM-dd'),
             }}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => setDialogOpen(false)}
+            onSuccess={() => {
+              setDialogOpen(false);
+              router.refresh();
+            }}
           />
         </div>
       </DialogContent>

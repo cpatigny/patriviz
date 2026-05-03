@@ -214,7 +214,7 @@ describe('portfolio valuation actions', () => {
         value: '1250.50',
       },
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('updates one existing valuation snapshot', async () => {
@@ -267,7 +267,7 @@ describe('portfolio valuation actions', () => {
         value: '650.25',
       },
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('deletes one existing valuation snapshot', async () => {
@@ -301,7 +301,7 @@ describe('portfolio valuation actions', () => {
     expect(deletePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
       'snapshot-1',
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 });
 

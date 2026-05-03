@@ -5,8 +5,6 @@
  * portfolio valuation snapshots on one account detail page.
  */
 
-import { refresh } from 'next/cache';
-
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
@@ -94,8 +92,6 @@ export async function createPortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  refresh();
-
   return {
     focusField: null,
     message:
@@ -147,8 +143,6 @@ export async function updatePortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  refresh();
-
   return {
     focusField: null,
     message: `Valorisation mise à jour : ${result.snapshot.positionLabel}.`,
@@ -199,8 +193,6 @@ export async function deletePortfolioValuationSnapshotAction(
   }
 
   await deletePrismaPortfolioValuationSnapshot(snapshotId);
-  refresh();
-
   return {
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
     status: 'success',

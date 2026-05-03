@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Plus } from 'lucide-react';
 
@@ -27,6 +28,7 @@ export function AddPortfolioPositionDialog({
 }: {
   accountId: string;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -63,7 +65,10 @@ export function AddPortfolioPositionDialog({
               symbol: '',
             }}
             onCancel={() => setOpen(false)}
-            onSuccess={() => setOpen(false)}
+            onSuccess={() => {
+              setOpen(false);
+              router.refresh();
+            }}
           />
         </div>
       </DialogContent>

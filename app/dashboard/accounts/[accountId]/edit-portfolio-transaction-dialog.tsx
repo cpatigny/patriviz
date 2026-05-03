@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -49,6 +50,7 @@ export function EditPortfolioTransactionDialog({
   positions,
   transaction,
 }: EditPortfolioTransactionDialogProps) {
+  const router = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
@@ -91,7 +93,10 @@ export function EditPortfolioTransactionDialog({
             accountKind={accountKind}
             positions={positions}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => setDialogOpen(false)}
+            onSuccess={() => {
+              setDialogOpen(false);
+              router.refresh();
+            }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"
             successMode="close"

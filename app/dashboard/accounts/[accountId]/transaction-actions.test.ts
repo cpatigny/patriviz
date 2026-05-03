@@ -489,7 +489,7 @@ describe('portfolio transaction actions', () => {
       quantity: null,
       unitPrice: null,
     });
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('returns a success state after creating a valid buy operation linked to a position', async () => {
@@ -892,7 +892,7 @@ describe('portfolio transaction actions', () => {
         kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
       }),
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it('returns an error when deleting a transaction without a valid id', async () => {
@@ -965,6 +965,6 @@ describe('portfolio transaction actions', () => {
     expect(deletePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
       'transaction-1',
     );
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 });
