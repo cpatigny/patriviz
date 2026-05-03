@@ -313,7 +313,7 @@ test('authenticated users can add a cash movement from an account detail page', 
     page.getByRole('cell', { name: 'Versement', exact: true }),
   ).toBeVisible();
   await expect(depositRow).toContainText('Virement entrant');
-  await expect(page.getByText('+500,00 €')).toBeVisible();
+  await expect(depositRow).toContainText('+500,00 €');
   await expect(
     page.locator('[data-slot="card"]').filter({
       has: page.getByText('Liquidités', { exact: true }),
@@ -1104,7 +1104,9 @@ test('admins can access the allowlist page and see current entries', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Comptes autorisés' }),
   ).toBeVisible();
-  await expect(page.getByText('brother@example.com')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'brother@example.com', exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
   ).toContainText('Owner');
