@@ -10,8 +10,8 @@ import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
-import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
@@ -178,14 +178,12 @@ export function AddPortfolioValuationForm({
                   >
                     Valeur pour {position.label}
                   </FormFieldLabel>
-                  <Input
+                  <CurrencyInput
                     ref={(element) => {
                       valueInputRefs.current[index] = element;
                     }}
                     id={`portfolio-valuation-value-${position.id}`}
                     name="positionValues"
-                    type="number"
-                    inputMode="decimal"
                     min="0.01"
                     step="0.01"
                     placeholder="500"

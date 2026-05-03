@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -422,12 +423,10 @@ function PortfolioTransactionPrimaryFields({
           <FormFieldLabel htmlFor="portfolio-transaction-amount" required>
             Montant
           </FormFieldLabel>
-          <Input
+          <CurrencyInput
             ref={amountInputRef}
             id="portfolio-transaction-amount"
             name="amount"
-            type="number"
-            inputMode="decimal"
             min="0.01"
             step="0.01"
             placeholder="500"
@@ -497,12 +496,10 @@ function PortfolioTransactionTradeFields({
           <FormFieldLabel htmlFor="portfolio-transaction-unit-price" required>
             Prix unitaire
           </FormFieldLabel>
-          <Input
+          <CurrencyInput
             ref={unitPriceInputRef}
             id="portfolio-transaction-unit-price"
             name="unitPrice"
-            type="number"
-            inputMode="decimal"
             min={getUnitPriceInputMin(tradeInputMode)}
             step={getUnitPriceInputStep(tradeInputMode)}
             placeholder={getUnitPriceInputPlaceholder(tradeInputMode)}
@@ -519,12 +516,10 @@ function PortfolioTransactionTradeFields({
         <FormFieldLabel htmlFor="portfolio-transaction-fee-amount" optional>
           Frais
         </FormFieldLabel>
-        <Input
+        <CurrencyInput
           ref={feeAmountInputRef}
           id="portfolio-transaction-fee-amount"
           name="feeAmount"
-          type="number"
-          inputMode="decimal"
           min="0"
           step="0.01"
           placeholder="1.99"

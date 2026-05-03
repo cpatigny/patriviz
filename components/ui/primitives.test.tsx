@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { Badge } from './badge';
 import { Card, CardDescription, CardHeader, CardTitle } from './card';
 import { CardLabel } from './card-label';
+import { CurrencyInput } from './currency-input';
 
 describe('shared UI primitives', () => {
   it('renders the badge variants', () => {
@@ -88,5 +89,16 @@ describe('shared UI primitives', () => {
 
     expect(header).toHaveAttribute('data-slot', 'card-header');
     expect(header?.className).toContain('justify-between');
+  });
+
+  it('renders currency inputs as numeric fields with a trailing symbol', () => {
+    render(<CurrencyInput aria-label="Montant" name="amount" />);
+
+    const input = screen.getByRole('spinbutton', { name: 'Montant' });
+
+    expect(input).toHaveAttribute('type', 'number');
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    expect(input.className).toContain('pr-12');
+    expect(screen.getByText('\u20ac')).toHaveAttribute('aria-hidden', 'true');
   });
 });

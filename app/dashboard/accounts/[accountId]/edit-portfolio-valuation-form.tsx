@@ -9,8 +9,8 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
-import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
 
@@ -118,12 +118,10 @@ export function EditPortfolioValuationForm({
         <FormFieldLabel htmlFor="portfolio-valuation-value" required>
           Valeur
         </FormFieldLabel>
-        <Input
+        <CurrencyInput
           ref={valueInputRef}
           id="portfolio-valuation-value"
           name="value"
-          type="number"
-          inputMode="decimal"
           min="0.01"
           step="0.01"
           placeholder="500"
