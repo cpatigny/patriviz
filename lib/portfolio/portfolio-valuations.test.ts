@@ -166,6 +166,140 @@ describe('portfolio valuations', () => {
     ]);
   });
 
+  it('uses business dates rather than creation dates for retroactive timeline points', () => {
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '1000.00',
+        executedAt: new Date('2025-12-01T00:00:00.000Z'),
+        createdAt: new Date('2026-01-10T10:00:00.000Z'),
+      }),
+      createTransaction({
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '250.00',
+        executedAt: new Date('2025-12-10T00:00:00.000Z'),
+        createdAt: new Date('2026-01-11T10:00:00.000Z'),
+        portfolioPositionId: 'position-1',
+        assetLabel: 'Amundi MSCI World ETF',
+        quantity: '1.00000000',
+        unitPrice: '250.00000000',
+      }),
+      createTransaction({
+        id: 'transaction-3',
+        kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+        amount: '25.00',
+        executedAt: new Date('2025-12-20T00:00:00.000Z'),
+        createdAt: new Date('2026-01-12T10:00:00.000Z'),
+        portfolioPositionId: 'position-1',
+        assetLabel: 'Amundi MSCI World ETF',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        createdAt: new Date('2025-12-15T10:00:00.000Z'),
+        value: '300.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(transactions, snapshots),
+    ).toEqual([
+      {
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        cashBalance: '775.00',
+        positionValueTotal: '300.00',
+        totalValue: '1075.00',
+        positions: [
+          {
+            portfolioPositionId: 'position-1',
+            positionLabel: 'Amundi MSCI World ETF',
+            positionSymbol: 'CW8',
+            value: '300.00',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('includes same-day transactions in the valuation timeline point', () => {
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '1000.00',
+        executedAt: new Date('2025-12-31T00:00:00.000Z'),
+      }),
+      createTransaction({
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '400.00',
+        executedAt: new Date('2025-12-31T00:00:00.000Z'),
+        portfolioPositionId: 'position-1',
+        assetLabel: 'Amundi MSCI World ETF',
+        quantity: '1.00000000',
+        unitPrice: '400.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        positionSymbol: 'CW8',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '420.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(transactions, snapshots),
+    ).toMatchObject([
+      {
+        cashBalance: '600.00',
+        positionValueTotal: '420.00',
+        totalValue: '1020.00',
+      },
+    ]);
+  });
+
+  it('keeps valuation points before any transaction history', () => {
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '1000.00',
+        executedAt: new Date('2025-12-10T00:00:00.000Z'),
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-05T00:00:00.000Z'),
+        value: '100.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(transactions, snapshots),
+    ).toMatchObject([
+      {
+        valuedAt: new Date('2025-12-05T00:00:00.000Z'),
+        cashBalance: '0.00',
+        positionValueTotal: '100.00',
+        totalValue: '100.00',
+      },
+    ]);
+  });
+
   it('calculates whether one valuation date is complete or partial', () => {
     const positions: PortfolioPositionSummary[] = [
       createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
