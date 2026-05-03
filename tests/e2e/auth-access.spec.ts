@@ -68,6 +68,13 @@ async function signInWithSeededSession(
   return seededSession;
 }
 
+async function openAccountDetailTab(
+  page: Page,
+  tabName: 'Opérations' | 'Positions' | 'Valorisations',
+) {
+  await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
+}
+
 test('public entry page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
@@ -240,6 +247,7 @@ test('authenticated users can add a manual position from an account detail page'
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA principal' }),
@@ -290,6 +298,7 @@ test('authenticated users can add a cash movement from an account detail page', 
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
 
   await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
   await expect(page.getByText('0 opération', { exact: true })).toBeVisible();
@@ -303,6 +312,7 @@ test('authenticated users can add a cash movement from an account detail page', 
   await page.getByLabel('Montant').fill('500');
   await page.getByLabel('Libellé').fill('Virement entrant');
   await page.getByRole('button', { name: 'Ajouter' }).click();
+  await openAccountDetailTab(page, 'Opérations');
 
   const depositRow = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
@@ -344,6 +354,7 @@ test('authenticated users can add a buy operation from an account detail page', 
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
 
   await page
     .getByRole('button', { name: 'Ajouter une opération' })
@@ -373,6 +384,7 @@ test('authenticated users can add a buy operation from an account detail page', 
   await page.getByLabel('Frais').fill('1.99');
   await page.getByLabel('Note').fill('Ordre CTO');
   await page.getByRole('button', { name: 'Ajouter' }).click();
+  await openAccountDetailTab(page, 'Opérations');
 
   await expect(page.getByText('Opération ajoutée : Achat')).toBeVisible();
   await expect(
@@ -446,6 +458,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
 
   await page
     .getByRole('button', { name: 'Ajouter des valorisations' })
@@ -459,6 +472,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await page.getByRole('gridcell', { name: '15' }).click();
   await page.getByLabel('Valeur pour Amundi MSCI World ETF').fill('500');
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
+  await openAccountDetailTab(page, 'Valorisations');
 
   await expect(
     page.getByText('Valorisation ajoutée : Amundi MSCI World ETF.'),
@@ -519,6 +533,7 @@ test('authenticated users can edit a valuation snapshot from an account detail p
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
 
   const valuationRow = page.getByRole('row', {
     name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
@@ -590,6 +605,7 @@ test('authenticated users can delete a valuation snapshot from an account detail
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
 
   const valuationRow = page.getByRole('row', {
     name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
@@ -636,6 +652,7 @@ test('authenticated users can open a prefilled buy dialog from a position row sh
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await page
     .getByRole('button', { name: 'Acheter Amundi MSCI World ETF' })
@@ -679,6 +696,7 @@ test('authenticated users can edit a transaction from an account detail page', a
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
 
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
@@ -728,6 +746,7 @@ test('authenticated users can delete a transaction from an account detail page',
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
 
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
@@ -769,6 +788,7 @@ test('authenticated users can edit a manual position from an account detail page
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await page
     .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
@@ -813,6 +833,7 @@ test('authenticated users can delete a manual position from an account detail pa
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await page
     .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
@@ -977,6 +998,7 @@ test('account detail pages list existing account movements', async ({
   });
 
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
 
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'Versement', exact: true }),
@@ -1032,6 +1054,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await expect(
     page.getByRole('button', { name: 'Acheter Amundi MSCI World ETF' }),
@@ -1039,12 +1062,14 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await expect(
     page.getByRole('button', { name: 'Vendre Amundi MSCI World ETF' }),
   ).toBeVisible();
+  await openAccountDetailTab(page, 'Opérations');
+  const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
   await expect(
-    page.locator('[data-slot="accordion-item"]').first(),
+    activeTabPanel.locator('[data-slot="accordion-item"]').first(),
   ).toContainText('Achat · Amundi MSCI World ETF');
 
   await page.getByRole('button', { name: 'Détails de l’opération' }).click();
-  const mobileOperationItem = page
+  const mobileOperationItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
     .first();
   await expect(
@@ -1055,12 +1080,14 @@ test('account detail pages expose stacked positions and operations on mobile', a
   ).toBeVisible();
   await expect(mobileOperationItem.getByText('Ordre CTO')).toBeVisible();
 
+  await openAccountDetailTab(page, 'Positions');
   await page.getByRole('button', { name: 'Détails de la position' }).click();
-  const mobilePositionItem = page
+  const mobilePositionItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
-    .nth(1);
+    .first();
   await expect(mobilePositionItem.getByText('ISIN')).toBeVisible();
   await expect(mobilePositionItem.getByText('LU1681043599')).toBeVisible();
+  await openAccountDetailTab(page, 'Valorisations');
   const mobileValuationGroup = page
     .locator('section.overflow-hidden.rounded-xl.border.border-border.bg-card')
     .filter({

@@ -28,7 +28,7 @@ export function AppShell({ children, user }: AppShellProps) {
   return (
     <div className="min-h-screen bg-background text-white">
       <header className="border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-6 py-4 lg:px-10">
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3 md:hidden">
             <AppShellNav
               isAdmin={user.isAdmin}

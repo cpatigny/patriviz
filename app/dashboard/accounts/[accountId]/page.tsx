@@ -67,6 +67,7 @@ import type {
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
+import { AccountDetailTabs } from './account-detail-tabs';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
@@ -227,253 +228,302 @@ export default async function DashboardAccountDetailPage({
           />
         </section>
 
-        <ValuationHistorySection
-          accountId={account.id}
-          currency={account.currency}
-          positions={positionShells}
-          valuationSnapshots={valuationSnapshots}
-        />
-
-        <section className="space-y-4">
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Badge size="pill" className="normal-case tracking-normal">
-              {transactions.length} opération
-              {transactions.length > 1 ? 's' : ''}
-            </Badge>
-            <AddPortfolioTransactionDialog
+        <AccountDetailTabs
+          positions={
+            <PositionsSection
               accountId={account.id}
               accountKind={account.kind}
-              positions={positionShells}
+              currency={account.currency}
+              latestPositionValuations={latestPositionValuations}
+              positions={positions}
+              positionShells={positionShells}
             />
-          </div>
-
-          {transactions.length > 0 ? (
-            <>
-              <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
-                <Accordion multiple className="w-full">
-                  {transactions.map((transaction) => (
-                    <TransactionMobileAccordionItem
-                      accountId={account.id}
-                      accountKind={account.kind}
-                      key={transaction.id}
-                      positions={positionShells}
-                      transaction={transaction}
-                    />
-                  ))}
-                </Accordion>
-              </div>
-
-              <div className="hidden lg:block">
-                <Table className="table-fixed">
-                  <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="w-[15%] px-6 py-4 text-muted-foreground">
-                        Date
-                      </TableHead>
-                      <TableHead className="w-[13%] px-4 py-4 text-muted-foreground">
-                        Type
-                      </TableHead>
-                      <TableHead className="w-[30%] px-4 py-4 text-muted-foreground">
-                        Détail
-                      </TableHead>
-                      <TableHead className="w-[17%] px-4 py-4 text-muted-foreground">
-                        Note
-                      </TableHead>
-                      <TableHead className="w-[15%] px-4 py-4 text-right text-muted-foreground">
-                        Montant
-                      </TableHead>
-                      <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactions.map((transaction) => (
-                      <TableRow key={transaction.id} className="border-border">
-                        <TableCell className="px-6 py-4 text-muted-foreground">
-                          {formatDate(transaction.executedAt)}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-muted-foreground">
-                          {PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}
-                        </TableCell>
-                        <TableCell className="px-4 py-4">
-                          <TransactionDetailCell transaction={transaction} />
-                        </TableCell>
-                        <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
-                          {transaction.description ?? '—'}
-                        </TableCell>
-                        <TableCell
-                          className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
-                            transaction,
-                          )}`}
-                        >
-                          {formatSignedTransactionAmount(transaction)}
-                        </TableCell>
-                        <TableCell className="px-6 py-4 text-right">
-                          <div className="flex justify-end">
-                            <PortfolioTransactionRowActions
-                              accountId={account.id}
-                              accountKind={account.kind}
-                              positions={positionShells}
-                              transaction={transaction}
-                            />
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          ) : (
-            <Card className="px-6 py-8">
-              <div className="mx-auto max-w-2xl text-center">
-                <CardLabel size="md">Opérations</CardLabel>
-                <CardTitle size="xl" className="mt-3">
-                  Aucune opération pour le moment
-                </CardTitle>
-                <CardDescription size="lg" className="mt-3">
-                  Commencez par enregistrer les versements, retraits, dividendes
-                  ou frais déjà passés sur ce compte.
-                </CardDescription>
-                <div className="mt-6 flex justify-center">
-                  <AddPortfolioTransactionDialog
-                    accountId={account.id}
-                    accountKind={account.kind}
-                    positions={positionShells}
-                  />
-                </div>
-              </div>
-            </Card>
-          )}
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Badge size="pill" className="normal-case tracking-normal">
-              {positions.length} position{positions.length > 1 ? 's' : ''}
-            </Badge>
-            <AddPortfolioPositionDialog accountId={account.id} />
-          </div>
-
-          {positions.length > 0 ? (
-            <>
-              <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
-                <Accordion multiple className="w-full">
-                  {positions.map((position) => (
-                    <PositionMobileAccordionItem
-                      key={position.id}
-                      accountId={account.id}
-                      accountKind={account.kind}
-                      currency={account.currency}
-                      latestValuation={
-                        latestPositionValuations.get(position.id) ?? null
-                      }
-                      position={position}
-                      positions={positionShells}
-                    />
-                  ))}
-                </Accordion>
-              </div>
-
-              <div className="hidden lg:block">
-                <Table className="table-fixed">
-                  <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="w-[38%] px-6 py-4 text-muted-foreground">
-                        Position
-                      </TableHead>
-                      <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
-                        Type
-                      </TableHead>
-                      <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
-                        Symbole
-                      </TableHead>
-                      <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
-                        ISIN
-                      </TableHead>
-                      <TableHead className="w-[16%] px-4 py-4 pr-10 text-right text-muted-foreground">
-                        {getPositionHoldingColumnLabel(account.kind)}
-                      </TableHead>
-                      <TableHead className="w-28 px-6 py-4 text-right text-muted-foreground">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {positions.map((position) => (
-                      <TableRow key={position.id} className="border-border">
-                        <TableCell className="px-6 py-4 whitespace-normal">
-                          <p className="font-medium text-white">
-                            {position.label}
-                          </p>
-                          {latestPositionValuations.get(position.id) ? (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {formatCurrency(
-                                latestPositionValuations.get(position.id)!
-                                  .value,
-                                account.currency,
-                              )}{' '}
-                              ·{' '}
-                              {formatDate(
-                                latestPositionValuations.get(position.id)!
-                                  .valuedAt,
-                              )}
-                            </p>
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-muted-foreground">
-                          {
-                            PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                              position.assetType
-                            ]
-                          }
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-muted-foreground">
-                          {position.symbol ?? '—'}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-muted-foreground">
-                          {position.isin ?? '—'}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 pr-10 text-right font-medium text-white">
-                          {formatPositionHolding(position, account.currency)}
-                        </TableCell>
-                        <TableCell className="px-6 py-4 text-right">
-                          <div className="flex justify-end">
-                            <PortfolioPositionRowActions
-                              accountId={account.id}
-                              accountKind={account.kind}
-                              position={position}
-                              positions={positionShells}
-                            />
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          ) : (
-            <Card className="px-6 py-8">
-              <div className="mx-auto max-w-2xl text-center">
-                <CardLabel size="md">Positions</CardLabel>
-                <CardTitle size="xl" className="mt-3">
-                  Aucune position pour le moment
-                </CardTitle>
-                <CardDescription size="lg" className="mt-3">
-                  Ajoutez une première position pour commencer à suivre le
-                  contenu de ce compte d&apos;investissement.
-                </CardDescription>
-                <div className="mt-6 flex justify-center">
-                  <AddPortfolioPositionDialog accountId={account.id} />
-                </div>
-              </div>
-            </Card>
-          )}
-        </section>
+          }
+          transactions={
+            <TransactionsSection
+              accountId={account.id}
+              accountKind={account.kind}
+              positionShells={positionShells}
+              transactions={transactions}
+            />
+          }
+          valuations={
+            <ValuationHistorySection
+              accountId={account.id}
+              currency={account.currency}
+              positions={positionShells}
+              valuationSnapshots={valuationSnapshots}
+            />
+          }
+        />
       </AppPage>
     </AppShell>
+  );
+}
+
+function TransactionsSection({
+  accountId,
+  accountKind,
+  positionShells,
+  transactions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  positionShells: PortfolioPositionSummary[];
+  transactions: PortfolioTransactionSummary[];
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Badge size="pill" className="normal-case tracking-normal">
+          {transactions.length} opération
+          {transactions.length > 1 ? 's' : ''}
+        </Badge>
+        <AddPortfolioTransactionDialog
+          accountId={accountId}
+          accountKind={accountKind}
+          positions={positionShells}
+        />
+      </div>
+
+      {transactions.length > 0 ? (
+        <>
+          <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
+            <Accordion multiple className="w-full">
+              {transactions.map((transaction) => (
+                <TransactionMobileAccordionItem
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  key={transaction.id}
+                  positions={positionShells}
+                  transaction={transaction}
+                />
+              ))}
+            </Accordion>
+          </div>
+
+          <div className="hidden lg:block">
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="w-[15%] px-6 py-4 text-muted-foreground">
+                    Date
+                  </TableHead>
+                  <TableHead className="w-[13%] px-4 py-4 text-muted-foreground">
+                    Type
+                  </TableHead>
+                  <TableHead className="w-[30%] px-4 py-4 text-muted-foreground">
+                    Détail
+                  </TableHead>
+                  <TableHead className="w-[17%] px-4 py-4 text-muted-foreground">
+                    Note
+                  </TableHead>
+                  <TableHead className="w-[15%] px-4 py-4 text-right text-muted-foreground">
+                    Montant
+                  </TableHead>
+                  <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                    Actions
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.map((transaction) => (
+                  <TableRow key={transaction.id} className="border-border">
+                    <TableCell className="px-6 py-4 text-muted-foreground">
+                      {formatDate(transaction.executedAt)}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
+                      {PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
+                      <TransactionDetailCell transaction={transaction} />
+                    </TableCell>
+                    <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                      {transaction.description ?? '—'}
+                    </TableCell>
+                    <TableCell
+                      className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
+                        transaction,
+                      )}`}
+                    >
+                      {formatSignedTransactionAmount(transaction)}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-right">
+                      <div className="flex justify-end">
+                        <PortfolioTransactionRowActions
+                          accountId={accountId}
+                          accountKind={accountKind}
+                          positions={positionShells}
+                          transaction={transaction}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      ) : (
+        <Card className="px-6 py-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <CardLabel size="md">Opérations</CardLabel>
+            <CardTitle size="xl" className="mt-3">
+              Aucune opération pour le moment
+            </CardTitle>
+            <CardDescription size="lg" className="mt-3">
+              Commencez par enregistrer les versements, retraits, dividendes ou
+              frais déjà passés sur ce compte.
+            </CardDescription>
+            <div className="mt-6 flex justify-center">
+              <AddPortfolioTransactionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                positions={positionShells}
+              />
+            </div>
+          </div>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function PositionsSection({
+  accountId,
+  accountKind,
+  currency,
+  latestPositionValuations,
+  positions,
+  positionShells,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  currency: string;
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  positions: PortfolioPositionHoldingSummary[];
+  positionShells: PortfolioPositionSummary[];
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Badge size="pill" className="normal-case tracking-normal">
+          {positions.length} position{positions.length > 1 ? 's' : ''}
+        </Badge>
+        <AddPortfolioPositionDialog accountId={accountId} />
+      </div>
+
+      {positions.length > 0 ? (
+        <>
+          <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
+            <Accordion multiple className="w-full">
+              {positions.map((position) => (
+                <PositionMobileAccordionItem
+                  key={position.id}
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  currency={currency}
+                  latestValuation={
+                    latestPositionValuations.get(position.id) ?? null
+                  }
+                  position={position}
+                  positions={positionShells}
+                />
+              ))}
+            </Accordion>
+          </div>
+
+          <div className="hidden lg:block">
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="w-[38%] px-6 py-4 text-muted-foreground">
+                    Position
+                  </TableHead>
+                  <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
+                    Type
+                  </TableHead>
+                  <TableHead className="w-[11%] px-4 py-4 text-muted-foreground">
+                    Symbole
+                  </TableHead>
+                  <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
+                    ISIN
+                  </TableHead>
+                  <TableHead className="w-[16%] px-4 py-4 pr-10 text-right text-muted-foreground">
+                    {getPositionHoldingColumnLabel(accountKind)}
+                  </TableHead>
+                  <TableHead className="w-28 px-6 py-4 text-right text-muted-foreground">
+                    Actions
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {positions.map((position) => (
+                  <TableRow key={position.id} className="border-border">
+                    <TableCell className="px-6 py-4 whitespace-normal">
+                      <p className="font-medium text-white">{position.label}</p>
+                      {latestPositionValuations.get(position.id) ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {formatCurrency(
+                            latestPositionValuations.get(position.id)!.value,
+                            currency,
+                          )}{' '}
+                          ·{' '}
+                          {formatDate(
+                            latestPositionValuations.get(position.id)!.valuedAt,
+                          )}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
+                      {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
+                      {position.symbol ?? '—'}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 text-muted-foreground">
+                      {position.isin ?? '—'}
+                    </TableCell>
+                    <TableCell className="px-4 py-4 pr-10 text-right font-medium text-white">
+                      {formatPositionHolding(position, currency)}
+                    </TableCell>
+                    <TableCell className="px-6 py-4 text-right">
+                      <div className="flex justify-end">
+                        <PortfolioPositionRowActions
+                          accountId={accountId}
+                          accountKind={accountKind}
+                          position={position}
+                          positions={positionShells}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      ) : (
+        <Card className="px-6 py-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <CardLabel size="md">Positions</CardLabel>
+            <CardTitle size="xl" className="mt-3">
+              Aucune position pour le moment
+            </CardTitle>
+            <CardDescription size="lg" className="mt-3">
+              Ajoutez une première position pour commencer à suivre le contenu
+              de ce compte d&apos;investissement.
+            </CardDescription>
+            <div className="mt-6 flex justify-center">
+              <AddPortfolioPositionDialog accountId={accountId} />
+            </div>
+          </div>
+        </Card>
+      )}
+    </section>
   );
 }
 
