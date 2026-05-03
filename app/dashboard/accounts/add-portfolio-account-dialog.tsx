@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Plus } from 'lucide-react';
 
@@ -23,6 +24,7 @@ import { AddPortfolioAccountForm } from './add-portfolio-account-form';
  * Client-side dialog trigger and container for the portfolio account form.
  */
 export function AddPortfolioAccountDialog() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -57,7 +59,10 @@ export function AddPortfolioAccountDialog() {
               name: '',
             }}
             onCancel={() => setOpen(false)}
-            onSuccess={() => setOpen(false)}
+            onSuccess={() => {
+              setOpen(false);
+              router.refresh();
+            }}
           />
         </div>
       </DialogContent>

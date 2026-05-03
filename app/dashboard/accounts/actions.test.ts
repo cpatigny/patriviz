@@ -5,7 +5,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
-import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import type {
@@ -40,8 +39,6 @@ type UpdatePrismaPortfolioAccountMock = (input: {
 }) => Promise<PortfolioAccountSummary>;
 
 type ArchivePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
-type RefreshMock = () => void;
-type RedirectMock = (href: string) => never;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -53,8 +50,6 @@ const updatePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioAccountMock>;
 const archivePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<ArchivePrismaPortfolioAccountMock>;
-const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
-const redirectMock = jest.fn() as jest.MockedFunction<RedirectMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -66,14 +61,6 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   findPrismaPortfolioAccountByIdForProfile:
     findPrismaPortfolioAccountByIdForProfileMock,
   updatePrismaPortfolioAccount: updatePrismaPortfolioAccountMock,
-}));
-
-jest.mock('next/cache', () => ({
-  refresh: refreshMock,
-}));
-
-jest.mock('next/navigation', () => ({
-  redirect: redirectMock,
 }));
 
 describe('portfolio account actions', () => {
@@ -94,8 +81,6 @@ describe('portfolio account actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     updatePrismaPortfolioAccountMock.mockReset();
     archivePrismaPortfolioAccountMock.mockReset();
-    refreshMock.mockReset();
-    redirectMock.mockReset();
   });
 
   it('returns a schema validation error when the institution is too long', async () => {
@@ -241,7 +226,6 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       profileId: 'profile-1',
     });
-    expect(refreshMock).toHaveBeenCalled();
   });
 
   it('returns a success state after updating a valid account', async () => {
@@ -296,7 +280,6 @@ describe('portfolio account actions', () => {
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       name: 'PEA long terme',
     });
-    expect(refreshMock).toHaveBeenCalled();
   });
 
   it('returns an error when the edited account is not accessible', async () => {
@@ -427,7 +410,7 @@ describe('portfolio account actions', () => {
     });
   });
 
-  it('redirects to the accounts list after archiving an accessible account', async () => {
+  it('returns a success state after archiving an accessible account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
@@ -446,21 +429,18 @@ describe('portfolio account actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    redirectMock.mockImplementation((href: string) => {
-      throw new Error(`NEXT_REDIRECT:${href}`);
-    });
-
     const { archivePortfolioAccountAction } = await import('./actions');
     const formData = new FormData();
     formData.set('accountId', 'account-1');
 
     await expect(
       archivePortfolioAccountAction(initialArchiveState, formData),
-    ).rejects.toThrow(`NEXT_REDIRECT:${APP_ROUTES.dashboardAccounts}`);
+    ).resolves.toEqual({
+      message: 'Compte archivé.',
+      status: 'success',
+    });
 
     expect(archivePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
-    expect(refreshMock).toHaveBeenCalled();
-    expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.dashboardAccounts);
   });
 
   it('returns an error when archiving an inaccessible account', async () => {

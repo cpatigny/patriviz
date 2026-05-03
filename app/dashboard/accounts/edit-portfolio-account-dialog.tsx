@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Pencil } from 'lucide-react';
 
@@ -28,6 +29,7 @@ type EditPortfolioAccountDialogProps = {
 export function EditPortfolioAccountDialog({
   account,
 }: EditPortfolioAccountDialogProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -63,7 +65,10 @@ export function EditPortfolioAccountDialog({
               name: account.name,
             }}
             onCancel={() => setOpen(false)}
-            onSuccess={() => setOpen(false)}
+            onSuccess={() => {
+              setOpen(false);
+              router.refresh();
+            }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"
             successMode="close"

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from 'react';
 
 import { Archive } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { ActionButton } from '@/components/ui/action';
@@ -17,6 +18,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { cn } from '@/lib/utils';
 
 import {
@@ -39,6 +41,7 @@ type ArchivePortfolioAccountButtonProps = {
 export function ArchivePortfolioAccountButton({
   accountId,
 }: ArchivePortfolioAccountButtonProps) {
+  const router = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     archivePortfolioAccountAction,
@@ -46,12 +49,18 @@ export function ArchivePortfolioAccountButton({
   );
 
   useEffect(() => {
+    if (state.status === 'success') {
+      router.push(APP_ROUTES.dashboardAccounts);
+      router.refresh();
+      return;
+    }
+
     if (!state.message) {
       return;
     }
 
     toast.error(state.message);
-  }, [state.message]);
+  }, [router, state.message, state.status]);
 
   return (
     <AlertDialog open={requestedOpen} onOpenChange={setRequestedOpen}>

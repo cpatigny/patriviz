@@ -1,11 +1,7 @@
 'use server';
 
-import { refresh } from 'next/cache';
-import { redirect } from 'next/navigation';
-
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
-import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   archivePrismaPortfolioAccount,
   createPrismaPortfolioAccount,
@@ -73,8 +69,6 @@ export async function createPortfolioAccountAction(
     return getCreatePortfolioAccountServiceErrorState(result.code);
   }
 
-  refresh();
-
   return {
     focusField: null,
     nameError: null,
@@ -121,8 +115,6 @@ export async function updatePortfolioAccountAction(
     return getUpdatePortfolioAccountServiceErrorState(result.code);
   }
 
-  refresh();
-
   return {
     focusField: null,
     nameError: null,
@@ -139,8 +131,8 @@ export async function updatePortfolioAccountAction(
  * action reducer contract.
  * @param formData Raw browser form payload submitted by the archive
  * confirmation dialog.
- * @returns The next confirmation state when validation fails. On success, this
- * action redirects back to the account list after refreshing cached data.
+ * @returns The next confirmation state. Successful submissions are handled by
+ * the client confirmation component so it can navigate and refresh together.
  */
 export async function archivePortfolioAccountAction(
   _previousState: ArchivePortfolioAccountState,
@@ -172,8 +164,10 @@ export async function archivePortfolioAccountAction(
     };
   }
 
-  refresh();
-  redirect(APP_ROUTES.dashboardAccounts);
+  return {
+    message: 'Compte archivé.',
+    status: 'success',
+  };
 }
 
 async function findPrismaPortfolioAccountByIdForProfileForActions(
