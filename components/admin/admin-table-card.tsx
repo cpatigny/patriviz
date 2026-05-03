@@ -1,11 +1,6 @@
 import type { ReactNode } from 'react';
 
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 
 type AdminTableCardProps = {
@@ -18,7 +13,8 @@ type AdminTableCardProps = {
 };
 
 /**
- * Shared admin card shell for table-driven read models.
+ * Shared admin section header for table-driven read models. The actual desktop
+ * table and mobile responsive list own their visual surface directly.
  */
 export function AdminTableCard({
   actions,
@@ -29,8 +25,8 @@ export function AdminTableCard({
   title,
 }: AdminTableCardProps) {
   return (
-    <Card className="overflow-hidden">
-      <CardHeader layout="split" className="border-b border-border px-6 py-6">
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
           <CardLabel>{eyebrow}</CardLabel>
           <div className="space-y-2">
@@ -46,17 +42,17 @@ export function AdminTableCard({
             {actions}
           </div>
         ) : null}
-      </CardHeader>
+      </div>
 
       {children ? (
         children
       ) : (
-        <div className="px-6 py-10">
+        <div className="rounded-[24px] border border-border bg-card px-6 py-10">
           <p className="text-sm leading-6 text-zinc-400">
             {emptyMessage ?? 'Aucune donnée à afficher.'}
           </p>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

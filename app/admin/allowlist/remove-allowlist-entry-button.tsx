@@ -66,15 +66,26 @@ export function RemoveAllowlistEntryButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setRequestedOpen}>
-      <ActionButton
-        type="button"
-        variant="destructive"
-        size="compact"
-        onClick={() => setRequestedOpen(true)}
-        iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
-      >
-        Supprimer
-      </ActionButton>
+      <>
+        <button
+          type="button"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#391517] text-[#ff7f7f] transition-colors hover:bg-[#4a191c] hover:text-[#ff9b9b] sm:hidden"
+          aria-label="Supprimer cette adresse autorisée"
+          onClick={() => setRequestedOpen(true)}
+        >
+          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+        </button>
+        <ActionButton
+          type="button"
+          variant="destructive"
+          size="compact"
+          className="hidden sm:inline-flex"
+          onClick={() => setRequestedOpen(true)}
+          iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+        >
+          Supprimer
+        </ActionButton>
+      </>
 
       <AlertDialogContent>
         <AlertDialogHeader className="items-center text-center">

@@ -1,20 +1,21 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+
 import { AdminPageHeader } from './admin-page-header';
 import {
   AdminResponsiveDataRow,
   AdminResponsiveList,
   AdminResponsiveListItem,
 } from './admin-responsive-list';
-import {
-  AdminTable,
-  AdminTableBody,
-  AdminTableCell,
-  AdminTableHead,
-  AdminTableHeader,
-  AdminTableRow,
-} from './admin-table';
 import { AdminTableCard } from './admin-table-card';
 
 describe('admin shared components', () => {
@@ -69,20 +70,22 @@ describe('admin shared components', () => {
     expect(screen.getByText('Aucune ligne.')).toBeInTheDocument();
   });
 
-  it('renders the shared admin table wrappers on top of the shadcn primitive', () => {
+  it('renders admin tables directly on top of the shared table primitive', () => {
     render(
-      <AdminTable>
-        <AdminTableHeader>
-          <AdminTableRow>
-            <AdminTableHead>Nom</AdminTableHead>
-          </AdminTableRow>
-        </AdminTableHeader>
-        <AdminTableBody>
-          <AdminTableRow>
-            <AdminTableCell>Owner</AdminTableCell>
-          </AdminTableRow>
-        </AdminTableBody>
-      </AdminTable>,
+      <Table className="divide-y divide-border">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              Nom
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="[&_tr]:border-border bg-transparent">
+          <TableRow className="border-border">
+            <TableCell className="px-6 py-4">Owner</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
     );
 
     expect(screen.getByText('Nom')).toHaveAttribute('data-slot', 'table-head');
@@ -96,7 +99,7 @@ describe('admin shared components', () => {
     expect(screen.getByText('Owner').className).toContain('px-6');
   });
 
-  it('renders the shared responsive admin list wrappers', async () => {
+  it('renders the shared responsive admin list wrappers', () => {
     render(
       <AdminResponsiveList>
         <AdminResponsiveListItem

@@ -120,7 +120,7 @@ export function PortfolioPositionRowActions({
               </button>
               <button
                 type="button"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/18 hover:text-red-200"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#391517] text-[#ff7f7f] transition-colors hover:bg-[#4a191c] hover:text-[#ff9b9b]"
                 aria-label={`Supprimer ${position.label}`}
                 onClick={() => setDeleteOpen(true)}
               >

@@ -8,16 +8,16 @@ import {
   AdminResponsiveList,
   AdminResponsiveListItem,
 } from '@/components/admin/admin-responsive-list';
-import {
-  AdminTable,
-  AdminTableBody,
-  AdminTableCell,
-  AdminTableHead,
-  AdminTableHeader,
-  AdminTableRow,
-} from '@/components/admin/admin-table';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 
@@ -101,7 +101,7 @@ export default async function AdminAllowlistPage() {
               </AdminResponsiveList>
 
               <div className="hidden min-[980px]:block">
-                <AdminTable>
+                <Table className="divide-y divide-border">
                   <colgroup>
                     <col className="w-[28%]" />
                     <col className="w-[30%]" />
@@ -109,47 +109,49 @@ export default async function AdminAllowlistPage() {
                     <col className="w-[15%]" />
                     <col className="w-[12%]" />
                   </colgroup>
-                  <AdminTableHeader>
-                    <AdminTableRow>
-                      <AdminTableHead scope="col">E-mail</AdminTableHead>
-                      <AdminTableHead scope="col" className="min-w-[10rem]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col" className="px-6">
+                        E-mail
+                      </TableHead>
+                      <TableHead scope="col" className="min-w-[10rem] px-6">
                         Note
-                      </AdminTableHead>
-                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                      </TableHead>
+                      <TableHead scope="col" className="px-6 whitespace-nowrap">
                         Ajouté le
-                      </AdminTableHead>
-                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                      </TableHead>
+                      <TableHead scope="col" className="px-6 whitespace-nowrap">
                         Mis à jour
-                      </AdminTableHead>
-                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                      </TableHead>
+                      <TableHead scope="col" className="px-6 whitespace-nowrap">
                         Actions
-                      </AdminTableHead>
-                    </AdminTableRow>
-                  </AdminTableHeader>
-                  <AdminTableBody>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="[&_tr]:border-border bg-transparent">
                     {entries.map((entry) => (
-                      <AdminTableRow key={entry.id}>
-                        <AdminTableCell className="text-sm font-medium text-white">
+                      <TableRow key={entry.id} className="border-border">
+                        <TableCell className="px-6 py-4 text-sm font-medium text-white">
                           {entry.email}
-                        </AdminTableCell>
-                        <AdminTableCell className="min-w-[10rem] whitespace-normal text-sm text-zinc-400">
-                          {entry.note ?? 'Aucune note'}
-                        </AdminTableCell>
-                        <AdminTableCell className="whitespace-nowrap text-sm text-zinc-400">
+                        </TableCell>
+                        <TableCell className="min-w-[10rem] px-6 py-4 whitespace-normal text-sm text-zinc-400">
+                          {entry.note ?? '—'}
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-zinc-400">
                           {formatAdminDate(entry.createdAt)}
-                        </AdminTableCell>
-                        <AdminTableCell className="whitespace-nowrap text-sm text-zinc-400">
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap text-sm text-zinc-400">
                           {formatAdminDate(entry.updatedAt)}
-                        </AdminTableCell>
-                        <AdminTableCell className="whitespace-nowrap">
+                        </TableCell>
+                        <TableCell className="px-6 py-4 whitespace-nowrap">
                           <div className="flex justify-end">
                             <RemoveAllowlistEntryButton entryId={entry.id} />
                           </div>
-                        </AdminTableCell>
-                      </AdminTableRow>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </AdminTableBody>
-                </AdminTable>
+                  </TableBody>
+                </Table>
               </div>
             </>
           ) : null}

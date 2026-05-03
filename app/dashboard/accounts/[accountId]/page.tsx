@@ -236,11 +236,7 @@ export default async function DashboardAccountDetailPage({
 
         <section className="space-y-4">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Badge
-              variant="surface"
-              size="pill"
-              className="normal-case tracking-normal"
-            >
+            <Badge size="pill" className="normal-case tracking-normal">
               {transactions.length} opération
               {transactions.length > 1 ? 's' : ''}
             </Badge>
@@ -252,8 +248,8 @@ export default async function DashboardAccountDetailPage({
           </div>
 
           {transactions.length > 0 ? (
-            <Card className="overflow-hidden px-0 py-0">
-              <div className="lg:hidden">
+            <>
+              <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
                 <Accordion multiple className="w-full">
                   {transactions.map((transaction) => (
                     <TransactionMobileAccordionItem
@@ -269,7 +265,7 @@ export default async function DashboardAccountDetailPage({
 
               <div className="hidden lg:block">
                 <Table className="table-fixed">
-                  <TableHeader className="bg-muted/40">
+                  <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
                       <TableHead className="w-[15%] px-6 py-4 text-muted-foreground">
                         Date
@@ -328,7 +324,7 @@ export default async function DashboardAccountDetailPage({
                   </TableBody>
                 </Table>
               </div>
-            </Card>
+            </>
           ) : (
             <Card className="px-6 py-8">
               <div className="mx-auto max-w-2xl text-center">
@@ -354,19 +350,15 @@ export default async function DashboardAccountDetailPage({
 
         <section className="space-y-4">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Badge
-              variant="surface"
-              size="pill"
-              className="normal-case tracking-normal"
-            >
+            <Badge size="pill" className="normal-case tracking-normal">
               {positions.length} position{positions.length > 1 ? 's' : ''}
             </Badge>
             <AddPortfolioPositionDialog accountId={account.id} />
           </div>
 
           {positions.length > 0 ? (
-            <Card className="overflow-hidden px-0 py-0">
-              <div className="lg:hidden">
+            <>
+              <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
                 <Accordion multiple className="w-full">
                   {positions.map((position) => (
                     <PositionMobileAccordionItem
@@ -386,7 +378,7 @@ export default async function DashboardAccountDetailPage({
 
               <div className="hidden lg:block">
                 <Table className="table-fixed">
-                  <TableHeader className="bg-muted/40">
+                  <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
                       <TableHead className="w-[38%] px-6 py-4 text-muted-foreground">
                         Position
@@ -461,7 +453,7 @@ export default async function DashboardAccountDetailPage({
                   </TableBody>
                 </Table>
               </div>
-            </Card>
+            </>
           ) : (
             <Card className="px-6 py-8">
               <div className="mx-auto max-w-2xl text-center">
@@ -741,11 +733,7 @@ function ValuationHistorySection({
   return (
     <section className="space-y-4">
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Badge
-          variant="surface"
-          size="pill"
-          className="normal-case tracking-normal"
-        >
+        <Badge size="pill" className="normal-case tracking-normal">
           {valuationSnapshots.length} valorisation
           {valuationSnapshots.length > 1 ? 's' : ''}
         </Badge>
@@ -758,22 +746,25 @@ function ValuationHistorySection({
       {valuationSnapshots.length > 0 ? (
         <div className="space-y-4">
           <div className="hidden md:block">
-            <Table className="table-fixed border-separate [border-spacing:0]">
+            <Table
+              className="table-fixed border-separate [border-spacing:0]"
+              containerClassName="rounded-none border-0 bg-transparent"
+            >
               <TableHeader>
                 <TableRow className="border-border bg-card hover:bg-card">
-                  <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-muted/40 px-6 py-4 text-muted-foreground">
+                  <TableHead className="w-[6rem] rounded-l-xl border-y border-l border-border bg-[#15181D] px-6 py-4 text-muted-foreground">
                     Date
                   </TableHead>
-                  <TableHead className="w-[50%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
+                  <TableHead className="w-[50%] border-y border-border bg-[#15181D] px-4 py-4 text-muted-foreground">
                     Position
                   </TableHead>
-                  <TableHead className="w-[10%] border-y border-border bg-muted/40 px-4 py-4 text-muted-foreground">
+                  <TableHead className="w-[10%] border-y border-border bg-[#15181D] px-4 py-4 text-muted-foreground">
                     Détail
                   </TableHead>
-                  <TableHead className="w-[10rem] border-y border-border bg-muted/40 px-4 py-4 text-right text-muted-foreground">
+                  <TableHead className="w-[10rem] border-y border-border bg-[#15181D] px-4 py-4 text-right text-muted-foreground">
                     Valeur
                   </TableHead>
-                  <TableHead className="w-[6.5rem] rounded-r-xl border-y border-r border-border bg-muted/40 px-6 py-4 text-right text-muted-foreground">
+                  <TableHead className="w-[6.5rem] rounded-r-xl border-y border-r border-border bg-[#15181D] px-6 py-4 text-right text-muted-foreground">
                     Actions
                   </TableHead>
                 </TableRow>

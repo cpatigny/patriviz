@@ -8,16 +8,16 @@ import {
   AdminResponsiveList,
   AdminResponsiveListItem,
 } from '@/components/admin/admin-responsive-list';
-import {
-  AdminTable,
-  AdminTableBody,
-  AdminTableCell,
-  AdminTableHead,
-  AdminTableHeader,
-  AdminTableRow,
-} from '@/components/admin/admin-table';
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import {
   ACCOUNT_ACCESS_STATES,
@@ -80,95 +80,95 @@ export default async function AdminAccountsPage() {
           {accounts.length > 0 ? (
             <>
               <AdminResponsiveList hideFromClassName="min-[1100px]:hidden">
-                {accounts.map((account) =>
-                  (() => {
-                    const profileName =
-                      account.profile.displayName ?? 'Profil sans nom';
-                    const accountName = account.name ?? 'Nom non renseigné';
-                    const showsAccountName = accountName !== profileName;
+                {accounts.map((account) => {
+                  const profileName =
+                    account.profile.displayName ?? 'Profil sans nom';
+                  const accountName = account.name ?? 'Nom non renseigné';
+                  const showsAccountName = accountName !== profileName;
 
-                    return (
-                      <AdminResponsiveListItem
-                        key={account.id}
-                        value={account.id}
-                        detailLabel="Détails du compte"
-                        summary={
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold leading-6 text-white">
-                              {account.email ?? 'Adresse non renseignée'}
-                            </p>
-                            <Badge variant="surface" className="w-fit">
-                              <ShieldCheck
+                  return (
+                    <AdminResponsiveListItem
+                      key={account.id}
+                      value={account.id}
+                      detailLabel="Détails du compte"
+                      summary={
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold leading-6 text-white">
+                            {account.email ?? 'Adresse non renseignée'}
+                          </p>
+                          <Badge variant="surface" className="w-fit">
+                            <ShieldCheck
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5"
+                            />
+                            {getAccountRoleLabel(account.role)}
+                          </Badge>
+                        </div>
+                      }
+                      details={
+                        <>
+                          <AdminResponsiveDataRow label="Profil">
+                            <span className="text-zinc-300">{profileName}</span>
+                          </AdminResponsiveDataRow>
+                          {showsAccountName ? (
+                            <AdminResponsiveDataRow label="Nom du compte">
+                              <span className="text-zinc-300">
+                                {accountName}
+                              </span>
+                            </AdminResponsiveDataRow>
+                          ) : null}
+                          <AdminResponsiveDataRow label="Accès">
+                            <Badge
+                              variant={getAccessBadgeVariant(
+                                account.accessState,
+                              )}
+                              className="w-fit whitespace-nowrap"
+                            >
+                              <Link2
                                 aria-hidden="true"
                                 className="h-3.5 w-3.5"
                               />
-                              {getAccountRoleLabel(account.role)}
+                              {getAccessLabel(account.accessState)}
                             </Badge>
-                          </div>
-                        }
-                        details={
-                          <>
-                            <AdminResponsiveDataRow label="Profil">
-                              <span className="text-zinc-300">
-                                {profileName}
-                              </span>
-                            </AdminResponsiveDataRow>
-                            {showsAccountName ? (
-                              <AdminResponsiveDataRow label="Nom du compte">
-                                <span className="text-zinc-300">
-                                  {accountName}
-                                </span>
-                              </AdminResponsiveDataRow>
-                            ) : null}
-                            <AdminResponsiveDataRow label="Accès">
-                              <Badge
-                                variant={getAccessBadgeVariant(
-                                  account.accessState,
-                                )}
-                                className="w-fit whitespace-nowrap"
-                              >
-                                <Link2
-                                  aria-hidden="true"
-                                  className="h-3.5 w-3.5"
-                                />
-                                {getAccessLabel(account.accessState)}
-                              </Badge>
-                            </AdminResponsiveDataRow>
-                          </>
-                        }
-                      />
-                    );
-                  })(),
-                )}
+                          </AdminResponsiveDataRow>
+                        </>
+                      }
+                    />
+                  );
+                })}
               </AdminResponsiveList>
 
               <div className="hidden min-[1100px]:block">
-                <AdminTable>
+                <Table className="divide-y divide-border">
                   <colgroup>
                     <col className="w-[34%]" />
                     <col className="w-[18%]" />
                     <col className="w-[28%]" />
                     <col className="w-[20%]" />
                   </colgroup>
-                  <AdminTableHeader>
-                    <AdminTableRow>
-                      <AdminTableHead scope="col">E-mail</AdminTableHead>
-                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col" className="px-6">
+                        E-mail
+                      </TableHead>
+                      <TableHead scope="col" className="px-6 whitespace-nowrap">
                         Rôle
-                      </AdminTableHead>
-                      <AdminTableHead scope="col">Profil</AdminTableHead>
-                      <AdminTableHead scope="col" className="whitespace-nowrap">
+                      </TableHead>
+                      <TableHead scope="col" className="px-6">
+                        Profil
+                      </TableHead>
+                      <TableHead scope="col" className="px-6 whitespace-nowrap">
                         Accès
-                      </AdminTableHead>
-                    </AdminTableRow>
-                  </AdminTableHeader>
-                  <AdminTableBody>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="[&_tr]:border-border bg-transparent">
                     {accounts.map((account) => (
-                      <AdminTableRow key={account.id}>
-                        <AdminTableCell className="text-sm font-medium text-white">
+                      <TableRow key={account.id} className="border-border">
+                        <TableCell className="px-6 py-4 text-sm font-medium text-white">
                           {account.email ?? 'Adresse non renseignée'}
-                        </AdminTableCell>
-                        <AdminTableCell>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
                           <Badge variant="surface">
                             <ShieldCheck
                               aria-hidden="true"
@@ -176,13 +176,13 @@ export default async function AdminAccountsPage() {
                             />
                             {getAccountRoleLabel(account.role)}
                           </Badge>
-                        </AdminTableCell>
-                        <AdminTableCell>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
                           <p className="text-sm font-medium text-white">
                             {account.profile.displayName ?? 'Profil sans nom'}
                           </p>
-                        </AdminTableCell>
-                        <AdminTableCell>
+                        </TableCell>
+                        <TableCell className="px-6 py-4">
                           <Badge
                             variant={getAccessBadgeVariant(account.accessState)}
                             className="whitespace-nowrap"
@@ -190,11 +190,11 @@ export default async function AdminAccountsPage() {
                             <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
                             {getAccessLabel(account.accessState)}
                           </Badge>
-                        </AdminTableCell>
-                      </AdminTableRow>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </AdminTableBody>
-                </AdminTable>
+                  </TableBody>
+                </Table>
               </div>
             </>
           ) : null}
