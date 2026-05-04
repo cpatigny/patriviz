@@ -176,8 +176,8 @@ export default async function DashboardAccountDetailPage({
           </div>
         </header>
 
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.7fr)_minmax(17rem,0.7fr)]">
-          <Card className="px-6 py-6">
+        <section className="grid items-stretch gap-4 xl:grid-cols-3">
+          <Card className="h-full px-6 py-6">
             <div className="space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2">
@@ -204,7 +204,7 @@ export default async function DashboardAccountDetailPage({
             </div>
           </Card>
 
-          <Card className="px-6 py-6">
+          <Card className="h-full px-6 py-6">
             <CardLabel>Liquidités</CardLabel>
             <CardTitle size="xl" className="mt-3">
               {formatCurrency(accountCashBalance, account.currency)}
@@ -820,7 +820,7 @@ function AccountValuationSummaryCard({
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
   return (
-    <Card className="px-6 py-6">
+    <Card className="h-full px-6 py-6">
       <CardLabel>Dernière valorisation</CardLabel>
       {latestAccountValuation ? (
         <>
