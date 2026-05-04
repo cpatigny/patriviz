@@ -8,17 +8,20 @@ import {
 } from './use-action-state-feedback';
 
 function FeedbackProbe({
+  onError,
   onSuccess,
   showErrorToast,
   showSuccessToast,
   state,
 }: {
+  onError?: ((message: string) => void) | undefined;
   onSuccess?: ((message: string) => void) | undefined;
   showErrorToast?: boolean | undefined;
   showSuccessToast?: boolean | undefined;
   state: ActionFeedbackState;
 }) {
   useActionStateFeedback(state, {
+    onError,
     onSuccess,
     showErrorToast,
     showSuccessToast,
@@ -95,6 +98,56 @@ describe('useActionStateFeedback', () => {
     });
 
     expect(successToastSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows one error toast for a repeated error state', async () => {
+    const onError = jest.fn();
+    const errorState: ActionFeedbackState = {
+      message: 'Supprimez d’abord l’historique lié à cette position',
+      status: 'error',
+    };
+
+    const { rerender } = render(
+      <FeedbackProbe state={errorState} onError={onError} showErrorToast />,
+    );
+
+    await waitFor(() => {
+      expect(errorToastSpy).toHaveBeenCalledWith(
+        'Supprimez d’abord l’historique lié à cette position',
+      );
+    });
+
+    rerender(
+      <FeedbackProbe state={errorState} onError={onError} showErrorToast />,
+    );
+
+    expect(errorToastSpy).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles a later error state with the same message', async () => {
+    const firstErrorState: ActionFeedbackState = {
+      message: 'Action impossible.',
+      status: 'error',
+    };
+    const secondErrorState: ActionFeedbackState = {
+      message: 'Action impossible.',
+      status: 'error',
+    };
+
+    const { rerender } = render(
+      <FeedbackProbe state={firstErrorState} showErrorToast />,
+    );
+
+    await waitFor(() => {
+      expect(errorToastSpy).toHaveBeenCalledTimes(1);
+    });
+
+    rerender(<FeedbackProbe state={secondErrorState} showErrorToast />);
+
+    await waitFor(() => {
+      expect(errorToastSpy).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('can suppress the success toast while still running success work', async () => {

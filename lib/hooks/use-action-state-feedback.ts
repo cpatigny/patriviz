@@ -22,7 +22,7 @@ type UseActionStateFeedbackOptions = {
 
 /**
  * Shows consistent toast feedback for action-state mutations and deduplicates
- * the same successful action state during client re-renders.
+ * the same action state during client re-renders.
  *
  * @param state Current action state returned by useActionState.
  * @param options Optional callbacks and toast display controls for success and
@@ -33,20 +33,21 @@ export function useActionStateFeedback(
   state: ActionFeedbackState,
   options: UseActionStateFeedbackOptions = {},
 ) {
-  const lastHandledSuccessStateRef = useRef<ActionFeedbackState | null>(null);
+  const lastHandledStateRef = useRef<ActionFeedbackState | null>(null);
   const { onError, onSuccess, showErrorToast, showSuccessToast } = options;
 
   useEffect(() => {
     if (!state.message) {
+      lastHandledStateRef.current = null;
+      return;
+    }
+
+    if (lastHandledStateRef.current === state) {
       return;
     }
 
     if (state.status === 'success') {
-      if (lastHandledSuccessStateRef.current === state) {
-        return;
-      }
-
-      lastHandledSuccessStateRef.current = state;
+      lastHandledStateRef.current = state;
 
       if (showSuccessToast !== false) {
         toast.success(state.message);
@@ -56,9 +57,9 @@ export function useActionStateFeedback(
       return;
     }
 
-    lastHandledSuccessStateRef.current = null;
-
     if (state.status === 'error') {
+      lastHandledStateRef.current = state;
+
       if (showErrorToast) {
         toast.error(state.message);
       }
