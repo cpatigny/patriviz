@@ -248,7 +248,7 @@ export function ValuationHistorySection({
                                 snapshot={snapshot}
                               />
                             ) : (
-                              <ArchivedHistoryActionIndicator />
+                              <ArchivedHistoryActionIndicator layout="inline" />
                             )}
                           </div>
                         ) : null}

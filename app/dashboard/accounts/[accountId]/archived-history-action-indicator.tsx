@@ -14,9 +14,20 @@ import {
  */
 export function ArchivedHistoryActionIndicator({
   label = 'Position archivée',
+  layout = 'icon',
 }: {
   label?: string;
+  layout?: 'icon' | 'inline';
 }) {
+  if (layout === 'inline') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-xs font-medium text-muted-foreground">
+        <Archive aria-hidden="true" className="h-3.5 w-3.5" />
+        {label}
+      </span>
+    );
+  }
+
   return (
     <TooltipProvider>
       <Tooltip>

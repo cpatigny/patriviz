@@ -380,7 +380,7 @@ function TransactionMobileAccordionItem({
                     transaction={transaction}
                   />
                 ) : (
-                  <ArchivedHistoryActionIndicator />
+                  <ArchivedHistoryActionIndicator layout="inline" />
                 )
               }
             />
