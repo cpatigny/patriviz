@@ -844,6 +844,46 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('blocks editing a transaction linked to an archived position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { updatePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = createCashTransactionFormData();
+    formData.set('transactionId', 'transaction-1');
+
+    await expect(
+      updatePortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Cette opération est introuvable',
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+  });
+
   it('blocks editing a transaction for an archived account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -1020,6 +1060,35 @@ describe('portfolio transaction actions', () => {
   });
 
   it('blocks deleting a transaction for an archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { deletePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+
+    await expect(
+      deletePortfolioTransactionAction(undefined, formData),
+    ).resolves.toEqual({
+      message: 'Cette opération est introuvable',
+      status: 'error',
+    });
+
+    expect(deletePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks deleting a transaction linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {

@@ -435,6 +435,43 @@ describe('portfolio position services', () => {
     });
   });
 
+  it('rejects deletion when valuation snapshots are still linked', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const deletePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    countLinkedPortfolioTransactions.mockResolvedValue(0);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(1);
+
+    await expect(
+      deletePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        deletePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists,
+    });
+
+    expect(deletePersistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects deletion when the position is not accessible', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;

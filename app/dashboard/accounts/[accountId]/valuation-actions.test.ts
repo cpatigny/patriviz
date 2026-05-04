@@ -340,6 +340,33 @@ describe('portfolio valuation actions', () => {
     expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
   });
 
+  it('blocks editing a valuation snapshot linked to an archived position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { updatePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+    formData.set('snapshotId', 'snapshot-1');
+
+    await expect(
+      updatePortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Cette valorisation est introuvable',
+      status: 'error',
+      valueError: null,
+    });
+
+    expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
+  });
+
   it('blocks editing a valuation snapshot for an archived account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -403,6 +430,32 @@ describe('portfolio valuation actions', () => {
   });
 
   it('returns an error when deleting an inaccessible valuation snapshot', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { deletePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('snapshotId', 'snapshot-1');
+
+    await expect(
+      deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Cette valorisation est introuvable',
+      status: 'error',
+    });
+
+    expect(deletePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks deleting a valuation snapshot linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },

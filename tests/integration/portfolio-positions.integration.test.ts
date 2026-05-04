@@ -24,6 +24,7 @@ import {
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
+  seedPortfolioValuationSnapshot,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -177,6 +178,47 @@ describe('portfolio position integration', () => {
       ...(position.symbol ? { assetSymbol: position.symbol } : {}),
       quantity: '10.00000000',
       amount: '0.00',
+    });
+
+    await expect(
+      deletePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
+        createPortfolioPositionDb().deletePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: position.id,
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'LINKED_HISTORY_EXISTS',
+    });
+  });
+
+  it('rejects deletion when a valuation snapshot is still linked to the position', async () => {
+    const owner = await seedUser({
+      email: 'valuation-linked-position@example.com',
+      name: 'Valuation Linked Position',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
+    });
+
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2026-04-01T00:00:00.000Z'),
+      value: '500.00',
     });
 
     await expect(

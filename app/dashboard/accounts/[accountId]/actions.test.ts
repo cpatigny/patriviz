@@ -536,6 +536,34 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('returns an error when deleting a position still linked to valuations', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
+    countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(0);
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockResolvedValue(2);
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Supprimez d’abord l’historique lié à cette position',
+      status: 'error',
+    });
+
+    expect(deletePrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
   it('returns a success state after deleting an accessible position shell', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
