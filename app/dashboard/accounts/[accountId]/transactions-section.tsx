@@ -1,0 +1,515 @@
+/**
+ * @fileoverview Transaction tab UI for the account detail route.
+ */
+
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
+  PORTFOLIO_TRANSACTION_KIND_LABELS,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
+
+import {
+  formatCurrency,
+  formatDate,
+  formatMonthYear,
+  formatQuantity,
+  formatSignedCurrency,
+  getMonthKey,
+} from './account-detail-formatters';
+import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import { MobileDataRow } from './mobile-data-row';
+import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
+
+type TransactionsSectionProps = {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  positionShells: PortfolioPositionSummary[];
+  transactions: PortfolioTransactionSummary[];
+};
+
+/**
+ * Renders grouped account transactions for desktop and mobile layouts.
+ *
+ * @param accountId Account identifier used by row actions.
+ * @param accountKind Account kind used by transaction forms.
+ * @param positionShells Positions available for transaction actions.
+ * @param transactions Account transaction summaries.
+ * @returns Transaction tab content.
+ */
+export function TransactionsSection({
+  accountId,
+  accountKind,
+  positionShells,
+  transactions,
+}: TransactionsSectionProps) {
+  const transactionsByMonth = groupTransactionsByMonth(transactions);
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Badge size="pill" className="normal-case tracking-normal">
+          {transactions.length} opération
+          {transactions.length > 1 ? 's' : ''}
+        </Badge>
+        <AddPortfolioTransactionDialog
+          accountId={accountId}
+          accountKind={accountKind}
+          positions={positionShells}
+        />
+      </div>
+
+      {transactions.length > 0 ? (
+        <>
+          <div className="space-y-3 lg:hidden">
+            {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
+              <section
+                key={monthKey}
+                className="overflow-hidden rounded-[24px] border border-border bg-card"
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+                  <div>
+                    <CardLabel>
+                      {formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                    </CardLabel>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {monthlyTransactions.length} opération
+                      {monthlyTransactions.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <p className="text-right text-sm font-medium text-white">
+                    {formatSignedCurrency(
+                      getTransactionGroupTotal(monthlyTransactions),
+                      monthlyTransactions[0]!.currency,
+                    )}
+                  </p>
+                </div>
+
+                <Accordion multiple className="w-full">
+                  {monthlyTransactions.map((transaction) => (
+                    <TransactionMobileAccordionItem
+                      accountId={accountId}
+                      accountKind={accountKind}
+                      key={transaction.id}
+                      positions={positionShells}
+                      transaction={transaction}
+                    />
+                  ))}
+                </Accordion>
+              </section>
+            ))}
+          </div>
+
+          <div className="hidden lg:block">
+            <div className="space-y-4">
+              {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
+                <section
+                  key={monthKey}
+                  className="overflow-hidden rounded-[24px] border border-border bg-card"
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
+                    <div>
+                      <CardLabel>
+                        {formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                      </CardLabel>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {monthlyTransactions.length} opération
+                        {monthlyTransactions.length > 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    <p className="text-right text-sm font-medium text-white">
+                      {formatSignedCurrency(
+                        getTransactionGroupTotal(monthlyTransactions),
+                        monthlyTransactions[0]!.currency,
+                      )}
+                    </p>
+                  </div>
+
+                  <Table
+                    className="table-fixed"
+                    containerClassName="rounded-none border-0 bg-transparent"
+                  >
+                    <TableHeader>
+                      <TableRow className="border-border hover:bg-transparent">
+                        <TableHead className="w-[12%] px-6 py-4 text-muted-foreground">
+                          Date
+                        </TableHead>
+                        <TableHead className="w-[14%] px-4 py-4 text-muted-foreground">
+                          Opération
+                        </TableHead>
+                        <TableHead className="w-[28%] px-4 py-4 text-muted-foreground">
+                          Détail
+                        </TableHead>
+                        <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                          Note
+                        </TableHead>
+                        <TableHead className="w-[16%] px-4 py-4 text-right text-muted-foreground">
+                          Montant
+                        </TableHead>
+                        <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
+                          Actions
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {monthlyTransactions.map((transaction) => (
+                        <TableRow
+                          key={transaction.id}
+                          className="border-border"
+                        >
+                          <TableCell className="px-6 py-4 text-muted-foreground">
+                            {formatDate(transaction.executedAt)}
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal">
+                            <p className="font-medium text-white">
+                              {
+                                PORTFOLIO_TRANSACTION_KIND_LABELS[
+                                  transaction.kind
+                                ]
+                              }
+                            </p>
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                            <TransactionDetailCell transaction={transaction} />
+                          </TableCell>
+                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                            {transaction.description ?? '—'}
+                          </TableCell>
+                          <TableCell
+                            className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
+                              transaction,
+                            )}`}
+                          >
+                            {formatSignedTransactionAmount(transaction)}
+                          </TableCell>
+                          <TableCell className="px-6 py-4 text-right">
+                            <div className="flex justify-end">
+                              <PortfolioTransactionRowActions
+                                accountId={accountId}
+                                accountKind={accountKind}
+                                positions={positionShells}
+                                transaction={transaction}
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </section>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        <Card className="px-6 py-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <CardLabel size="md">Opérations</CardLabel>
+            <CardTitle size="xl" className="mt-3">
+              Aucune opération pour le moment
+            </CardTitle>
+            <CardDescription size="lg" className="mt-3">
+              Commencez par enregistrer les versements, retraits, dividendes ou
+              frais déjà passés sur ce compte.
+            </CardDescription>
+            <div className="mt-6 flex justify-center">
+              <AddPortfolioTransactionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                positions={positionShells}
+              />
+            </div>
+          </div>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function TransactionMobileAccordionItem({
+  accountId,
+  accountKind,
+  positions,
+  transaction,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  positions: PortfolioPositionSummary[];
+  transaction: PortfolioTransactionSummary;
+}) {
+  const summaryLabel = getTransactionMobileSummaryLabel(transaction);
+  const summaryHeading = getTransactionMobileSummaryHeading(transaction);
+  const note = transaction.description?.trim() || null;
+  const showsDetailDisclosure =
+    isPositionValuationTransaction(transaction) ||
+    (summaryLabel !== null && summaryLabel !== note);
+
+  return (
+    <AccordionItem value={transaction.id} className="border-border px-5 py-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-medium text-white">{summaryHeading}</p>
+          <p className="text-sm text-muted-foreground">
+            {formatDate(transaction.executedAt)}
+          </p>
+          {summaryLabel &&
+          summaryLabel !== transaction.assetLabel &&
+          summaryLabel !== note ? (
+            <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
+          ) : null}
+        </div>
+        <div className="shrink-0">
+          <p
+            className={`pt-0.5 text-right text-sm font-medium ${getTransactionAmountTone(
+              transaction,
+            )}`}
+          >
+            {formatSignedTransactionAmount(transaction)}
+          </p>
+        </div>
+      </div>
+
+      <AccordionTrigger className="mt-3 w-full rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+        Détails de l’opération
+      </AccordionTrigger>
+      <AccordionContent className="pt-4">
+        <dl className="space-y-3">
+          {showsDetailDisclosure ? (
+            <MobileDataRow
+              label="Détail"
+              value={
+                <TransactionDetailCell
+                  transaction={transaction}
+                  hidePrimaryLabel={Boolean(transaction.assetLabel)}
+                />
+              }
+            />
+          ) : null}
+          {note ? (
+            <MobileDataRow
+              label="Note"
+              value={
+                <span className="text-sm text-muted-foreground">{note}</span>
+              }
+            />
+          ) : null}
+          <MobileDataRow
+            label="Actions"
+            value={
+              <PortfolioTransactionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                layout="inline"
+                positions={positions}
+                transaction={transaction}
+              />
+            }
+          />
+        </dl>
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
+
+function TransactionDetailCell({
+  hidePrimaryLabel = false,
+  transaction,
+}: {
+  hidePrimaryLabel?: boolean;
+  transaction: PortfolioTransactionSummary;
+}) {
+  if (!isPositionValuationTransaction(transaction)) {
+    return (
+      <span className="text-sm text-muted-foreground">
+        {transaction.description ?? '—'}
+      </span>
+    );
+  }
+
+  const metadata = getTransactionDetailMetadata(transaction);
+
+  return (
+    <div className="space-y-1 whitespace-normal">
+      {!hidePrimaryLabel ? (
+        <p className="font-medium text-white">
+          {transaction.assetLabel ?? transaction.description ?? '—'}
+        </p>
+      ) : null}
+      {metadata.length > 0 ? (
+        <p className="text-sm text-muted-foreground">{metadata.join(' · ')}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function groupTransactionsByMonth(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const groupedTransactions = new Map<string, PortfolioTransactionSummary[]>();
+
+  for (const transaction of transactions) {
+    const monthKey = getMonthKey(transaction.executedAt);
+    const existingTransactions = groupedTransactions.get(monthKey);
+
+    if (existingTransactions) {
+      existingTransactions.push(transaction);
+      continue;
+    }
+
+    groupedTransactions.set(monthKey, [transaction]);
+  }
+
+  return Array.from(groupedTransactions.entries());
+}
+
+function getTransactionGroupTotal(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  return transactions.reduce(
+    (total, transaction) => total + getTransactionSignedAmount(transaction),
+    0,
+  );
+}
+
+function getTransactionSignedAmount(transaction: PortfolioTransactionSummary) {
+  const amount = Number(transaction.amount);
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'credit') {
+    return amount;
+  }
+
+  if (direction === 'debit') {
+    return -amount;
+  }
+
+  return 0;
+}
+
+function formatSignedTransactionAmount(
+  transaction: PortfolioTransactionSummary,
+) {
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'neutral') {
+    return transaction.amount === '0.00'
+      ? '—'
+      : formatCurrency(transaction.amount, transaction.currency);
+  }
+
+  const sign = direction === 'credit' ? '+' : '-';
+
+  return `${sign}${formatCurrency(transaction.amount, transaction.currency)}`;
+}
+
+function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'neutral') {
+    return 'text-white';
+  }
+
+  return direction === 'credit' ? 'text-accent' : 'text-red-300';
+}
+
+function getTransactionDetailMetadata(
+  transaction: PortfolioTransactionSummary,
+) {
+  return [
+    transaction.assetSymbol,
+    getPositionOpeningQuantitySummary(transaction),
+    getTransactionQuantityAndPriceSummary(transaction),
+    getTransactionFeeSummary(transaction),
+  ].filter(Boolean);
+}
+
+function getPositionOpeningQuantitySummary(
+  transaction: PortfolioTransactionSummary,
+) {
+  if (
+    transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    !transaction.quantity
+  ) {
+    return null;
+  }
+
+  return formatQuantity(transaction.quantity);
+}
+
+function getTransactionQuantityAndPriceSummary(
+  transaction: PortfolioTransactionSummary,
+) {
+  if (!transaction.quantity || !transaction.unitPrice) {
+    return null;
+  }
+
+  return `${formatQuantity(transaction.quantity)} × ${formatCurrency(
+    transaction.unitPrice,
+    transaction.currency,
+  )}`;
+}
+
+function getTransactionFeeSummary(transaction: PortfolioTransactionSummary) {
+  if (!transaction.feeAmount) {
+    return null;
+  }
+
+  return `frais ${formatCurrency(transaction.feeAmount, transaction.currency)}`;
+}
+
+function getTransactionMobileSummaryLabel(
+  transaction: PortfolioTransactionSummary,
+) {
+  if (transaction.assetLabel) {
+    return transaction.assetLabel;
+  }
+
+  if (!isPositionValuationTransaction(transaction)) {
+    return transaction.description ?? null;
+  }
+
+  return null;
+}
+
+function getTransactionMobileSummaryHeading(
+  transaction: PortfolioTransactionSummary,
+) {
+  const typeLabel = PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind];
+
+  if (!transaction.assetLabel) {
+    return typeLabel;
+  }
+
+  return `${typeLabel} · ${transaction.assetLabel}`;
+}
+
+function isPositionValuationTransaction(
+  transaction: PortfolioTransactionSummary,
+) {
+  return (
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
+}
