@@ -157,7 +157,7 @@ export default async function DashboardAccountsPage({
                           />
                         }
                       >
-                        Ouvrir le compte
+                        Voir le compte
                       </ActionLink>
                       {showsArchivedAccounts ? (
                         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

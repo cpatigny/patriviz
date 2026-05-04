@@ -236,7 +236,7 @@ test('authenticated users can create a portfolio account from the accounts page'
     page.getByRole('main').getByText('PEA', { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Ouvrir le compte' }),
+    page.getByRole('link', { name: 'Voir le compte' }),
   ).toBeVisible();
 });
 
