@@ -12,7 +12,6 @@ import {
 } from './account-detail-tab-values';
 
 const ACCOUNT_DETAIL_TAB_HASH_PREFIX = '#account-tab-';
-const ACCOUNT_DETAIL_TAB_STORAGE_PREFIX = 'account-detail-tab:';
 
 type AccountDetailTabsProps = {
   positions: ReactNode;
@@ -41,10 +40,7 @@ export function AccountDetailTabs({
   useEffect(() => {
     function syncTabWithHash() {
       const tabFromHash = getAccountDetailTabFromHash(window.location.hash);
-      const resolvedTab =
-        tabFromHash ??
-        getStoredAccountDetailTab() ??
-        ACCOUNT_DETAIL_TAB_VALUES.positions;
+      const resolvedTab = tabFromHash ?? ACCOUNT_DETAIL_TAB_VALUES.positions;
 
       setActiveTab(resolvedTab);
       setHasResolvedInitialTab(true);
@@ -74,7 +70,6 @@ export function AccountDetailTabs({
         const nextTab = value as AccountDetailTabValue;
 
         setActiveTab(nextTab);
-        storeAccountDetailTab(nextTab);
         replaceAccountDetailTabHash(nextTab);
       }}
       className="gap-6"
@@ -162,23 +157,4 @@ function replaceAccountDetailTabHash(tab: AccountDetailTabValue) {
   const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
 
   window.history.replaceState(window.history.state, '', nextUrl);
-}
-
-function getStoredAccountDetailTab() {
-  const storedValue = window.sessionStorage.getItem(
-    getAccountDetailTabStorageKey(),
-  );
-  const tabs = Object.values(ACCOUNT_DETAIL_TAB_VALUES);
-
-  return tabs.includes(storedValue as AccountDetailTabValue)
-    ? (storedValue as AccountDetailTabValue)
-    : null;
-}
-
-function storeAccountDetailTab(tab: AccountDetailTabValue) {
-  window.sessionStorage.setItem(getAccountDetailTabStorageKey(), tab);
-}
-
-function getAccountDetailTabStorageKey() {
-  return `${ACCOUNT_DETAIL_TAB_STORAGE_PREFIX}${window.location.pathname}`;
 }
