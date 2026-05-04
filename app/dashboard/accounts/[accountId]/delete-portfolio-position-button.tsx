@@ -8,18 +8,14 @@ import { Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogCancelButton,
   AlertDialogContent,
-  AlertDialogDangerIcon,
-  AlertDialogDescription,
+  AlertDialogDangerHeader,
   AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import { cn } from '@/lib/utils';
 
 import {
   deletePortfolioPositionAction,
@@ -87,27 +83,13 @@ export function DeletePortfolioPositionButton({
       ) : null}
 
       <AlertDialogContent>
-        <AlertDialogHeader className="items-center text-center">
-          <AlertDialogDangerIcon />
-          <div className="space-y-2">
-            <AlertDialogTitle className="text-lg font-semibold text-white">
-              Supprimer cette position ?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-              Cette ligne manuelle sera retirée du compte. Vous pourrez la
-              recréer plus tard si nécessaire.
-            </AlertDialogDescription>
-          </div>
-        </AlertDialogHeader>
+        <AlertDialogDangerHeader
+          title="Supprimer cette position ?"
+          description="Cette ligne manuelle sera retirée du compte. Vous pourrez la recréer plus tard si nécessaire."
+        />
 
         <AlertDialogFooter>
-          <AlertDialogClose
-            className={cn(
-              'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
-            )}
-          >
-            Annuler
-          </AlertDialogClose>
+          <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
 
           <form action={formAction}>
             <input type="hidden" name="accountId" value={accountId} />

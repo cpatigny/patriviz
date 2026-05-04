@@ -7,22 +7,19 @@
 
 import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogCancelButton,
   AlertDialogContent,
-  AlertDialogDescription,
+  AlertDialogDangerHeader,
   AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import { cn } from '@/lib/utils';
 
 import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import {
@@ -93,29 +90,13 @@ export function DeletePortfolioTransactionButton({
       ) : null}
 
       <AlertDialogContent>
-        <AlertDialogHeader className="items-center text-center">
-          <div className="inline-flex h-14 w-14 items-center justify-center self-center rounded-full bg-[#241315] text-red-500">
-            <AlertTriangle aria-hidden="true" className="h-5 w-5" />
-          </div>
-          <div className="space-y-2">
-            <AlertDialogTitle className="text-lg font-semibold text-white">
-              Supprimer cette opération ?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-              Cette opération sera retirée du compte et n’aura plus d’effet sur
-              vos liquidités.
-            </AlertDialogDescription>
-          </div>
-        </AlertDialogHeader>
+        <AlertDialogDangerHeader
+          title="Supprimer cette opération ?"
+          description="Cette opération sera retirée du compte et n’aura plus d’effet sur vos liquidités."
+        />
 
         <AlertDialogFooter>
-          <AlertDialogClose
-            className={cn(
-              'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
-            )}
-          >
-            Annuler
-          </AlertDialogClose>
+          <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
 
           <form action={formAction}>
             <input type="hidden" name="accountId" value={accountId} />

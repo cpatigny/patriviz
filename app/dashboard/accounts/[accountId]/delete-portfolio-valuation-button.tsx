@@ -12,18 +12,14 @@ import { Trash2 } from 'lucide-react';
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogCancelButton,
   AlertDialogContent,
-  AlertDialogDangerIcon,
-  AlertDialogDescription,
+  AlertDialogDangerHeader,
   AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import { cn } from '@/lib/utils';
 
 import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import {
@@ -94,26 +90,13 @@ export function DeletePortfolioValuationButton({
       ) : null}
 
       <AlertDialogContent>
-        <AlertDialogHeader className="items-center text-center">
-          <AlertDialogDangerIcon />
-          <div className="space-y-2">
-            <AlertDialogTitle className="text-lg font-semibold text-white">
-              Supprimer cette valorisation ?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-              Cette valorisation sera retirée de l&apos;historique de ce compte.
-            </AlertDialogDescription>
-          </div>
-        </AlertDialogHeader>
+        <AlertDialogDangerHeader
+          title="Supprimer cette valorisation ?"
+          description="Cette valorisation sera retirée de l'historique de ce compte."
+        />
 
         <AlertDialogFooter>
-          <AlertDialogClose
-            className={cn(
-              'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
-            )}
-          >
-            Annuler
-          </AlertDialogClose>
+          <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
 
           <form action={formAction}>
             <input type="hidden" name="accountId" value={accountId} />
