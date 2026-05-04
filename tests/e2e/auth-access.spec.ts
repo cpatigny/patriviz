@@ -921,6 +921,133 @@ test('authenticated users can archive an investment account from the detail page
   ).toHaveCount(0);
 });
 
+test('authenticated users can browse and restore archived investment accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA actif',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO archivé',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    isArchived: true,
+  });
+
+  await page.goto(APP_ROUTES.dashboardAccounts);
+
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'PEA actif' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+  ).toHaveCount(0);
+
+  await page.getByRole('tab', { name: /Archivés/ }).click();
+
+  await expect(page).toHaveURL(/status=archived/);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'PEA actif' }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Restaurer' }).click();
+
+  await expect(page.getByText('Compte restauré.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+  ).toHaveCount(0);
+
+  await page.getByRole('tab', { name: /Actifs/ }).click();
+
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'CTO archivé' }),
+  ).toBeVisible();
+});
+
+test('archived account detail pages are read-only until restored', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA archivé',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+    isArchived: true,
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'CW8',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    amount: '0.00',
+    description: 'Position déjà détenue',
+    executedAt: new Date('2025-12-01T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetType: position.assetType,
+    ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+    ...(position.isin ? { assetIsin: position.isin } : {}),
+    quantity: '3.00000000',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA archivé' }),
+  ).toBeVisible();
+  await expect(page.getByText('Compte archivé')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archiver' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Modifier le compte' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une position' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une opération' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: 'CW8' }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Restaurer' }).click();
+
+  await expect(page.getByText('Compte restauré.')).toBeVisible();
+  await expect(page.getByText('Compte archivé')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Modifier le compte' }),
+  ).toBeVisible();
+});
+
 test('users cannot access another profile account detail page', async ({
   context,
   page,

@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
 
 import type { PersistPortfolioTransactionInput } from './portfolio-transactions';
+import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
  * Lists transactions for one account in reverse chronological order.
@@ -50,7 +51,7 @@ export async function findPrismaPortfolioTransactionByIdForProfileAndAccount(
       id: transactionId,
       portfolioAccountId: accountId,
       portfolioAccount: {
-        profileId,
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
       },
     },
     select: portfolioTransactionSelect,

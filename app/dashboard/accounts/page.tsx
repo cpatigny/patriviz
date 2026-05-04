@@ -1,7 +1,9 @@
 import {
   ArrowRight,
+  Archive,
   BriefcaseBusiness,
   Building2,
+  CircleCheck,
   Landmark,
   Shield,
   WalletCards,
@@ -11,9 +13,9 @@ import { redirect } from 'next/navigation';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
@@ -21,9 +23,13 @@ import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getDashboardAccountRoute } from '@/lib/constants/routes';
-import { listPrismaPortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  listPrismaActivePortfolioAccountsByProfileId,
+  listPrismaArchivedPortfolioAccountsByProfileId,
+} from '@/lib/portfolio/portfolio-account-repository';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
+import { RestorePortfolioAccountButton } from './restore-portfolio-account-button';
 
 const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
@@ -32,17 +38,39 @@ const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: WalletCards,
 } as const;
 
-export default async function DashboardAccountsPage() {
-  const user = await getAuthenticatedAppUser();
-  const currentProfile = await getCurrentProfile();
+const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
+const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
+
+type DashboardAccountsPageProps = {
+  searchParams: Promise<{
+    status?: string | string[];
+  }>;
+};
+
+/**
+ * Lists active or archived investment accounts for the current profile.
+ */
+export default async function DashboardAccountsPage({
+  searchParams,
+}: DashboardAccountsPageProps) {
+  const [{ status }, user, currentProfile] = await Promise.all([
+    searchParams,
+    getAuthenticatedAppUser(),
+    getCurrentProfile(),
+  ]);
 
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
   }
 
-  const accounts = await listPrismaPortfolioAccountsByProfileId(
-    currentProfile.profile.id,
-  );
+  const showsArchivedAccounts =
+    getSingleSearchParamValue(status) === ARCHIVED_ACCOUNT_LIST_STATUS;
+  const [activeAccounts, archivedAccounts] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
+    listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
+  ]);
+  const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const emptyState = getAccountsEmptyState(showsArchivedAccounts);
 
   return (
     <AppShell user={user}>
@@ -68,11 +96,28 @@ export default async function DashboardAccountsPage() {
         </header>
 
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <Badge variant="surface" size="pill">
-              {accounts.length} compte{accounts.length > 1 ? 's' : ''}
-            </Badge>
-          </div>
+          <TabsNavigationList variant="accent" aria-label="Statut des comptes">
+            <TabsLink
+              href={APP_ROUTES.dashboardAccounts}
+              active={!showsArchivedAccounts}
+            >
+              <CircleCheck aria-hidden="true" />
+              Actifs
+              <span className="rounded-full bg-app-fill-strong px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
+                {activeAccounts.length}
+              </span>
+            </TabsLink>
+            <TabsLink
+              href={`${APP_ROUTES.dashboardAccounts}?${ACCOUNT_LIST_STATUS_QUERY_PARAM}=${ARCHIVED_ACCOUNT_LIST_STATUS}`}
+              active={showsArchivedAccounts}
+            >
+              <Archive aria-hidden="true" />
+              Archivés
+              <span className="rounded-full bg-app-fill-strong px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
+                {archivedAccounts.length}
+              </span>
+            </TabsLink>
+          </TabsNavigationList>
 
           {accounts.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -115,6 +160,12 @@ export default async function DashboardAccountsPage() {
                       >
                         Ouvrir le compte
                       </ActionLink>
+                      {showsArchivedAccounts ? (
+                        <RestorePortfolioAccountButton
+                          accountId={account.id}
+                          size="default"
+                        />
+                      ) : null}
                     </div>
                   </Card>
                 );
@@ -125,16 +176,16 @@ export default async function DashboardAccountsPage() {
               <div className="mx-auto max-w-2xl text-center">
                 <CardLabel size="md">Démarrage</CardLabel>
                 <CardTitle size="xl" className="mt-3">
-                  Aucun compte créé pour le moment
+                  {emptyState.title}
                 </CardTitle>
                 <CardDescription size="lg" className="mt-3">
-                  Créez votre premier compte d’investissement pour commencer à
-                  organiser vos placements entre PEA, assurance-vie, CTO et
-                  crypto.
+                  {emptyState.description}
                 </CardDescription>
-                <div className="mt-6 flex justify-center">
-                  <AddPortfolioAccountDialog />
-                </div>
+                {!showsArchivedAccounts ? (
+                  <div className="mt-6 flex justify-center">
+                    <AddPortfolioAccountDialog />
+                  </div>
+                ) : null}
               </div>
             </Card>
           )}
@@ -142,4 +193,24 @@ export default async function DashboardAccountsPage() {
       </AppPage>
     </AppShell>
   );
+}
+
+function getSingleSearchParamValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function getAccountsEmptyState(showsArchivedAccounts: boolean) {
+  if (showsArchivedAccounts) {
+    return {
+      title: 'Aucun compte archivé',
+      description:
+        'Les comptes archivés apparaîtront ici pour consultation ou restauration.',
+    };
+  }
+
+  return {
+    title: 'Aucun compte créé pour le moment',
+    description:
+      'Créez votre premier compte d’investissement pour commencer à organiser vos placements entre PEA, assurance-vie, CTO et crypto.',
+  };
 }

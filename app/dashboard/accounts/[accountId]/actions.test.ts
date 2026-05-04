@@ -267,6 +267,29 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('blocks creating a position for an archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(null);
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    });
+
+    expect(createPrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
   it('returns a success state after updating a valid position shell', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -350,6 +373,32 @@ describe('portfolio position actions', () => {
       message: 'Cette position est introuvable',
       status: 'error',
     });
+  });
+
+  it('blocks editing a position for an archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Cette position est introuvable',
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 
   it('returns a schema validation error when the asset type is invalid on update', async () => {
@@ -525,4 +574,44 @@ describe('portfolio position actions', () => {
       status: 'error',
     });
   });
+
+  it('blocks deleting a position for an archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      null,
+    );
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Cette position est introuvable',
+      status: 'error',
+    });
+
+    expect(
+      countPrismaPortfolioTransactionsForPositionMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      countPrismaPortfolioValuationSnapshotsForPositionMock,
+    ).not.toHaveBeenCalled();
+    expect(deletePrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
 });
+
+function createPositionFormData() {
+  const formData = new FormData();
+  formData.set('accountId', 'account-1');
+  formData.set('label', 'Amundi World');
+  formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+  return formData;
+}

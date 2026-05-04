@@ -27,6 +27,10 @@ export const ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
 } as const;
 
+export const RESTORE_PORTFOLIO_ACCOUNT_ERRORS = {
+  accountNotFound: 'ACCOUNT_NOT_FOUND',
+} as const;
+
 export type CreatePortfolioAccountErrorCode =
   (typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS];
 
@@ -35,6 +39,9 @@ export type UpdatePortfolioAccountErrorCode =
 
 export type ArchivePortfolioAccountErrorCode =
   (typeof ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS];
+
+export type RestorePortfolioAccountErrorCode =
+  (typeof RESTORE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof RESTORE_PORTFOLIO_ACCOUNT_ERRORS];
 
 export type CreatePortfolioAccountInput = {
   institution?: string | null | undefined;
@@ -51,6 +58,8 @@ export type ArchivePortfolioAccountInput = {
   accountId: string;
   profileId: string;
 };
+
+export type RestorePortfolioAccountInput = ArchivePortfolioAccountInput;
 
 export type PersistPortfolioAccountInput = {
   currency: string;
@@ -79,10 +88,16 @@ export type ArchivePersistPortfolioAccount = (
   accountId: string,
 ) => Promise<void>;
 
+export type RestorePersistPortfolioAccount = (
+  accountId: string,
+) => Promise<void>;
+
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
 ) => Promise<{ id: string } | null>;
+
+export type FindRestorablePortfolioAccount = FindAccessiblePortfolioAccount;
 
 export type CreatePortfolioAccountResult =
   | { account: PortfolioAccountSummary; ok: true }
@@ -95,6 +110,10 @@ export type UpdatePortfolioAccountResult =
 export type ArchivePortfolioAccountResult =
   | { ok: true }
   | { code: ArchivePortfolioAccountErrorCode; ok: false };
+
+export type RestorePortfolioAccountResult =
+  | { ok: true }
+  | { code: RestorePortfolioAccountErrorCode; ok: false };
 
 /**
  * Creates a normalized portfolio account from raw form-like input.
@@ -203,6 +222,31 @@ export async function archivePortfolioAccount(
   }
 
   await persistPortfolioAccount(accessibleAccount.id);
+
+  return { ok: true };
+}
+
+/**
+ * Restores one archived portfolio account owned by the current profile.
+ */
+export async function restorePortfolioAccount(
+  findRestorablePortfolioAccount: FindRestorablePortfolioAccount,
+  persistPortfolioAccountRestore: RestorePersistPortfolioAccount,
+  input: RestorePortfolioAccountInput,
+): Promise<RestorePortfolioAccountResult> {
+  const restorableAccount = await findRestorablePortfolioAccount(
+    input.profileId,
+    input.accountId,
+  );
+
+  if (!restorableAccount) {
+    return {
+      ok: false,
+      code: RESTORE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
+
+  await persistPortfolioAccountRestore(restorableAccount.id);
 
   return { ok: true };
 }

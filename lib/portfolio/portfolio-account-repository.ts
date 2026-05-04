@@ -14,6 +14,7 @@ import type {
   PersistPortfolioAccountInput,
   UpdatePersistPortfolioAccountInput,
 } from './portfolio-accounts';
+import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
  * Lists active portfolio accounts for a single profile in stable UI order.
@@ -21,15 +22,40 @@ import type {
  * @param profileId Persisted profile owner whose accounts should be listed.
  * @returns Active investment accounts sorted for stable dashboard rendering.
  */
-export async function listPrismaPortfolioAccountsByProfileId(
+export async function listPrismaActivePortfolioAccountsByProfileId(
+  profileId: string,
+): Promise<PortfolioAccountSummary[]> {
+  return prisma.portfolioAccount.findMany({
+    where: {
+      ...getActivePortfolioAccountOwnershipFilter(profileId),
+    },
+    orderBy: [{ createdAt: 'asc' }],
+    select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Backward-compatible active account listing helper.
+ */
+export const listPrismaPortfolioAccountsByProfileId =
+  listPrismaActivePortfolioAccountsByProfileId;
+
+/**
+ * Lists archived portfolio accounts for a single profile in stable UI order.
+ *
+ * @param profileId Persisted profile owner whose archived accounts should be
+ * listed.
+ * @returns Archived investment accounts sorted for stable dashboard rendering.
+ */
+export async function listPrismaArchivedPortfolioAccountsByProfileId(
   profileId: string,
 ): Promise<PortfolioAccountSummary[]> {
   return prisma.portfolioAccount.findMany({
     where: {
       profileId,
-      isArchived: false,
+      isArchived: true,
     },
-    orderBy: [{ createdAt: 'asc' }],
+    orderBy: [{ updatedAt: 'desc' }, { createdAt: 'asc' }],
     select: portfolioAccountSelect,
   });
 }
@@ -48,10 +74,52 @@ export async function findPrismaPortfolioAccountByIdForProfile(
   return prisma.portfolioAccount.findFirst({
     where: {
       id: accountId,
-      profileId,
-      isArchived: false,
+      ...getActivePortfolioAccountOwnershipFilter(profileId),
     },
     select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Reads one portfolio account for a given profile regardless of archive state.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate account identifier.
+ * @returns One account detail row or `null` when inaccessible.
+ */
+export async function findPrismaPortfolioAccountByIdForProfileIncludingArchived(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioAccountDetail | null> {
+  return prisma.portfolioAccount.findFirst({
+    where: {
+      id: accountId,
+      profileId,
+    },
+    select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Reads one archived portfolio account for restore actions.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate archived account identifier.
+ * @returns Minimal archived account row or `null` when inaccessible.
+ */
+export async function findPrismaArchivedPortfolioAccountByIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<{ id: string } | null> {
+  return prisma.portfolioAccount.findFirst({
+    where: {
+      id: accountId,
+      profileId,
+      isArchived: true,
+    },
+    select: {
+      id: true,
+    },
   });
 }
 
@@ -103,13 +171,33 @@ export async function updatePrismaPortfolioAccount(
  *
  * @param accountId Identifier of the account that should leave active lists.
  */
-export async function archivePrismaPortfolioAccount(accountId: string) {
+export async function archivePrismaPortfolioAccount(
+  accountId: string,
+): Promise<void> {
   await prisma.portfolioAccount.update({
     where: {
       id: accountId,
     },
     data: {
       isArchived: true,
+    },
+  });
+}
+
+/**
+ * Restores one archived portfolio account to active lists.
+ *
+ * @param accountId Identifier of the account that should become active again.
+ */
+export async function restorePrismaPortfolioAccount(
+  accountId: string,
+): Promise<void> {
+  await prisma.portfolioAccount.update({
+    where: {
+      id: accountId,
+    },
+    data: {
+      isArchived: false,
     },
   });
 }

@@ -39,6 +39,7 @@ type UpdatePrismaPortfolioAccountMock = (input: {
 }) => Promise<PortfolioAccountSummary>;
 
 type ArchivePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
+type RestorePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -50,6 +51,10 @@ const updatePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioAccountMock>;
 const archivePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<ArchivePrismaPortfolioAccountMock>;
+const findPrismaArchivedPortfolioAccountByIdForProfileMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
+const restorePrismaPortfolioAccountMock =
+  jest.fn() as jest.MockedFunction<RestorePrismaPortfolioAccountMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -58,8 +63,11 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   archivePrismaPortfolioAccount: archivePrismaPortfolioAccountMock,
   createPrismaPortfolioAccount: createPrismaPortfolioAccountMock,
+  findPrismaArchivedPortfolioAccountByIdForProfile:
+    findPrismaArchivedPortfolioAccountByIdForProfileMock,
   findPrismaPortfolioAccountByIdForProfile:
     findPrismaPortfolioAccountByIdForProfileMock,
+  restorePrismaPortfolioAccount: restorePrismaPortfolioAccountMock,
   updatePrismaPortfolioAccount: updatePrismaPortfolioAccountMock,
 }));
 
@@ -79,8 +87,10 @@ describe('portfolio account actions', () => {
     requireCurrentProfileMock.mockReset();
     createPrismaPortfolioAccountMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockReset();
     updatePrismaPortfolioAccountMock.mockReset();
     archivePrismaPortfolioAccountMock.mockReset();
+    restorePrismaPortfolioAccountMock.mockReset();
   });
 
   it('returns a schema validation error when the institution is too long', async () => {
@@ -462,6 +472,86 @@ describe('portfolio account actions', () => {
       archivePortfolioAccountAction(initialArchiveState, formData),
     ).resolves.toEqual({
       message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    });
+  });
+
+  it('returns an error when the restore payload is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { restorePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+
+    await expect(
+      restorePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Le compte ciblé est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after restoring an archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    const { restorePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+
+    await expect(
+      restorePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Compte restauré.',
+      status: 'success',
+    });
+
+    expect(restorePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
+  });
+
+  it('returns an error when restoring an inaccessible archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue(
+      null,
+    );
+
+    const { restorePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+
+    await expect(
+      restorePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: "Ce compte d'investissement archivé est introuvable",
       status: 'error',
     });
   });

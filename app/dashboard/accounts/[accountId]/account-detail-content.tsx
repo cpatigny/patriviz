@@ -28,6 +28,7 @@ type AccountDetailContentProps = {
   initialPositionShells: PortfolioPositionSummary[];
   initialTransactions: PortfolioTransactionSummary[];
   initialValuationSnapshots: PortfolioValuationSnapshotSummary[];
+  readOnly?: boolean;
 };
 
 /**
@@ -40,6 +41,7 @@ type AccountDetailContentProps = {
  * @param initialPositionShells Server-rendered position shells.
  * @param initialTransactions Server-rendered transactions.
  * @param initialValuationSnapshots Server-rendered valuation snapshots.
+ * @param readOnly Whether mutation controls should be hidden.
  * @returns Account detail tabs with locally updated data.
  */
 export function AccountDetailContent({
@@ -49,6 +51,7 @@ export function AccountDetailContent({
   initialPositionShells,
   initialTransactions,
   initialValuationSnapshots,
+  readOnly = false,
 }: AccountDetailContentProps) {
   const [positionShells, setPositionShells] = useState(initialPositionShells);
   const [transactions, setTransactions] = useState(initialTransactions);
@@ -84,6 +87,7 @@ export function AccountDetailContent({
           latestPositionValuations={latestPositionValuations}
           positions={positions}
           positionShells={positionShells}
+          readOnly={readOnly}
           onPositionCreated={(position) =>
             setPositionShells((currentPositions) =>
               sortPositions(upsertById(currentPositions, position)),
@@ -111,6 +115,7 @@ export function AccountDetailContent({
           accountId={accountId}
           accountKind={accountKind}
           positionShells={positionShells}
+          readOnly={readOnly}
           transactions={transactions}
           onTransactionCreated={(transaction) =>
             setTransactions((currentTransactions) =>
@@ -136,6 +141,7 @@ export function AccountDetailContent({
           accountId={accountId}
           currency={currency}
           positions={positionShells}
+          readOnly={readOnly}
           valuationSnapshots={valuationSnapshots}
           onValuationDeleted={(snapshotId) =>
             setValuationSnapshots((currentSnapshots) =>

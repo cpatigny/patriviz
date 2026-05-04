@@ -31,6 +31,7 @@ import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions'
 type ValuationHistorySectionProps = {
   accountId: string;
   currency: string;
+  readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
     | ((snapshot: PortfolioValuationSnapshotSummary) => void)
@@ -48,12 +49,14 @@ type ValuationHistorySectionProps = {
  * @param accountId Account identifier used by valuation actions.
  * @param currency Account currency code.
  * @param positions Positions available for valuation creation.
+ * @param readOnly Whether mutation controls should be hidden.
  * @param valuationSnapshots Valuation snapshots to display.
  * @returns Valuation tab content.
  */
 export function ValuationHistorySection({
   accountId,
   currency,
+  readOnly = false,
   onValuationDeleted,
   onValuationUpdated,
   onValuationsCreated,
@@ -69,11 +72,13 @@ export function ValuationHistorySection({
           {valuationSnapshots.length} valorisation
           {valuationSnapshots.length > 1 ? 's' : ''}
         </Badge>
-        <AddPortfolioValuationDialog
-          accountId={accountId}
-          onValuationsCreated={onValuationsCreated}
-          positions={positions}
-        />
+        {readOnly ? null : (
+          <AddPortfolioValuationDialog
+            accountId={accountId}
+            onValuationsCreated={onValuationsCreated}
+            positions={positions}
+          />
+        )}
       </div>
 
       {valuationSnapshots.length > 0 ? (
@@ -121,9 +126,11 @@ export function ValuationHistorySection({
                       <TableHead className="w-[14%] px-4 py-4 text-right text-muted-foreground">
                         Valeur
                       </TableHead>
-                      <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
-                        Actions
-                      </TableHead>
+                      {readOnly ? null : (
+                        <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                          Actions
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -143,16 +150,18 @@ export function ValuationHistorySection({
                         <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
                         </TableCell>
-                        <TableCell className="px-6 py-4 text-right">
-                          <div className="flex justify-end">
-                            <PortfolioValuationRowActions
-                              accountId={accountId}
-                              onValuationDeleted={onValuationDeleted}
-                              onValuationUpdated={onValuationUpdated}
-                              snapshot={snapshot}
-                            />
-                          </div>
-                        </TableCell>
+                        {readOnly ? null : (
+                          <TableCell className="px-6 py-4 text-right">
+                            <div className="flex justify-end">
+                              <PortfolioValuationRowActions
+                                accountId={accountId}
+                                onValuationDeleted={onValuationDeleted}
+                                onValuationUpdated={onValuationUpdated}
+                                snapshot={snapshot}
+                              />
+                            </div>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -215,15 +224,17 @@ export function ValuationHistorySection({
                             }
                           />
                         ) : null}
-                        <div>
-                          <PortfolioValuationRowActions
-                            accountId={accountId}
-                            layout="inline"
-                            onValuationDeleted={onValuationDeleted}
-                            onValuationUpdated={onValuationUpdated}
-                            snapshot={snapshot}
-                          />
-                        </div>
+                        {readOnly ? null : (
+                          <div>
+                            <PortfolioValuationRowActions
+                              accountId={accountId}
+                              layout="inline"
+                              onValuationDeleted={onValuationDeleted}
+                              onValuationUpdated={onValuationUpdated}
+                              snapshot={snapshot}
+                            />
+                          </div>
+                        )}
                       </dl>
                     </article>
                   ))}
@@ -244,13 +255,15 @@ export function ValuationHistorySection({
               ajoutez-en d’autres au fil du temps pour suivre l’évolution
               globale du compte.
             </CardDescription>
-            <div className="mt-6 flex justify-center">
-              <AddPortfolioValuationDialog
-                accountId={accountId}
-                onValuationsCreated={onValuationsCreated}
-                positions={positions}
-              />
-            </div>
+            {readOnly ? null : (
+              <div className="mt-6 flex justify-center">
+                <AddPortfolioValuationDialog
+                  accountId={accountId}
+                  onValuationsCreated={onValuationsCreated}
+                  positions={positions}
+                />
+              </div>
+            )}
           </div>
         </Card>
       )}

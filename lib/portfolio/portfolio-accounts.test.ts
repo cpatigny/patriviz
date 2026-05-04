@@ -6,13 +6,16 @@ import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 import {
   ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
+  RESTORE_PORTFOLIO_ACCOUNT_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
   archivePortfolioAccount,
   createPortfolioAccount,
+  restorePortfolioAccount,
   updatePortfolioAccount,
   type ArchivePersistPortfolioAccount,
   type FindAccessiblePortfolioAccount,
   type PersistPortfolioAccount,
+  type RestorePersistPortfolioAccount,
   type UpdatePersistPortfolioAccount,
 } from './portfolio-accounts';
 
@@ -321,6 +324,51 @@ describe('portfolio account services', () => {
     ).resolves.toEqual({
       ok: false,
       code: ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    });
+  });
+
+  it('restores one accessible archived account', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const restorePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<RestorePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+
+    await expect(
+      restorePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        restorePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(restorePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+  });
+
+  it('rejects restore when the archived account is not accessible', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const restorePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<RestorePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue(null);
+
+    await expect(
+      restorePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        restorePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: RESTORE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
     });
   });
 });

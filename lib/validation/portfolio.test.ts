@@ -9,12 +9,14 @@ import {
   CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_POSITION_FORM_ERRORS,
   DELETE_PORTFOLIO_POSITION_FORM_ERRORS,
+  RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   UPDATE_PORTFOLIO_POSITION_FORM_ERRORS,
   parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
   parseCreatePortfolioPositionFormData,
   parseDeletePortfolioPositionFormData,
+  parseRestorePortfolioAccountFormData,
   parseUpdatePortfolioAccountFormData,
   parseUpdatePortfolioPositionFormData,
 } from '@/lib/validation/portfolio';
@@ -89,6 +91,15 @@ describe('portfolio account form validation', () => {
     expect(parseArchivePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    });
+  });
+
+  it('rejects a missing account id on restore', () => {
+    const formData = new FormData();
+
+    expect(parseRestorePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
     });
   });
 });

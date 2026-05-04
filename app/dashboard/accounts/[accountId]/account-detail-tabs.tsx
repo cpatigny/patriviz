@@ -11,9 +11,6 @@ import {
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
 
-const accountDetailTabTriggerClass =
-  'rounded-md px-1.5 py-1 text-[0.72rem] text-zinc-300 hover:bg-muted hover:text-white data-active:border-transparent data-active:bg-app-accent-muted data-active:text-app-accent-soft data-active:shadow-none data-active:hover:bg-[rgb(53_215_164_/_0.18)] data-active:hover:text-white min-[450px]:rounded-lg min-[450px]:px-3 min-[450px]:py-1.5 min-[450px]:text-xs sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm';
-
 const ACCOUNT_DETAIL_TAB_HASH_PREFIX = '#account-tab-';
 const ACCOUNT_DETAIL_TAB_STORAGE_PREFIX = 'account-detail-tab:';
 
@@ -83,28 +80,22 @@ export function AccountDetailTabs({
       className="gap-6"
     >
       <div>
-        <TabsList
-          className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[450px]:gap-1 min-[450px]:rounded-xl min-[450px]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
-          aria-label="Sections du compte"
-        >
+        <TabsList variant="accent" aria-label="Sections du compte">
           <TabsTrigger
             value={ACCOUNT_DETAIL_TAB_VALUES.positions}
             data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
-            className={accountDetailTabTriggerClass}
           >
             Positions
           </TabsTrigger>
           <TabsTrigger
             value={ACCOUNT_DETAIL_TAB_VALUES.transactions}
             data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
-            className={accountDetailTabTriggerClass}
           >
             Opérations
           </TabsTrigger>
           <TabsTrigger
             value={ACCOUNT_DETAIL_TAB_VALUES.valuations}
             data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
-            className={accountDetailTabTriggerClass}
           >
             Valorisations
           </TabsTrigger>

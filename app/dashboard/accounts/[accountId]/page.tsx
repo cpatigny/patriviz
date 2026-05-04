@@ -5,11 +5,12 @@ import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { CardLabel } from '@/components/ui/card-label';
+import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
+import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
 import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
@@ -18,6 +19,7 @@ import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/port
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
+import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
 import { AccountDetailContent } from './account-detail-content';
 import { getAccountDetailDescription } from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
@@ -44,10 +46,11 @@ export default async function DashboardAccountDetailPage({
     redirect(APP_ROUTES.home);
   }
 
-  const account = await findPrismaPortfolioAccountByIdForProfile(
-    currentProfile.profile.id,
-    accountId,
-  );
+  const account =
+    await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
+      currentProfile.profile.id,
+      accountId,
+    );
 
   if (!account) {
     notFound();
@@ -98,11 +101,24 @@ export default async function DashboardAccountDetailPage({
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-            <EditPortfolioAccountDialog account={account} />
-            <ArchivePortfolioAccountButton accountId={account.id} />
-          </div>
+          {account.isArchived ? (
+            <RestorePortfolioAccountButton accountId={account.id} />
+          ) : (
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+              <EditPortfolioAccountDialog account={account} />
+              <ArchivePortfolioAccountButton accountId={account.id} />
+            </div>
+          )}
         </header>
+
+        {account.isArchived ? (
+          <StatusAlert
+            variant="notice"
+            title="Compte archivé"
+            description="Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions."
+            className="rounded-xl"
+          />
+        ) : null}
 
         <AccountSummaryCards
           account={account}
@@ -122,6 +138,7 @@ export default async function DashboardAccountDetailPage({
           initialPositionShells={positionShells}
           initialTransactions={transactions}
           initialValuationSnapshots={valuationSnapshots}
+          readOnly={account.isArchived}
         />
       </AppPage>
     </AppShell>

@@ -48,6 +48,9 @@ export const ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
 } as const;
 
+export const RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS =
+  ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS;
+
 export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAssetType: 'INVALID_ASSET_TYPE',
@@ -220,6 +223,18 @@ export function parseArchivePortfolioAccountFormData(formData: FormData):
     ok: true,
     data: { accountId },
   };
+}
+
+/**
+ * Parses and validates the portfolio-account restore payload.
+ */
+export function parseRestorePortfolioAccountFormData(formData: FormData):
+  | { ok: true; data: { accountId: string } }
+  | {
+      code: typeof RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId;
+      ok: false;
+    } {
+  return parseArchivePortfolioAccountFormData(formData);
 }
 
 /**

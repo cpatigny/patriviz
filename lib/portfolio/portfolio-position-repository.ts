@@ -11,6 +11,7 @@ import type {
   PersistPortfolioPositionInput,
   UpdatePersistPortfolioPositionInput,
 } from './portfolio-positions';
+import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
  * Lists positions for one account in stable UI order.
@@ -51,8 +52,7 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
       id: positionId,
       portfolioAccountId: accountId,
       portfolioAccount: {
-        profileId,
-        isArchived: false,
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
       },
     },
     select: {

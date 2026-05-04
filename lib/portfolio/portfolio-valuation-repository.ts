@@ -11,6 +11,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import type { PersistPortfolioValuationSnapshotInput } from './portfolio-valuations';
+import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
  * Lists valuation snapshots for one account in reverse chronological order.
@@ -78,7 +79,7 @@ export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccou
       portfolioPosition: {
         portfolioAccountId: accountId,
         portfolioAccount: {
-          profileId,
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
         },
       },
     },

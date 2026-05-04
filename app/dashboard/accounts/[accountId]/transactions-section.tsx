@@ -45,6 +45,7 @@ import { PortfolioTransactionRowActions } from './portfolio-transaction-row-acti
 type TransactionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
@@ -62,12 +63,14 @@ type TransactionsSectionProps = {
  * @param accountId Account identifier used by row actions.
  * @param accountKind Account kind used by transaction forms.
  * @param positionShells Positions available for transaction actions.
+ * @param readOnly Whether mutation controls should be hidden.
  * @param transactions Account transaction summaries.
  * @returns Transaction tab content.
  */
 export function TransactionsSection({
   accountId,
   accountKind,
+  readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
   onTransactionUpdated,
@@ -83,12 +86,14 @@ export function TransactionsSection({
           {transactions.length} opération
           {transactions.length > 1 ? 's' : ''}
         </Badge>
-        <AddPortfolioTransactionDialog
-          accountId={accountId}
-          accountKind={accountKind}
-          onTransactionCreated={onTransactionCreated}
-          positions={positionShells}
-        />
+        {readOnly ? null : (
+          <AddPortfolioTransactionDialog
+            accountId={accountId}
+            accountKind={accountKind}
+            onTransactionCreated={onTransactionCreated}
+            positions={positionShells}
+          />
+        )}
       </div>
 
       {transactions.length > 0 ? (
@@ -124,6 +129,7 @@ export function TransactionsSection({
                       accountKind={accountKind}
                       key={transaction.id}
                       positions={positionShells}
+                      readOnly={readOnly}
                       transaction={transaction}
                       onTransactionDeleted={onTransactionDeleted}
                       onTransactionUpdated={onTransactionUpdated}
@@ -180,9 +186,11 @@ export function TransactionsSection({
                         <TableHead className="w-[16%] px-4 py-4 text-right text-muted-foreground">
                           Montant
                         </TableHead>
-                        <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
-                          Actions
-                        </TableHead>
+                        {readOnly ? null : (
+                          <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
+                            Actions
+                          </TableHead>
+                        )}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -216,18 +224,20 @@ export function TransactionsSection({
                           >
                             {formatSignedTransactionAmount(transaction)}
                           </TableCell>
-                          <TableCell className="px-6 py-4 text-right">
-                            <div className="flex justify-end">
-                              <PortfolioTransactionRowActions
-                                accountId={accountId}
-                                accountKind={accountKind}
-                                onTransactionDeleted={onTransactionDeleted}
-                                onTransactionUpdated={onTransactionUpdated}
-                                positions={positionShells}
-                                transaction={transaction}
-                              />
-                            </div>
-                          </TableCell>
+                          {readOnly ? null : (
+                            <TableCell className="px-6 py-4 text-right">
+                              <div className="flex justify-end">
+                                <PortfolioTransactionRowActions
+                                  accountId={accountId}
+                                  accountKind={accountKind}
+                                  onTransactionDeleted={onTransactionDeleted}
+                                  onTransactionUpdated={onTransactionUpdated}
+                                  positions={positionShells}
+                                  transaction={transaction}
+                                />
+                              </div>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                     </TableBody>
@@ -248,14 +258,16 @@ export function TransactionsSection({
               Commencez par enregistrer les versements, retraits, dividendes ou
               frais déjà passés sur ce compte.
             </CardDescription>
-            <div className="mt-6 flex justify-center">
-              <AddPortfolioTransactionDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onTransactionCreated={onTransactionCreated}
-                positions={positionShells}
-              />
-            </div>
+            {readOnly ? null : (
+              <div className="mt-6 flex justify-center">
+                <AddPortfolioTransactionDialog
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positionShells}
+                />
+              </div>
+            )}
           </div>
         </Card>
       )}
@@ -267,6 +279,7 @@ function TransactionMobileAccordionItem({
   accountId,
   accountKind,
   positions,
+  readOnly,
   transaction,
   onTransactionDeleted,
   onTransactionUpdated,
@@ -278,6 +291,7 @@ function TransactionMobileAccordionItem({
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionSummary[];
+  readOnly: boolean;
   transaction: PortfolioTransactionSummary;
 }) {
   const summaryLabel = getTransactionMobileSummaryLabel(transaction);
@@ -336,20 +350,22 @@ function TransactionMobileAccordionItem({
               }
             />
           ) : null}
-          <MobileDataRow
-            label="Actions"
-            value={
-              <PortfolioTransactionRowActions
-                accountId={accountId}
-                accountKind={accountKind}
-                layout="inline"
-                onTransactionDeleted={onTransactionDeleted}
-                onTransactionUpdated={onTransactionUpdated}
-                positions={positions}
-                transaction={transaction}
-              />
-            }
-          />
+          {readOnly ? null : (
+            <MobileDataRow
+              label="Actions"
+              value={
+                <PortfolioTransactionRowActions
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  layout="inline"
+                  onTransactionDeleted={onTransactionDeleted}
+                  onTransactionUpdated={onTransactionUpdated}
+                  positions={positions}
+                  transaction={transaction}
+                />
+              }
+            />
+          )}
         </dl>
       </AccordionContent>
     </AccordionItem>

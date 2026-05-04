@@ -5,7 +5,9 @@ import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import {
   archivePrismaPortfolioAccount,
   createPrismaPortfolioAccount,
+  findPrismaArchivedPortfolioAccountByIdForProfile,
   findPrismaPortfolioAccountByIdForProfile,
+  restorePrismaPortfolioAccount,
   updatePrismaPortfolioAccount,
 } from '@/lib/portfolio/portfolio-account-repository';
 import {
@@ -13,6 +15,7 @@ import {
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
   archivePortfolioAccount,
   createPortfolioAccount,
+  restorePortfolioAccount,
   updatePortfolioAccount,
 } from '@/lib/portfolio/portfolio-accounts';
 import {
@@ -22,6 +25,7 @@ import {
   UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
+  parseRestorePortfolioAccountFormData,
   parseUpdatePortfolioAccountFormData,
 } from '@/lib/validation/portfolio';
 
@@ -36,6 +40,8 @@ export type ArchivePortfolioAccountState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
+
+export type RestorePortfolioAccountState = ArchivePortfolioAccountState;
 
 /**
  * Creates one investment account for the current authenticated profile.
@@ -166,6 +172,51 @@ export async function archivePortfolioAccountAction(
 
   return {
     message: 'Compte archivé.',
+    status: 'success',
+  };
+}
+
+/**
+ * Restores one archived investment account after ownership and payload
+ * validation.
+ *
+ * @param _previousState Previous button state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the restore form.
+ * @returns The next restore state with a user-facing outcome message.
+ */
+export async function restorePortfolioAccountAction(
+  _previousState: RestorePortfolioAccountState,
+  formData: FormData,
+): Promise<RestorePortfolioAccountState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseRestorePortfolioAccountFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'Le compte ciblé est invalide',
+      status: 'error',
+    };
+  }
+
+  const result = await restorePortfolioAccount(
+    findPrismaArchivedPortfolioAccountByIdForProfile,
+    restorePrismaPortfolioAccount,
+    {
+      profileId: currentProfile.profile.id,
+      accountId: parsedFormData.data.accountId,
+    },
+  );
+
+  if (!result.ok) {
+    return {
+      message: "Ce compte d'investissement archivé est introuvable",
+      status: 'error',
+    };
+  }
+
+  return {
+    message: 'Compte restauré.',
     status: 'success',
   };
 }

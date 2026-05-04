@@ -662,10 +662,11 @@ export async function seedPortfolioAccount(input: {
   kind: PortfolioAccountKind;
   institution?: string;
   currency?: string;
+  isArchived?: boolean;
 }) {
   const result = await pool.query(
     `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
      RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
     [
       randomUUID(),
@@ -674,6 +675,7 @@ export async function seedPortfolioAccount(input: {
       input.kind,
       input.institution ?? null,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+      input.isArchived ?? false,
     ],
   );
 

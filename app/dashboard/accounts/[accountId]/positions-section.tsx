@@ -44,6 +44,7 @@ type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   currency: string;
+  readOnly?: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -69,6 +70,7 @@ type PositionsSectionProps = {
  * @param accountKind Account kind controlling quantity labels.
  * @param currency Account currency code.
  * @param latestPositionValuations Latest valuation lookup by position id.
+ * @param readOnly Whether mutation controls should be hidden.
  * @param positions Position holdings to display.
  * @param positionShells Position definitions available to actions.
  * @returns Position tab content.
@@ -77,6 +79,7 @@ export function PositionsSection({
   accountId,
   accountKind,
   currency,
+  readOnly = false,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
@@ -91,10 +94,12 @@ export function PositionsSection({
         <Badge size="pill" className="normal-case tracking-normal">
           {positions.length} position{positions.length > 1 ? 's' : ''}
         </Badge>
-        <AddPortfolioPositionDialog
-          accountId={accountId}
-          onPositionCreated={onPositionCreated}
-        />
+        {readOnly ? null : (
+          <AddPortfolioPositionDialog
+            accountId={accountId}
+            onPositionCreated={onPositionCreated}
+          />
+        )}
       </div>
 
       {positions.length > 0 ? (
@@ -112,6 +117,7 @@ export function PositionsSection({
                   }
                   position={position}
                   positions={positionShells}
+                  readOnly={readOnly}
                   onPositionDeleted={onPositionDeleted}
                   onPositionUpdated={onPositionUpdated}
                   onTransactionCreated={onTransactionCreated}
@@ -142,9 +148,11 @@ export function PositionsSection({
                   <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
                     Dernière valeur
                   </TableHead>
-                  <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
-                    Actions
-                  </TableHead>
+                  {readOnly ? null : (
+                    <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
+                      Actions
+                    </TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -193,19 +201,21 @@ export function PositionsSection({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="px-4 py-4 text-right">
-                        <div className="flex min-w-[6.75rem] justify-end">
-                          <PortfolioPositionRowActions
-                            accountId={accountId}
-                            accountKind={accountKind}
-                            onPositionDeleted={onPositionDeleted}
-                            onPositionUpdated={onPositionUpdated}
-                            onTransactionCreated={onTransactionCreated}
-                            position={position}
-                            positions={positionShells}
-                          />
-                        </div>
-                      </TableCell>
+                      {readOnly ? null : (
+                        <TableCell className="px-4 py-4 text-right">
+                          <div className="flex min-w-[6.75rem] justify-end">
+                            <PortfolioPositionRowActions
+                              accountId={accountId}
+                              accountKind={accountKind}
+                              onPositionDeleted={onPositionDeleted}
+                              onPositionUpdated={onPositionUpdated}
+                              onTransactionCreated={onTransactionCreated}
+                              position={position}
+                              positions={positionShells}
+                            />
+                          </div>
+                        </TableCell>
+                      )}
                     </TableRow>
                   );
                 })}
@@ -224,12 +234,14 @@ export function PositionsSection({
               Ajoutez une première position pour commencer à suivre le contenu
               de ce compte d&apos;investissement.
             </CardDescription>
-            <div className="mt-6 flex justify-center">
-              <AddPortfolioPositionDialog
-                accountId={accountId}
-                onPositionCreated={onPositionCreated}
-              />
-            </div>
+            {readOnly ? null : (
+              <div className="mt-6 flex justify-center">
+                <AddPortfolioPositionDialog
+                  accountId={accountId}
+                  onPositionCreated={onPositionCreated}
+                />
+              </div>
+            )}
           </div>
         </Card>
       )}
@@ -244,6 +256,7 @@ function PositionMobileAccordionItem({
   latestValuation,
   position,
   positions,
+  readOnly,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -261,6 +274,7 @@ function PositionMobileAccordionItem({
     | undefined;
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionSummary[];
+  readOnly: boolean;
 }) {
   return (
     <AccordionItem value={position.id} className="border-border px-5 py-4">
@@ -288,19 +302,21 @@ function PositionMobileAccordionItem({
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
           Détails de la position
         </AccordionTrigger>
-        <div className="shrink-0">
-          <PortfolioPositionRowActions
-            accountId={accountId}
-            accountKind={accountKind}
-            onPositionDeleted={onPositionDeleted}
-            onPositionUpdated={onPositionUpdated}
-            onTransactionCreated={onTransactionCreated}
-            position={position}
-            positions={positions}
-            showManagementActions={false}
-            showTransactionShortcuts
-          />
-        </div>
+        {readOnly ? null : (
+          <div className="shrink-0">
+            <PortfolioPositionRowActions
+              accountId={accountId}
+              accountKind={accountKind}
+              onPositionDeleted={onPositionDeleted}
+              onPositionUpdated={onPositionUpdated}
+              onTransactionCreated={onTransactionCreated}
+              position={position}
+              positions={positions}
+              showManagementActions={false}
+              showTransactionShortcuts
+            />
+          </div>
+        )}
       </div>
 
       <AccordionContent className="pt-4">
@@ -333,23 +349,25 @@ function PositionMobileAccordionItem({
               }
             />
           ) : null}
-          <MobileDataRow
-            label="Actions"
-            value={
-              <PortfolioPositionRowActions
-                accountId={accountId}
-                accountKind={accountKind}
-                layout="inline"
-                onPositionDeleted={onPositionDeleted}
-                onPositionUpdated={onPositionUpdated}
-                onTransactionCreated={onTransactionCreated}
-                position={position}
-                positions={positions}
-                showManagementActions
-                showTransactionShortcuts={false}
-              />
-            }
-          />
+          {readOnly ? null : (
+            <MobileDataRow
+              label="Actions"
+              value={
+                <PortfolioPositionRowActions
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  layout="inline"
+                  onPositionDeleted={onPositionDeleted}
+                  onPositionUpdated={onPositionUpdated}
+                  onTransactionCreated={onTransactionCreated}
+                  position={position}
+                  positions={positions}
+                  showManagementActions
+                  showTransactionShortcuts={false}
+                />
+              }
+            />
+          )}
         </dl>
       </AccordionContent>
     </AccordionItem>
