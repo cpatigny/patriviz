@@ -110,7 +110,7 @@ export async function findPrismaPortfolioAccountByIdForProfileIncludingArchived(
 export async function findPrismaArchivedPortfolioAccountByIdForProfile(
   profileId: string,
   accountId: string,
-): Promise<{ id: string } | null> {
+): Promise<{ id: string; name: string } | null> {
   return prisma.portfolioAccount.findFirst({
     where: {
       id: accountId,
@@ -119,6 +119,7 @@ export async function findPrismaArchivedPortfolioAccountByIdForProfile(
     },
     select: {
       id: true,
+      name: true,
     },
   });
 }
@@ -198,6 +199,54 @@ export async function restorePrismaPortfolioAccount(
     },
     data: {
       isArchived: false,
+    },
+  });
+}
+
+/**
+ * Counts persisted data that makes permanent account deletion unsafe.
+ *
+ * @param accountId Candidate archived account identifier.
+ * @returns Number of linked positions, transactions, and valuation snapshots.
+ */
+export async function countPrismaPortfolioAccountLinkedData(
+  accountId: string,
+): Promise<number> {
+  const [positionsCount, transactionsCount, valuationSnapshotsCount] =
+    await prisma.$transaction([
+      prisma.portfolioPosition.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      prisma.portfolioTransaction.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      prisma.portfolioValuationSnapshot.count({
+        where: {
+          portfolioPosition: {
+            portfolioAccountId: accountId,
+          },
+        },
+      }),
+    ]);
+
+  return positionsCount + transactionsCount + valuationSnapshotsCount;
+}
+
+/**
+ * Permanently deletes one existing portfolio account.
+ *
+ * @param accountId Identifier of the already-policy-checked account.
+ */
+export async function deletePrismaPortfolioAccount(
+  accountId: string,
+): Promise<void> {
+  await prisma.portfolioAccount.delete({
+    where: {
+      id: accountId,
     },
   });
 }

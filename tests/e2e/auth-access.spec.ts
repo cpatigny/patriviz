@@ -976,6 +976,76 @@ test('authenticated users can browse and restore archived investment accounts', 
   ).toBeVisible();
 });
 
+test('authenticated users can permanently delete empty archived investment accounts', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Compte créé par erreur',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    isArchived: true,
+  });
+
+  await page.goto(`${APP_ROUTES.dashboardAccounts}?status=archived`);
+
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Compte créé par erreur' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
+  await page.getByLabel('Nom du compte').fill('Compte créé par erreur');
+  await page.getByRole('button', { name: 'Supprimer' }).click();
+
+  await expect(page.getByText('Compte supprimé définitivement.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Compte créé par erreur' }),
+  ).toHaveCount(0);
+});
+
+test('archived investment accounts with data cannot be permanently deleted', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA historique',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+    isArchived: true,
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'CW8',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+
+  await page.goto(`${APP_ROUTES.dashboardAccounts}?status=archived`);
+
+  await expect(
+    page.getByText(
+      'Ce compte contient des positions, opérations ou valorisations.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Supprimer définitivement' }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'PEA historique' }),
+  ).toBeVisible();
+});
+
 test('archived account detail pages are read-only until restored', async ({
   context,
   page,

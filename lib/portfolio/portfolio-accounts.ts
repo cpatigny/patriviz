@@ -31,6 +31,12 @@ export const RESTORE_PORTFOLIO_ACCOUNT_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
 } as const;
 
+export const DELETE_PORTFOLIO_ACCOUNT_ERRORS = {
+  accountNotFound: 'ACCOUNT_NOT_FOUND',
+  confirmationMismatch: 'CONFIRMATION_MISMATCH',
+  linkedDataExists: 'LINKED_DATA_EXISTS',
+} as const;
+
 export type CreatePortfolioAccountErrorCode =
   (typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS];
 
@@ -42,6 +48,9 @@ export type ArchivePortfolioAccountErrorCode =
 
 export type RestorePortfolioAccountErrorCode =
   (typeof RESTORE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof RESTORE_PORTFOLIO_ACCOUNT_ERRORS];
+
+export type DeletePortfolioAccountErrorCode =
+  (typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS];
 
 export type CreatePortfolioAccountInput = {
   institution?: string | null | undefined;
@@ -60,6 +69,10 @@ export type ArchivePortfolioAccountInput = {
 };
 
 export type RestorePortfolioAccountInput = ArchivePortfolioAccountInput;
+
+export type DeletePortfolioAccountInput = ArchivePortfolioAccountInput & {
+  confirmationName: string;
+};
 
 export type PersistPortfolioAccountInput = {
   currency: string;
@@ -92,12 +105,25 @@ export type RestorePersistPortfolioAccount = (
   accountId: string,
 ) => Promise<void>;
 
+export type DeletePersistPortfolioAccount = (
+  accountId: string,
+) => Promise<void>;
+
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
 ) => Promise<{ id: string } | null>;
 
 export type FindRestorablePortfolioAccount = FindAccessiblePortfolioAccount;
+
+export type FindDeletablePortfolioAccount = (
+  profileId: string,
+  accountId: string,
+) => Promise<{ id: string; name: string } | null>;
+
+export type CountPortfolioAccountLinkedData = (
+  accountId: string,
+) => Promise<number>;
 
 export type CreatePortfolioAccountResult =
   | { account: PortfolioAccountSummary; ok: true }
@@ -114,6 +140,10 @@ export type ArchivePortfolioAccountResult =
 export type RestorePortfolioAccountResult =
   | { ok: true }
   | { code: RestorePortfolioAccountErrorCode; ok: false };
+
+export type DeletePortfolioAccountResult =
+  | { ok: true }
+  | { code: DeletePortfolioAccountErrorCode; ok: false };
 
 /**
  * Creates a normalized portfolio account from raw form-like input.
@@ -252,6 +282,56 @@ export async function restorePortfolioAccount(
 }
 
 /**
+ * Permanently deletes one archived portfolio account only when it has no
+ * positions, transactions, or valuation snapshots attached.
+ *
+ * @param findDeletablePortfolioAccount Ownership-aware lookup restricted to
+ * archived accounts.
+ * @param countLinkedData Counts persisted rows that make deletion unsafe.
+ * @param persistPortfolioAccountDelete Repository deletion function.
+ * @param input Current profile and candidate account identifiers.
+ * @returns A deletion result or a stable policy error code.
+ */
+export async function deletePortfolioAccount(
+  findDeletablePortfolioAccount: FindDeletablePortfolioAccount,
+  countLinkedData: CountPortfolioAccountLinkedData,
+  persistPortfolioAccountDelete: DeletePersistPortfolioAccount,
+  input: DeletePortfolioAccountInput,
+): Promise<DeletePortfolioAccountResult> {
+  const deletableAccount = await findDeletablePortfolioAccount(
+    input.profileId,
+    input.accountId,
+  );
+
+  if (!deletableAccount) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
+
+  if (!confirmationNamesMatch(input.confirmationName, deletableAccount.name)) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.confirmationMismatch,
+    };
+  }
+
+  const linkedDataCount = await countLinkedData(deletableAccount.id);
+
+  if (linkedDataCount > 0) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.linkedDataExists,
+    };
+  }
+
+  await persistPortfolioAccountDelete(deletableAccount.id);
+
+  return { ok: true };
+}
+
+/**
  * Narrows one raw string to a supported portfolio account kind.
  */
 function isPortfolioAccountKind(
@@ -269,4 +349,15 @@ function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
   return normalizedValue ? normalizedValue : null;
+}
+
+/**
+ * Compares account names for destructive confirmations without requiring the
+ * user to match letter casing.
+ */
+function confirmationNamesMatch(candidateName: string, accountName: string) {
+  return (
+    candidateName.trim().toLocaleLowerCase('fr-FR') ===
+    accountName.trim().toLocaleLowerCase('fr-FR')
+  );
 }

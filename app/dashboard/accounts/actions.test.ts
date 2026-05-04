@@ -40,6 +40,10 @@ type UpdatePrismaPortfolioAccountMock = (input: {
 
 type ArchivePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
 type RestorePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
+type DeletePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
+type CountPrismaPortfolioAccountLinkedDataMock = (
+  accountId: string,
+) => Promise<number>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -55,6 +59,10 @@ const findPrismaArchivedPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const restorePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<RestorePrismaPortfolioAccountMock>;
+const countPrismaPortfolioAccountLinkedDataMock =
+  jest.fn() as jest.MockedFunction<CountPrismaPortfolioAccountLinkedDataMock>;
+const deletePrismaPortfolioAccountMock =
+  jest.fn() as jest.MockedFunction<DeletePrismaPortfolioAccountMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -62,7 +70,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   archivePrismaPortfolioAccount: archivePrismaPortfolioAccountMock,
+  countPrismaPortfolioAccountLinkedData:
+    countPrismaPortfolioAccountLinkedDataMock,
   createPrismaPortfolioAccount: createPrismaPortfolioAccountMock,
+  deletePrismaPortfolioAccount: deletePrismaPortfolioAccountMock,
   findPrismaArchivedPortfolioAccountByIdForProfile:
     findPrismaArchivedPortfolioAccountByIdForProfileMock,
   findPrismaPortfolioAccountByIdForProfile:
@@ -91,6 +102,8 @@ describe('portfolio account actions', () => {
     updatePrismaPortfolioAccountMock.mockReset();
     archivePrismaPortfolioAccountMock.mockReset();
     restorePrismaPortfolioAccountMock.mockReset();
+    countPrismaPortfolioAccountLinkedDataMock.mockReset();
+    deletePrismaPortfolioAccountMock.mockReset();
   });
 
   it('returns a schema validation error when the institution is too long', async () => {
@@ -554,5 +567,167 @@ describe('portfolio account actions', () => {
       message: "Ce compte d'investissement archivé est introuvable",
       status: 'error',
     });
+  });
+
+  it('returns an error when the delete payload is invalid', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { deletePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', '   ');
+
+    await expect(
+      deletePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Le compte ciblé est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns a success state after deleting an empty archived account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Compte erreur',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      institution: null,
+      currency: 'EUR',
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    countPrismaPortfolioAccountLinkedDataMock.mockResolvedValue(0);
+
+    const { deletePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('confirmationName', 'Compte erreur');
+
+    await expect(
+      deletePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Compte supprimé définitivement.',
+      status: 'success',
+    });
+
+    expect(countPrismaPortfolioAccountLinkedDataMock).toHaveBeenCalledWith(
+      'account-1',
+    );
+    expect(deletePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
+  });
+
+  it('returns an error when deleting a non-archived or inaccessible account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue(
+      null,
+    );
+
+    const { deletePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('confirmationName', 'Compte erreur');
+
+    await expect(
+      deletePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: "Ce compte d'investissement archivé est introuvable",
+      status: 'error',
+    });
+
+    expect(countPrismaPortfolioAccountLinkedDataMock).not.toHaveBeenCalled();
+    expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when deleting an archived account with linked data', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    countPrismaPortfolioAccountLinkedDataMock.mockResolvedValue(1);
+
+    const { deletePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('confirmationName', 'PEA principal');
+
+    await expect(
+      deletePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Ce compte contient déjà des données. Conservez-le archivé.',
+      status: 'error',
+    });
+
+    expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when the delete confirmation name does not match', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { deletePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('confirmationName', 'Autre compte');
+
+    await expect(
+      deletePortfolioAccountAction(initialArchiveState, formData),
+    ).resolves.toEqual({
+      message: 'Le nom du compte ne correspond pas.',
+      status: 'error',
+    });
+
+    expect(countPrismaPortfolioAccountLinkedDataMock).not.toHaveBeenCalled();
+    expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 });

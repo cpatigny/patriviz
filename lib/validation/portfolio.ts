@@ -51,6 +51,9 @@ export const ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
 export const RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS =
   ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS;
 
+export const DELETE_PORTFOLIO_ACCOUNT_FORM_ERRORS =
+  ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS;
+
 export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAssetType: 'INVALID_ASSET_TYPE',
@@ -98,6 +101,11 @@ type CreatePortfolioAccountFormData = {
 
 type UpdatePortfolioAccountFormData = CreatePortfolioAccountFormData & {
   accountId: string;
+};
+
+type DeletePortfolioAccountFormData = {
+  accountId: string;
+  confirmationName: string;
 };
 
 type CreatePortfolioPositionFormData = {
@@ -235,6 +243,31 @@ export function parseRestorePortfolioAccountFormData(formData: FormData):
       ok: false;
     } {
   return parseArchivePortfolioAccountFormData(formData);
+}
+
+/**
+ * Parses and validates the permanent portfolio-account deletion payload.
+ */
+export function parseDeletePortfolioAccountFormData(formData: FormData):
+  | { ok: true; data: DeletePortfolioAccountFormData }
+  | {
+      code: typeof DELETE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId;
+      ok: false;
+    } {
+  const accountPayload = parseArchivePortfolioAccountFormData(formData);
+
+  if (!accountPayload.ok) {
+    return accountPayload;
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...accountPayload.data,
+      confirmationName:
+        getOptionalFormDataString(formData, 'confirmationName')?.trim() ?? '',
+    },
+  };
 }
 
 /**

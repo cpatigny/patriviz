@@ -6,14 +6,19 @@ import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 import {
   ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
+  DELETE_PORTFOLIO_ACCOUNT_ERRORS,
   RESTORE_PORTFOLIO_ACCOUNT_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
   archivePortfolioAccount,
   createPortfolioAccount,
+  deletePortfolioAccount,
   restorePortfolioAccount,
   updatePortfolioAccount,
   type ArchivePersistPortfolioAccount,
+  type CountPortfolioAccountLinkedData,
+  type DeletePersistPortfolioAccount,
   type FindAccessiblePortfolioAccount,
+  type FindDeletablePortfolioAccount,
   type PersistPortfolioAccount,
   type RestorePersistPortfolioAccount,
   type UpdatePersistPortfolioAccount,
@@ -370,5 +375,162 @@ describe('portfolio account services', () => {
       ok: false,
       code: RESTORE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
     });
+  });
+
+  it('deletes one accessible empty archived account', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const deletePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      name: 'Compte erreur',
+    });
+    countPortfolioAccountLinkedData.mockResolvedValue(0);
+
+    await expect(
+      deletePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        deletePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          confirmationName: 'Compte erreur',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(countPortfolioAccountLinkedData).toHaveBeenCalledWith('account-id');
+    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+  });
+
+  it('rejects delete when the archived account is not accessible', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const deletePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue(null);
+
+    await expect(
+      deletePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        deletePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          confirmationName: 'Compte erreur',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    });
+
+    expect(countPortfolioAccountLinkedData).not.toHaveBeenCalled();
+    expect(deletePersistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects delete when the archived account has linked data', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const deletePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      name: 'Compte erreur',
+    });
+    countPortfolioAccountLinkedData.mockResolvedValue(1);
+
+    await expect(
+      deletePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        deletePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          confirmationName: 'Compte erreur',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.linkedDataExists,
+    });
+
+    expect(deletePersistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects delete when the typed account name does not match', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const deletePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      name: 'Compte erreur',
+    });
+
+    await expect(
+      deletePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        deletePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          confirmationName: 'Autre compte',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.confirmationMismatch,
+    });
+
+    expect(countPortfolioAccountLinkedData).not.toHaveBeenCalled();
+    expect(deletePersistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('accepts delete confirmation with different letter casing', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+    const deletePersistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      name: 'Compte Erreur',
+    });
+    countPortfolioAccountLinkedData.mockResolvedValue(0);
+
+    await expect(
+      deletePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        deletePersistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          confirmationName: 'compte erreur',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
   });
 });

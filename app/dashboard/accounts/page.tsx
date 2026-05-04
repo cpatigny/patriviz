@@ -12,11 +12,13 @@ import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getDashboardAccountRoute } from '@/lib/constants/routes';
 import {
+  countPrismaPortfolioAccountLinkedData,
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
+import { DeletePortfolioAccountButton } from './delete-portfolio-account-button';
 import { PortfolioAccountKindIcon } from './portfolio-account-kind-icon';
 import { RestorePortfolioAccountButton } from './restore-portfolio-account-button';
 
@@ -51,6 +53,19 @@ export default async function DashboardAccountsPage({
     listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
     listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
   ]);
+  const archivedAccountLinkedDataCounts = showsArchivedAccounts
+    ? new Map<string, number>(
+        await Promise.all(
+          archivedAccounts.map(
+            async (account) =>
+              [
+                account.id,
+                await countPrismaPortfolioAccountLinkedData(account.id),
+              ] as const,
+          ),
+        ),
+      )
+    : new Map<string, number>();
   const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
   const emptyState = getAccountsEmptyState(showsArchivedAccounts);
 
@@ -145,10 +160,22 @@ export default async function DashboardAccountsPage({
                         Ouvrir le compte
                       </ActionLink>
                       {showsArchivedAccounts ? (
-                        <RestorePortfolioAccountButton
-                          accountId={account.id}
-                          size="default"
-                        />
+                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                          <RestorePortfolioAccountButton
+                            accountId={account.id}
+                            size="default"
+                          />
+                          <DeletePortfolioAccountButton
+                            accountId={account.id}
+                            accountName={account.name}
+                            hasLinkedData={
+                              (archivedAccountLinkedDataCounts.get(
+                                account.id,
+                              ) ?? 0) > 0
+                            }
+                            size="default"
+                          />
+                        </div>
                       ) : null}
                     </div>
                   </Card>

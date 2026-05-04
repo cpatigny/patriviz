@@ -4,7 +4,9 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import {
   archivePrismaPortfolioAccount,
+  countPrismaPortfolioAccountLinkedData,
   createPrismaPortfolioAccount,
+  deletePrismaPortfolioAccount,
   findPrismaArchivedPortfolioAccountByIdForProfile,
   findPrismaPortfolioAccountByIdForProfile,
   restorePrismaPortfolioAccount,
@@ -12,9 +14,11 @@ import {
 } from '@/lib/portfolio/portfolio-account-repository';
 import {
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
+  DELETE_PORTFOLIO_ACCOUNT_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
   archivePortfolioAccount,
   createPortfolioAccount,
+  deletePortfolioAccount,
   restorePortfolioAccount,
   updatePortfolioAccount,
 } from '@/lib/portfolio/portfolio-accounts';
@@ -25,6 +29,7 @@ import {
   UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
+  parseDeletePortfolioAccountFormData,
   parseRestorePortfolioAccountFormData,
   parseUpdatePortfolioAccountFormData,
 } from '@/lib/validation/portfolio';
@@ -42,6 +47,8 @@ export type ArchivePortfolioAccountState = {
 };
 
 export type RestorePortfolioAccountState = ArchivePortfolioAccountState;
+
+export type DeletePortfolioAccountState = ArchivePortfolioAccountState;
 
 /**
  * Creates one investment account for the current authenticated profile.
@@ -221,6 +228,51 @@ export async function restorePortfolioAccountAction(
   };
 }
 
+/**
+ * Permanently deletes one archived investment account after ownership,
+ * archive-state, and emptiness validation.
+ *
+ * @param _previousState Previous button state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the delete
+ * confirmation dialog.
+ * @returns The next deletion state with a user-facing outcome message.
+ */
+export async function deletePortfolioAccountAction(
+  _previousState: DeletePortfolioAccountState,
+  formData: FormData,
+): Promise<DeletePortfolioAccountState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseDeletePortfolioAccountFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'Le compte ciblé est invalide',
+      status: 'error',
+    };
+  }
+
+  const result = await deletePortfolioAccount(
+    findPrismaArchivedPortfolioAccountByIdForProfile,
+    countPrismaPortfolioAccountLinkedData,
+    deletePrismaPortfolioAccount,
+    {
+      profileId: currentProfile.profile.id,
+      accountId: parsedFormData.data.accountId,
+      confirmationName: parsedFormData.data.confirmationName,
+    },
+  );
+
+  if (!result.ok) {
+    return getDeletePortfolioAccountServiceErrorState(result.code);
+  }
+
+  return {
+    message: 'Compte supprimé définitivement.',
+    status: 'success',
+  };
+}
+
 async function findPrismaPortfolioAccountByIdForProfileForActions(
   profileId: string,
   accountId: string,
@@ -358,6 +410,29 @@ function getUpdatePortfolioAccountServiceErrorState(
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
     message: 'Le nom du compte est requis',
+    status: 'error',
+  };
+}
+
+function getDeletePortfolioAccountServiceErrorState(
+  code: (typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS],
+): DeletePortfolioAccountState {
+  if (code === DELETE_PORTFOLIO_ACCOUNT_ERRORS.confirmationMismatch) {
+    return {
+      message: 'Le nom du compte ne correspond pas.',
+      status: 'error',
+    };
+  }
+
+  if (code === DELETE_PORTFOLIO_ACCOUNT_ERRORS.linkedDataExists) {
+    return {
+      message: 'Ce compte contient déjà des données. Conservez-le archivé.',
+      status: 'error',
+    };
+  }
+
+  return {
+    message: "Ce compte d'investissement archivé est introuvable",
     status: 'error',
   };
 }

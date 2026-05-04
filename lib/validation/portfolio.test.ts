@@ -8,6 +8,7 @@ import {
   ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_POSITION_FORM_ERRORS,
+  DELETE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   DELETE_PORTFOLIO_POSITION_FORM_ERRORS,
   RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
@@ -15,6 +16,7 @@ import {
   parseArchivePortfolioAccountFormData,
   parseCreatePortfolioAccountFormData,
   parseCreatePortfolioPositionFormData,
+  parseDeletePortfolioAccountFormData,
   parseDeletePortfolioPositionFormData,
   parseRestorePortfolioAccountFormData,
   parseUpdatePortfolioAccountFormData,
@@ -100,6 +102,29 @@ describe('portfolio account form validation', () => {
     expect(parseRestorePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: RESTORE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    });
+  });
+
+  it('rejects a missing account id on delete', () => {
+    const formData = new FormData();
+
+    expect(parseDeletePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    });
+  });
+
+  it('normalizes a valid account delete payload', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('confirmationName', '  Compte erreur  ');
+
+    expect(parseDeletePortfolioAccountFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        confirmationName: 'Compte erreur',
+      },
     });
   });
 });

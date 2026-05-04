@@ -18,6 +18,7 @@ import { listPrismaPortfolioValuationSnapshotsByAccountId } from '@/lib/portfoli
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
+import { DeletePortfolioAccountButton } from '../delete-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
 import { AccountDetailContent } from './account-detail-content';
@@ -67,6 +68,10 @@ export default async function DashboardAccountDetailPage({
     valuationSnapshots,
   );
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
+  const accountHasLinkedData =
+    positionShells.length > 0 ||
+    transactions.length > 0 ||
+    valuationSnapshots.length > 0;
 
   return (
     <AppShell user={user}>
@@ -102,7 +107,15 @@ export default async function DashboardAccountDetailPage({
           </div>
 
           {account.isArchived ? (
-            <RestorePortfolioAccountButton accountId={account.id} />
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+              <RestorePortfolioAccountButton accountId={account.id} />
+              <DeletePortfolioAccountButton
+                accountId={account.id}
+                accountName={account.name}
+                hasLinkedData={accountHasLinkedData}
+                redirectToArchivedAccounts
+              />
+            </div>
           ) : (
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
               <EditPortfolioAccountDialog account={account} />
