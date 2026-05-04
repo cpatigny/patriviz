@@ -1,13 +1,4 @@
-import {
-  ArrowRight,
-  Archive,
-  BriefcaseBusiness,
-  Building2,
-  CircleCheck,
-  Landmark,
-  Shield,
-  WalletCards,
-} from 'lucide-react';
+import { ArrowRight, Archive, Building2, CircleCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
@@ -18,10 +9,7 @@ import { CardLabel } from '@/components/ui/card-label';
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import {
-  PORTFOLIO_ACCOUNT_KINDS,
-  PORTFOLIO_ACCOUNT_KIND_LABELS,
-} from '@/lib/constants/portfolio';
+import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getDashboardAccountRoute } from '@/lib/constants/routes';
 import {
   listPrismaActivePortfolioAccountsByProfileId,
@@ -29,14 +17,8 @@ import {
 } from '@/lib/portfolio/portfolio-account-repository';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
+import { PortfolioAccountKindIcon } from './portfolio-account-kind-icon';
 import { RestorePortfolioAccountButton } from './restore-portfolio-account-button';
-
-const portfolioAccountKindIcons = {
-  [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
-  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: Shield,
-  [PORTFOLIO_ACCOUNT_KINDS.brokerage]: BriefcaseBusiness,
-  [PORTFOLIO_ACCOUNT_KINDS.crypto]: WalletCards,
-} as const;
 
 const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
@@ -122,8 +104,6 @@ export default async function DashboardAccountsPage({
           {accounts.length > 0 ? (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {accounts.map((account) => {
-                const Icon = portfolioAccountKindIcons[account.kind];
-
                 return (
                   <Card key={account.id} className="px-6 py-6">
                     <div className="space-y-5">
@@ -135,7 +115,11 @@ export default async function DashboardAccountsPage({
                           <CardTitle size="lg">{account.name}</CardTitle>
                         </div>
                         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                          <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+                          <PortfolioAccountKindIcon
+                            kind={account.kind}
+                            aria-hidden="true"
+                            className="h-4.5 w-4.5"
+                          />
                         </span>
                       </div>
 

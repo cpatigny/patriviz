@@ -1,29 +1,15 @@
-import {
-  BadgeEuro,
-  BriefcaseBusiness,
-  Building2,
-  Landmark,
-  Shield,
-  WalletCards,
-} from 'lucide-react';
+import { BadgeEuro, Building2 } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
 
+import { PortfolioAccountKindIcon } from '../portfolio-account-kind-icon';
 import { formatCurrency, formatDate } from './account-detail-formatters';
-
-const portfolioAccountKindIcons = {
-  [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
-  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: Shield,
-  [PORTFOLIO_ACCOUNT_KINDS.brokerage]: BriefcaseBusiness,
-  [PORTFOLIO_ACCOUNT_KINDS.crypto]: WalletCards,
-} as const;
 
 type AccountSummaryCardsProps = {
   account: PortfolioAccountDetail;
@@ -44,7 +30,6 @@ export function AccountSummaryCards({
   accountCashBalance,
   latestAccountValuation,
 }: AccountSummaryCardsProps) {
-  const AccountIcon = portfolioAccountKindIcons[account.kind];
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
 
   return (
@@ -57,7 +42,11 @@ export function AccountSummaryCards({
               <CardTitle size="lg">{account.name}</CardTitle>
             </div>
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-              <AccountIcon aria-hidden="true" className="h-4.5 w-4.5" />
+              <PortfolioAccountKindIcon
+                kind={account.kind}
+                aria-hidden="true"
+                className="h-4.5 w-4.5"
+              />
             </span>
           </div>
 
