@@ -302,6 +302,15 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message: 'Position mise à jour : Amundi World.',
+      position: {
+        id: 'position-1',
+        label: 'Amundi World',
+        symbol: 'CW8',
+        isin: 'LU1681043599',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+      },
       status: 'success',
     });
 
@@ -483,6 +492,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
+      deletedPositionId: 'position-1',
       message: 'Position supprimée',
       status: 'success',
     });

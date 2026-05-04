@@ -41,7 +41,7 @@ type EditPortfolioValuationFormProps = {
   ) => Promise<PortfolioValuationFormState>;
   initialValues: EditPortfolioValuationFormValues;
   onCancel?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (state: PortfolioValuationFormState) => void;
 };
 
 /**
@@ -66,7 +66,7 @@ export function EditPortfolioValuationForm({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      onSuccess?.();
+      onSuccess?.(state);
     },
   });
 

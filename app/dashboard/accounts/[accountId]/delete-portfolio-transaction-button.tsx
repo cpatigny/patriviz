@@ -39,6 +39,7 @@ type DeletePortfolioTransactionButtonProps = {
   accountId: string;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   open?: boolean;
   transactionId: string;
   transactionLabel: string;
@@ -51,6 +52,7 @@ export function DeletePortfolioTransactionButton({
   accountId,
   hideTrigger = false,
   onOpenChange,
+  onTransactionDeleted,
   open,
   transactionId,
   transactionLabel,
@@ -68,6 +70,10 @@ export function DeletePortfolioTransactionButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
+      if (state.deletedTransactionId) {
+        onTransactionDeleted?.(state.deletedTransactionId);
+      }
+
       router.refresh();
     },
     showErrorToast: true,

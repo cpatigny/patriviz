@@ -31,6 +31,13 @@ import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions'
 type ValuationHistorySectionProps = {
   accountId: string;
   currency: string;
+  onValuationDeleted?: ((snapshotId: string) => void) | undefined;
+  onValuationUpdated?:
+    | ((snapshot: PortfolioValuationSnapshotSummary) => void)
+    | undefined;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
   positions: PortfolioPositionSummary[];
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
@@ -47,6 +54,9 @@ type ValuationHistorySectionProps = {
 export function ValuationHistorySection({
   accountId,
   currency,
+  onValuationDeleted,
+  onValuationUpdated,
+  onValuationsCreated,
   positions,
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
@@ -61,6 +71,7 @@ export function ValuationHistorySection({
         </Badge>
         <AddPortfolioValuationDialog
           accountId={accountId}
+          onValuationsCreated={onValuationsCreated}
           positions={positions}
         />
       </div>
@@ -136,6 +147,8 @@ export function ValuationHistorySection({
                           <div className="flex justify-end">
                             <PortfolioValuationRowActions
                               accountId={accountId}
+                              onValuationDeleted={onValuationDeleted}
+                              onValuationUpdated={onValuationUpdated}
                               snapshot={snapshot}
                             />
                           </div>
@@ -206,6 +219,8 @@ export function ValuationHistorySection({
                           <PortfolioValuationRowActions
                             accountId={accountId}
                             layout="inline"
+                            onValuationDeleted={onValuationDeleted}
+                            onValuationUpdated={onValuationUpdated}
                             snapshot={snapshot}
                           />
                         </div>
@@ -232,6 +247,7 @@ export function ValuationHistorySection({
             <div className="mt-6 flex justify-center">
               <AddPortfolioValuationDialog
                 accountId={accountId}
+                onValuationsCreated={onValuationsCreated}
                 positions={positions}
               />
             </div>

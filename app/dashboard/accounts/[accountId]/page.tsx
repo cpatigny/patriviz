@@ -12,24 +12,15 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
-import {
-  calculatePortfolioAccountCashBalance,
-  calculatePortfolioPositionHoldings,
-} from '@/lib/portfolio/portfolio-transactions';
+import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
 import { listPrismaPortfolioValuationSnapshotsByAccountId } from '@/lib/portfolio/portfolio-valuation-repository';
-import {
-  calculateLatestPortfolioPositionValuations,
-  calculatePortfolioAccountValuationTimeline,
-} from '@/lib/portfolio/portfolio-valuations';
+import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
+import { AccountDetailContent } from './account-detail-content';
 import { getAccountDetailDescription } from './account-detail-formatters';
-import { AccountDetailTabs } from './account-detail-tabs';
 import { AccountSummaryCards } from './account-summary-cards';
-import { PositionsSection } from './positions-section';
-import { TransactionsSection } from './transactions-section';
-import { ValuationHistorySection } from './valuations-section';
 
 type DashboardAccountDetailPageProps = {
   params: Promise<{
@@ -68,15 +59,6 @@ export default async function DashboardAccountDetailPage({
     listPrismaPortfolioValuationSnapshotsByAccountId(account.id),
   ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
-  const positions = calculatePortfolioPositionHoldings(
-    account.kind,
-    positionShells,
-    transactions,
-  );
-  const latestPositionValuations = calculateLatestPortfolioPositionValuations(
-    positionShells,
-    valuationSnapshots,
-  );
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
     transactions,
     valuationSnapshots,
@@ -128,35 +110,38 @@ export default async function DashboardAccountDetailPage({
           latestAccountValuation={latestAccountValuation}
         />
 
-        <AccountDetailTabs
-          positions={
-            <PositionsSection
-              accountId={account.id}
-              accountKind={account.kind}
-              currency={account.currency}
-              latestPositionValuations={latestPositionValuations}
-              positions={positions}
-              positionShells={positionShells}
-            />
-          }
-          transactions={
-            <TransactionsSection
-              accountId={account.id}
-              accountKind={account.kind}
-              positionShells={positionShells}
-              transactions={transactions}
-            />
-          }
-          valuations={
-            <ValuationHistorySection
-              accountId={account.id}
-              currency={account.currency}
-              positions={positionShells}
-              valuationSnapshots={valuationSnapshots}
-            />
-          }
+        <AccountDetailContent
+          key={getAccountDetailContentVersion(
+            positionShells,
+            transactions,
+            valuationSnapshots,
+          )}
+          accountId={account.id}
+          accountKind={account.kind}
+          currency={account.currency}
+          initialPositionShells={positionShells}
+          initialTransactions={transactions}
+          initialValuationSnapshots={valuationSnapshots}
         />
       </AppPage>
     </AppShell>
   );
+}
+
+function getAccountDetailContentVersion(
+  positions: Array<{ id: string; updatedAt: Date }>,
+  transactions: Array<{ id: string; updatedAt: Date }>,
+  valuationSnapshots: Array<{ id: string; updatedAt: Date }>,
+) {
+  return [
+    getCollectionVersion(positions),
+    getCollectionVersion(transactions),
+    getCollectionVersion(valuationSnapshots),
+  ].join('|');
+}
+
+function getCollectionVersion(items: Array<{ id: string; updatedAt: Date }>) {
+  return items
+    .map((item) => `${item.id}:${item.updatedAt.toISOString()}`)
+    .join(',');
 }

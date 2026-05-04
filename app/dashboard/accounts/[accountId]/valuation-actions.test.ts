@@ -192,6 +192,16 @@ describe('portfolio valuation actions', () => {
     ).resolves.toEqual({
       focusField: null,
       message: '2 valorisations ajoutées.',
+      snapshots: [
+        expect.objectContaining({
+          id: 'snapshot-1',
+          portfolioPositionId: 'position-1',
+        }),
+        expect.objectContaining({
+          id: 'snapshot-2',
+          portfolioPositionId: 'position-2',
+        }),
+      ],
       status: 'success',
       valueError: null,
     });
@@ -256,6 +266,10 @@ describe('portfolio valuation actions', () => {
     ).resolves.toEqual({
       focusField: null,
       message: 'Valorisation mise à jour : Amundi MSCI World ETF.',
+      snapshot: expect.objectContaining({
+        id: 'snapshot-1',
+        value: '650.25',
+      }),
       status: 'success',
       valueError: null,
     });
@@ -294,6 +308,7 @@ describe('portfolio valuation actions', () => {
     await expect(
       deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
     ).resolves.toEqual({
+      deletedSnapshotId: 'snapshot-1',
       message: 'Valorisation supprimée : Amundi MSCI World ETF.',
       status: 'success',
     });

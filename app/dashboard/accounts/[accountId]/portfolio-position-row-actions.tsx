@@ -25,6 +25,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 
@@ -36,6 +37,13 @@ type PortfolioPositionRowActionsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   layout?: 'inline' | 'menu';
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionSummary[];
   showManagementActions?: boolean;
@@ -49,6 +57,9 @@ export function PortfolioPositionRowActions({
   accountId,
   accountKind,
   layout = 'menu',
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
   position,
   positions,
   showManagementActions = true,
@@ -142,6 +153,7 @@ export function PortfolioPositionRowActions({
             setTransactionShortcutKind(null);
           }
         }}
+        onTransactionCreated={onTransactionCreated}
         open={transactionShortcutKind !== null}
         positions={positions}
       />
@@ -150,6 +162,7 @@ export function PortfolioPositionRowActions({
         accountId={accountId}
         hideTrigger
         onOpenChange={setEditOpen}
+        onPositionUpdated={onPositionUpdated}
         open={editOpen}
         position={position}
       />
@@ -157,6 +170,7 @@ export function PortfolioPositionRowActions({
         accountId={accountId}
         hideTrigger
         onOpenChange={setDeleteOpen}
+        onPositionDeleted={onPositionDeleted}
         open={deleteOpen}
         positionId={position.id}
         positionLabel={position.label}

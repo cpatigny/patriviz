@@ -42,7 +42,7 @@ type AddPortfolioValuationFormProps = {
   ) => Promise<PortfolioValuationFormState>;
   initialValues: PortfolioValuationFormValues;
   onCancel?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (state: PortfolioValuationFormState) => void;
   positions: PortfolioPositionSummary[];
 };
 
@@ -87,7 +87,7 @@ export function AddPortfolioValuationForm({
   useActionStateFeedback(state, {
     onSuccess: () => {
       setValuesByPositionId({});
-      onSuccess?.();
+      onSuccess?.(state);
     },
   });
 

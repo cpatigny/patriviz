@@ -28,6 +28,7 @@ import {
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 export type DeletePortfolioValuationState = {
+  deletedSnapshotId?: string | undefined;
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
@@ -98,6 +99,7 @@ export async function createPortfolioValuationSnapshotAction(
       result.snapshots.length === 1
         ? `Valorisation ajoutée : ${result.snapshots[0]!.positionLabel}.`
         : `${result.snapshots.length} valorisations ajoutées.`,
+    snapshots: result.snapshots,
     status: 'success',
     valueError: null,
   };
@@ -146,6 +148,7 @@ export async function updatePortfolioValuationSnapshotAction(
   return {
     focusField: null,
     message: `Valorisation mise à jour : ${result.snapshot.positionLabel}.`,
+    snapshot: result.snapshot,
     status: 'success',
     valueError: null,
   };
@@ -194,6 +197,7 @@ export async function deletePortfolioValuationSnapshotAction(
 
   await deletePrismaPortfolioValuationSnapshot(snapshotId);
   return {
+    deletedSnapshotId: snapshotId,
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
     status: 'success',
   };

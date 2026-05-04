@@ -11,16 +11,11 @@ import {
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
 
-const ACCOUNT_DETAIL_TAB_LABELS = {
-  [ACCOUNT_DETAIL_TAB_VALUES.positions]: 'Positions',
-  [ACCOUNT_DETAIL_TAB_VALUES.transactions]: 'Opérations',
-  [ACCOUNT_DETAIL_TAB_VALUES.valuations]: 'Valorisations',
-} as const;
-
 const accountDetailTabTriggerClass =
   'rounded-md px-1.5 py-1 text-[0.72rem] text-zinc-300 hover:bg-muted hover:text-white data-active:border-transparent data-active:bg-app-accent-muted data-active:text-app-accent-soft data-active:shadow-none data-active:hover:bg-[rgb(53_215_164_/_0.18)] data-active:hover:text-white min-[450px]:rounded-lg min-[450px]:px-3 min-[450px]:py-1.5 min-[450px]:text-xs sm:rounded-xl sm:px-4 sm:py-2.5 sm:text-sm';
 
 const ACCOUNT_DETAIL_TAB_HASH_PREFIX = '#account-tab-';
+const ACCOUNT_DETAIL_TAB_STORAGE_PREFIX = 'account-detail-tab:';
 
 type AccountDetailTabsProps = {
   positions: ReactNode;
@@ -49,14 +44,12 @@ export function AccountDetailTabs({
   useEffect(() => {
     function syncTabWithHash() {
       const tabFromHash = getAccountDetailTabFromHash(window.location.hash);
-      const resolvedTab = tabFromHash ?? ACCOUNT_DETAIL_TAB_VALUES.positions;
+      const resolvedTab =
+        tabFromHash ??
+        getStoredAccountDetailTab() ??
+        ACCOUNT_DETAIL_TAB_VALUES.positions;
 
       setActiveTab(resolvedTab);
-
-      if (tabFromHash) {
-        activateAccountDetailTab(tabFromHash);
-      }
-
       setHasResolvedInitialTab(true);
     }
 
@@ -80,7 +73,13 @@ export function AccountDetailTabs({
   return (
     <Tabs
       value={activeTab ?? ACCOUNT_DETAIL_TAB_VALUES.positions}
-      onValueChange={(value) => setActiveTab(value as AccountDetailTabValue)}
+      onValueChange={(value) => {
+        const nextTab = value as AccountDetailTabValue;
+
+        setActiveTab(nextTab);
+        storeAccountDetailTab(nextTab);
+        replaceAccountDetailTabHash(nextTab);
+      }}
       className="gap-6"
     >
       <div>
@@ -167,22 +166,28 @@ function getAccountDetailTabFromHash(hash: string) {
     : null;
 }
 
-function activateAccountDetailTab(target: AccountDetailTabValue) {
-  const tabByValue = document.querySelector<HTMLButtonElement>(
-    `[data-account-detail-tab="${target}"]`,
+function replaceAccountDetailTabHash(tab: AccountDetailTabValue) {
+  const nextHash = `${ACCOUNT_DETAIL_TAB_HASH_PREFIX}${tab}`;
+  const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+
+  window.history.replaceState(window.history.state, '', nextUrl);
+}
+
+function getStoredAccountDetailTab() {
+  const storedValue = window.sessionStorage.getItem(
+    getAccountDetailTabStorageKey(),
   );
+  const tabs = Object.values(ACCOUNT_DETAIL_TAB_VALUES);
 
-  if (tabByValue) {
-    tabByValue.click();
-    return true;
-  }
+  return tabs.includes(storedValue as AccountDetailTabValue)
+    ? (storedValue as AccountDetailTabValue)
+    : null;
+}
 
-  const expectedLabel = ACCOUNT_DETAIL_TAB_LABELS[target];
-  const tabByLabel = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-  ).find((tab) => tab.textContent?.trim() === expectedLabel);
+function storeAccountDetailTab(tab: AccountDetailTabValue) {
+  window.sessionStorage.setItem(getAccountDetailTabStorageKey(), tab);
+}
 
-  tabByLabel?.click();
-
-  return Boolean(tabByLabel);
+function getAccountDetailTabStorageKey() {
+  return `${ACCOUNT_DETAIL_TAB_STORAGE_PREFIX}${window.location.pathname}`;
 }

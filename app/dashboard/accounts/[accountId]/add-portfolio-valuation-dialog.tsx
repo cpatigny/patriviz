@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
 import { getTodayDateInputValue } from './portfolio-date-field';
+import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { createPortfolioValuationSnapshotAction } from './valuation-actions';
 
 /**
@@ -26,9 +27,15 @@ import { createPortfolioValuationSnapshotAction } from './valuation-actions';
  */
 export function AddPortfolioValuationDialog({
   accountId,
+  onValuationsCreated,
   positions,
 }: {
   accountId: string;
+  onValuationsCreated?:
+    | ((
+        snapshots: NonNullable<PortfolioValuationFormState['snapshots']>,
+      ) => void)
+    | undefined;
   positions: PortfolioPositionSummary[];
 }) {
   const router = useRouter();
@@ -71,7 +78,11 @@ export function AddPortfolioValuationDialog({
             }}
             positions={positions}
             onCancel={() => setOpen(false)}
-            onSuccess={() => {
+            onSuccess={(state) => {
+              if (state.snapshots) {
+                onValuationsCreated?.(state.snapshots);
+              }
+
               setOpen(false);
               router.refresh();
             }}

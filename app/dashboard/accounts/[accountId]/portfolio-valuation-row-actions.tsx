@@ -22,6 +22,10 @@ import { EditPortfolioValuationDialog } from './edit-portfolio-valuation-dialog'
 type PortfolioValuationRowActionsProps = {
   accountId: string;
   layout?: 'inline' | 'menu';
+  onValuationDeleted?: ((snapshotId: string) => void) | undefined;
+  onValuationUpdated?:
+    | ((snapshot: PortfolioValuationSnapshotSummary) => void)
+    | undefined;
   snapshot: PortfolioValuationSnapshotSummary;
 };
 
@@ -31,6 +35,8 @@ type PortfolioValuationRowActionsProps = {
 export function PortfolioValuationRowActions({
   accountId,
   layout = 'menu',
+  onValuationDeleted,
+  onValuationUpdated,
   snapshot,
 }: PortfolioValuationRowActionsProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -86,6 +92,7 @@ export function PortfolioValuationRowActions({
         accountId={accountId}
         hideTrigger
         onOpenChange={setEditOpen}
+        onValuationUpdated={onValuationUpdated}
         open={editOpen}
         snapshot={snapshot}
       />
@@ -93,6 +100,7 @@ export function PortfolioValuationRowActions({
         accountId={accountId}
         hideTrigger
         onOpenChange={setDeleteOpen}
+        onValuationDeleted={onValuationDeleted}
         open={deleteOpen}
         snapshotId={snapshot.id}
         snapshotLabel={snapshot.positionLabel}

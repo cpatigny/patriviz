@@ -33,15 +33,18 @@ import {
   parseDeletePortfolioPositionFormData,
   parseUpdatePortfolioPositionFormData,
 } from '@/lib/validation/portfolio';
+import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 export type PortfolioPositionFormState = {
   focusField: 'isin' | 'label' | null;
   labelError: string | null;
   message: string | null;
+  position?: PortfolioPositionSummary | undefined;
   status: 'error' | 'idle' | 'success';
 };
 
 export type DeletePortfolioPositionState = {
+  deletedPositionId?: string | undefined;
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
@@ -89,6 +92,7 @@ export async function createPortfolioPositionAction(
     focusField: null,
     labelError: null,
     message: `Position ajoutée : ${result.position.label}.`,
+    position: result.position,
     status: 'success',
   };
 }
@@ -137,6 +141,7 @@ export async function updatePortfolioPositionAction(
     focusField: null,
     labelError: null,
     message: `Position mise à jour : ${result.position.label}.`,
+    position: result.position,
     status: 'success',
   };
 }
@@ -188,6 +193,7 @@ export async function deletePortfolioPositionAction(
   }
 
   return {
+    deletedPositionId: parsedFormData.data.positionId,
     message: 'Position supprimée',
     status: 'success',
   };

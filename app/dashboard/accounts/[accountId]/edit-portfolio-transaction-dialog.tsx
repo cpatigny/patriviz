@@ -25,6 +25,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { updatePortfolioTransactionAction } from './transaction-actions';
 
 type EditPortfolioTransactionDialogProps = {
@@ -32,6 +33,11 @@ type EditPortfolioTransactionDialogProps = {
   accountKind: PortfolioAccountKind;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onTransactionUpdated?:
+    | ((
+        transaction: NonNullable<PortfolioTransactionFormState['transaction']>,
+      ) => void)
+    | undefined;
   open?: boolean;
   positions: PortfolioPositionSummary[];
   transaction: PortfolioTransactionSummary;
@@ -46,6 +52,7 @@ export function EditPortfolioTransactionDialog({
   accountKind,
   hideTrigger = false,
   onOpenChange,
+  onTransactionUpdated,
   open,
   positions,
   transaction,
@@ -93,7 +100,11 @@ export function EditPortfolioTransactionDialog({
             accountKind={accountKind}
             positions={positions}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => {
+            onSuccess={(state) => {
+              if (state.transaction) {
+                onTransactionUpdated?.(state.transaction);
+              }
+
               setDialogOpen(false);
               router.refresh();
             }}

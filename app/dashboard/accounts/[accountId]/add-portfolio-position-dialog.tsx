@@ -19,15 +19,22 @@ import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
+import { type PortfolioPositionFormState } from './actions';
+
+type AddPortfolioPositionDialogProps = {
+  accountId: string;
+  onPositionCreated?:
+    | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
+    | undefined;
+};
 
 /**
  * Client-side dialog trigger and container for the position form.
  */
 export function AddPortfolioPositionDialog({
   accountId,
-}: {
-  accountId: string;
-}) {
+  onPositionCreated,
+}: AddPortfolioPositionDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
@@ -65,7 +72,11 @@ export function AddPortfolioPositionDialog({
               symbol: '',
             }}
             onCancel={() => setOpen(false)}
-            onSuccess={() => {
+            onSuccess={(state) => {
+              if (state.position) {
+                onPositionCreated?.(state.position);
+              }
+
               setOpen(false);
               router.refresh();
             }}

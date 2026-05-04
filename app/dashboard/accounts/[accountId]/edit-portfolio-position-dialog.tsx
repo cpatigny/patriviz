@@ -17,13 +17,19 @@ import {
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
-import { updatePortfolioPositionAction } from './actions';
+import {
+  updatePortfolioPositionAction,
+  type PortfolioPositionFormState,
+} from './actions';
 
 type EditPortfolioPositionDialogProps = {
   accountId: string;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  onPositionUpdated?:
+    | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
+    | undefined;
   position: PortfolioPositionSummary;
 };
 
@@ -34,6 +40,7 @@ export function EditPortfolioPositionDialog({
   accountId,
   hideTrigger = false,
   onOpenChange,
+  onPositionUpdated,
   open,
   position,
 }: EditPortfolioPositionDialogProps) {
@@ -77,7 +84,11 @@ export function EditPortfolioPositionDialog({
               symbol: position.symbol ?? '',
             }}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => {
+            onSuccess={(state) => {
+              if (state.position) {
+                onPositionUpdated?.(state.position);
+              }
+
               setDialogOpen(false);
               router.refresh();
             }}

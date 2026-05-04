@@ -32,6 +32,7 @@ import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
 export type DeletePortfolioTransactionState = {
+  deletedTransactionId?: string | undefined;
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
@@ -154,6 +155,7 @@ export async function deletePortfolioTransactionAction(
 
   await deletePrismaPortfolioTransaction(transactionId);
   return {
+    deletedTransactionId: transactionId,
     message: `${DELETED_TRANSACTION_MESSAGE_PREFIX} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}`,
     status: 'success',
   };
@@ -217,6 +219,7 @@ async function submitPortfolioTransaction(
     focusField: null,
     message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[result.transaction.kind]}`,
     status: 'success',
+    transaction: result.transaction,
   };
 }
 

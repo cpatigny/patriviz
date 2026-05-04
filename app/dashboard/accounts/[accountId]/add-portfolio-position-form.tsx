@@ -87,7 +87,7 @@ type PortfolioPositionFormProps = {
   ) => Promise<PortfolioPositionFormState>;
   initialValues: PortfolioPositionFormValues;
   onCancel?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (state: PortfolioPositionFormState) => void;
   pendingLabel?: string;
   submitLabel?: string;
   successMode?: 'close' | 'reset';
@@ -128,7 +128,7 @@ export function AddPortfolioPositionForm({
       }
 
       labelInputRef.current?.focus();
-      onSuccess?.();
+      onSuccess?.(state);
     },
   });
 

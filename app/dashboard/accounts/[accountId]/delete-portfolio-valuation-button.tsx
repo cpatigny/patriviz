@@ -40,6 +40,7 @@ type DeletePortfolioValuationButtonProps = {
   accountId: string;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   open?: boolean;
   snapshotId: string;
   snapshotLabel: string;
@@ -52,6 +53,7 @@ export function DeletePortfolioValuationButton({
   accountId,
   hideTrigger = false,
   onOpenChange,
+  onValuationDeleted,
   open,
   snapshotId,
   snapshotLabel,
@@ -69,6 +71,10 @@ export function DeletePortfolioValuationButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
+      if (state.deletedSnapshotId) {
+        onValuationDeleted?.(state.deletedSnapshotId);
+      }
+
       router.refresh();
     },
     showErrorToast: true,

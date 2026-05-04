@@ -45,6 +45,13 @@ import { PortfolioTransactionRowActions } from './portfolio-transaction-row-acti
 type TransactionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
+  onTransactionUpdated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   positionShells: PortfolioPositionSummary[];
   transactions: PortfolioTransactionSummary[];
 };
@@ -61,6 +68,9 @@ type TransactionsSectionProps = {
 export function TransactionsSection({
   accountId,
   accountKind,
+  onTransactionCreated,
+  onTransactionDeleted,
+  onTransactionUpdated,
   positionShells,
   transactions,
 }: TransactionsSectionProps) {
@@ -76,6 +86,7 @@ export function TransactionsSection({
         <AddPortfolioTransactionDialog
           accountId={accountId}
           accountKind={accountKind}
+          onTransactionCreated={onTransactionCreated}
           positions={positionShells}
         />
       </div>
@@ -114,6 +125,8 @@ export function TransactionsSection({
                       key={transaction.id}
                       positions={positionShells}
                       transaction={transaction}
+                      onTransactionDeleted={onTransactionDeleted}
+                      onTransactionUpdated={onTransactionUpdated}
                     />
                   ))}
                 </Accordion>
@@ -208,6 +221,8 @@ export function TransactionsSection({
                               <PortfolioTransactionRowActions
                                 accountId={accountId}
                                 accountKind={accountKind}
+                                onTransactionDeleted={onTransactionDeleted}
+                                onTransactionUpdated={onTransactionUpdated}
                                 positions={positionShells}
                                 transaction={transaction}
                               />
@@ -237,6 +252,7 @@ export function TransactionsSection({
               <AddPortfolioTransactionDialog
                 accountId={accountId}
                 accountKind={accountKind}
+                onTransactionCreated={onTransactionCreated}
                 positions={positionShells}
               />
             </div>
@@ -252,9 +268,15 @@ function TransactionMobileAccordionItem({
   accountKind,
   positions,
   transaction,
+  onTransactionDeleted,
+  onTransactionUpdated,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
+  onTransactionUpdated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   positions: PortfolioPositionSummary[];
   transaction: PortfolioTransactionSummary;
 }) {
@@ -321,6 +343,8 @@ function TransactionMobileAccordionItem({
                 accountId={accountId}
                 accountKind={accountKind}
                 layout="inline"
+                onTransactionDeleted={onTransactionDeleted}
+                onTransactionUpdated={onTransactionUpdated}
                 positions={positions}
                 transaction={transaction}
               />

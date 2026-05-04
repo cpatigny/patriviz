@@ -35,6 +35,7 @@ type DeletePortfolioPositionButtonProps = {
   accountId: string;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
   open?: boolean;
   positionId: string;
   positionLabel: string;
@@ -47,6 +48,7 @@ export function DeletePortfolioPositionButton({
   accountId,
   hideTrigger = false,
   onOpenChange,
+  onPositionDeleted,
   open,
   positionId,
   positionLabel,
@@ -64,6 +66,10 @@ export function DeletePortfolioPositionButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
+      if (state.deletedPositionId) {
+        onPositionDeleted?.(state.deletedPositionId);
+      }
+
       router.refresh();
     },
     showErrorToast: true,

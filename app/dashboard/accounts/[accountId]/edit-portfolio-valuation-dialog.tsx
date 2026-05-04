@@ -21,12 +21,16 @@ import {
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
 import { EditPortfolioValuationForm } from './edit-portfolio-valuation-form';
+import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { updatePortfolioValuationSnapshotAction } from './valuation-actions';
 
 type EditPortfolioValuationDialogProps = {
   accountId: string;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onValuationUpdated?:
+    | ((snapshot: NonNullable<PortfolioValuationFormState['snapshot']>) => void)
+    | undefined;
   open?: boolean;
   snapshot: PortfolioValuationSnapshotSummary;
 };
@@ -39,6 +43,7 @@ export function EditPortfolioValuationDialog({
   accountId,
   hideTrigger = false,
   onOpenChange,
+  onValuationUpdated,
   open,
   snapshot,
 }: EditPortfolioValuationDialogProps) {
@@ -81,7 +86,11 @@ export function EditPortfolioValuationDialog({
               valuedAt: format(snapshot.valuedAt, 'yyyy-MM-dd'),
             }}
             onCancel={() => setDialogOpen(false)}
-            onSuccess={() => {
+            onSuccess={(state) => {
+              if (state.snapshot) {
+                onValuationUpdated?.(state.snapshot);
+              }
+
               setDialogOpen(false);
               router.refresh();
             }}

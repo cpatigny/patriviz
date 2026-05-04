@@ -471,6 +471,10 @@ describe('portfolio transaction actions', () => {
       focusField: null,
       message: 'Opération ajoutée : Versement',
       status: 'success',
+      transaction: expect.objectContaining({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+      }),
     });
 
     expect(createPrismaPortfolioTransactionMock).toHaveBeenCalledWith({
@@ -556,6 +560,11 @@ describe('portfolio transaction actions', () => {
       focusField: null,
       message: 'Opération ajoutée : Achat',
       status: 'success',
+      transaction: expect.objectContaining({
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+      }),
     });
 
     expect(createPrismaPortfolioTransactionMock).toHaveBeenCalledWith({
@@ -883,6 +892,10 @@ describe('portfolio transaction actions', () => {
       focusField: null,
       message: 'Opération mise à jour : Retrait',
       status: 'success',
+      transaction: expect.objectContaining({
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+      }),
     });
 
     expect(updatePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
@@ -958,6 +971,7 @@ describe('portfolio transaction actions', () => {
     await expect(
       deletePortfolioTransactionAction(undefined, formData),
     ).resolves.toEqual({
+      deletedTransactionId: 'transaction-1',
       message: 'Opération supprimée : Versement',
       status: 'success',
     });

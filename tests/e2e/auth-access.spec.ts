@@ -75,6 +75,15 @@ async function openAccountDetailTab(
   await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
 }
 
+async function expectActiveAccountDetailTab(
+  page: Page,
+  tabName: 'Opérations' | 'Positions' | 'Valorisations',
+) {
+  await expect(
+    page.getByRole('tab', { name: new RegExp(`^${tabName}`) }),
+  ).toHaveAttribute('aria-selected', 'true');
+}
+
 test('public entry page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
@@ -384,7 +393,7 @@ test('authenticated users can add a buy operation from an account detail page', 
   await page.getByLabel('Frais').fill('1.99');
   await page.getByLabel('Note').fill('Ordre CTO');
   await page.getByRole('button', { name: 'Ajouter' }).click();
-  await openAccountDetailTab(page, 'Opérations');
+  await expectActiveAccountDetailTab(page, 'Opérations');
 
   await expect(page.getByText('Opération ajoutée : Achat')).toBeVisible();
   await expect(
@@ -472,7 +481,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await page.getByRole('gridcell', { name: '15' }).click();
   await page.getByLabel('Valeur pour Amundi MSCI World ETF').fill('500');
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
-  await openAccountDetailTab(page, 'Valorisations');
+  await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(
     page.getByText('Valorisation ajoutée : Amundi MSCI World ETF.'),

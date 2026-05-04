@@ -27,6 +27,10 @@ type PortfolioTransactionRowActionsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   layout?: 'inline' | 'menu';
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
+  onTransactionUpdated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   positions: PortfolioPositionSummary[];
   transaction: PortfolioTransactionSummary;
 };
@@ -38,6 +42,8 @@ export function PortfolioTransactionRowActions({
   accountId,
   accountKind,
   layout = 'menu',
+  onTransactionDeleted,
+  onTransactionUpdated,
   positions,
   transaction,
 }: PortfolioTransactionRowActionsProps) {
@@ -98,6 +104,7 @@ export function PortfolioTransactionRowActions({
         hideTrigger
         onOpenChange={setEditOpen}
         open={editOpen}
+        onTransactionUpdated={onTransactionUpdated}
         positions={positions}
         transaction={transaction}
       />
@@ -106,6 +113,7 @@ export function PortfolioTransactionRowActions({
         hideTrigger
         onOpenChange={setDeleteOpen}
         open={deleteOpen}
+        onTransactionDeleted={onTransactionDeleted}
         transactionId={transaction.id}
         transactionLabel={transactionLabel}
       />

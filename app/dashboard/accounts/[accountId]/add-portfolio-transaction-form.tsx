@@ -89,7 +89,7 @@ type AddPortfolioTransactionFormProps = {
   initialValues: PortfolioTransactionFormValues;
   positions: PortfolioPositionSummary[];
   onCancel?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (state: PortfolioTransactionFormState) => void;
   pendingLabel?: string;
   submitLabel?: string;
   successMode?: 'close' | 'reset';
@@ -150,7 +150,7 @@ export function AddPortfolioTransactionForm({
         amountInputRef.current?.focus();
       }
 
-      onSuccess?.();
+      onSuccess?.(state);
     },
   });
 

@@ -28,6 +28,7 @@ import type {
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
 import {
@@ -43,6 +44,16 @@ type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   currency: string;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   latestPositionValuations: ReadonlyMap<
     string,
     PortfolioPositionLatestValuationSummary
@@ -66,6 +77,10 @@ export function PositionsSection({
   accountId,
   accountKind,
   currency,
+  onPositionCreated,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
   latestPositionValuations,
   positions,
   positionShells,
@@ -76,7 +91,10 @@ export function PositionsSection({
         <Badge size="pill" className="normal-case tracking-normal">
           {positions.length} position{positions.length > 1 ? 's' : ''}
         </Badge>
-        <AddPortfolioPositionDialog accountId={accountId} />
+        <AddPortfolioPositionDialog
+          accountId={accountId}
+          onPositionCreated={onPositionCreated}
+        />
       </div>
 
       {positions.length > 0 ? (
@@ -94,6 +112,9 @@ export function PositionsSection({
                   }
                   position={position}
                   positions={positionShells}
+                  onPositionDeleted={onPositionDeleted}
+                  onPositionUpdated={onPositionUpdated}
+                  onTransactionCreated={onTransactionCreated}
                 />
               ))}
             </Accordion>
@@ -177,6 +198,9 @@ export function PositionsSection({
                           <PortfolioPositionRowActions
                             accountId={accountId}
                             accountKind={accountKind}
+                            onPositionDeleted={onPositionDeleted}
+                            onPositionUpdated={onPositionUpdated}
+                            onTransactionCreated={onTransactionCreated}
                             position={position}
                             positions={positionShells}
                           />
@@ -201,7 +225,10 @@ export function PositionsSection({
               de ce compte d&apos;investissement.
             </CardDescription>
             <div className="mt-6 flex justify-center">
-              <AddPortfolioPositionDialog accountId={accountId} />
+              <AddPortfolioPositionDialog
+                accountId={accountId}
+                onPositionCreated={onPositionCreated}
+              />
             </div>
           </div>
         </Card>
@@ -217,11 +244,21 @@ function PositionMobileAccordionItem({
   latestValuation,
   position,
   positions,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionSummary[];
 }) {
@@ -255,6 +292,9 @@ function PositionMobileAccordionItem({
           <PortfolioPositionRowActions
             accountId={accountId}
             accountKind={accountKind}
+            onPositionDeleted={onPositionDeleted}
+            onPositionUpdated={onPositionUpdated}
+            onTransactionCreated={onTransactionCreated}
             position={position}
             positions={positions}
             showManagementActions={false}
@@ -300,6 +340,9 @@ function PositionMobileAccordionItem({
                 accountId={accountId}
                 accountKind={accountKind}
                 layout="inline"
+                onPositionDeleted={onPositionDeleted}
+                onPositionUpdated={onPositionUpdated}
+                onTransactionCreated={onTransactionCreated}
                 position={position}
                 positions={positions}
                 showManagementActions
