@@ -26,6 +26,10 @@ export const DELETE_PORTFOLIO_POSITION_ERRORS = {
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
+export const ARCHIVE_PORTFOLIO_POSITION_ERRORS = {
+  positionNotFound: 'POSITION_NOT_FOUND',
+} as const;
+
 export type CreatePortfolioPositionErrorCode =
   (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS];
 
@@ -34,6 +38,9 @@ export type UpdatePortfolioPositionErrorCode =
 
 export type DeletePortfolioPositionErrorCode =
   (typeof DELETE_PORTFOLIO_POSITION_ERRORS)[keyof typeof DELETE_PORTFOLIO_POSITION_ERRORS];
+
+export type ArchivePortfolioPositionErrorCode =
+  (typeof ARCHIVE_PORTFOLIO_POSITION_ERRORS)[keyof typeof ARCHIVE_PORTFOLIO_POSITION_ERRORS];
 
 export type CreatePortfolioPositionInput = {
   accountId: string;
@@ -53,6 +60,8 @@ export type DeletePortfolioPositionInput = {
   positionId: string;
   profileId: string;
 };
+
+export type ArchivePortfolioPositionInput = DeletePortfolioPositionInput;
 
 export type PersistPortfolioPositionInput = {
   assetType: PortfolioPositionAssetType;
@@ -78,6 +87,10 @@ export type UpdatePersistPortfolioPosition = (
 export type DeletePersistPortfolioPosition = (
   positionId: string,
 ) => Promise<void>;
+
+export type ArchivePersistPortfolioPosition = (
+  positionId: string,
+) => Promise<PortfolioPositionSummary>;
 
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
@@ -109,6 +122,10 @@ export type UpdatePortfolioPositionResult =
 export type DeletePortfolioPositionResult =
   | { ok: true }
   | { code: DeletePortfolioPositionErrorCode; ok: false };
+
+export type ArchivePortfolioPositionResult =
+  | { ok: true; position: PortfolioPositionSummary }
+  | { code: ArchivePortfolioPositionErrorCode; ok: false };
 
 /**
  * Creates one normalized position shell for a profile-owned investment
@@ -249,6 +266,59 @@ export async function deletePortfolioPosition(
   await deletePersistPortfolioPosition(accessiblePosition.id);
 
   return { ok: true };
+}
+
+/**
+ * Archives one existing position that belongs to the current profile while
+ * preserving its transactions and valuation snapshots.
+ */
+export async function archivePortfolioPosition(
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  archivePersistPortfolioPosition: ArchivePersistPortfolioPosition,
+  input: ArchivePortfolioPositionInput,
+): Promise<ArchivePortfolioPositionResult> {
+  const accessiblePosition = await findAccessiblePortfolioPosition(
+    input.profileId,
+    input.accountId,
+    input.positionId,
+  );
+
+  if (!accessiblePosition) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
+
+  const position = await archivePersistPortfolioPosition(accessiblePosition.id);
+
+  return { ok: true, position };
+}
+
+/**
+ * Restores one archived position that belongs to the current profile.
+ */
+export async function restorePortfolioPosition(
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  restorePersistPortfolioPosition: ArchivePersistPortfolioPosition,
+  input: ArchivePortfolioPositionInput,
+): Promise<ArchivePortfolioPositionResult> {
+  const accessiblePosition = await findAccessiblePortfolioPosition(
+    input.profileId,
+    input.accountId,
+    input.positionId,
+  );
+
+  if (!accessiblePosition) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
+
+  const position = await restorePersistPortfolioPosition(accessiblePosition.id);
+
+  return { ok: true, position };
 }
 
 /**

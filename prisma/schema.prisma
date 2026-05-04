@@ -135,13 +135,14 @@ model PortfolioPosition {
   symbol             String?
   isin               String?
   assetType          PortfolioPositionAssetType
+  isArchived         Boolean                    @default(false)
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
   portfolioAccount   PortfolioAccount           @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   transactions       PortfolioTransaction[]
   valuationSnapshots PortfolioValuationSnapshot[]
 
-  @@index([portfolioAccountId, createdAt])
+  @@index([portfolioAccountId, isArchived, createdAt])
 }
 
 model PortfolioTransaction {

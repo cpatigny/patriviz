@@ -11,7 +11,10 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import { createPortfolioAccount } from '@/lib/portfolio/portfolio-accounts';
-import { createPortfolioTransaction } from '@/lib/portfolio/portfolio-transactions';
+import {
+  CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  createPortfolioTransaction,
+} from '@/lib/portfolio/portfolio-transactions';
 
 import {
   createPortfolioAccountDb,
@@ -19,6 +22,8 @@ import {
   createPortfolioTransactionDb,
   disconnectTestDb,
   resetTestAuthState,
+  seedPortfolioAccount,
+  seedPortfolioPosition,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -172,5 +177,45 @@ describe('portfolio transaction integration', () => {
         assetIsin: 'LU1681043599',
       },
     ]);
+  });
+
+  it('rejects buy transactions linked to an archived position', async () => {
+    const user = await seedUser({
+      email: 'archived-position-transaction@example.com',
+      name: 'Archived Position Transaction',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'CTO archive',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'ETF',
+      label: 'Archived ETF',
+      isArchived: true,
+    });
+
+    await expect(
+      createPortfolioTransaction(
+        createPortfolioTransactionDb().findAccessiblePortfolioAccount,
+        createPortfolioTransactionDb().findAccessiblePortfolioPosition,
+        createPortfolioTransactionDb().createPortfolioTransactionRecord,
+        {
+          profileId: user.profileId,
+          accountKind: account.kind,
+          accountId: account.id,
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: position.id,
+          quantity: '1',
+          unitPrice: '100',
+          feeAmount: '0',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    });
   });
 });

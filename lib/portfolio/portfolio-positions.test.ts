@@ -4,12 +4,16 @@ import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import {
+  ARCHIVE_PORTFOLIO_POSITION_ERRORS,
   CREATE_PORTFOLIO_POSITION_ERRORS,
   DELETE_PORTFOLIO_POSITION_ERRORS,
   UPDATE_PORTFOLIO_POSITION_ERRORS,
+  archivePortfolioPosition,
   createPortfolioPosition,
   deletePortfolioPosition,
+  restorePortfolioPosition,
   updatePortfolioPosition,
+  type ArchivePersistPortfolioPosition,
   type CountLinkedPortfolioValuationSnapshots,
   type CountLinkedPortfolioTransactions,
   type DeletePersistPortfolioPosition,
@@ -459,5 +463,107 @@ describe('portfolio position services', () => {
       ok: false,
       code: DELETE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
     });
+  });
+
+  it('archives one accessible position', async () => {
+    const archivedPosition: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'Air Liquide',
+      symbol: 'AI',
+      isin: 'FR0000120073',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const archivePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    archivePersistPortfolioPosition.mockResolvedValue(archivedPosition);
+
+    await expect(
+      archivePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        archivePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position: archivedPosition,
+    });
+  });
+
+  it('restores one accessible archived position', async () => {
+    const restoredPosition: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'Air Liquide',
+      symbol: 'AI',
+      isin: 'FR0000120073',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const restorePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    restorePersistPortfolioPosition.mockResolvedValue(restoredPosition);
+
+    await expect(
+      restorePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        restorePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position: restoredPosition,
+    });
+  });
+
+  it('rejects archive when the position is not accessible', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const archivePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue(null);
+
+    await expect(
+      archivePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        archivePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    });
+
+    expect(archivePersistPortfolioPosition).not.toHaveBeenCalled();
   });
 });

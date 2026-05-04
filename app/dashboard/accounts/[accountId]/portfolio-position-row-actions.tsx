@@ -7,7 +7,7 @@
 
 import { type ReactNode, useState } from 'react';
 
-import { Ellipsis, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, Ellipsis, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import {
   DropdownMenu,
@@ -30,6 +30,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { DeletePortfolioPositionButton } from './delete-portfolio-position-button';
 import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
 
@@ -66,6 +67,7 @@ export function PortfolioPositionRowActions({
   showTransactionShortcuts = true,
 }: PortfolioPositionRowActionsProps) {
   const [editOpen, setEditOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [transactionShortcutKind, setTransactionShortcutKind] =
     useState<PortfolioTransactionKind | null>(null);
@@ -110,6 +112,10 @@ export function PortfolioPositionRowActions({
                   <Pencil aria-hidden="true" className="h-4 w-4" />
                   <span>Modifier</span>
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setArchiveOpen(true)}>
+                  <Archive aria-hidden="true" className="h-4 w-4" />
+                  <span>Archiver</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => setDeleteOpen(true)}
@@ -136,6 +142,14 @@ export function PortfolioPositionRowActions({
                 onClick={() => setDeleteOpen(true)}
               >
                 <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-muted text-zinc-200 transition-colors hover:bg-muted/80 hover:text-white"
+                aria-label={`Archiver ${position.label}`}
+                onClick={() => setArchiveOpen(true)}
+              >
+                <Archive aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             </div>
           )
@@ -165,6 +179,15 @@ export function PortfolioPositionRowActions({
         onPositionUpdated={onPositionUpdated}
         open={editOpen}
         position={position}
+      />
+      <ArchivePortfolioPositionButton
+        accountId={accountId}
+        hideTrigger
+        onOpenChange={setArchiveOpen}
+        onPositionUpdated={onPositionUpdated}
+        open={archiveOpen}
+        positionId={position.id}
+        positionLabel={position.label}
       />
       <DeletePortfolioPositionButton
         accountId={accountId}

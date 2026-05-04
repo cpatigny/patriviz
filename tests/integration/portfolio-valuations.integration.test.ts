@@ -10,7 +10,10 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
-import { createPortfolioValuationSnapshots } from '@/lib/portfolio/portfolio-valuations';
+import {
+  CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
+  createPortfolioValuationSnapshots,
+} from '@/lib/portfolio/portfolio-valuations';
 
 import {
   createPortfolioValuationDb,
@@ -96,5 +99,44 @@ describe('portfolio valuation integration', () => {
         account.id,
       ),
     ).resolves.toHaveLength(2);
+  });
+
+  it('rejects valuation snapshots linked to an archived position', async () => {
+    const owner = await seedUser({
+      email: 'archived-position-valuation@example.com',
+      name: 'Archived Position Valuation',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA archive',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Archived Amundi MSCI World ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      isArchived: true,
+    });
+
+    await expect(
+      createPortfolioValuationSnapshots(
+        createPortfolioValuationDb().findAccessiblePortfolioPosition,
+        createPortfolioValuationDb().createPortfolioValuationSnapshotRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          valuedAt: '2025-12-31',
+          entries: [
+            {
+              positionId: position.id,
+              value: '500.00',
+            },
+          ],
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
+    });
   });
 });

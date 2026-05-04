@@ -261,8 +261,10 @@ test('authenticated users can add a manual position from an account detail page'
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA principal' }),
   ).toBeVisible();
-  await expect(page.getByText('Aucune position pour le moment')).toBeVisible();
-  await expect(page.getByText('0 position', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Aucune position suivie pour le moment'),
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Suivies 0' })).toBeVisible();
 
   await page
     .getByRole('button', { name: 'Ajouter une position' })
@@ -570,6 +572,7 @@ test('authenticated users can edit a valuation snapshot from an account detail p
       ),
     }),
   ).toBeVisible();
+  await expectActiveAccountDetailTab(page, 'Valorisations');
   await expect(
     page.getByRole('row', {
       name: new RegExp(
@@ -636,6 +639,7 @@ test('authenticated users can delete a valuation snapshot from an account detail
       ),
     }),
   ).toHaveCount(0);
+  await expectActiveAccountDetailTab(page, 'Valorisations');
 });
 
 test('authenticated users can open a prefilled buy dialog from a position row shortcut', async ({
@@ -731,6 +735,7 @@ test('authenticated users can edit a transaction from an account detail page', a
   await expect(
     page.getByText('Opération mise à jour : Versement'),
   ).toBeVisible();
+  await expectActiveAccountDetailTab(page, 'Opérations');
   await expect(row).toContainText('Versement mensuel');
   await expect(row).toContainText('+600,00 €');
   await expect(
@@ -777,6 +782,7 @@ test('authenticated users can delete a transaction from an account detail page',
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
   await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
+  await expectActiveAccountDetailTab(page, 'Opérations');
   await expect(
     page.getByRole('cell', { name: 'Versement', exact: true }),
   ).toHaveCount(0);
@@ -858,7 +864,99 @@ test('authenticated users can delete a manual position from an account detail pa
   await page.getByRole('menuitem', { name: 'Supprimer' }).click();
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
-  await expect(page.getByText('Aucune position pour le moment')).toBeVisible();
+  await expect(
+    page.getByText('Aucune position suivie pour le moment'),
+  ).toBeVisible();
+});
+
+test('authenticated users can archive and restore a position from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brother@example.com',
+    name: 'Brother',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    amount: '0.00',
+    description: 'Position déjà détenue',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetType: position.assetType,
+    quantity: '10.00000000',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2026-04-02T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+
+  const row = page.getByRole('row').filter({ hasText: 'Air Liquide' });
+  await row
+    .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Archiver' }).click();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(
+    page.getByText('Position archivée : Air Liquide.'),
+  ).toBeVisible();
+  await expect(row).toHaveCount(0);
+
+  await openAccountDetailTab(page, 'Opérations');
+  await expect(page.getByText('Position déjà détenue')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Ouvrir les actions pour ouverture/i }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Position archivée' }).first(),
+  ).toBeVisible();
+
+  await openAccountDetailTab(page, 'Valorisations');
+  await expect(
+    page
+      .locator('[data-slot="tabs-content"]:not([hidden])')
+      .getByText('Air Liquide', { exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Ouvrir les actions pour Air Liquide/i }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Position archivée' }).first(),
+  ).toBeVisible();
+
+  await openAccountDetailTab(page, 'Positions');
+  await page.getByRole('tab', { name: /Archiv/ }).click();
+  await expect(page.getByRole('button', { name: 'Restaurer' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Restaurer' }).click();
+
+  await expect(
+    page.getByText('Position restaurée : Air Liquide.'),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: /Suivies/ }).click();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Air Liquide' }),
+  ).toBeVisible();
 });
 
 test('authenticated users can edit an investment account from the detail page', async ({

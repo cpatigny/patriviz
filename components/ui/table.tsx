@@ -35,7 +35,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
     <thead
       data-slot="table-header"
       className={cn(
-        'bg-[#15181D] [&_tr]:border-b [&_tr]:border-border',
+        'bg-app-surface-raised [&_tr]:border-b [&_tr]:border-border',
         className,
       )}
       {...props}

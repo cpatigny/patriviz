@@ -25,6 +25,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { updatePortfolioTransactionAction } from './transaction-actions';
 
@@ -106,6 +107,7 @@ export function EditPortfolioTransactionDialog({
               }
 
               setDialogOpen(false);
+              preserveAccountDetailTabBeforeRefresh();
               router.refresh();
             }}
             pendingLabel="Enregistrement..."

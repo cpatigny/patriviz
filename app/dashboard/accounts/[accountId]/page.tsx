@@ -140,11 +140,6 @@ export default async function DashboardAccountDetailPage({
         />
 
         <AccountDetailContent
-          key={getAccountDetailContentVersion(
-            positionShells,
-            transactions,
-            valuationSnapshots,
-          )}
           accountId={account.id}
           accountKind={account.kind}
           currency={account.currency}
@@ -156,22 +151,4 @@ export default async function DashboardAccountDetailPage({
       </AppPage>
     </AppShell>
   );
-}
-
-function getAccountDetailContentVersion(
-  positions: Array<{ id: string; updatedAt: Date }>,
-  transactions: Array<{ id: string; updatedAt: Date }>,
-  valuationSnapshots: Array<{ id: string; updatedAt: Date }>,
-) {
-  return [
-    getCollectionVersion(positions),
-    getCollectionVersion(transactions),
-    getCollectionVersion(valuationSnapshots),
-  ].join('|');
-}
-
-function getCollectionVersion(items: Array<{ id: string; updatedAt: Date }>) {
-  return items
-    .map((item) => `${item.id}:${item.updatedAt.toISOString()}`)
-    .join(',');
 }

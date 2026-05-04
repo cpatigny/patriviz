@@ -77,6 +77,7 @@ export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccou
     where: {
       id: snapshotId,
       portfolioPosition: {
+        isArchived: false,
         portfolioAccountId: accountId,
         portfolioAccount: {
           ...getActivePortfolioAccountOwnershipFilter(profileId),

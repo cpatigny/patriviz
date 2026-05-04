@@ -25,6 +25,7 @@ import {
   getDateKey,
 } from './account-detail-formatters';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
@@ -64,6 +65,8 @@ export function ValuationHistorySection({
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
   const snapshotsByDate = groupValuationSnapshotsByDate(valuationSnapshots);
+  const editablePositionIds = new Set(positions.map((position) => position.id));
+  const showsActionsColumn = !readOnly;
 
   return (
     <section className="space-y-4">
@@ -126,11 +129,11 @@ export function ValuationHistorySection({
                       <TableHead className="w-[14%] px-4 py-4 text-right text-muted-foreground">
                         Valeur
                       </TableHead>
-                      {readOnly ? null : (
+                      {showsActionsColumn ? (
                         <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
                           Actions
                         </TableHead>
-                      )}
+                      ) : null}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -150,18 +153,25 @@ export function ValuationHistorySection({
                         <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
                         </TableCell>
-                        {readOnly ? null : (
+                        {showsActionsColumn ? (
                           <TableCell className="px-6 py-4 text-right">
                             <div className="flex justify-end">
-                              <PortfolioValuationRowActions
-                                accountId={accountId}
-                                onValuationDeleted={onValuationDeleted}
-                                onValuationUpdated={onValuationUpdated}
-                                snapshot={snapshot}
-                              />
+                              {canMutateValuationSnapshot(
+                                snapshot,
+                                editablePositionIds,
+                              ) ? (
+                                <PortfolioValuationRowActions
+                                  accountId={accountId}
+                                  onValuationDeleted={onValuationDeleted}
+                                  onValuationUpdated={onValuationUpdated}
+                                  snapshot={snapshot}
+                                />
+                              ) : (
+                                <ArchivedHistoryActionIndicator />
+                              )}
                             </div>
                           </TableCell>
-                        )}
+                        ) : null}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -224,17 +234,24 @@ export function ValuationHistorySection({
                             }
                           />
                         ) : null}
-                        {readOnly ? null : (
+                        {!readOnly ? (
                           <div>
-                            <PortfolioValuationRowActions
-                              accountId={accountId}
-                              layout="inline"
-                              onValuationDeleted={onValuationDeleted}
-                              onValuationUpdated={onValuationUpdated}
-                              snapshot={snapshot}
-                            />
+                            {canMutateValuationSnapshot(
+                              snapshot,
+                              editablePositionIds,
+                            ) ? (
+                              <PortfolioValuationRowActions
+                                accountId={accountId}
+                                layout="inline"
+                                onValuationDeleted={onValuationDeleted}
+                                onValuationUpdated={onValuationUpdated}
+                                snapshot={snapshot}
+                              />
+                            ) : (
+                              <ArchivedHistoryActionIndicator />
+                            )}
                           </div>
-                        )}
+                        ) : null}
                       </dl>
                     </article>
                   ))}
@@ -311,4 +328,11 @@ function getValuationGroupTotal(
   return snapshots
     .reduce((total, snapshot) => total + Number(snapshot.value), 0)
     .toFixed(2);
+}
+
+function canMutateValuationSnapshot(
+  snapshot: PortfolioValuationSnapshotSummary,
+  editablePositionIds: ReadonlySet<string>,
+) {
+  return editablePositionIds.has(snapshot.portfolioPositionId);
 }

@@ -29,6 +29,7 @@ import type {
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { createPortfolioTransactionAction } from './transaction-actions';
 
@@ -123,6 +124,7 @@ export function AddPortfolioTransactionDialog({
               }
 
               setDialogOpen(false);
+              preserveAccountDetailTabBeforeRefresh();
               router.refresh();
             }}
           />

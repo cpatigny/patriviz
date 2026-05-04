@@ -241,9 +241,9 @@ export function createPortfolioPositionDb() {
       symbol: string | null;
     }) {
       const result = await pool.query(
-        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-         RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
+        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
+         RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
         [
           randomUUID(),
           input.portfolioAccountId,
@@ -288,6 +288,7 @@ export function createPortfolioPositionDb() {
            AND "PortfolioPosition"."portfolioAccountId" = $2
            AND "PortfolioAccount"."profileId" = $3
            AND "PortfolioAccount"."isArchived" = FALSE
+           AND "PortfolioPosition"."isArchived" = FALSE
          LIMIT 1`,
         [positionId, accountId, profileId],
       );
@@ -303,7 +304,7 @@ export function createPortfolioPositionDb() {
     },
     async listPortfolioPositionsByAccountId(accountId: string) {
       const result = await pool.query(
-        `SELECT "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"
+        `SELECT "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"
          FROM "PortfolioPosition"
          WHERE "portfolioAccountId" = $1
          ORDER BY "createdAt" ASC, "id" ASC`,
@@ -324,7 +325,7 @@ export function createPortfolioPositionDb() {
         `UPDATE "PortfolioPosition"
          SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "updatedAt" = NOW()
          WHERE "id" = $1
-         RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
+         RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
         [
           input.positionId,
           input.label,
@@ -416,6 +417,7 @@ export function createPortfolioValuationDb() {
            AND "PortfolioPosition"."portfolioAccountId" = $2
            AND "PortfolioAccount"."profileId" = $3
            AND "PortfolioAccount"."isArchived" = FALSE
+           AND "PortfolioPosition"."isArchived" = FALSE
          LIMIT 1`,
         [positionId, accountId, profileId],
       );
@@ -551,6 +553,7 @@ export function createPortfolioTransactionDb() {
            AND "PortfolioPosition"."portfolioAccountId" = $2
            AND "PortfolioAccount"."profileId" = $3
            AND "PortfolioAccount"."isArchived" = FALSE
+           AND "PortfolioPosition"."isArchived" = FALSE
          LIMIT 1`,
         [positionId, accountId, profileId],
       );
@@ -688,14 +691,15 @@ export async function seedPortfolioAccount(input: {
 export async function seedPortfolioPosition(input: {
   accountId: string;
   assetType: PortfolioPositionAssetType;
+  isArchived?: boolean;
   isin?: string;
   label: string;
   symbol?: string;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-     RETURNING "id", "label", "symbol", "isin", "assetType", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
+     RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
@@ -703,6 +707,7 @@ export async function seedPortfolioPosition(input: {
       input.symbol ?? null,
       input.isin ?? null,
       input.assetType,
+      input.isArchived ?? false,
     ],
   );
 

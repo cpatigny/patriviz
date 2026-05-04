@@ -43,6 +43,7 @@
   --color-app-divider-accent-strong: var(--app-divider-accent-strong);
   --color-app-divider-accent-soft: var(--app-divider-accent-soft);
   --color-app-border-hover: var(--app-border-hover);
+  --color-app-surface-raised: var(--app-surface-raised);
   --color-app-fill-strong: var(--app-fill-strong);
   --color-app-fill-hover: var(--app-fill-hover);
   --color-app-text-subtle: var(--app-text-subtle);
@@ -106,6 +107,8 @@ body {
 
   /* Hover and emphasis tones that do not map cleanly to standard semantics. */
   --app-border-hover: rgb(205 223 255 / 0.18);
+  --app-surface-raised: #15181d;
+  --app-surface-active: #1b1f26;
   --app-fill-strong: rgb(217 232 255 / 0.06);
   --app-fill-hover: rgb(217 232 255 / 0.08);
   --app-text-subtle: #818792;

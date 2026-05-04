@@ -8,19 +8,25 @@
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
+  archivePrismaPortfolioPosition,
   countPrismaPortfolioTransactionsForPosition,
   countPrismaPortfolioValuationSnapshotsForPosition,
   createPrismaPortfolioPosition,
   deletePrismaPortfolioPosition,
+  findPrismaArchivedPortfolioPositionByIdForProfileAndAccount,
   findPrismaPortfolioPositionByIdForProfileAndAccount,
+  restorePrismaPortfolioPosition,
   updatePrismaPortfolioPosition,
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
+  ARCHIVE_PORTFOLIO_POSITION_ERRORS,
   CREATE_PORTFOLIO_POSITION_ERRORS,
   DELETE_PORTFOLIO_POSITION_ERRORS,
   UPDATE_PORTFOLIO_POSITION_ERRORS,
+  archivePortfolioPosition,
   createPortfolioPosition,
   deletePortfolioPosition,
+  restorePortfolioPosition,
   updatePortfolioPosition,
 } from '@/lib/portfolio/portfolio-positions';
 import {
@@ -46,6 +52,12 @@ export type PortfolioPositionFormState = {
 export type DeletePortfolioPositionState = {
   deletedPositionId?: string | undefined;
   message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+export type ArchivePortfolioPositionState = {
+  message: string | null;
+  position?: PortfolioPositionSummary | undefined;
   status: 'error' | 'idle' | 'success';
 };
 
@@ -197,6 +209,78 @@ export async function deletePortfolioPositionAction(
     message: 'Position supprimée',
     status: 'success',
   };
+}
+
+/**
+ * Archives one position while preserving linked transactions and valuations.
+ *
+ * @param _previousState Previous confirmation state returned by the server
+ * action reducer contract.
+ * @param formData Raw browser form payload submitted by the archive-position
+ * dialog.
+ * @returns The next confirmation state with the archived position.
+ */
+export async function archivePortfolioPositionAction(
+  _previousState: ArchivePortfolioPositionState,
+  formData: FormData,
+): Promise<ArchivePortfolioPositionState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseDeletePortfolioPositionFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'La position ciblée est invalide',
+      status: 'error',
+    };
+  }
+
+  const result = await archivePortfolioPosition(
+    findPrismaPortfolioPositionByIdForProfileAndAccount,
+    archivePrismaPortfolioPosition,
+    {
+      profileId: currentProfile.profile.id,
+      accountId: parsedFormData.data.accountId,
+      positionId: parsedFormData.data.positionId,
+    },
+  );
+
+  return getPortfolioPositionArchiveActionState(result, 'archivée');
+}
+
+/**
+ * Restores one archived position to the followed positions list.
+ *
+ * @param _previousState Previous confirmation state returned by the server
+ * action reducer contract.
+ * @param formData Raw browser form payload submitted by the restore-position
+ * form.
+ * @returns The next confirmation state with the restored position.
+ */
+export async function restorePortfolioPositionAction(
+  _previousState: ArchivePortfolioPositionState,
+  formData: FormData,
+): Promise<ArchivePortfolioPositionState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseDeletePortfolioPositionFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'La position ciblée est invalide',
+      status: 'error',
+    };
+  }
+
+  const result = await restorePortfolioPosition(
+    findPrismaArchivedPortfolioPositionByIdForProfileAndAccount,
+    restorePrismaPortfolioPosition,
+    {
+      profileId: currentProfile.profile.id,
+      accountId: parsedFormData.data.accountId,
+      positionId: parsedFormData.data.positionId,
+    },
+  );
+
+  return getPortfolioPositionArchiveActionState(result, 'restaurée');
 }
 
 /**
@@ -383,5 +467,28 @@ function getUpdatePortfolioPositionServiceErrorState(
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
     status: 'error',
+  };
+}
+
+function getPortfolioPositionArchiveActionState(
+  result:
+    | Awaited<ReturnType<typeof archivePortfolioPosition>>
+    | Awaited<ReturnType<typeof restorePortfolioPosition>>,
+  label: 'archivée' | 'restaurée',
+): ArchivePortfolioPositionState {
+  if (!result.ok) {
+    return {
+      message:
+        result.code === ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound
+          ? 'Cette position est introuvable'
+          : 'Cette position est introuvable',
+      status: 'error',
+    };
+  }
+
+  return {
+    message: `Position ${label} : ${result.position.label}.`,
+    position: result.position,
+    status: 'success',
   };
 }

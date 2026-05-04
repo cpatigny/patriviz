@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog';
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
+import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { EditPortfolioValuationForm } from './edit-portfolio-valuation-form';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { updatePortfolioValuationSnapshotAction } from './valuation-actions';
@@ -92,6 +93,7 @@ export function EditPortfolioValuationDialog({
               }
 
               setDialogOpen(false);
+              preserveAccountDetailTabBeforeRefresh();
               router.refresh();
             }}
           />

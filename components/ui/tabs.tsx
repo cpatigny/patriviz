@@ -41,6 +41,8 @@ const tabsListVariants = cva(
       variant: {
         accent:
           'flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[450px]:gap-1 min-[450px]:rounded-xl min-[450px]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5',
+        compact:
+          'flex w-fit flex-nowrap justify-start gap-1 rounded-lg border border-border bg-card p-1',
         default: 'bg-muted',
         line: 'gap-1 bg-transparent',
       },
@@ -55,7 +57,7 @@ const tabsTriggerVariants = cva(
   [
     "relative inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     'group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent',
-    'data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground',
+    'data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:bg-background dark:group-data-[variant=default]/tabs-list:data-active:border-input dark:group-data-[variant=default]/tabs-list:data-active:bg-input/30 dark:data-active:text-foreground',
     'group-data-[variant=accent]/tabs-list:rounded-md group-data-[variant=accent]/tabs-list:px-1.5 group-data-[variant=accent]/tabs-list:py-1 group-data-[variant=accent]/tabs-list:text-[0.72rem] group-data-[variant=accent]/tabs-list:text-zinc-300 group-data-[variant=accent]/tabs-list:hover:bg-muted group-data-[variant=accent]/tabs-list:hover:text-white group-data-[variant=accent]/tabs-list:data-active:border-transparent group-data-[variant=accent]/tabs-list:data-active:bg-app-accent-muted group-data-[variant=accent]/tabs-list:data-active:text-app-accent-soft group-data-[variant=accent]/tabs-list:data-active:shadow-none group-data-[variant=accent]/tabs-list:data-active:hover:bg-[rgb(53_215_164_/_0.18)] group-data-[variant=accent]/tabs-list:data-active:hover:text-white group-data-[variant=accent]/tabs-list:min-[450px]:rounded-lg group-data-[variant=accent]/tabs-list:min-[450px]:px-3 group-data-[variant=accent]/tabs-list:min-[450px]:py-1.5 group-data-[variant=accent]/tabs-list:min-[450px]:text-xs group-data-[variant=accent]/tabs-list:sm:rounded-xl group-data-[variant=accent]/tabs-list:sm:px-4 group-data-[variant=accent]/tabs-list:sm:py-2.5 group-data-[variant=accent]/tabs-list:sm:text-sm',
     'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',
   ],
@@ -65,9 +67,15 @@ const tabsTriggerVariants = cva(
         link: 'after:hidden',
         trigger: 'disabled:pointer-events-none disabled:opacity-50',
       },
+      variant: {
+        compact:
+          'flex-none rounded-md px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-muted hover:text-white data-active:border-transparent data-active:bg-[var(--app-surface-active)] data-active:text-white data-active:shadow-none data-active:hover:bg-app-fill-hover data-active:hover:text-white',
+        default: '',
+      },
     },
     defaultVariants: {
       element: 'trigger',
+      variant: 'default',
     },
   },
 );

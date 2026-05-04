@@ -1,6 +1,10 @@
+'use client';
+
 /**
  * @fileoverview Position tab UI for the account detail route.
  */
+
+import { useState } from 'react';
 
 import {
   Accordion,
@@ -8,7 +12,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -19,10 +22,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/tabs';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
+import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -37,6 +42,7 @@ import {
   formatQuantity,
 } from './account-detail-formatters';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 
@@ -44,7 +50,10 @@ type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   currency: string;
-  readOnly?: boolean;
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -55,203 +64,323 @@ type PositionsSectionProps = {
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
-  latestPositionValuations: ReadonlyMap<
-    string,
-    PortfolioPositionLatestValuationSummary
-  >;
   positions: PortfolioPositionHoldingSummary[];
   positionShells: PortfolioPositionSummary[];
+  readOnly?: boolean;
 };
 
 /**
- * Renders account positions with latest valuations and row actions.
- *
- * @param accountId Account identifier used by actions.
- * @param accountKind Account kind controlling quantity labels.
- * @param currency Account currency code.
- * @param latestPositionValuations Latest valuation lookup by position id.
- * @param readOnly Whether mutation controls should be hidden.
- * @param positions Position holdings to display.
- * @param positionShells Position definitions available to actions.
- * @returns Position tab content.
+ * Renders account positions with latest valuations and lifecycle tabs.
  */
 export function PositionsSection({
   accountId,
   accountKind,
   currency,
-  readOnly = false,
+  latestPositionValuations,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
-  latestPositionValuations,
   positions,
   positionShells,
+  readOnly = false,
 }: PositionsSectionProps) {
+  const [positionStatus, setPositionStatus] = useState<'active' | 'archived'>(
+    'active',
+  );
+  const activePositions = positions.filter((position) => !position.isArchived);
+  const archivedPositions = positions.filter((position) => position.isArchived);
+  const activePositionShells = positionShells.filter(
+    (position) => !position.isArchived,
+  );
+
   return (
     <section className="space-y-4">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Badge size="pill" className="normal-case tracking-normal">
-          {positions.length} position{positions.length > 1 ? 's' : ''}
-        </Badge>
-        {readOnly ? null : (
-          <AddPortfolioPositionDialog
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Statut des positions"
+            className={tabsListVariants({ variant: 'compact' })}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={positionStatus === 'active'}
+              data-active={positionStatus === 'active' ? '' : undefined}
+              className={cn(
+                tabsTriggerVariants({
+                  element: 'trigger',
+                  variant: 'compact',
+                }),
+              )}
+              onClick={() => setPositionStatus('active')}
+            >
+              Suivies
+              <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
+                {activePositions.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={positionStatus === 'archived'}
+              data-active={positionStatus === 'archived' ? '' : undefined}
+              className={cn(
+                tabsTriggerVariants({
+                  element: 'trigger',
+                  variant: 'compact',
+                }),
+              )}
+              onClick={() => setPositionStatus('archived')}
+            >
+              Archivées
+              <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
+                {archivedPositions.length}
+              </span>
+            </button>
+          </div>
+          {readOnly ? null : (
+            <AddPortfolioPositionDialog
+              accountId={accountId}
+              onPositionCreated={onPositionCreated}
+            />
+          )}
+        </div>
+
+        {positionStatus === 'active' ? (
+          <PositionList
             accountId={accountId}
+            accountKind={accountKind}
+            currency={currency}
+            emptyDescription="Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
+            emptyLabel="Positions"
+            emptyTitle="Aucune position suivie pour le moment"
+            latestPositionValuations={latestPositionValuations}
+            positions={activePositions}
+            positionShells={activePositionShells}
+            readOnly={readOnly}
             onPositionCreated={onPositionCreated}
+            onPositionDeleted={onPositionDeleted}
+            onPositionUpdated={onPositionUpdated}
+            onTransactionCreated={onTransactionCreated}
+          />
+        ) : (
+          <PositionList
+            accountId={accountId}
+            accountKind={accountKind}
+            archived
+            currency={currency}
+            emptyDescription="Les positions archivées apparaîtront ici lorsqu'elles ne sont plus suivies mais que leur historique doit rester consultable."
+            emptyLabel="Archives"
+            emptyTitle="Aucune position archivée"
+            latestPositionValuations={latestPositionValuations}
+            positions={archivedPositions}
+            positionShells={activePositionShells}
+            readOnly={readOnly}
+            onPositionUpdated={onPositionUpdated}
           />
         )}
       </div>
+    </section>
+  );
+}
 
-      {positions.length > 0 ? (
-        <>
-          <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
-            <Accordion multiple className="w-full">
-              {positions.map((position) => (
-                <PositionMobileAccordionItem
-                  key={position.id}
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  currency={currency}
-                  latestValuation={
-                    latestPositionValuations.get(position.id) ?? null
-                  }
-                  position={position}
-                  positions={positionShells}
-                  readOnly={readOnly}
-                  onPositionDeleted={onPositionDeleted}
-                  onPositionUpdated={onPositionUpdated}
-                  onTransactionCreated={onTransactionCreated}
-                />
-              ))}
-            </Accordion>
-          </div>
+function PositionList({
+  accountId,
+  accountKind,
+  archived = false,
+  currency,
+  emptyDescription,
+  emptyLabel,
+  emptyTitle,
+  latestPositionValuations,
+  onPositionCreated,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  positions,
+  positionShells,
+  readOnly,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived?: boolean;
+  currency: string;
+  emptyDescription: string;
+  emptyLabel: string;
+  emptyTitle: string;
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  positionShells: PortfolioPositionSummary[];
+  readOnly: boolean;
+}) {
+  if (positions.length === 0) {
+    return (
+      <Card className="px-6 py-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <CardLabel size="md">{emptyLabel}</CardLabel>
+          <CardTitle size="xl" className="mt-3">
+            {emptyTitle}
+          </CardTitle>
+          <CardDescription size="lg" className="mt-3">
+            {emptyDescription}
+          </CardDescription>
+          {readOnly || archived ? null : (
+            <div className="mt-6 flex justify-center">
+              <AddPortfolioPositionDialog
+                accountId={accountId}
+                onPositionCreated={onPositionCreated}
+              />
+            </div>
+          )}
+        </div>
+      </Card>
+    );
+  }
 
-          <div className="hidden lg:block">
-            <Table className="table-fixed">
-              <TableHeader>
-                <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="w-[26%] px-6 py-4 text-muted-foreground">
-                    Position
-                  </TableHead>
-                  <TableHead className="w-[8%] px-4 py-4 text-muted-foreground">
-                    Type
-                  </TableHead>
-                  <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
-                    Symbole
-                  </TableHead>
-                  <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
-                    ISIN
-                  </TableHead>
-                  <TableHead className="w-[12%] px-4 py-4 text-right text-muted-foreground">
-                    {getPositionHoldingColumnLabel(accountKind)}
-                  </TableHead>
-                  <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
-                    Dernière valeur
-                  </TableHead>
+  return (
+    <>
+      <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
+        <Accordion multiple className="w-full">
+          {positions.map((position) => (
+            <PositionMobileAccordionItem
+              key={position.id}
+              accountId={accountId}
+              accountKind={accountKind}
+              archived={archived}
+              currency={currency}
+              latestValuation={
+                latestPositionValuations.get(position.id) ?? null
+              }
+              position={position}
+              positions={positionShells}
+              readOnly={readOnly}
+              onPositionDeleted={onPositionDeleted}
+              onPositionUpdated={onPositionUpdated}
+              onTransactionCreated={onTransactionCreated}
+            />
+          ))}
+        </Accordion>
+      </div>
+
+      <div className="hidden lg:block">
+        <Table className="table-fixed">
+          <TableHeader>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="w-[26%] px-6 py-4 text-muted-foreground">
+                Position
+              </TableHead>
+              <TableHead className="w-[8%] px-4 py-4 text-muted-foreground">
+                Type
+              </TableHead>
+              <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
+                Symbole
+              </TableHead>
+              <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
+                ISIN
+              </TableHead>
+              <TableHead className="w-[12%] px-4 py-4 text-right text-muted-foreground">
+                {getPositionHoldingColumnLabel(accountKind)}
+              </TableHead>
+              <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
+                Dernière valeur
+              </TableHead>
+              {readOnly ? null : (
+                <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
+                  Actions
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {positions.map((position) => {
+              const latestValuation =
+                latestPositionValuations.get(position.id) ?? null;
+
+              return (
+                <TableRow key={position.id} className="border-border">
+                  <TableCell className="px-6 py-4 whitespace-normal">
+                    <p className="font-medium text-white">{position.label}</p>
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-muted-foreground">
+                    {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-muted-foreground">
+                    {position.symbol ?? '—'}
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-muted-foreground">
+                    {position.isin ?? '—'}
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-right font-medium text-white">
+                    {formatPositionHolding(position, currency)}
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-right">
+                    {latestValuation ? (
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium text-white">
+                          {formatCurrency(latestValuation.value, currency)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(latestValuation.valuedAt)}
+                        </p>
+                      </div>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
                   {readOnly ? null : (
-                    <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
-                      Actions
-                    </TableHead>
+                    <TableCell className="px-4 py-4 text-right">
+                      <div className="flex min-w-[6.75rem] justify-end">
+                        {archived ? (
+                          <ArchivePortfolioPositionButton
+                            accountId={accountId}
+                            archived
+                            onPositionUpdated={onPositionUpdated}
+                            positionId={position.id}
+                            positionLabel={position.label}
+                          />
+                        ) : (
+                          <PortfolioPositionRowActions
+                            accountId={accountId}
+                            accountKind={accountKind}
+                            onPositionDeleted={onPositionDeleted}
+                            onPositionUpdated={onPositionUpdated}
+                            onTransactionCreated={onTransactionCreated}
+                            position={position}
+                            positions={positionShells}
+                          />
+                        )}
+                      </div>
+                    </TableCell>
                   )}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {positions.map((position) => {
-                  const latestValuation =
-                    latestPositionValuations.get(position.id) ?? null;
-
-                  return (
-                    <TableRow key={position.id} className="border-border">
-                      <TableCell className="px-6 py-4 whitespace-normal">
-                        <div className="space-y-1">
-                          <p className="font-medium text-white">
-                            {position.label}
-                          </p>
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-muted-foreground">
-                        {
-                          PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                            position.assetType
-                          ]
-                        }
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-muted-foreground">
-                        {position.symbol ?? '—'}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-muted-foreground">
-                        {position.isin ?? '—'}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right font-medium text-white">
-                        {formatPositionHolding(position, currency)}
-                      </TableCell>
-                      <TableCell className="px-4 py-4 text-right">
-                        {latestValuation ? (
-                          <div className="space-y-1">
-                            <p className="text-sm font-medium text-white">
-                              {formatCurrency(latestValuation.value, currency)}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatDate(latestValuation.valuedAt)}
-                            </p>
-                          </div>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">
-                            —
-                          </span>
-                        )}
-                      </TableCell>
-                      {readOnly ? null : (
-                        <TableCell className="px-4 py-4 text-right">
-                          <div className="flex min-w-[6.75rem] justify-end">
-                            <PortfolioPositionRowActions
-                              accountId={accountId}
-                              accountKind={accountKind}
-                              onPositionDeleted={onPositionDeleted}
-                              onPositionUpdated={onPositionUpdated}
-                              onTransactionCreated={onTransactionCreated}
-                              position={position}
-                              positions={positionShells}
-                            />
-                          </div>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </>
-      ) : (
-        <Card className="px-6 py-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <CardLabel size="md">Positions</CardLabel>
-            <CardTitle size="xl" className="mt-3">
-              Aucune position pour le moment
-            </CardTitle>
-            <CardDescription size="lg" className="mt-3">
-              Ajoutez une première position pour commencer à suivre le contenu
-              de ce compte d&apos;investissement.
-            </CardDescription>
-            {readOnly ? null : (
-              <div className="mt-6 flex justify-center">
-                <AddPortfolioPositionDialog
-                  accountId={accountId}
-                  onPositionCreated={onPositionCreated}
-                />
-              </div>
-            )}
-          </div>
-        </Card>
-      )}
-    </section>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }
 
 function PositionMobileAccordionItem({
   accountId,
   accountKind,
+  archived,
   currency,
   latestValuation,
   position,
@@ -263,6 +392,7 @@ function PositionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  archived: boolean;
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -304,17 +434,27 @@ function PositionMobileAccordionItem({
         </AccordionTrigger>
         {readOnly ? null : (
           <div className="shrink-0">
-            <PortfolioPositionRowActions
-              accountId={accountId}
-              accountKind={accountKind}
-              onPositionDeleted={onPositionDeleted}
-              onPositionUpdated={onPositionUpdated}
-              onTransactionCreated={onTransactionCreated}
-              position={position}
-              positions={positions}
-              showManagementActions={false}
-              showTransactionShortcuts
-            />
+            {archived ? (
+              <ArchivePortfolioPositionButton
+                accountId={accountId}
+                archived
+                onPositionUpdated={onPositionUpdated}
+                positionId={position.id}
+                positionLabel={position.label}
+              />
+            ) : (
+              <PortfolioPositionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                onPositionDeleted={onPositionDeleted}
+                onPositionUpdated={onPositionUpdated}
+                onTransactionCreated={onTransactionCreated}
+                position={position}
+                positions={positions}
+                showManagementActions={false}
+                showTransactionShortcuts
+              />
+            )}
           </div>
         )}
       </div>
@@ -349,7 +489,7 @@ function PositionMobileAccordionItem({
               }
             />
           ) : null}
-          {readOnly ? null : (
+          {readOnly || archived ? null : (
             <MobileDataRow
               label="Actions"
               value={

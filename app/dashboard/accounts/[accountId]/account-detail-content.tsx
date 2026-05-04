@@ -53,11 +53,51 @@ export function AccountDetailContent({
   initialValuationSnapshots,
   readOnly = false,
 }: AccountDetailContentProps) {
-  const [positionShells, setPositionShells] = useState(initialPositionShells);
-  const [transactions, setTransactions] = useState(initialTransactions);
-  const [valuationSnapshots, setValuationSnapshots] = useState(
+  const initialPositionShellsVersion = getCollectionVersion(
+    initialPositionShells,
+  );
+  const initialTransactionsVersion = getCollectionVersion(initialTransactions);
+  const initialValuationSnapshotsVersion = getCollectionVersion(
     initialValuationSnapshots,
   );
+  const [positionShellsVersion, setPositionShellsVersion] = useState(
+    initialPositionShellsVersion,
+  );
+  const [transactionsVersion, setTransactionsVersion] = useState(
+    initialTransactionsVersion,
+  );
+  const [valuationSnapshotsVersion, setValuationSnapshotsVersion] = useState(
+    initialValuationSnapshotsVersion,
+  );
+  const [positionShellsState, setPositionShells] = useState(
+    initialPositionShells,
+  );
+  const [transactionsState, setTransactions] = useState(initialTransactions);
+  const [valuationSnapshotsState, setValuationSnapshots] = useState(
+    initialValuationSnapshots,
+  );
+
+  let positionShells = positionShellsState;
+  let transactions = transactionsState;
+  let valuationSnapshots = valuationSnapshotsState;
+
+  if (positionShellsVersion !== initialPositionShellsVersion) {
+    positionShells = initialPositionShells;
+    setPositionShellsVersion(initialPositionShellsVersion);
+    setPositionShells(initialPositionShells);
+  }
+
+  if (transactionsVersion !== initialTransactionsVersion) {
+    transactions = initialTransactions;
+    setTransactionsVersion(initialTransactionsVersion);
+    setTransactions(initialTransactions);
+  }
+
+  if (valuationSnapshotsVersion !== initialValuationSnapshotsVersion) {
+    valuationSnapshots = initialValuationSnapshots;
+    setValuationSnapshotsVersion(initialValuationSnapshotsVersion);
+    setValuationSnapshots(initialValuationSnapshots);
+  }
 
   const positions = useMemo(
     () =>
@@ -75,6 +115,10 @@ export function AccountDetailContent({
         valuationSnapshots,
       ),
     [positionShells, valuationSnapshots],
+  );
+  const activePositionShells = useMemo(
+    () => positionShells.filter((position) => !position.isArchived),
+    [positionShells],
   );
 
   return (
@@ -114,7 +158,7 @@ export function AccountDetailContent({
         <TransactionsSection
           accountId={accountId}
           accountKind={accountKind}
-          positionShells={positionShells}
+          positionShells={activePositionShells}
           readOnly={readOnly}
           transactions={transactions}
           onTransactionCreated={(transaction) =>
@@ -140,7 +184,7 @@ export function AccountDetailContent({
         <ValuationHistorySection
           accountId={accountId}
           currency={currency}
-          positions={positionShells}
+          positions={activePositionShells}
           readOnly={readOnly}
           valuationSnapshots={valuationSnapshots}
           onValuationDeleted={(snapshotId) =>
@@ -215,4 +259,10 @@ function sortValuationSnapshots(
       secondSnapshot.createdAt.getTime() - firstSnapshot.createdAt.getTime() ||
       secondSnapshot.id.localeCompare(firstSnapshot.id),
   );
+}
+
+function getCollectionVersion(items: Array<{ id: string; updatedAt: Date }>) {
+  return items
+    .map((item) => `${item.id}:${item.updatedAt.toISOString()}`)
+    .join(',');
 }

@@ -39,6 +39,7 @@ import {
   getMonthKey,
 } from './account-detail-formatters';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 
@@ -78,6 +79,10 @@ export function TransactionsSection({
   transactions,
 }: TransactionsSectionProps) {
   const transactionsByMonth = groupTransactionsByMonth(transactions);
+  const editablePositionIds = new Set(
+    positionShells.map((position) => position.id),
+  );
+  const showsActionsColumn = !readOnly;
 
   return (
     <section className="space-y-4">
@@ -127,6 +132,7 @@ export function TransactionsSection({
                     <TransactionMobileAccordionItem
                       accountId={accountId}
                       accountKind={accountKind}
+                      editablePositionIds={editablePositionIds}
                       key={transaction.id}
                       positions={positionShells}
                       readOnly={readOnly}
@@ -186,11 +192,11 @@ export function TransactionsSection({
                         <TableHead className="w-[16%] px-4 py-4 text-right text-muted-foreground">
                           Montant
                         </TableHead>
-                        {readOnly ? null : (
+                        {showsActionsColumn ? (
                           <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
                             Actions
                           </TableHead>
-                        )}
+                        ) : null}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -224,20 +230,27 @@ export function TransactionsSection({
                           >
                             {formatSignedTransactionAmount(transaction)}
                           </TableCell>
-                          {readOnly ? null : (
+                          {showsActionsColumn ? (
                             <TableCell className="px-6 py-4 text-right">
                               <div className="flex justify-end">
-                                <PortfolioTransactionRowActions
-                                  accountId={accountId}
-                                  accountKind={accountKind}
-                                  onTransactionDeleted={onTransactionDeleted}
-                                  onTransactionUpdated={onTransactionUpdated}
-                                  positions={positionShells}
-                                  transaction={transaction}
-                                />
+                                {canMutateTransaction(
+                                  transaction,
+                                  editablePositionIds,
+                                ) ? (
+                                  <PortfolioTransactionRowActions
+                                    accountId={accountId}
+                                    accountKind={accountKind}
+                                    onTransactionDeleted={onTransactionDeleted}
+                                    onTransactionUpdated={onTransactionUpdated}
+                                    positions={positionShells}
+                                    transaction={transaction}
+                                  />
+                                ) : (
+                                  <ArchivedHistoryActionIndicator />
+                                )}
                               </div>
                             </TableCell>
-                          )}
+                          ) : null}
                         </TableRow>
                       ))}
                     </TableBody>
@@ -278,6 +291,7 @@ export function TransactionsSection({
 function TransactionMobileAccordionItem({
   accountId,
   accountKind,
+  editablePositionIds,
   positions,
   readOnly,
   transaction,
@@ -286,6 +300,7 @@ function TransactionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  editablePositionIds: ReadonlySet<string>;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -350,22 +365,26 @@ function TransactionMobileAccordionItem({
               }
             />
           ) : null}
-          {readOnly ? null : (
+          {!readOnly ? (
             <MobileDataRow
               label="Actions"
               value={
-                <PortfolioTransactionRowActions
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  layout="inline"
-                  onTransactionDeleted={onTransactionDeleted}
-                  onTransactionUpdated={onTransactionUpdated}
-                  positions={positions}
-                  transaction={transaction}
-                />
+                canMutateTransaction(transaction, editablePositionIds) ? (
+                  <PortfolioTransactionRowActions
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    layout="inline"
+                    onTransactionDeleted={onTransactionDeleted}
+                    onTransactionUpdated={onTransactionUpdated}
+                    positions={positions}
+                    transaction={transaction}
+                  />
+                ) : (
+                  <ArchivedHistoryActionIndicator />
+                )
               }
             />
-          )}
+          ) : null}
         </dl>
       </AccordionContent>
     </AccordionItem>
@@ -551,5 +570,15 @@ function isPositionValuationTransaction(
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
+}
+
+function canMutateTransaction(
+  transaction: PortfolioTransactionSummary,
+  editablePositionIds: ReadonlySet<string>,
+) {
+  return (
+    !transaction.portfolioPositionId ||
+    editablePositionIds.has(transaction.portfolioPositionId)
   );
 }

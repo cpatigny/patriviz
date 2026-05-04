@@ -18,6 +18,7 @@ import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
+import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { getTodayDateInputValue } from './portfolio-date-field';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 import { createPortfolioValuationSnapshotAction } from './valuation-actions';
@@ -84,6 +85,7 @@ export function AddPortfolioValuationDialog({
               }
 
               setOpen(false);
+              preserveAccountDetailTabBeforeRefresh();
               router.refresh();
             }}
           />

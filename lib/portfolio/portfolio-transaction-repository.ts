@@ -53,6 +53,16 @@ export async function findPrismaPortfolioTransactionByIdForProfileAndAccount(
       portfolioAccount: {
         ...getActivePortfolioAccountOwnershipFilter(profileId),
       },
+      OR: [
+        {
+          portfolioPositionId: null,
+        },
+        {
+          portfolioPosition: {
+            isArchived: false,
+          },
+        },
+      ],
     },
     select: portfolioTransactionSelect,
   });

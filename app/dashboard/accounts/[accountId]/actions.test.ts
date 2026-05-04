@@ -57,6 +57,9 @@ type UpdatePrismaPortfolioPositionMock = (input: {
 }) => Promise<PortfolioPositionSummary>;
 
 type DeletePrismaPortfolioPositionMock = (positionId: string) => Promise<void>;
+type ArchivePrismaPortfolioPositionMock = (
+  positionId: string,
+) => Promise<PortfolioPositionSummary>;
 type RefreshMock = () => void;
 
 const requireCurrentProfileMock =
@@ -75,6 +78,12 @@ const updatePrismaPortfolioPositionMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioPositionMock>;
 const deletePrismaPortfolioPositionMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioPositionMock>;
+const archivePrismaPortfolioPositionMock =
+  jest.fn() as jest.MockedFunction<ArchivePrismaPortfolioPositionMock>;
+const restorePrismaPortfolioPositionMock =
+  jest.fn() as jest.MockedFunction<ArchivePrismaPortfolioPositionMock>;
+const findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -87,6 +96,7 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  archivePrismaPortfolioPosition: archivePrismaPortfolioPositionMock,
   countPrismaPortfolioTransactionsForPosition:
     countPrismaPortfolioTransactionsForPositionMock,
   countPrismaPortfolioValuationSnapshotsForPosition:
@@ -95,6 +105,9 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
   deletePrismaPortfolioPosition: deletePrismaPortfolioPositionMock,
   findPrismaPortfolioPositionByIdForProfileAndAccount:
     findPrismaPortfolioPositionByIdForProfileAndAccountMock,
+  findPrismaArchivedPortfolioPositionByIdForProfileAndAccount:
+    findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock,
+  restorePrismaPortfolioPosition: restorePrismaPortfolioPositionMock,
   updatePrismaPortfolioPosition: updatePrismaPortfolioPositionMock,
 }));
 
@@ -118,11 +131,14 @@ describe('portfolio position actions', () => {
     requireCurrentProfileMock.mockReset();
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
+    findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     countPrismaPortfolioTransactionsForPositionMock.mockReset();
     countPrismaPortfolioValuationSnapshotsForPositionMock.mockReset();
     createPrismaPortfolioPositionMock.mockReset();
     updatePrismaPortfolioPositionMock.mockReset();
     deletePrismaPortfolioPositionMock.mockReset();
+    archivePrismaPortfolioPositionMock.mockReset();
+    restorePrismaPortfolioPositionMock.mockReset();
     refreshMock.mockReset();
   });
 
@@ -604,6 +620,84 @@ describe('portfolio position actions', () => {
       countPrismaPortfolioValuationSnapshotsForPositionMock,
     ).not.toHaveBeenCalled();
     expect(deletePrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a success state after archiving an accessible position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
+    archivePrismaPortfolioPositionMock.mockResolvedValue({
+      id: 'position-1',
+      label: 'Amundi World',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      isArchived: true,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    });
+
+    const { archivePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      archivePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toMatchObject({
+      message: 'Position archivée : Amundi World.',
+      position: {
+        id: 'position-1',
+        isArchived: true,
+      },
+      status: 'success',
+    });
+  });
+
+  it('returns a success state after restoring an archived position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'position-1',
+        portfolioAccountId: 'account-1',
+      },
+    );
+    restorePrismaPortfolioPositionMock.mockResolvedValue({
+      id: 'position-1',
+      label: 'Amundi World',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    });
+
+    const { restorePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+
+    await expect(
+      restorePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toMatchObject({
+      message: 'Position restaurée : Amundi World.',
+      position: {
+        id: 'position-1',
+        isArchived: false,
+      },
+      status: 'success',
+    });
   });
 });
 

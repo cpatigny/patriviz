@@ -43,6 +43,7 @@ export type PortfolioPositionSummary = {
   createdAt: Date;
   id: string;
   isin: string | null;
+  isArchived?: boolean;
   label: string;
   symbol: string | null;
   updatedAt: Date;

@@ -89,6 +89,24 @@ export function AlertDialogFooter({
 }
 
 /**
+ * Shared secondary cancel action for alert dialog footers.
+ */
+export function AlertDialogCancelButton({
+  className,
+  ...props
+}: React.ComponentProps<typeof AlertDialogClose>) {
+  return (
+    <AlertDialogClose
+      className={cn(
+        'inline-flex h-11 items-center justify-center rounded-xl border border-border bg-transparent px-4 text-sm font-medium text-zinc-200 transition-colors hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
  * Shared destructive confirmation icon used by delete/archive dialogs.
  */
 export function AlertDialogDangerIcon({
@@ -111,5 +129,30 @@ export function AlertDialogDangerIcon({
         className={cn('h-5 w-5', iconClassName)}
       />
     </div>
+  );
+}
+
+/**
+ * Shared centered warning header used by destructive and archive confirmations.
+ */
+export function AlertDialogDangerHeader({
+  description,
+  title,
+}: {
+  description: React.ReactNode;
+  title: React.ReactNode;
+}) {
+  return (
+    <AlertDialogHeader className="items-center text-center">
+      <AlertDialogDangerIcon />
+      <div className="space-y-2">
+        <AlertDialogTitle className="text-lg font-semibold text-white">
+          {title}
+        </AlertDialogTitle>
+        <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
+          {description}
+        </AlertDialogDescription>
+      </div>
+    </AlertDialogHeader>
   );
 }

@@ -52,12 +52,19 @@ export default function DashboardAccountDetailLoading() {
           <Skeleton className="h-5 w-[4.8rem] min-[450px]:h-7 min-[450px]:w-[6.4rem] min-[450px]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
         </div>
 
-        <Card className="px-6 py-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <Skeleton className="h-8 w-28 rounded-full" />
-              <Skeleton className="h-10 w-40 rounded-xl" />
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div
+              aria-hidden="true"
+              className="flex w-fit flex-nowrap justify-start gap-1 rounded-lg border border-border bg-card p-1"
+            >
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-24 rounded-md" />
             </div>
+            <Skeleton className="h-10 w-40 rounded-xl" />
+          </div>
+
+          <Card className="px-6 py-6">
             <div className="space-y-3">
               {Array.from({ length: 4 }, (_, index) => (
                 <div
@@ -70,8 +77,8 @@ export default function DashboardAccountDetailLoading() {
                 </div>
               ))}
             </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       </section>
     </AppLoadingShell>
   );

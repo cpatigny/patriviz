@@ -50,6 +50,7 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
   return prisma.portfolioPosition.findFirst({
     where: {
       id: positionId,
+      isArchived: false,
       portfolioAccountId: accountId,
       portfolioAccount: {
         ...getActivePortfolioAccountOwnershipFilter(profileId),
@@ -62,6 +63,35 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
       symbol: true,
       isin: true,
       assetType: true,
+    },
+  });
+}
+
+/**
+ * Finds one archived position that belongs to the current profile and account.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate investment account identifier.
+ * @param positionId Candidate archived position identifier.
+ * @returns The linked archived position shell or `null` when inaccessible.
+ */
+export async function findPrismaArchivedPortfolioPositionByIdForProfileAndAccount(
+  profileId: string,
+  accountId: string,
+  positionId: string,
+) {
+  return prisma.portfolioPosition.findFirst({
+    where: {
+      id: positionId,
+      isArchived: true,
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    select: {
+      id: true,
+      portfolioAccountId: true,
     },
   });
 }
@@ -82,6 +112,50 @@ export async function createPrismaPortfolioPosition(
       symbol: input.symbol,
       isin: input.isin,
       assetType: input.assetType,
+    },
+    select: portfolioPositionSelect,
+  });
+
+  return mapPortfolioPositionRecord(position);
+}
+
+/**
+ * Archives one existing position shell while preserving its history.
+ *
+ * @param positionId Identifier of the position shell to archive.
+ * @returns The archived position summary row.
+ */
+export async function archivePrismaPortfolioPosition(
+  positionId: string,
+): Promise<PortfolioPositionSummary> {
+  const position = await prisma.portfolioPosition.update({
+    where: {
+      id: positionId,
+    },
+    data: {
+      isArchived: true,
+    },
+    select: portfolioPositionSelect,
+  });
+
+  return mapPortfolioPositionRecord(position);
+}
+
+/**
+ * Restores one archived position shell to the followed list.
+ *
+ * @param positionId Identifier of the position shell to restore.
+ * @returns The restored position summary row.
+ */
+export async function restorePrismaPortfolioPosition(
+  positionId: string,
+): Promise<PortfolioPositionSummary> {
+  const position = await prisma.portfolioPosition.update({
+    where: {
+      id: positionId,
+    },
+    data: {
+      isArchived: false,
     },
     select: portfolioPositionSelect,
   });
@@ -166,6 +240,7 @@ const portfolioPositionSelect = {
   symbol: true,
   isin: true,
   assetType: true,
+  isArchived: true,
   createdAt: true,
   updatedAt: true,
 } as const;
