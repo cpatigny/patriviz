@@ -4,12 +4,12 @@ import { render, screen } from '@testing-library/react';
 import { LoadingSpinner } from './loading-spinner';
 
 describe('LoadingSpinner', () => {
-  it('renders a decorative spinner icon', () => {
+  it('renders an accessible loading status icon', () => {
     render(<LoadingSpinner />);
 
-    const spinner = screen.getByTestId('loading-spinner');
+    const spinner = screen.getByRole('status', { name: 'Loading' });
 
     expect(spinner).toBeInTheDocument();
-    expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    expect(spinner).toHaveAttribute('data-testid', 'loading-spinner');
   });
 });
