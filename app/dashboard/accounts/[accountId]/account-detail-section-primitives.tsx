@@ -86,7 +86,7 @@ export function AccountHistoryGroupHeader({
   return (
     <div
       className={cn(
-        'flex items-start justify-between gap-4 border-b border-border',
+        'flex items-center justify-between gap-4 border-b border-border',
         compact ? 'px-5 py-4' : 'px-6 py-4',
       )}
     >
