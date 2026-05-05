@@ -933,6 +933,53 @@ test('authenticated users can delete a manual position from an account detail pa
   ).toBeVisible();
 });
 
+test('position delete dialog blocks confirmation when history exists', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'linked-history@example.com',
+    name: 'Linked History',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '100.00',
+    assetLabel: position.label,
+    assetType: position.assetType,
+    executedAt: new Date('2026-01-15T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: position.id,
+    quantity: '1.00000000',
+    unitPrice: '100.00000000',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+
+  await expect(page.getByText('Suppression impossible')).toBeVisible();
+  await expect(
+    page.getByText(
+      'Supprimez d’abord les opérations et valorisations liées à cette position.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Confirmer' })).toBeDisabled();
+});
+
 test('authenticated users can archive and restore a position from an account detail page', async ({
   context,
   page,

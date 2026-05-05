@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { StatusAlert } from '@/components/ui/status-alert';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import {
@@ -29,6 +30,7 @@ const INITIAL_DELETE_PORTFOLIO_POSITION_STATE: DeletePortfolioPositionState = {
 
 type DeletePortfolioPositionButtonProps = {
   accountId: string;
+  hasLinkedHistory?: boolean;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -42,6 +44,7 @@ type DeletePortfolioPositionButtonProps = {
  */
 export function DeletePortfolioPositionButton({
   accountId,
+  hasLinkedHistory = false,
   hideTrigger = false,
   onOpenChange,
   onPositionDeleted,
@@ -88,6 +91,15 @@ export function DeletePortfolioPositionButton({
           description="Cette ligne manuelle sera retirée du compte. Vous pourrez la recréer plus tard si nécessaire."
         />
 
+        {hasLinkedHistory ? (
+          <StatusAlert
+            variant="notice"
+            title="Suppression impossible"
+            description="Supprimez d’abord les opérations et valorisations liées à cette position."
+            className="mt-5 rounded-xl !px-4 !py-4"
+          />
+        ) : null}
+
         <AlertDialogFooter>
           <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
 
@@ -98,7 +110,7 @@ export function DeletePortfolioPositionButton({
               type="submit"
               variant="destructive"
               className="w-full sm:w-auto"
-              disabled={pending}
+              disabled={pending || hasLinkedHistory}
               iconStart={
                 pending ? (
                   <LoadingSpinner className="text-red-200" />

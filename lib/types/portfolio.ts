@@ -52,6 +52,7 @@ export type PortfolioPositionSummary = {
 export type PortfolioPositionHoldingMetric = 'AMOUNT' | 'QUANTITY';
 
 export type PortfolioPositionHoldingSummary = PortfolioPositionSummary & {
+  hasLinkedHistory: boolean;
   holdingMetric: PortfolioPositionHoldingMetric;
   holdingValue: string;
 };

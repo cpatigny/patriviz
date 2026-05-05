@@ -17,6 +17,7 @@ import type {
   PortfolioPositionAssetType,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioValuationSnapshotSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
@@ -253,14 +254,25 @@ export function calculatePortfolioPositionHoldings(
   accountKind: PortfolioAccountKind,
   positions: readonly PortfolioPositionSummary[],
   transactions: readonly PortfolioTransactionSummary[],
+  valuationSnapshots: readonly Pick<
+    PortfolioValuationSnapshotSummary,
+    'portfolioPositionId'
+  >[] = [],
 ): PortfolioPositionHoldingSummary[] {
   const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
   );
   const holdingsByPositionId = new Map<string, string>();
+  const linkedHistoryPositionIds = new Set(
+    valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
+  );
 
   for (const transaction of transactions) {
+    if (transaction.portfolioPositionId) {
+      linkedHistoryPositionIds.add(transaction.portfolioPositionId);
+    }
+
     if (!isPositionHoldingTransaction(transaction, positionsById)) {
       continue;
     }
@@ -279,6 +291,7 @@ export function calculatePortfolioPositionHoldings(
 
   return positions.map((position) => ({
     ...position,
+    hasLinkedHistory: linkedHistoryPositionIds.has(position.id),
     holdingMetric:
       tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
         ? 'AMOUNT'

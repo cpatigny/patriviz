@@ -197,6 +197,7 @@ export function PortfolioPositionRowActions({
       />
       <DeletePortfolioPositionButton
         accountId={accountId}
+        hasLinkedHistory={position.hasLinkedHistory}
         hideTrigger
         onOpenChange={setDeleteOpen}
         onPositionDeleted={onPositionDeleted}

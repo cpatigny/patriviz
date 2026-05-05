@@ -50,8 +50,9 @@ export function useAccountDetailLocalData({
         accountKind,
         positionShells,
         transactions,
+        valuationSnapshots,
       ),
-    [accountKind, positionShells, transactions],
+    [accountKind, positionShells, transactions, valuationSnapshots],
   );
   const latestPositionValuations = useMemo(
     () =>

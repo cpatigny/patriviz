@@ -903,6 +903,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '11.00000000',
       }),
@@ -987,6 +988,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '1150.00',
       }),
@@ -1031,6 +1033,37 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasLinkedHistory: false,
+        holdingMetric: 'QUANTITY',
+        holdingValue: '0.00000000',
+      }),
+    ]);
+  });
+
+  it('marks a position as having linked history when it only has valuations', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'ETF',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'LU1681043599',
+        label: 'Amundi MSCI World ETF',
+        symbol: 'CW8',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'PEA',
+        positions,
+        [],
+        [{ portfolioPositionId: 'position-1' }],
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'position-1',
+        hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '0.00000000',
       }),
