@@ -28,18 +28,22 @@ import { cn } from '@/lib/utils';
 
 import { formatCurrency, formatDate } from './account-detail-formatters';
 
+const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
+const POSITION_VALUE_CHART_COLOR = '#1f8f70';
+const CASH_BALANCE_CHART_COLOR = 'var(--muted-foreground)';
+
 const accountValuationChartConfig = {
   totalValue: {
     label: 'Total du compte',
-    color: 'var(--accent)',
+    color: TOTAL_VALUE_CHART_COLOR,
   },
   positionValueTotal: {
     label: 'Positions',
-    color: 'var(--chart-2)',
+    color: POSITION_VALUE_CHART_COLOR,
   },
   cashBalance: {
     label: 'Liquidités',
-    color: 'var(--chart-3)',
+    color: CASH_BALANCE_CHART_COLOR,
   },
 } satisfies ChartConfig;
 
@@ -136,6 +140,28 @@ export function AccountValuationChart({
             )}
           />
           <Line
+            activeDot={false}
+            dataKey="positionValueTotal"
+            dot={false}
+            isAnimationActive={false}
+            name="Positions"
+            stroke="var(--color-positionValueTotal)"
+            strokeDasharray="4 6"
+            strokeWidth={1.5}
+            type="linear"
+          />
+          <Line
+            activeDot={false}
+            dataKey="cashBalance"
+            dot={false}
+            isAnimationActive={false}
+            name="Liquidités"
+            stroke="var(--color-cashBalance)"
+            strokeDasharray="2 6"
+            strokeWidth={1.5}
+            type="linear"
+          />
+          <Line
             activeDot={{
               r: 6,
             }}
@@ -151,7 +177,56 @@ export function AccountValuationChart({
           />
         </LineChart>
       </ChartContainer>
+      <AccountValuationChartLegend />
     </Card>
+  );
+}
+
+function AccountValuationChartLegend() {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-200">
+      <ChartLegendItem
+        color={TOTAL_VALUE_CHART_COLOR}
+        label="Total du compte"
+      />
+      <ChartLegendItem
+        color={POSITION_VALUE_CHART_COLOR}
+        label="Positions"
+        dashed
+      />
+      <ChartLegendItem
+        color={CASH_BALANCE_CHART_COLOR}
+        label="Liquidités"
+        dashed
+      />
+    </div>
+  );
+}
+
+function ChartLegendItem({
+  color,
+  dashed = false,
+  label,
+}: {
+  color: string;
+  dashed?: boolean;
+  label: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={cn('h-0.5 w-8 rounded-full', dashed && 'bg-transparent')}
+        style={
+          dashed
+            ? {
+                backgroundImage: `repeating-linear-gradient(to right, ${color} 0 5px, transparent 5px 9px)`,
+              }
+            : { backgroundColor: color }
+        }
+      />
+      <span>{label}</span>
+    </span>
   );
 }
 

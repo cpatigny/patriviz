@@ -90,25 +90,53 @@ function AccountDetailTabsSkeleton() {
           <Skeleton className="h-5 w-[4.8rem] min-[450px]:h-7 min-[450px]:w-[6.4rem] min-[450px]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
         </div>
       </div>
-      <div className="space-y-4 rounded-[24px] border border-border bg-card p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex gap-2">
-            <Skeleton className="h-7 w-20 rounded-md" />
-            <Skeleton className="h-7 w-24 rounded-md" />
-          </div>
-          <Skeleton className="h-10 w-40 rounded-xl" />
-        </div>
-        <div className="space-y-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div
-              key={index}
-              className="grid gap-3 border-t border-border pt-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem]"
-            >
-              <Skeleton className="h-5 w-48 max-w-full rounded-full" />
-              <Skeleton className="h-4 w-24 rounded-full" />
-              <Skeleton className="h-4 w-20 rounded-full md:justify-self-end" />
+      <div className="space-y-4">
+        <div className="rounded-[24px] border border-border bg-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-40 rounded-full" />
+              <Skeleton className="h-8 w-36 rounded-full" />
+              <Skeleton className="h-4 w-32 rounded-full" />
             </div>
-          ))}
+            <Skeleton className="h-7 w-36 rounded-full" />
+          </div>
+          <div className="mt-5 h-[260px] w-full rounded-xl border border-border/70 p-4">
+            <div className="flex h-full items-end gap-3">
+              <Skeleton className="h-1/3 flex-1 rounded-t-md" />
+              <Skeleton className="h-2/5 flex-1 rounded-t-md" />
+              <Skeleton className="h-1/2 flex-1 rounded-t-md" />
+              <Skeleton className="h-3/5 flex-1 rounded-t-md" />
+              <Skeleton className="h-4/5 flex-1 rounded-t-md" />
+              <Skeleton className="h-3/4 flex-1 rounded-t-md" />
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+            <Skeleton className="h-4 w-28 rounded-full" />
+            <Skeleton className="h-4 w-20 rounded-full" />
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </div>
+        </div>
+
+        <div className="rounded-[24px] border border-border bg-card p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-2">
+              <Skeleton className="h-7 w-20 rounded-md" />
+              <Skeleton className="h-7 w-24 rounded-md" />
+            </div>
+            <Skeleton className="h-10 w-40 rounded-xl" />
+          </div>
+          <div className="space-y-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="grid gap-3 border-t border-border pt-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem]"
+              >
+                <Skeleton className="h-5 w-48 max-w-full rounded-full" />
+                <Skeleton className="h-4 w-24 rounded-full" />
+                <Skeleton className="h-4 w-20 rounded-full md:justify-self-end" />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

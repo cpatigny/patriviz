@@ -64,6 +64,32 @@ export default function DashboardAccountDetailLoading() {
             <Skeleton className="h-10 w-40 rounded-xl" />
           </div>
 
+          <Card className="px-5 py-5 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-40 rounded-full" />
+                <Skeleton className="h-8 w-36 rounded-full" />
+                <Skeleton className="h-4 w-32 rounded-full" />
+              </div>
+              <Skeleton className="h-7 w-36 rounded-full" />
+            </div>
+            <div className="mt-5 h-[260px] w-full rounded-xl border border-border/70 p-4">
+              <div className="flex h-full items-end gap-3">
+                <Skeleton className="h-1/3 flex-1 rounded-t-md" />
+                <Skeleton className="h-2/5 flex-1 rounded-t-md" />
+                <Skeleton className="h-1/2 flex-1 rounded-t-md" />
+                <Skeleton className="h-3/5 flex-1 rounded-t-md" />
+                <Skeleton className="h-4/5 flex-1 rounded-t-md" />
+                <Skeleton className="h-3/4 flex-1 rounded-t-md" />
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+              <Skeleton className="h-4 w-28 rounded-full" />
+              <Skeleton className="h-4 w-20 rounded-full" />
+              <Skeleton className="h-4 w-24 rounded-full" />
+            </div>
+          </Card>
+
           <Card className="px-6 py-6">
             <div className="space-y-3">
               {Array.from({ length: 4 }, (_, index) => (
