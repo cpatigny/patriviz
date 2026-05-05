@@ -72,7 +72,7 @@ export function ChartContainer({
         data-chart={chartId}
         data-slot="chart"
         className={cn(
-          'flex aspect-video justify-center text-xs',
+          'flex aspect-video min-w-0 justify-center text-xs',
           '[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground',
           '[&_.recharts-cartesian-grid_line[stroke="#ccc"]]:stroke-border/70',
           '[&_.recharts-curve.recharts-tooltip-cursor]:stroke-border',
@@ -89,7 +89,7 @@ export function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer>
+        <RechartsPrimitive.ResponsiveContainer minHeight={0} minWidth={0}>
           {children}
         </RechartsPrimitive.ResponsiveContainer>
       </div>

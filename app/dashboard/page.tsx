@@ -1,4 +1,5 @@
 import { Landmark, Mail, ShieldCheck, Sparkles, UserRound } from 'lucide-react';
+import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -13,8 +14,20 @@ import {
 import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
+import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
+import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
+import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  calculatePortfolioAccountValuationTimeline,
+  calculatePortfolioWealthValuationTimeline,
+} from '@/lib/portfolio/portfolio-valuations';
+
+import { WealthEvolutionChart } from './wealth-evolution-chart';
 
 type IdentityCard = {
   description: string;
@@ -24,7 +37,50 @@ type IdentityCard = {
 };
 
 export default async function DashboardPage() {
-  const user = await getAuthenticatedAppUser();
+  const [user, currentProfile] = await Promise.all([
+    getAuthenticatedAppUser(),
+    getCurrentProfile(),
+  ]);
+
+  if (!currentProfile) {
+    redirect(APP_ROUTES.home);
+  }
+
+  const accounts = await listPrismaActivePortfolioAccountsByProfileId(
+    currentProfile.profile.id,
+  );
+  const wealthTimeline = calculatePortfolioWealthValuationTimeline(
+    await Promise.all(
+      accounts.map(async (account) => {
+        const [positions, transactions, valuationSnapshots] = await Promise.all(
+          [
+            listPrismaPortfolioPositionsByAccountIdForProfile(
+              currentProfile.profile.id,
+              account.id,
+            ),
+            listPrismaPortfolioTransactionsByAccountIdForProfile(
+              currentProfile.profile.id,
+              account.id,
+            ),
+            listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+              currentProfile.profile.id,
+              account.id,
+            ),
+          ],
+        );
+
+        return {
+          accountId: account.id,
+          accountName: account.name,
+          timeline: calculatePortfolioAccountValuationTimeline(
+            transactions,
+            valuationSnapshots,
+            positions,
+          ),
+        };
+      }),
+    ),
+  );
   const identityCards: IdentityCard[] = [
     {
       description: 'Nom affiché dans la session active.',
@@ -53,16 +109,15 @@ export default async function DashboardPage() {
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
               <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
-                Espace privé
+                Vue d’ensemble
               </p>
               <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                La session authentifiée fonctionne
+                Tableau de bord patrimonial
               </h1>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Cette vue confirme que l’authentification, la session persistée et
-              la protection des routes fonctionnent correctement avant d’ajouter
-              les outils de suivi patrimonial.
+              Suivez l’évolution consolidée de vos comptes et retrouvez les
+              accès utiles pour gérer les données qui alimentent vos analyses.
             </p>
           </div>
 
@@ -76,6 +131,11 @@ export default async function DashboardPage() {
             </Badge>
           </div>
         </header>
+
+        <WealthEvolutionChart
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          timeline={wealthTimeline}
+        />
 
         <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
           <Card>

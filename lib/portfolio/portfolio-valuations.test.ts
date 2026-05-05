@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   calculatePortfolioAccountValuationTimeline,
+  calculatePortfolioWealthValuationTimeline,
   calculatePortfolioValuationDateCoverage,
   createPortfolioValuationSnapshots,
   updatePortfolioValuationSnapshot,
@@ -533,6 +534,76 @@ describe('portfolio valuations', () => {
       },
     });
   });
+
+  it('derives consolidated wealth history from carried account totals', () => {
+    expect(
+      calculatePortfolioWealthValuationTimeline([
+        {
+          accountId: 'account-1',
+          accountName: 'PEA',
+          timeline: [
+            createAccountTimelinePoint({
+              totalValue: '1200.00',
+              valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+            }),
+            createAccountTimelinePoint({
+              totalValue: '1000.00',
+              valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+            }),
+          ],
+        },
+        {
+          accountId: 'account-2',
+          accountName: 'Assurance vie',
+          timeline: [
+            createAccountTimelinePoint({
+              totalValue: '500.00',
+              valuedAt: new Date('2026-02-15T00:00:00.000Z'),
+            }),
+          ],
+        },
+      ]),
+    ).toEqual([
+      {
+        accounts: [
+          {
+            accountId: 'account-2',
+            accountName: 'Assurance vie',
+            totalValue: '500.00',
+          },
+          {
+            accountId: 'account-1',
+            accountName: 'PEA',
+            totalValue: '1200.00',
+          },
+        ],
+        totalValue: '1700.00',
+        valuedAt: new Date('2026-02-15T00:00:00.000Z'),
+      },
+      {
+        accounts: [
+          {
+            accountId: 'account-1',
+            accountName: 'PEA',
+            totalValue: '1200.00',
+          },
+        ],
+        totalValue: '1200.00',
+        valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+      },
+      {
+        accounts: [
+          {
+            accountId: 'account-1',
+            accountName: 'PEA',
+            totalValue: '1000.00',
+          },
+        ],
+        totalValue: '1000.00',
+        valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+  });
 });
 
 function createTransaction(
@@ -602,5 +673,23 @@ function createPosition(
     label: overrides.label,
     symbol: overrides.symbol ?? null,
     updatedAt: overrides.updatedAt ?? now,
+  };
+}
+
+function createAccountTimelinePoint(overrides: {
+  totalValue: string;
+  valuedAt: Date;
+}) {
+  return {
+    cashBalance: '0.00',
+    positionValueTotal: overrides.totalValue,
+    positions: [],
+    totalValue: overrides.totalValue,
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 1,
+      valuedPositionsCount: 1,
+    },
+    valuedAt: overrides.valuedAt,
   };
 }

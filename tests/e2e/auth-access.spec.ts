@@ -111,7 +111,7 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'La session authentifiée fonctionne',
+    'Tableau de bord patrimonial',
   );
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
@@ -131,7 +131,7 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await page.goto(APP_ROUTES.dashboard);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'La session authentifiée fonctionne',
+    'Tableau de bord patrimonial',
   );
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
@@ -139,6 +139,57 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await expect(
     page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
   ).toBeVisible();
+});
+
+test('dashboard shows the consolidated wealth chart from account valuations', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'dashboard-chart@example.com',
+    name: 'Dashboard chart',
+  });
+  const peaAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance vie',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+  });
+  const peaPosition = await seedPortfolioPosition({
+    accountId: peaAccount.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds euro',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: peaPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-15T00:00:00.000Z'),
+    value: '500',
+  });
+
+  await page.goto(APP_ROUTES.dashboard);
+
+  const wealthChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Évolution du patrimoine', { exact: true }),
+  });
+
+  await expect(wealthChart).toContainText('1 700,00 €');
+  await expect(wealthChart).toContainText('2 comptes valorisés');
+  await expect(wealthChart.locator('[data-chart]')).toBeVisible();
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({
@@ -1907,7 +1958,7 @@ test('non-admin users are redirected away from the allowlist page', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'La session authentifiée fonctionne',
+    'Tableau de bord patrimonial',
   );
 });
 
@@ -1924,7 +1975,7 @@ test('non-admin users are redirected away from the accounts page', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'La session authentifiée fonctionne',
+    'Tableau de bord patrimonial',
   );
 });
 
@@ -1941,7 +1992,7 @@ test('non-admin users are redirected away from the admin hub', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'La session authentifiée fonctionne',
+    'Tableau de bord patrimonial',
   );
 });
 

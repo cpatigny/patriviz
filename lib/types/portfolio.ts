@@ -126,3 +126,19 @@ export type PortfolioAccountValuationTimelinePoint = {
   };
   valuedAt: Date;
 };
+
+/**
+ * One dated consolidated wealth point across several portfolio accounts.
+ *
+ * Each account contributes its latest known total value carried forward to the
+ * target date, matching the account-level valuation timeline behavior.
+ */
+export type PortfolioWealthValuationTimelinePoint = {
+  accounts: Array<{
+    accountId: string;
+    accountName: string;
+    totalValue: string;
+  }>;
+  totalValue: string;
+  valuedAt: Date;
+};

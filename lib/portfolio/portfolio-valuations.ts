@@ -6,6 +6,7 @@
 import { PORTFOLIO_VALUATION_SOURCES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountValuationTimelinePoint,
+  PortfolioWealthValuationTimelinePoint,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
@@ -519,6 +520,108 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+type PortfolioWealthTimelineAccountInput = {
+  accountId: string;
+  accountName: string;
+  timeline: readonly PortfolioAccountValuationTimelinePoint[];
+};
+
+/**
+ * Derives a consolidated wealth timeline from account valuation timelines.
+ *
+ * @param accounts Account timelines sorted in any order. Each account timeline
+ * can be newest-first or oldest-first because points are grouped by date.
+ * @returns Consolidated wealth points sorted newest first.
+ */
+export function calculatePortfolioWealthValuationTimeline(
+  accounts: readonly PortfolioWealthTimelineAccountInput[],
+): PortfolioWealthValuationTimelinePoint[] {
+  const accountTimelines = accounts.map((account) => ({
+    accountId: account.accountId,
+    accountName: account.accountName,
+    pointsByDate: groupTimelinePointsByDate(account.timeline),
+  }));
+  const dayKeys = getSortedTimelineDayKeys(accountTimelines);
+  const latestByAccountId = new Map<
+    string,
+    {
+      accountId: string;
+      accountName: string;
+      totalValue: string;
+    }
+  >();
+  const timeline: PortfolioWealthValuationTimelinePoint[] = [];
+
+  for (const dayKey of dayKeys) {
+    for (const account of accountTimelines) {
+      const point = account.pointsByDate.get(dayKey);
+
+      if (!point) {
+        continue;
+      }
+
+      latestByAccountId.set(account.accountId, {
+        accountId: account.accountId,
+        accountName: account.accountName,
+        totalValue: point.totalValue,
+      });
+    }
+
+    const accountsAtDate = [...latestByAccountId.values()].sort(
+      compareWealthTimelineAccounts,
+    );
+
+    timeline.push({
+      accounts: accountsAtDate,
+      totalValue: sumMoneyAmounts(
+        accountsAtDate.map((account) => account.totalValue),
+      ),
+      valuedAt: new Date(`${dayKey}T00:00:00.000Z`),
+    });
+  }
+
+  return timeline.reverse();
+}
+
+function groupTimelinePointsByDate(
+  timeline: readonly PortfolioAccountValuationTimelinePoint[],
+) {
+  const pointsByDate = new Map<
+    string,
+    PortfolioAccountValuationTimelinePoint
+  >();
+
+  for (const point of timeline) {
+    pointsByDate.set(getDayKey(point.valuedAt), point);
+  }
+
+  return pointsByDate;
+}
+
+function getSortedTimelineDayKeys(
+  accountTimelines: ReadonlyArray<{
+    pointsByDate: ReadonlyMap<string, PortfolioAccountValuationTimelinePoint>;
+  }>,
+) {
+  return Array.from(
+    new Set(
+      accountTimelines.flatMap((account) =>
+        Array.from(account.pointsByDate.keys()),
+      ),
+    ),
+  ).sort();
+}
+
+function compareWealthTimelineAccounts(
+  left: PortfolioWealthValuationTimelinePoint['accounts'][number],
+  right: PortfolioWealthValuationTimelinePoint['accounts'][number],
+) {
+  return (
+    left.accountName.localeCompare(right.accountName) ||
+    left.accountId.localeCompare(right.accountId)
+  );
 }
 
 /**
