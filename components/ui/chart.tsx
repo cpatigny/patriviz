@@ -28,6 +28,11 @@ type ChartContextValue = {
   config: ChartConfig;
 };
 
+type ChartSize = {
+  height: number;
+  width: number;
+};
+
 const ChartContext = React.createContext<ChartContextValue | null>(null);
 
 /**
@@ -65,10 +70,13 @@ export function ChartContainer({
 }) {
   const uniqueId = React.useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, '')}`;
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const renderableSize = useRenderableChartSize(containerRef);
 
   return (
     <ChartContext.Provider value={{ config }}>
       <div
+        ref={containerRef}
         data-chart={chartId}
         data-slot="chart"
         className={cn(
@@ -89,12 +97,61 @@ export function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer minHeight={0} minWidth={0}>
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
+        {renderableSize ? (
+          <RechartsPrimitive.ResponsiveContainer
+            initialDimension={renderableSize}
+            minHeight={0}
+            minWidth={0}
+          >
+            {children}
+          </RechartsPrimitive.ResponsiveContainer>
+        ) : null}
       </div>
     </ChartContext.Provider>
   );
+}
+
+/**
+ * Tracks whether a chart wrapper can be measured by Recharts without producing
+ * the zero-width/zero-height ResponsiveContainer warning.
+ *
+ * @param containerRef Chart wrapper element observed for layout size.
+ * @returns Positive wrapper dimensions once the chart can be rendered.
+ */
+function useRenderableChartSize(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+) {
+  const [renderableSize, setRenderableSize] = React.useState<ChartSize | null>(
+    null,
+  );
+
+  React.useEffect(() => {
+    const container = containerRef.current;
+
+    if (!container) {
+      return;
+    }
+
+    const updateRenderableSize = () => {
+      const { height, width } = container.getBoundingClientRect();
+      setRenderableSize(
+        width > 0 && height > 0
+          ? { height: Math.round(height), width: Math.round(width) }
+          : null,
+      );
+    };
+
+    updateRenderableSize();
+
+    const observer = new ResizeObserver(updateRenderableSize);
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [containerRef]);
+
+  return renderableSize;
 }
 
 const ChartStyle = ({ config, id }: { config: ChartConfig; id: string }) => {
