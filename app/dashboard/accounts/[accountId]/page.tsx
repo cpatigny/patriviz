@@ -32,7 +32,12 @@ type DashboardAccountDetailPageProps = {
 };
 
 /**
- * Account detail page showing the account summary and tabbed account data.
+ * Renders the account detail page with its summary, historical valuation data,
+ * and tabbed account records for the authenticated profile.
+ *
+ * @param props Route props containing the account id params promise.
+ * @returns The account detail page, or redirects/not-found responses when the
+ * current profile cannot access the account.
  */
 export default async function DashboardAccountDetailPage({
   params,
@@ -66,6 +71,7 @@ export default async function DashboardAccountDetailPage({
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
     transactions,
     valuationSnapshots,
+    positionShells,
   );
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const accountHasLinkedData =

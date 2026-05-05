@@ -94,6 +94,13 @@ export type PortfolioPositionLatestValuationSummary = {
   value: string;
 };
 
+/**
+ * One dated account valuation used to render historical portfolio value.
+ *
+ * The point combines position valuations captured on that date, previous
+ * position valuations carried forward for continuity, and the transaction
+ * derived cash balance available on the same date.
+ */
 export type PortfolioAccountValuationTimelinePoint = {
   cashBalance: string;
   positionValueTotal: string;
@@ -104,5 +111,17 @@ export type PortfolioAccountValuationTimelinePoint = {
     value: string;
   }>;
   totalValue: string;
+  /**
+   * Completeness of the valuation snapshots entered on this exact date.
+   *
+   * Carried-forward position values can make the point useful for charts while
+   * this coverage still tells the UI whether every tracked position was
+   * explicitly valued on the day.
+   */
+  valuationCoverage: {
+    isComplete: boolean;
+    totalPositionsCount: number;
+    valuedPositionsCount: number;
+  };
   valuedAt: Date;
 };

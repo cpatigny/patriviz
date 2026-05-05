@@ -24,9 +24,16 @@ export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
   snapshotNotFound: 'SNAPSHOT_NOT_FOUND',
 } as const;
 
+/**
+ * Stable validation and access error codes returned by valuation commands.
+ */
 export type CreatePortfolioValuationSnapshotErrorCode =
   (typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS];
 
+/**
+ * User-submitted fields required to create or replace one manual valuation
+ * snapshot.
+ */
 export type CreatePortfolioValuationSnapshotInput = {
   accountId: string;
   positionId?: string | null | undefined;
@@ -35,6 +42,10 @@ export type CreatePortfolioValuationSnapshotInput = {
   value?: string | null | undefined;
 };
 
+/**
+ * User-submitted fields required to create or replace several valuation
+ * snapshots on the same day.
+ */
 export type CreatePortfolioValuationSnapshotBatchInput = {
   accountId: string;
   entries: Array<{
@@ -45,6 +56,9 @@ export type CreatePortfolioValuationSnapshotBatchInput = {
   valuedAt: string;
 };
 
+/**
+ * Normalized valuation snapshot payload accepted by persistence adapters.
+ */
 export type PersistPortfolioValuationSnapshotInput = {
   portfolioPositionId: string;
   source: PortfolioValuationSource;
@@ -52,10 +66,17 @@ export type PersistPortfolioValuationSnapshotInput = {
   value: string;
 };
 
+/**
+ * Persistence port that creates or replaces one position valuation for a day.
+ */
 export type UpsertPortfolioValuationSnapshot = (
   input: PersistPortfolioValuationSnapshotInput,
 ) => Promise<PortfolioValuationSnapshotSummary>;
 
+/**
+ * Repository port used to verify that a position belongs to the profile and
+ * account receiving a valuation.
+ */
 export type FindAccessiblePortfolioPositionForValuation = (
   profileId: string,
   accountId: string,
@@ -68,14 +89,23 @@ export type FindAccessiblePortfolioPositionForValuation = (
   symbol: string | null;
 } | null>;
 
+/**
+ * Command result for a single valuation snapshot creation.
+ */
 export type CreatePortfolioValuationSnapshotResult =
   | { ok: true; snapshot: PortfolioValuationSnapshotSummary }
   | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
+/**
+ * Command result for a batch valuation snapshot creation.
+ */
 export type CreatePortfolioValuationSnapshotBatchResult =
   | { ok: true; snapshots: PortfolioValuationSnapshotSummary[] }
   | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
+/**
+ * User-submitted fields required to update one manual valuation snapshot.
+ */
 export type UpdatePortfolioValuationSnapshotInput = {
   accountId: string;
   profileId: string;
@@ -84,6 +114,9 @@ export type UpdatePortfolioValuationSnapshotInput = {
   value?: string | null | undefined;
 };
 
+/**
+ * Persistence port that moves or changes one manual valuation snapshot.
+ */
 export type UpdatePortfolioValuationSnapshot = (
   snapshotId: string,
   input: Pick<
@@ -92,23 +125,37 @@ export type UpdatePortfolioValuationSnapshot = (
   >,
 ) => Promise<UpdatePortfolioValuationSnapshotPersistenceResult>;
 
+/**
+ * Persistence result returned after updating one snapshot and removing
+ * duplicates that would violate the one-position-per-day valuation rule.
+ */
 export type UpdatePortfolioValuationSnapshotPersistenceResult = {
   deletedSnapshotIds: string[];
   snapshot: PortfolioValuationSnapshotSummary;
 };
 
+/**
+ * Repository port used to verify that a snapshot belongs to the profile and
+ * account being edited.
+ */
 export type FindAccessiblePortfolioValuationSnapshot = (
   profileId: string,
   accountId: string,
   snapshotId: string,
 ) => Promise<PortfolioValuationSnapshotSummary | null>;
 
+/**
+ * Command result for a valuation snapshot update.
+ */
 export type UpdatePortfolioValuationSnapshotResult =
   | ({
       ok: true;
     } & UpdatePortfolioValuationSnapshotPersistenceResult)
   | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
+/**
+ * Completeness summary for valuation snapshots entered on one calendar date.
+ */
 export type PortfolioValuationDateCoverage = {
   isComplete: boolean;
   totalPositionsCount: number;
@@ -119,6 +166,13 @@ export type PortfolioValuationDateCoverage = {
  * Records one manual daily valuation for a position owned by the current
  * profile inside the targeted account, updating the existing same-day snapshot
  * when one already exists.
+ *
+ * @param findAccessiblePortfolioPosition Looks up the position while enforcing
+ * profile and account ownership.
+ * @param upsertPortfolioValuationSnapshot Persists the normalized manual
+ * valuation, replacing an existing snapshot for the same position and day.
+ * @param input User-submitted valuation fields and ownership scope.
+ * @returns A successful snapshot result or a validation/access error code.
  */
 export async function createPortfolioValuationSnapshot(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
@@ -180,6 +234,13 @@ export async function createPortfolioValuationSnapshot(
 
 /**
  * Records several manual daily valuations sharing one valuation date.
+ *
+ * @param findAccessiblePortfolioPosition Looks up each position while enforcing
+ * profile and account ownership.
+ * @param upsertPortfolioValuationSnapshot Persists each normalized manual
+ * valuation, replacing existing same-day snapshots.
+ * @param input Batch valuation fields and ownership scope.
+ * @returns All persisted snapshots, or the first validation/access error code.
  */
 export async function createPortfolioValuationSnapshots(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
@@ -216,6 +277,12 @@ export async function createPortfolioValuationSnapshots(
 
 /**
  * Returns the latest known valuation for each tracked position.
+ *
+ * @param positions Positions that should be considered in the result.
+ * @param snapshots Candidate valuation snapshots, including snapshots that may
+ * belong to positions outside the tracked set.
+ * @returns A map keyed by position id containing the most recent valuation for
+ * each tracked position with at least one snapshot.
  */
 export function calculateLatestPortfolioPositionValuations(
   positions: readonly PortfolioPositionSummary[],
@@ -250,6 +317,10 @@ export function calculateLatestPortfolioPositionValuations(
 /**
  * Returns one completeness summary per valuation date, based on how many
  * tracked positions received a valuation on that day.
+ *
+ * @param positions Positions expected to have valuation coverage.
+ * @param snapshots Valuation snapshots to group by calendar day.
+ * @returns A map keyed by ISO day containing per-date valuation coverage.
  */
 export function calculatePortfolioValuationDateCoverage(
   positions: readonly PortfolioPositionSummary[],
@@ -294,6 +365,14 @@ export function calculatePortfolioValuationDateCoverage(
 /**
  * Updates one persisted manual valuation snapshot after validating the new
  * date and value.
+ *
+ * @param findAccessiblePortfolioValuationSnapshot Looks up the existing
+ * snapshot while enforcing profile and account ownership.
+ * @param updatePersistedPortfolioValuationSnapshot Persists the normalized
+ * replacement date and value.
+ * @param input User-submitted valuation fields and ownership scope.
+ * @returns The updated snapshot plus deleted duplicate ids, or a
+ * validation/access error code.
  */
 export async function updatePortfolioValuationSnapshot(
   findAccessiblePortfolioValuationSnapshot: FindAccessiblePortfolioValuationSnapshot,
@@ -355,15 +434,28 @@ export async function updatePortfolioValuationSnapshot(
 /**
  * Derives dated account-value points from manual position valuations plus the
  * transaction-derived cash ledger.
+ *
+ * @param transactions Account transactions used to compute cash balances up to
+ * each valuation date.
+ * @param snapshots Position valuation snapshots used to create timeline dates
+ * and carried-forward position values.
+ * @param positions Optional tracked-position set used to report per-date
+ * valuation coverage even when a position has no snapshot on that date.
+ * @returns Timeline points sorted newest first.
  */
 export function calculatePortfolioAccountValuationTimeline(
   transactions: readonly PortfolioTransactionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
+  positions: readonly Pick<PortfolioPositionSummary, 'id'>[] = [],
 ): PortfolioAccountValuationTimelinePoint[] {
   if (snapshots.length === 0) {
     return [];
   }
 
+  const trackedPositionIds = getTrackedValuationPositionIds(
+    positions,
+    snapshots,
+  );
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
@@ -406,12 +498,17 @@ export function calculatePortfolioAccountValuationTimeline(
     const positionValueTotal = sumMoneyAmounts(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
+    const valuationCoverage = getTimelinePointValuationCoverage(
+      trackedPositionIds,
+      datedSnapshots,
+    );
 
     timeline.push({
       valuedAt,
       cashBalance,
       positionValueTotal,
       totalValue: addMoneyAmounts(positionValueTotal, cashBalance),
+      valuationCoverage,
       positions: carriedSnapshots.map((snapshot) => ({
         portfolioPositionId: snapshot.portfolioPositionId,
         positionLabel: snapshot.positionLabel,
@@ -424,6 +521,61 @@ export function calculatePortfolioAccountValuationTimeline(
   return timeline.reverse();
 }
 
+/**
+ * Builds the position set expected to receive valuation coverage.
+ *
+ * @param positions Explicit tracked positions when the account position list is
+ * available.
+ * @param snapshots Snapshot fallback used by pure callers that only pass
+ * valuation data.
+ * @returns Position ids used as the denominator for coverage summaries.
+ */
+function getTrackedValuationPositionIds(
+  positions: readonly Pick<PortfolioPositionSummary, 'id'>[],
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  if (positions.length > 0) {
+    return new Set(positions.map((position) => position.id));
+  }
+
+  return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
+}
+
+/**
+ * Summarizes how complete the direct valuation entries are for one timeline
+ * date.
+ *
+ * @param trackedPositionIds Position ids expected to be valued.
+ * @param datedSnapshots Snapshots recorded on the timeline date.
+ * @returns Completeness information for that date only, excluding carried
+ * values from previous dates.
+ */
+function getTimelinePointValuationCoverage(
+  trackedPositionIds: ReadonlySet<string>,
+  datedSnapshots: readonly PortfolioValuationSnapshotSummary[],
+): PortfolioValuationDateCoverage {
+  const valuedPositionIds = new Set<string>();
+
+  for (const snapshot of datedSnapshots) {
+    if (trackedPositionIds.has(snapshot.portfolioPositionId)) {
+      valuedPositionIds.add(snapshot.portfolioPositionId);
+    }
+  }
+
+  const totalPositionsCount = trackedPositionIds.size;
+  const valuedPositionsCount = valuedPositionIds.size;
+
+  return {
+    isComplete:
+      totalPositionsCount > 0 && valuedPositionsCount === totalPositionsCount,
+    totalPositionsCount,
+    valuedPositionsCount,
+  };
+}
+
+/**
+ * Parses a form date into the UTC day used by valuation snapshots.
+ */
 function normalizeValuationDate(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
@@ -436,6 +588,10 @@ function normalizeValuationDate(value?: string | null) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * Normalizes a positive user-entered money value to the database decimal
+ * string format accepted by portfolio valuation persistence.
+ */
 function normalizeValuationValue(value?: string | null) {
   const normalizedValue = value?.trim().replace(',', '.') ?? '';
 
@@ -446,6 +602,10 @@ function normalizeValuationValue(value?: string | null) {
   return Number(normalizedValue) > 0 ? normalizedValue : null;
 }
 
+/**
+ * Groups valuation snapshots by ISO calendar day while preserving input order
+ * within each group.
+ */
 function groupSnapshotsByDate(
   snapshots: readonly PortfolioValuationSnapshotSummary[],
 ) {
@@ -469,12 +629,18 @@ function groupSnapshotsByDate(
   return groupedSnapshots;
 }
 
+/**
+ * Adds database decimal money strings without floating-point arithmetic.
+ */
 function sumMoneyAmounts(values: readonly string[]) {
   return minorUnitsToMoneyAmount(
     values.reduce((total, value) => total + moneyAmountToMinorUnits(value), 0),
   );
 }
 
+/**
+ * Adds two database decimal money strings without floating-point arithmetic.
+ */
 function addMoneyAmounts(left: string, right: string) {
   return minorUnitsToMoneyAmount(
     moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
