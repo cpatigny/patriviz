@@ -23,10 +23,16 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from '@/components/ui/chart';
+import {
+  formatMoneyChartCompactCurrency,
+  formatMoneyChartCurrency,
+  formatMoneyChartDate,
+  formatMoneyChartFullDate,
+  MoneyChartLegend,
+  MoneyChartLegendItem,
+} from '@/components/ui/money-chart';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
-
-import { formatCurrency, formatDate } from './account-detail-formatters';
 
 const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
 const POSITION_VALUE_CHART_COLOR = '#1f8f70';
@@ -86,7 +92,10 @@ export function AccountValuationChart({
         <div className="space-y-2">
           <CardLabel size="md">Évolution du compte</CardLabel>
           <CardTitle size="xl">
-            {formatCurrency(latestPoint.totalValue.toFixed(2), currency)}
+            {formatMoneyChartCurrency(
+              latestPoint.totalValue.toFixed(2),
+              currency,
+            )}
           </CardTitle>
           <CardDescription>
             Dernier point : {latestPoint.dateLabel}
@@ -112,7 +121,7 @@ export function AccountValuationChart({
             axisLine={false}
             dataKey="valuedAt"
             minTickGap={28}
-            tickFormatter={(value) => formatChartDate(Number(value))}
+            tickFormatter={(value) => formatMoneyChartDate(Number(value))}
             tickLine={false}
             type="number"
             domain={['dataMin', 'dataMax']}
@@ -120,7 +129,7 @@ export function AccountValuationChart({
           <YAxis
             axisLine={false}
             tickFormatter={(value) =>
-              formatCompactCurrency(Number(value), currency)
+              formatMoneyChartCompactCurrency(Number(value), currency)
             }
             tickMargin={14}
             tickLine={false}
@@ -184,49 +193,22 @@ export function AccountValuationChart({
 
 function AccountValuationChartLegend() {
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-zinc-200">
-      <ChartLegendItem
+    <MoneyChartLegend>
+      <MoneyChartLegendItem
         color={TOTAL_VALUE_CHART_COLOR}
         label="Total du compte"
       />
-      <ChartLegendItem
+      <MoneyChartLegendItem
         color={POSITION_VALUE_CHART_COLOR}
         label="Positions"
         dashed
       />
-      <ChartLegendItem
+      <MoneyChartLegendItem
         color={CASH_BALANCE_CHART_COLOR}
         label="Liquidités"
         dashed
       />
-    </div>
-  );
-}
-
-function ChartLegendItem({
-  color,
-  dashed = false,
-  label,
-}: {
-  color: string;
-  dashed?: boolean;
-  label: string;
-}) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className={cn('h-0.5 w-8 rounded-full', dashed && 'bg-transparent')}
-        style={
-          dashed
-            ? {
-                backgroundImage: `repeating-linear-gradient(to right, ${color} 0 5px, transparent 5px 9px)`,
-              }
-            : { backgroundColor: color }
-        }
-      />
-      <span>{label}</span>
-    </span>
+    </MoneyChartLegend>
   );
 }
 
@@ -256,17 +238,26 @@ function AccountValuationTooltip({
         <TooltipMetric
           color="var(--color-totalValue)"
           label="Total du compte"
-          value={formatCurrency(point.totalValue.toFixed(2), currency)}
+          value={formatMoneyChartCurrency(
+            point.totalValue.toFixed(2),
+            currency,
+          )}
         />
         <TooltipMetric
           color="var(--color-positionValueTotal)"
           label="Positions"
-          value={formatCurrency(point.positionValueTotal.toFixed(2), currency)}
+          value={formatMoneyChartCurrency(
+            point.positionValueTotal.toFixed(2),
+            currency,
+          )}
         />
         <TooltipMetric
           color="var(--color-cashBalance)"
           label="Liquidités"
-          value={formatCurrency(point.cashBalance.toFixed(2), currency)}
+          value={formatMoneyChartCurrency(
+            point.cashBalance.toFixed(2),
+            currency,
+          )}
         />
       </dl>
     </div>
@@ -330,28 +321,10 @@ function getAccountValuationChartData(
 ): AccountValuationChartPoint[] {
   return [...timeline].reverse().map((point) => ({
     cashBalance: Number(point.cashBalance),
-    dateLabel: formatDate(point.valuedAt),
+    dateLabel: formatMoneyChartFullDate(point.valuedAt),
     positionValueTotal: Number(point.positionValueTotal),
     totalValue: Number(point.totalValue),
     valuedAt: point.valuedAt.getTime(),
     valuationCoverage: point.valuationCoverage,
   }));
-}
-
-function formatChartDate(timestamp: number) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp));
-}
-
-function formatCompactCurrency(value: number, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    compactDisplay: 'short',
-    currency,
-    maximumFractionDigits: 1,
-    notation: 'compact',
-    style: 'currency',
-  }).format(value);
 }

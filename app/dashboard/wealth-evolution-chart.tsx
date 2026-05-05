@@ -22,6 +22,12 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from '@/components/ui/chart';
+import {
+  formatMoneyChartCompactCurrency,
+  formatMoneyChartCurrency,
+  formatMoneyChartDate,
+  formatMoneyChartFullDate,
+} from '@/components/ui/money-chart';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
@@ -68,7 +74,10 @@ export function WealthEvolutionChart({
         <div className="space-y-2">
           <CardLabel size="md">Évolution du patrimoine</CardLabel>
           <CardTitle size="xl">
-            {formatCurrency(latestPoint.totalValue.toFixed(2), currency)}
+            {formatMoneyChartCurrency(
+              latestPoint.totalValue.toFixed(2),
+              currency,
+            )}
           </CardTitle>
           <CardDescription>
             Dernier point : {latestPoint.dateLabel}
@@ -96,14 +105,14 @@ export function WealthEvolutionChart({
             dataKey="valuedAt"
             domain={['dataMin', 'dataMax']}
             minTickGap={28}
-            tickFormatter={(value) => formatChartDate(Number(value))}
+            tickFormatter={(value) => formatMoneyChartDate(Number(value))}
             tickLine={false}
             type="number"
           />
           <YAxis
             axisLine={false}
             tickFormatter={(value) =>
-              formatCompactCurrency(Number(value), currency)
+              formatMoneyChartCompactCurrency(Number(value), currency)
             }
             tickMargin={14}
             tickLine={false}
@@ -178,14 +187,17 @@ function WealthEvolutionTooltip({
       <dl className="grid gap-2">
         <TooltipMetric
           label="Patrimoine total"
-          value={formatCurrency(point.totalValue.toFixed(2), currency)}
+          value={formatMoneyChartCurrency(
+            point.totalValue.toFixed(2),
+            currency,
+          )}
         />
         {point.accounts.map((account) => (
           <TooltipMetric
             key={account.accountId}
             label={account.accountName}
             muted
-            value={formatCurrency(account.totalValue, currency)}
+            value={formatMoneyChartCurrency(account.totalValue, currency)}
           />
         ))}
       </dl>
@@ -219,42 +231,8 @@ function getWealthEvolutionChartData(
 ): WealthEvolutionChartPoint[] {
   return [...timeline].reverse().map((point) => ({
     accounts: point.accounts,
-    dateLabel: formatDate(point.valuedAt),
+    dateLabel: formatMoneyChartFullDate(point.valuedAt),
     totalValue: Number(point.totalValue),
     valuedAt: point.valuedAt.getTime(),
   }));
-}
-
-function formatDate(value: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(value);
-}
-
-function formatChartDate(timestamp: number) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp));
-}
-
-function formatCurrency(amount: string, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    currency,
-    style: 'currency',
-  }).format(Number(amount));
-}
-
-function formatCompactCurrency(value: number, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    compactDisplay: 'short',
-    currency,
-    maximumFractionDigits: 1,
-    notation: 'compact',
-    style: 'currency',
-  }).format(value);
 }
