@@ -28,6 +28,7 @@ import {
   AccountTabEmptyState,
   groupAccountDetailItems,
 } from './account-detail-section-primitives';
+import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
@@ -46,6 +47,9 @@ type ValuationHistorySectionProps = {
     | undefined;
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
     | undefined;
   positions: PortfolioPositionSummary[];
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
@@ -68,12 +72,14 @@ export function ValuationHistorySection({
   onValuationDeleted,
   onValuationUpdated,
   onValuationsCreated,
+  onPositionCreated,
   positions,
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
   const snapshotsByDate = groupValuationSnapshotsByDate(valuationSnapshots);
   const editablePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
+  const canCreateValuations = positions.length > 0;
 
   return (
     <section className="space-y-4">
@@ -82,11 +88,16 @@ export function ValuationHistorySection({
           {valuationSnapshots.length} valorisation
           {valuationSnapshots.length > 1 ? 's' : ''}
         </Badge>
-        {readOnly ? null : (
+        {readOnly ? null : canCreateValuations ? (
           <AddPortfolioValuationDialog
             accountId={accountId}
             onValuationsCreated={onValuationsCreated}
             positions={positions}
+          />
+        ) : (
+          <AddPortfolioPositionDialog
+            accountId={accountId}
+            onPositionCreated={onPositionCreated}
           />
         )}
       </div>
@@ -246,14 +257,27 @@ export function ValuationHistorySection({
       ) : (
         <AccountTabEmptyState
           label="Valorisations"
-          title="Aucune valorisation pour le moment"
-          description="Enregistrez la valeur d’une position à une date donnée, puis ajoutez-en d’autres au fil du temps pour suivre l’évolution globale du compte."
+          title={
+            canCreateValuations
+              ? 'Aucune valorisation pour le moment'
+              : 'Ajoutez d’abord une position'
+          }
+          description={
+            canCreateValuations
+              ? 'Enregistrez la valeur d’une position à une date donnée, puis ajoutez-en d’autres au fil du temps pour suivre l’évolution globale du compte.'
+              : 'Une valorisation doit être rattachée à une position suivie. Ajoutez une position, puis revenez ici pour enregistrer sa valeur à une date donnée.'
+          }
           action={
-            readOnly ? null : (
+            readOnly ? null : canCreateValuations ? (
               <AddPortfolioValuationDialog
                 accountId={accountId}
                 onValuationsCreated={onValuationsCreated}
                 positions={positions}
+              />
+            ) : (
+              <AddPortfolioPositionDialog
+                accountId={accountId}
+                onPositionCreated={onPositionCreated}
               />
             )
           }

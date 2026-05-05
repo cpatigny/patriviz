@@ -93,6 +93,7 @@ export function AccountDetailContent({
           positions={accountData.activePositionShells}
           readOnly={readOnly}
           valuationSnapshots={accountData.valuationSnapshots}
+          onPositionCreated={accountData.handlePositionCreated}
           onValuationDeleted={accountData.handleValuationDeleted}
           onValuationUpdated={accountData.handleValuationUpdated}
           onValuationsCreated={accountData.handleValuationsCreated}

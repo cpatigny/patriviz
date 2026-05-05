@@ -293,6 +293,40 @@ test('authenticated users can add a manual position from an account detail page'
   ).toBeVisible();
 });
 
+test('valuation tab explains that positions are required before valuation', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'position-required@example.com',
+    name: 'Position Required',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA vide',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await page.goto(getDashboardAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  await expect(
+    page.getByRole('heading', { name: 'Ajoutez d’abord une position' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Une valorisation doit être rattachée à une position suivie.',
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une position' }).first(),
+  ).toBeVisible();
+});
+
 test('authenticated users can add a cash movement from an account detail page', async ({
   context,
   page,
