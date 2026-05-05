@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
+﻿import { ArrowLeft } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
@@ -25,7 +25,7 @@ import { AccountDetailContent } from './account-detail-content';
 import { getAccountDetailDescription } from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
 
-type DashboardAccountDetailPageProps = {
+type AccountDetailPageProps = {
   params: Promise<{
     accountId: string;
   }>;
@@ -39,9 +39,9 @@ type DashboardAccountDetailPageProps = {
  * @returns The account detail page, or redirects/not-found responses when the
  * current profile cannot access the account.
  */
-export default async function DashboardAccountDetailPage({
+export default async function AccountDetailPage({
   params,
-}: DashboardAccountDetailPageProps) {
+}: AccountDetailPageProps) {
   const [{ accountId }, user, currentProfile] = await Promise.all([
     params,
     getAuthenticatedAppUser(),
@@ -95,7 +95,7 @@ export default async function DashboardAccountDetailPage({
           <div className="max-w-3xl space-y-4">
             <div className="space-y-3">
               <ActionLink
-                href={APP_ROUTES.dashboardAccounts}
+                href={APP_ROUTES.accounts}
                 variant="subtle"
                 size="compact"
                 iconStart={

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @fileoverview Shared route and auth query constants used across the app and
  * test suite.
  */
@@ -11,7 +11,7 @@ export const APP_ROUTES = {
   authError: '/auth/error',
   admin: '/admin',
   dashboard: '/dashboard',
-  dashboardAccounts: '/dashboard/accounts',
+  accounts: '/accounts',
   adminAccounts: '/admin/accounts',
   adminAllowlist: '/admin/allowlist',
 } as const;
@@ -20,10 +20,10 @@ export const APP_ROUTES = {
  * Builds the protected account-detail route for one persisted account id.
  *
  * @param accountId Persisted investment account identifier.
- * @returns The canonical dashboard URL for that account detail page.
+ * @returns The canonical URL for that account detail page.
  */
-export function getDashboardAccountRoute(accountId: string) {
-  return `${APP_ROUTES.dashboardAccounts}/${accountId}`;
+export function getAccountRoute(accountId: string) {
+  return `${APP_ROUTES.accounts}/${accountId}`;
 }
 
 export const AUTH_QUERY_PARAMS = {

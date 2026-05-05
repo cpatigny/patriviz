@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useActionState, useState } from 'react';
 
@@ -46,7 +46,7 @@ export function ArchivePortfolioAccountButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      router.push(APP_ROUTES.dashboardAccounts);
+      router.push(APP_ROUTES.accounts);
       router.refresh();
     },
     showErrorToast: true,

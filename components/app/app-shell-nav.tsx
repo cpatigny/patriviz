@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   BriefcaseBusiness,
@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 
 const navItemIcons = {
   [APP_ROUTES.dashboard]: LayoutDashboard,
-  [APP_ROUTES.dashboardAccounts]: BriefcaseBusiness,
+  [APP_ROUTES.accounts]: BriefcaseBusiness,
   [APP_ROUTES.admin]: ShieldCheck,
 } as const;
 

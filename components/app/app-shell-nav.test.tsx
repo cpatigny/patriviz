@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+﻿import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import {
@@ -20,7 +20,7 @@ describe('AppShellNav', () => {
   });
 
   it('renders the provided navigation items', () => {
-    usePathnameMock.mockReturnValue('/dashboard/accounts/account-1');
+    usePathnameMock.mockReturnValue('/accounts/account-1');
 
     render(
       <AppShellNav

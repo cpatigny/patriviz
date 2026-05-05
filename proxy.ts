@@ -20,6 +20,9 @@ function isProtectedPath(pathname: string) {
   return (
     pathname === APP_ROUTES.dashboard ||
     pathname.startsWith(`${APP_ROUTES.dashboard}/`) ||
+    pathname === APP_ROUTES.accounts ||
+    pathname.startsWith(`${APP_ROUTES.accounts}/`) ||
+    pathname === APP_ROUTES.settings ||
     pathname === APP_ROUTES.admin ||
     pathname.startsWith(`${APP_ROUTES.admin}/`)
   );

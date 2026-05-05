@@ -15,7 +15,7 @@ import {
 import {
   ACCESS_DENIED_REDIRECT,
   APP_ROUTES,
-  getDashboardAccountRoute,
+  getAccountRoute,
 } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
 import {
@@ -222,7 +222,7 @@ test('protected pages expose shared desktop navigation and hide admin links from
     name: 'Brother',
   });
 
-  await page.goto(APP_ROUTES.dashboardAccounts);
+  await page.goto(APP_ROUTES.accounts);
 
   await expect(
     page.getByRole('link', { name: APP_NAVIGATION_ITEMS[0].label }),
@@ -285,7 +285,7 @@ test('authenticated users can create a portfolio account from the accounts page'
     name: 'Brother',
   });
 
-  await page.goto(APP_ROUTES.dashboardAccounts);
+  await page.goto(APP_ROUTES.accounts);
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Comptes d’investissement' }),
@@ -327,7 +327,7 @@ test('authenticated users can add a manual position from an account detail page'
     institution: 'Boursobank',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await expect(
@@ -380,7 +380,7 @@ test('valuation tab explains that positions are required before valuation', asyn
     institution: 'Boursobank',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Valorisations');
 
   await expect(
@@ -414,7 +414,7 @@ test('authenticated users can add a cash movement from an account detail page', 
     institution: 'Boursobank',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
   await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
@@ -470,7 +470,7 @@ test('authenticated users can add a buy operation from an account detail page', 
     isin: 'LU1681043599',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
   await page
@@ -574,7 +574,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     isin: 'LU1681043599',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Valorisations');
 
   await page
@@ -637,9 +637,7 @@ test('account detail hash links hydrate directly on the requested tab', async ({
     symbol: 'CW8',
   });
 
-  await page.goto(
-    `${getDashboardAccountRoute(account.id)}#account-tab-valuations`,
-  );
+  await page.goto(`${getAccountRoute(account.id)}#account-tab-valuations`);
 
   await expectActiveAccountDetailTab(page, 'Valorisations');
   await expect(
@@ -687,7 +685,7 @@ test('authenticated users can edit a valuation snapshot from an account detail p
     valuedAt: new Date('2026-05-02T00:00:00.000Z'),
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Valorisations');
 
   const valuationRow = page.getByRole('row', {
@@ -760,7 +758,7 @@ test('authenticated users can delete a valuation snapshot from an account detail
     valuedAt: new Date('2026-05-02T00:00:00.000Z'),
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Valorisations');
 
   const valuationRow = page.getByRole('row', {
@@ -808,7 +806,7 @@ test('authenticated users can open a prefilled buy dialog from a position row sh
     isin: 'LU1681043599',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await page
@@ -852,7 +850,7 @@ test('authenticated users can edit a transaction from an account detail page', a
     executedAt: new Date('2025-12-06T00:00:00.000Z'),
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
   const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
@@ -911,7 +909,7 @@ test('authenticated users can delete a transaction from an account detail page',
     executedAt: new Date('2025-12-06T00:00:00.000Z'),
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
   const row = page.getByRole('row').filter({
@@ -954,7 +952,7 @@ test('authenticated users can edit a manual position from an account detail page
     isin: 'FR0000120073',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await page
@@ -999,7 +997,7 @@ test('authenticated users can delete a manual position from an account detail pa
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await page
@@ -1043,7 +1041,7 @@ test('position delete dialog blocks confirmation when history exists', async ({
     unitPrice: '100.00000000',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await page
@@ -1097,7 +1095,7 @@ test('authenticated users can archive and restore a position from an account det
     value: '1200.00',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   const row = page.getByRole('row').filter({ hasText: 'Air Liquide' });
@@ -1165,7 +1163,7 @@ test('authenticated users can edit an investment account from the detail page', 
     institution: 'Boursobank',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
 
   await page.getByRole('button', { name: 'Modifier le compte' }).click();
   await page.getByLabel('Nom du compte').fill('PEA long terme');
@@ -1196,12 +1194,12 @@ test('authenticated users can archive an investment account from the detail page
     institution: 'Boursobank',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
 
   await page.getByRole('button', { name: 'Archiver' }).click();
   await page.getByRole('button', { name: 'Confirmer' }).click();
 
-  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.dashboardAccounts}$`));
+  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.accounts}$`));
   await expect(
     page.getByRole('button', { name: 'Ajouter un compte' }).first(),
   ).toBeVisible();
@@ -1232,7 +1230,7 @@ test('authenticated users can browse and restore archived investment accounts', 
     isArchived: true,
   });
 
-  await page.goto(APP_ROUTES.dashboardAccounts);
+  await page.goto(APP_ROUTES.accounts);
 
   await expect(
     page.getByRole('heading', { level: 2, name: 'PEA actif' }),
@@ -1281,7 +1279,7 @@ test('authenticated users can permanently delete empty archived investment accou
     isArchived: true,
   });
 
-  await page.goto(`${APP_ROUTES.dashboardAccounts}?status=archived`);
+  await page.goto(`${APP_ROUTES.accounts}?status=archived`);
 
   await expect(
     page.getByRole('heading', { level: 2, name: 'Compte créé par erreur' }),
@@ -1320,7 +1318,7 @@ test('archived investment accounts with data cannot be permanently deleted', asy
     symbol: 'CW8',
   });
 
-  await page.goto(`${APP_ROUTES.dashboardAccounts}?status=archived`);
+  await page.goto(`${APP_ROUTES.accounts}?status=archived`);
 
   await expect(
     page.getByText(
@@ -1376,7 +1374,7 @@ test('archived account detail pages are read-only until restored', async ({
     value: '1200.00',
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA archivé' }),
@@ -1426,7 +1424,7 @@ test('users cannot access another profile account detail page', async ({
     institution: 'Interactive Brokers',
   });
 
-  await page.goto(getDashboardAccountRoute(strangerAccount.id));
+  await page.goto(getAccountRoute(strangerAccount.id));
 
   await expect(page.getByText('404', { exact: true })).toBeVisible();
   await expect(page.getByText('Page non trouvée')).toBeVisible();
@@ -1471,7 +1469,7 @@ test('account detail pages list existing manual positions', async ({
     valuedAt: new Date('2025-12-15T00:00:00.000Z'),
     value: '1200.00',
   });
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
 
   const row = page.getByRole('row').filter({
     has: page.getByRole('cell', { name: 'CW8', exact: true }).nth(1),
@@ -1507,7 +1505,7 @@ test('account detail pages list existing account movements', async ({
     executedAt: new Date('2025-12-06T00:00:00.000Z'),
   });
 
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
 
   const row = page.getByRole('row').filter({
@@ -1563,7 +1561,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(getDashboardAccountRoute(account.id));
+  await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
 
   await expect(
@@ -2026,7 +2024,7 @@ test('signing out clears the session and sends the user back to the public entry
     name: 'Brother',
   });
 
-  await page.goto(APP_ROUTES.dashboardAccounts);
+  await page.goto(APP_ROUTES.accounts);
   await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
   await page.getByText(APP_SHELL_COPY.signOut, { exact: true }).click();
 

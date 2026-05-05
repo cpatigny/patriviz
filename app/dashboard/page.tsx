@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+﻿import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
                   graphiques.
                 </CardDescription>
               </div>
-              <ActionLink href={APP_ROUTES.dashboardAccounts}>
+              <ActionLink href={APP_ROUTES.accounts}>
                 Voir les comptes
               </ActionLink>
             </div>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * @fileoverview Consolidated wealth evolution chart for the private dashboard.
@@ -153,9 +153,7 @@ function WealthEvolutionEmptyState() {
           suivre l’évolution de votre patrimoine.
         </CardDescription>
         <div className="mt-6">
-          <ActionLink href={APP_ROUTES.dashboardAccounts}>
-            Voir les comptes
-          </ActionLink>
+          <ActionLink href={APP_ROUTES.accounts}>Voir les comptes</ActionLink>
         </div>
       </div>
     </Card>

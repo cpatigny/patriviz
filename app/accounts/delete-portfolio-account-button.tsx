@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * @fileoverview Confirmation button used to permanently delete an empty
@@ -35,7 +35,7 @@ const INITIAL_DELETE_PORTFOLIO_ACCOUNT_STATE: DeletePortfolioAccountState = {
   status: 'idle',
 };
 
-const ARCHIVED_ACCOUNTS_ROUTE = `${APP_ROUTES.dashboardAccounts}?status=archived`;
+const ARCHIVED_ACCOUNTS_ROUTE = `${APP_ROUTES.accounts}?status=archived`;
 
 type DeletePortfolioAccountButtonProps = {
   accountId: string;

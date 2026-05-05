@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @fileoverview Shared application navigation definitions used by the
  * protected app shell on desktop and mobile surfaces.
  */
@@ -28,7 +28,7 @@ export const APP_NAVIGATION_ITEMS = [
     requiresAdmin: false,
   },
   {
-    href: APP_ROUTES.dashboardAccounts,
+    href: APP_ROUTES.accounts,
     label: 'Comptes',
     matcher: APP_NAV_MATCHERS.prefix,
     requiresAdmin: false,

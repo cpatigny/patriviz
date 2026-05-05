@@ -1,4 +1,4 @@
-import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
+﻿import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  * Loading state for an account detail page while account, positions,
  * operations, and valuations are read from persistence.
  */
-export default function DashboardAccountDetailLoading() {
+export default function AccountDetailLoading() {
   return (
     <AppLoadingShell>
       <header className="flex flex-col gap-6 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">

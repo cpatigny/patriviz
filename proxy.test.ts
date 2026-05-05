@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @jest-environment node
  */
 
@@ -52,7 +52,17 @@ describe('proxy', () => {
   it('redirects anonymous users away from protected routes', async () => {
     const response = await runProxy({
       auth: null,
-      nextUrl: new URL('https://patriviz.test/dashboard/accounts/account-1'),
+      nextUrl: new URL('https://patriviz.test/accounts/account-1'),
+    });
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('https://patriviz.test/');
+  });
+
+  it('redirects anonymous users away from settings', async () => {
+    const response = await runProxy({
+      auth: null,
+      nextUrl: new URL('https://patriviz.test/settings'),
     });
 
     expect(response.status).toBe(307);
@@ -68,7 +78,7 @@ describe('proxy', () => {
     expect(response.status).toBe(200);
   });
 
-  it('allows unrelated non-protected routes through unchanged', async () => {
+  it('allows signed-in users through protected top-level routes', async () => {
     const response = await runProxy({
       auth: { user: { email: 'owner@example.com' } },
       nextUrl: new URL('https://patriviz.test/settings'),

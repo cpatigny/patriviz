@@ -1,4 +1,4 @@
-import { ArrowRight, Archive, Building2, CircleCheck } from 'lucide-react';
+﻿import { ArrowRight, Archive, Building2, CircleCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
@@ -10,7 +10,7 @@ import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
-import { APP_ROUTES, getDashboardAccountRoute } from '@/lib/constants/routes';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   countPrismaPortfolioAccountLinkedData,
   listPrismaActivePortfolioAccountsByProfileId,
@@ -25,7 +25,7 @@ import { RestorePortfolioAccountButton } from './restore-portfolio-account-butto
 const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
 
-type DashboardAccountsPageProps = {
+type AccountsPageProps = {
   searchParams: Promise<{
     status?: string | string[];
   }>;
@@ -34,9 +34,9 @@ type DashboardAccountsPageProps = {
 /**
  * Lists active or archived investment accounts for the current profile.
  */
-export default async function DashboardAccountsPage({
+export default async function AccountsPage({
   searchParams,
-}: DashboardAccountsPageProps) {
+}: AccountsPageProps) {
   const [{ status }, user, currentProfile] = await Promise.all([
     searchParams,
     getAuthenticatedAppUser(),
@@ -95,7 +95,7 @@ export default async function DashboardAccountsPage({
         <section className="space-y-4">
           <TabsNavigationList variant="accent" aria-label="Statut des comptes">
             <TabsLink
-              href={APP_ROUTES.dashboardAccounts}
+              href={APP_ROUTES.accounts}
               active={!showsArchivedAccounts}
             >
               <CircleCheck aria-hidden="true" />
@@ -105,7 +105,7 @@ export default async function DashboardAccountsPage({
               </span>
             </TabsLink>
             <TabsLink
-              href={`${APP_ROUTES.dashboardAccounts}?${ACCOUNT_LIST_STATUS_QUERY_PARAM}=${ARCHIVED_ACCOUNT_LIST_STATUS}`}
+              href={`${APP_ROUTES.accounts}?${ACCOUNT_LIST_STATUS_QUERY_PARAM}=${ARCHIVED_ACCOUNT_LIST_STATUS}`}
               active={showsArchivedAccounts}
             >
               <Archive aria-hidden="true" />
@@ -149,7 +149,7 @@ export default async function DashboardAccountsPage({
                       </div>
 
                       <ActionLink
-                        href={getDashboardAccountRoute(account.id)}
+                        href={getAccountRoute(account.id)}
                         iconEnd={
                           <ArrowRight
                             aria-hidden="true"

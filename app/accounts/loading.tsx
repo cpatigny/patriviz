@@ -1,4 +1,4 @@
-import {
+﻿import {
   AppLoadingCardGrid,
   AppLoadingHeader,
   AppLoadingShell,
@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  * Loading state for the portfolio accounts list while profile and account data
  * are read from persistence.
  */
-export default function DashboardAccountsLoading() {
+export default function AccountsLoading() {
   return (
     <AppLoadingShell>
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-80" action />
