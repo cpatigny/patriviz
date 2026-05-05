@@ -1,4 +1,8 @@
-const { findLikelyMojibake } = require('./check-mojibake.js');
+const {
+  findLikelyMojibake,
+  findLikelyMojibakeLocations,
+  toAsciiEscapes,
+} = require('./check-mojibake.js');
 
 describe('findLikelyMojibake', () => {
   it('finds common mojibake fragments', () => {
@@ -14,5 +18,25 @@ describe('findLikelyMojibake', () => {
     expect(
       findLikelyMojibake('Accès refusé : l’adresse n’est pas autorisée.'),
     ).toEqual([]);
+  });
+
+  it('reports line, column, and code points for each finding', () => {
+    const mojibakeFragment = String.fromCodePoint(0x00c3, 0x00a9);
+    const text = `Texte valide\nErreur: op${mojibakeFragment}ration`;
+
+    expect(findLikelyMojibakeLocations(text)).toEqual([
+      {
+        codePoints: ['U+00C3', 'U+00A9'],
+        column: 11,
+        line: 2,
+        match: mojibakeFragment,
+      },
+    ]);
+  });
+
+  it('formats non-ASCII findings as ASCII escapes', () => {
+    expect(toAsciiEscapes(String.fromCodePoint(0x00c3, 0x00a9))).toBe(
+      '\\u{00C3}\\u{00A9}',
+    );
   });
 });
