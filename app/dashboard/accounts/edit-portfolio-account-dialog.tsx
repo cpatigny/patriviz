@@ -6,14 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Pencil } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
-import { CardLabel } from '@/components/ui/card-label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountForm } from './add-portfolio-account-form';
@@ -45,15 +39,11 @@ export function EditPortfolioAccountDialog({
       </ActionButton>
 
       <DialogContent>
-        <DialogHeader>
-          <CardLabel>Édition</CardLabel>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">
-            Modifier le compte
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Mettez à jour le nom, le type ou l’établissement de ce compte.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogFormHeader
+          label="Édition"
+          title="Modifier le compte"
+          description="Mettez à jour le nom, le type ou l’établissement de ce compte."
+        />
 
         <div className="mt-6">
           <AddPortfolioAccountForm

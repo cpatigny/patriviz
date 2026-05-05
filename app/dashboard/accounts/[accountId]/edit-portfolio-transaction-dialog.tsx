@@ -7,15 +7,8 @@
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
 
-import { CardLabel } from '@/components/ui/card-label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
@@ -78,16 +71,11 @@ export function EditPortfolioTransactionDialog({
       ) : null}
 
       <DialogContent>
-        <DialogHeader>
-          <CardLabel>Édition</CardLabel>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">
-            Modifier l’opération
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Ajustez la date, le montant ou les informations de position de cette
-            opération.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogFormHeader
+          label="Édition"
+          title="Modifier l’opération"
+          description="Ajustez la date, le montant ou les informations de position de cette opération."
+        />
 
         <div className="mt-6">
           <AddPortfolioTransactionForm

@@ -3,6 +3,10 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { AlertDialog, AlertDialogContent } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  DialogFormHeader,
+  PrimaryDialogTrigger,
+} from '@/components/ui/dialog-form';
 
 describe('dialog primitives', () => {
   it('keeps shared dialog content scrollable on short viewports', () => {
@@ -83,5 +87,37 @@ describe('dialog primitives', () => {
     fireEvent.click(backdrop as Element);
 
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('renders shared form-dialog headers and primary triggers', () => {
+    render(
+      <Dialog open>
+        <PrimaryDialogTrigger>Ajouter</PrimaryDialogTrigger>
+        <DialogContent>
+          <DialogFormHeader
+            label="Ajout"
+            title="Ajouter une donnée"
+            description="Description du formulaire"
+          />
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const trigger = document.querySelector('[data-base-ui-click-trigger]');
+    const title = screen.getByRole('heading', {
+      name: 'Ajouter une donnée',
+    });
+
+    expect(trigger).not.toBeNull();
+    expect(trigger?.className).toContain('bg-white');
+    expect(trigger?.className).toContain('text-zinc-950');
+    expect(screen.getByText('Ajout')).toHaveAttribute(
+      'data-slot',
+      'card-label',
+    );
+    expect(title.className).toContain('text-xl');
+    expect(screen.getByText('Description du formulaire').className).toContain(
+      'text-muted-foreground',
+    );
   });
 });

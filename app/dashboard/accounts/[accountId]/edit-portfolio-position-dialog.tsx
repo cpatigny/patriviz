@@ -5,15 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import { Pencil } from 'lucide-react';
 
-import { CardLabel } from '@/components/ui/card-label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
@@ -62,15 +55,11 @@ export function EditPortfolioPositionDialog({
       ) : null}
 
       <DialogContent>
-        <DialogHeader>
-          <CardLabel>Édition</CardLabel>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">
-            Modifier la position
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Mettez à jour les informations de cette ligne manuelle.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogFormHeader
+          label="Édition"
+          title="Modifier la position"
+          description="Mettez à jour les informations de cette ligne manuelle."
+        />
 
         <div className="mt-6">
           <AddPortfolioPositionForm

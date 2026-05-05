@@ -7,15 +7,8 @@
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
 
-import { CardLabel } from '@/components/ui/card-label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
 import { EditPortfolioValuationForm } from './edit-portfolio-valuation-form';
@@ -67,16 +60,16 @@ export function EditPortfolioValuationDialog({
       ) : null}
 
       <DialogContent>
-        <DialogHeader>
-          <CardLabel>Édition</CardLabel>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">
-            Modifier la valorisation
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Ajustez la date ou la valeur enregistrée pour{' '}
-            {snapshot.positionLabel}.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogFormHeader
+          label="Édition"
+          title="Modifier la valorisation"
+          description={
+            <>
+              Ajustez la date ou la valeur enregistrée pour{' '}
+              {snapshot.positionLabel}.
+            </>
+          }
+        />
 
         <div className="mt-6">
           <EditPortfolioValuationForm

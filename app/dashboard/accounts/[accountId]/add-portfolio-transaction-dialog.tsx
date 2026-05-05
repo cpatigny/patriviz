@@ -7,23 +7,17 @@
 
 import { Plus } from 'lucide-react';
 
-import { buttonVariants } from '@/components/ui/button';
-import { CardLabel } from '@/components/ui/card-label';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  DialogFormHeader,
+  PrimaryDialogTrigger,
+} from '@/components/ui/dialog-form';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
-import { cn } from '@/lib/utils';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
@@ -83,29 +77,18 @@ export function AddPortfolioTransactionDialog({
       disablePointerDismissal
     >
       {!hideTrigger ? (
-        <DialogTrigger
-          className={cn(
-            buttonVariants({ size: 'lg' }),
-            'h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20',
-          )}
-        >
+        <PrimaryDialogTrigger>
           <Plus aria-hidden="true" className="h-4 w-4" />
           <span>Ajouter une opération</span>
-        </DialogTrigger>
+        </PrimaryDialogTrigger>
       ) : null}
 
       <DialogContent>
-        <DialogHeader>
-          <CardLabel>Ajout</CardLabel>
-          <DialogTitle className="text-xl font-semibold tracking-tight text-white">
-            Ajouter une opération
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-6 text-muted-foreground">
-            Enregistrez un versement, un retrait, un achat, une vente, un
-            dividende ou un frais déjà passé sur ce compte
-            d&apos;investissement.
-          </DialogDescription>
-        </DialogHeader>
+        <DialogFormHeader
+          label="Ajout"
+          title="Ajouter une opération"
+          description="Enregistrez un versement, un retrait, un achat, une vente, un dividende ou un frais déjà passé sur ce compte d’investissement."
+        />
 
         <div className="mt-6">
           <AddPortfolioTransactionForm
