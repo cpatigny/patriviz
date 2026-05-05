@@ -111,7 +111,7 @@ test('authenticated users visiting / are redirected to /dashboard', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Tableau de bord patrimonial',
+    'Votre patrimoine',
   );
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
@@ -131,14 +131,35 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await page.goto(APP_ROUTES.dashboard);
 
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Tableau de bord patrimonial',
+    'Votre patrimoine',
   );
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
   ).toContainText('Owner');
+  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
   await expect(
     page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
   ).toBeVisible();
+});
+
+test('authenticated users can open settings from the user menu', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'settings@example.com',
+    name: 'Settings User',
+  });
+
+  await page.goto(APP_ROUTES.dashboard);
+  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
+  await page.getByRole('menuitem', { name: APP_SHELL_COPY.settings }).click();
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.settings);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Compte' }),
+  ).toBeVisible();
+  await expect(page.getByText('settings@example.com')).toBeVisible();
 });
 
 test('dashboard shows the consolidated wealth chart from account valuations', async ({
@@ -1958,7 +1979,7 @@ test('non-admin users are redirected away from the allowlist page', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Tableau de bord patrimonial',
+    'Votre patrimoine',
   );
 });
 
@@ -1975,7 +1996,7 @@ test('non-admin users are redirected away from the accounts page', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Tableau de bord patrimonial',
+    'Votre patrimoine',
   );
 });
 
@@ -1992,7 +2013,7 @@ test('non-admin users are redirected away from the admin hub', async ({
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.dashboard);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Tableau de bord patrimonial',
+    'Votre patrimoine',
   );
 });
 

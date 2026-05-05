@@ -146,11 +146,11 @@ function WealthEvolutionEmptyState() {
       <div className="max-w-2xl">
         <CardLabel size="md">Évolution du patrimoine</CardLabel>
         <CardTitle size="xl" className="mt-3">
-          Aucune valorisation consolidée
+          Votre graphique apparaîtra ici
         </CardTitle>
         <CardDescription size="lg" className="mt-3">
-          Ajoutez des valorisations sur vos comptes pour suivre l’évolution
-          globale de votre patrimoine.
+          Ajoutez une première valorisation sur un compte pour commencer à
+          suivre l’évolution de votre patrimoine.
         </CardDescription>
         <div className="mt-6">
           <ActionLink href={APP_ROUTES.dashboardAccounts}>

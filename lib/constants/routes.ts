@@ -7,6 +7,7 @@ import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 
 export const APP_ROUTES = {
   home: '/',
+  settings: '/settings',
   authError: '/auth/error',
   admin: '/admin',
   dashboard: '/dashboard',

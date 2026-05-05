@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AppUserMenu } from '@/components/app/app-user-menu';
 import { AppShellNav } from '@/components/app/app-shell-nav';
 import { SignOutButton } from '@/components/auth/sign-out-button';
+import { SignOutMenuItem } from '@/components/auth/sign-out-menu-item';
 import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import {
   APP_NAVIGATION_ITEMS,
@@ -75,12 +76,7 @@ export function AppShell({ children, user }: AppShellProps) {
           <div className="ml-auto hidden items-center gap-3 md:flex">
             <AppUserMenu
               isAdmin={user.isAdmin}
-              signOutButton={
-                <SignOutButton
-                  kind="minimal"
-                  className="w-full justify-start rounded-md px-1.5 py-1 text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
-                />
-              }
+              signOutButton={<SignOutMenuItem />}
               userEmail={user.email}
               userName={user.name}
             />

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ChevronDown, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
 import {
@@ -12,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 type AppUserMenuProps = {
   isAdmin: boolean;
@@ -66,14 +68,14 @@ export function AppUserMenu({
         <DropdownMenuSeparator className="mx-0 my-0" />
 
         <div className="p-1">
-          <DropdownMenuItem disabled>
+          <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
             <Settings aria-hidden="true" className="h-4 w-4" />
             <span>{APP_SHELL_COPY.settings}</span>
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
 
-          <div className="px-1">{signOutButton}</div>
+          {signOutButton}
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
