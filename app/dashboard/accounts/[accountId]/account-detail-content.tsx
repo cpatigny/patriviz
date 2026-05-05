@@ -89,6 +89,7 @@ export function AccountDetailContent({
       valuations={
         <ValuationHistorySection
           accountId={accountId}
+          accountValuationTimeline={accountData.accountValuationTimeline}
           currency={currency}
           positions={accountData.activePositionShells}
           readOnly={readOnly}

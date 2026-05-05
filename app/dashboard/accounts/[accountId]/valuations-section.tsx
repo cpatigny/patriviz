@@ -13,10 +13,12 @@ import {
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
+import { AccountValuationChart } from './account-valuation-chart';
 import {
   formatCurrency,
   formatDate,
@@ -36,6 +38,7 @@ import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions'
 
 type ValuationHistorySectionProps = {
   accountId: string;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -59,6 +62,7 @@ type ValuationHistorySectionProps = {
  * Renders grouped valuation snapshots for desktop and mobile layouts.
  *
  * @param accountId Account identifier used by valuation actions.
+ * @param accountValuationTimeline Dated account-value points for the chart.
  * @param currency Account currency code.
  * @param positions Positions available for valuation creation.
  * @param readOnly Whether mutation controls should be hidden.
@@ -67,6 +71,7 @@ type ValuationHistorySectionProps = {
  */
 export function ValuationHistorySection({
   accountId,
+  accountValuationTimeline,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -104,6 +109,11 @@ export function ValuationHistorySection({
 
       {valuationSnapshots.length > 0 ? (
         <div className="space-y-4">
+          <AccountValuationChart
+            currency={currency}
+            timeline={accountValuationTimeline}
+          />
+
           <div className="hidden space-y-4 min-[900px]:block">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
               <AccountHistoryGroupCard key={dateKey}>

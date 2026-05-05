@@ -523,6 +523,14 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     page.getByText('Valorisation enregistrée : Amundi MSCI World ETF.'),
   ).toBeVisible();
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
+  const valuationChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Évolution du compte', { exact: true }),
+  });
+  await expect(valuationChart).toContainText(
+    `Dernier point : ${expectedValuationDate}`,
+  );
+  await expect(valuationChart).toContainText('Couverture complète');
+  await expect(valuationChart.locator('[data-chart]')).toBeVisible();
   await expect(page.getByText('500,00 €').first()).toBeVisible();
   await expect(
     page.getByRole('row', {
