@@ -6,9 +6,9 @@
  */
 
 import {
-  Area,
-  AreaChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ReferenceLine,
   XAxis,
   YAxis,
@@ -98,7 +98,7 @@ export function AccountValuationChart({
         config={accountValuationChartConfig}
         className="mt-5 h-[260px] w-full"
       >
-        <AreaChart
+        <LineChart
           accessibilityLayer
           data={chartData}
           margin={{ bottom: 4, left: 4, right: 12, top: 12 }}
@@ -135,44 +135,23 @@ export function AccountValuationChart({
               <AccountValuationTooltip {...props} currency={currency} />
             )}
           />
-          <Area
+          <Line
             activeDot={{
-              fill: 'var(--color-totalValue)',
-              r: 5,
-              stroke: 'var(--color-totalValue)',
-              strokeWidth: 0,
+              r: 6,
             }}
             dataKey="totalValue"
-            dot={<AccountValuationDot />}
-            fill="var(--color-totalValue)"
-            fillOpacity={0.18}
+            dot={{
+              fill: 'var(--color-totalValue)',
+            }}
             isAnimationActive={false}
             name="Total du compte"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
-            type="monotone"
+            type="linear"
           />
-        </AreaChart>
+        </LineChart>
       </ChartContainer>
     </Card>
-  );
-}
-
-function AccountValuationDot({ cx, cy }: { cx?: number; cy?: number }) {
-  if (typeof cx !== 'number' || typeof cy !== 'number') {
-    return null;
-  }
-
-  return (
-    <circle
-      cx={cx}
-      cy={cy}
-      fill="var(--color-totalValue)"
-      opacity={1}
-      r={4}
-      stroke="var(--color-totalValue)"
-      strokeWidth={0}
-    />
   );
 }
 
