@@ -26,7 +26,7 @@ describe('portfolio valuations', () => {
       label: `${profileId}-${accountId}-${positionId}`,
       symbol: null,
     });
-    const persistPortfolioValuationSnapshot = async (input: {
+    const upsertPortfolioValuationSnapshot = async (input: {
       portfolioPositionId: string;
       source: 'MANUAL';
       valuedAt: Date;
@@ -43,7 +43,7 @@ describe('portfolio valuations', () => {
     await expect(
       createPortfolioValuationSnapshots(
         findAccessiblePortfolioPosition,
-        persistPortfolioValuationSnapshot,
+        upsertPortfolioValuationSnapshot,
         {
           accountId: 'account-1',
           profileId: 'profile-1',
@@ -366,17 +366,20 @@ describe('portfolio valuations', () => {
     const updatePersistedPortfolioValuationSnapshot = async (
       snapshotId: string,
       input: {
+        portfolioPositionId: string;
         valuedAt: Date;
         value: string;
       },
-    ) =>
-      createSnapshot({
+    ) => ({
+      deletedSnapshotIds: [],
+      snapshot: createSnapshot({
         id: snapshotId,
-        portfolioPositionId: 'position-1',
+        portfolioPositionId: input.portfolioPositionId,
         positionLabel: 'Amundi MSCI World ETF',
         value: input.value,
         valuedAt: input.valuedAt,
-      });
+      }),
+    });
 
     await expect(
       updatePortfolioValuationSnapshot(
@@ -394,6 +397,7 @@ describe('portfolio valuations', () => {
       ok: true,
       snapshot: {
         id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
         value: '650.25',
         valuedAt: new Date('2026-01-15T00:00:00.000Z'),
       },

@@ -371,7 +371,7 @@ export function createPortfolioPositionDb() {
  */
 export function createPortfolioValuationDb() {
   return {
-    async createPortfolioValuationSnapshotRecord(input: {
+    async upsertPortfolioValuationSnapshotRecord(input: {
       portfolioPositionId: string;
       source: PortfolioValuationSource;
       valuedAt: Date;
@@ -380,6 +380,11 @@ export function createPortfolioValuationDb() {
       const result = await pool.query(
         `INSERT INTO "PortfolioValuationSnapshot" ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+         ON CONFLICT ("portfolioPositionId", "valuedAt")
+         DO UPDATE SET
+           "source" = EXCLUDED."source",
+           "value" = EXCLUDED."value",
+           "updatedAt" = NOW()
          RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
         [
           randomUUID(),
@@ -458,6 +463,106 @@ export function createPortfolioValuationDb() {
       return result.rows.map((row) =>
         mapPortfolioValuationSnapshotRow(row as Record<string, unknown>),
       ) as PortfolioValuationSnapshotSummary[];
+    },
+    async findAccessiblePortfolioValuationSnapshot(
+      profileId: string,
+      accountId: string,
+      snapshotId: string,
+    ) {
+      const result = await pool.query(
+        `SELECT
+           "PortfolioValuationSnapshot"."id",
+           "PortfolioValuationSnapshot"."portfolioPositionId",
+           "PortfolioValuationSnapshot"."source",
+           "PortfolioValuationSnapshot"."value",
+           "PortfolioValuationSnapshot"."valuedAt",
+           "PortfolioValuationSnapshot"."createdAt",
+           "PortfolioValuationSnapshot"."updatedAt",
+           "PortfolioPosition"."label" AS "positionLabel",
+           "PortfolioPosition"."symbol" AS "positionSymbol",
+           "PortfolioPosition"."assetType" AS "positionAssetType"
+         FROM "PortfolioValuationSnapshot"
+         INNER JOIN "PortfolioPosition"
+           ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+         INNER JOIN "PortfolioAccount"
+           ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+         WHERE "PortfolioValuationSnapshot"."id" = $1
+           AND "PortfolioPosition"."portfolioAccountId" = $2
+           AND "PortfolioPosition"."isArchived" = FALSE
+           AND "PortfolioAccount"."profileId" = $3
+           AND "PortfolioAccount"."isArchived" = FALSE
+         LIMIT 1`,
+        [snapshotId, accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return mapPortfolioValuationSnapshotRow(
+        result.rows[0] as Record<string, unknown>,
+      ) as PortfolioValuationSnapshotSummary;
+    },
+    async updatePortfolioValuationSnapshotRecord(
+      snapshotId: string,
+      input: {
+        portfolioPositionId: string;
+        valuedAt: Date;
+        value: string;
+      },
+    ) {
+      await pool.query('BEGIN');
+
+      try {
+        const conflictResult = await pool.query(
+          `SELECT "id"
+           FROM "PortfolioValuationSnapshot"
+           WHERE "id" <> $1
+             AND "portfolioPositionId" = $2
+             AND "valuedAt" = $3
+           LIMIT 1`,
+          [snapshotId, input.portfolioPositionId, input.valuedAt],
+        );
+        const deletedSnapshotIds = conflictResult.rows[0]
+          ? [conflictResult.rows[0].id as string]
+          : [];
+
+        if (deletedSnapshotIds[0]) {
+          await pool.query(
+            `DELETE FROM "PortfolioValuationSnapshot"
+             WHERE "id" = $1`,
+            [deletedSnapshotIds[0]],
+          );
+        }
+
+        const result = await pool.query(
+          `UPDATE "PortfolioValuationSnapshot"
+           SET "value" = $2, "valuedAt" = $3, "updatedAt" = NOW()
+           WHERE "id" = $1
+           RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
+          [snapshotId, input.value, input.valuedAt],
+        );
+        const positionResult = await pool.query(
+          `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
+           FROM "PortfolioPosition"
+           WHERE "id" = $1
+           LIMIT 1`,
+          [input.portfolioPositionId],
+        );
+
+        await pool.query('COMMIT');
+
+        return {
+          deletedSnapshotIds,
+          snapshot: mapPortfolioValuationSnapshotRow({
+            ...(result.rows[0] as Record<string, unknown>),
+            ...(positionResult.rows[0] as Record<string, unknown>),
+          }) as PortfolioValuationSnapshotSummary,
+        };
+      } catch (error) {
+        await pool.query('ROLLBACK');
+        throw error;
+      }
     },
   };
 }

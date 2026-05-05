@@ -52,7 +52,7 @@ export type PersistPortfolioValuationSnapshotInput = {
   value: string;
 };
 
-export type PersistPortfolioValuationSnapshot = (
+export type UpsertPortfolioValuationSnapshot = (
   input: PersistPortfolioValuationSnapshotInput,
 ) => Promise<PortfolioValuationSnapshotSummary>;
 
@@ -86,8 +86,16 @@ export type UpdatePortfolioValuationSnapshotInput = {
 
 export type UpdatePortfolioValuationSnapshot = (
   snapshotId: string,
-  input: Pick<PersistPortfolioValuationSnapshotInput, 'valuedAt' | 'value'>,
-) => Promise<PortfolioValuationSnapshotSummary>;
+  input: Pick<
+    PersistPortfolioValuationSnapshotInput,
+    'portfolioPositionId' | 'valuedAt' | 'value'
+  >,
+) => Promise<UpdatePortfolioValuationSnapshotPersistenceResult>;
+
+export type UpdatePortfolioValuationSnapshotPersistenceResult = {
+  deletedSnapshotIds: string[];
+  snapshot: PortfolioValuationSnapshotSummary;
+};
 
 export type FindAccessiblePortfolioValuationSnapshot = (
   profileId: string,
@@ -96,7 +104,9 @@ export type FindAccessiblePortfolioValuationSnapshot = (
 ) => Promise<PortfolioValuationSnapshotSummary | null>;
 
 export type UpdatePortfolioValuationSnapshotResult =
-  | { ok: true; snapshot: PortfolioValuationSnapshotSummary }
+  | ({
+      ok: true;
+    } & UpdatePortfolioValuationSnapshotPersistenceResult)
   | { code: CreatePortfolioValuationSnapshotErrorCode; ok: false };
 
 export type PortfolioValuationDateCoverage = {
@@ -106,12 +116,13 @@ export type PortfolioValuationDateCoverage = {
 };
 
 /**
- * Creates one manual valuation snapshot for a position owned by the current
- * profile inside the targeted account.
+ * Records one manual daily valuation for a position owned by the current
+ * profile inside the targeted account, updating the existing same-day snapshot
+ * when one already exists.
  */
 export async function createPortfolioValuationSnapshot(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
-  persistPortfolioValuationSnapshot: PersistPortfolioValuationSnapshot,
+  upsertPortfolioValuationSnapshot: UpsertPortfolioValuationSnapshot,
   input: CreatePortfolioValuationSnapshotInput,
 ): Promise<CreatePortfolioValuationSnapshotResult> {
   const positionId = input.positionId?.trim() ?? '';
@@ -154,7 +165,7 @@ export async function createPortfolioValuationSnapshot(
     };
   }
 
-  const snapshot = await persistPortfolioValuationSnapshot({
+  const snapshot = await upsertPortfolioValuationSnapshot({
     portfolioPositionId: accessiblePosition.id,
     source: PORTFOLIO_VALUATION_SOURCES.manual,
     valuedAt,
@@ -168,11 +179,11 @@ export async function createPortfolioValuationSnapshot(
 }
 
 /**
- * Creates several manual valuation snapshots sharing one valuation date.
+ * Records several manual daily valuations sharing one valuation date.
  */
 export async function createPortfolioValuationSnapshots(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
-  persistPortfolioValuationSnapshot: PersistPortfolioValuationSnapshot,
+  upsertPortfolioValuationSnapshot: UpsertPortfolioValuationSnapshot,
   input: CreatePortfolioValuationSnapshotBatchInput,
 ): Promise<CreatePortfolioValuationSnapshotBatchResult> {
   const snapshots: PortfolioValuationSnapshotSummary[] = [];
@@ -180,7 +191,7 @@ export async function createPortfolioValuationSnapshots(
   for (const entry of input.entries) {
     const result = await createPortfolioValuationSnapshot(
       findAccessiblePortfolioPosition,
-      persistPortfolioValuationSnapshot,
+      upsertPortfolioValuationSnapshot,
       {
         accountId: input.accountId,
         positionId: entry.positionId,
@@ -329,14 +340,15 @@ export async function updatePortfolioValuationSnapshot(
     };
   }
 
-  const snapshot = await updatePersistedPortfolioValuationSnapshot(snapshotId, {
-    value: normalizedValue,
+  const result = await updatePersistedPortfolioValuationSnapshot(snapshotId, {
+    portfolioPositionId: existingSnapshot.portfolioPositionId,
     valuedAt,
+    value: normalizedValue,
   });
 
   return {
     ok: true,
-    snapshot,
+    ...result,
   };
 }
 

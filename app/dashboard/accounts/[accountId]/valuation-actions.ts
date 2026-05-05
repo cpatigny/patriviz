@@ -8,10 +8,10 @@
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
-  createPrismaPortfolioValuationSnapshot,
   deletePrismaPortfolioValuationSnapshot,
   findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
   updatePrismaPortfolioValuationSnapshot,
+  upsertPrismaPortfolioValuationSnapshot,
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
@@ -56,8 +56,8 @@ const POSITION_NOT_FOUND_MESSAGE =
 const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
 
 /**
- * Creates one or more manual valuation snapshots for positions owned by the
- * current authenticated profile.
+ * Records one or more manual valuation snapshots for positions owned by the
+ * current authenticated profile, updating same-day valuations when present.
  *
  * @param previousState Previous form state returned by the server action
  * reducer contract.
@@ -80,7 +80,7 @@ export async function createPortfolioValuationSnapshotAction(
 
   const result = await createPortfolioValuationSnapshots(
     findPrismaPortfolioPositionByIdForProfileAndAccount,
-    createPrismaPortfolioValuationSnapshot,
+    upsertPrismaPortfolioValuationSnapshot,
     {
       profileId: currentProfile.profile.id,
       accountId: parsedFormData.data.accountId,
@@ -97,8 +97,8 @@ export async function createPortfolioValuationSnapshotAction(
     focusField: null,
     message:
       result.snapshots.length === 1
-        ? `Valorisation ajoutée : ${result.snapshots[0]!.positionLabel}.`
-        : `${result.snapshots.length} valorisations ajoutées.`,
+        ? `Valorisation enregistrée : ${result.snapshots[0]!.positionLabel}.`
+        : `${result.snapshots.length} valorisations enregistrées.`,
     snapshots: result.snapshots,
     status: 'success',
     valueError: null,
@@ -147,6 +147,7 @@ export async function updatePortfolioValuationSnapshotAction(
 
   return {
     focusField: null,
+    deletedSnapshotIds: result.deletedSnapshotIds,
     message: `Valorisation mise à jour : ${result.snapshot.positionLabel}.`,
     snapshot: result.snapshot,
     status: 'success',

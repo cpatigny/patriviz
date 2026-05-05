@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 import {
@@ -9,10 +10,8 @@ import {
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
 import {
-  consumePreservedAccountDetailTab,
-  getAccountDetailTabFromHash,
   replaceAccountDetailTabHash,
-  resolveInitialAccountDetailTab,
+  resolveBrowserAccountDetailTab,
 } from './account-detail-tab-persistence';
 
 type AccountDetailTabsProps = {
@@ -34,19 +33,13 @@ export function AccountDetailTabs({
   transactions,
   valuations,
 }: AccountDetailTabsProps) {
-  const [activeTab, setActiveTab] = useState<AccountDetailTabValue>(
-    resolveInitialAccountDetailTab,
+  const [activeTab, setActiveTab] = useState<AccountDetailTabValue | null>(
+    null,
   );
 
   useEffect(() => {
     function syncTabWithHash() {
-      const tabFromHash = getAccountDetailTabFromHash(window.location.hash);
-      const resolvedTab =
-        tabFromHash ??
-        consumePreservedAccountDetailTab() ??
-        ACCOUNT_DETAIL_TAB_VALUES.positions;
-
-      setActiveTab(resolvedTab);
+      setActiveTab(resolveBrowserAccountDetailTab());
     }
 
     syncTabWithHash();
@@ -56,6 +49,10 @@ export function AccountDetailTabs({
       window.removeEventListener('hashchange', syncTabWithHash);
     };
   }, []);
+
+  if (!activeTab) {
+    return <AccountDetailTabsSkeleton />;
+  }
 
   return (
     <Tabs
@@ -101,5 +98,40 @@ export function AccountDetailTabs({
         {valuations}
       </TabsContent>
     </Tabs>
+  );
+}
+
+function AccountDetailTabsSkeleton() {
+  return (
+    <div className="space-y-6" aria-hidden="true">
+      <div>
+        <div className="inline-flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[450px]:gap-1 min-[450px]:rounded-xl min-[450px]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5">
+          <Skeleton className="h-5 w-[3.8rem] min-[450px]:h-7 min-[450px]:w-[5rem] min-[450px]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.5rem] min-[450px]:h-7 min-[450px]:w-[5.7rem] min-[450px]:rounded-lg sm:h-10 sm:w-[6.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.8rem] min-[450px]:h-7 min-[450px]:w-[6.4rem] min-[450px]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
+        </div>
+      </div>
+      <div className="space-y-4 rounded-[24px] border border-border bg-card p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-20 rounded-md" />
+            <Skeleton className="h-7 w-24 rounded-md" />
+          </div>
+          <Skeleton className="h-10 w-40 rounded-xl" />
+        </div>
+        <div className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div
+              key={index}
+              className="grid gap-3 border-t border-border pt-4 md:grid-cols-[minmax(0,1fr)_7rem_5rem]"
+            >
+              <Skeleton className="h-5 w-48 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-24 rounded-full" />
+              <Skeleton className="h-4 w-20 rounded-full md:justify-self-end" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

@@ -66,15 +66,12 @@ export function replaceAccountDetailTabHash(tab: AccountDetailTabValue) {
 }
 
 /**
- * Resolves the best account-detail tab available during client initialization.
+ * Resolves the best account-detail tab available in the browser.
  */
-export function resolveInitialAccountDetailTab() {
-  if (typeof window === 'undefined') {
-    return ACCOUNT_DETAIL_TAB_VALUES.positions;
-  }
-
+export function resolveBrowserAccountDetailTab() {
   return (
     getAccountDetailTabFromHash(window.location.hash) ??
+    consumePreservedAccountDetailTab() ??
     readStoredAccountDetailTab() ??
     ACCOUNT_DETAIL_TAB_VALUES.positions
   );

@@ -192,9 +192,17 @@ export function AccountDetailContent({
               currentSnapshots.filter((snapshot) => snapshot.id !== snapshotId),
             )
           }
-          onValuationUpdated={(snapshot) =>
+          onValuationUpdated={(snapshot, deletedSnapshotIds) =>
             setValuationSnapshots((currentSnapshots) =>
-              sortValuationSnapshots(upsertById(currentSnapshots, snapshot)),
+              sortValuationSnapshots(
+                upsertById(
+                  currentSnapshots.filter(
+                    (currentSnapshot) =>
+                      !deletedSnapshotIds.includes(currentSnapshot.id),
+                  ),
+                  snapshot,
+                ),
+              ),
             )
           }
           onValuationsCreated={(snapshots) =>

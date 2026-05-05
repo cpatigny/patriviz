@@ -24,7 +24,10 @@ type PortfolioValuationRowActionsProps = {
   layout?: 'inline' | 'menu';
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
-    | ((snapshot: PortfolioValuationSnapshotSummary) => void)
+    | ((
+        snapshot: PortfolioValuationSnapshotSummary,
+        deletedSnapshotIds: string[],
+      ) => void)
     | undefined;
   snapshot: PortfolioValuationSnapshotSummary;
 };

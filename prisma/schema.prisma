@@ -180,5 +180,5 @@ model PortfolioValuationSnapshot {
   updatedAt          DateTime                 @updatedAt
   portfolioPosition  PortfolioPosition        @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
 
-  @@index([portfolioPositionId, valuedAt, createdAt])
+  @@unique([portfolioPositionId, valuedAt])
 }

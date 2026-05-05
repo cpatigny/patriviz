@@ -13,6 +13,7 @@ import {
 import {
   CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
   createPortfolioValuationSnapshots,
+  updatePortfolioValuationSnapshot,
 } from '@/lib/portfolio/portfolio-valuations';
 
 import {
@@ -21,6 +22,7 @@ import {
   resetTestAuthState,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioValuationSnapshot,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -59,7 +61,7 @@ describe('portfolio valuation integration', () => {
     await expect(
       createPortfolioValuationSnapshots(
         createPortfolioValuationDb().findAccessiblePortfolioPosition,
-        createPortfolioValuationDb().createPortfolioValuationSnapshotRecord,
+        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
         {
           profileId: owner.profileId,
           accountId: account.id,
@@ -121,7 +123,7 @@ describe('portfolio valuation integration', () => {
     await expect(
       createPortfolioValuationSnapshots(
         createPortfolioValuationDb().findAccessiblePortfolioPosition,
-        createPortfolioValuationDb().createPortfolioValuationSnapshotRecord,
+        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
         {
           profileId: owner.profileId,
           accountId: account.id,
@@ -138,5 +140,139 @@ describe('portfolio valuation integration', () => {
       ok: false,
       code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
     });
+  });
+
+  it('updates the existing valuation when the same position is valued twice on one date', async () => {
+    const owner = await seedUser({
+      email: 'duplicate-valuation-date@example.com',
+      name: 'Duplicate Valuation Date',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA duplicate date',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Amundi MSCI World ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      symbol: 'CW8',
+    });
+
+    const firstResult = await createPortfolioValuationSnapshots(
+      createPortfolioValuationDb().findAccessiblePortfolioPosition,
+      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+      {
+        profileId: owner.profileId,
+        accountId: account.id,
+        valuedAt: '2025-12-31',
+        entries: [
+          {
+            positionId: position.id,
+            value: '500.00',
+          },
+        ],
+      },
+    );
+    const secondResult = await createPortfolioValuationSnapshots(
+      createPortfolioValuationDb().findAccessiblePortfolioPosition,
+      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+      {
+        profileId: owner.profileId,
+        accountId: account.id,
+        valuedAt: '2025-12-31',
+        entries: [
+          {
+            positionId: position.id,
+            value: '650.25',
+          },
+        ],
+      },
+    );
+
+    if (!firstResult.ok || !secondResult.ok) {
+      throw new Error('Expected duplicate-date valuation upsert to succeed');
+    }
+
+    expect(secondResult.snapshots[0]).toMatchObject({
+      id: firstResult.snapshots[0]!.id,
+      portfolioPositionId: position.id,
+      value: '650.25',
+    });
+
+    await expect(
+      createPortfolioValuationDb().listPortfolioValuationSnapshotsByAccountId(
+        account.id,
+      ),
+    ).resolves.toMatchObject([
+      {
+        id: firstResult.snapshots[0]!.id,
+        portfolioPositionId: position.id,
+        value: '650.25',
+      },
+    ]);
+  });
+
+  it('merges a valuation update into the existing snapshot for the target date', async () => {
+    const owner = await seedUser({
+      email: 'valuation-date-merge@example.com',
+      name: 'Valuation Date Merge',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA date merge',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Amundi MSCI World ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      symbol: 'CW8',
+    });
+    const editedSnapshot = await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2025-12-15T00:00:00.000Z'),
+      value: '500.00',
+    });
+    const conflictingSnapshot = await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+      value: '650.00',
+    });
+
+    await expect(
+      updatePortfolioValuationSnapshot(
+        createPortfolioValuationDb().findAccessiblePortfolioValuationSnapshot,
+        createPortfolioValuationDb().updatePortfolioValuationSnapshotRecord,
+        {
+          accountId: account.id,
+          profileId: owner.profileId,
+          snapshotId: editedSnapshot.id,
+          valuedAt: '2025-12-31',
+          value: '700.25',
+        },
+      ),
+    ).resolves.toMatchObject({
+      deletedSnapshotIds: [conflictingSnapshot.id],
+      ok: true,
+      snapshot: {
+        id: editedSnapshot.id,
+        portfolioPositionId: position.id,
+        value: '700.25',
+        valuedAt: expect.any(Date),
+      },
+    });
+
+    await expect(
+      createPortfolioValuationDb().listPortfolioValuationSnapshotsByAccountId(
+        account.id,
+      ),
+    ).resolves.toMatchObject([
+      {
+        id: editedSnapshot.id,
+        portfolioPositionId: position.id,
+        value: '700.25',
+      },
+    ]);
   });
 });

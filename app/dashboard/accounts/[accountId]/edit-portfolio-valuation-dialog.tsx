@@ -30,7 +30,10 @@ type EditPortfolioValuationDialogProps = {
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   onValuationUpdated?:
-    | ((snapshot: NonNullable<PortfolioValuationFormState['snapshot']>) => void)
+    | ((
+        snapshot: NonNullable<PortfolioValuationFormState['snapshot']>,
+        deletedSnapshotIds: string[],
+      ) => void)
     | undefined;
   open?: boolean;
   snapshot: PortfolioValuationSnapshotSummary;
@@ -89,7 +92,10 @@ export function EditPortfolioValuationDialog({
             onCancel={() => setDialogOpen(false)}
             onSuccess={(state) => {
               if (state.snapshot) {
-                onValuationUpdated?.(state.snapshot);
+                onValuationUpdated?.(
+                  state.snapshot,
+                  state.deletedSnapshotIds ?? [],
+                );
               }
 
               setDialogOpen(false);

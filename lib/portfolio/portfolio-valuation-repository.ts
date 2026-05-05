@@ -10,7 +10,10 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
-import type { PersistPortfolioValuationSnapshotInput } from './portfolio-valuations';
+import type {
+  PersistPortfolioValuationSnapshotInput,
+  UpdatePortfolioValuationSnapshotPersistenceResult,
+} from './portfolio-valuations';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
@@ -37,20 +40,31 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountId(
 }
 
 /**
- * Persists one manual valuation snapshot for an existing position.
+ * Creates or updates the manual daily valuation snapshot for an existing
+ * position.
  *
  * @param input Normalized valuation payload ready for persistence.
- * @returns The created valuation snapshot summary row.
+ * @returns The created or updated valuation snapshot summary row.
  */
-export async function createPrismaPortfolioValuationSnapshot(
+export async function upsertPrismaPortfolioValuationSnapshot(
   input: PersistPortfolioValuationSnapshotInput,
 ): Promise<PortfolioValuationSnapshotSummary> {
-  const snapshot = await prisma.portfolioValuationSnapshot.create({
-    data: {
+  const snapshot = await prisma.portfolioValuationSnapshot.upsert({
+    where: {
+      portfolioPositionId_valuedAt: {
+        portfolioPositionId: input.portfolioPositionId,
+        valuedAt: input.valuedAt,
+      },
+    },
+    create: {
       portfolioPositionId: input.portfolioPositionId,
       source: input.source,
-      value: input.value,
       valuedAt: input.valuedAt,
+      value: input.value,
+    },
+    update: {
+      source: input.source,
+      value: input.value,
     },
     select: portfolioValuationSnapshotSelect,
   });
@@ -91,28 +105,65 @@ export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccou
 }
 
 /**
- * Updates the persisted date or value of one manual valuation snapshot.
+ * Updates the persisted date or value of one manual valuation snapshot. When
+ * another snapshot already owns the target position/date pair, it is removed
+ * so the edited snapshot remains the single daily value.
  *
  * @param snapshotId Identifier of the valuation snapshot to update.
  * @param input Normalized valuation payload ready for persistence.
- * @returns The updated valuation snapshot summary row.
+ * @returns The updated valuation snapshot summary row and any merged snapshot
+ * identifiers removed during the update.
  */
 export async function updatePrismaPortfolioValuationSnapshot(
   snapshotId: string,
-  input: Pick<PersistPortfolioValuationSnapshotInput, 'valuedAt' | 'value'>,
-): Promise<PortfolioValuationSnapshotSummary> {
-  const snapshot = await prisma.portfolioValuationSnapshot.update({
-    where: {
-      id: snapshotId,
-    },
-    data: {
-      value: input.value,
-      valuedAt: input.valuedAt,
-    },
-    select: portfolioValuationSnapshotSelect,
-  });
+  input: Pick<
+    PersistPortfolioValuationSnapshotInput,
+    'portfolioPositionId' | 'valuedAt' | 'value'
+  >,
+): Promise<UpdatePortfolioValuationSnapshotPersistenceResult> {
+  return prisma.$transaction(async (transaction) => {
+    const conflictingSnapshot =
+      await transaction.portfolioValuationSnapshot.findFirst({
+        where: {
+          id: {
+            not: snapshotId,
+          },
+          portfolioPositionId: input.portfolioPositionId,
+          valuedAt: input.valuedAt,
+        },
+        select: {
+          id: true,
+        },
+      });
 
-  return mapPortfolioValuationSnapshotRecord(snapshot);
+    const deletedSnapshotIds = conflictingSnapshot
+      ? [conflictingSnapshot.id]
+      : [];
+
+    if (conflictingSnapshot) {
+      await transaction.portfolioValuationSnapshot.delete({
+        where: {
+          id: conflictingSnapshot.id,
+        },
+      });
+    }
+
+    const snapshot = await transaction.portfolioValuationSnapshot.update({
+      where: {
+        id: snapshotId,
+      },
+      data: {
+        valuedAt: input.valuedAt,
+        value: input.value,
+      },
+      select: portfolioValuationSnapshotSelect,
+    });
+
+    return {
+      deletedSnapshotIds,
+      snapshot: mapPortfolioValuationSnapshotRecord(snapshot),
+    };
+  });
 }
 
 /**

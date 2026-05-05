@@ -6,6 +6,7 @@
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
 export type PortfolioValuationFormState = {
+  deletedSnapshotIds?: string[] | undefined;
   focusField: 'valuedAt' | 'value' | null;
   message: string | null;
   snapshot?: PortfolioValuationSnapshotSummary | undefined;

@@ -35,7 +35,10 @@ type ValuationHistorySectionProps = {
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
-    | ((snapshot: PortfolioValuationSnapshotSummary) => void)
+    | ((
+        snapshot: PortfolioValuationSnapshotSummary,
+        deletedSnapshotIds: string[],
+      ) => void)
     | undefined;
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)

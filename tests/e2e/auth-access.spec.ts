@@ -486,7 +486,7 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(
-    page.getByText('Valorisation ajoutée : Amundi MSCI World ETF.'),
+    page.getByText('Valorisation enregistrée : Amundi MSCI World ETF.'),
   ).toBeVisible();
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
   await expect(page.getByText('500,00 €').first()).toBeVisible();
@@ -501,6 +501,36 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
   });
   await expect(valuationRow).toBeVisible();
+});
+
+test('account detail hash links hydrate directly on the requested tab', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'hash-tab@example.com',
+    name: 'Hash Tab',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA avec hash',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+  });
+
+  await page.goto(
+    `${getDashboardAccountRoute(account.id)}#account-tab-valuations`,
+  );
+
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }).first(),
+  ).toBeVisible();
 });
 
 test('authenticated users can edit a valuation snapshot from an account detail page', async ({
