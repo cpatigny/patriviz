@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -9,10 +9,7 @@ import {
   ACCOUNT_DETAIL_TAB_VALUES,
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
-import {
-  replaceAccountDetailTabHash,
-  resolveBrowserAccountDetailTab,
-} from './account-detail-tab-persistence';
+import { useAccountDetailTab } from './use-account-detail-tab';
 
 type AccountDetailTabsProps = {
   positions: ReactNode;
@@ -33,22 +30,7 @@ export function AccountDetailTabs({
   transactions,
   valuations,
 }: AccountDetailTabsProps) {
-  const [activeTab, setActiveTab] = useState<AccountDetailTabValue | null>(
-    null,
-  );
-
-  useEffect(() => {
-    function syncTabWithHash() {
-      setActiveTab(resolveBrowserAccountDetailTab());
-    }
-
-    syncTabWithHash();
-    window.addEventListener('hashchange', syncTabWithHash);
-
-    return () => {
-      window.removeEventListener('hashchange', syncTabWithHash);
-    };
-  }, []);
+  const { activeTab, selectTab } = useAccountDetailTab();
 
   if (!activeTab) {
     return <AccountDetailTabsSkeleton />;
@@ -58,10 +40,7 @@ export function AccountDetailTabs({
     <Tabs
       value={activeTab}
       onValueChange={(value) => {
-        const nextTab = value as AccountDetailTabValue;
-
-        setActiveTab(nextTab);
-        replaceAccountDetailTabHash(nextTab);
+        selectTab(value as AccountDetailTabValue);
       }}
       className="gap-6"
     >

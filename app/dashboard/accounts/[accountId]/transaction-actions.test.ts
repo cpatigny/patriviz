@@ -84,9 +84,11 @@ type UpdatePrismaPortfolioTransactionMock = (
   },
 ) => Promise<PortfolioTransactionSummary>;
 
-type DeletePrismaPortfolioTransactionMock = (
-  transactionId: string,
-) => Promise<void>;
+type DeletePrismaPortfolioTransactionMock = (input: {
+  accountId: string;
+  profileId: string;
+  transactionId: string;
+}) => Promise<boolean>;
 
 type RefreshMock = () => void;
 
@@ -1146,6 +1148,7 @@ describe('portfolio transaction actions', () => {
         updatedAt: new Date('2026-01-01T10:00:00.000Z'),
       },
     );
+    deletePrismaPortfolioTransactionMock.mockResolvedValue(true);
 
     const { deletePortfolioTransactionAction } =
       await import('./transaction-actions');
@@ -1161,10 +1164,57 @@ describe('portfolio transaction actions', () => {
       status: 'success',
     });
 
-    expect(deletePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
-      'transaction-1',
-    );
+    expect(deletePrismaPortfolioTransactionMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+      transactionId: 'transaction-1',
+    });
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when scoped transaction deletion no longer matches', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: 'Virement entrant',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+    deletePrismaPortfolioTransactionMock.mockResolvedValue(false);
+
+    const { deletePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+
+    await expect(
+      deletePortfolioTransactionAction(undefined, formData),
+    ).resolves.toEqual({
+      message: 'Cette opération est introuvable',
+      status: 'error',
+    });
   });
 });
 

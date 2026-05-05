@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Plus } from 'lucide-react';
 
@@ -22,6 +23,7 @@ import { AddAllowlistEntryForm } from './add-allowlist-entry-form';
  * Client-side dialog trigger and container for the allowlist add form.
  */
 export function AddAllowlistEntryDialog() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -49,7 +51,12 @@ export function AddAllowlistEntryDialog() {
         </DialogHeader>
 
         <div className="mt-6">
-          <AddAllowlistEntryForm onSuccess={() => setOpen(false)} />
+          <AddAllowlistEntryForm
+            onSuccess={() => {
+              setOpen(false);
+              router.refresh();
+            }}
+          />
         </div>
       </DialogContent>
     </Dialog>

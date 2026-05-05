@@ -12,8 +12,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   Table,
   TableBody,
@@ -41,6 +39,7 @@ import {
   formatDate,
   formatQuantity,
 } from './account-detail-formatters';
+import { AccountTabEmptyState } from './account-detail-section-primitives';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
@@ -230,25 +229,19 @@ function PositionList({
 }) {
   if (positions.length === 0) {
     return (
-      <Card className="px-6 py-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <CardLabel size="md">{emptyLabel}</CardLabel>
-          <CardTitle size="xl" className="mt-3">
-            {emptyTitle}
-          </CardTitle>
-          <CardDescription size="lg" className="mt-3">
-            {emptyDescription}
-          </CardDescription>
-          {readOnly || archived ? null : (
-            <div className="mt-6 flex justify-center">
-              <AddPortfolioPositionDialog
-                accountId={accountId}
-                onPositionCreated={onPositionCreated}
-              />
-            </div>
-          )}
-        </div>
-      </Card>
+      <AccountTabEmptyState
+        label={emptyLabel}
+        title={emptyTitle}
+        description={emptyDescription}
+        action={
+          readOnly || archived ? null : (
+            <AddPortfolioPositionDialog
+              accountId={accountId}
+              onPositionCreated={onPositionCreated}
+            />
+          )
+        }
+      />
     );
   }
 

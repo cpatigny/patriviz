@@ -4,8 +4,6 @@
  * @fileoverview Server actions for the admin allowlist management surface.
  */
 
-import { refresh } from 'next/cache';
-
 import { auth } from '@/auth';
 import { CREATE_ALLOWLIST_ENTRY_ERRORS } from '@/lib/auth/allowlist-admin';
 import { requireAdminAccess } from '@/lib/auth/admin-runtime';
@@ -94,8 +92,6 @@ export async function addAllowlistEntryAction(
     };
   }
 
-  refresh();
-
   return {
     emailError: null,
     focusField: null,
@@ -140,8 +136,6 @@ export async function removeAllowlistEntryAction(
       status: 'error',
     };
   }
-
-  refresh();
 
   return {
     message: `Adresse retirée : ${result.entry.email}.`,

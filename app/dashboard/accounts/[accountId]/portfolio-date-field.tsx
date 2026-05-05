@@ -116,6 +116,12 @@ export function PortfolioDateField({
   );
 }
 
+/**
+ * Converts a yyyy-mm-dd form value into a local Date object for the calendar.
+ *
+ * @param value Raw date input value.
+ * @returns Parsed local date or `null` when the value is incomplete.
+ */
 export function getDateFromInputValue(value: string) {
   if (!value) {
     return null;
@@ -130,6 +136,12 @@ export function getDateFromInputValue(value: string) {
   return new Date(year, month - 1, day);
 }
 
+/**
+ * Formats a Date object for native yyyy-mm-dd form fields.
+ *
+ * @param date Date to serialize.
+ * @returns Date input value in yyyy-mm-dd format.
+ */
 export function formatDateInputValue(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -138,6 +150,11 @@ export function formatDateInputValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Returns today's date formatted for portfolio date form fields.
+ *
+ * @returns Current local date in yyyy-mm-dd format.
+ */
 export function getTodayDateInputValue() {
   return formatDateInputValue(new Date());
 }

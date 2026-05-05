@@ -5,7 +5,6 @@
  * snapshot.
  */
 
-import { useState } from 'react';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 
 import {
@@ -18,6 +17,7 @@ import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
 import { DeletePortfolioValuationButton } from './delete-portfolio-valuation-button';
 import { EditPortfolioValuationDialog } from './edit-portfolio-valuation-dialog';
+import { useEditDeleteRowActionDisclosures } from './use-row-action-disclosures';
 
 type PortfolioValuationRowActionsProps = {
   accountId: string;
@@ -42,8 +42,8 @@ export function PortfolioValuationRowActions({
   onValuationUpdated,
   snapshot,
 }: PortfolioValuationRowActionsProps) {
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const { deleteOpen, editOpen, setDeleteOpen, setEditOpen } =
+    useEditDeleteRowActionDisclosures();
 
   return (
     <>

@@ -27,6 +27,9 @@ import {
 
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
+/**
+ * Server-action state returned by valuation deletion confirmations.
+ */
 export type DeletePortfolioValuationState = {
   deletedSnapshotId?: string | undefined;
   message: string | null;
@@ -196,7 +199,19 @@ export async function deletePortfolioValuationSnapshotAction(
     };
   }
 
-  await deletePrismaPortfolioValuationSnapshot(snapshotId);
+  const deleted = await deletePrismaPortfolioValuationSnapshot({
+    accountId,
+    profileId: currentProfile.profile.id,
+    snapshotId,
+  });
+
+  if (!deleted) {
+    return {
+      message: SNAPSHOT_NOT_FOUND_MESSAGE,
+      status: 'error',
+    };
+  }
+
   return {
     deletedSnapshotId: snapshotId,
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,

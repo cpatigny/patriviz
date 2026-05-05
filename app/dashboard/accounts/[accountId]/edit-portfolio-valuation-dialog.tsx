@@ -4,10 +4,8 @@
  * @fileoverview Dialog used to edit one existing manual valuation snapshot.
  */
 
-import { useState } from 'react';
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -20,9 +18,9 @@ import {
 } from '@/components/ui/dialog';
 import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
 
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { EditPortfolioValuationForm } from './edit-portfolio-valuation-form';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+import { useAccountDetailMutationDialog } from './use-account-detail-mutation-dialog';
 import { updatePortfolioValuationSnapshotAction } from './valuation-actions';
 
 type EditPortfolioValuationDialogProps = {
@@ -51,11 +49,11 @@ export function EditPortfolioValuationDialog({
   open,
   snapshot,
 }: EditPortfolioValuationDialogProps) {
-  const router = useRouter();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const controlled = open !== undefined && onOpenChange !== undefined;
-  const dialogOpen = controlled ? open : internalOpen;
-  const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
+  const { closeAndRefresh, dialogOpen, setDialogOpen } =
+    useAccountDetailMutationDialog({
+      onOpenChange,
+      open,
+    });
 
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -98,9 +96,7 @@ export function EditPortfolioValuationDialog({
                 );
               }
 
-              setDialogOpen(false);
-              preserveAccountDetailTabBeforeRefresh();
-              router.refresh();
+              closeAndRefresh();
             }}
           />
         </div>

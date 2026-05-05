@@ -33,6 +33,7 @@ import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialo
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { DeletePortfolioPositionButton } from './delete-portfolio-position-button';
 import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
+import { usePositionRowActionDisclosures } from './use-row-action-disclosures';
 
 type PortfolioPositionRowActionsProps = {
   accountId: string;
@@ -66,9 +67,14 @@ export function PortfolioPositionRowActions({
   showManagementActions = true,
   showTransactionShortcuts = true,
 }: PortfolioPositionRowActionsProps) {
-  const [editOpen, setEditOpen] = useState(false);
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const {
+    archiveOpen,
+    deleteOpen,
+    editOpen,
+    setArchiveOpen,
+    setDeleteOpen,
+    setEditOpen,
+  } = usePositionRowActionDisclosures();
   const [transactionShortcutKind, setTransactionShortcutKind] =
     useState<PortfolioTransactionKind | null>(null);
 

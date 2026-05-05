@@ -5,9 +5,6 @@
  * optional controlled opening and prefilled transaction context.
  */
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-
 import { Plus } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
@@ -29,9 +26,9 @@ import type {
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { createPortfolioTransactionAction } from './transaction-actions';
+import { useAccountDetailMutationDialog } from './use-account-detail-mutation-dialog';
 
 type AddPortfolioTransactionDialogProps = {
   accountId: string;
@@ -63,11 +60,11 @@ export function AddPortfolioTransactionDialog({
   open,
   positions,
 }: AddPortfolioTransactionDialogProps) {
-  const router = useRouter();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const controlled = open !== undefined && onOpenChange !== undefined;
-  const dialogOpen = controlled ? open : internalOpen;
-  const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
+  const { closeAndRefresh, dialogOpen, setDialogOpen } =
+    useAccountDetailMutationDialog({
+      onOpenChange,
+      open,
+    });
   const initialValues = createInitialTransactionFormValues(
     accountId,
     initialKind,
@@ -123,9 +120,7 @@ export function AddPortfolioTransactionDialog({
                 onTransactionCreated?.(state.transaction);
               }
 
-              setDialogOpen(false);
-              preserveAccountDetailTabBeforeRefresh();
-              router.refresh();
+              closeAndRefresh();
             }}
           />
         </div>

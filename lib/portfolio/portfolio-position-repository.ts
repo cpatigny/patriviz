@@ -14,18 +14,23 @@ import type {
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
- * Lists positions for one account in stable UI order.
+ * Lists positions for one profile-owned account in stable UI order.
  *
+ * @param profileId Identifier of the profile that must own the account.
  * @param accountId Identifier of the account whose position shells should be
  * listed.
  * @returns Persisted positions mapped into the shared summary shape.
  */
-export async function listPrismaPortfolioPositionsByAccountId(
+export async function listPrismaPortfolioPositionsByAccountIdForProfile(
+  profileId: string,
   accountId: string,
 ): Promise<PortfolioPositionSummary[]> {
   const positions = await prisma.portfolioPosition.findMany({
     where: {
       portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
     },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: portfolioPositionSelect,

@@ -51,7 +51,7 @@ const removeAllowlistEntrySchema = z.object({
  * Parses and validates the admin allowlist creation form payload.
  *
  * @param formData Raw form payload submitted by the admin allowlist dialog.
- * @returns A normalized allowlist payload or a stable parser error code.
+ * @returns A validated allowlist payload or a stable parser error code.
  */
 export function parseAddAllowlistEntryFormData(
   formData: FormData,

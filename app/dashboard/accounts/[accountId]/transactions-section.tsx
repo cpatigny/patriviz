@@ -9,8 +9,6 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   Table,
   TableBody,
@@ -38,6 +36,12 @@ import {
   formatSignedCurrency,
   getMonthKey,
 } from './account-detail-formatters';
+import {
+  AccountHistoryGroupCard,
+  AccountHistoryGroupHeader,
+  AccountTabEmptyState,
+  groupAccountDetailItems,
+} from './account-detail-section-primitives';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
@@ -105,27 +109,16 @@ export function TransactionsSection({
         <>
           <div className="space-y-3 lg:hidden">
             {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
-              <section
-                key={monthKey}
-                className="overflow-hidden rounded-[24px] border border-border bg-card"
-              >
-                <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-                  <div>
-                    <CardLabel>
-                      {formatMonthYear(monthlyTransactions[0]!.executedAt)}
-                    </CardLabel>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {monthlyTransactions.length} opération
-                      {monthlyTransactions.length > 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  <p className="text-right text-sm font-medium text-white">
-                    {formatSignedCurrency(
-                      getTransactionGroupTotal(monthlyTransactions),
-                      monthlyTransactions[0]!.currency,
-                    )}
-                  </p>
-                </div>
+              <AccountHistoryGroupCard key={monthKey}>
+                <AccountHistoryGroupHeader
+                  compact
+                  label={formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                  description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
+                  total={formatSignedCurrency(
+                    getTransactionGroupTotal(monthlyTransactions),
+                    monthlyTransactions[0]!.currency,
+                  )}
+                />
 
                 <Accordion multiple className="w-full">
                   {monthlyTransactions.map((transaction) => (
@@ -142,34 +135,22 @@ export function TransactionsSection({
                     />
                   ))}
                 </Accordion>
-              </section>
+              </AccountHistoryGroupCard>
             ))}
           </div>
 
           <div className="hidden lg:block">
             <div className="space-y-4">
               {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
-                <section
-                  key={monthKey}
-                  className="overflow-hidden rounded-[24px] border border-border bg-card"
-                >
-                  <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-                    <div>
-                      <CardLabel>
-                        {formatMonthYear(monthlyTransactions[0]!.executedAt)}
-                      </CardLabel>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {monthlyTransactions.length} opération
-                        {monthlyTransactions.length > 1 ? 's' : ''}
-                      </p>
-                    </div>
-                    <p className="text-right text-sm font-medium text-white">
-                      {formatSignedCurrency(
-                        getTransactionGroupTotal(monthlyTransactions),
-                        monthlyTransactions[0]!.currency,
-                      )}
-                    </p>
-                  </div>
+                <AccountHistoryGroupCard key={monthKey}>
+                  <AccountHistoryGroupHeader
+                    label={formatMonthYear(monthlyTransactions[0]!.executedAt)}
+                    description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
+                    total={formatSignedCurrency(
+                      getTransactionGroupTotal(monthlyTransactions),
+                      monthlyTransactions[0]!.currency,
+                    )}
+                  />
 
                   <Table
                     className="table-fixed"
@@ -255,34 +236,27 @@ export function TransactionsSection({
                       ))}
                     </TableBody>
                   </Table>
-                </section>
+                </AccountHistoryGroupCard>
               ))}
             </div>
           </div>
         </>
       ) : (
-        <Card className="px-6 py-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <CardLabel size="md">Opérations</CardLabel>
-            <CardTitle size="xl" className="mt-3">
-              Aucune opération pour le moment
-            </CardTitle>
-            <CardDescription size="lg" className="mt-3">
-              Commencez par enregistrer les versements, retraits, dividendes ou
-              frais déjà passés sur ce compte.
-            </CardDescription>
-            {readOnly ? null : (
-              <div className="mt-6 flex justify-center">
-                <AddPortfolioTransactionDialog
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positionShells}
-                />
-              </div>
-            )}
-          </div>
-        </Card>
+        <AccountTabEmptyState
+          label="Opérations"
+          title="Aucune opération pour le moment"
+          description="Commencez par enregistrer les versements, retraits, dividendes ou frais déjà passés sur ce compte."
+          action={
+            readOnly ? null : (
+              <AddPortfolioTransactionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                onTransactionCreated={onTransactionCreated}
+                positions={positionShells}
+              />
+            )
+          }
+        />
       )}
     </section>
   );
@@ -425,21 +399,9 @@ function TransactionDetailCell({
 function groupTransactionsByMonth(
   transactions: readonly PortfolioTransactionSummary[],
 ) {
-  const groupedTransactions = new Map<string, PortfolioTransactionSummary[]>();
-
-  for (const transaction of transactions) {
-    const monthKey = getMonthKey(transaction.executedAt);
-    const existingTransactions = groupedTransactions.get(monthKey);
-
-    if (existingTransactions) {
-      existingTransactions.push(transaction);
-      continue;
-    }
-
-    groupedTransactions.set(monthKey, [transaction]);
-  }
-
-  return Array.from(groupedTransactions.entries());
+  return groupAccountDetailItems(transactions, (transaction) =>
+    getMonthKey(transaction.executedAt),
+  );
 }
 
 function getTransactionGroupTotal(

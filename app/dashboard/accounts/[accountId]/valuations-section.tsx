@@ -3,8 +3,6 @@
  */
 
 import { Badge } from '@/components/ui/badge';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import {
   Table,
   TableBody,
@@ -24,6 +22,12 @@ import {
   formatDate,
   getDateKey,
 } from './account-detail-formatters';
+import {
+  AccountHistoryGroupCard,
+  AccountHistoryGroupHeader,
+  AccountTabEmptyState,
+  groupAccountDetailItems,
+} from './account-detail-section-primitives';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
@@ -91,28 +95,15 @@ export function ValuationHistorySection({
         <div className="space-y-4">
           <div className="hidden space-y-4 min-[900px]:block">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
-              <section
-                key={dateKey}
-                className="overflow-hidden rounded-[24px] border border-border bg-card"
-              >
-                <div className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
-                  <div>
-                    <CardLabel>
-                      Point du {formatDate(datedSnapshots[0]!.valuedAt)}
-                    </CardLabel>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {datedSnapshots.length} position
-                      {datedSnapshots.length > 1 ? 's' : ''} valorisée
-                      {datedSnapshots.length > 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  <p className="text-right text-sm font-medium text-white">
-                    {formatCurrency(
-                      getValuationGroupTotal(datedSnapshots),
-                      currency,
-                    )}
-                  </p>
-                </div>
+              <AccountHistoryGroupCard key={dateKey}>
+                <AccountHistoryGroupHeader
+                  label={`Point du ${formatDate(datedSnapshots[0]!.valuedAt)}`}
+                  description={`${datedSnapshots.length} position${datedSnapshots.length > 1 ? 's' : ''} valorisée${datedSnapshots.length > 1 ? 's' : ''}`}
+                  total={formatCurrency(
+                    getValuationGroupTotal(datedSnapshots),
+                    currency,
+                  )}
+                />
 
                 <Table
                   className="table-fixed"
@@ -179,33 +170,22 @@ export function ValuationHistorySection({
                     ))}
                   </TableBody>
                 </Table>
-              </section>
+              </AccountHistoryGroupCard>
             ))}
           </div>
 
           <div className="space-y-2 min-[900px]:hidden">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
-              <section
-                key={dateKey}
-                className="overflow-hidden rounded-xl border border-border bg-card"
-              >
-                <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-                  <div>
-                    <CardLabel>
-                      Point du {formatDate(datedSnapshots[0]!.valuedAt)}
-                    </CardLabel>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {datedSnapshots.length} position
-                      {datedSnapshots.length > 1 ? 's' : ''}
-                    </p>
-                  </div>
-                  <p className="text-right text-sm font-medium text-white">
-                    {formatCurrency(
-                      getValuationGroupTotal(datedSnapshots),
-                      currency,
-                    )}
-                  </p>
-                </div>
+              <AccountHistoryGroupCard key={dateKey} className="rounded-xl">
+                <AccountHistoryGroupHeader
+                  compact
+                  label={`Point du ${formatDate(datedSnapshots[0]!.valuedAt)}`}
+                  description={`${datedSnapshots.length} position${datedSnapshots.length > 1 ? 's' : ''}`}
+                  total={formatCurrency(
+                    getValuationGroupTotal(datedSnapshots),
+                    currency,
+                  )}
+                />
 
                 <div className="divide-y divide-border">
                   {datedSnapshots.map((snapshot) => (
@@ -259,33 +239,25 @@ export function ValuationHistorySection({
                     </article>
                   ))}
                 </div>
-              </section>
+              </AccountHistoryGroupCard>
             ))}
           </div>
         </div>
       ) : (
-        <Card className="px-6 py-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <CardLabel size="md">Valorisations</CardLabel>
-            <CardTitle size="xl" className="mt-3">
-              Aucune valorisation pour le moment
-            </CardTitle>
-            <CardDescription size="lg" className="mt-3">
-              Enregistrez la valeur d’une position à une date donnée, puis
-              ajoutez-en d’autres au fil du temps pour suivre l’évolution
-              globale du compte.
-            </CardDescription>
-            {readOnly ? null : (
-              <div className="mt-6 flex justify-center">
-                <AddPortfolioValuationDialog
-                  accountId={accountId}
-                  onValuationsCreated={onValuationsCreated}
-                  positions={positions}
-                />
-              </div>
-            )}
-          </div>
-        </Card>
+        <AccountTabEmptyState
+          label="Valorisations"
+          title="Aucune valorisation pour le moment"
+          description="Enregistrez la valeur d’une position à une date donnée, puis ajoutez-en d’autres au fil du temps pour suivre l’évolution globale du compte."
+          action={
+            readOnly ? null : (
+              <AddPortfolioValuationDialog
+                accountId={accountId}
+                onValuationsCreated={onValuationsCreated}
+                positions={positions}
+              />
+            )
+          }
+        />
       )}
     </section>
   );
@@ -305,24 +277,9 @@ function getValuationSnapshotMetadata(
 function groupValuationSnapshotsByDate(
   snapshots: readonly PortfolioValuationSnapshotSummary[],
 ) {
-  const groupedSnapshots = new Map<
-    string,
-    PortfolioValuationSnapshotSummary[]
-  >();
-
-  for (const snapshot of snapshots) {
-    const dayKey = getDateKey(snapshot.valuedAt);
-    const existingSnapshots = groupedSnapshots.get(dayKey);
-
-    if (existingSnapshots) {
-      existingSnapshots.push(snapshot);
-      continue;
-    }
-
-    groupedSnapshots.set(dayKey, [snapshot]);
-  }
-
-  return Array.from(groupedSnapshots.entries());
+  return groupAccountDetailItems(snapshots, (snapshot) =>
+    getDateKey(snapshot.valuedAt),
+  );
 }
 
 function getValuationGroupTotal(

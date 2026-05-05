@@ -4,10 +4,8 @@
  * @fileoverview Dialog used to edit one existing account transaction.
  */
 
-import { useState } from 'react';
 import { format } from 'date-fns';
 import { Pencil } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -25,9 +23,9 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { updatePortfolioTransactionAction } from './transaction-actions';
+import { useAccountDetailMutationDialog } from './use-account-detail-mutation-dialog';
 
 type EditPortfolioTransactionDialogProps = {
   accountId: string;
@@ -58,11 +56,11 @@ export function EditPortfolioTransactionDialog({
   positions,
   transaction,
 }: EditPortfolioTransactionDialogProps) {
-  const router = useRouter();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const controlled = open !== undefined && onOpenChange !== undefined;
-  const dialogOpen = controlled ? open : internalOpen;
-  const setDialogOpen = controlled ? onOpenChange : setInternalOpen;
+  const { closeAndRefresh, dialogOpen, setDialogOpen } =
+    useAccountDetailMutationDialog({
+      onOpenChange,
+      open,
+    });
 
   return (
     <Dialog
@@ -106,9 +104,7 @@ export function EditPortfolioTransactionDialog({
                 onTransactionUpdated?.(state.transaction);
               }
 
-              setDialogOpen(false);
-              preserveAccountDetailTabBeforeRefresh();
-              router.refresh();
+              closeAndRefresh();
             }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"

@@ -14,11 +14,9 @@ import {
   useState,
 } from 'react';
 
-import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   Select,
   SelectContent,
@@ -50,6 +48,7 @@ import { MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH } from '@/lib/validation/p
 import { PortfolioDateField } from './portfolio-date-field';
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
+import { AccountDialogFormActions } from './account-detail-section-primitives';
 
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
 
@@ -67,6 +66,9 @@ const accountPortfolioTransactionKindOptions = [
   PORTFOLIO_TRANSACTION_KINDS.fee,
 ] as const satisfies readonly PortfolioTransactionKind[];
 
+/**
+ * Controlled form values used to create or edit one portfolio transaction.
+ */
 export type PortfolioTransactionFormValues = {
   accountId: string;
   amount: string;
@@ -283,36 +285,12 @@ export function AddPortfolioTransactionForm({
         onDescriptionChange={setDescription}
       />
 
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
-            onClick={onCancel}
-            disabled={pending}
-          >
-            Annuler
-          </Button>
-        ) : null}
-
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
-        >
-          {pending ? (
-            <>
-              <LoadingSpinner className="text-zinc-700" />
-              <span>{pendingLabel}</span>
-            </>
-          ) : (
-            submitLabel
-          )}
-        </Button>
-      </div>
+      <AccountDialogFormActions
+        onCancel={onCancel}
+        pending={pending}
+        pendingLabel={pendingLabel}
+        submitLabel={submitLabel}
+      />
     </form>
   );
 }

@@ -4,7 +4,6 @@
  * @fileoverview Compact row actions for one existing account transaction.
  */
 
-import { useState } from 'react';
 import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
 
 import {
@@ -22,6 +21,7 @@ import type {
 
 import { DeletePortfolioTransactionButton } from './delete-portfolio-transaction-button';
 import { EditPortfolioTransactionDialog } from './edit-portfolio-transaction-dialog';
+import { useEditDeleteRowActionDisclosures } from './use-row-action-disclosures';
 
 type PortfolioTransactionRowActionsProps = {
   accountId: string;
@@ -47,8 +47,8 @@ export function PortfolioTransactionRowActions({
   positions,
   transaction,
 }: PortfolioTransactionRowActionsProps) {
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const { deleteOpen, editOpen, setDeleteOpen, setEditOpen } =
+    useEditDeleteRowActionDisclosures();
   const transactionLabel =
     PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind].toLowerCase();
 

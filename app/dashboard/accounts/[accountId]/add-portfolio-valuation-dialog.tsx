@@ -1,7 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
@@ -18,9 +16,9 @@ import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import { getTodayDateInputValue } from './portfolio-date-field';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
+import { useAccountDetailMutationDialog } from './use-account-detail-mutation-dialog';
 import { createPortfolioValuationSnapshotAction } from './valuation-actions';
 
 /**
@@ -39,8 +37,11 @@ export function AddPortfolioValuationDialog({
     | undefined;
   positions: PortfolioPositionSummary[];
 }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const {
+    closeAndRefresh,
+    dialogOpen: open,
+    setDialogOpen: setOpen,
+  } = useAccountDetailMutationDialog();
   const disabled = positions.length === 0;
 
   return (
@@ -84,9 +85,7 @@ export function AddPortfolioValuationDialog({
                 onValuationsCreated?.(state.snapshots);
               }
 
-              setOpen(false);
-              preserveAccountDetailTabBeforeRefresh();
-              router.refresh();
+              closeAndRefresh();
             }}
           />
         </div>

@@ -17,19 +17,25 @@ import type {
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
- * Lists valuation snapshots for one account in reverse chronological order.
+ * Lists valuation snapshots for one profile-owned account in reverse
+ * chronological order.
  *
+ * @param profileId Identifier of the profile that must own the account.
  * @param accountId Identifier of the account whose position valuations should
  * be listed.
  * @returns Persisted valuation snapshots enriched with position metadata.
  */
-export async function listPrismaPortfolioValuationSnapshotsByAccountId(
+export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+  profileId: string,
   accountId: string,
 ): Promise<PortfolioValuationSnapshotSummary[]> {
   const snapshots = await prisma.portfolioValuationSnapshot.findMany({
     where: {
       portfolioPosition: {
         portfolioAccountId: accountId,
+        portfolioAccount: {
+          profileId,
+        },
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
@@ -166,20 +172,36 @@ export async function updatePrismaPortfolioValuationSnapshot(
   });
 }
 
+type DeletePrismaPortfolioValuationSnapshotInput = {
+  accountId: string;
+  profileId: string;
+  snapshotId: string;
+};
+
 /**
- * Deletes one persisted valuation snapshot.
+ * Deletes one persisted valuation snapshot when it still belongs to an active
+ * position inside an active account owned by the current profile.
  *
- * @param snapshotId Identifier of the valuation snapshot to delete.
- * @returns Promise resolved once the deletion has been persisted.
+ * @param input Scoped valuation snapshot deletion identifiers.
+ * @returns `true` when a row was deleted, otherwise `false`.
  */
 export async function deletePrismaPortfolioValuationSnapshot(
-  snapshotId: string,
+  input: DeletePrismaPortfolioValuationSnapshotInput,
 ) {
-  await prisma.portfolioValuationSnapshot.deleteMany({
+  const result = await prisma.portfolioValuationSnapshot.deleteMany({
     where: {
-      id: snapshotId,
+      id: input.snapshotId,
+      portfolioPosition: {
+        isArchived: false,
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+        },
+      },
     },
   });
+
+  return result.count > 0;
 }
 
 /**

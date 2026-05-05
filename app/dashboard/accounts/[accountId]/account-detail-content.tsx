@@ -5,10 +5,6 @@
  * updates after portfolio mutations.
  */
 
-import { useMemo, useState } from 'react';
-
-import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
-import { calculateLatestPortfolioPositionValuations } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
@@ -19,6 +15,7 @@ import type {
 import { AccountDetailTabs } from './account-detail-tabs';
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
+import { useAccountDetailLocalData } from './use-account-detail-local-data';
 import { ValuationHistorySection } from './valuations-section';
 
 type AccountDetailContentProps = {
@@ -53,73 +50,12 @@ export function AccountDetailContent({
   initialValuationSnapshots,
   readOnly = false,
 }: AccountDetailContentProps) {
-  const initialPositionShellsVersion = getCollectionVersion(
+  const accountData = useAccountDetailLocalData({
+    accountKind,
     initialPositionShells,
-  );
-  const initialTransactionsVersion = getCollectionVersion(initialTransactions);
-  const initialValuationSnapshotsVersion = getCollectionVersion(
+    initialTransactions,
     initialValuationSnapshots,
-  );
-  const [positionShellsVersion, setPositionShellsVersion] = useState(
-    initialPositionShellsVersion,
-  );
-  const [transactionsVersion, setTransactionsVersion] = useState(
-    initialTransactionsVersion,
-  );
-  const [valuationSnapshotsVersion, setValuationSnapshotsVersion] = useState(
-    initialValuationSnapshotsVersion,
-  );
-  const [positionShellsState, setPositionShells] = useState(
-    initialPositionShells,
-  );
-  const [transactionsState, setTransactions] = useState(initialTransactions);
-  const [valuationSnapshotsState, setValuationSnapshots] = useState(
-    initialValuationSnapshots,
-  );
-
-  let positionShells = positionShellsState;
-  let transactions = transactionsState;
-  let valuationSnapshots = valuationSnapshotsState;
-
-  if (positionShellsVersion !== initialPositionShellsVersion) {
-    positionShells = initialPositionShells;
-    setPositionShellsVersion(initialPositionShellsVersion);
-    setPositionShells(initialPositionShells);
-  }
-
-  if (transactionsVersion !== initialTransactionsVersion) {
-    transactions = initialTransactions;
-    setTransactionsVersion(initialTransactionsVersion);
-    setTransactions(initialTransactions);
-  }
-
-  if (valuationSnapshotsVersion !== initialValuationSnapshotsVersion) {
-    valuationSnapshots = initialValuationSnapshots;
-    setValuationSnapshotsVersion(initialValuationSnapshotsVersion);
-    setValuationSnapshots(initialValuationSnapshots);
-  }
-
-  const positions = useMemo(
-    () =>
-      calculatePortfolioPositionHoldings(
-        accountKind,
-        positionShells,
-        transactions,
-      ),
-    [accountKind, positionShells, transactions],
-  );
-  const latestPositionValuations = useMemo(
-    () =>
-      calculateLatestPortfolioPositionValuations(
-        positionShells,
-        valuationSnapshots,
-      ),
-    [positionShells, valuationSnapshots],
-  );
-  const activePositionShells = useMemo(
-    () => positionShells.filter((position) => !position.isArchived),
-    [positionShells],
-  );
+  });
 
   return (
     <AccountDetailTabs
@@ -128,149 +64,40 @@ export function AccountDetailContent({
           accountId={accountId}
           accountKind={accountKind}
           currency={currency}
-          latestPositionValuations={latestPositionValuations}
-          positions={positions}
-          positionShells={positionShells}
+          latestPositionValuations={accountData.latestPositionValuations}
+          positions={accountData.positions}
+          positionShells={accountData.positionShells}
           readOnly={readOnly}
-          onPositionCreated={(position) =>
-            setPositionShells((currentPositions) =>
-              sortPositions(upsertById(currentPositions, position)),
-            )
-          }
-          onPositionDeleted={(positionId) =>
-            setPositionShells((currentPositions) =>
-              currentPositions.filter((position) => position.id !== positionId),
-            )
-          }
-          onPositionUpdated={(position) =>
-            setPositionShells((currentPositions) =>
-              sortPositions(upsertById(currentPositions, position)),
-            )
-          }
-          onTransactionCreated={(transaction) =>
-            setTransactions((currentTransactions) =>
-              sortTransactions(upsertById(currentTransactions, transaction)),
-            )
-          }
+          onPositionCreated={accountData.handlePositionCreated}
+          onPositionDeleted={accountData.handlePositionDeleted}
+          onPositionUpdated={accountData.handlePositionUpdated}
+          onTransactionCreated={accountData.handleTransactionCreated}
         />
       }
       transactions={
         <TransactionsSection
           accountId={accountId}
           accountKind={accountKind}
-          positionShells={activePositionShells}
+          positionShells={accountData.activePositionShells}
           readOnly={readOnly}
-          transactions={transactions}
-          onTransactionCreated={(transaction) =>
-            setTransactions((currentTransactions) =>
-              sortTransactions(upsertById(currentTransactions, transaction)),
-            )
-          }
-          onTransactionDeleted={(transactionId) =>
-            setTransactions((currentTransactions) =>
-              currentTransactions.filter(
-                (transaction) => transaction.id !== transactionId,
-              ),
-            )
-          }
-          onTransactionUpdated={(transaction) =>
-            setTransactions((currentTransactions) =>
-              sortTransactions(upsertById(currentTransactions, transaction)),
-            )
-          }
+          transactions={accountData.transactions}
+          onTransactionCreated={accountData.handleTransactionCreated}
+          onTransactionDeleted={accountData.handleTransactionDeleted}
+          onTransactionUpdated={accountData.handleTransactionUpdated}
         />
       }
       valuations={
         <ValuationHistorySection
           accountId={accountId}
           currency={currency}
-          positions={activePositionShells}
+          positions={accountData.activePositionShells}
           readOnly={readOnly}
-          valuationSnapshots={valuationSnapshots}
-          onValuationDeleted={(snapshotId) =>
-            setValuationSnapshots((currentSnapshots) =>
-              currentSnapshots.filter((snapshot) => snapshot.id !== snapshotId),
-            )
-          }
-          onValuationUpdated={(snapshot, deletedSnapshotIds) =>
-            setValuationSnapshots((currentSnapshots) =>
-              sortValuationSnapshots(
-                upsertById(
-                  currentSnapshots.filter(
-                    (currentSnapshot) =>
-                      !deletedSnapshotIds.includes(currentSnapshot.id),
-                  ),
-                  snapshot,
-                ),
-              ),
-            )
-          }
-          onValuationsCreated={(snapshots) =>
-            setValuationSnapshots((currentSnapshots) =>
-              sortValuationSnapshots(
-                snapshots.reduce(
-                  (nextSnapshots, snapshot) =>
-                    upsertById(nextSnapshots, snapshot),
-                  currentSnapshots,
-                ),
-              ),
-            )
-          }
+          valuationSnapshots={accountData.valuationSnapshots}
+          onValuationDeleted={accountData.handleValuationDeleted}
+          onValuationUpdated={accountData.handleValuationUpdated}
+          onValuationsCreated={accountData.handleValuationsCreated}
         />
       }
     />
   );
-}
-
-function upsertById<TItem extends { id: string }>(
-  items: readonly TItem[],
-  nextItem: TItem,
-) {
-  const existingIndex = items.findIndex((item) => item.id === nextItem.id);
-
-  if (existingIndex === -1) {
-    return [nextItem, ...items];
-  }
-
-  return items.map((item, index) =>
-    index === existingIndex ? nextItem : item,
-  );
-}
-
-function sortPositions(positions: readonly PortfolioPositionSummary[]) {
-  return [...positions].sort(
-    (firstPosition, secondPosition) =>
-      firstPosition.createdAt.getTime() - secondPosition.createdAt.getTime() ||
-      firstPosition.id.localeCompare(secondPosition.id),
-  );
-}
-
-function sortTransactions(
-  transactions: readonly PortfolioTransactionSummary[],
-) {
-  return [...transactions].sort(
-    (firstTransaction, secondTransaction) =>
-      secondTransaction.executedAt.getTime() -
-        firstTransaction.executedAt.getTime() ||
-      secondTransaction.createdAt.getTime() -
-        firstTransaction.createdAt.getTime() ||
-      secondTransaction.id.localeCompare(firstTransaction.id),
-  );
-}
-
-function sortValuationSnapshots(
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
-) {
-  return [...snapshots].sort(
-    (firstSnapshot, secondSnapshot) =>
-      secondSnapshot.valuedAt.getTime() - firstSnapshot.valuedAt.getTime() ||
-      secondSnapshot.createdAt.getTime() - firstSnapshot.createdAt.getTime() ||
-      secondSnapshot.id.localeCompare(firstSnapshot.id),
-  );
-}
-
-function getCollectionVersion(items: Array<{ id: string; updatedAt: Date }>) {
-  return items
-    .map((item) => `${item.id}:${item.updatedAt.toISOString()}`)
-    .join(',');
 }

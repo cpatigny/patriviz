@@ -11,10 +11,10 @@ import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
-import { listPrismaPortfolioPositionsByAccountId } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioTransactionsByAccountId } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
-import { listPrismaPortfolioValuationSnapshotsByAccountId } from '@/lib/portfolio/portfolio-valuation-repository';
+import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
@@ -63,9 +63,18 @@ export default async function DashboardAccountDetailPage({
   }
 
   const [positionShells, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountId(account.id),
-    listPrismaPortfolioTransactionsByAccountId(account.id),
-    listPrismaPortfolioValuationSnapshotsByAccountId(account.id),
+    listPrismaPortfolioPositionsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioTransactionsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
   ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(

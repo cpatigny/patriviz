@@ -52,9 +52,11 @@ type UpdatePrismaPortfolioValuationSnapshotMock = (
   snapshot: PortfolioValuationSnapshotSummary;
 }>;
 
-type DeletePrismaPortfolioValuationSnapshotMock = (
-  snapshotId: string,
-) => Promise<void>;
+type DeletePrismaPortfolioValuationSnapshotMock = (input: {
+  accountId: string;
+  profileId: string;
+  snapshotId: string;
+}) => Promise<boolean>;
 
 type RefreshMock = () => void;
 
@@ -462,7 +464,7 @@ describe('portfolio valuation actions', () => {
         positionLabel: 'Amundi MSCI World ETF',
       }),
     );
-    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue();
+    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue(true);
 
     const { deletePortfolioValuationSnapshotAction } =
       await import('./valuation-actions');
@@ -478,10 +480,41 @@ describe('portfolio valuation actions', () => {
       status: 'success',
     });
 
-    expect(deletePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
-      'snapshot-1',
-    );
+    expect(deletePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+      snapshotId: 'snapshot-1',
+    });
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when scoped valuation deletion no longer matches', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+      }),
+    );
+    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue(false);
+
+    const { deletePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('snapshotId', 'snapshot-1');
+
+    await expect(
+      deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Cette valorisation est introuvable',
+      status: 'error',
+    });
   });
 
   it('returns an error when deleting an inaccessible valuation snapshot', async () => {

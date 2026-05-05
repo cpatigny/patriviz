@@ -31,6 +31,9 @@ import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
+/**
+ * Server-action state returned by transaction deletion confirmations.
+ */
 export type DeletePortfolioTransactionState = {
   deletedTransactionId?: string | undefined;
   message: string | null;
@@ -153,7 +156,19 @@ export async function deletePortfolioTransactionAction(
     };
   }
 
-  await deletePrismaPortfolioTransaction(transactionId);
+  const deleted = await deletePrismaPortfolioTransaction({
+    accountId,
+    profileId: currentProfile.profile.id,
+    transactionId,
+  });
+
+  if (!deleted) {
+    return {
+      message: TRANSACTION_NOT_FOUND_MESSAGE,
+      status: 'error',
+    };
+  }
+
   return {
     deletedTransactionId: transactionId,
     message: `${DELETED_TRANSACTION_MESSAGE_PREFIX} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}`,

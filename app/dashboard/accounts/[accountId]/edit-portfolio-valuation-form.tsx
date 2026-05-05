@@ -7,10 +7,8 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
@@ -18,6 +16,7 @@ import {
   getTodayDateInputValue,
   PortfolioDateField,
 } from './portfolio-date-field';
+import { AccountDialogFormActions } from './account-detail-section-primitives';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
@@ -137,34 +136,12 @@ export function EditPortfolioValuationForm({
         ) : null}
       </div>
 
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
-            onClick={onCancel}
-          >
-            Annuler
-          </Button>
-        ) : null}
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
-        >
-          {pending ? (
-            <>
-              <LoadingSpinner className="text-zinc-700" />
-              <span>Enregistrement...</span>
-            </>
-          ) : (
-            'Enregistrer'
-          )}
-        </Button>
-      </div>
+      <AccountDialogFormActions
+        onCancel={onCancel}
+        pending={pending}
+        pendingLabel="Enregistrement..."
+        submitLabel="Enregistrer"
+      />
     </form>
   );
 }

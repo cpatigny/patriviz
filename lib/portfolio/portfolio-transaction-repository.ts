@@ -11,17 +11,23 @@ import type { PersistPortfolioTransactionInput } from './portfolio-transactions'
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 /**
- * Lists transactions for one account in reverse chronological order.
+ * Lists transactions for one profile-owned account in reverse chronological
+ * order.
  *
+ * @param profileId Identifier of the profile that must own the account.
  * @param accountId Identifier of the account whose ledger should be listed.
  * @returns Persisted transactions mapped into the shared summary shape.
  */
-export async function listPrismaPortfolioTransactionsByAccountId(
+export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
+  profileId: string,
   accountId: string,
 ): Promise<PortfolioTransactionSummary[]> {
   const transactions = await prisma.portfolioTransaction.findMany({
     where: {
       portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     select: portfolioTransactionSelect,
@@ -138,17 +144,43 @@ export async function updatePrismaPortfolioTransaction(
   return mapPortfolioTransactionRecord(transaction);
 }
 
+type DeletePrismaPortfolioTransactionInput = {
+  accountId: string;
+  profileId: string;
+  transactionId: string;
+};
+
 /**
- * Deletes one persisted transaction.
+ * Deletes one persisted transaction when it still belongs to an active account
+ * owned by the current profile.
  *
- * @param transactionId Identifier of the transaction being deleted.
+ * @param input Scoped transaction deletion identifiers.
+ * @returns `true` when a row was deleted, otherwise `false`.
  */
-export async function deletePrismaPortfolioTransaction(transactionId: string) {
-  await prisma.portfolioTransaction.delete({
+export async function deletePrismaPortfolioTransaction(
+  input: DeletePrismaPortfolioTransactionInput,
+) {
+  const result = await prisma.portfolioTransaction.deleteMany({
     where: {
-      id: transactionId,
+      id: input.transactionId,
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
+      OR: [
+        {
+          portfolioPositionId: null,
+        },
+        {
+          portfolioPosition: {
+            isArchived: false,
+          },
+        },
+      ],
     },
   });
+
+  return result.count > 0;
 }
 
 const portfolioTransactionSelect = {
