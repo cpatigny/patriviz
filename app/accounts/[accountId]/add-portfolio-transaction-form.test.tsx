@@ -107,7 +107,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
 
-  it('shows a notice when a position-linked operation is selected with no positions', () => {
+  it('shows a warning when a position-linked operation is selected with no positions', () => {
     render(
       <AddPortfolioTransactionForm
         action={noopAction}

@@ -12,12 +12,10 @@ const statusAlertVariants = cva('', {
       error:
         'border-red-700/60 bg-[#241315] text-red-400 [&_[data-slot=alert-description]]:text-red-400 [&_[data-slot=alert-title]]:text-red-300 [&_svg]:text-red-500',
       info: 'border-border bg-muted text-white [&_[data-slot=alert-description]]:text-muted-foreground [&_[data-slot=alert-title]]:text-white [&_svg]:text-app-accent-soft',
-      notice:
+      warning:
         'border-[#6a4812] bg-[#1f1710] text-[#f3b228] [&_[data-slot=alert-description]]:text-[#c0ae89] [&_[data-slot=alert-title]]:text-[#f3b228] [&_svg]:text-[#f3b228]',
       success:
         'border-emerald-500/20 bg-emerald-500/12 text-emerald-50 [&_[data-slot=alert-description]]:text-emerald-100/90 [&_[data-slot=alert-title]]:text-emerald-50 [&_svg]:text-emerald-300',
-      warning:
-        'border-amber-500/20 bg-amber-500/12 text-amber-50 [&_[data-slot=alert-description]]:text-amber-100/90 [&_[data-slot=alert-title]]:text-amber-50 [&_svg]:text-amber-300',
     },
   },
   defaultVariants: {
@@ -28,7 +26,6 @@ const statusAlertVariants = cva('', {
 const statusAlertIcons = {
   error: CircleAlert,
   info: Info,
-  notice: TriangleAlert,
   success: CircleCheckBig,
   warning: TriangleAlert,
 } as const;

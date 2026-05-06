@@ -116,7 +116,7 @@ export function AccountValuationChart({
       {hasIncompleteCoverage ? (
         <StatusAlert
           className="mt-4 rounded-xl"
-          variant="notice"
+          variant="warning"
           title="Valorisations partielles"
           description="Certains points ne couvrent pas toutes les positions suivies. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles."
         />

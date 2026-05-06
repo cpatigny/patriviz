@@ -41,6 +41,8 @@ describe('AccountAllocationCard', () => {
               {
                 accountId: 'account-1',
                 accountName: 'Compte négatif',
+                cashBalance: '0.00',
+                positionValueTotal: '-100.00',
                 totalValue: '-100.00',
               },
             ],
@@ -62,16 +64,22 @@ const wealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
       {
         accountId: 'account-crypto',
         accountName: 'Crypto',
+        cashBalance: '0.00',
+        positionValueTotal: '6000.00',
         totalValue: '6000.00',
       },
       {
         accountId: 'account-pea',
         accountName: 'PEA',
+        cashBalance: '0.00',
+        positionValueTotal: '36000.00',
         totalValue: '36000.00',
       },
       {
         accountId: 'account-life',
         accountName: 'Assurance-vie',
+        cashBalance: '0.00',
+        positionValueTotal: '18000.00',
         totalValue: '18000.00',
       },
     ],

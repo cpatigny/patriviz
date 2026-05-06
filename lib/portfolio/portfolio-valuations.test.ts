@@ -570,11 +570,15 @@ describe('portfolio valuations', () => {
           {
             accountId: 'account-2',
             accountName: 'Assurance vie',
+            cashBalance: '0.00',
+            positionValueTotal: '500.00',
             totalValue: '500.00',
           },
           {
             accountId: 'account-1',
             accountName: 'PEA',
+            cashBalance: '0.00',
+            positionValueTotal: '1200.00',
             totalValue: '1200.00',
           },
         ],
@@ -586,6 +590,8 @@ describe('portfolio valuations', () => {
           {
             accountId: 'account-1',
             accountName: 'PEA',
+            cashBalance: '0.00',
+            positionValueTotal: '1200.00',
             totalValue: '1200.00',
           },
         ],
@@ -597,6 +603,8 @@ describe('portfolio valuations', () => {
           {
             accountId: 'account-1',
             accountName: 'PEA',
+            cashBalance: '0.00',
+            positionValueTotal: '1000.00',
             totalValue: '1000.00',
           },
         ],
@@ -614,11 +622,15 @@ describe('portfolio valuations', () => {
             {
               accountId: 'account-1',
               accountName: 'PEA',
+              cashBalance: '200.00',
+              positionValueTotal: '1000.00',
               totalValue: '1200.00',
             },
             {
               accountId: 'account-2',
               accountName: 'Assurance-vie',
+              cashBalance: '300.00',
+              positionValueTotal: '500.00',
               totalValue: '800.00',
             },
           ],
@@ -630,6 +642,8 @@ describe('portfolio valuations', () => {
             {
               accountId: 'account-1',
               accountName: 'PEA',
+              cashBalance: '100.00',
+              positionValueTotal: '900.00',
               totalValue: '1000.00',
             },
           ],
@@ -638,6 +652,8 @@ describe('portfolio valuations', () => {
         },
       ]),
     ).toEqual({
+      cashBalance: '500.00',
+      positionValueTotal: '1500.00',
       totalValue: '2000.00',
       valuedAccountsCount: 2,
       valuedAt: new Date('2026-05-01T00:00:00.000Z'),

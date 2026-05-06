@@ -141,7 +141,7 @@ export default async function AccountDetailPage({
 
         {account.isArchived ? (
           <StatusAlert
-            variant="notice"
+            variant="warning"
             title="Compte archivé"
             description="Ce compte est conservé en lecture seule. Restaurez-le pour reprendre les ajouts, modifications et suppressions."
             className="rounded-xl"

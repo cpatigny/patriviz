@@ -41,7 +41,7 @@ export function AddPortfolioValuationDialog({
   positions: PortfolioPositionSummary[];
   title?: string | undefined;
   triggerLabel?: string | undefined;
-  triggerVariant?: 'notice' | 'primary' | undefined;
+  triggerVariant?: 'primary' | 'warning' | undefined;
 }) {
   const {
     closeAndRefresh,
@@ -58,7 +58,7 @@ export function AddPortfolioValuationDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
-      {triggerVariant === 'notice' ? (
+      {triggerVariant === 'warning' ? (
         <DialogTrigger
           className={cn(
             buttonVariants({ variant: 'ghost', size: 'sm' }),

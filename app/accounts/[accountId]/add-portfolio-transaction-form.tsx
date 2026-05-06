@@ -255,7 +255,7 @@ export function AddPortfolioTransactionForm({
 
       {transactionUiState.showsMissingPositionNotice ? (
         <StatusAlert
-          variant="notice"
+          variant="warning"
           title="Aucune position disponible"
           description="Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un dividende."
           className="rounded-xl"

@@ -52,6 +52,8 @@ const largeWealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
     accounts: Array.from({ length: 6 }, (_, index) => ({
       accountId: `account-${index + 1}`,
       accountName: `Compte ${index + 1}`,
+      cashBalance: '0.00',
+      positionValueTotal: String((6 - index) * 1000),
       totalValue: String((6 - index) * 1000),
     })),
     totalValue: '21000.00',
@@ -61,6 +63,8 @@ const largeWealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
     accounts: Array.from({ length: 6 }, (_, index) => ({
       accountId: `account-${index + 1}`,
       accountName: `Compte ${index + 1}`,
+      cashBalance: '0.00',
+      positionValueTotal: String((6 - index) * 950),
       totalValue: String((6 - index) * 950),
     })),
     totalValue: '19950.00',

@@ -109,7 +109,7 @@ export function DeletePortfolioAccountButton({
     <div className="space-y-3">
       {hasLinkedData ? (
         <StatusAlert
-          variant="notice"
+          variant="warning"
           title="Suppression impossible"
           description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l’historique consultable."
           className="rounded-xl !px-4 !py-4"

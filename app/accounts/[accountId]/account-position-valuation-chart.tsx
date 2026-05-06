@@ -165,7 +165,7 @@ export function AccountPositionValuationChart({
 
       {hasSelectedPositionGaps ? (
         <StatusAlert
-          className="mt-4"
+          className="mt-4 rounded-xl"
           variant="warning"
           title="Données incomplètes"
           description="Certaines positions sélectionnées n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible."

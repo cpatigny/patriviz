@@ -1,0 +1,139 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
+
+describe('UnrealizedGainLossCard', () => {
+  it('renders an unrealized gain with its cost basis rate', () => {
+    render(
+      <UnrealizedGainLossCard
+        currency="EUR"
+        unrealizedGainLoss={{
+          amount: '2500.00',
+          costBasisTotal: '10000.00',
+          currentValueTotal: '12500.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: 0.25,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
+    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Différence entre la valeur actuelle des positions investies retenues (12 500,00 €) et leur prix d’achat (10 000,00 €). Les liquidités ne sont pas incluses dans ce calcul. +25 % du prix de revient.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('warns when valued lines are excluded from the calculation', () => {
+    render(
+      <UnrealizedGainLossCard
+        currency="EUR"
+        unrealizedGainLoss={{
+          amount: '1101.00',
+          costBasisTotal: '95000.00',
+          currentValueTotal: '96101.00',
+          excludedCashAccountNames: ['[Démo] CTO'],
+          excludedCashValueTotal: '68245.00',
+          excludedUnmeasurablePositions: [
+            {
+              accountName: '[Démo+] PEA',
+              positionLabel: 'FCP Europe Small Caps',
+            },
+            {
+              accountName: '[Démo] Assurance-vie',
+              positionLabel: 'SCPI Corum Origin',
+            },
+          ],
+          excludedUnmeasurablePositionsCount: 2,
+          excludedUnmeasurableValueTotal: '6720.00',
+          rate: 1101 / 95000,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'les liquidités (68 245,00 €) dans [Démo] CTO et 2 positions sans prix de revient exploitable (6 720,00 €) : FCP Europe Small Caps ([Démo+] PEA) et SCPI Corum Origin ([Démo] Assurance-vie) sont exclues du calcul.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('renders an unavailable state without measurable held positions', () => {
+    render(<UnrealizedGainLossCard currency="EUR" unrealizedGainLoss={null} />);
+
+    expect(screen.getByText('Non disponible')).toBeInTheDocument();
+    expect(
+      screen.getByText(/calculer la plus-value des positions détenues/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders a warning when every valued line is excluded', () => {
+    render(
+      <UnrealizedGainLossCard
+        currency="EUR"
+        unrealizedGainLoss={{
+          amount: null,
+          costBasisTotal: '0.00',
+          currentValueTotal: '0.00',
+          excludedCashAccountNames: ['[Démo] CTO'],
+          excludedCashValueTotal: '-6666666636666.00',
+          excludedUnmeasurablePositions: [
+            {
+              accountName: '[Démo+] PEA',
+              positionLabel: 'FCP Europe Small Caps',
+            },
+          ],
+          excludedUnmeasurablePositionsCount: 1,
+          excludedUnmeasurableValueTotal: '4100.00',
+          rate: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Non disponible')).toBeInTheDocument();
+    expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'les liquidités (-6 666 666 636 666,00 €) dans [Démo] CTO et 1 position sans prix de revient exploitable (4 100,00 €) : FCP Europe Small Caps ([Démo+] PEA) sont exclues du calcul.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('summarizes excluded position locations when the list is long', () => {
+    render(
+      <UnrealizedGainLossCard
+        currency="EUR"
+        unrealizedGainLoss={{
+          amount: '1101.00',
+          costBasisTotal: '95000.00',
+          currentValueTotal: '96101.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [
+            { accountName: 'PEA', positionLabel: 'Position 1' },
+            { accountName: 'CTO', positionLabel: 'Position 2' },
+            { accountName: 'CTO', positionLabel: 'Position 3' },
+            { accountName: 'Assurance-vie', positionLabel: 'Position 4' },
+          ],
+          excludedUnmeasurablePositionsCount: 4,
+          excludedUnmeasurableValueTotal: '9000.00',
+          rate: 1101 / 95000,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        '4 positions sans prix de revient exploitable (9 000,00 €) sur PEA, CTO et Assurance-vie sont exclues du calcul.',
+      ),
+    ).toBeInTheDocument();
+  });
+});

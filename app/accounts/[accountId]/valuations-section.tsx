@@ -381,7 +381,7 @@ function ValuationCoverageNotice({
   return (
     <StatusAlert
       className="rounded-xl px-3 py-3"
-      variant="notice"
+      variant="warning"
       title="Valorisation incomplète"
       description={`${missingPositions.length} position${missingPositions.length > 1 ? 's' : ''} sans valorisation sur cette date : ${formatMissingPositionLabels(missingPositions)}.`}
       action={
@@ -393,7 +393,7 @@ function ValuationCoverageNotice({
           positions={missingPositions}
           title="Compléter la valorisation"
           triggerLabel="Compléter cette date"
-          triggerVariant="notice"
+          triggerVariant="warning"
         />
       }
     />

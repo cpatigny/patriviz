@@ -93,7 +93,7 @@ export function DeletePortfolioPositionButton({
 
         {hasLinkedHistory ? (
           <StatusAlert
-            variant="notice"
+            variant="warning"
             title="Suppression impossible"
             description="Supprimez d’abord les opérations et valorisations liées à cette position."
             className="mt-5 rounded-xl !px-4 !py-4"

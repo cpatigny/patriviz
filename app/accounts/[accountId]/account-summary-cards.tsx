@@ -75,7 +75,7 @@ export function AccountSummaryCards({
         </CardDescription>
         {hasNegativeCashBalance ? (
           <StatusAlert
-            variant="notice"
+            variant="warning"
             title="Liquidités négatives"
             description="Certaines opérations ont probablement été saisies avant les versements correspondants."
             className="mt-4 rounded-xl"

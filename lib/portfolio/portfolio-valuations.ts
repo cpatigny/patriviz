@@ -532,6 +532,8 @@ type PortfolioWealthTimelineAccountInput = {
  * Latest consolidated wealth value displayed as the dashboard's current value.
  */
 export type PortfolioCurrentWealthValueSummary = {
+  cashBalance: string;
+  positionValueTotal: string;
   totalValue: string;
   valuedAccountsCount: number;
   valuedAt: Date;
@@ -558,6 +560,8 @@ export function calculatePortfolioWealthValuationTimeline(
     {
       accountId: string;
       accountName: string;
+      cashBalance: string;
+      positionValueTotal: string;
       totalValue: string;
     }
   >();
@@ -574,6 +578,8 @@ export function calculatePortfolioWealthValuationTimeline(
       latestByAccountId.set(account.accountId, {
         accountId: account.accountId,
         accountName: account.accountName,
+        cashBalance: point.cashBalance,
+        positionValueTotal: point.positionValueTotal,
         totalValue: point.totalValue,
       });
     }
@@ -610,6 +616,12 @@ export function calculateCurrentPortfolioWealthValue(
   }
 
   return {
+    cashBalance: sumMoneyAmounts(
+      latestPoint.accounts.map((account) => account.cashBalance),
+    ),
+    positionValueTotal: sumMoneyAmounts(
+      latestPoint.accounts.map((account) => account.positionValueTotal),
+    ),
     totalValue: latestPoint.totalValue,
     valuedAccountsCount: latestPoint.accounts.length,
     valuedAt: latestPoint.valuedAt,

@@ -137,6 +137,8 @@ export type PortfolioWealthValuationTimelinePoint = {
   accounts: Array<{
     accountId: string;
     accountName: string;
+    cashBalance: string;
+    positionValueTotal: string;
     totalValue: string;
   }>;
   totalValue: string;

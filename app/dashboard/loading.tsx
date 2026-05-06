@@ -13,7 +13,7 @@ export default function DashboardLoading() {
   return (
     <AppLoadingShell pageClassName="gap-4 lg:gap-4">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
-      <section className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section className="grid items-start gap-4 md:grid-cols-2">
         <DashboardMetricCardSkeleton />
         <DashboardMetricCardSkeleton />
         <DashboardMetricCardSkeleton />

@@ -57,8 +57,11 @@ export function CurrentWealthCard({
           </div>
           <CardDescription>
             Dernière valeur totale connue au{' '}
-            {formatFullUtcDate(currentWealth.valuedAt)}, calculée à partir des
-            dernières valorisations saisies sur vos comptes.
+            {formatFullUtcDate(currentWealth.valuedAt)} :{' '}
+            {formatMoneyCurrency(currentWealth.positionValueTotal, currency)} en
+            positions valorisées +{' '}
+            {formatMoneyCurrency(currentWealth.cashBalance, currency)} de
+            liquidités.
           </CardDescription>
         </div>
       </div>

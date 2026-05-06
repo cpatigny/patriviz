@@ -20,10 +20,10 @@ describe('StatusAlert', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders a notice alert with title and description', () => {
+  it('renders a warning alert with title and description', () => {
     render(
       <StatusAlert
-        variant="notice"
+        variant="warning"
         title="Aucune position disponible"
         description="Créez d’abord une position pour enregistrer cette opération."
       />,
