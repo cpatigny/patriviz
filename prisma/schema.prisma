@@ -26,6 +26,11 @@ enum PortfolioPositionAssetType {
   STOCK
   ETF
   FUND
+  OPCVM
+  SICAV
+  FCP
+  EURO_FUND
+  SCPI
   BOND
   CRYPTO
   CASH

@@ -167,6 +167,24 @@ describe('portfolio position form validation', () => {
     });
   });
 
+  it('accepts explicit French fund asset types', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.euroFund);
+    formData.set('label', 'Fonds euros Suravenir');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+        isin: undefined,
+        label: 'Fonds euros Suravenir',
+        symbol: undefined,
+      },
+    });
+  });
+
   it('normalizes a valid position update payload', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
