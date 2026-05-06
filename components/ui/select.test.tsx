@@ -21,7 +21,7 @@ describe('SelectTrigger', () => {
     const trigger = screen.getByRole('combobox');
 
     expect(trigger).toHaveAttribute('data-size', 'lg');
-    expect(trigger.className).toContain('data-[size=lg]:h-12');
+    expect(trigger.className).toContain('data-[size=lg]:py-[0.8125rem]');
   });
 
   it('supports the large item size variant', () => {

@@ -19,7 +19,7 @@ function ComboboxInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
       data-slot="combobox-input"
       className={cn(
         appFormControlClassName,
-        'flex h-11 w-full rounded-xl border px-4 text-sm shadow-none outline-none',
+        'flex w-full rounded-xl border px-4 py-[0.6875rem] text-sm shadow-none outline-none',
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ function ComboboxInputGroup({
       data-slot="combobox-input-group"
       className={cn(
         appFormControlClassName,
-        'group relative flex min-h-11 w-full items-center rounded-xl border bg-muted text-white transition-colors focus-within:border-app-border-hover focus-within:ring-3 focus-within:ring-ring/50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[invalid]:border-destructive data-[invalid]:ring-3 data-[invalid]:ring-destructive/20',
+        'group relative flex w-full items-center rounded-xl border bg-muted py-[0.3125rem] text-white transition-colors focus-within:border-app-border-hover focus-within:ring-3 focus-within:ring-ring/50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[invalid]:border-destructive data-[invalid]:ring-3 data-[invalid]:ring-destructive/20',
         className,
       )}
       {...props}

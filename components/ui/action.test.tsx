@@ -37,7 +37,7 @@ describe('Action components', () => {
     expect(button.className).toContain('border-transparent');
     expect(button.className).toContain('bg-[#391517]');
     expect(button.className).toContain('text-[#ff7f7f]');
-    expect(button.className).toContain('h-10');
+    expect(button.className).toContain('py-[0.5625rem]');
   });
 
   it('renders ActionLink variants with the provided href', () => {
@@ -49,7 +49,7 @@ describe('Action components', () => {
 
     expect(link).toBeInTheDocument();
     expect(link).toHaveAttribute('href', '/admin/allowlist');
-    expect(link.className).toContain('h-11');
+    expect(link.className).toContain('py-[0.6875rem]');
 
     rerender(
       <ActionLink href="/" variant="primary">
@@ -73,6 +73,6 @@ describe('Action components', () => {
     expect(link).toHaveAttribute('href', '/dashboard');
     expect(link.className).toContain('bg-transparent');
     expect(link.className).toContain('hover:bg-muted');
-    expect(link.className).toContain('h-10');
+    expect(link.className).toContain('py-[0.5625rem]');
   });
 });

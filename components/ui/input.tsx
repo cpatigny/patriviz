@@ -11,7 +11,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
         type={type}
         data-slot="input"
         className={cn(
-          `flex h-11 w-full rounded-xl border px-4 text-sm ${appFormControlClassName}`,
+          `flex w-full rounded-xl border px-4 py-[0.6875rem] text-sm ${appFormControlClassName}`,
           className,
         )}
         {...props}

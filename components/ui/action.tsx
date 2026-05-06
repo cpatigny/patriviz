@@ -21,8 +21,8 @@ const actionVariants = cva(
           'border-transparent bg-[#391517] text-[#ff7f7f] shadow-none hover:bg-[#4a191c] hover:text-[#ff9b9b] focus-visible:ring-red-500/30',
       },
       size: {
-        default: 'h-11 px-4',
-        compact: 'h-10 px-3.5',
+        default: 'px-4 py-[0.6875rem]',
+        compact: 'px-3.5 py-[0.5625rem]',
       },
     },
     defaultVariants: {
