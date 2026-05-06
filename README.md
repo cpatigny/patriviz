@@ -89,6 +89,37 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+### Demo portfolio data
+
+For local UI testing, you can seed deterministic demo accounts into an existing
+signed-in profile. Pass the email used to sign in, or a profile id:
+
+```bash
+npm run demo:seed -- --email=you@example.com
+```
+
+This recreates `[Démo]` accounts for PEA, assurance-vie, CTO, and crypto with
+coherent positions, operations, and monthly valuations.
+
+To add enough accounts to test the 6+ account chart selector on the dashboard,
+run:
+
+```bash
+npm run demo:seed:extra -- --email=you@example.com
+```
+
+The extra script recreates only `[Démo+]` accounts. The base script recreates
+both `[Démo]` and `[Démo+]` data so you can return to a clean base scenario.
+
+To reset portfolio data before testing, use:
+
+```bash
+npm run dev:clean-portfolio -- --email=you@example.com
+```
+
+This deletes only portfolio accounts, positions, operations, and valuation
+snapshots for the selected profile. Auth, profile, and allowlist data are kept.
+
 ## Testing
 
 ### Unit tests

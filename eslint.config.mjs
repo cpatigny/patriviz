@@ -41,7 +41,14 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ['scripts/check-mojibake.js', 'scripts/**/*.test.js'],
+    files: [
+      'scripts/check-mojibake.js',
+      'scripts/clean-portfolio-data.js',
+      'scripts/demo-portfolio-data.js',
+      'scripts/dev-portfolio-db.js',
+      'scripts/seed-demo-portfolio*.js',
+      'scripts/**/*.test.js',
+    ],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },

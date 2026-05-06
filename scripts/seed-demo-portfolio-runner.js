@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+
+/**
+ * @fileoverview Dev-only portfolio demo data seeding helpers.
+ */
+
+const { randomUUID } = require('node:crypto');
+
+const {
+  BASE_DEMO_ACCOUNT_PREFIX,
+  BASE_DEMO_ACCOUNTS,
+  EXTRA_DEMO_ACCOUNT_PREFIX,
+  EXTRA_DEMO_ACCOUNTS,
+  getSeedSummary,
+  valuationDates,
+} = require('./demo-portfolio-data.js');
+const {
+  createDevDatabasePool,
+  hasHelpFlag,
+  resolveTargetProfileId,
+} = require('./dev-portfolio-db.js');
+
+const DEMO_CURRENCY = 'EUR';
+
+/**
+ * Checks whether the current command asks for usage output instead of a seed.
+ *
+ * @param {readonly string[]} argv Process argument list.
+ * @returns {boolean} Whether a help flag is present.
+ */
+function hasSeedHelpFlag(argv) {
+  return hasHelpFlag(argv);
+}
+
+/**
+ * Prints usage guidance without opening a database connection.
+ *
+ * @param {'base' | 'extra'} mode Demo dataset exposed by the entrypoint.
+ * @returns {void}
+ */
+function printSeedUsage(mode) {
+  const command =
+    mode === 'base' ? 'npm run demo:seed' : 'npm run demo:seed:extra';
+  const description =
+    mode === 'base'
+      ? 'Recreates [Démo] base accounts and removes previous [Démo+] accounts.'
+      : 'Recreates only [Démo+] extra accounts for 6+ account chart testing.';
+
+  console.log(`${description}
+
+Usage:
+  ${command} -- --email=you@example.com
+  ${command} -- --profile-id=<profile id>
+
+If the database contains exactly one signed-in profile, the profile selector can be omitted.`);
+}
+
+/**
+ * Seeds the requested deterministic demo portfolio dataset.
+ *
+ * @param {'base' | 'extra'} mode Demo dataset to seed.
+ * @returns {Promise<{
+ *   mode: 'base' | 'extra';
+ *   profileId: string;
+ *   accounts: number;
+ *   positions: number;
+ *   transactions: number;
+ *   valuationSnapshots: number;
+ * }>} Seed summary.
+ * @throws {Error} When the target profile cannot be resolved or the seed fails.
+ */
+async function seedDemoPortfolio(mode) {
+  const pool = createDevDatabasePool();
+  const client = await pool.connect();
+
+  try {
+    const targetProfileId = await resolveTargetProfileId(client, process.argv);
+    const accounts = mode === 'base' ? BASE_DEMO_ACCOUNTS : EXTRA_DEMO_ACCOUNTS;
+    const prefixes =
+      mode === 'base'
+        ? [BASE_DEMO_ACCOUNT_PREFIX, EXTRA_DEMO_ACCOUNT_PREFIX]
+        : [EXTRA_DEMO_ACCOUNT_PREFIX];
+
+    await client.query('BEGIN');
+    await deleteDemoAccounts(client, targetProfileId, prefixes);
+    await insertDemoAccounts(client, targetProfileId, accounts);
+    await client.query('COMMIT');
+
+    return {
+      mode,
+      profileId: targetProfileId,
+      ...getSeedSummary(accounts),
+    };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+    await pool.end();
+  }
+}
+
+async function deleteDemoAccounts(client, profileId, prefixes) {
+  const result = await client.query(
+    `SELECT "id"
+     FROM "PortfolioAccount"
+     WHERE "profileId" = $1
+       AND (${prefixes
+         .map((_, index) => `"name" LIKE $${index + 2}`)
+         .join(' OR ')})`,
+    [profileId, ...prefixes.map((prefix) => `${prefix}%`)],
+  );
+  const accountIds = result.rows.map((row) => row.id);
+
+  if (accountIds.length === 0) {
+    return;
+  }
+
+  await client.query(
+    `DELETE FROM "PortfolioValuationSnapshot"
+     WHERE "portfolioPositionId" IN (
+       SELECT "id" FROM "PortfolioPosition"
+       WHERE "portfolioAccountId" = ANY($1::text[])
+     )`,
+    [accountIds],
+  );
+  await client.query(
+    'DELETE FROM "PortfolioTransaction" WHERE "portfolioAccountId" = ANY($1::text[])',
+    [accountIds],
+  );
+  await client.query(
+    'DELETE FROM "PortfolioPosition" WHERE "portfolioAccountId" = ANY($1::text[])',
+    [accountIds],
+  );
+  await client.query(
+    'DELETE FROM "PortfolioAccount" WHERE "id" = ANY($1::text[])',
+    [accountIds],
+  );
+}
+
+async function insertDemoAccounts(client, profileId, accounts) {
+  for (const account of accounts) {
+    const accountId = randomUUID();
+    const positionIdsByKey = new Map();
+
+    await client.query(
+      `INSERT INTO "PortfolioAccount"
+       ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
+      [
+        accountId,
+        profileId,
+        account.name,
+        account.kind,
+        account.institution,
+        DEMO_CURRENCY,
+      ],
+    );
+
+    for (const position of account.positions) {
+      const positionId = randomUUID();
+      positionIdsByKey.set(position.key, positionId);
+
+      await client.query(
+        `INSERT INTO "PortfolioPosition"
+         ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
+        [
+          positionId,
+          accountId,
+          position.label,
+          position.symbol,
+          position.isin,
+          position.assetType,
+        ],
+      );
+
+      for (const [index, value] of position.valuations.entries()) {
+        await client.query(
+          `INSERT INTO "PortfolioValuationSnapshot"
+           ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
+           VALUES ($1, $2, 'MANUAL', $3, $4::date, NOW(), NOW())`,
+          [randomUUID(), positionId, value, valuationDates[index]],
+        );
+      }
+    }
+
+    for (const transaction of account.transactions) {
+      const position = transaction.positionKey
+        ? account.positions.find((item) => item.key === transaction.positionKey)
+        : null;
+      const positionId = transaction.positionKey
+        ? positionIdsByKey.get(transaction.positionKey)
+        : null;
+
+      await client.query(
+        `INSERT INTO "PortfolioTransaction"
+         ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, NOW(), NOW())`,
+        [
+          randomUUID(),
+          accountId,
+          positionId ?? null,
+          transaction.kind,
+          transaction.amount,
+          DEMO_CURRENCY,
+          transaction.description,
+          position?.assetType ?? null,
+          position?.label ?? null,
+          position?.symbol ?? null,
+          position?.isin ?? null,
+          transaction.quantity ?? null,
+          transaction.unitPrice ?? null,
+          transaction.feeAmount ?? null,
+          transaction.executedAt,
+        ],
+      );
+    }
+  }
+}
+
+module.exports = {
+  hasSeedHelpFlag,
+  printSeedUsage,
+  seedDemoPortfolio,
+};

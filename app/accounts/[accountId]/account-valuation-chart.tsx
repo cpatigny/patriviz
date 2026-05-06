@@ -32,6 +32,7 @@ import {
   MoneyChartLegendItem,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -80,6 +81,7 @@ export function AccountValuationChart({
   currency,
   timeline,
 }: AccountValuationChartProps) {
+  const { getLineHoverProps } = useChartLineHover();
   const chartData = getAccountValuationChartData(timeline);
   const latestPoint = chartData.at(-1);
   const hasIncompleteCoverage = chartData.some(
@@ -162,25 +164,25 @@ export function AccountValuationChart({
             )}
           />
           <Line
-            activeDot={false}
+            activeDot={{ r: 5 }}
             dataKey="positionValueTotal"
             dot={false}
+            {...getLineHoverProps('positionValueTotal')}
             isAnimationActive={false}
             name="Positions"
             stroke="var(--color-positionValueTotal)"
             strokeDasharray="4 6"
-            strokeWidth={1.5}
             type="linear"
           />
           <Line
-            activeDot={false}
+            activeDot={{ r: 5 }}
             dataKey="cashBalance"
             dot={false}
+            {...getLineHoverProps('cashBalance')}
             isAnimationActive={false}
             name="Liquidités"
             stroke="var(--color-cashBalance)"
             strokeDasharray="2 6"
-            strokeWidth={1.5}
             type="linear"
           />
           <Line

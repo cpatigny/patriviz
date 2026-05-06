@@ -143,23 +143,25 @@ export function AccountPositionValuationChart({
             Évolution individuelle des positions valorisées sur ce compte.
           </CardDescription>
         </div>
-
-        {allPositionSeries.length > MAX_VISIBLE_POSITION_SERIES ? (
-          <ChartSeriesSelector
-            availableSeries={allPositionSeries}
-            description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
-            emptyMessage="Aucune position trouvée."
-            maxSelected={MAX_VISIBLE_POSITION_SERIES}
-            onSelectedSeriesIdsChange={setSelectedPositionIds}
-            searchLabel="Rechercher une position"
-            searchPlaceholder="Rechercher une position"
-            selectedSeries={positionSeries}
-            selectedSeriesIds={effectiveSelectedPositionIds}
-            title="Choisir les positions"
-            triggerLabel="Positions affichées"
-          />
-        ) : null}
       </div>
+
+      {allPositionSeries.length > MAX_VISIBLE_POSITION_SERIES ? (
+        <ChartSeriesSelector
+          align="start"
+          availableSeries={allPositionSeries}
+          className="mt-4"
+          description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
+          emptyMessage="Aucune position trouvée."
+          maxSelected={MAX_VISIBLE_POSITION_SERIES}
+          onSelectedSeriesIdsChange={setSelectedPositionIds}
+          searchLabel="Rechercher une position"
+          searchPlaceholder="Rechercher une position"
+          selectedSeries={positionSeries}
+          selectedSeriesIds={effectiveSelectedPositionIds}
+          title="Choisir les positions"
+          triggerLabel="Positions affichées"
+        />
+      ) : null}
 
       {hasSelectedPositionGaps ? (
         <StatusAlert
@@ -206,7 +208,7 @@ export function AccountPositionValuationChart({
               key={series.dataKey}
               activeDot={{ r: 5 }}
               dataKey={series.dataKey}
-              dot={{ fill: `var(--color-${series.dataKey})`, r: 3 }}
+              dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
               isAnimationActive={false}
               name={series.label}
               stroke={`var(--color-${series.dataKey})`}

@@ -18,6 +18,7 @@ import {
   calculatePortfolioWealthValuationTimeline,
 } from '@/lib/portfolio/portfolio-valuations';
 
+import { AccountAllocationCard } from './account-allocation-card';
 import { WealthEvolutionChart } from './wealth-evolution-chart';
 
 export default async function DashboardPage() {
@@ -91,7 +92,11 @@ export default async function DashboardPage() {
           timeline={wealthTimeline}
         />
 
-        <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <AccountAllocationCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            timeline={wealthTimeline}
+          />
           <Card className="px-6 py-6">
             <div className="space-y-4">
               <div className="space-y-2">

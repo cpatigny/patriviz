@@ -38,6 +38,7 @@ import {
   MoneyChartLegendItem,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
+import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
@@ -91,6 +92,7 @@ export function WealthEvolutionChart({
   const [selectedAccountIds, setSelectedAccountIds] = useState(
     () => defaultSelectedAccountIds,
   );
+  const { getLineHoverProps } = useChartLineHover();
   const effectiveSelectedAccountIds = useMemo(
     () =>
       reconcileChartSeriesSelection({
@@ -126,7 +128,9 @@ export function WealthEvolutionChart({
     <Card className="px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">Évolution du patrimoine</CardLabel>
+          <CardLabel size="md" className="whitespace-nowrap">
+            Évolution du patrimoine
+          </CardLabel>
           <CardTitle size="xl">
             {formatMoneyChartCurrency(
               latestPoint.totalValue.toFixed(2),
@@ -143,23 +147,26 @@ export function WealthEvolutionChart({
             {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
             {latestPoint.accounts.length > 1 ? 's' : ''}
           </span>
-          {allAccountSeries.length > MAX_VISIBLE_ACCOUNT_SERIES ? (
-            <ChartSeriesSelector
-              availableSeries={allAccountSeries}
-              description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
-              emptyMessage="Aucun compte trouvé."
-              maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
-              onSelectedSeriesIdsChange={setSelectedAccountIds}
-              searchLabel="Rechercher un compte"
-              searchPlaceholder="Rechercher un compte"
-              selectedSeries={accountSeries}
-              selectedSeriesIds={effectiveSelectedAccountIds}
-              title="Choisir les comptes"
-              triggerLabel="Comptes affichés"
-            />
-          ) : null}
         </div>
       </div>
+
+      {allAccountSeries.length > MAX_VISIBLE_ACCOUNT_SERIES ? (
+        <ChartSeriesSelector
+          align="start"
+          availableSeries={allAccountSeries}
+          className="mt-4"
+          description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
+          emptyMessage="Aucun compte trouvé."
+          maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
+          onSelectedSeriesIdsChange={setSelectedAccountIds}
+          searchLabel="Rechercher un compte"
+          searchPlaceholder="Rechercher un compte"
+          selectedSeries={accountSeries}
+          selectedSeriesIds={effectiveSelectedAccountIds}
+          title="Choisir les comptes"
+          triggerLabel="Comptes affichés"
+        />
+      ) : null}
 
       <ChartContainer config={chartConfig} className="mt-5 h-[17.5rem] w-full">
         <LineChart
@@ -208,11 +215,11 @@ export function WealthEvolutionChart({
               activeDot={{ r: 5 }}
               dataKey={series.dataKey}
               dot={false}
+              {...getLineHoverProps(series.dataKey)}
               isAnimationActive={false}
               name={series.label}
               stroke={`var(--color-${series.dataKey})`}
               strokeDasharray="4 6"
-              strokeWidth={1.5}
               type="linear"
             />
           ))}
@@ -250,7 +257,9 @@ function WealthEvolutionEmptyState() {
   return (
     <Card className="px-6 py-8">
       <div className="max-w-2xl">
-        <CardLabel size="md">Évolution du patrimoine</CardLabel>
+        <CardLabel size="md" className="whitespace-nowrap">
+          Évolution du patrimoine
+        </CardLabel>
         <CardTitle size="xl" className="mt-3">
           Votre graphique apparaîtra ici
         </CardTitle>

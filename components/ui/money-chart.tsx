@@ -6,6 +6,12 @@
 
 import type { ReactNode } from 'react';
 
+import {
+  formatCompactMoneyCurrency,
+  formatFullUtcDate,
+  formatMoneyCurrency,
+  formatUtcDayMonth,
+} from '@/lib/formatters/money';
 import { cn } from '@/lib/utils';
 
 /**
@@ -15,11 +21,11 @@ import { cn } from '@/lib/utils';
  * cap visible optional series at five lines.
  */
 export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
-  '#1f8f70',
-  '#d1a85f',
-  '#7c9fda',
-  '#d07a8f',
-  '#a8a29e',
+  '#f97316',
+  '#38bdf8',
+  '#e879f9',
+  '#facc15',
+  '#fb7185',
 ] as const;
 
 /**
@@ -29,11 +35,7 @@ export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
  * @returns Localized day/month label.
  */
 export function formatMoneyChartDate(timestamp: number) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp));
+  return formatUtcDayMonth(timestamp);
 }
 
 /**
@@ -43,12 +45,7 @@ export function formatMoneyChartDate(timestamp: number) {
  * @returns Localized day/month/year label.
  */
 export function formatMoneyChartFullDate(value: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(value);
+  return formatFullUtcDate(value);
 }
 
 /**
@@ -62,10 +59,7 @@ export function formatMoneyChartCurrency(
   amount: number | string,
   currency: string,
 ) {
-  return new Intl.NumberFormat('fr-FR', {
-    currency,
-    style: 'currency',
-  }).format(Number(amount));
+  return formatMoneyCurrency(amount, currency);
 }
 
 /**
@@ -79,13 +73,7 @@ export function formatMoneyChartCompactCurrency(
   value: number,
   currency: string,
 ) {
-  return new Intl.NumberFormat('fr-FR', {
-    compactDisplay: 'short',
-    currency,
-    maximumFractionDigits: 1,
-    notation: 'compact',
-    style: 'currency',
-  }).format(value);
+  return formatCompactMoneyCurrency(value, currency);
 }
 
 /**

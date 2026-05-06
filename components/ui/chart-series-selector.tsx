@@ -29,7 +29,9 @@ export type ChartSelectableSeries = {
 };
 
 type ChartSeriesSelectorProps = {
+  align?: 'start' | 'end';
   availableSeries: ChartSelectableSeries[];
+  className?: string;
   description: string;
   emptyMessage: string;
   maxSelected: number;
@@ -45,7 +47,9 @@ type ChartSeriesSelectorProps = {
 /**
  * Renders a reusable searchable selector for optional chart series.
  *
+ * @param align Horizontal alignment for the trigger, popover, and selected chips.
  * @param availableSeries All selectable series, already sorted by importance.
+ * @param className Optional wrapper classes.
  * @param description Helper copy displayed in the selector popover.
  * @param emptyMessage Empty search result copy.
  * @param maxSelected Maximum number of selected series.
@@ -59,7 +63,9 @@ type ChartSeriesSelectorProps = {
  * @returns Shared chart series selector UI.
  */
 export function ChartSeriesSelector({
+  align = 'end',
   availableSeries,
+  className,
   description,
   emptyMessage,
   maxSelected,
@@ -81,7 +87,13 @@ export function ChartSeriesSelector({
   );
 
   return (
-    <div className="flex flex-col items-start gap-3 sm:items-end">
+    <div
+      className={cn(
+        'flex flex-col gap-3',
+        align === 'end' ? 'items-start sm:items-end' : 'items-start',
+        className,
+      )}
+    >
       <Popover>
         <PopoverTrigger
           render={
@@ -94,7 +106,7 @@ export function ChartSeriesSelector({
           </span>
           <ChevronDown data-icon="inline-end" />
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-[20rem] gap-3 p-3">
+        <PopoverContent align={align} className="w-[20rem] gap-3 p-3">
           <PopoverHeader>
             <PopoverTitle>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
@@ -153,7 +165,12 @@ export function ChartSeriesSelector({
         </PopoverContent>
       </Popover>
 
-      <div className="flex flex-wrap justify-start gap-2 sm:justify-end">
+      <div
+        className={cn(
+          'flex flex-wrap justify-start gap-2',
+          align === 'end' && 'sm:justify-end',
+        )}
+      >
         {selectedSeries.map((series) => (
           <Badge
             key={series.id}

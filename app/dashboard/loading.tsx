@@ -14,7 +14,8 @@ export default function DashboardLoading() {
     <AppLoadingShell>
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
       <DashboardChartSkeleton />
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <DashboardAllocationCardSkeleton />
         <DashboardAccountsCardSkeleton />
       </section>
     </AppLoadingShell>
@@ -58,6 +59,41 @@ function DashboardChartSkeleton() {
               <Skeleton className="h-3 w-12 rounded-full" />
             </div>
           </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function DashboardAllocationCardSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="h-7 w-44 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-3/4 rounded-full" />
+          </div>
+        </div>
+        <div className="flex items-end justify-between gap-4">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="h-7 w-32 rounded-full" />
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="space-y-2">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-36 rounded-full" />
+                  <Skeleton className="h-3 w-24 rounded-full" />
+                </div>
+                <Skeleton className="h-4 w-12 rounded-full" />
+              </div>
+              <Skeleton className="h-1.5 w-full rounded-full" />
+            </div>
+          ))}
         </div>
       </div>
     </Card>
