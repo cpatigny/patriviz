@@ -4,6 +4,7 @@
  * @fileoverview Consolidated wealth evolution chart for the private dashboard.
  */
 
+import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -23,20 +24,34 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import {
+  ChartSeriesSelector,
+  getDefaultChartSeriesSelection,
+  reconcileChartSeriesSelection,
+  type ChartSelectableSeries,
+} from '@/components/ui/chart-series-selector';
+import {
   formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
   formatMoneyChartDate,
   formatMoneyChartFullDate,
+  MoneyChartLegend,
+  MoneyChartLegendItem,
 } from '@/components/ui/money-chart';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
-const WEALTH_CHART_CONFIG = {
-  totalValue: {
-    label: 'Patrimoine total',
-    color: 'var(--accent)',
-  },
-} satisfies ChartConfig;
+const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
+const MAX_VISIBLE_ACCOUNT_SERIES = 5;
+const ACCOUNT_LINE_COLORS = [
+  '#1f8f70',
+  '#2fb894',
+  '#7dd3bc',
+  '#d1a85f',
+  '#a8a29e',
+  '#d6d3d1',
+  '#b6a26f',
+  '#74b8a4',
+] as const;
 
 type WealthEvolutionChartProps = {
   currency: string;
@@ -45,9 +60,18 @@ type WealthEvolutionChartProps = {
 
 type WealthEvolutionChartPoint = {
   accounts: PortfolioWealthValuationTimelinePoint['accounts'];
+  accountSeriesValues: WealthEvolutionAccountSeriesValue[];
   dateLabel: string;
   totalValue: number;
   valuedAt: number;
+};
+
+type WealthEvolutionAccountSeries = ChartSelectableSeries & {
+  dataKey: string;
+};
+
+type WealthEvolutionAccountSeriesValue = WealthEvolutionAccountSeries & {
+  value: number | null;
 };
 
 /**
@@ -61,7 +85,46 @@ export function WealthEvolutionChart({
   currency,
   timeline,
 }: WealthEvolutionChartProps) {
-  const chartData = getWealthEvolutionChartData(timeline);
+  const allAccountSeries = useMemo(
+    () => getWealthEvolutionAccountSeries(timeline),
+    [timeline],
+  );
+  const defaultSelectedAccountIds = useMemo(
+    () =>
+      getDefaultChartSeriesSelection(
+        allAccountSeries,
+        MAX_VISIBLE_ACCOUNT_SERIES,
+      ),
+    [allAccountSeries],
+  );
+  const [selectedAccountIds, setSelectedAccountIds] = useState(
+    () => defaultSelectedAccountIds,
+  );
+  const effectiveSelectedAccountIds = useMemo(
+    () =>
+      reconcileChartSeriesSelection({
+        availableSeries: allAccountSeries,
+        defaultSelectedSeriesIds: defaultSelectedAccountIds,
+        maxSelected: MAX_VISIBLE_ACCOUNT_SERIES,
+        selectedSeriesIds: selectedAccountIds,
+      }),
+    [allAccountSeries, defaultSelectedAccountIds, selectedAccountIds],
+  );
+  const selectedAccountIdSet = useMemo(
+    () => new Set(effectiveSelectedAccountIds),
+    [effectiveSelectedAccountIds],
+  );
+  const accountSeries = allAccountSeries.filter((series) =>
+    selectedAccountIdSet.has(series.id),
+  );
+  const chartData = useMemo(
+    () => getWealthEvolutionChartData(timeline, accountSeries),
+    [accountSeries, timeline],
+  );
+  const chartConfig = useMemo(
+    () => getWealthEvolutionChartConfig(accountSeries),
+    [accountSeries],
+  );
   const latestPoint = chartData.at(-1);
 
   if (!latestPoint) {
@@ -83,17 +146,31 @@ export function WealthEvolutionChart({
             Dernier point : {latestPoint.dateLabel}
           </CardDescription>
         </div>
-        <span className="inline-flex w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
-          {latestPoint.accounts.length} compte
-          {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
-          {latestPoint.accounts.length > 1 ? 's' : ''}
-        </span>
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <span className="inline-flex w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+            {latestPoint.accounts.length} compte
+            {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
+            {latestPoint.accounts.length > 1 ? 's' : ''}
+          </span>
+          {allAccountSeries.length > MAX_VISIBLE_ACCOUNT_SERIES ? (
+            <ChartSeriesSelector
+              availableSeries={allAccountSeries}
+              description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
+              emptyMessage="Aucun compte trouvé."
+              maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
+              onSelectedSeriesIdsChange={setSelectedAccountIds}
+              searchLabel="Rechercher un compte"
+              searchPlaceholder="Rechercher un compte"
+              selectedSeries={accountSeries}
+              selectedSeriesIds={effectiveSelectedAccountIds}
+              title="Choisir les comptes"
+              triggerLabel="Comptes affichés"
+            />
+          ) : null}
+        </div>
       </div>
 
-      <ChartContainer
-        config={WEALTH_CHART_CONFIG}
-        className="mt-5 h-[17.5rem] w-full"
-      >
+      <ChartContainer config={chartConfig} className="mt-5 h-[17.5rem] w-full">
         <LineChart
           accessibilityLayer
           data={chartData}
@@ -134,9 +211,47 @@ export function WealthEvolutionChart({
             strokeWidth={2}
             type="linear"
           />
+          {accountSeries.map((series) => (
+            <Line
+              key={series.dataKey}
+              activeDot={{ r: 5 }}
+              dataKey={series.dataKey}
+              dot={false}
+              isAnimationActive={false}
+              name={series.label}
+              stroke={`var(--color-${series.dataKey})`}
+              strokeDasharray="4 6"
+              strokeWidth={1.5}
+              type="linear"
+            />
+          ))}
         </LineChart>
       </ChartContainer>
+      <WealthEvolutionChartLegend accountSeries={accountSeries} />
     </Card>
+  );
+}
+
+function WealthEvolutionChartLegend({
+  accountSeries,
+}: {
+  accountSeries: readonly WealthEvolutionAccountSeries[];
+}) {
+  return (
+    <MoneyChartLegend>
+      <MoneyChartLegendItem
+        color={TOTAL_WEALTH_CHART_COLOR}
+        label="Patrimoine total"
+      />
+      {accountSeries.map((series) => (
+        <MoneyChartLegendItem
+          key={series.id}
+          color={series.color}
+          label={series.label}
+          dashed
+        />
+      ))}
+    </MoneyChartLegend>
   );
 }
 
@@ -186,40 +301,73 @@ function WealthEvolutionTooltip({
       </div>
       <dl className="grid gap-2">
         <TooltipMetric
+          color="var(--color-totalValue)"
           label="Patrimoine total"
           value={formatMoneyChartCurrency(
             point.totalValue.toFixed(2),
             currency,
           )}
         />
-        {point.accounts.map((account) => (
-          <TooltipMetric
-            key={account.accountId}
-            label={account.accountName}
-            muted
-            value={formatMoneyChartCurrency(account.totalValue, currency)}
-          />
-        ))}
+        {point.accountSeriesValues.map((account) =>
+          account.value == null ? (
+            <TooltipMetric
+              key={account.id}
+              color={`var(--color-${account.dataKey})`}
+              label={account.label}
+              muted
+              unavailable
+              value="Non valorisé"
+            />
+          ) : (
+            <TooltipMetric
+              key={account.id}
+              color={`var(--color-${account.dataKey})`}
+              label={account.label}
+              muted
+              value={formatMoneyChartCurrency(
+                account.value.toFixed(2),
+                currency,
+              )}
+            />
+          ),
+        )}
       </dl>
     </div>
   );
 }
 
 function TooltipMetric({
+  color,
   label,
   muted = false,
+  unavailable = false,
   value,
 }: {
+  color: string;
   label: string;
   muted?: boolean;
+  unavailable?: boolean;
   value: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className={muted ? 'text-muted-foreground' : 'text-white'}>
-        {label}
+      <dt
+        className={`flex min-w-0 items-center gap-2 ${
+          muted ? 'text-muted-foreground' : 'text-white'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="size-2.5 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+        />
+        <span className="truncate">{label}</span>
       </dt>
-      <dd className="font-mono text-xs font-medium tabular-nums text-white">
+      <dd
+        className={`font-mono text-xs font-medium tabular-nums ${
+          unavailable ? 'text-muted-foreground' : 'text-white'
+        }`}
+      >
         {value}
       </dd>
     </div>
@@ -228,11 +376,79 @@ function TooltipMetric({
 
 function getWealthEvolutionChartData(
   timeline: readonly PortfolioWealthValuationTimelinePoint[],
+  accountSeries: readonly WealthEvolutionAccountSeries[],
 ): WealthEvolutionChartPoint[] {
-  return [...timeline].reverse().map((point) => ({
-    accounts: point.accounts,
-    dateLabel: formatMoneyChartFullDate(point.valuedAt),
-    totalValue: Number(point.totalValue),
-    valuedAt: point.valuedAt.getTime(),
-  }));
+  return [...timeline].reverse().map((point) => {
+    const accountValuesById = new Map(
+      point.accounts.map((account) => [
+        account.accountId,
+        Number(account.totalValue),
+      ]),
+    );
+    const accountSeriesValues = accountSeries.map((series) => ({
+      ...series,
+      value: accountValuesById.get(series.id) ?? null,
+    }));
+
+    return {
+      accounts: point.accounts,
+      accountSeriesValues,
+      dateLabel: formatMoneyChartFullDate(point.valuedAt),
+      totalValue: Number(point.totalValue),
+      valuedAt: point.valuedAt.getTime(),
+      ...Object.fromEntries(
+        accountSeriesValues.map((account) => [account.dataKey, account.value]),
+      ),
+    };
+  });
+}
+
+function getWealthEvolutionAccountSeries(
+  timeline: readonly PortfolioWealthValuationTimelinePoint[],
+): WealthEvolutionAccountSeries[] {
+  const accounts = new Map<string, { label: string; value: number }>();
+
+  for (const point of [...timeline].sort(
+    (left, right) => right.valuedAt.getTime() - left.valuedAt.getTime(),
+  )) {
+    for (const account of point.accounts) {
+      if (accounts.has(account.accountId)) {
+        continue;
+      }
+
+      accounts.set(account.accountId, {
+        label: account.accountName,
+        value: Number(account.totalValue),
+      });
+    }
+  }
+
+  return [...accounts.entries()]
+    .sort((left, right) => right[1].value - left[1].value)
+    .map(([accountId, account], index) => ({
+      color: ACCOUNT_LINE_COLORS[index % ACCOUNT_LINE_COLORS.length]!,
+      dataKey: `account_${index}`,
+      id: accountId,
+      label: account.label,
+    }));
+}
+
+function getWealthEvolutionChartConfig(
+  accountSeries: readonly WealthEvolutionAccountSeries[],
+) {
+  return {
+    totalValue: {
+      label: 'Patrimoine total',
+      color: TOTAL_WEALTH_CHART_COLOR,
+    },
+    ...Object.fromEntries(
+      accountSeries.map((series) => [
+        series.dataKey,
+        {
+          color: series.color,
+          label: series.label,
+        },
+      ]),
+    ),
+  } satisfies ChartConfig;
 }

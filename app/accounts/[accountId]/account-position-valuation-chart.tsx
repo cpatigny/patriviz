@@ -4,8 +4,7 @@
  * @fileoverview Position-level valuation chart for the account Positions tab.
  */
 
-import { ChevronDown, X } from 'lucide-react';
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
   Line,
@@ -16,8 +15,6 @@ import {
   type TooltipValueType,
 } from 'recharts';
 
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -25,8 +22,12 @@ import {
   ChartTooltip,
   type ChartConfig,
 } from '@/components/ui/chart';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import {
+  ChartSeriesSelector,
+  getDefaultChartSeriesSelection,
+  reconcileChartSeriesSelection,
+  type ChartSelectableSeries,
+} from '@/components/ui/chart-series-selector';
 import {
   formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
@@ -35,14 +36,6 @@ import {
   MoneyChartLegend,
   MoneyChartLegendItem,
 } from '@/components/ui/money-chart';
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { StatusAlert } from '@/components/ui/status-alert';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
@@ -75,9 +68,10 @@ type PositionValuationChartPoint = {
 type PositionValuationSeries = {
   color: string;
   dataKey: string;
+  id: string;
   label: string;
   portfolioPositionId: string;
-};
+} & ChartSelectableSeries;
 
 type PositionValuationSeriesValue = PositionValuationSeries & {
   value: number | null;
@@ -102,21 +96,22 @@ export function AccountPositionValuationChart({
   );
   const defaultSelectedPositionIds = useMemo(
     () =>
-      allPositionSeries
-        .slice(0, MAX_VISIBLE_POSITION_SERIES)
-        .map((series) => series.portfolioPositionId),
+      getDefaultChartSeriesSelection(
+        allPositionSeries,
+        MAX_VISIBLE_POSITION_SERIES,
+      ),
     [allPositionSeries],
   );
   const [selectedPositionIds, setSelectedPositionIds] = useState(
     () => defaultSelectedPositionIds,
   );
-  const [positionSearch, setPositionSearch] = useState('');
   const effectiveSelectedPositionIds = useMemo(
     () =>
-      reconcileSelectedPositionIds({
+      reconcileChartSeriesSelection({
         availableSeries: allPositionSeries,
-        defaultSelectedPositionIds,
-        selectedPositionIds,
+        defaultSelectedSeriesIds: defaultSelectedPositionIds,
+        maxSelected: MAX_VISIBLE_POSITION_SERIES,
+        selectedSeriesIds: selectedPositionIds,
       }),
     [allPositionSeries, defaultSelectedPositionIds, selectedPositionIds],
   );
@@ -126,7 +121,7 @@ export function AccountPositionValuationChart({
     [effectiveSelectedPositionIds],
   );
   const positionSeries = allPositionSeries.filter((series) =>
-    selectedPositionIdSet.has(series.portfolioPositionId),
+    selectedPositionIdSet.has(series.id),
   );
   const chartData = useMemo(
     () => getPositionValuationChartData(timeline, positionSeries),
@@ -138,11 +133,6 @@ export function AccountPositionValuationChart({
   );
   const hasSelectedPositionGaps = chartData.some((point) =>
     point.positionSeriesValues.some((position) => position.value == null),
-  );
-  const filteredPositionSeries = allPositionSeries.filter((series) =>
-    series.label
-      .toLocaleLowerCase('fr-FR')
-      .includes(positionSearch.trim().toLocaleLowerCase('fr-FR')),
   );
 
   if (positionIds.length === 0) {
@@ -165,13 +155,18 @@ export function AccountPositionValuationChart({
         </div>
 
         {allPositionSeries.length > MAX_VISIBLE_POSITION_SERIES ? (
-          <PositionSeriesSelector
-            filteredPositionSeries={filteredPositionSeries}
+          <ChartSeriesSelector
+            availableSeries={allPositionSeries}
+            description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
+            emptyMessage="Aucune position trouvée."
             maxSelected={MAX_VISIBLE_POSITION_SERIES}
-            onPositionSearchChange={setPositionSearch}
-            onSelectedPositionIdsChange={setSelectedPositionIds}
-            positionSearch={positionSearch}
-            selectedPositionIds={effectiveSelectedPositionIds}
+            onSelectedSeriesIdsChange={setSelectedPositionIds}
+            searchLabel="Rechercher une position"
+            searchPlaceholder="Rechercher une position"
+            selectedSeries={positionSeries}
+            selectedSeriesIds={effectiveSelectedPositionIds}
+            title="Choisir les positions"
+            triggerLabel="Positions affichées"
           />
         ) : null}
       </div>
@@ -241,14 +236,6 @@ export function AccountPositionValuationChart({
           />
         ))}
       </MoneyChartLegend>
-
-      {allPositionSeries.length > MAX_VISIBLE_POSITION_SERIES ? (
-        <SelectedPositionBadges
-          onSelectedPositionIdsChange={setSelectedPositionIds}
-          selectedPositionIds={effectiveSelectedPositionIds}
-          selectedPositionSeries={positionSeries}
-        />
-      ) : null}
     </Card>
   );
 }
@@ -269,151 +256,6 @@ function PositionValuationEmptyState() {
         enregistrée.
       </div>
     </Card>
-  );
-}
-
-function PositionSeriesSelector({
-  filteredPositionSeries,
-  maxSelected,
-  onPositionSearchChange,
-  onSelectedPositionIdsChange,
-  positionSearch,
-  selectedPositionIds,
-}: {
-  filteredPositionSeries: PositionValuationSeries[];
-  maxSelected: number;
-  onPositionSearchChange: (value: string) => void;
-  onSelectedPositionIdsChange: Dispatch<SetStateAction<string[]>>;
-  positionSearch: string;
-  selectedPositionIds: string[];
-}) {
-  const selectedPositionIdSet = new Set(selectedPositionIds);
-  const hasReachedLimit = selectedPositionIds.length >= maxSelected;
-
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button variant="outline" size="sm" className="w-fit self-start" />
-        }
-      >
-        Positions affichées
-        <span className="text-muted-foreground">
-          {selectedPositionIds.length}/{maxSelected}
-        </span>
-        <ChevronDown data-icon="inline-end" />
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-[20rem] gap-3 p-3">
-        <PopoverHeader>
-          <PopoverTitle>Choisir les positions</PopoverTitle>
-          <PopoverDescription>
-            Jusqu’à {maxSelected} lignes pour garder le graphique lisible.
-          </PopoverDescription>
-        </PopoverHeader>
-        <Input
-          aria-label="Rechercher une position"
-          placeholder="Rechercher une position"
-          value={positionSearch}
-          onChange={(event) => onPositionSearchChange(event.target.value)}
-        />
-        <div className="max-h-[16rem] space-y-1 overflow-y-auto pr-1">
-          {filteredPositionSeries.length > 0 ? (
-            filteredPositionSeries.map((series) => {
-              const isSelected = selectedPositionIdSet.has(
-                series.portfolioPositionId,
-              );
-              const isDisabled =
-                (!isSelected && hasReachedLimit) ||
-                (isSelected && selectedPositionIds.length === 1);
-
-              return (
-                <label
-                  key={series.portfolioPositionId}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-white transition-colors hover:bg-muted/70',
-                    isDisabled && 'cursor-not-allowed opacity-60',
-                  )}
-                >
-                  <Checkbox
-                    checked={isSelected}
-                    disabled={isDisabled}
-                    onCheckedChange={(checked) =>
-                      onSelectedPositionIdsChange((currentPositionIds) =>
-                        toggleSelectedPositionId({
-                          checked,
-                          currentPositionIds,
-                          maxSelected,
-                          positionId: series.portfolioPositionId,
-                        }),
-                      )
-                    }
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: series.color }}
-                  />
-                  <span className="min-w-0 truncate">{series.label}</span>
-                </label>
-              );
-            })
-          ) : (
-            <p className="px-2 py-3 text-sm text-muted-foreground">
-              Aucune position trouvée.
-            </p>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function SelectedPositionBadges({
-  onSelectedPositionIdsChange,
-  selectedPositionIds,
-  selectedPositionSeries,
-}: {
-  onSelectedPositionIdsChange: Dispatch<SetStateAction<string[]>>;
-  selectedPositionIds: string[];
-  selectedPositionSeries: PositionValuationSeries[];
-}) {
-  if (selectedPositionSeries.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="mt-4 flex flex-wrap gap-2">
-      {selectedPositionSeries.map((series) => (
-        <Badge
-          key={series.portfolioPositionId}
-          variant="surface"
-          className="max-w-full gap-1.5"
-        >
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: series.color }}
-          />
-          <span className="truncate">{series.label}</span>
-          {selectedPositionIds.length > 1 ? (
-            <button
-              type="button"
-              aria-label={`Masquer ${series.label}`}
-              className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              onClick={() =>
-                onSelectedPositionIdsChange((currentPositionIds) =>
-                  currentPositionIds.filter(
-                    (positionId) => positionId !== series.portfolioPositionId,
-                  ),
-                )
-              }
-            >
-              <X className="size-3" />
-            </button>
-          ) : null}
-        </Badge>
-      ))}
-    </div>
   );
 }
 
@@ -495,52 +337,6 @@ function TooltipMetric({
   );
 }
 
-function reconcileSelectedPositionIds({
-  availableSeries,
-  defaultSelectedPositionIds,
-  selectedPositionIds,
-}: {
-  availableSeries: readonly PositionValuationSeries[];
-  defaultSelectedPositionIds: readonly string[];
-  selectedPositionIds: readonly string[];
-}) {
-  const availablePositionIds = new Set(
-    availableSeries.map((series) => series.portfolioPositionId),
-  );
-  const nextSelectedPositionIds = selectedPositionIds
-    .filter((positionId) => availablePositionIds.has(positionId))
-    .slice(0, MAX_VISIBLE_POSITION_SERIES);
-
-  return nextSelectedPositionIds.length > 0
-    ? nextSelectedPositionIds
-    : [...defaultSelectedPositionIds];
-}
-
-function toggleSelectedPositionId({
-  checked,
-  currentPositionIds,
-  maxSelected,
-  positionId,
-}: {
-  checked: boolean;
-  currentPositionIds: readonly string[];
-  maxSelected: number;
-  positionId: string;
-}) {
-  if (checked) {
-    return currentPositionIds.includes(positionId) ||
-      currentPositionIds.length >= maxSelected
-      ? [...currentPositionIds]
-      : [...currentPositionIds, positionId];
-  }
-
-  return currentPositionIds.length <= 1
-    ? [...currentPositionIds]
-    : currentPositionIds.filter((selectedPositionId) => {
-        return selectedPositionId !== positionId;
-      });
-}
-
 function getPositionValuationChartData(
   timeline: readonly PortfolioAccountValuationTimelinePoint[],
   positionSeries: readonly PositionValuationSeries[],
@@ -602,6 +398,7 @@ function getPositionValuationSeries(
     .map(([portfolioPositionId, position], index) => ({
       color: POSITION_LINE_COLORS[index % POSITION_LINE_COLORS.length]!,
       dataKey: `position_${index}`,
+      id: portfolioPositionId,
       label: position.label,
       portfolioPositionId,
     }));
