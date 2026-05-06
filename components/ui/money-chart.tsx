@@ -9,6 +9,20 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
+ * Shared palette for optional money-chart lines that can be selected by users.
+ *
+ * The first five colors are intentionally distinct because selectable charts
+ * cap visible optional series at five lines.
+ */
+export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
+  '#1f8f70',
+  '#d1a85f',
+  '#7c9fda',
+  '#d07a8f',
+  '#a8a29e',
+] as const;
+
+/**
  * Formats a dated chart tick with the French short day/month display.
  *
  * @param timestamp UTC timestamp in milliseconds.

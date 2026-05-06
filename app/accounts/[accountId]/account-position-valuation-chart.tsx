@@ -35,21 +35,11 @@ import {
   formatMoneyChartFullDate,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
-
-const POSITION_LINE_COLORS = [
-  '#1f8f70',
-  '#2fb894',
-  '#7dd3bc',
-  '#d1a85f',
-  '#a8a29e',
-  '#d6d3d1',
-  '#b6a26f',
-  '#74b8a4',
-] as const;
 
 const MAX_VISIBLE_POSITION_SERIES = 5;
 
@@ -396,7 +386,10 @@ function getPositionValuationSeries(
   return [...positions.entries()]
     .sort((left, right) => right[1].value - left[1].value)
     .map(([portfolioPositionId, position], index) => ({
-      color: POSITION_LINE_COLORS[index % POSITION_LINE_COLORS.length]!,
+      color:
+        SELECTABLE_MONEY_CHART_SERIES_COLORS[
+          index % SELECTABLE_MONEY_CHART_SERIES_COLORS.length
+        ]!,
       dataKey: `position_${index}`,
       id: portfolioPositionId,
       label: position.label,

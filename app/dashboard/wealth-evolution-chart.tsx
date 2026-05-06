@@ -36,22 +36,13 @@ import {
   formatMoneyChartFullDate,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
 const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
 const MAX_VISIBLE_ACCOUNT_SERIES = 5;
-const ACCOUNT_LINE_COLORS = [
-  '#1f8f70',
-  '#2fb894',
-  '#7dd3bc',
-  '#d1a85f',
-  '#a8a29e',
-  '#d6d3d1',
-  '#b6a26f',
-  '#74b8a4',
-] as const;
 
 type WealthEvolutionChartProps = {
   currency: string;
@@ -426,7 +417,10 @@ function getWealthEvolutionAccountSeries(
   return [...accounts.entries()]
     .sort((left, right) => right[1].value - left[1].value)
     .map(([accountId, account], index) => ({
-      color: ACCOUNT_LINE_COLORS[index % ACCOUNT_LINE_COLORS.length]!,
+      color:
+        SELECTABLE_MONEY_CHART_SERIES_COLORS[
+          index % SELECTABLE_MONEY_CHART_SERIES_COLORS.length
+        ]!,
       dataKey: `account_${index}`,
       id: accountId,
       label: account.label,
