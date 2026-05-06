@@ -39,6 +39,35 @@ describe('AccountPositionValuationChart', () => {
     expect(screen.queryByText('Fonds euro')).not.toBeInTheDocument();
   });
 
+  it('shows an empty chart state when active positions have no valuations', () => {
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world']}
+        timeline={[]}
+      />,
+    );
+
+    expect(screen.getByText('Aucune position valorisée')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Les lignes apparaîtront dès qu’au moins une position/i),
+    ).toBeInTheDocument();
+  });
+
+  it('warns when selected positions have missing valuation points', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world', 'position-euro']}
+        timeline={gappedAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Données incomplètes')).toBeInTheDocument();
+  });
+
   it('defaults to five positions and lets users choose another position', () => {
     mockResizeObserver();
 
@@ -166,6 +195,53 @@ const largeAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
       isComplete: true,
       totalPositionsCount: 6,
       valuedPositionsCount: 6,
+    },
+    valuedAt: new Date('2026-04-02T00:00:00.000Z'),
+  },
+];
+
+const gappedAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
+  {
+    cashBalance: '100.00',
+    positionValueTotal: '900.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '650.00',
+      },
+      {
+        portfolioPositionId: 'position-euro',
+        positionLabel: 'Fonds euro',
+        positionSymbol: null,
+        value: '250.00',
+      },
+    ],
+    totalValue: '1000.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 2,
+    },
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  },
+  {
+    cashBalance: '150.00',
+    positionValueTotal: '600.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '600.00',
+      },
+    ],
+    totalValue: '750.00',
+    valuationCoverage: {
+      isComplete: false,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 1,
     },
     valuedAt: new Date('2026-04-02T00:00:00.000Z'),
   },

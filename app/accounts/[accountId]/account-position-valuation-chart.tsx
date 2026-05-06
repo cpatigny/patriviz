@@ -43,6 +43,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { StatusAlert } from '@/components/ui/status-alert';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -135,14 +136,21 @@ export function AccountPositionValuationChart({
     () => getPositionValuationChartConfig(positionSeries),
     [positionSeries],
   );
+  const hasSelectedPositionGaps = chartData.some((point) =>
+    point.positionSeriesValues.some((position) => position.value == null),
+  );
   const filteredPositionSeries = allPositionSeries.filter((series) =>
     series.label
       .toLocaleLowerCase('fr-FR')
       .includes(positionSearch.trim().toLocaleLowerCase('fr-FR')),
   );
 
-  if (chartData.length === 0 || allPositionSeries.length === 0) {
+  if (positionIds.length === 0) {
     return null;
+  }
+
+  if (chartData.length === 0 || allPositionSeries.length === 0) {
+    return <PositionValuationEmptyState />;
   }
 
   return (
@@ -167,6 +175,15 @@ export function AccountPositionValuationChart({
           />
         ) : null}
       </div>
+
+      {hasSelectedPositionGaps ? (
+        <StatusAlert
+          className="mt-4"
+          variant="warning"
+          title="Données incomplètes"
+          description="Certaines positions sélectionnées n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible."
+        />
+      ) : null}
 
       <ChartContainer config={chartConfig} className="mt-5 h-[16.25rem] w-full">
         <LineChart
@@ -232,6 +249,25 @@ export function AccountPositionValuationChart({
           selectedPositionSeries={positionSeries}
         />
       ) : null}
+    </Card>
+  );
+}
+
+function PositionValuationEmptyState() {
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-2">
+        <CardLabel size="md">Valorisation par position</CardLabel>
+        <CardTitle size="xl">Aucune position valorisée</CardTitle>
+        <CardDescription>
+          Ajoutez une valorisation pour afficher l’évolution individuelle de vos
+          positions.
+        </CardDescription>
+      </div>
+      <div className="mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
+        Les lignes apparaîtront dès qu’au moins une position aura une valeur
+        enregistrée.
+      </div>
     </Card>
   );
 }
@@ -401,7 +437,15 @@ function PositionValuationTooltip({
       <p className="font-medium text-white">{point.dateLabel}</p>
       <dl className="grid gap-2">
         {point.positionSeriesValues.map((position) =>
-          position.value == null ? null : (
+          position.value == null ? (
+            <TooltipMetric
+              key={position.dataKey}
+              color={`var(--color-${position.dataKey})`}
+              label={position.label}
+              unavailable
+              value="Non valorisée"
+            />
+          ) : (
             <TooltipMetric
               key={position.dataKey}
               color={`var(--color-${position.dataKey})`}
@@ -421,10 +465,12 @@ function PositionValuationTooltip({
 function TooltipMetric({
   color,
   label,
+  unavailable = false,
   value,
 }: {
   color: string;
   label: string;
+  unavailable?: boolean;
   value: string;
 }) {
   return (
@@ -437,7 +483,12 @@ function TooltipMetric({
         />
         <span className="truncate">{label}</span>
       </dt>
-      <dd className="font-mono text-xs font-medium tabular-nums text-white">
+      <dd
+        className={cn(
+          'font-mono text-xs font-medium tabular-nums',
+          unavailable ? 'text-muted-foreground' : 'text-white',
+        )}
+      >
         {value}
       </dd>
     </div>

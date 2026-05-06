@@ -31,6 +31,7 @@ import {
   MoneyChartLegend,
   MoneyChartLegendItem,
 } from '@/components/ui/money-chart';
+import { StatusAlert } from '@/components/ui/status-alert';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -81,9 +82,12 @@ export function AccountValuationChart({
 }: AccountValuationChartProps) {
   const chartData = getAccountValuationChartData(timeline);
   const latestPoint = chartData.at(-1);
+  const hasIncompleteCoverage = chartData.some(
+    (point) => !point.valuationCoverage.isComplete,
+  );
 
   if (!latestPoint) {
-    return null;
+    return <AccountValuationEmptyState />;
   }
 
   return (
@@ -106,6 +110,15 @@ export function AccountValuationChart({
           className="sm:mt-1"
         />
       </div>
+
+      {hasIncompleteCoverage ? (
+        <StatusAlert
+          className="mt-4"
+          variant="warning"
+          title="Valorisations partielles"
+          description="Certains points ne couvrent pas toutes les positions suivies. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles."
+        />
+      ) : null}
 
       <ChartContainer
         config={accountValuationChartConfig}
@@ -187,6 +200,25 @@ export function AccountValuationChart({
         </LineChart>
       </ChartContainer>
       <AccountValuationChartLegend />
+    </Card>
+  );
+}
+
+function AccountValuationEmptyState() {
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-2">
+        <CardLabel size="md">Évolution du compte</CardLabel>
+        <CardTitle size="xl">Aucune donnée à afficher</CardTitle>
+        <CardDescription>
+          Ajoutez une valorisation pour commencer à suivre l’évolution de ce
+          compte.
+        </CardDescription>
+      </div>
+      <div className="mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
+        Le graphique apparaîtra dès qu’un premier point de valorisation sera
+        disponible.
+      </div>
     </Card>
   );
 }
