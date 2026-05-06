@@ -9,6 +9,7 @@ import type {
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   calculatePortfolioAccountCashBalance,
+  calculatePortfolioNetCashContributions,
   calculatePortfolioPositionHoldings,
   createPortfolioTransaction,
   type FindAccessiblePortfolioAccount,
@@ -827,6 +828,44 @@ describe('portfolio transaction services', () => {
         },
       ]),
     ).toBe('500.00');
+  });
+
+  it('derives net cash contributions from deposits and withdrawals only', () => {
+    expect(
+      calculatePortfolioNetCashContributions([
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '1500.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          amount: '400.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '18.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          amount: '250.00',
+        },
+      ]),
+    ).toBe('1250.00');
+  });
+
+  it('allows net cash contributions to be negative after withdrawals', () => {
+    expect(
+      calculatePortfolioNetCashContributions([
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          amount: '300.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.fee,
+          amount: '10.00',
+        },
+      ]),
+    ).toBe('-300.00');
   });
 
   it('derives security holdings from opening, buy, and sell transactions', () => {

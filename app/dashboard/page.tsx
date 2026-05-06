@@ -13,6 +13,7 @@ import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/po
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import { calculatePortfolioNetCashContributions } from '@/lib/portfolio/portfolio-transactions';
 import {
   calculateCurrentPortfolioWealthValue,
   calculatePortfolioAccountValuationTimeline,
@@ -21,6 +22,7 @@ import {
 
 import { AccountAllocationCard } from './account-allocation-card';
 import { CurrentWealthCard } from './current-wealth-card';
+import { NetCashContributionsCard } from './net-cash-contributions-card';
 import { WealthEvolutionChart } from './wealth-evolution-chart';
 
 export default async function DashboardPage() {
@@ -36,37 +38,44 @@ export default async function DashboardPage() {
   const accounts = await listPrismaActivePortfolioAccountsByProfileId(
     currentProfile.profile.id,
   );
-  const wealthTimeline = calculatePortfolioWealthValuationTimeline(
-    await Promise.all(
-      accounts.map(async (account) => {
-        const [positions, transactions, valuationSnapshots] = await Promise.all(
-          [
-            listPrismaPortfolioPositionsByAccountIdForProfile(
-              currentProfile.profile.id,
-              account.id,
-            ),
-            listPrismaPortfolioTransactionsByAccountIdForProfile(
-              currentProfile.profile.id,
-              account.id,
-            ),
-            listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
-              currentProfile.profile.id,
-              account.id,
-            ),
-          ],
-        );
+  const accountAnalytics = await Promise.all(
+    accounts.map(async (account) => {
+      const [positions, transactions, valuationSnapshots] = await Promise.all([
+        listPrismaPortfolioPositionsByAccountIdForProfile(
+          currentProfile.profile.id,
+          account.id,
+        ),
+        listPrismaPortfolioTransactionsByAccountIdForProfile(
+          currentProfile.profile.id,
+          account.id,
+        ),
+        listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+          currentProfile.profile.id,
+          account.id,
+        ),
+      ]);
 
-        return {
-          accountId: account.id,
-          accountName: account.name,
-          timeline: calculatePortfolioAccountValuationTimeline(
-            transactions,
-            valuationSnapshots,
-            positions,
-          ),
-        };
-      }),
-    ),
+      return {
+        accountId: account.id,
+        accountName: account.name,
+        timeline: calculatePortfolioAccountValuationTimeline(
+          transactions,
+          valuationSnapshots,
+          positions,
+        ),
+        transactions,
+      };
+    }),
+  );
+  const wealthTimeline = calculatePortfolioWealthValuationTimeline(
+    accountAnalytics.map((account) => ({
+      accountId: account.accountId,
+      accountName: account.accountName,
+      timeline: account.timeline,
+    })),
+  );
+  const netCashContributions = calculatePortfolioNetCashContributions(
+    accountAnalytics.flatMap((account) => account.transactions),
   );
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
 
@@ -91,10 +100,14 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid items-start gap-4">
+        <section className="grid items-stretch gap-4 lg:grid-cols-2">
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
+          />
+          <NetCashContributionsCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            netCashContributions={netCashContributions}
           />
         </section>
 

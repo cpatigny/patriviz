@@ -27,7 +27,7 @@ export function CurrentWealthCard({
 }: CurrentWealthCardProps) {
   if (!currentWealth) {
     return (
-      <Card className="px-6 py-6">
+      <Card className="h-full px-6 py-6">
         <div className="space-y-4">
           <div className="space-y-2">
             <CardLabel>Valeur actuelle</CardLabel>
@@ -46,7 +46,7 @@ export function CurrentWealthCard({
   }
 
   return (
-    <Card className="px-6 py-6">
+    <Card className="h-full px-6 py-6">
       <div className="space-y-3">
         <div className="space-y-3">
           <div className="space-y-2">

@@ -248,6 +248,35 @@ export function calculatePortfolioAccountCashBalance(
 }
 
 /**
+ * Derives net cash contributions from explicit deposits and withdrawals only.
+ *
+ * @param transactions Transaction ledger rows to inspect.
+ * @returns Deposits minus withdrawals as a normalized money string.
+ */
+export function calculatePortfolioNetCashContributions(
+  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+) {
+  const netContributionsInMinorUnits = transactions.reduce(
+    (total, transaction) => {
+      const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
+
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+        return total + amountInMinorUnits;
+      }
+
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
+        return total - amountInMinorUnits;
+      }
+
+      return total;
+    },
+    0,
+  );
+
+  return minorUnitsToMoneyAmount(netContributionsInMinorUnits);
+}
+
+/**
  * Derives current position holdings from the transaction ledger.
  */
 export function calculatePortfolioPositionHoldings(

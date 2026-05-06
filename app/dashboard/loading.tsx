@@ -13,12 +13,33 @@ export default function DashboardLoading() {
   return (
     <AppLoadingShell pageClassName="gap-5 lg:gap-6">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
+      <section className="grid items-start gap-4 lg:grid-cols-2">
+        <DashboardMetricCardSkeleton />
+        <DashboardMetricCardSkeleton />
+      </section>
       <DashboardChartSkeleton />
       <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <DashboardAllocationCardSkeleton />
         <DashboardAccountsCardSkeleton />
       </section>
     </AppLoadingShell>
+  );
+}
+
+function DashboardMetricCardSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-3">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-8 w-44 rounded-full" />
+        </div>
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-full rounded-full" />
+          <Skeleton className="h-4 w-4/5 rounded-full" />
+        </div>
+      </div>
+    </Card>
   );
 }
 
