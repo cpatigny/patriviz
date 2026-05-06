@@ -13,7 +13,10 @@ import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/po
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
-import { calculatePortfolioNetCashContributions } from '@/lib/portfolio/portfolio-transactions';
+import {
+  calculatePortfolioIncomeAndFees,
+  calculatePortfolioNetCashContributions,
+} from '@/lib/portfolio/portfolio-transactions';
 import {
   calculateCurrentPortfolioWealthValue,
   calculatePortfolioAccountValuationTimeline,
@@ -22,6 +25,7 @@ import {
 
 import { AccountAllocationCard } from './account-allocation-card';
 import { CurrentWealthCard } from './current-wealth-card';
+import { IncomeAndFeesCard } from './income-and-fees-card';
 import { NetCashContributionsCard } from './net-cash-contributions-card';
 import { WealthEvolutionChart } from './wealth-evolution-chart';
 
@@ -74,14 +78,17 @@ export default async function DashboardPage() {
       timeline: account.timeline,
     })),
   );
-  const netCashContributions = calculatePortfolioNetCashContributions(
-    accountAnalytics.flatMap((account) => account.transactions),
+  const transactions = accountAnalytics.flatMap(
+    (account) => account.transactions,
   );
+  const netCashContributions =
+    calculatePortfolioNetCashContributions(transactions);
+  const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
 
   return (
     <AppShell user={user}>
-      <AppPage className="gap-5 lg:gap-6">
+      <AppPage className="gap-4 lg:gap-4">
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
@@ -100,7 +107,7 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid items-stretch gap-4 lg:grid-cols-2">
+        <section className="grid items-stretch gap-4 lg:grid-cols-3">
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
@@ -108,6 +115,10 @@ export default async function DashboardPage() {
           <NetCashContributionsCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             netCashContributions={netCashContributions}
+          />
+          <IncomeAndFeesCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            incomeAndFees={incomeAndFees}
           />
         </section>
 

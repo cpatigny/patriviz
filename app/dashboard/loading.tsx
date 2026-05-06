@@ -11,9 +11,10 @@ import { Skeleton } from '@/components/ui/skeleton';
  */
 export default function DashboardLoading() {
   return (
-    <AppLoadingShell pageClassName="gap-5 lg:gap-6">
+    <AppLoadingShell pageClassName="gap-4 lg:gap-4">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
-      <section className="grid items-start gap-4 lg:grid-cols-2">
+      <section className="grid items-start gap-4 lg:grid-cols-3">
+        <DashboardMetricCardSkeleton />
         <DashboardMetricCardSkeleton />
         <DashboardMetricCardSkeleton />
       </section>

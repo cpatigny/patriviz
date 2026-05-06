@@ -57,7 +57,7 @@ export function AccountAllocationCard({
                 {formatMoneyCurrency(latestPoint.totalValue, currency)}
               </p>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-4">
               {allocationRows.map((row) => (
                 <AccountAllocationItem
                   key={row.accountId}
@@ -119,7 +119,7 @@ function AccountAllocationItem({
             {formatMoneyCurrency(row.totalValue.toFixed(2), currency)}
           </p>
         </div>
-        <p className="shrink-0 font-mono text-xs font-medium tabular-nums text-zinc-300">
+        <p className="shrink-0 text-sm font-medium tabular-nums text-zinc-300">
           {formatAllocationPercentage(row.percentage)}
         </p>
       </div>

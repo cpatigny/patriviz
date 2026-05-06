@@ -9,6 +9,7 @@ import type {
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   calculatePortfolioAccountCashBalance,
+  calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
   calculatePortfolioPositionHoldings,
   createPortfolioTransaction,
@@ -866,6 +867,61 @@ describe('portfolio transaction services', () => {
         },
       ]),
     ).toBe('-300.00');
+  });
+
+  it('derives dividend income and fees from account history', () => {
+    expect(
+      calculatePortfolioIncomeAndFees([
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '1500.00',
+          feeAmount: null,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '42.50',
+          feeAmount: null,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          amount: '401.20',
+          feeAmount: '1.20',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          amount: '250.00',
+          feeAmount: '2.00',
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.fee,
+          amount: '5.00',
+          feeAmount: null,
+        },
+      ]),
+    ).toEqual({
+      dividendsTotal: '42.50',
+      feesTotal: '8.20',
+    });
+  });
+
+  it('returns zero income and fees when no matching history exists', () => {
+    expect(
+      calculatePortfolioIncomeAndFees([
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '1500.00',
+          feeAmount: null,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          amount: '100.00',
+          feeAmount: null,
+        },
+      ]),
+    ).toEqual({
+      dividendsTotal: '0.00',
+      feesTotal: '0.00',
+    });
   });
 
   it('derives security holdings from opening, buy, and sell transactions', () => {

@@ -103,6 +103,14 @@ export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
   | { code: CreatePortfolioTransactionErrorCode; ok: false };
 
+/**
+ * Income and fee totals derived from transaction history.
+ */
+export type PortfolioIncomeAndFeesSummary = {
+  dividendsTotal: string;
+  feesTotal: string;
+};
+
 type NormalizedTransactionPayload = {
   amount: string;
   feeAmount: string | null;
@@ -274,6 +282,62 @@ export function calculatePortfolioNetCashContributions(
   );
 
   return minorUnitsToMoneyAmount(netContributionsInMinorUnits);
+}
+
+/**
+ * Derives dividend income and paid fees from portfolio transactions.
+ *
+ * @param transactions Transaction ledger rows to inspect.
+ * @returns Separate normalized money totals for dividends and fees.
+ */
+export function calculatePortfolioIncomeAndFees(
+  transactions: readonly Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'feeAmount' | 'kind'
+  >[],
+): PortfolioIncomeAndFeesSummary {
+  const totals = transactions.reduce(
+    (currentTotals, transaction) => {
+      const feeAmountInMinorUnits = transaction.feeAmount
+        ? moneyAmountToMinorUnits(transaction.feeAmount)
+        : 0;
+
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
+        return {
+          dividendsInMinorUnits:
+            currentTotals.dividendsInMinorUnits +
+            moneyAmountToMinorUnits(transaction.amount),
+          feesInMinorUnits:
+            currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
+        };
+      }
+
+      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
+        return {
+          dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
+          feesInMinorUnits:
+            currentTotals.feesInMinorUnits +
+            moneyAmountToMinorUnits(transaction.amount) +
+            feeAmountInMinorUnits,
+        };
+      }
+
+      return {
+        dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
+        feesInMinorUnits:
+          currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
+      };
+    },
+    {
+      dividendsInMinorUnits: 0,
+      feesInMinorUnits: 0,
+    },
+  );
+
+  return {
+    dividendsTotal: minorUnitsToMoneyAmount(totals.dividendsInMinorUnits),
+    feesTotal: minorUnitsToMoneyAmount(totals.feesInMinorUnits),
+  };
 }
 
 /**
