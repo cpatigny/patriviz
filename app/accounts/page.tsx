@@ -1,9 +1,9 @@
-﻿import { ArrowRight, Archive, Building2, CircleCheck } from 'lucide-react';
+import { Archive, Building2, CircleCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
@@ -148,17 +148,9 @@ export default async function AccountsPage({
                         </div>
                       </div>
 
-                      <ActionLink
-                        href={getAccountRoute(account.id)}
-                        iconEnd={
-                          <ArrowRight
-                            aria-hidden="true"
-                            className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                          />
-                        }
-                      >
+                      <ActionArrowLink href={getAccountRoute(account.id)}>
                         Voir le compte
-                      </ActionLink>
+                      </ActionArrowLink>
                       {showsArchivedAccounts ? (
                         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                           <RestorePortfolioAccountButton

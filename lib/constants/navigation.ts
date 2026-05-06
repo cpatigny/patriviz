@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @fileoverview Shared application navigation definitions used by the
  * protected app shell on desktop and mobile surfaces.
  */

@@ -1,4 +1,4 @@
-﻿import {
+import {
   APP_NAVIGATION_ITEMS,
   isAppNavigationItemActive,
 } from '@/lib/constants/navigation';

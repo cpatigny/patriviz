@@ -2,7 +2,7 @@ import { ArrowLeft, Mail, ShieldCheck, UserRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { ActionArrowLink, ActionLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -139,9 +139,9 @@ export default async function SettingsPage() {
                     techniques réservées aux administrateurs.
                   </CardDescription>
                 </div>
-                <ActionLink href={APP_ROUTES.admin}>
+                <ActionArrowLink href={APP_ROUTES.admin}>
                   Ouvrir l’administration
-                </ActionLink>
+                </ActionArrowLink>
               </div>
             </Card>
           ) : null}

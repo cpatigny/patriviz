@@ -1,9 +1,9 @@
-import { ArrowRight, LockKeyhole, UsersRound } from 'lucide-react';
+import { LockKeyhole, UsersRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
-import { ActionLink } from '@/components/ui/action';
+import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
@@ -67,18 +67,9 @@ export default async function AdminPage() {
                   <CardDescription className="flex-1">
                     {description}
                   </CardDescription>
-                  <ActionLink
-                    href={href}
-                    className="mt-auto self-start"
-                    iconEnd={
-                      <ArrowRight
-                        aria-hidden="true"
-                        className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-                      />
-                    }
-                  >
+                  <ActionArrowLink href={href} className="mt-auto self-start">
                     Ouvrir
-                  </ActionLink>
+                  </ActionArrowLink>
                 </div>
               </Card>
             ),

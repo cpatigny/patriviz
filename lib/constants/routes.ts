@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @fileoverview Shared route and auth query constants used across the app and
  * test suite.
  */

@@ -1,8 +1,8 @@
-﻿import { redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
+import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
@@ -103,9 +103,9 @@ export default async function DashboardPage() {
                   graphiques.
                 </CardDescription>
               </div>
-              <ActionLink href={APP_ROUTES.accounts}>
+              <ActionArrowLink href={APP_ROUTES.accounts}>
                 Voir les comptes
-              </ActionLink>
+              </ActionArrowLink>
             </div>
           </Card>
         </section>

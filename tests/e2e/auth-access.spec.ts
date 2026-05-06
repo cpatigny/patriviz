@@ -1,4 +1,4 @@
-﻿import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import { ACCOUNT_ACCESS_LABELS } from '../../lib/constants/admin';
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';

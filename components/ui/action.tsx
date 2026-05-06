@@ -1,6 +1,7 @@
 import type * as React from 'react';
 import Link from 'next/link';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { ArrowRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -47,6 +48,11 @@ type ActionButtonProps = ActionSharedProps &
 
 type ActionLinkProps = ActionSharedProps &
   Omit<React.ComponentProps<typeof Link>, 'className' | 'children'>;
+
+type ActionArrowLinkProps = Omit<ActionLinkProps, 'iconEnd'>;
+
+const ACTION_ARROW_RIGHT_ICON_CLASS =
+  'h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5';
 
 function ActionContent({
   children,
@@ -118,5 +124,25 @@ export function ActionLink({
         {children}
       </ActionContent>
     </Link>
+  );
+}
+
+/**
+ * Shared forward-navigation CTA with the product action styling and animated
+ * right arrow used across cards and empty states.
+ */
+export function ActionArrowLink({ children, ...props }: ActionArrowLinkProps) {
+  return (
+    <ActionLink
+      iconEnd={
+        <ArrowRight
+          aria-hidden="true"
+          className={ACTION_ARROW_RIGHT_ICON_CLASS}
+        />
+      }
+      {...props}
+    >
+      {children}
+    </ActionLink>
   );
 }

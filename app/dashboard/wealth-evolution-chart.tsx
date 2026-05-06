@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * @fileoverview Consolidated wealth evolution chart for the private dashboard.
@@ -14,7 +14,7 @@ import {
   type TooltipValueType,
 } from 'recharts';
 
-import { ActionLink } from '@/components/ui/action';
+import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -153,7 +153,9 @@ function WealthEvolutionEmptyState() {
           suivre l’évolution de votre patrimoine.
         </CardDescription>
         <div className="mt-6">
-          <ActionLink href={APP_ROUTES.accounts}>Voir les comptes</ActionLink>
+          <ActionArrowLink href={APP_ROUTES.accounts}>
+            Voir les comptes
+          </ActionArrowLink>
         </div>
       </div>
     </Card>
