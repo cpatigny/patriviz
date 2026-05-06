@@ -1,5 +1,4 @@
 import {
-  AppLoadingCardGrid,
   AppLoadingHeader,
   AppLoadingShell,
 } from '@/components/app/app-loading-skeleton';
@@ -13,31 +12,72 @@ import { Skeleton } from '@/components/ui/skeleton';
 export default function DashboardLoading() {
   return (
     <AppLoadingShell>
-      <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-80" action />
-      <Card className="px-5 py-5 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-44 rounded-full" />
-            <Skeleton className="h-8 w-40 rounded-full" />
-            <Skeleton className="h-4 w-32 rounded-full" />
-          </div>
-          <Skeleton className="h-7 w-36 rounded-full" />
-        </div>
-        <div className="mt-5 h-[280px] w-full rounded-xl border border-border/70 p-4">
-          <div className="flex h-full items-end gap-3">
-            <Skeleton className="h-1/3 flex-1 rounded-t-md" />
-            <Skeleton className="h-2/5 flex-1 rounded-t-md" />
-            <Skeleton className="h-1/2 flex-1 rounded-t-md" />
-            <Skeleton className="h-3/5 flex-1 rounded-t-md" />
-            <Skeleton className="h-4/5 flex-1 rounded-t-md" />
-            <Skeleton className="h-3/4 flex-1 rounded-t-md" />
-          </div>
-        </div>
-      </Card>
-      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)]">
-        <AppLoadingCardGrid count={1} columnsClassName="" />
-        <AppLoadingCardGrid count={2} columnsClassName="" />
+      <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
+      <DashboardChartSkeleton />
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <DashboardAccountsCardSkeleton />
       </section>
     </AppLoadingShell>
+  );
+}
+
+function DashboardChartSkeleton() {
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-44 rounded-full" />
+          <Skeleton className="h-8 w-40 rounded-full" />
+          <Skeleton className="h-4 w-36 rounded-full" />
+        </div>
+        <Skeleton className="h-7 w-36 rounded-full" />
+      </div>
+      <div className="mt-5 h-[280px] w-full rounded-xl border border-border/70 px-4 py-5">
+        <div className="flex h-full gap-3">
+          <div className="flex w-14 flex-col justify-between py-2">
+            <Skeleton className="h-3 w-10 rounded-full" />
+            <Skeleton className="h-3 w-12 rounded-full" />
+            <Skeleton className="h-3 w-8 rounded-full" />
+            <Skeleton className="h-3 w-11 rounded-full" />
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <div className="absolute inset-0 flex flex-col justify-between py-2">
+              {Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-px w-full rounded-full" />
+              ))}
+            </div>
+            <div className="absolute inset-x-0 top-[22%] h-[42%]">
+              <Skeleton className="absolute left-[2%] top-[58%] h-2 w-[28%] rotate-[-8deg] rounded-full" />
+              <Skeleton className="absolute left-[28%] top-[43%] h-2 w-[24%] rotate-[-16deg] rounded-full" />
+              <Skeleton className="absolute left-[50%] top-[34%] h-2 w-[24%] rotate-[10deg] rounded-full" />
+              <Skeleton className="absolute left-[72%] top-[41%] h-2 w-[25%] rotate-[-6deg] rounded-full" />
+            </div>
+            <div className="absolute inset-x-0 bottom-0 flex justify-between">
+              <Skeleton className="h-3 w-12 rounded-full" />
+              <Skeleton className="h-3 w-12 rounded-full" />
+              <Skeleton className="h-3 w-12 rounded-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function DashboardAccountsCardSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-20 rounded-full" />
+          <Skeleton className="h-7 w-56 max-w-full rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-4/5 rounded-full" />
+          </div>
+        </div>
+        <Skeleton className="h-11 w-40 rounded-xl" />
+      </div>
+    </Card>
   );
 }
