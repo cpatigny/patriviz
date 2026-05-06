@@ -1,8 +1,8 @@
 import {
   AppLoadingHeader,
   AppLoadingShell,
-  AppLoadingTable,
 } from '@/components/app/app-loading-skeleton';
+import { AdminTableLoadingSkeleton } from '@/components/admin/admin-loading-skeleton';
 
 /**
  * Loading state for the connected accounts administration page while account
@@ -12,7 +12,11 @@ export default function AdminAccountsLoading() {
   return (
     <AppLoadingShell>
       <AppLoadingHeader eyebrowWidth="w-32" titleWidth="w-72" />
-      <AppLoadingTable rows={5} />
+      <AdminTableLoadingSkeleton
+        columnWidths={['34%', '18%', '28%', '20%']}
+        desktopShowFromClassName="min-[68.75rem]:block"
+        mobileHideFromClassName="min-[68.75rem]:hidden"
+      />
     </AppLoadingShell>
   );
 }

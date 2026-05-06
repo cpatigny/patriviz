@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table';
 
 import { AdminPageHeader } from './admin-page-header';
+import { AdminTableLoadingSkeleton } from './admin-loading-skeleton';
 import {
   AdminResponsiveDataRow,
   AdminResponsiveList,
@@ -68,6 +69,28 @@ describe('admin shared components', () => {
     );
     expect(screen.getByText('2 comptes')).toBeInTheDocument();
     expect(screen.getByText('Aucune ligne.')).toBeInTheDocument();
+  });
+
+  it('renders the shared admin table loading skeleton', () => {
+    const { container } = render(
+      <AdminTableLoadingSkeleton
+        actionWidths={['w-24', 'w-44']}
+        columnWidths={['28%', '30%', '15%', '15%', '12%']}
+        desktopShowFromClassName="min-[61.25rem]:block"
+        mobileHideFromClassName="min-[61.25rem]:hidden"
+        rows={2}
+      />,
+    );
+
+    expect(
+      container.querySelector('.min-\\[61\\.25rem\\]\\:hidden'),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector('.min-\\[61\\.25rem\\]\\:block'),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
+      29,
+    );
   });
 
   it('renders admin tables directly on top of the shared table primitive', () => {
