@@ -79,7 +79,7 @@ export default async function AdminAccountsPage() {
         >
           {accounts.length > 0 ? (
             <>
-              <AdminResponsiveList hideFromClassName="min-[1100px]:hidden">
+              <AdminResponsiveList hideFromClassName="min-[68.75rem]:hidden">
                 {accounts.map((account) => {
                   const profileName =
                     account.profile.displayName ?? 'Profil sans nom';
@@ -138,7 +138,7 @@ export default async function AdminAccountsPage() {
                 })}
               </AdminResponsiveList>
 
-              <div className="hidden min-[1100px]:block">
+              <div className="hidden min-[68.75rem]:block">
                 <Table className="divide-y divide-border">
                   <colgroup>
                     <col className="w-[34%]" />

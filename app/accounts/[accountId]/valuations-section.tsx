@@ -114,7 +114,7 @@ export function ValuationHistorySection({
             timeline={accountValuationTimeline}
           />
 
-          <div className="hidden space-y-4 min-[900px]:block">
+          <div className="hidden space-y-4 min-[56.25rem]:block">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
               <AccountHistoryGroupCard key={dateKey}>
                 <AccountHistoryGroupHeader
@@ -195,7 +195,7 @@ export function ValuationHistorySection({
             ))}
           </div>
 
-          <div className="space-y-2 min-[900px]:hidden">
+          <div className="space-y-2 min-[56.25rem]:hidden">
             {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
               <AccountHistoryGroupCard key={dateKey} className="rounded-xl">
                 <AccountHistoryGroupHeader

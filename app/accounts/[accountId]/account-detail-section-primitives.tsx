@@ -57,7 +57,7 @@ export function AccountHistoryGroupCard({
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-[24px] border border-border bg-card',
+        'overflow-hidden rounded-[1.5rem] border border-border bg-card',
         className,
       )}
     >

@@ -84,14 +84,14 @@ function AccountDetailTabsSkeleton() {
   return (
     <div className="space-y-6" aria-hidden="true">
       <div>
-        <div className="inline-flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[450px]:gap-1 min-[450px]:rounded-xl min-[450px]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5">
-          <Skeleton className="h-5 w-[3.8rem] min-[450px]:h-7 min-[450px]:w-[5rem] min-[450px]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
-          <Skeleton className="h-5 w-[4.5rem] min-[450px]:h-7 min-[450px]:w-[5.7rem] min-[450px]:rounded-lg sm:h-10 sm:w-[6.8rem] sm:rounded-xl" />
-          <Skeleton className="h-5 w-[4.8rem] min-[450px]:h-7 min-[450px]:w-[6.4rem] min-[450px]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
+        <div className="inline-flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5">
+          <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.5rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5.7rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[6.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
         </div>
       </div>
       <div className="space-y-4">
-        <div className="rounded-[24px] border border-border bg-card p-5">
+        <div className="rounded-[1.5rem] border border-border bg-card p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
               <Skeleton className="h-4 w-40 rounded-full" />
@@ -100,7 +100,7 @@ function AccountDetailTabsSkeleton() {
             </div>
             <Skeleton className="h-7 w-36 rounded-full" />
           </div>
-          <div className="mt-5 h-[260px] w-full rounded-xl border border-border/70 p-4">
+          <div className="mt-5 h-[16.25rem] w-full rounded-xl border border-border/70 p-4">
             <div className="flex h-full items-end gap-3">
               <Skeleton className="h-1/3 flex-1 rounded-t-md" />
               <Skeleton className="h-2/5 flex-1 rounded-t-md" />
@@ -117,7 +117,7 @@ function AccountDetailTabsSkeleton() {
           </div>
         </div>
 
-        <div className="rounded-[24px] border border-border bg-card p-5">
+        <div className="rounded-[1.5rem] border border-border bg-card p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-2">
               <Skeleton className="h-7 w-20 rounded-md" />

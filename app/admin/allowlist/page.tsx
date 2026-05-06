@@ -61,7 +61,7 @@ export default async function AdminAllowlistPage() {
         >
           {entries.length > 0 ? (
             <>
-              <AdminResponsiveList hideFromClassName="min-[980px]:hidden">
+              <AdminResponsiveList hideFromClassName="min-[61.25rem]:hidden">
                 {entries.map((entry) => (
                   <AdminResponsiveListItem
                     key={entry.id}
@@ -100,7 +100,7 @@ export default async function AdminAllowlistPage() {
                 ))}
               </AdminResponsiveList>
 
-              <div className="hidden min-[980px]:block">
+              <div className="hidden min-[61.25rem]:block">
                 <Table className="divide-y divide-border">
                   <colgroup>
                     <col className="w-[28%]" />

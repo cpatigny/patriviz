@@ -247,7 +247,7 @@ function PositionList({
 
   return (
     <>
-      <div className="overflow-hidden rounded-[24px] border border-border bg-card lg:hidden">
+      <div className="overflow-hidden rounded-[1.5rem] border border-border bg-card lg:hidden">
         <Accordion multiple className="w-full">
           {positions.map((position) => (
             <PositionMobileAccordionItem

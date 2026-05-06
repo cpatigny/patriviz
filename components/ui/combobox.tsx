@@ -185,7 +185,7 @@ function ComboboxItem({
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       className={cn(
-        'relative flex w-full cursor-pointer items-start gap-3 rounded-[calc(var(--radius-xl)-4px)] px-3 py-2 text-left text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[highlighted]:[&_[data-slot=combobox-item-secondary]]:text-accent-foreground/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-pointer items-start gap-3 rounded-[calc(var(--radius-xl)-0.25rem)] px-3 py-2 text-left text-sm outline-none select-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[highlighted]:[&_[data-slot=combobox-item-secondary]]:text-accent-foreground/80 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}
       {...props}

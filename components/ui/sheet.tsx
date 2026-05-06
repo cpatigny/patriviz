@@ -53,7 +53,7 @@ export function SheetContent({
       <BaseDialog.Backdrop className="fixed inset-0 z-50 bg-black/28 backdrop-blur-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <BaseDialog.Popup
         className={cn(
-          'fixed inset-y-0 z-50 flex w-[min(88vw,22rem)] flex-col overflow-hidden bg-card text-white shadow-[0_28px_80px_rgba(0,0,0,0.45)] outline-none transition-transform duration-200 ease-out',
+          'fixed inset-y-0 z-50 flex w-[min(88vw,22rem)] flex-col overflow-hidden bg-card text-white shadow-[0_1.75rem_5rem_rgba(0,0,0,0.45)] outline-none transition-transform duration-200 ease-out',
           sheetVariants[side],
           className,
         )}

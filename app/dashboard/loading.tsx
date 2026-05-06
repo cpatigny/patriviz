@@ -32,7 +32,7 @@ function DashboardChartSkeleton() {
         </div>
         <Skeleton className="h-7 w-36 rounded-full" />
       </div>
-      <div className="mt-5 h-[280px] w-full rounded-xl border border-border/70 px-4 py-5">
+      <div className="mt-5 h-[17.5rem] w-full rounded-xl border border-border/70 px-4 py-5">
         <div className="flex h-full gap-3">
           <div className="flex w-14 flex-col justify-between py-2">
             <Skeleton className="h-3 w-10 rounded-full" />

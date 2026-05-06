@@ -122,7 +122,7 @@ export function MoneyChartLegendItem({
         style={
           dashed
             ? {
-                backgroundImage: `repeating-linear-gradient(to right, ${color} 0 5px, transparent 5px 9px)`,
+                backgroundImage: `repeating-linear-gradient(to right, ${color} 0 0.3125rem, transparent 0.3125rem 0.5625rem)`,
               }
             : { backgroundColor: color }
         }

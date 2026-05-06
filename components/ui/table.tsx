@@ -17,7 +17,7 @@ function Table({ className, containerClassName, ...props }: TableProps) {
     <div
       data-slot="table-container"
       className={cn(
-        'relative w-full overflow-x-auto rounded-[24px] border border-border bg-card',
+        'relative w-full overflow-x-auto rounded-[1.5rem] border border-border bg-card',
         containerClassName,
       )}
     >

@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
-const cardVariants = cva('rounded-[24px] border border-border', {
+const cardVariants = cva('rounded-[1.5rem] border border-border', {
   variants: {
     variant: {
       panel: 'bg-card',

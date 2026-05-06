@@ -47,7 +47,7 @@ export function AdminTableCard({
       {children ? (
         children
       ) : (
-        <div className="rounded-[24px] border border-border bg-card px-6 py-10">
+        <div className="rounded-[1.5rem] border border-border bg-card px-6 py-10">
           <p className="text-sm leading-6 text-zinc-400">
             {emptyMessage ?? 'Aucune donnée à afficher.'}
           </p>

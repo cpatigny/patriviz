@@ -136,7 +136,7 @@ export function AppLoadingTable({ rows = 4 }: { rows?: number }) {
       </div>
 
       <Card className="overflow-hidden">
-        <div className="hidden border-b border-border px-6 py-4 min-[760px]:grid min-[760px]:grid-cols-4 min-[760px]:gap-4">
+        <div className="hidden border-b border-border px-6 py-4 min-[47.5rem]:grid min-[47.5rem]:grid-cols-4 min-[47.5rem]:gap-4">
           <Skeleton className="h-4 w-20 rounded-full" />
           <Skeleton className="h-4 w-24 rounded-full" />
           <Skeleton className="h-4 w-20 rounded-full" />
@@ -146,12 +146,12 @@ export function AppLoadingTable({ rows = 4 }: { rows?: number }) {
           {Array.from({ length: rows }, (_, index) => (
             <div
               key={index}
-              className="grid gap-3 px-6 py-4 min-[760px]:grid-cols-4 min-[760px]:items-center"
+              className="grid gap-3 px-6 py-4 min-[47.5rem]:grid-cols-4 min-[47.5rem]:items-center"
             >
               <Skeleton className="h-5 w-44 max-w-full rounded-full" />
               <Skeleton className="h-4 w-32 max-w-full rounded-full" />
               <Skeleton className="h-4 w-28 max-w-full rounded-full" />
-              <Skeleton className="h-9 w-24 rounded-xl min-[760px]:justify-self-end" />
+              <Skeleton className="h-9 w-24 rounded-xl min-[47.5rem]:justify-self-end" />
             </div>
           ))}
         </div>

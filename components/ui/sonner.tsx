@@ -46,7 +46,7 @@ export function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            'border border-border bg-card text-white shadow-[0_18px_50px_rgba(0,0,0,0.35)]',
+            'border border-border bg-card text-white shadow-[0_1.125rem_3.125rem_rgba(0,0,0,0.35)]',
           title: 'text-sm font-medium',
           description: 'text-sm text-muted-foreground',
           actionButton:

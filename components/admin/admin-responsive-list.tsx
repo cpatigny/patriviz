@@ -59,7 +59,7 @@ export function AdminResponsiveList({
       multiple
       data-slot="admin-responsive-list"
       className={cn(
-        'overflow-hidden rounded-[24px] border border-border bg-card divide-y divide-border',
+        'overflow-hidden rounded-[1.5rem] border border-border bg-card divide-y divide-border',
         hideFromClassName ?? hideClassName,
         className,
       )}

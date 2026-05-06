@@ -92,7 +92,7 @@ export function WealthEvolutionChart({
 
       <ChartContainer
         config={WEALTH_CHART_CONFIG}
-        className="mt-5 h-[280px] w-full"
+        className="mt-5 h-[17.5rem] w-full"
       >
         <LineChart
           accessibilityLayer

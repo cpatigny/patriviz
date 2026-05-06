@@ -68,6 +68,11 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - When the design language evolves, update the global CSS variables instead of scattering new hardcoded values across components.
 - Use one-off color values only for intentionally local experiments or page-specific exceptions.
 - If a color or surface treatment starts repeating, promote it into the shared theme tokens.
+- Prefer `rem` over raw `px` for UI dimensions, spacing, radii, breakpoints, shadows, and arbitrary Tailwind values so layouts respect browser font-size changes.
+- Avoid fixed heights for interactive controls and content containers. Prefer padding, line-height, min/max constraints, aspect ratios, or content-driven layout so text can adapt to browser font-size and localization.
+- Accept fixed heights only for deliberately fixed-format surfaces: charts, skeleton placeholders, icons, avatars, square icon buttons, dividers, media/canvas areas, and stable measurement containers where resizing would break the intended layout.
+- Accept `px` only for true device-pixel details: 1px dividers/borders, `h-px`/`w-px`, tiny optical offsets like `translate-y-px`, and unavoidable third-party/API values.
+- When using Tailwind arbitrary values, write font-relative values such as `h-[17.5rem]`, `rounded-[1.5rem]`, `min-[47.5rem]`, or `calc(var(--radius-lg)-0.25rem)` instead of pixel equivalents.
 
 ## Testing and Validation
 

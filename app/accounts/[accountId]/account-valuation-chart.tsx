@@ -109,7 +109,7 @@ export function AccountValuationChart({
 
       <ChartContainer
         config={accountValuationChartConfig}
-        className="mt-5 h-[260px] w-full"
+        className="mt-5 h-[16.25rem] w-full"
       >
         <LineChart
           accessibilityLayer

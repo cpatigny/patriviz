@@ -166,7 +166,7 @@ body {
 }
 
 .dialog-scrollbar::-webkit-scrollbar {
-  width: 10px;
+  width: 0.625rem;
 }
 
 .dialog-scrollbar::-webkit-scrollbar-track,
@@ -179,8 +179,8 @@ body {
 }
 
 .dialog-scrollbar::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
+  border: 0.125rem solid transparent;
+  border-radius: 999rem;
   background-color: rgb(205 223 255 / 0.16);
   background-clip: padding-box;
 }

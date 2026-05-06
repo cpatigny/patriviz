@@ -856,7 +856,7 @@ test('authenticated users can edit a transaction from an account detail page', a
   const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
   const operationGroup = activeTabPanel
     .locator(
-      'section.overflow-hidden.rounded-\\[24px\\].border.border-border.bg-card',
+      'section.overflow-hidden.rounded-\\[1.5rem\\].border.border-border.bg-card',
     )
     .first();
   await expect(operationGroup).toContainText('décembre 2025');
@@ -1574,7 +1574,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
   const activeTabPanel = page.locator('[data-slot="tabs-content"]:visible');
   const mobileOperationGroup = activeTabPanel
     .locator(
-      'section.overflow-hidden.rounded-\\[24px\\].border.border-border.bg-card',
+      'section.overflow-hidden.rounded-\\[1.5rem\\].border.border-border.bg-card',
     )
     .first();
   await expect(mobileOperationGroup).toContainText('décembre 2025');
