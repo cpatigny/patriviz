@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
  */
 export default function DashboardLoading() {
   return (
-    <AppLoadingShell>
+    <AppLoadingShell pageClassName="gap-5 lg:gap-6">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
       <DashboardChartSkeleton />
       <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

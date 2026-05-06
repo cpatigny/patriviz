@@ -7,6 +7,7 @@ import { AppPage } from './app-page';
 
 type AppLoadingShellProps = {
   children: ReactNode;
+  pageClassName?: string | undefined;
 };
 
 type AppLoadingHeaderProps = {
@@ -25,9 +26,13 @@ type AppLoadingCardGridProps = {
  * authentication, profile, or database-backed read models.
  *
  * @param children Route-specific skeleton content.
+ * @param pageClassName Optional spacing or width overrides for the page frame.
  * @returns A protected-app shaped loading shell.
  */
-export function AppLoadingShell({ children }: AppLoadingShellProps) {
+export function AppLoadingShell({
+  children,
+  pageClassName,
+}: AppLoadingShellProps) {
   return (
     <div className="min-h-screen bg-background text-white">
       <header className="border-b border-border bg-background/85">
@@ -41,7 +46,7 @@ export function AppLoadingShell({ children }: AppLoadingShellProps) {
         </div>
       </header>
       <main className="flex-1">
-        <AppPage>{children}</AppPage>
+        <AppPage className={pageClassName}>{children}</AppPage>
       </main>
     </div>
   );

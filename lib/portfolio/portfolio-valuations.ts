@@ -529,6 +529,15 @@ type PortfolioWealthTimelineAccountInput = {
 };
 
 /**
+ * Latest consolidated wealth value displayed as the dashboard's current value.
+ */
+export type PortfolioCurrentWealthValueSummary = {
+  totalValue: string;
+  valuedAccountsCount: number;
+  valuedAt: Date;
+};
+
+/**
  * Derives a consolidated wealth timeline from account valuation timelines.
  *
  * @param accounts Account timelines sorted in any order. Each account timeline
@@ -583,6 +592,28 @@ export function calculatePortfolioWealthValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+/**
+ * Returns the latest known consolidated wealth value.
+ *
+ * @param timeline Consolidated wealth timeline sorted newest first.
+ * @returns The latest wealth value summary, or `null` when no valuation exists.
+ */
+export function calculateCurrentPortfolioWealthValue(
+  timeline: readonly PortfolioWealthValuationTimelinePoint[],
+): PortfolioCurrentWealthValueSummary | null {
+  const latestPoint = timeline.at(0);
+
+  if (!latestPoint) {
+    return null;
+  }
+
+  return {
+    totalValue: latestPoint.totalValue,
+    valuedAccountsCount: latestPoint.accounts.length,
+    valuedAt: latestPoint.valuedAt,
+  };
 }
 
 function groupTimelinePointsByDate(

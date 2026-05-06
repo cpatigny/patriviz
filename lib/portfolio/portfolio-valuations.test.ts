@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   calculatePortfolioAccountValuationTimeline,
+  calculateCurrentPortfolioWealthValue,
   calculatePortfolioWealthValuationTimeline,
   calculatePortfolioValuationDateCoverage,
   createPortfolioValuationSnapshots,
@@ -603,6 +604,48 @@ describe('portfolio valuations', () => {
         valuedAt: new Date('2026-01-01T00:00:00.000Z'),
       },
     ]);
+  });
+
+  it('returns the latest consolidated wealth value as the current value', () => {
+    expect(
+      calculateCurrentPortfolioWealthValue([
+        {
+          accounts: [
+            {
+              accountId: 'account-1',
+              accountName: 'PEA',
+              totalValue: '1200.00',
+            },
+            {
+              accountId: 'account-2',
+              accountName: 'Assurance-vie',
+              totalValue: '800.00',
+            },
+          ],
+          totalValue: '2000.00',
+          valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+        },
+        {
+          accounts: [
+            {
+              accountId: 'account-1',
+              accountName: 'PEA',
+              totalValue: '1000.00',
+            },
+          ],
+          totalValue: '1000.00',
+          valuedAt: new Date('2026-04-01T00:00:00.000Z'),
+        },
+      ]),
+    ).toEqual({
+      totalValue: '2000.00',
+      valuedAccountsCount: 2,
+      valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+    });
+  });
+
+  it('returns no current value when no consolidated valuation exists', () => {
+    expect(calculateCurrentPortfolioWealthValue([])).toBeNull();
   });
 });
 

@@ -14,11 +14,13 @@ import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfol
 import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
+  calculateCurrentPortfolioWealthValue,
   calculatePortfolioAccountValuationTimeline,
   calculatePortfolioWealthValuationTimeline,
 } from '@/lib/portfolio/portfolio-valuations';
 
 import { AccountAllocationCard } from './account-allocation-card';
+import { CurrentWealthCard } from './current-wealth-card';
 import { WealthEvolutionChart } from './wealth-evolution-chart';
 
 export default async function DashboardPage() {
@@ -66,9 +68,11 @@ export default async function DashboardPage() {
       }),
     ),
   );
+  const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
+
   return (
     <AppShell user={user}>
-      <AppPage>
+      <AppPage className="gap-5 lg:gap-6">
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
             <div className="space-y-2">
@@ -86,6 +90,13 @@ export default async function DashboardPage() {
             </p>
           </div>
         </header>
+
+        <section className="grid items-start gap-4">
+          <CurrentWealthCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            currentWealth={currentWealth}
+          />
+        </section>
 
         <WealthEvolutionChart
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}

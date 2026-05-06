@@ -97,7 +97,11 @@ export function ChartSeriesSelector({
       <Popover>
         <PopoverTrigger
           render={
-            <Button variant="outline" size="sm" className="w-fit self-start" />
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-fit self-start gap-2 rounded-xl border-border bg-secondary px-4 py-2 text-sm text-secondary-foreground hover:border-app-border-hover hover:bg-muted hover:text-white aria-expanded:bg-muted aria-expanded:text-white"
+            />
           }
         >
           {triggerLabel}
