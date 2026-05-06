@@ -1,0 +1,146 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import type {
+  PortfolioAccountValuationTimelinePoint,
+  PortfolioPositionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
+
+import { ValuationHistorySection } from './valuations-section';
+
+jest.mock('./account-valuation-chart', () => ({
+  AccountValuationChart: () => <div data-testid="account-valuation-chart" />,
+}));
+jest.mock('./add-portfolio-position-dialog', () => ({
+  AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
+}));
+jest.mock('./add-portfolio-valuation-dialog', () => ({
+  AddPortfolioValuationDialog: ({
+    initialValuedAt,
+    positions,
+    triggerLabel = 'Ajouter des valorisations',
+  }: {
+    initialValuedAt?: string;
+    positions: PortfolioPositionSummary[];
+    triggerLabel?: string;
+  }) => (
+    <div>
+      <button>{triggerLabel}</button>
+      {initialValuedAt ? (
+        <span data-testid="completion-date">{initialValuedAt}</span>
+      ) : null}
+      <span data-testid="completion-positions">
+        {positions.map((position) => position.label).join(', ')}
+      </span>
+    </div>
+  ),
+}));
+jest.mock('./portfolio-valuation-row-actions', () => ({
+  PortfolioValuationRowActions: () => <button>Actions</button>,
+}));
+
+describe('ValuationHistorySection', () => {
+  it('offers to complete a partial valuation date with only missing positions', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Valorisation incomplète').length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Amundi Small Cap/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('button', { name: /Compléter cette date/i }).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('completion-date')[0]).toHaveTextContent(
+      '2026-05-02',
+    );
+    expect(screen.getAllByTestId('completion-positions')[1]).toHaveTextContent(
+      'Amundi Small Cap',
+    );
+  });
+
+  it('does not show completion actions on read-only archived accounts', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        readOnly
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Valorisation incomplète'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Compléter cette date/i }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+const positionsFixture: PortfolioPositionSummary[] = [
+  {
+    assetType: 'ETF',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: 'position-world',
+    isin: 'LU1681043599',
+    label: 'Amundi MSCI World',
+    symbol: 'CW8',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  },
+  {
+    assetType: 'ETF',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: 'position-small-cap',
+    isin: 'FR0010127530',
+    label: 'Amundi Small Cap',
+    symbol: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  },
+];
+
+const valuationSnapshotFixture: PortfolioValuationSnapshotSummary = {
+  createdAt: new Date('2026-05-02T00:00:00.000Z'),
+  id: 'snapshot-world',
+  portfolioPositionId: 'position-world',
+  positionAssetType: 'ETF',
+  positionLabel: 'Amundi MSCI World',
+  positionSymbol: 'CW8',
+  source: 'MANUAL',
+  updatedAt: new Date('2026-05-02T00:00:00.000Z'),
+  valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  value: '1000.00',
+};
+
+const accountValuationTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
+  [
+    {
+      cashBalance: '0.00',
+      positionValueTotal: '1000.00',
+      positions: [
+        {
+          portfolioPositionId: 'position-world',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
+          value: '1000.00',
+        },
+      ],
+      totalValue: '1000.00',
+      valuationCoverage: {
+        isComplete: false,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 1,
+      },
+      valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+    },
+  ];

@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheckBig, Info, TriangleAlert } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -27,14 +28,15 @@ const statusAlertVariants = cva('', {
 const statusAlertIcons = {
   error: CircleAlert,
   info: Info,
-  notice: Info,
+  notice: TriangleAlert,
   success: CircleCheckBig,
   warning: TriangleAlert,
 } as const;
 
 type StatusAlertProps = VariantProps<typeof statusAlertVariants> & {
+  action?: ReactNode | undefined;
   className?: string | undefined;
-  description: string;
+  description: ReactNode;
   id?: string | undefined;
   title?: string | undefined;
 };
@@ -45,6 +47,7 @@ type StatusAlertVariant = NonNullable<StatusAlertProps['variant']>;
  * Shared inline alert component for form and admin feedback states.
  */
 export function StatusAlert({
+  action,
   className,
   description,
   id,
@@ -58,6 +61,9 @@ export function StatusAlert({
       <Icon aria-hidden="true" className="mr-1 size-4" />
       {title ? <AlertTitle>{title}</AlertTitle> : null}
       <AlertDescription>{description}</AlertDescription>
+      {action ? (
+        <div className="mt-3 group-has-[>svg]/alert:col-start-2">{action}</div>
+      ) : null}
     </Alert>
   );
 }

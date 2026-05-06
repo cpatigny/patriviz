@@ -2,12 +2,14 @@
 
 import { Plus } from 'lucide-react';
 
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { buttonVariants } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
 import { getTodayDateInputValue } from './portfolio-date-field';
@@ -20,16 +22,26 @@ import { createPortfolioValuationSnapshotAction } from './valuation-actions';
  */
 export function AddPortfolioValuationDialog({
   accountId,
+  description,
+  initialValuedAt,
   onValuationsCreated,
   positions,
+  title = 'Ajouter des valorisations',
+  triggerLabel = 'Ajouter des valorisations',
+  triggerVariant = 'primary',
 }: {
   accountId: string;
+  description?: string | undefined;
+  initialValuedAt?: string | undefined;
   onValuationsCreated?:
     | ((
         snapshots: NonNullable<PortfolioValuationFormState['snapshots']>,
       ) => void)
     | undefined;
   positions: PortfolioPositionSummary[];
+  title?: string | undefined;
+  triggerLabel?: string | undefined;
+  triggerVariant?: 'notice' | 'primary' | undefined;
 }) {
   const {
     closeAndRefresh,
@@ -37,26 +49,47 @@ export function AddPortfolioValuationDialog({
     setDialogOpen: setOpen,
   } = useAccountDetailMutationDialog();
   const disabled = positions.length === 0;
+  const triggerContent = (
+    <>
+      <Plus aria-hidden="true" className="h-4 w-4" />
+      <span>{triggerLabel}</span>
+    </>
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
-      <PrimaryDialogTrigger
-        className={
-          disabled
-            ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
-            : undefined
-        }
-        aria-disabled={disabled}
-      >
-        <Plus aria-hidden="true" className="h-4 w-4" />
-        <span>Ajouter des valorisations</span>
-      </PrimaryDialogTrigger>
+      {triggerVariant === 'notice' ? (
+        <DialogTrigger
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            'rounded-lg border border-[#6a4812] bg-[#2a1c0d] px-3.5 py-[0.4375rem] text-[#f3b228] hover:bg-[#34230f] hover:text-[#ffd27a] focus-visible:ring-[#f3b228]/25',
+            disabled && 'pointer-events-none opacity-50',
+          )}
+          aria-disabled={disabled}
+        >
+          {triggerContent}
+        </DialogTrigger>
+      ) : (
+        <PrimaryDialogTrigger
+          className={
+            disabled
+              ? 'pointer-events-none opacity-50 hover:bg-white hover:text-zinc-950'
+              : undefined
+          }
+          aria-disabled={disabled}
+        >
+          {triggerContent}
+        </PrimaryDialogTrigger>
+      )}
 
       <DialogContent>
         <DialogFormHeader
           label="Valorisations"
-          title="Ajouter des valorisations"
-          description="Enregistrez plusieurs valeurs de positions à une même date pour reconstituer l’évolution du compte dans le temps."
+          title={title}
+          description={
+            description ??
+            "Enregistrez plusieurs valeurs de positions à une même date pour reconstituer l'évolution du compte dans le temps."
+          }
         />
 
         <div className="mt-6">
@@ -64,7 +97,7 @@ export function AddPortfolioValuationDialog({
             action={createPortfolioValuationSnapshotAction}
             initialValues={{
               accountId,
-              valuedAt: getTodayDateInputValue(),
+              valuedAt: initialValuedAt ?? getTodayDateInputValue(),
             }}
             positions={positions}
             onCancel={() => setOpen(false)}

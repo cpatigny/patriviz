@@ -122,7 +122,7 @@ export const PortfolioPositionComboboxField = React.forwardRef<
             placeholder={placeholderText}
             disabled={disabled || !hasAvailablePositions}
             aria-describedby={describedByValue}
-            className="border-0 bg-transparent py-0 pr-10 pl-9 shadow-none focus-visible:border-0 focus-visible:ring-0"
+            className="border-0 bg-transparent py-[0.6875rem] pr-10 pl-9 shadow-none focus-visible:border-0 focus-visible:ring-0"
           />
           <ComboboxTrigger className="absolute right-1.5 top-1/2 -translate-y-1/2">
             <ChevronDown className="h-4 w-4" />

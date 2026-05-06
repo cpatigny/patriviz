@@ -37,7 +37,7 @@ function ComboboxInputGroup({
       data-slot="combobox-input-group"
       className={cn(
         appFormControlClassName,
-        'group relative flex w-full items-center rounded-xl border bg-muted py-[0.3125rem] text-white transition-colors focus-within:border-app-border-hover focus-within:ring-3 focus-within:ring-ring/50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[invalid]:border-destructive data-[invalid]:ring-3 data-[invalid]:ring-destructive/20',
+        'group relative flex w-full items-center rounded-xl border bg-muted text-white transition-colors focus-within:border-app-border-hover focus-within:ring-3 focus-within:ring-ring/50 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[invalid]:border-destructive data-[invalid]:ring-3 data-[invalid]:ring-destructive/20',
         className,
       )}
       {...props}

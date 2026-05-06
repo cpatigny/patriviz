@@ -73,11 +73,13 @@ export function AccountHistoryGroupCard({
  * @returns A group header with left metadata and right-aligned total.
  */
 export function AccountHistoryGroupHeader({
+  children,
   compact = false,
   description,
   label,
   total,
 }: {
+  children?: ReactNode;
   compact?: boolean;
   description: ReactNode;
   label: ReactNode;
@@ -86,22 +88,25 @@ export function AccountHistoryGroupHeader({
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-4 border-b border-border',
+        'border-b border-border',
         compact ? 'px-5 py-4' : 'px-6 py-4',
       )}
     >
-      <div>
-        <CardLabel>{label}</CardLabel>
-        <p
-          className={cn(
-            'mt-1 text-muted-foreground',
-            compact ? 'text-xs' : 'text-sm',
-          )}
-        >
-          {description}
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <CardLabel>{label}</CardLabel>
+          <p
+            className={cn(
+              'mt-1 text-muted-foreground',
+              compact ? 'text-xs' : 'text-sm',
+            )}
+          >
+            {description}
+          </p>
+        </div>
+        <p className="text-right text-sm font-medium text-white">{total}</p>
       </div>
-      <p className="text-right text-sm font-medium text-white">{total}</p>
+      {children ? <div className="mt-3">{children}</div> : null}
     </div>
   );
 }

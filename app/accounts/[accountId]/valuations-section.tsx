@@ -3,6 +3,7 @@
  */
 
 import { Badge } from '@/components/ui/badge';
+import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
   TableBody,
@@ -81,7 +82,10 @@ export function ValuationHistorySection({
   positions,
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
-  const snapshotsByDate = groupValuationSnapshotsByDate(valuationSnapshots);
+  const valuationGroups = getValuationGroups({
+    positions,
+    snapshots: valuationSnapshots,
+  });
   const editablePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
@@ -115,16 +119,25 @@ export function ValuationHistorySection({
           />
 
           <div className="hidden space-y-4 min-[56.25rem]:block">
-            {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
-              <AccountHistoryGroupCard key={dateKey}>
+            {valuationGroups.map((group) => (
+              <AccountHistoryGroupCard key={group.dateKey}>
                 <AccountHistoryGroupHeader
-                  label={`Point du ${formatDate(datedSnapshots[0]!.valuedAt)}`}
-                  description={`${datedSnapshots.length} position${datedSnapshots.length > 1 ? 's' : ''} valorisée${datedSnapshots.length > 1 ? 's' : ''}`}
+                  label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
+                  description={`${group.snapshots.length} position${group.snapshots.length > 1 ? 's' : ''} valorisée${group.snapshots.length > 1 ? 's' : ''}`}
                   total={formatCurrency(
-                    getValuationGroupTotal(datedSnapshots),
+                    getValuationGroupTotal(group.snapshots),
                     currency,
                   )}
-                />
+                >
+                  {shouldShowValuationCoverageNotice(group, readOnly) ? (
+                    <ValuationCoverageNotice
+                      accountId={accountId}
+                      dateKey={group.dateKey}
+                      missingPositions={group.missingPositions}
+                      onValuationsCreated={onValuationsCreated}
+                    />
+                  ) : null}
+                </AccountHistoryGroupHeader>
 
                 <Table
                   className="table-fixed"
@@ -152,7 +165,7 @@ export function ValuationHistorySection({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {datedSnapshots.map((snapshot) => (
+                    {group.snapshots.map((snapshot) => (
                       <TableRow key={snapshot.id} className="border-border">
                         <TableCell className="px-6 py-4 text-muted-foreground">
                           {formatDate(snapshot.valuedAt)}
@@ -163,7 +176,7 @@ export function ValuationHistorySection({
                           </p>
                         </TableCell>
                         <TableCell className="px-4 py-4 text-sm text-muted-foreground">
-                          {getValuationSnapshotMetadata(snapshot) || '—'}
+                          {getValuationSnapshotMetadata(snapshot) || '-'}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
@@ -196,20 +209,32 @@ export function ValuationHistorySection({
           </div>
 
           <div className="space-y-2 min-[56.25rem]:hidden">
-            {snapshotsByDate.map(([dateKey, datedSnapshots]) => (
-              <AccountHistoryGroupCard key={dateKey} className="rounded-xl">
+            {valuationGroups.map((group) => (
+              <AccountHistoryGroupCard
+                key={group.dateKey}
+                className="rounded-xl"
+              >
                 <AccountHistoryGroupHeader
                   compact
-                  label={`Point du ${formatDate(datedSnapshots[0]!.valuedAt)}`}
-                  description={`${datedSnapshots.length} position${datedSnapshots.length > 1 ? 's' : ''}`}
+                  label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
+                  description={`${group.snapshots.length} position${group.snapshots.length > 1 ? 's' : ''}`}
                   total={formatCurrency(
-                    getValuationGroupTotal(datedSnapshots),
+                    getValuationGroupTotal(group.snapshots),
                     currency,
                   )}
-                />
+                >
+                  {shouldShowValuationCoverageNotice(group, readOnly) ? (
+                    <ValuationCoverageNotice
+                      accountId={accountId}
+                      dateKey={group.dateKey}
+                      missingPositions={group.missingPositions}
+                      onValuationsCreated={onValuationsCreated}
+                    />
+                  ) : null}
+                </AccountHistoryGroupHeader>
 
                 <div className="divide-y divide-border">
-                  {datedSnapshots.map((snapshot) => (
+                  {group.snapshots.map((snapshot) => (
                     <article key={snapshot.id} className="space-y-3 px-5 py-4">
                       <div className="flex items-start justify-between gap-4">
                         <p className="min-w-0 text-sm font-medium text-white">
@@ -270,11 +295,11 @@ export function ValuationHistorySection({
           title={
             canCreateValuations
               ? 'Aucune valorisation pour le moment'
-              : 'Ajoutez d’abord une position'
+              : "Ajoutez d'abord une position"
           }
           description={
             canCreateValuations
-              ? 'Enregistrez la valeur d’une position à une date donnée, puis ajoutez-en d’autres au fil du temps pour suivre l’évolution globale du compte.'
+              ? "Enregistrez la valeur d'une position à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte."
               : 'Une valorisation doit être rattachée à une position suivie. Ajoutez une position, puis revenez ici pour enregistrer sa valeur à une date donnée.'
           }
           action={
@@ -314,6 +339,85 @@ function groupValuationSnapshotsByDate(
   return groupAccountDetailItems(snapshots, (snapshot) =>
     getDateKey(snapshot.valuedAt),
   );
+}
+
+function getValuationGroups({
+  positions,
+  snapshots,
+}: {
+  positions: readonly PortfolioPositionSummary[];
+  snapshots: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  return groupValuationSnapshotsByDate(snapshots).map(
+    ([dateKey, datedSnapshots]) => {
+      const valuedPositionIds = new Set(
+        datedSnapshots.map((snapshot) => snapshot.portfolioPositionId),
+      );
+
+      return {
+        dateKey,
+        missingPositions: positions.filter(
+          (position) => !valuedPositionIds.has(position.id),
+        ),
+        snapshots: datedSnapshots,
+      };
+    },
+  );
+}
+
+function ValuationCoverageNotice({
+  accountId,
+  dateKey,
+  missingPositions,
+  onValuationsCreated,
+}: {
+  accountId: string;
+  dateKey: string;
+  missingPositions: PortfolioPositionSummary[];
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+}) {
+  return (
+    <StatusAlert
+      className="rounded-xl px-3 py-3"
+      variant="notice"
+      title="Valorisation incomplète"
+      description={`${missingPositions.length} position${missingPositions.length > 1 ? 's' : ''} sans valorisation sur cette date : ${formatMissingPositionLabels(missingPositions)}.`}
+      action={
+        <AddPortfolioValuationDialog
+          accountId={accountId}
+          description="Renseignez les positions manquantes pour compléter cette date de valorisation. Les valeurs déjà enregistrées sur cette date ne sont pas modifiées."
+          initialValuedAt={dateKey}
+          onValuationsCreated={onValuationsCreated}
+          positions={missingPositions}
+          title="Compléter la valorisation"
+          triggerLabel="Compléter cette date"
+          triggerVariant="notice"
+        />
+      }
+    />
+  );
+}
+
+function shouldShowValuationCoverageNotice(
+  group: ReturnType<typeof getValuationGroups>[number],
+  readOnly: boolean,
+) {
+  return !readOnly && group.missingPositions.length > 0;
+}
+
+function formatMissingPositionLabels(
+  missingPositions: readonly PortfolioPositionSummary[],
+) {
+  const visibleLabels = missingPositions
+    .slice(0, 3)
+    .map((position) => position.label);
+  const remainingCount = missingPositions.length - visibleLabels.length;
+
+  return remainingCount > 0
+    ? `${visibleLabels.join(', ')} et ${remainingCount} autre${remainingCount > 1 ? 's' : ''}`
+    : visibleLabels.join(', ');
 }
 
 function getValuationGroupTotal(
