@@ -28,6 +28,7 @@ import {
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
+  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
@@ -40,6 +41,7 @@ import {
   formatQuantity,
 } from './account-detail-formatters';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
+import { AccountPositionValuationChart } from './account-position-valuation-chart';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
@@ -48,6 +50,7 @@ import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -74,6 +77,7 @@ type PositionsSectionProps = {
 export function PositionsSection({
   accountId,
   accountKind,
+  accountValuationTimeline,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -148,22 +152,29 @@ export function PositionsSection({
         </div>
 
         {positionStatus === 'active' ? (
-          <PositionList
-            accountId={accountId}
-            accountKind={accountKind}
-            currency={currency}
-            emptyDescription="Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
-            emptyLabel="Positions"
-            emptyTitle="Aucune position suivie pour le moment"
-            latestPositionValuations={latestPositionValuations}
-            positions={activePositions}
-            positionShells={activePositionShells}
-            readOnly={readOnly}
-            onPositionCreated={onPositionCreated}
-            onPositionDeleted={onPositionDeleted}
-            onPositionUpdated={onPositionUpdated}
-            onTransactionCreated={onTransactionCreated}
-          />
+          <div className="space-y-4">
+            <AccountPositionValuationChart
+              currency={currency}
+              positionIds={activePositions.map((position) => position.id)}
+              timeline={accountValuationTimeline}
+            />
+            <PositionList
+              accountId={accountId}
+              accountKind={accountKind}
+              currency={currency}
+              emptyDescription="Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
+              emptyLabel="Positions"
+              emptyTitle="Aucune position suivie pour le moment"
+              latestPositionValuations={latestPositionValuations}
+              positions={activePositions}
+              positionShells={activePositionShells}
+              readOnly={readOnly}
+              onPositionCreated={onPositionCreated}
+              onPositionDeleted={onPositionDeleted}
+              onPositionUpdated={onPositionUpdated}
+              onTransactionCreated={onTransactionCreated}
+            />
+          </div>
         ) : (
           <PositionList
             accountId={accountId}

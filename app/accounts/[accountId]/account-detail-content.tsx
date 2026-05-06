@@ -63,6 +63,7 @@ export function AccountDetailContent({
         <PositionsSection
           accountId={accountId}
           accountKind={accountKind}
+          accountValuationTimeline={accountData.accountValuationTimeline}
           currency={currency}
           latestPositionValuations={accountData.latestPositionValuations}
           positions={accountData.positions}

@@ -1,0 +1,172 @@
+import { describe, expect, it } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+
+import { AccountPositionValuationChart } from './account-position-valuation-chart';
+
+describe('AccountPositionValuationChart', () => {
+  it('renders one legend series per valued position', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world', 'position-euro']}
+        timeline={accountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Valorisation par position')).toBeInTheDocument();
+    expect(screen.getByText('Amundi MSCI World (CW8)')).toBeInTheDocument();
+    expect(screen.getByText('Fonds euro')).toBeInTheDocument();
+    expect(screen.queryByText('Total du compte')).not.toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
+  });
+
+  it('ignores positions outside of the requested position set', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world']}
+        timeline={accountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Amundi MSCI World (CW8)')).toBeInTheDocument();
+    expect(screen.queryByText('Fonds euro')).not.toBeInTheDocument();
+  });
+
+  it('defaults to five positions and lets users choose another position', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={[
+          'position-1',
+          'position-2',
+          'position-3',
+          'position-4',
+          'position-5',
+          'position-6',
+        ]}
+        timeline={largeAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getAllByText('Position 1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Position 5').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Position 6')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer Position 5' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Positions affichées/i }),
+    );
+    fireEvent.click(screen.getByText('Position 6'));
+
+    expect(screen.getAllByText('Position 6').length).toBeGreaterThan(0);
+  });
+});
+
+function mockResizeObserver() {
+  class TestResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  global.ResizeObserver = TestResizeObserver;
+}
+
+const accountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
+  {
+    cashBalance: '100.00',
+    positionValueTotal: '900.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '650.00',
+      },
+      {
+        portfolioPositionId: 'position-euro',
+        positionLabel: 'Fonds euro',
+        positionSymbol: null,
+        value: '250.00',
+      },
+    ],
+    totalValue: '1000.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 2,
+    },
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  },
+  {
+    cashBalance: '150.00',
+    positionValueTotal: '850.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '600.00',
+      },
+      {
+        portfolioPositionId: 'position-euro',
+        positionLabel: 'Fonds euro',
+        positionSymbol: null,
+        value: '250.00',
+      },
+    ],
+    totalValue: '1000.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 2,
+    },
+    valuedAt: new Date('2026-04-02T00:00:00.000Z'),
+  },
+];
+
+const largeAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
+  {
+    cashBalance: '100.00',
+    positionValueTotal: '2100.00',
+    positions: Array.from({ length: 6 }, (_, index) => ({
+      portfolioPositionId: `position-${index + 1}`,
+      positionLabel: `Position ${index + 1}`,
+      positionSymbol: null,
+      value: String((6 - index) * 100),
+    })),
+    totalValue: '2200.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 6,
+      valuedPositionsCount: 6,
+    },
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  },
+  {
+    cashBalance: '150.00',
+    positionValueTotal: '1950.00',
+    positions: Array.from({ length: 6 }, (_, index) => ({
+      portfolioPositionId: `position-${index + 1}`,
+      positionLabel: `Position ${index + 1}`,
+      positionSymbol: null,
+      value: String((6 - index) * 95),
+    })),
+    totalValue: '2100.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 6,
+      valuedPositionsCount: 6,
+    },
+    valuedAt: new Date('2026-04-02T00:00:00.000Z'),
+  },
+];
