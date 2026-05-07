@@ -101,11 +101,74 @@ describe('PositionsSection', () => {
       />,
     );
 
-    expect(document.body).toHaveTextContent('souscription');
+    expect(document.body).toHaveTextContent('Souscription');
     expect(document.body).toHaveTextContent('1 135,00 €');
-    expect(document.body).toHaveTextContent('retrait');
+    expect(document.body).toHaveTextContent('Retrait');
     expect(document.body).toHaveTextContent('1 021,50 €');
   });
+
+  it('shows labeled metadata for asset-family specific fields', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+            bondCouponRate: '2.4500',
+            bondIssuer: 'État français',
+            bondMaturityDate: new Date('2034-05-25T00:00:00.000Z'),
+            bondNominalValue: '1000.00',
+            id: 'position-bond',
+            label: 'OAT 2034',
+            symbol: null,
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+            cryptoCustody: 'Ledger',
+            cryptoNetwork: 'Bitcoin',
+            id: 'position-crypto',
+            label: 'Bitcoin',
+            symbol: 'BTC',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+            fundProvider: 'Amundi',
+            fundShareClass: 'Part C',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '12000.00',
+            id: 'position-fund',
+            label: 'Amundi Obligations',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Émetteur');
+    expect(document.body).toHaveTextContent('État français');
+    expect(document.body).toHaveTextContent('Nominal');
+    expect(document.body).toHaveTextContent('1 000,00 €');
+    expect(document.body).toHaveTextContent('Coupon');
+    expect(document.body).toHaveTextContent('2,45 %');
+    expect(document.body).toHaveTextContent('Échéance');
+    expect(document.body).toHaveTextContent('25/05/2034');
+    expect(document.body).toHaveTextContent('Réseau');
+    expect(document.body).toHaveTextContent('Bitcoin');
+    expect(document.body).toHaveTextContent('Conservation');
+    expect(document.body).toHaveTextContent('Ledger');
+    expect(document.body).toHaveTextContent('Société de gestion');
+    expect(document.body).toHaveTextContent('Amundi');
+    expect(document.body).toHaveTextContent('Classe / support');
+    expect(document.body).toHaveTextContent('Part C');
+  });
+
   it('groups followed positions by practical asset family', () => {
     render(
       <PositionsSection
