@@ -51,8 +51,18 @@ export function AddPortfolioPositionDialog({
             initialValues={{
               accountId,
               assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+              bondCouponRate: '',
+              bondIssuer: '',
+              bondMaturityDate: '',
+              bondNominalValue: '',
+              cryptoCustody: '',
+              cryptoNetwork: '',
+              fundProvider: '',
+              fundShareClass: '',
               isin: '',
               label: '',
+              scpiSharePrice: '',
+              scpiWithdrawalPrice: '',
               symbol: '',
             }}
             onCancel={() => setOpen(false)}

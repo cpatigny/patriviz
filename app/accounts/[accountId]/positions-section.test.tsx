@@ -75,6 +75,34 @@ describe('PositionsSection', () => {
       ),
     ).not.toBeInTheDocument();
   });
+
+  it('shows type-specific metadata for French portfolio instruments', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: 'SCPI',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '5000.00',
+            label: 'SCPI Corum Origin',
+            scpiSharePrice: '1135.00',
+            scpiWithdrawalPrice: '1021.50',
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('souscription');
+    expect(document.body).toHaveTextContent('1 135,00 €');
+    expect(document.body).toHaveTextContent('retrait');
+    expect(document.body).toHaveTextContent('1 021,50 €');
+  });
 });
 
 const positionFixture: PortfolioPositionHoldingSummary = {

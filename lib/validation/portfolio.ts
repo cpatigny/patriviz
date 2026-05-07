@@ -19,6 +19,7 @@ export const MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH = 120;
 export const MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_LABEL_LENGTH = 120;
 export const MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH = 32;
+export const MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH = 80;
 export const PORTFOLIO_POSITION_ISIN_LENGTH = 12;
 
 const portfolioAccountKindValues = Object.values(PORTFOLIO_ACCOUNT_KINDS) as [
@@ -58,6 +59,7 @@ export const CREATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidIsin: 'INVALID_ISIN',
+  invalidMetadata: 'INVALID_METADATA',
   labelTooLong: 'LABEL_TOO_LONG',
   missingLabel: 'MISSING_LABEL',
   symbolTooLong: 'SYMBOL_TOO_LONG',
@@ -67,6 +69,7 @@ export const UPDATE_PORTFOLIO_POSITION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidIsin: 'INVALID_ISIN',
+  invalidMetadata: 'INVALID_METADATA',
   invalidPositionId: 'INVALID_POSITION_ID',
   labelTooLong: 'LABEL_TOO_LONG',
   missingLabel: 'MISSING_LABEL',
@@ -111,8 +114,18 @@ type DeletePortfolioAccountFormData = {
 type CreatePortfolioPositionFormData = {
   accountId: string;
   assetType: PortfolioPositionAssetType;
+  bondCouponRate?: string | undefined;
+  bondIssuer?: string | undefined;
+  bondMaturityDate?: string | undefined;
+  bondNominalValue?: string | undefined;
+  cryptoCustody?: string | undefined;
+  cryptoNetwork?: string | undefined;
+  fundProvider?: string | undefined;
+  fundShareClass?: string | undefined;
   isin?: string | undefined;
   label: string;
+  scpiSharePrice?: string | undefined;
+  scpiWithdrawalPrice?: string | undefined;
   symbol?: string | undefined;
 };
 
@@ -148,7 +161,56 @@ const portfolioPositionFieldsSchema = z.object({
     .optional()
     .or(z.literal(''))
     .transform((value) => value || undefined),
+  fundProvider: optionalPositionMetadataTextSchema(),
+  fundShareClass: optionalPositionMetadataTextSchema(),
+  scpiSharePrice: optionalPositiveMoneyAmountSchema(),
+  scpiWithdrawalPrice: optionalPositiveMoneyAmountSchema(),
+  bondIssuer: optionalPositionMetadataTextSchema(),
+  bondNominalValue: optionalPositiveMoneyAmountSchema(),
+  bondCouponRate: optionalPercentageRateSchema(),
+  bondMaturityDate: optionalDateOnlySchema(),
+  cryptoNetwork: optionalPositionMetadataTextSchema(),
+  cryptoCustody: optionalPositionMetadataTextSchema(),
 });
+
+function optionalPositionMetadataTextSchema() {
+  return z
+    .string()
+    .trim()
+    .max(MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH)
+    .optional()
+    .transform((value) => value || undefined);
+}
+
+function optionalPositiveMoneyAmountSchema() {
+  return z
+    .string()
+    .trim()
+    .transform((value) => value.replace(',', '.'))
+    .refine((value) => value === '' || /^\d+(?:\.\d{1,2})?$/.test(value))
+    .optional()
+    .transform((value) => value || undefined);
+}
+
+function optionalPercentageRateSchema() {
+  return z
+    .string()
+    .trim()
+    .transform((value) => value.replace(',', '.'))
+    .refine((value) => value === '' || /^\d+(?:\.\d{1,4})?$/.test(value))
+    .refine((value) => value === '' || Number(value) <= 100)
+    .optional()
+    .transform((value) => value || undefined);
+}
+
+function optionalDateOnlySchema() {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value))
+    .optional()
+    .transform((value) => value || undefined);
+}
 
 /**
  * Parses and validates the portfolio-account creation form payload.
@@ -291,8 +353,21 @@ export function parseCreatePortfolioPositionFormData(
   const result = portfolioPositionFieldsSchema.safeParse({
     label: getOptionalFormDataString(formData, 'label'),
     assetType: getOptionalFormDataString(formData, 'assetType'),
+    bondCouponRate: getOptionalFormDataString(formData, 'bondCouponRate'),
+    bondIssuer: getOptionalFormDataString(formData, 'bondIssuer'),
+    bondMaturityDate: getOptionalFormDataString(formData, 'bondMaturityDate'),
+    bondNominalValue: getOptionalFormDataString(formData, 'bondNominalValue'),
+    cryptoCustody: getOptionalFormDataString(formData, 'cryptoCustody'),
+    cryptoNetwork: getOptionalFormDataString(formData, 'cryptoNetwork'),
+    fundProvider: getOptionalFormDataString(formData, 'fundProvider'),
+    fundShareClass: getOptionalFormDataString(formData, 'fundShareClass'),
     symbol: getOptionalFormDataString(formData, 'symbol'),
     isin: getOptionalFormDataString(formData, 'isin'),
+    scpiSharePrice: getOptionalFormDataString(formData, 'scpiSharePrice'),
+    scpiWithdrawalPrice: getOptionalFormDataString(
+      formData,
+      'scpiWithdrawalPrice',
+    ),
   });
 
   if (result.success) {
@@ -300,7 +375,7 @@ export function parseCreatePortfolioPositionFormData(
       ok: true,
       data: {
         accountId,
-        ...result.data,
+        ...omitEmptyPositionMetadata(result.data),
       },
     };
   }
@@ -338,8 +413,21 @@ export function parseUpdatePortfolioPositionFormData(
   const result = portfolioPositionFieldsSchema.safeParse({
     label: getOptionalFormDataString(formData, 'label'),
     assetType: getOptionalFormDataString(formData, 'assetType'),
+    bondCouponRate: getOptionalFormDataString(formData, 'bondCouponRate'),
+    bondIssuer: getOptionalFormDataString(formData, 'bondIssuer'),
+    bondMaturityDate: getOptionalFormDataString(formData, 'bondMaturityDate'),
+    bondNominalValue: getOptionalFormDataString(formData, 'bondNominalValue'),
+    cryptoCustody: getOptionalFormDataString(formData, 'cryptoCustody'),
+    cryptoNetwork: getOptionalFormDataString(formData, 'cryptoNetwork'),
+    fundProvider: getOptionalFormDataString(formData, 'fundProvider'),
+    fundShareClass: getOptionalFormDataString(formData, 'fundShareClass'),
     symbol: getOptionalFormDataString(formData, 'symbol'),
     isin: getOptionalFormDataString(formData, 'isin'),
+    scpiSharePrice: getOptionalFormDataString(formData, 'scpiSharePrice'),
+    scpiWithdrawalPrice: getOptionalFormDataString(
+      formData,
+      'scpiWithdrawalPrice',
+    ),
   });
 
   if (result.success) {
@@ -348,12 +436,44 @@ export function parseUpdatePortfolioPositionFormData(
       data: {
         accountId,
         positionId,
-        ...result.data,
+        ...omitEmptyPositionMetadata(result.data),
       },
     };
   }
 
   return mapUpdatePortfolioPositionFormError(result.error.issues[0]);
+}
+
+function omitEmptyPositionMetadata(
+  data: z.infer<typeof portfolioPositionFieldsSchema>,
+) {
+  const {
+    bondCouponRate,
+    bondIssuer,
+    bondMaturityDate,
+    bondNominalValue,
+    cryptoCustody,
+    cryptoNetwork,
+    fundProvider,
+    fundShareClass,
+    scpiSharePrice,
+    scpiWithdrawalPrice,
+    ...commonData
+  } = data;
+
+  return {
+    ...commonData,
+    ...(bondCouponRate ? { bondCouponRate } : {}),
+    ...(bondIssuer ? { bondIssuer } : {}),
+    ...(bondMaturityDate ? { bondMaturityDate } : {}),
+    ...(bondNominalValue ? { bondNominalValue } : {}),
+    ...(cryptoCustody ? { cryptoCustody } : {}),
+    ...(cryptoNetwork ? { cryptoNetwork } : {}),
+    ...(fundProvider ? { fundProvider } : {}),
+    ...(fundShareClass ? { fundShareClass } : {}),
+    ...(scpiSharePrice ? { scpiSharePrice } : {}),
+    ...(scpiWithdrawalPrice ? { scpiWithdrawalPrice } : {}),
+  };
 }
 
 /**
@@ -489,6 +609,13 @@ function mapCreatePortfolioPositionFormError(
     };
   }
 
+  if (isPositionMetadataIssuePath(issue?.path[0])) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    };
+  }
+
   return {
     ok: false,
     code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.missingLabel,
@@ -529,8 +656,30 @@ function mapUpdatePortfolioPositionFormError(
     };
   }
 
+  if (isPositionMetadataIssuePath(issue?.path[0])) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    };
+  }
+
   return {
     ok: false,
     code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.missingLabel,
   };
+}
+
+function isPositionMetadataIssuePath(path: unknown) {
+  return (
+    path === 'bondCouponRate' ||
+    path === 'bondIssuer' ||
+    path === 'bondMaturityDate' ||
+    path === 'bondNominalValue' ||
+    path === 'cryptoCustody' ||
+    path === 'cryptoNetwork' ||
+    path === 'fundProvider' ||
+    path === 'fundShareClass' ||
+    path === 'scpiSharePrice' ||
+    path === 'scpiWithdrawalPrice'
+  );
 }

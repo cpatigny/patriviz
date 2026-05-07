@@ -140,6 +140,16 @@ model PortfolioPosition {
   symbol             String?
   isin               String?
   assetType          PortfolioPositionAssetType
+  fundProvider       String?
+  fundShareClass     String?
+  scpiSharePrice     Decimal?                   @db.Decimal(20, 2)
+  scpiWithdrawalPrice Decimal?                  @db.Decimal(20, 2)
+  bondIssuer         String?
+  bondNominalValue   Decimal?                   @db.Decimal(20, 2)
+  bondCouponRate     Decimal?                   @db.Decimal(7, 4)
+  bondMaturityDate   DateTime?                  @db.Date
+  cryptoNetwork      String?
+  cryptoCustody      String?
   isArchived         Boolean                    @default(false)
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt

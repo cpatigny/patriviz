@@ -18,6 +18,7 @@ import {
 } from '@/lib/constants/portfolio';
 import {
   MAX_PORTFOLIO_POSITION_LABEL_LENGTH,
+  MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH,
   MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH,
   PORTFOLIO_POSITION_ISIN_LENGTH,
 } from '@/lib/validation/portfolio';
@@ -60,9 +61,19 @@ const portfolioPositionTypeOptions = [
 export type PortfolioPositionFormValues = {
   accountId: string;
   assetType: string;
+  bondCouponRate: string;
+  bondIssuer: string;
+  bondMaturityDate: string;
+  bondNominalValue: string;
+  cryptoCustody: string;
+  cryptoNetwork: string;
+  fundProvider: string;
+  fundShareClass: string;
   isin: string;
   label: string;
   positionId?: string;
+  scpiSharePrice: string;
+  scpiWithdrawalPrice: string;
   symbol: string;
 };
 
@@ -116,8 +127,34 @@ export function AddPortfolioPositionForm({
   const isinInputRef = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState(initialValues.label);
   const [assetType, setAssetType] = useState<string>(initialValues.assetType);
+  const [bondCouponRate, setBondCouponRate] = useState(
+    initialValues.bondCouponRate,
+  );
+  const [bondIssuer, setBondIssuer] = useState(initialValues.bondIssuer);
+  const [bondMaturityDate, setBondMaturityDate] = useState(
+    initialValues.bondMaturityDate,
+  );
+  const [bondNominalValue, setBondNominalValue] = useState(
+    initialValues.bondNominalValue,
+  );
+  const [cryptoCustody, setCryptoCustody] = useState(
+    initialValues.cryptoCustody,
+  );
+  const [cryptoNetwork, setCryptoNetwork] = useState(
+    initialValues.cryptoNetwork,
+  );
+  const [fundProvider, setFundProvider] = useState(initialValues.fundProvider);
+  const [fundShareClass, setFundShareClass] = useState(
+    initialValues.fundShareClass,
+  );
   const [symbol, setSymbol] = useState(initialValues.symbol);
   const [isin, setIsin] = useState(initialValues.isin);
+  const [scpiSharePrice, setScpiSharePrice] = useState(
+    initialValues.scpiSharePrice,
+  );
+  const [scpiWithdrawalPrice, setScpiWithdrawalPrice] = useState(
+    initialValues.scpiWithdrawalPrice,
+  );
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
@@ -129,6 +166,16 @@ export function AddPortfolioPositionForm({
         queueMicrotask(() => {
           setLabel('');
           setAssetType(DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE);
+          setBondCouponRate('');
+          setBondIssuer('');
+          setBondMaturityDate('');
+          setBondNominalValue('');
+          setCryptoCustody('');
+          setCryptoNetwork('');
+          setFundProvider('');
+          setFundShareClass('');
+          setScpiSharePrice('');
+          setScpiWithdrawalPrice('');
           setSymbol('');
           setIsin('');
         });
@@ -157,7 +204,15 @@ export function AddPortfolioPositionForm({
       accountId={initialValues.accountId}
       alertId={alertId}
       assetType={assetType}
+      bondCouponRate={bondCouponRate}
+      bondIssuer={bondIssuer}
+      bondMaturityDate={bondMaturityDate}
+      bondNominalValue={bondNominalValue}
+      cryptoCustody={cryptoCustody}
+      cryptoNetwork={cryptoNetwork}
       formAction={formAction}
+      fundProvider={fundProvider}
+      fundShareClass={fundShareClass}
       isin={isin}
       isinInputRef={isinInputRef}
       label={label}
@@ -167,11 +222,23 @@ export function AddPortfolioPositionForm({
       onCancel={onCancel}
       positionId={initialValues.positionId}
       setAssetType={setAssetType}
+      setBondCouponRate={setBondCouponRate}
+      setBondIssuer={setBondIssuer}
+      setBondMaturityDate={setBondMaturityDate}
+      setBondNominalValue={setBondNominalValue}
+      setCryptoCustody={setCryptoCustody}
+      setCryptoNetwork={setCryptoNetwork}
+      setFundProvider={setFundProvider}
+      setFundShareClass={setFundShareClass}
       setIsin={setIsin}
       setLabel={setLabel}
+      setScpiSharePrice={setScpiSharePrice}
+      setScpiWithdrawalPrice={setScpiWithdrawalPrice}
       setSymbol={setSymbol}
       state={state}
       submitLabel={submitLabel}
+      scpiSharePrice={scpiSharePrice}
+      scpiWithdrawalPrice={scpiWithdrawalPrice}
       symbol={symbol}
     />
   );
@@ -182,6 +249,14 @@ type PortfolioPositionFormViewProps = {
   alertId: string;
   assetType: string;
   formAction: (formData: FormData) => void;
+  bondCouponRate: string;
+  bondIssuer: string;
+  bondMaturityDate: string;
+  bondNominalValue: string;
+  cryptoCustody: string;
+  cryptoNetwork: string;
+  fundProvider: string;
+  fundShareClass: string;
   isin: string;
   isinInputRef: React.RefObject<HTMLInputElement | null>;
   label: string;
@@ -191,9 +266,21 @@ type PortfolioPositionFormViewProps = {
   onCancel?: (() => void) | undefined;
   positionId?: string | undefined;
   setAssetType: React.Dispatch<React.SetStateAction<string>>;
+  setBondCouponRate: React.Dispatch<React.SetStateAction<string>>;
+  setBondIssuer: React.Dispatch<React.SetStateAction<string>>;
+  setBondMaturityDate: React.Dispatch<React.SetStateAction<string>>;
+  setBondNominalValue: React.Dispatch<React.SetStateAction<string>>;
+  setCryptoCustody: React.Dispatch<React.SetStateAction<string>>;
+  setCryptoNetwork: React.Dispatch<React.SetStateAction<string>>;
+  setFundProvider: React.Dispatch<React.SetStateAction<string>>;
+  setFundShareClass: React.Dispatch<React.SetStateAction<string>>;
   setIsin: React.Dispatch<React.SetStateAction<string>>;
   setLabel: React.Dispatch<React.SetStateAction<string>>;
+  setScpiSharePrice: React.Dispatch<React.SetStateAction<string>>;
+  setScpiWithdrawalPrice: React.Dispatch<React.SetStateAction<string>>;
   setSymbol: React.Dispatch<React.SetStateAction<string>>;
+  scpiSharePrice: string;
+  scpiWithdrawalPrice: string;
   state: PortfolioPositionFormState;
   submitLabel: string;
   symbol: string;
@@ -203,7 +290,15 @@ function PortfolioPositionFormView({
   accountId,
   alertId,
   assetType,
+  bondCouponRate,
+  bondIssuer,
+  bondMaturityDate,
+  bondNominalValue,
+  cryptoCustody,
+  cryptoNetwork,
   formAction,
+  fundProvider,
+  fundShareClass,
   isin,
   isinInputRef,
   label,
@@ -213,9 +308,21 @@ function PortfolioPositionFormView({
   onCancel,
   positionId,
   setAssetType,
+  setBondCouponRate,
+  setBondIssuer,
+  setBondMaturityDate,
+  setBondNominalValue,
+  setCryptoCustody,
+  setCryptoNetwork,
+  setFundProvider,
+  setFundShareClass,
   setIsin,
   setLabel,
+  setScpiSharePrice,
+  setScpiWithdrawalPrice,
   setSymbol,
+  scpiSharePrice,
+  scpiWithdrawalPrice,
   state,
   submitLabel,
   symbol,
@@ -319,6 +426,31 @@ function PortfolioPositionFormView({
         </div>
       </div>
 
+      <PositionTypeSpecificFields
+        assetType={assetType}
+        bondCouponRate={bondCouponRate}
+        bondIssuer={bondIssuer}
+        bondMaturityDate={bondMaturityDate}
+        bondNominalValue={bondNominalValue}
+        cryptoCustody={cryptoCustody}
+        cryptoNetwork={cryptoNetwork}
+        disabled={pending}
+        fundProvider={fundProvider}
+        fundShareClass={fundShareClass}
+        scpiSharePrice={scpiSharePrice}
+        scpiWithdrawalPrice={scpiWithdrawalPrice}
+        setBondCouponRate={setBondCouponRate}
+        setBondIssuer={setBondIssuer}
+        setBondMaturityDate={setBondMaturityDate}
+        setBondNominalValue={setBondNominalValue}
+        setCryptoCustody={setCryptoCustody}
+        setCryptoNetwork={setCryptoNetwork}
+        setFundProvider={setFundProvider}
+        setFundShareClass={setFundShareClass}
+        setScpiSharePrice={setScpiSharePrice}
+        setScpiWithdrawalPrice={setScpiWithdrawalPrice}
+      />
+
       <AccountDialogFormActions
         onCancel={onCancel}
         pending={pending}
@@ -326,5 +458,274 @@ function PortfolioPositionFormView({
         submitLabel={submitLabel}
       />
     </form>
+  );
+}
+
+function PositionTypeSpecificFields({
+  assetType,
+  bondCouponRate,
+  bondIssuer,
+  bondMaturityDate,
+  bondNominalValue,
+  cryptoCustody,
+  cryptoNetwork,
+  disabled,
+  fundProvider,
+  fundShareClass,
+  scpiSharePrice,
+  scpiWithdrawalPrice,
+  setBondCouponRate,
+  setBondIssuer,
+  setBondMaturityDate,
+  setBondNominalValue,
+  setCryptoCustody,
+  setCryptoNetwork,
+  setFundProvider,
+  setFundShareClass,
+  setScpiSharePrice,
+  setScpiWithdrawalPrice,
+}: {
+  assetType: string;
+  bondCouponRate: string;
+  bondIssuer: string;
+  bondMaturityDate: string;
+  bondNominalValue: string;
+  cryptoCustody: string;
+  cryptoNetwork: string;
+  disabled: boolean;
+  fundProvider: string;
+  fundShareClass: string;
+  scpiSharePrice: string;
+  scpiWithdrawalPrice: string;
+  setBondCouponRate: React.Dispatch<React.SetStateAction<string>>;
+  setBondIssuer: React.Dispatch<React.SetStateAction<string>>;
+  setBondMaturityDate: React.Dispatch<React.SetStateAction<string>>;
+  setBondNominalValue: React.Dispatch<React.SetStateAction<string>>;
+  setCryptoCustody: React.Dispatch<React.SetStateAction<string>>;
+  setCryptoNetwork: React.Dispatch<React.SetStateAction<string>>;
+  setFundProvider: React.Dispatch<React.SetStateAction<string>>;
+  setFundShareClass: React.Dispatch<React.SetStateAction<string>>;
+  setScpiSharePrice: React.Dispatch<React.SetStateAction<string>>;
+  setScpiWithdrawalPrice: React.Dispatch<React.SetStateAction<string>>;
+}) {
+  if (isFundLikeAssetType(assetType)) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OptionalTextField
+          disabled={disabled}
+          id="portfolio-position-fund-provider"
+          label="Société de gestion"
+          name="fundProvider"
+          placeholder="Amundi, Carmignac, Suravenir..."
+          value={fundProvider}
+          onChange={setFundProvider}
+        />
+        <OptionalTextField
+          disabled={disabled}
+          id="portfolio-position-fund-share-class"
+          label="Classe / support"
+          name="fundShareClass"
+          placeholder="Part C, part D, fonds euros..."
+          value={fundShareClass}
+          onChange={setFundShareClass}
+        />
+      </div>
+    );
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OptionalMoneyField
+          disabled={disabled}
+          id="portfolio-position-scpi-share-price"
+          label="Prix de souscription"
+          name="scpiSharePrice"
+          placeholder="1 135"
+          value={scpiSharePrice}
+          onChange={setScpiSharePrice}
+        />
+        <OptionalMoneyField
+          disabled={disabled}
+          id="portfolio-position-scpi-withdrawal-price"
+          label="Prix de retrait"
+          name="scpiWithdrawalPrice"
+          placeholder="1 021,50"
+          value={scpiWithdrawalPrice}
+          onChange={setScpiWithdrawalPrice}
+        />
+      </div>
+    );
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OptionalTextField
+          disabled={disabled}
+          id="portfolio-position-bond-issuer"
+          label="Émetteur"
+          name="bondIssuer"
+          placeholder="État français, entreprise..."
+          value={bondIssuer}
+          onChange={setBondIssuer}
+        />
+        <OptionalMoneyField
+          disabled={disabled}
+          id="portfolio-position-bond-nominal-value"
+          label="Nominal"
+          name="bondNominalValue"
+          placeholder="1 000"
+          value={bondNominalValue}
+          onChange={setBondNominalValue}
+        />
+        <OptionalNumberField
+          disabled={disabled}
+          id="portfolio-position-bond-coupon-rate"
+          label="Coupon annuel (%)"
+          name="bondCouponRate"
+          placeholder="3,25"
+          step="0.0001"
+          value={bondCouponRate}
+          onChange={setBondCouponRate}
+        />
+        <div className="space-y-2">
+          <FormFieldLabel
+            htmlFor="portfolio-position-bond-maturity-date"
+            optional
+          >
+            Échéance
+          </FormFieldLabel>
+          <Input
+            id="portfolio-position-bond-maturity-date"
+            name="bondMaturityDate"
+            type="date"
+            value={bondMaturityDate}
+            onChange={(event) => setBondMaturityDate(event.target.value)}
+            disabled={disabled}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <OptionalTextField
+          disabled={disabled}
+          id="portfolio-position-crypto-network"
+          label="Réseau"
+          name="cryptoNetwork"
+          placeholder="Bitcoin, Ethereum, Polygon..."
+          value={cryptoNetwork}
+          onChange={setCryptoNetwork}
+        />
+        <OptionalTextField
+          disabled={disabled}
+          id="portfolio-position-crypto-custody"
+          label="Conservation"
+          name="cryptoCustody"
+          placeholder="Ledger, Coinbase, wallet personnel..."
+          value={cryptoCustody}
+          onChange={setCryptoCustody}
+        />
+      </div>
+    );
+  }
+
+  return null;
+}
+
+function OptionalTextField({
+  disabled,
+  id,
+  label,
+  name,
+  onChange,
+  placeholder,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  label: string;
+  name: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        {label}
+      </FormFieldLabel>
+      <Input
+        id={id}
+        name={name}
+        placeholder={placeholder}
+        maxLength={MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+function OptionalMoneyField(
+  props: Omit<Parameters<typeof OptionalNumberField>[0], 'min' | 'step'>,
+) {
+  return <OptionalNumberField {...props} min="0" step="0.01" />;
+}
+
+function OptionalNumberField({
+  disabled,
+  id,
+  label,
+  min = '0',
+  name,
+  onChange,
+  placeholder,
+  step,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  label: string;
+  min?: string;
+  name: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  step: string;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        {label}
+      </FormFieldLabel>
+      <Input
+        id={id}
+        name={name}
+        type="number"
+        inputMode="decimal"
+        min={min}
+        step={step}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+function isFundLikeAssetType(assetType: string) {
+  return (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund
   );
 }

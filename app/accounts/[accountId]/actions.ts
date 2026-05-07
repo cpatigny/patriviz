@@ -93,6 +93,16 @@ export async function createPortfolioPositionAction(
       assetType: parsedFormData.data.assetType,
       symbol: parsedFormData.data.symbol,
       isin: parsedFormData.data.isin,
+      bondCouponRate: parsedFormData.data.bondCouponRate,
+      bondIssuer: parsedFormData.data.bondIssuer,
+      bondMaturityDate: parsedFormData.data.bondMaturityDate,
+      bondNominalValue: parsedFormData.data.bondNominalValue,
+      cryptoCustody: parsedFormData.data.cryptoCustody,
+      cryptoNetwork: parsedFormData.data.cryptoNetwork,
+      fundProvider: parsedFormData.data.fundProvider,
+      fundShareClass: parsedFormData.data.fundShareClass,
+      scpiSharePrice: parsedFormData.data.scpiSharePrice,
+      scpiWithdrawalPrice: parsedFormData.data.scpiWithdrawalPrice,
     },
   );
 
@@ -142,6 +152,16 @@ export async function updatePortfolioPositionAction(
       assetType: parsedFormData.data.assetType,
       symbol: parsedFormData.data.symbol,
       isin: parsedFormData.data.isin,
+      bondCouponRate: parsedFormData.data.bondCouponRate,
+      bondIssuer: parsedFormData.data.bondIssuer,
+      bondMaturityDate: parsedFormData.data.bondMaturityDate,
+      bondNominalValue: parsedFormData.data.bondNominalValue,
+      cryptoCustody: parsedFormData.data.cryptoCustody,
+      cryptoNetwork: parsedFormData.data.cryptoNetwork,
+      fundProvider: parsedFormData.data.fundProvider,
+      fundShareClass: parsedFormData.data.fundShareClass,
+      scpiSharePrice: parsedFormData.data.scpiSharePrice,
+      scpiWithdrawalPrice: parsedFormData.data.scpiWithdrawalPrice,
     },
   );
 
@@ -345,6 +365,16 @@ function getCreatePortfolioPositionFormErrorState(
     };
   }
 
+  if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata) {
+    return {
+      focusField: null,
+      labelError: null,
+      message:
+        'Les informations spécifiques à ce type de position sont invalides',
+      status: 'error',
+    };
+  }
+
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId) {
     return {
       focusField: null,
@@ -400,6 +430,16 @@ function getUpdatePortfolioPositionFormErrorState(
       focusField: 'isin',
       labelError: null,
       message: `L’ISIN doit contenir ${PORTFOLIO_POSITION_ISIN_LENGTH} caractères au format valide`,
+      status: 'error',
+    };
+  }
+
+  if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata) {
+    return {
+      focusField: null,
+      labelError: null,
+      message:
+        'Les informations spécifiques à ce type de position sont invalides',
       status: 'error',
     };
   }

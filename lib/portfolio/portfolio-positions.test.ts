@@ -221,13 +221,67 @@ describe('portfolio position services', () => {
       position,
     });
 
-    expect(persistPortfolioPosition).toHaveBeenCalledWith({
-      portfolioAccountId: 'account-id',
-      label: 'Air Liquide',
-      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-      symbol: 'AI',
-      isin: 'FR0000120073',
+    expect(persistPortfolioPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-id',
+        label: 'Air Liquide',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+        symbol: 'AI',
+        isin: 'FR0000120073',
+      }),
+    );
+  });
+
+  it('normalizes and persists type-specific metadata', async () => {
+    const position: PortfolioPositionSummary = {
+      id: 'position-id',
+      label: 'SCPI Corum Origin',
+      symbol: 'CORUM',
+      isin: null,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+      scpiSharePrice: '1135.00',
+      scpiWithdrawalPrice: '1021.50',
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    persistPortfolioPosition.mockResolvedValue(position);
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+          label: '  SCPI Corum Origin  ',
+          symbol: '  CORUM  ',
+          scpiSharePrice: '1135.00',
+          scpiWithdrawalPrice: '1021.50',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      position,
     });
+
+    expect(persistPortfolioPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-id',
+        label: 'SCPI Corum Origin',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+        symbol: 'CORUM',
+        isin: null,
+        scpiSharePrice: '1135.00',
+        scpiWithdrawalPrice: '1021.50',
+      }),
+    );
   });
 
   it('normalizes and persists a valid manual position on update', async () => {
@@ -270,14 +324,16 @@ describe('portfolio position services', () => {
       position,
     });
 
-    expect(persistPortfolioPosition).toHaveBeenCalledWith({
-      positionId: 'position-id',
-      portfolioAccountId: 'account-id',
-      label: 'Amundi World',
-      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      symbol: 'CW8',
-      isin: 'LU1681043599',
-    });
+    expect(persistPortfolioPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        positionId: 'position-id',
+        portfolioAccountId: 'account-id',
+        label: 'Amundi World',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        symbol: 'CW8',
+        isin: 'LU1681043599',
+      }),
+    );
   });
 
   it('normalizes empty optional symbol and isin values to null', async () => {
@@ -329,13 +385,15 @@ describe('portfolio position services', () => {
       position: createdPosition,
     });
 
-    expect(createPersistPortfolioPosition).toHaveBeenCalledWith({
-      portfolioAccountId: 'account-id',
-      label: 'Amundi World',
-      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      symbol: null,
-      isin: null,
-    });
+    expect(createPersistPortfolioPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-id',
+        label: 'Amundi World',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        symbol: null,
+        isin: null,
+      }),
+    );
 
     await expect(
       updatePortfolioPosition(
@@ -356,14 +414,16 @@ describe('portfolio position services', () => {
       position: updatedPosition,
     });
 
-    expect(updatePersistPortfolioPosition).toHaveBeenCalledWith({
-      positionId: 'position-id',
-      portfolioAccountId: 'account-id',
-      label: 'Amundi World',
-      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      symbol: null,
-      isin: null,
-    });
+    expect(updatePersistPortfolioPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        positionId: 'position-id',
+        portfolioAccountId: 'account-id',
+        label: 'Amundi World',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        symbol: null,
+        isin: null,
+      }),
+    );
   });
 
   it('deletes one accessible manual position', async () => {

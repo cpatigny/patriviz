@@ -64,14 +64,10 @@ export function EditPortfolioPositionDialog({
         <div className="mt-6">
           <AddPortfolioPositionForm
             action={updatePortfolioPositionAction}
-            initialValues={{
+            initialValues={getPortfolioPositionFormInitialValues(
               accountId,
-              assetType: position.assetType,
-              isin: position.isin ?? '',
-              label: position.label,
-              positionId: position.id,
-              symbol: position.symbol ?? '',
-            }}
+              position,
+            )}
             onCancel={() => setDialogOpen(false)}
             onSuccess={(state) => {
               if (state.position) {
@@ -89,4 +85,32 @@ export function EditPortfolioPositionDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function getPortfolioPositionFormInitialValues(
+  accountId: string,
+  position: PortfolioPositionSummary,
+) {
+  return {
+    accountId,
+    assetType: position.assetType,
+    bondCouponRate: position.bondCouponRate ?? '',
+    bondIssuer: position.bondIssuer ?? '',
+    bondMaturityDate: formatOptionalDateInput(position.bondMaturityDate),
+    bondNominalValue: position.bondNominalValue ?? '',
+    cryptoCustody: position.cryptoCustody ?? '',
+    cryptoNetwork: position.cryptoNetwork ?? '',
+    fundProvider: position.fundProvider ?? '',
+    fundShareClass: position.fundShareClass ?? '',
+    isin: position.isin ?? '',
+    label: position.label,
+    positionId: position.id,
+    scpiSharePrice: position.scpiSharePrice ?? '',
+    scpiWithdrawalPrice: position.scpiWithdrawalPrice ?? '',
+    symbol: position.symbol ?? '',
+  };
+}
+
+function formatOptionalDateInput(value: Date | null | undefined) {
+  return value ? value.toISOString().slice(0, 10) : '';
 }

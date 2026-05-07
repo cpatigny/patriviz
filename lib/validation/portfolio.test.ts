@@ -185,6 +185,45 @@ describe('portfolio position form validation', () => {
     });
   });
 
+  it('normalizes type-specific position metadata', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.bond);
+    formData.set('label', 'Obligation État français');
+    formData.set('bondIssuer', '  État français  ');
+    formData.set('bondNominalValue', '1000,50');
+    formData.set('bondCouponRate', '3,125');
+    formData.set('bondMaturityDate', '2032-05-07');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+        bondCouponRate: '3.125',
+        bondIssuer: 'État français',
+        bondMaturityDate: '2032-05-07',
+        bondNominalValue: '1000.50',
+        isin: undefined,
+        label: 'Obligation État français',
+        symbol: undefined,
+      },
+    });
+  });
+
+  it('rejects invalid type-specific metadata', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.bond);
+    formData.set('label', 'Obligation');
+    formData.set('bondCouponRate', '120');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    });
+  });
+
   it('normalizes a valid position update payload', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

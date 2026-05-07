@@ -45,9 +45,19 @@ export type ArchivePortfolioPositionErrorCode =
 export type CreatePortfolioPositionInput = {
   accountId: string;
   assetType?: string | null | undefined;
+  bondCouponRate?: string | null | undefined;
+  bondIssuer?: string | null | undefined;
+  bondMaturityDate?: string | null | undefined;
+  bondNominalValue?: string | null | undefined;
+  cryptoCustody?: string | null | undefined;
+  cryptoNetwork?: string | null | undefined;
+  fundProvider?: string | null | undefined;
+  fundShareClass?: string | null | undefined;
   isin?: string | null | undefined;
   label?: string | null | undefined;
   profileId: string;
+  scpiSharePrice?: string | null | undefined;
+  scpiWithdrawalPrice?: string | null | undefined;
   symbol?: string | null | undefined;
 };
 
@@ -65,9 +75,19 @@ export type ArchivePortfolioPositionInput = DeletePortfolioPositionInput;
 
 export type PersistPortfolioPositionInput = {
   assetType: PortfolioPositionAssetType;
+  bondCouponRate?: string | null;
+  bondIssuer?: string | null;
+  bondMaturityDate?: Date | null;
+  bondNominalValue?: string | null;
+  cryptoCustody?: string | null;
+  cryptoNetwork?: string | null;
+  fundProvider?: string | null;
+  fundShareClass?: string | null;
   isin: string | null;
   label: string;
   portfolioAccountId: string;
+  scpiSharePrice?: string | null;
+  scpiWithdrawalPrice?: string | null;
   symbol: string | null;
 };
 
@@ -167,6 +187,7 @@ export async function createPortfolioPosition(
   const position = await persistPortfolioPosition({
     portfolioAccountId: accessibleAccount.id,
     assetType: input.assetType,
+    ...normalizePositionMetadata(input),
     isin: normalizeOptionalIsin(input.isin),
     label: normalizedLabel,
     symbol: normalizeOptionalText(input.symbol),
@@ -219,6 +240,7 @@ export async function updatePortfolioPosition(
     positionId: accessiblePosition.id,
     portfolioAccountId: accessiblePosition.portfolioAccountId,
     assetType: input.assetType,
+    ...normalizePositionMetadata(input),
     isin: normalizeOptionalIsin(input.isin),
     label: normalizedLabel,
     symbol: normalizeOptionalText(input.symbol),
@@ -349,4 +371,25 @@ function normalizeOptionalIsin(value?: string | null) {
   const normalizedValue = value?.trim().toUpperCase() ?? '';
 
   return normalizedValue ? normalizedValue : null;
+}
+
+function normalizePositionMetadata(input: CreatePortfolioPositionInput) {
+  return {
+    bondCouponRate: normalizeOptionalText(input.bondCouponRate),
+    bondIssuer: normalizeOptionalText(input.bondIssuer),
+    bondMaturityDate: normalizeOptionalDate(input.bondMaturityDate),
+    bondNominalValue: normalizeOptionalText(input.bondNominalValue),
+    cryptoCustody: normalizeOptionalText(input.cryptoCustody),
+    cryptoNetwork: normalizeOptionalText(input.cryptoNetwork),
+    fundProvider: normalizeOptionalText(input.fundProvider),
+    fundShareClass: normalizeOptionalText(input.fundShareClass),
+    scpiSharePrice: normalizeOptionalText(input.scpiSharePrice),
+    scpiWithdrawalPrice: normalizeOptionalText(input.scpiWithdrawalPrice),
+  };
+}
+
+function normalizeOptionalDate(value?: string | null) {
+  const normalizedValue = normalizeOptionalText(value);
+
+  return normalizedValue ? new Date(`${normalizedValue}T00:00:00.000Z`) : null;
 }

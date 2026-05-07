@@ -40,11 +40,21 @@ export type PortfolioAccountDetail = PortfolioAccountSummary;
 
 export type PortfolioPositionSummary = {
   assetType: PortfolioPositionAssetType;
+  bondCouponRate?: string | null;
+  bondIssuer?: string | null;
+  bondMaturityDate?: Date | null;
+  bondNominalValue?: string | null;
   createdAt: Date;
+  cryptoCustody?: string | null;
+  cryptoNetwork?: string | null;
+  fundProvider?: string | null;
+  fundShareClass?: string | null;
   id: string;
   isin: string | null;
   isArchived?: boolean;
   label: string;
+  scpiSharePrice?: string | null;
+  scpiWithdrawalPrice?: string | null;
   symbol: string | null;
   updatedAt: Date;
 };

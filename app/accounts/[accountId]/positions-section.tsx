@@ -21,7 +21,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/tabs';
-import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+} from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -308,6 +311,10 @@ function PositionList({
                   <TableCell className="px-6 py-4 whitespace-normal">
                     <div className="space-y-1">
                       <p className="font-medium text-white">{position.label}</p>
+                      <PositionTypeMetadata
+                        position={position}
+                        currency={currency}
+                      />
                       <PositionArchiveHint
                         archived={archived}
                         position={position}
@@ -416,6 +423,7 @@ function PositionMobileAccordionItem({
               {formatDate(latestValuation.valuedAt)}
             </p>
           ) : null}
+          <PositionTypeMetadata position={position} currency={currency} />
           <PositionArchiveHint
             archived={archived}
             position={position}
@@ -493,6 +501,7 @@ function PositionMobileAccordionItem({
               }
             />
           ) : null}
+          <PositionTypeMetadataRows position={position} currency={currency} />
           {readOnly || archived ? null : (
             <MobileDataRow
               label="Actions"
@@ -537,6 +546,93 @@ function PositionArchiveHint({
       courant.
     </p>
   );
+}
+
+function PositionTypeMetadata({
+  currency,
+  position,
+}: {
+  currency: string;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  const metadata = getPositionTypeMetadata(position, currency);
+
+  if (metadata.length === 0) {
+    return null;
+  }
+
+  return (
+    <p className="text-xs text-muted-foreground">{metadata.join(' · ')}</p>
+  );
+}
+
+function PositionTypeMetadataRows({
+  currency,
+  position,
+}: {
+  currency: string;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  const metadata = getPositionTypeMetadata(position, currency);
+
+  if (metadata.length === 0) {
+    return null;
+  }
+
+  return (
+    <MobileDataRow
+      label="Spécificités"
+      value={
+        <span className="text-sm text-muted-foreground">
+          {metadata.join(' · ')}
+        </span>
+      }
+    />
+  );
+}
+
+function getPositionTypeMetadata(
+  position: PortfolioPositionHoldingSummary,
+  currency: string,
+) {
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return [
+      position.scpiSharePrice
+        ? `souscription ${formatCurrency(position.scpiSharePrice, currency)}`
+        : null,
+      position.scpiWithdrawalPrice
+        ? `retrait ${formatCurrency(position.scpiWithdrawalPrice, currency)}`
+        : null,
+    ].filter(Boolean);
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return [
+      position.bondIssuer,
+      position.bondNominalValue
+        ? `nominal ${formatCurrency(position.bondNominalValue, currency)}`
+        : null,
+      position.bondCouponRate
+        ? `coupon ${formatRate(position.bondCouponRate)}`
+        : null,
+      position.bondMaturityDate
+        ? `échéance ${formatDate(position.bondMaturityDate)}`
+        : null,
+    ].filter(Boolean);
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return [position.cryptoNetwork, position.cryptoCustody].filter(Boolean);
+  }
+
+  return [position.fundProvider, position.fundShareClass].filter(Boolean);
+}
+
+function formatRate(value: string) {
+  return `${Number(value).toLocaleString('fr-FR', {
+    maximumFractionDigits: 4,
+    minimumFractionDigits: 0,
+  })} %`;
 }
 
 function getPositionHoldingColumnLabel(

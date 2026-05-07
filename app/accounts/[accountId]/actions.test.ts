@@ -353,14 +353,16 @@ describe('portfolio position actions', () => {
       status: 'success',
     });
 
-    expect(updatePrismaPortfolioPositionMock).toHaveBeenCalledWith({
-      positionId: 'position-1',
-      portfolioAccountId: 'account-1',
-      label: 'Amundi World',
-      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      symbol: 'CW8',
-      isin: 'LU1681043599',
-    });
+    expect(updatePrismaPortfolioPositionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        positionId: 'position-1',
+        portfolioAccountId: 'account-1',
+        label: 'Amundi World',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        symbol: 'CW8',
+        isin: 'LU1681043599',
+      }),
+    );
     expect(refreshMock).not.toHaveBeenCalled();
   });
 

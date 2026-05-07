@@ -163,8 +163,11 @@ async function insertDemoAccounts(client, profileId, accounts) {
 
       await client.query(
         `INSERT INTO "PortfolioPosition"
-         ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
+         ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType",
+          "fundProvider", "fundShareClass", "scpiSharePrice", "scpiWithdrawalPrice",
+          "bondIssuer", "bondNominalValue", "bondCouponRate", "bondMaturityDate",
+          "cryptoNetwork", "cryptoCustody", "isArchived", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::date, $15, $16, FALSE, NOW(), NOW())`,
         [
           positionId,
           accountId,
@@ -172,6 +175,16 @@ async function insertDemoAccounts(client, profileId, accounts) {
           position.symbol,
           position.isin,
           position.assetType,
+          position.fundProvider ?? null,
+          position.fundShareClass ?? null,
+          position.scpiSharePrice ?? null,
+          position.scpiWithdrawalPrice ?? null,
+          position.bondIssuer ?? null,
+          position.bondNominalValue ?? null,
+          position.bondCouponRate ?? null,
+          position.bondMaturityDate ?? null,
+          position.cryptoNetwork ?? null,
+          position.cryptoCustody ?? null,
         ],
       );
 

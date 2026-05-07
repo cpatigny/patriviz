@@ -82,6 +82,8 @@ const BASE_DEMO_ACCOUNTS = [
     positions: [
       {
         assetType: 'EURO_FUND',
+        fundProvider: 'Suravenir',
+        fundShareClass: 'Fonds euros',
         isin: null,
         key: 'life-euro-fund',
         label: 'Fonds euros Suravenir',
@@ -93,11 +95,15 @@ const BASE_DEMO_ACCOUNTS = [
         isin: null,
         key: 'life-scpi',
         label: 'SCPI Corum Origin',
+        scpiSharePrice: '1135.00',
+        scpiWithdrawalPrice: '1021.50',
         symbol: 'CORUM',
         valuations: ['7000', '7100', '7200', '7280', '7350', '7420'],
       },
       {
         assetType: 'OPCVM',
+        fundProvider: 'Carmignac',
+        fundShareClass: 'Part A',
         isin: 'FR0014002WK3',
         key: 'life-bond-fund',
         label: 'OPCVM Obligations Monde',
@@ -159,6 +165,10 @@ const BASE_DEMO_ACCOUNTS = [
       },
       {
         assetType: 'BOND',
+        bondCouponRate: '2.4500',
+        bondIssuer: 'iShares',
+        bondMaturityDate: '2030-12-31',
+        bondNominalValue: '1000.00',
         isin: 'IE00B14X4Q57',
         key: 'cto-bond',
         label: 'iShares Global Govt Bond',
@@ -208,6 +218,8 @@ const BASE_DEMO_ACCOUNTS = [
     positions: [
       {
         assetType: 'CRYPTO',
+        cryptoCustody: 'Coinbase',
+        cryptoNetwork: 'Bitcoin',
         isin: null,
         key: 'crypto-btc',
         label: 'Bitcoin',
@@ -216,6 +228,8 @@ const BASE_DEMO_ACCOUNTS = [
       },
       {
         assetType: 'CRYPTO',
+        cryptoCustody: 'Coinbase',
+        cryptoNetwork: 'Ethereum',
         isin: null,
         key: 'crypto-eth',
         label: 'Ethereum',
@@ -261,6 +275,8 @@ const EXTRA_DEMO_ACCOUNTS = [
     positions: [
       {
         assetType: 'FCP',
+        fundProvider: 'Oddo BHF',
+        fundShareClass: 'Part C',
         isin: 'FR0010127530',
         key: 'small-caps-fcp',
         label: 'FCP Europe Small Caps',
@@ -292,6 +308,8 @@ const EXTRA_DEMO_ACCOUNTS = [
     positions: [
       {
         assetType: 'SICAV',
+        fundProvider: 'Pictet',
+        fundShareClass: 'Part capitalisation',
         isin: 'LU0114760746',
         key: 'life-esg-sicav',
         label: 'SICAV Monde Durable',
@@ -352,6 +370,62 @@ const EXTRA_DEMO_ACCOUNTS = [
         executedAt: '2026-03-14',
         kind: 'DIVIDEND',
         positionKey: 'dividends-msft',
+      },
+    ],
+  },
+  {
+    institution: 'Fortuneo',
+    key: 'type-coverage',
+    kind: 'BROKERAGE',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Types d'actifs`,
+    positions: [
+      {
+        assetType: 'FUND',
+        fundProvider: 'Amundi',
+        fundShareClass: 'Part C',
+        isin: 'FR0010756098',
+        key: 'coverage-fund',
+        label: 'Fonds flexible patrimonial',
+        symbol: null,
+        valuations: ['2400', '2460', '2510', '2570', '2630', '2700'],
+      },
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'coverage-cash',
+        label: 'Poche espèces manuelle',
+        symbol: null,
+        valuations: ['800', '800', '800', '800', '800', '800'],
+      },
+      {
+        assetType: 'OTHER',
+        isin: null,
+        key: 'coverage-other',
+        label: 'Produit structuré',
+        symbol: 'STRUCT',
+        valuations: ['1500', '1510', '1490', '1530', '1540', '1560'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '5200',
+        description: 'Versement compte de test types',
+        executedAt: '2025-12-16',
+        kind: 'CASH_DEPOSIT',
+      },
+      {
+        amount: '2350',
+        description: 'Souscription fonds flexible',
+        executedAt: '2025-12-17',
+        kind: 'BUY',
+        positionKey: 'coverage-fund',
+      },
+      {
+        amount: '1450',
+        description: 'Souscription produit structuré',
+        executedAt: '2025-12-18',
+        kind: 'BUY',
+        positionKey: 'coverage-other',
       },
     ],
   },

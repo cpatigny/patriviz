@@ -74,6 +74,9 @@ describe('demo portfolio data', () => {
         'SICAV',
         'BOND',
         'CRYPTO',
+        'CASH',
+        'FUND',
+        'OTHER',
       ]),
     );
   });
@@ -86,10 +89,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 4,
-      positions: 9,
-      transactions: 14,
-      valuationSnapshots: 54,
+      accounts: 5,
+      positions: 12,
+      transactions: 17,
+      valuationSnapshots: 72,
     });
   });
 });

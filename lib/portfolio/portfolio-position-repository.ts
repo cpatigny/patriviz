@@ -151,6 +151,16 @@ export async function createPrismaPortfolioPosition(
       symbol: input.symbol,
       isin: input.isin,
       assetType: input.assetType,
+      fundProvider: input.fundProvider ?? null,
+      fundShareClass: input.fundShareClass ?? null,
+      scpiSharePrice: input.scpiSharePrice ?? null,
+      scpiWithdrawalPrice: input.scpiWithdrawalPrice ?? null,
+      bondIssuer: input.bondIssuer ?? null,
+      bondNominalValue: input.bondNominalValue ?? null,
+      bondCouponRate: input.bondCouponRate ?? null,
+      bondMaturityDate: input.bondMaturityDate ?? null,
+      cryptoNetwork: input.cryptoNetwork ?? null,
+      cryptoCustody: input.cryptoCustody ?? null,
     },
     select: portfolioPositionSelect,
   });
@@ -220,6 +230,16 @@ export async function updatePrismaPortfolioPosition(
       symbol: input.symbol,
       isin: input.isin,
       assetType: input.assetType,
+      fundProvider: input.fundProvider ?? null,
+      fundShareClass: input.fundShareClass ?? null,
+      scpiSharePrice: input.scpiSharePrice ?? null,
+      scpiWithdrawalPrice: input.scpiWithdrawalPrice ?? null,
+      bondIssuer: input.bondIssuer ?? null,
+      bondNominalValue: input.bondNominalValue ?? null,
+      bondCouponRate: input.bondCouponRate ?? null,
+      bondMaturityDate: input.bondMaturityDate ?? null,
+      cryptoNetwork: input.cryptoNetwork ?? null,
+      cryptoCustody: input.cryptoCustody ?? null,
     },
     select: portfolioPositionSelect,
   });
@@ -279,6 +299,16 @@ const portfolioPositionSelect = {
   symbol: true,
   isin: true,
   assetType: true,
+  fundProvider: true,
+  fundShareClass: true,
+  scpiSharePrice: true,
+  scpiWithdrawalPrice: true,
+  bondIssuer: true,
+  bondNominalValue: true,
+  bondCouponRate: true,
+  bondMaturityDate: true,
+  cryptoNetwork: true,
+  cryptoCustody: true,
   isArchived: true,
   createdAt: true,
   updatedAt: true,
@@ -292,7 +322,24 @@ const portfolioPositionSelect = {
  * @returns The shared portfolio position summary shape.
  */
 function mapPortfolioPositionRecord(
-  position: PortfolioPositionSummary,
+  position: Omit<
+    PortfolioPositionSummary,
+    | 'bondCouponRate'
+    | 'bondNominalValue'
+    | 'scpiSharePrice'
+    | 'scpiWithdrawalPrice'
+  > & {
+    bondCouponRate?: { toString(): string } | null;
+    bondNominalValue?: { toString(): string } | null;
+    scpiSharePrice?: { toString(): string } | null;
+    scpiWithdrawalPrice?: { toString(): string } | null;
+  },
 ): PortfolioPositionSummary {
-  return position;
+  return {
+    ...position,
+    bondCouponRate: position.bondCouponRate?.toString() ?? null,
+    bondNominalValue: position.bondNominalValue?.toString() ?? null,
+    scpiSharePrice: position.scpiSharePrice?.toString() ?? null,
+    scpiWithdrawalPrice: position.scpiWithdrawalPrice?.toString() ?? null,
+  };
 }
