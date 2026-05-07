@@ -28,6 +28,7 @@ export type PortfolioPositionCapabilities = {
   pricePlaceholder: string | null;
   priceStep: string | null;
   tradeInputMode: PortfolioAccountTradeInputMode;
+  valuationBasisLabel: string;
   valuationDescription: string;
   valuationLabel: string;
   valuationPlaceholder: string;
@@ -43,6 +44,7 @@ const AMOUNT_BASED_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: null,
   priceStep: null,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+  valuationBasisLabel: 'Valeur actuelle totale du support',
   valuationDescription:
     'Saisissez la valeur actuelle totale du support, pas le montant du dernier versement.',
   valuationLabel: 'Valeur actuelle du support',
@@ -59,6 +61,7 @@ const SECURITY_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '512.30',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationBasisLabel: 'Valeur de marché totale',
   valuationDescription:
     "Saisissez la valeur de marché totale de la ligne, pas le prix d'un titre.",
   valuationLabel: 'Valeur totale de la ligne',
@@ -75,8 +78,9 @@ const SCPI_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '1135.00',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationBasisLabel: 'Valeur totale des parts',
   valuationDescription:
-    'Saisissez la valeur totale des parts. Vous pouvez partir du nombre de parts multiplié par le prix de retrait ou de souscription selon votre convention de suivi.',
+    'Saisissez la valeur totale des parts. Le prix de retrait est généralement la référence prudente pour une SCPI, sauf si votre relevé utilise une autre convention.',
   valuationLabel: 'Valeur totale des parts',
   valuationPlaceholder: '5675',
 };
@@ -91,8 +95,9 @@ const BOND_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '1000.00',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationBasisLabel: 'Valeur de marché hors coupon couru',
   valuationDescription:
-    'Saisissez la valeur de marché de la ligne, pas le nominal ni le coupon.',
+    'Saisissez la valeur de marché de la ligne, pas le nominal, le coupon annuel ni le coupon couru.',
   valuationLabel: 'Valeur de marché de la ligne',
   valuationPlaceholder: '2500',
 };
@@ -107,6 +112,7 @@ const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '84250.125',
   priceStep: 'any',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
+  valuationBasisLabel: 'Contre-valeur totale en euros',
   valuationDescription:
     "Saisissez la contre-valeur totale en euros, pas le prix d'un token.",
   valuationLabel: 'Valeur totale de la position',

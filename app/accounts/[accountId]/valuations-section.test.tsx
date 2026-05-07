@@ -124,13 +124,14 @@ describe('ValuationHistorySection', () => {
 
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(/ETF · valeur totale de la ligne · CW8/i).length,
+      screen.getAllByText(/ETF · valeur de marché totale · CW8/i).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByText(/SCPI · valeur totale des parts/i).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(/Obligation · valeur de marché de la ligne/i).length,
+      screen.getAllByText(/Obligation · valeur de marché hors coupon couru/i)
+        .length,
     ).toBeGreaterThan(0);
   });
 

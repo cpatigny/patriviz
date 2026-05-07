@@ -13,7 +13,10 @@ import {
   RowActionsMenu,
   RowActionsMenuItem,
 } from '@/components/ui/row-actions';
-import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 import { DeletePortfolioValuationButton } from './delete-portfolio-valuation-button';
 import { EditPortfolioValuationDialog } from './edit-portfolio-valuation-dialog';
@@ -21,6 +24,7 @@ import { useEditDeleteRowActionDisclosures } from './use-row-action-disclosures'
 
 type PortfolioValuationRowActionsProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   layout?: 'inline' | 'menu';
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
@@ -37,6 +41,7 @@ type PortfolioValuationRowActionsProps = {
  */
 export function PortfolioValuationRowActions({
   accountId,
+  accountKind,
   layout = 'menu',
   onValuationDeleted,
   onValuationUpdated,
@@ -85,6 +90,7 @@ export function PortfolioValuationRowActions({
 
       <EditPortfolioValuationDialog
         accountId={accountId}
+        accountKind={accountKind}
         hideTrigger
         onOpenChange={setEditOpen}
         onValuationUpdated={onValuationUpdated}

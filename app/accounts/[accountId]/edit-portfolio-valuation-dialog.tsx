@@ -9,7 +9,10 @@ import { Pencil } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
-import type { PortfolioValuationSnapshotSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 import { EditPortfolioValuationForm } from './edit-portfolio-valuation-form';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
@@ -18,6 +21,7 @@ import { updatePortfolioValuationSnapshotAction } from './valuation-actions';
 
 type EditPortfolioValuationDialogProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   onValuationUpdated?:
@@ -36,6 +40,7 @@ type EditPortfolioValuationDialogProps = {
  */
 export function EditPortfolioValuationDialog({
   accountId,
+  accountKind,
   hideTrigger = false,
   onOpenChange,
   onValuationUpdated,
@@ -76,6 +81,8 @@ export function EditPortfolioValuationDialog({
             action={updatePortfolioValuationSnapshotAction}
             initialValues={{
               accountId,
+              accountKind,
+              positionAssetType: snapshot.positionAssetType,
               snapshotId: snapshot.id,
               value: snapshot.value,
               valuedAt: format(snapshot.valuedAt, 'yyyy-MM-dd'),

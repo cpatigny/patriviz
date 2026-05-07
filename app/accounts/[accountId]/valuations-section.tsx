@@ -201,6 +201,7 @@ export function ValuationHistorySection({
                             <div className="flex justify-end">
                               <PortfolioValuationRowActions
                                 accountId={accountId}
+                                accountKind={accountKind}
                                 onValuationDeleted={onValuationDeleted}
                                 onValuationUpdated={onValuationUpdated}
                                 snapshot={snapshot}
@@ -280,6 +281,7 @@ export function ValuationHistorySection({
                           <div>
                             <PortfolioValuationRowActions
                               accountId={accountId}
+                              accountKind={accountKind}
                               layout="inline"
                               onValuationDeleted={onValuationDeleted}
                               onValuationUpdated={onValuationUpdated}
@@ -340,7 +342,7 @@ function getValuationSnapshotMetadata(
 
   return [
     PORTFOLIO_POSITION_ASSET_TYPE_LABELS[snapshot.positionAssetType],
-    capabilities.valuationLabel.toLowerCase(),
+    capabilities.valuationBasisLabel.toLowerCase(),
     snapshot.positionSymbol,
   ]
     .filter(Boolean)

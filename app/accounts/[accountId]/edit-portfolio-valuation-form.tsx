@@ -11,6 +11,11 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 
 import {
   getTodayDateInputValue,
@@ -28,6 +33,8 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
 
 type EditPortfolioValuationFormValues = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
+  positionAssetType: PortfolioPositionAssetType;
   snapshotId: string;
   value: string;
   valuedAt: string;
@@ -61,6 +68,10 @@ export function EditPortfolioValuationForm({
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
+  );
+  const positionCapabilities = getPortfolioPositionCapabilities(
+    initialValues.accountKind,
+    initialValues.positionAssetType,
   );
 
   useActionStateFeedback(state, {
@@ -109,15 +120,21 @@ export function EditPortfolioValuationForm({
 
       <div className="space-y-2">
         <FormFieldLabel htmlFor="portfolio-valuation-value" required>
-          Valeur
+          {positionCapabilities.valuationLabel}
         </FormFieldLabel>
+        <p className="text-sm leading-5 text-muted-foreground">
+          <span className="font-medium text-white">
+            {positionCapabilities.valuationBasisLabel}.
+          </span>{' '}
+          {positionCapabilities.valuationDescription}
+        </p>
         <CurrencyInput
           ref={valueInputRef}
           id="portfolio-valuation-value"
           name="value"
           min="0.01"
           step="0.01"
-          placeholder="500"
+          placeholder={positionCapabilities.valuationPlaceholder}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={Boolean(state.valueError)}

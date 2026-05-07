@@ -163,8 +163,12 @@ describe('AddPortfolioValuationForm', () => {
       }),
     ).toHaveAttribute('placeholder', '2500');
     expect(
-      screen.getByText(/pas le nominal ni le coupon/i),
+      screen.getByText(/Valeur de marché hors coupon couru/i),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/pas le nominal, le coupon annuel ni le coupon couru/i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/prix de retrait/i)).toBeVisible();
     expect(
       screen.getByText('Liquidités déjà suivies par le solde espèces'),
     ).toBeVisible();

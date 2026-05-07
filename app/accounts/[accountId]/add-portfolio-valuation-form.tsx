@@ -111,6 +111,7 @@ export function AddPortfolioValuationForm({
             .join(' · '),
           id: position.id,
           label: position.label,
+          valuationBasisLabel: capabilities.valuationBasisLabel,
           valuationDescription: capabilities.valuationDescription,
           valuationLabel: capabilities.valuationLabel,
           valuationPlaceholder: capabilities.valuationPlaceholder,
@@ -171,8 +172,9 @@ export function AddPortfolioValuationForm({
             date.
           </p>
           <p className="text-sm text-muted-foreground">
-            Chaque montant attendu correspond à la valeur totale de la position,
-            pas à un prix unitaire ni à une opération.
+            Le sens exact dépend du type de position : valeur de marché, valeur
+            totale des parts, valeur hors coupon couru ou contre-valeur en
+            euros.
           </p>
           <p className="text-sm text-muted-foreground">
             Les positions que les achats et ventes enregistrés indiquent comme
@@ -225,7 +227,7 @@ export function AddPortfolioValuationForm({
               Position
             </div>
             <div className="px-4 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Valeur
+              Valeur à saisir
             </div>
           </div>
 
@@ -246,6 +248,9 @@ export function AddPortfolioValuationForm({
                     </p>
                   ) : null}
                   <p className="text-xs leading-5 text-muted-foreground">
+                    <span className="font-medium text-white">
+                      {position.valuationBasisLabel}.
+                    </span>{' '}
                     {position.valuationDescription}
                   </p>
                 </div>
