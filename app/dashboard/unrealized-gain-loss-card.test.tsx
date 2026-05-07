@@ -24,9 +24,18 @@ describe('UnrealizedGainLossCard', () => {
 
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('+25 %')).toBeInTheDocument();
+    expect(
+      screen.getByText('Valeur des positions avec historique exploitable'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('12 500,00 €')).toBeInTheDocument();
+    expect(
+      screen.getByText('Montant investi sur ces mêmes positions'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('10 000,00 €')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Différence entre la valeur actuelle des positions investies retenues (12 500,00 €) et leur prix d’achat (10 000,00 €). Les liquidités ne sont pas incluses dans ce calcul. +25 % du prix de revient.',
+        'Hors liquidités. Compare uniquement les positions dont l’historique permet de retrouver un montant investi fiable. Les autres positions sont signalées ci-dessous.',
       ),
     ).toBeInTheDocument();
   });

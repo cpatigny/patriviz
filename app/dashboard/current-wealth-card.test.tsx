@@ -18,11 +18,15 @@ describe('CurrentWealthCard', () => {
       />,
     );
 
-    expect(screen.getByText('Valeur actuelle')).toBeInTheDocument();
+    expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
+    expect(screen.getByText('Positions valorisées')).toBeInTheDocument();
+    expect(screen.getByText('100 000,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Liquidités')).toBeInTheDocument();
+    expect(screen.getByText('23 456,78 €')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Dernière valeur totale connue au 02/05/2026 : 100 000,00 € en positions valorisées + 23 456,78 € de liquidités.',
+        'Dernière valeur totale connue au 02/05/2026, calculée à partir des dernières valorisations saisies sur vos comptes.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('3 comptes valorisés')).not.toBeInTheDocument();

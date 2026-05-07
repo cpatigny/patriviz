@@ -50,21 +50,39 @@ export function UnrealizedGainLossCard({
       <div className="space-y-3">
         <div className="space-y-2">
           <CardLabel>Plus-value latente</CardLabel>
-          <CardTitle size="xl">
-            {unrealizedGainLoss.amount == null
-              ? 'Non disponible'
-              : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}
-          </CardTitle>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <CardTitle size="xl">
+              {unrealizedGainLoss.amount == null
+                ? 'Non disponible'
+                : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}
+            </CardTitle>
+            {unrealizedGainLoss.rate == null ? null : (
+              <span className="font-mono text-sm font-medium tabular-nums text-muted-foreground">
+                {formatUnrealizedGainLossRate(unrealizedGainLoss.rate)}
+              </span>
+            )}
+          </div>
         </div>
+        <dl className="grid gap-2 text-sm">
+          <UnrealizedGainLossRow
+            label="Valeur des positions avec historique exploitable"
+            value={formatMoneyCurrency(
+              unrealizedGainLoss.currentValueTotal,
+              currency,
+            )}
+          />
+          <UnrealizedGainLossRow
+            label="Montant investi sur ces mêmes positions"
+            value={formatMoneyCurrency(
+              unrealizedGainLoss.costBasisTotal,
+              currency,
+            )}
+          />
+        </dl>
         <CardDescription>
-          Différence entre la valeur actuelle des positions investies retenues (
-          {formatMoneyCurrency(unrealizedGainLoss.currentValueTotal, currency)})
-          et leur prix d’achat (
-          {formatMoneyCurrency(unrealizedGainLoss.costBasisTotal, currency)}).
-          Les liquidités ne sont pas incluses dans ce calcul.
-          {unrealizedGainLoss.rate == null
-            ? null
-            : ` ${formatUnrealizedGainLossRate(unrealizedGainLoss.rate)} du prix de revient.`}
+          Hors liquidités. Compare uniquement les positions dont l’historique
+          permet de retrouver un montant investi fiable. Les autres positions
+          sont signalées ci-dessous.
         </CardDescription>
         {exclusionWarning ? (
           <StatusAlert
@@ -76,6 +94,23 @@ export function UnrealizedGainLossCard({
         ) : null}
       </div>
     </Card>
+  );
+}
+
+function UnrealizedGainLossRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-mono text-xs font-medium tabular-nums text-white">
+        {value}
+      </dd>
+    </div>
   );
 }
 

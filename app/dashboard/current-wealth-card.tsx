@@ -30,7 +30,7 @@ export function CurrentWealthCard({
       <Card className="h-full px-6 py-6">
         <div className="space-y-4">
           <div className="space-y-2">
-            <CardLabel>Valeur actuelle</CardLabel>
+            <CardLabel>Valeur du patrimoine</CardLabel>
             <CardTitle size="xl">Aucune valorisation</CardTitle>
             <CardDescription>
               Ajoutez une première valorisation pour afficher la valeur totale
@@ -50,21 +50,42 @@ export function CurrentWealthCard({
       <div className="space-y-3">
         <div className="space-y-3">
           <div className="space-y-2">
-            <CardLabel>Valeur actuelle</CardLabel>
+            <CardLabel>Valeur du patrimoine</CardLabel>
             <CardTitle size="xl">
               {formatMoneyCurrency(currentWealth.totalValue, currency)}
             </CardTitle>
           </div>
+          <dl className="grid gap-2 text-sm">
+            <CurrentWealthRow
+              label="Positions valorisées"
+              value={formatMoneyCurrency(
+                currentWealth.positionValueTotal,
+                currency,
+              )}
+            />
+            <CurrentWealthRow
+              label="Liquidités"
+              value={formatMoneyCurrency(currentWealth.cashBalance, currency)}
+            />
+          </dl>
           <CardDescription>
             Dernière valeur totale connue au{' '}
-            {formatFullUtcDate(currentWealth.valuedAt)} :{' '}
-            {formatMoneyCurrency(currentWealth.positionValueTotal, currency)} en
-            positions valorisées +{' '}
-            {formatMoneyCurrency(currentWealth.cashBalance, currency)} de
-            liquidités.
+            {formatFullUtcDate(currentWealth.valuedAt)}, calculée à partir des
+            dernières valorisations saisies sur vos comptes.
           </CardDescription>
         </div>
       </div>
     </Card>
+  );
+}
+
+function CurrentWealthRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-mono text-xs font-medium tabular-nums text-white">
+        {value}
+      </dd>
+    </div>
   );
 }
