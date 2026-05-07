@@ -37,6 +37,7 @@ import { MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH } from '@/lib/validation/p
 import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
+  type PortfolioPositionCapabilities,
 } from '@/lib/portfolio/portfolio-position-capabilities';
 
 import { formatCurrency, formatQuantity } from './account-detail-formatters';
@@ -107,7 +108,7 @@ export function PortfolioTransactionPrimaryFields({
   disabled,
   executedAt,
   kind,
-  quantityInputMode,
+  positionCapabilities,
   quantity,
   quantityInputRef,
   selectedPosition,
@@ -125,7 +126,7 @@ export function PortfolioTransactionPrimaryFields({
   disabled: boolean;
   executedAt: string;
   kind: PortfolioTransactionKind;
-  quantityInputMode: PortfolioAccountTradeInputMode;
+  positionCapabilities: PortfolioPositionCapabilities;
   quantity: string;
   quantityInputRef: RefObject<HTMLInputElement | null>;
   selectedPosition: PortfolioPositionHoldingSummary | null;
@@ -158,7 +159,7 @@ export function PortfolioTransactionPrimaryFields({
             min="0.01"
             max={getAmountInputMax(kind, selectedPosition)}
             step="0.01"
-            placeholder="500"
+            placeholder={positionCapabilities.inputPlaceholder}
             required
             value={amount}
             onChange={(event) => onAmountChange(event.target.value)}
@@ -170,7 +171,7 @@ export function PortfolioTransactionPrimaryFields({
       ) : (
         <div className="space-y-2">
           <FormFieldLabel htmlFor="portfolio-transaction-quantity" required>
-            {getHoldingInputLabel(quantityInputMode)}
+            {positionCapabilities.holdingLabel}
           </FormFieldLabel>
           <Input
             ref={quantityInputRef}
@@ -178,10 +179,10 @@ export function PortfolioTransactionPrimaryFields({
             name="quantity"
             type="number"
             inputMode="decimal"
-            min={getQuantityInputMin(quantityInputMode)}
+            min={getQuantityInputMin(positionCapabilities.tradeInputMode)}
             max={getQuantityInputMax(kind, selectedPosition)}
-            step={getQuantityInputStep(quantityInputMode)}
-            placeholder={getQuantityInputPlaceholder(quantityInputMode)}
+            step={positionCapabilities.inputStep}
+            placeholder={positionCapabilities.inputPlaceholder}
             required
             value={quantity}
             onChange={(event) => onQuantityChange(event.target.value)}
@@ -227,7 +228,7 @@ export function PortfolioTransactionTradeFields({
   feeAmount,
   feeAmountInputRef,
   showsUnitPriceInput,
-  tradeInputMode,
+  positionCapabilities,
   unitPrice,
   unitPriceInputRef,
   onFeeAmountChange,
@@ -238,7 +239,7 @@ export function PortfolioTransactionTradeFields({
   feeAmount: string;
   feeAmountInputRef: RefObject<HTMLInputElement | null>;
   showsUnitPriceInput: boolean;
-  tradeInputMode: PortfolioAccountTradeInputMode;
+  positionCapabilities: PortfolioPositionCapabilities;
   unitPrice: string;
   unitPriceInputRef: RefObject<HTMLInputElement | null>;
   onFeeAmountChange: (value: string) => void;
@@ -249,15 +250,15 @@ export function PortfolioTransactionTradeFields({
       {showsUnitPriceInput ? (
         <div className="space-y-2">
           <FormFieldLabel htmlFor="portfolio-transaction-unit-price" required>
-            Prix unitaire
+            {positionCapabilities.priceLabel ?? 'Prix unitaire'}
           </FormFieldLabel>
           <CurrencyInput
             ref={unitPriceInputRef}
             id="portfolio-transaction-unit-price"
             name="unitPrice"
-            min={getUnitPriceInputMin(tradeInputMode)}
-            step={getUnitPriceInputStep(tradeInputMode)}
-            placeholder={getUnitPriceInputPlaceholder(tradeInputMode)}
+            min={getUnitPriceInputMin(positionCapabilities.tradeInputMode)}
+            step={positionCapabilities.priceStep ?? '0.01'}
+            placeholder={positionCapabilities.pricePlaceholder ?? '512.30'}
             required
             value={unitPrice}
             onChange={(event) => onUnitPriceChange(event.target.value)}
@@ -447,26 +448,35 @@ export function getPortfolioAccountTradeInputMode(
   return getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
-export function getPortfolioPositionTradeInputMode(
+export function getPortfolioTransactionPositionCapabilities(
   accountKind: PortfolioAccountKind,
   selectedPosition: PortfolioPositionHoldingSummary | null,
-): PortfolioAccountTradeInputMode {
+): PortfolioPositionCapabilities {
   return selectedPosition
     ? getPortfolioPositionCapabilities(accountKind, selectedPosition.assetType)
-        .tradeInputMode
-    : getDefaultPortfolioAccountTradeInputMode(accountKind);
+    : getDefaultPortfolioTransactionPositionCapabilities(accountKind);
+}
+
+function getDefaultPortfolioTransactionPositionCapabilities(
+  accountKind: PortfolioAccountKind,
+): PortfolioPositionCapabilities {
+  const tradeInputMode = getDefaultPortfolioAccountTradeInputMode(accountKind);
+
+  if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+    return getPortfolioPositionCapabilities(accountKind, 'FUND');
+  }
+
+  if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity) {
+    return getPortfolioPositionCapabilities(accountKind, 'CRYPTO');
+  }
+
+  return getPortfolioPositionCapabilities(accountKind, 'ETF');
 }
 
 function getQuantityInputMin(mode: PortfolioAccountTradeInputMode) {
   return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
     ? '1'
     : '0.00000001';
-}
-
-function getHoldingInputLabel(mode: PortfolioAccountTradeInputMode) {
-  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-    ? 'Montant'
-    : 'Quantité';
 }
 
 function getQuantityInputMax(
@@ -552,34 +562,10 @@ function isNumericInputGreaterThan(value: string, comparedValue: string) {
   );
 }
 
-function getQuantityInputStep(mode: PortfolioAccountTradeInputMode) {
-  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
-    ? '1'
-    : 'any';
-}
-
-function getQuantityInputPlaceholder(mode: PortfolioAccountTradeInputMode) {
-  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
-    ? '2'
-    : '0.025';
-}
-
 function getUnitPriceInputMin(mode: PortfolioAccountTradeInputMode) {
   return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity
     ? '0.00000001'
     : '0.01';
-}
-
-function getUnitPriceInputStep(mode: PortfolioAccountTradeInputMode) {
-  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity
-    ? 'any'
-    : '0.01';
-}
-
-function getUnitPriceInputPlaceholder(mode: PortfolioAccountTradeInputMode) {
-  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity
-    ? '84250.125'
-    : '512.30';
 }
 
 function getPortfolioTransactionDescriptionLabel(

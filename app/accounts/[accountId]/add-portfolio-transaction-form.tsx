@@ -29,7 +29,7 @@ import {
   SellHoldingWarning,
   focusPortfolioTransactionField,
   getEmptySellHoldingWarning,
-  getPortfolioPositionTradeInputMode,
+  getPortfolioTransactionPositionCapabilities,
   getPortfolioTransactionUiState,
   getSellExceedsHoldingWarning,
 } from './portfolio-transaction-form-fields';
@@ -114,10 +114,9 @@ export function AddPortfolioTransactionForm({
   );
   const selectedPosition =
     positions.find((position) => position.id === selectedPositionId) ?? null;
-  const selectedTradeInputMode = getPortfolioPositionTradeInputMode(
-    accountKind,
-    selectedPosition,
-  );
+  const selectedPositionCapabilities =
+    getPortfolioTransactionPositionCapabilities(accountKind, selectedPosition);
+  const selectedTradeInputMode = selectedPositionCapabilities.tradeInputMode;
   const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
     kind,
     quantity || amount,
@@ -220,7 +219,7 @@ export function AddPortfolioTransactionForm({
         disabled={pending}
         executedAt={executedAt}
         kind={kind}
-        quantityInputMode={selectedTradeInputMode}
+        positionCapabilities={selectedPositionCapabilities}
         quantity={quantity}
         quantityInputRef={quantityInputRef}
         selectedPosition={selectedPosition}
@@ -268,7 +267,7 @@ export function AddPortfolioTransactionForm({
           feeAmount={feeAmount}
           feeAmountInputRef={feeAmountInputRef}
           showsUnitPriceInput={!transactionUiState.showsTradeAmountInput}
-          tradeInputMode={selectedTradeInputMode}
+          positionCapabilities={selectedPositionCapabilities}
           unitPrice={unitPrice}
           unitPriceInputRef={unitPriceInputRef}
           onFeeAmountChange={setFeeAmount}

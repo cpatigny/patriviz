@@ -51,6 +51,32 @@ describe('demo portfolio data', () => {
     }
   });
 
+  it('uses quantity and unit price for demo bond transactions', () => {
+    const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
+    const bondTransactions = accounts.flatMap((account) => {
+      const positionsByKey = new Map(
+        account.positions.map((position) => [position.key, position]),
+      );
+
+      return account.transactions.filter((transaction) => {
+        const position = transaction.positionKey
+          ? positionsByKey.get(transaction.positionKey)
+          : null;
+
+        return position?.assetType === 'BOND';
+      });
+    });
+
+    expect(bondTransactions).toHaveLength(1);
+    expect(bondTransactions[0]).toEqual(
+      expect.objectContaining({
+        kind: 'BUY',
+        quantity: '2',
+        unitPrice: '1250.00',
+      }),
+    );
+  });
+
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));
@@ -85,7 +111,7 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
       positions: 10,
-      transactions: 16,
+      transactions: 17,
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({

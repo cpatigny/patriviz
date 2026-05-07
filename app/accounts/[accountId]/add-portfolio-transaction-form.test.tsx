@@ -257,6 +257,74 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
 
+  it('uses part controls for PEA SCPI trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'SCPI',
+            holdingValue: '4.00000000',
+            label: 'SCPI Corum Origin',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    const quantityInput = screen.getByRole('spinbutton', {
+      name: /Nombre de parts/i,
+    });
+    const unitPriceInput = screen.getByRole('spinbutton', {
+      name: /Prix par part/i,
+    });
+
+    expect(quantityInput).toHaveAttribute('min', '1');
+    expect(quantityInput).toHaveAttribute('step', '1');
+    expect(quantityInput).toHaveAttribute('placeholder', '5');
+    expect(unitPriceInput).toHaveAttribute('min', '0.01');
+    expect(unitPriceInput).toHaveAttribute('step', '0.01');
+    expect(unitPriceInput).toHaveAttribute('placeholder', '1135.00');
+    expect(screen.queryByRole('spinbutton', { name: /^Montant$/i })).toBeNull();
+  });
+
+  it('uses obligation controls for PEA bond trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'BOND',
+            holdingValue: '2.00000000',
+            label: 'OAT 2034',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', { name: /Nombre d'obligations/i }),
+    ).toHaveAttribute('placeholder', '3');
+    expect(
+      screen.getByRole('spinbutton', { name: /Prix par obligation/i }),
+    ).toHaveAttribute('placeholder', '1000.00');
+  });
+
   it('limits sell quantity to the selected current holding', () => {
     render(
       <AddPortfolioTransactionForm

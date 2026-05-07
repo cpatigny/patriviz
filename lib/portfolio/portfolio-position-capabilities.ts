@@ -44,7 +44,7 @@ const AMOUNT_BASED_CAPABILITIES: PortfolioPositionCapabilities = {
 
 const SECURITY_CAPABILITIES: PortfolioPositionCapabilities = {
   costBasisMethod: 'AVERAGE_UNIT_COST',
-  holdingLabel: 'Quantité',
+  holdingLabel: 'Quantité de titres',
   holdingMetric: 'QUANTITY',
   inputPlaceholder: '2',
   inputStep: '1',
@@ -54,9 +54,33 @@ const SECURITY_CAPABILITIES: PortfolioPositionCapabilities = {
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
 };
 
+const SCPI_CAPABILITIES: PortfolioPositionCapabilities = {
+  costBasisMethod: 'AVERAGE_UNIT_COST',
+  holdingLabel: 'Nombre de parts',
+  holdingMetric: 'QUANTITY',
+  inputPlaceholder: '5',
+  inputStep: '1',
+  priceLabel: 'Prix par part',
+  pricePlaceholder: '1135.00',
+  priceStep: '0.01',
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+};
+
+const BOND_CAPABILITIES: PortfolioPositionCapabilities = {
+  costBasisMethod: 'AVERAGE_UNIT_COST',
+  holdingLabel: "Nombre d'obligations",
+  holdingMetric: 'QUANTITY',
+  inputPlaceholder: '3',
+  inputStep: '1',
+  priceLabel: 'Prix par obligation',
+  pricePlaceholder: '1000.00',
+  priceStep: '0.01',
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+};
+
 const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
   costBasisMethod: 'AVERAGE_UNIT_COST',
-  holdingLabel: 'Quantité',
+  holdingLabel: 'Quantité crypto',
   holdingMetric: 'QUANTITY',
   inputPlaceholder: '0.025',
   inputStep: 'any',
@@ -82,8 +106,6 @@ const AMOUNT_LIKE_ASSET_TYPES = new Set<PortfolioPositionAssetType>([
   PORTFOLIO_POSITION_ASSET_TYPES.sicav,
   PORTFOLIO_POSITION_ASSET_TYPES.fcp,
   PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
-  PORTFOLIO_POSITION_ASSET_TYPES.scpi,
-  PORTFOLIO_POSITION_ASSET_TYPES.bond,
   PORTFOLIO_POSITION_ASSET_TYPES.other,
 ]);
 
@@ -108,6 +130,14 @@ export function getPortfolioPositionCapabilities(
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
     return CRYPTO_CAPABILITIES;
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return SCPI_CAPABILITIES;
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return BOND_CAPABILITIES;
   }
 
   if (SECURITY_LIKE_ASSET_TYPES.has(assetType)) {

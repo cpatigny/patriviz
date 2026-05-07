@@ -202,6 +202,15 @@ const BASE_DEMO_ACCOUNTS = [
         unitPrice: '172.72727273',
       },
       {
+        amount: '2500',
+        description: 'Achat obligation iShares',
+        executedAt: '2026-01-16',
+        kind: 'BUY',
+        positionKey: 'cto-bond',
+        quantity: '2',
+        unitPrice: '1250.00',
+      },
+      {
         amount: '210',
         description: 'Dividendes ETF',
         executedAt: '2026-04-03',

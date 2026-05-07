@@ -155,6 +155,49 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('parses a PEA SCPI buy as a part-based trade when the position type is known', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('quantity', '4');
+    formData.set('unitPrice', '1135');
+    formData.set('feeAmount', '12,50');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'PEA', 'SCPI'),
+    ).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        executedAt: '2025-12-08',
+        positionId: 'position-1',
+        quantity: '4',
+        unitPrice: '1135',
+        feeAmount: '12.50',
+        description: undefined,
+      },
+    });
+  });
+
+  it('rejects an amount-only PEA SCPI buy because SCPI are tracked in parts', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '4500');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'PEA', 'SCPI'),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidQuantity,
+    });
+  });
+
   it('parses an assurance-vie buy as an amount-based trade', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
