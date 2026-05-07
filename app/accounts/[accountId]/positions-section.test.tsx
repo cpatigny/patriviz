@@ -1,7 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 import { PositionsSection } from './positions-section';
@@ -102,6 +105,80 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('1 135,00 €');
     expect(document.body).toHaveTextContent('retrait');
     expect(document.body).toHaveTextContent('1 021,50 €');
+  });
+  it('groups followed positions by practical asset family', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '12000.00',
+            id: 'position-opcvm',
+            label: 'Moneta Multi Caps',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '5000.00',
+            id: 'position-scpi',
+            label: 'Corum Origin',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+            id: 'position-bond',
+            label: 'OAT 2034',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+            id: 'position-crypto',
+            label: 'Bitcoin',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1500.00',
+            id: 'position-cash',
+            label: 'Liquidités CTO',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Titres cotés' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Fonds et supports' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Immobilier papier' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Obligations' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Crypto-actifs' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Autres et liquidités' }),
+    ).toBeInTheDocument();
   });
 });
 

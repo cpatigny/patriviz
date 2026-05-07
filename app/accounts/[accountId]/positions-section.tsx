@@ -247,6 +247,84 @@ function PositionList({
     );
   }
 
+  const positionGroups = getVisiblePositionGroups(positions);
+
+  return (
+    <div className="space-y-5">
+      {positionGroups.map((group) => (
+        <section
+          key={group.key}
+          aria-labelledby={`positions-${archived ? 'archived' : 'active'}-${group.key}`}
+          className="space-y-3"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1">
+              <h3
+                id={`positions-${archived ? 'archived' : 'active'}-${group.key}`}
+                className="text-sm font-semibold text-white"
+              >
+                {group.title}
+              </h3>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {group.description}
+              </p>
+            </div>
+            <p className="text-xs font-medium text-muted-foreground">
+              {formatPositionCount(group.positions.length)}
+            </p>
+          </div>
+
+          <PositionGroupEntries
+            accountId={accountId}
+            accountKind={accountKind}
+            archived={archived}
+            currency={currency}
+            latestPositionValuations={latestPositionValuations}
+            positions={group.positions}
+            readOnly={readOnly}
+            referencePositions={positions}
+            onPositionDeleted={onPositionDeleted}
+            onPositionUpdated={onPositionUpdated}
+            onTransactionCreated={onTransactionCreated}
+          />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function PositionGroupEntries({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  latestPositionValuations,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  positions,
+  readOnly,
+  referencePositions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived: boolean;
+  currency: string;
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  referencePositions: PortfolioPositionHoldingSummary[];
+}) {
   return (
     <>
       <div className="overflow-hidden rounded-[1.5rem] border border-border bg-card lg:hidden">
@@ -262,7 +340,7 @@ function PositionList({
                 latestPositionValuations.get(position.id) ?? null
               }
               position={position}
-              positions={positions}
+              positions={referencePositions}
               readOnly={readOnly}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
@@ -367,7 +445,7 @@ function PositionList({
                             onPositionUpdated={onPositionUpdated}
                             onTransactionCreated={onTransactionCreated}
                             position={position}
-                            positions={positions}
+                            positions={referencePositions}
                           />
                         )}
                       </div>
@@ -381,6 +459,80 @@ function PositionList({
       </div>
     </>
   );
+}
+
+type PositionGroupDefinition = {
+  assetTypes: readonly PortfolioPositionHoldingSummary['assetType'][];
+  description: string;
+  key: string;
+  title: string;
+};
+
+const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
+  {
+    assetTypes: [
+      PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    ],
+    description: 'Actions et ETF suivis en quantité.',
+    key: 'listed',
+    title: 'Titres cotés',
+  },
+  {
+    assetTypes: [
+      PORTFOLIO_POSITION_ASSET_TYPES.fund,
+      PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+      PORTFOLIO_POSITION_ASSET_TYPES.sicav,
+      PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+    ],
+    description: 'Fonds, OPCVM, SICAV, FCP et fonds euros suivis en montant.',
+    key: 'funds',
+    title: 'Fonds et supports',
+  },
+  {
+    assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.scpi],
+    description:
+      'SCPI et supports immobiliers avec prix de souscription ou de retrait.',
+    key: 'real-estate',
+    title: 'Immobilier papier',
+  },
+  {
+    assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.bond],
+    description: 'Lignes obligataires avec nominal, coupon et échéance.',
+    key: 'bonds',
+    title: 'Obligations',
+  },
+  {
+    assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.crypto],
+    description: 'Positions crypto avec réseau et conservation.',
+    key: 'crypto',
+    title: 'Crypto-actifs',
+  },
+  {
+    assetTypes: [
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      PORTFOLIO_POSITION_ASSET_TYPES.other,
+    ],
+    description: 'Liquidités manuelles et positions atypiques.',
+    key: 'other',
+    title: 'Autres et liquidités',
+  },
+];
+
+function getVisiblePositionGroups(
+  positions: PortfolioPositionHoldingSummary[],
+) {
+  return POSITION_GROUP_DEFINITIONS.map((group) => ({
+    ...group,
+    positions: positions.filter((position) =>
+      group.assetTypes.includes(position.assetType),
+    ),
+  })).filter((group) => group.positions.length > 0);
+}
+
+function formatPositionCount(count: number) {
+  return `${count} position${count > 1 ? 's' : ''}`;
 }
 
 function PositionMobileAccordionItem({
