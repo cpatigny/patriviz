@@ -24,7 +24,7 @@ import {
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioPositionSummary,
+  PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -58,7 +58,7 @@ type TransactionsSectionProps = {
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
-  positionShells: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   transactions: PortfolioTransactionSummary[];
 };
 
@@ -67,7 +67,7 @@ type TransactionsSectionProps = {
  *
  * @param accountId Account identifier used by row actions.
  * @param accountKind Account kind used by transaction forms.
- * @param positionShells Positions available for transaction actions.
+ * @param positions Positions available for transaction actions.
  * @param readOnly Whether mutation controls should be hidden.
  * @param transactions Account transaction summaries.
  * @returns Transaction tab content.
@@ -79,13 +79,11 @@ export function TransactionsSection({
   onTransactionCreated,
   onTransactionDeleted,
   onTransactionUpdated,
-  positionShells,
+  positions,
   transactions,
 }: TransactionsSectionProps) {
   const transactionsByMonth = groupTransactionsByMonth(transactions);
-  const editablePositionIds = new Set(
-    positionShells.map((position) => position.id),
-  );
+  const editablePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
 
   return (
@@ -100,7 +98,7 @@ export function TransactionsSection({
             accountId={accountId}
             accountKind={accountKind}
             onTransactionCreated={onTransactionCreated}
-            positions={positionShells}
+            positions={positions}
           />
         )}
       </div>
@@ -127,7 +125,7 @@ export function TransactionsSection({
                       accountKind={accountKind}
                       editablePositionIds={editablePositionIds}
                       key={transaction.id}
-                      positions={positionShells}
+                      positions={positions}
                       readOnly={readOnly}
                       transaction={transaction}
                       onTransactionDeleted={onTransactionDeleted}
@@ -223,7 +221,7 @@ export function TransactionsSection({
                                     accountKind={accountKind}
                                     onTransactionDeleted={onTransactionDeleted}
                                     onTransactionUpdated={onTransactionUpdated}
-                                    positions={positionShells}
+                                    positions={positions}
                                     transaction={transaction}
                                   />
                                 ) : (
@@ -252,7 +250,7 @@ export function TransactionsSection({
                 accountId={accountId}
                 accountKind={accountKind}
                 onTransactionCreated={onTransactionCreated}
-                positions={positionShells}
+                positions={positions}
               />
             )
           }
@@ -279,7 +277,7 @@ function TransactionMobileAccordionItem({
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   transaction: PortfolioTransactionSummary;
 }) {

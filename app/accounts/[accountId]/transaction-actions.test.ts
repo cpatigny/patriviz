@@ -64,6 +64,11 @@ type FindPrismaPortfolioTransactionByIdForProfileAndAccountMock = (
   transactionId: string,
 ) => Promise<PortfolioTransactionSummary | null>;
 
+type ListPrismaPortfolioTransactionsByAccountIdForProfileMock = (
+  profileId: string,
+  accountId: string,
+) => Promise<PortfolioTransactionSummary[]>;
+
 type UpdatePrismaPortfolioTransactionMock = (
   transactionId: string,
   input: {
@@ -102,6 +107,8 @@ const createPrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTransactionMock>;
 const findPrismaPortfolioTransactionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioTransactionByIdForProfileAndAccountMock>;
+const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
+  jest.fn() as jest.MockedFunction<ListPrismaPortfolioTransactionsByAccountIdForProfileMock>;
 const updatePrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioTransactionMock>;
 const deletePrismaPortfolioTransactionMock =
@@ -127,6 +134,8 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   deletePrismaPortfolioTransaction: deletePrismaPortfolioTransactionMock,
   findPrismaPortfolioTransactionByIdForProfileAndAccount:
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock,
+  listPrismaPortfolioTransactionsByAccountIdForProfile:
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   updatePrismaPortfolioTransaction: updatePrismaPortfolioTransactionMock,
 }));
 
@@ -148,6 +157,10 @@ describe('portfolio transaction actions', () => {
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockReset();
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockReset();
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
     updatePrismaPortfolioTransactionMock.mockReset();
     deletePrismaPortfolioTransactionMock.mockReset();
     refreshMock.mockReset();

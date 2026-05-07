@@ -31,6 +31,7 @@ export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
   invalidPositionId: 'INVALID_POSITION_ID',
   invalidQuantity: 'INVALID_QUANTITY',
   invalidUnitPrice: 'INVALID_UNIT_PRICE',
+  sellExceedsHolding: 'SELL_EXCEEDS_HOLDING',
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
 
@@ -99,6 +100,11 @@ export type FindAccessiblePortfolioPosition = (
   symbol: string | null;
 } | null>;
 
+export type ListAccessiblePortfolioTransactions = (
+  profileId: string,
+  accountId: string,
+) => Promise<PortfolioTransactionSummary[]>;
+
 export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
   | { code: CreatePortfolioTransactionErrorCode; ok: false };
@@ -119,6 +125,10 @@ type NormalizedTransactionPayload = {
   unitPrice: string | null;
 };
 
+async function listNoPortfolioTransactions() {
+  return [];
+}
+
 /**
  * Creates one normalized account transaction for a profile-owned account.
  */
@@ -127,10 +137,12 @@ export async function createPortfolioTransaction(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   persistPortfolioTransaction: PersistPortfolioTransaction,
   input: CreatePortfolioTransactionInput,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions = listNoPortfolioTransactions,
 ): Promise<CreatePortfolioTransactionResult> {
   const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
     findAccessiblePortfolioAccount,
     findAccessiblePortfolioPosition,
+    listAccessiblePortfolioTransactions,
     input,
   );
 
@@ -154,10 +166,12 @@ export async function updatePortfolioTransaction(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   persistUpdatedPortfolioTransaction: PersistUpdatedPortfolioTransaction,
   input: UpdatePortfolioTransactionInput,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions = listNoPortfolioTransactions,
 ): Promise<CreatePortfolioTransactionResult> {
   const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
     findAccessiblePortfolioAccount,
     findAccessiblePortfolioPosition,
+    listAccessiblePortfolioTransactions,
     input,
   );
 
@@ -183,6 +197,7 @@ export async function updatePortfolioTransaction(
 async function resolvePortfolioTransactionPersistenceInput(
   findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
   input: CreatePortfolioTransactionInput,
 ): Promise<
   | { ok: true; payload: PersistPortfolioTransactionInput }
@@ -220,6 +235,17 @@ async function resolvePortfolioTransactionPersistenceInput(
     };
   }
 
+  const sellHoldingCheck = await validateSellDoesNotExceedHolding(
+    listAccessiblePortfolioTransactions,
+    input,
+    normalizedInput,
+    accessibleAccount.kind,
+  );
+
+  if (!sellHoldingCheck.ok) {
+    return sellHoldingCheck;
+  }
+
   return {
     ok: true,
     payload: buildPersistPortfolioTransactionInput(
@@ -231,6 +257,101 @@ async function resolvePortfolioTransactionPersistenceInput(
       linkedPosition,
     ),
   };
+}
+
+async function validateSellDoesNotExceedHolding(
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
+  input: CreatePortfolioTransactionInput,
+  normalizedInput: NormalizedTransactionPayload & {
+    kind: PortfolioTransactionKind;
+  },
+  accountKind: PortfolioAccountKind,
+): Promise<
+  { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false }
+> {
+  if (
+    normalizedInput.kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !normalizedInput.positionId
+  ) {
+    return { ok: true };
+  }
+
+  const currentHolding = calculatePositionHoldingBeforeSubmittedTransaction(
+    accountKind,
+    normalizedInput.positionId,
+    await listAccessiblePortfolioTransactions(input.profileId, input.accountId),
+    getIgnoredTransactionId(input),
+  );
+  const sellValue =
+    getPortfolioAccountTradeInputMode(accountKind) ===
+    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+      ? normalizedInput.amount
+      : normalizedInput.quantity;
+
+  if (!sellValue) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
+    };
+  }
+
+  const scale =
+    getPortfolioAccountTradeInputMode(accountKind) ===
+    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+      ? 2
+      : 8;
+
+  return scaledDecimalToBigInt(sellValue, scale) >
+    scaledDecimalToBigInt(currentHolding, scale)
+    ? {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+      }
+    : { ok: true };
+}
+
+function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
+  return 'transactionId' in input && typeof input.transactionId === 'string'
+    ? input.transactionId
+    : null;
+}
+
+function calculatePositionHoldingBeforeSubmittedTransaction(
+  accountKind: PortfolioAccountKind,
+  positionId: string,
+  transactions: readonly PortfolioTransactionSummary[],
+  ignoredTransactionId: string | null,
+) {
+  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
+  const initialHolding =
+    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+      ? '0.00'
+      : '0.00000000';
+  const holdingsByPositionId = new Map([[positionId, initialHolding]]);
+
+  for (const transaction of transactions) {
+    if (
+      transaction.id === ignoredTransactionId ||
+      transaction.portfolioPositionId !== positionId ||
+      !isPositionHoldingTransactionKind(transaction.kind)
+    ) {
+      continue;
+    }
+
+    const linkedTransaction = {
+      ...transaction,
+      portfolioPositionId: positionId,
+    };
+
+    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
+      continue;
+    }
+
+    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
+  }
+
+  return holdingsByPositionId.get(positionId) ?? initialHolding;
 }
 
 /**
@@ -407,6 +528,14 @@ function isPositionHoldingTransaction(
     (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell),
+  );
+}
+
+function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
   );
 }
 

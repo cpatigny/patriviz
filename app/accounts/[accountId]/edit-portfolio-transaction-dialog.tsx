@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type {
   PortfolioAccountKind,
-  PortfolioPositionSummary,
+  PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -31,7 +31,7 @@ type EditPortfolioTransactionDialogProps = {
       ) => void)
     | undefined;
   open?: boolean;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   transaction: PortfolioTransactionSummary;
 };
 

@@ -42,7 +42,7 @@ type PortfolioPositionRowActionsProps = {
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   position: PortfolioPositionHoldingSummary;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   showManagementActions?: boolean;
   showTransactionShortcuts?: boolean;
 };

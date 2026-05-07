@@ -39,7 +39,6 @@ describe('PositionsSection', () => {
             label: 'Air Liquide',
           },
         ]}
-        positionShells={[]}
       />,
     );
 
@@ -67,7 +66,6 @@ describe('PositionsSection', () => {
             label: 'Scripted position',
           },
         ]}
-        positionShells={[]}
       />,
     );
 

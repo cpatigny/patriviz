@@ -15,7 +15,7 @@ import {
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioPositionSummary,
+  PortfolioPositionHoldingSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -31,7 +31,7 @@ type PortfolioTransactionRowActionsProps = {
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   transaction: PortfolioTransactionSummary;
 };
 

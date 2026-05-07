@@ -15,7 +15,7 @@ import {
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
-  PortfolioPositionSummary,
+  PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 
@@ -37,7 +37,7 @@ type AddPortfolioTransactionDialogProps = {
       ) => void)
     | undefined;
   open?: boolean;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
 };
 
 /**

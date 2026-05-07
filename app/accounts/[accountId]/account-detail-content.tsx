@@ -67,7 +67,6 @@ export function AccountDetailContent({
           currency={currency}
           latestPositionValuations={accountData.latestPositionValuations}
           positions={accountData.positions}
-          positionShells={accountData.positionShells}
           readOnly={readOnly}
           onPositionCreated={accountData.handlePositionCreated}
           onPositionDeleted={accountData.handlePositionDeleted}
@@ -79,7 +78,7 @@ export function AccountDetailContent({
         <TransactionsSection
           accountId={accountId}
           accountKind={accountKind}
-          positionShells={accountData.activePositionShells}
+          positions={accountData.activePositions}
           readOnly={readOnly}
           transactions={accountData.transactions}
           onTransactionCreated={accountData.handleTransactionCreated}

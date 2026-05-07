@@ -13,6 +13,7 @@ import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
   findPrismaPortfolioTransactionByIdForProfileAndAccount,
+  listPrismaPortfolioTransactionsByAccountIdForProfile,
   updatePrismaPortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
@@ -214,6 +215,7 @@ async function submitPortfolioTransaction(
           findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
           createPrismaPortfolioTransaction,
           transactionInput,
+          listPrismaPortfolioTransactionsByAccountIdForProfile,
         )
       : await updatePortfolioTransaction(
           findAccessiblePortfolioAccountForActions,
@@ -223,6 +225,7 @@ async function submitPortfolioTransaction(
             ...transactionInput,
             transactionId: actionContext.transactionId,
           },
+          listPrismaPortfolioTransactionsByAccountIdForProfile,
         );
 
   if (!result.ok) {
@@ -541,6 +544,15 @@ function getPortfolioTransactionServiceErrorState(
       amountError: null,
       focusField: 'quantity',
       message: INVALID_QUANTITY_MESSAGE,
+      status: 'error',
+    };
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding) {
+    return {
+      amountError: null,
+      focusField: 'quantity',
+      message: 'La vente ne peut pas dépasser la quantité détenue',
       status: 'error',
     };
   }

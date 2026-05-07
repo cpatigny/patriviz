@@ -38,7 +38,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
-  PortfolioPositionSummary,
+  PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
@@ -49,6 +49,7 @@ import { PortfolioDateField } from './portfolio-date-field';
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
+import { formatCurrency, formatQuantity } from './account-detail-formatters';
 
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
 
@@ -89,7 +90,7 @@ type AddPortfolioTransactionFormProps = {
   ) => Promise<PortfolioTransactionFormState>;
   accountKind: PortfolioAccountKind;
   initialValues: PortfolioTransactionFormValues;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   onCancel?: () => void;
   onSuccess?: (state: PortfolioTransactionFormState) => void;
   pendingLabel?: string;
@@ -135,6 +136,17 @@ export function AddPortfolioTransactionForm({
     INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE,
   );
   const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
+  const selectedPosition =
+    positions.find((position) => position.id === selectedPositionId) ?? null;
+  const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
+    kind,
+    quantity || amount,
+    selectedPosition,
+  );
+  const emptySellHoldingWarning = getEmptySellHoldingWarning(
+    kind,
+    selectedPosition,
+  );
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -227,14 +239,21 @@ export function AddPortfolioTransactionForm({
         buttonRef={dateButtonRef}
         disabled={pending}
         executedAt={executedAt}
+        kind={kind}
         quantityInputMode={tradeInputMode}
         quantity={quantity}
         quantityInputRef={quantityInputRef}
+        selectedPosition={selectedPosition}
         showAlertDescription={Boolean(state.message)}
         showsAmountInput={transactionUiState.showsAmountInput}
         onAmountChange={setAmount}
         onExecutedAtChange={setExecutedAt}
         onQuantityChange={setQuantity}
+      />
+
+      <SellHoldingWarning
+        emptyDescription={emptySellHoldingWarning}
+        exceedsDescription={sellExceedsHoldingWarning}
       />
 
       {transactionUiState.isPositionLinkedOperation && (
@@ -352,9 +371,11 @@ function PortfolioTransactionPrimaryFields({
   buttonRef,
   disabled,
   executedAt,
+  kind,
   quantityInputMode,
   quantity,
   quantityInputRef,
+  selectedPosition,
   showAlertDescription,
   showsAmountInput,
   onAmountChange,
@@ -368,9 +389,11 @@ function PortfolioTransactionPrimaryFields({
   buttonRef: RefObject<HTMLButtonElement | null>;
   disabled: boolean;
   executedAt: string;
+  kind: PortfolioTransactionKind;
   quantityInputMode: PortfolioAccountTradeInputMode;
   quantity: string;
   quantityInputRef: RefObject<HTMLInputElement | null>;
+  selectedPosition: PortfolioPositionHoldingSummary | null;
   showAlertDescription: boolean;
   showsAmountInput: boolean;
   onAmountChange: (value: string) => void;
@@ -398,6 +421,7 @@ function PortfolioTransactionPrimaryFields({
             id="portfolio-transaction-amount"
             name="amount"
             min="0.01"
+            max={getAmountInputMax(kind, selectedPosition)}
             step="0.01"
             placeholder="500"
             required
@@ -420,6 +444,7 @@ function PortfolioTransactionPrimaryFields({
             type="number"
             inputMode="decimal"
             min={getQuantityInputMin(quantityInputMode)}
+            max={getQuantityInputMax(kind, selectedPosition)}
             step={getQuantityInputStep(quantityInputMode)}
             placeholder={getQuantityInputPlaceholder(quantityInputMode)}
             required
@@ -431,6 +456,33 @@ function PortfolioTransactionPrimaryFields({
         </div>
       )}
     </div>
+  );
+}
+
+function SellHoldingWarning({
+  emptyDescription,
+  exceedsDescription,
+}: {
+  emptyDescription: string | null;
+  exceedsDescription: string | null;
+}) {
+  const description = exceedsDescription ?? emptyDescription;
+
+  if (!description) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="rounded-xl"
+      description={description}
+      title={
+        exceedsDescription
+          ? 'Vente supérieure à la position détenue'
+          : 'Position non détenue actuellement'
+      }
+      variant="warning"
+    />
   );
 }
 
@@ -666,6 +718,89 @@ function getQuantityInputMin(mode: PortfolioAccountTradeInputMode) {
   return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
     ? '1'
     : '0.00000001';
+}
+
+function getQuantityInputMax(
+  kind: PortfolioTransactionKind,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (
+    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    selectedPosition?.holdingMetric !== 'QUANTITY'
+  ) {
+    return undefined;
+  }
+
+  return selectedPosition.holdingValue;
+}
+
+function getAmountInputMax(
+  kind: PortfolioTransactionKind,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (
+    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    selectedPosition?.holdingMetric !== 'AMOUNT'
+  ) {
+    return undefined;
+  }
+
+  return selectedPosition.holdingValue;
+}
+
+function getSellExceedsHoldingWarning(
+  kind: PortfolioTransactionKind,
+  sellValue: string,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (
+    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !selectedPosition ||
+    !sellValue ||
+    !isNumericInputGreaterThan(sellValue, selectedPosition.holdingValue)
+  ) {
+    return null;
+  }
+
+  const holdingLabel =
+    selectedPosition.holdingMetric === 'AMOUNT'
+      ? 'montant actuellement détenu'
+      : 'quantité actuellement détenue';
+  const formattedHolding = formatPositionHoldingValue(selectedPosition);
+
+  return `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`;
+}
+
+function getEmptySellHoldingWarning(
+  kind: PortfolioTransactionKind,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (
+    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !selectedPosition ||
+    Number(selectedPosition.holdingValue) !== 0
+  ) {
+    return null;
+  }
+
+  return "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.";
+}
+
+function formatPositionHoldingValue(position: PortfolioPositionHoldingSummary) {
+  return position.holdingMetric === 'AMOUNT'
+    ? formatCurrency(position.holdingValue, 'EUR')
+    : formatQuantity(position.holdingValue);
+}
+
+function isNumericInputGreaterThan(value: string, comparedValue: string) {
+  const normalizedValue = Number(value.replace(',', '.'));
+  const normalizedComparedValue = Number(comparedValue.replace(',', '.'));
+
+  return (
+    Number.isFinite(normalizedValue) &&
+    Number.isFinite(normalizedComparedValue) &&
+    normalizedValue > normalizedComparedValue
+  );
 }
 
 function getQuantityInputStep(mode: PortfolioAccountTradeInputMode) {

@@ -735,6 +735,68 @@ test('authenticated users are guided to archive sold positions and can include t
   ).toBeVisible();
 });
 
+test('authenticated users cannot sell more than the current position quantity', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'oversell@example.com',
+    name: 'Oversell User',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    amount: '0.00',
+    description: 'Position déjà détenue',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetSymbol: 'CW8',
+    assetIsin: 'LU1681043599',
+    assetType: position.assetType,
+    quantity: '2.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+  await page
+    .getByRole('button', { name: 'Vendre Amundi MSCI World ETF' })
+    .click();
+
+  const sellDialog = page.getByRole('dialog', {
+    name: 'Ajouter une opération',
+  });
+  await expect(sellDialog).toBeVisible();
+  await expect(sellDialog.getByLabel('Quantité')).toHaveAttribute(
+    'max',
+    '2.00000000',
+  );
+
+  await sellDialog
+    .locator('form')
+    .evaluate((form) => form.setAttribute('novalidate', 'true'));
+  await sellDialog.getByLabel('Quantité').fill('3');
+  await sellDialog.getByLabel('Prix unitaire').fill('100');
+  await sellDialog.getByRole('button', { name: 'Ajouter' }).click();
+
+  await expect(
+    sellDialog.getByText('La vente ne peut pas dépasser la quantité détenue'),
+  ).toBeVisible();
+});
+
 test('account detail hash links hydrate directly on the requested tab', async ({
   context,
   page,

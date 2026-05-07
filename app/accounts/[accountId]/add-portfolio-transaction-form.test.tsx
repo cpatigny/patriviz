@@ -22,6 +22,9 @@ const initialValues: PortfolioTransactionFormValues = {
 const seededPosition = {
   assetType: 'ETF' as const,
   createdAt: new Date('2026-04-10T10:00:00.000Z'),
+  hasLinkedHistory: true,
+  holdingMetric: 'QUANTITY' as const,
+  holdingValue: '2.00000000',
   id: 'position-1',
   isin: 'LU1681043599',
   label: 'Amundi MSCI World ETF',
@@ -219,6 +222,80 @@ describe('AddPortfolioTransactionForm', () => {
     expect(unitPriceInput).toHaveAttribute('min', '0.01');
     expect(unitPriceInput).toHaveAttribute('step', '0.01');
     expect(unitPriceInput).toHaveAttribute('placeholder', '512.30');
+  });
+
+  it('limits sell quantity to the selected current holding', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'SELL',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', { name: /Quantité/i }),
+    ).toHaveAttribute('max', '2.00000000');
+  });
+
+  it('explains why an entered sell quantity cannot exceed the selected holding', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'SELL',
+          positionId: 'position-1',
+        }}
+        positions={[seededPosition]}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Quantité/i }), {
+      target: { value: '3' },
+    });
+
+    expect(
+      screen.getByText('Vente supérieure à la position détenue'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Vous essayez de vendre plus que la quantité actuellement détenue sur cette position : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
+      ),
+    ).toBeVisible();
+  });
+
+  it('warns when selling a position with no current holding', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'SELL',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            holdingValue: '0.00000000',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Position non détenue actuellement')).toBeVisible();
+    expect(
+      screen.getByText(
+        "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
+      ),
+    ).toBeVisible();
   });
 
   it('uses decimal quantity controls for crypto trades', () => {

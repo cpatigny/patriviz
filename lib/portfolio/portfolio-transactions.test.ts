@@ -15,6 +15,7 @@ import {
   createPortfolioTransaction,
   type FindAccessiblePortfolioAccount,
   type FindAccessiblePortfolioPosition,
+  type ListAccessiblePortfolioTransactions,
   type PersistPortfolioTransaction,
   type PersistUpdatedPortfolioTransaction,
   updatePortfolioTransaction,
@@ -492,6 +493,127 @@ describe('portfolio transaction services', () => {
     ).resolves.toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice,
+    });
+  });
+
+  it('rejects a sell that would make a security holding negative', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'ETF',
+      isin: 'LU1681043599',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+    listAccessiblePortfolioTransactions.mockResolvedValue([
+      createTransactionSummary({
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '2.00000000',
+      }),
+    ]);
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '3',
+          unitPrice: '512.30',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+    expect(persistPortfolioTransaction).not.toHaveBeenCalled();
+  });
+
+  it('allows updating a sell when the edited transaction keeps the holding non-negative', async () => {
+    const transaction = createTransactionSummary({
+      id: 'sell-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      portfolioPositionId: 'position-1',
+      quantity: '4.00000000',
+    });
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistUpdatedPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistUpdatedPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'ETF',
+      isin: 'LU1681043599',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+    listAccessiblePortfolioTransactions.mockResolvedValue([
+      createTransactionSummary({
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '5.00000000',
+      }),
+      createTransactionSummary({
+        id: 'sell-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'position-1',
+        quantity: '3.00000000',
+      }),
+    ]);
+    persistUpdatedPortfolioTransaction.mockResolvedValue(transaction);
+
+    await expect(
+      updatePortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistUpdatedPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          transactionId: 'sell-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '4',
+          unitPrice: '512.30',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transaction,
     });
   });
 
@@ -1194,3 +1316,27 @@ describe('portfolio transaction services', () => {
     });
   });
 });
+
+function createTransactionSummary(
+  overrides: Partial<PortfolioTransactionSummary>,
+): PortfolioTransactionSummary {
+  return {
+    id: 'transaction-1',
+    portfolioPositionId: null,
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    amount: '0.00',
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    currency: 'EUR',
+    description: null,
+    executedAt: new Date('2025-12-08T00:00:00.000Z'),
+    feeAmount: null,
+    createdAt: new Date('2025-12-08T10:00:00.000Z'),
+    quantity: null,
+    unitPrice: null,
+    updatedAt: new Date('2025-12-08T10:00:00.000Z'),
+    ...overrides,
+  };
+}

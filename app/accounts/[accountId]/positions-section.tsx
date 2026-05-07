@@ -67,7 +67,6 @@ type PositionsSectionProps = {
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
-  positionShells: PortfolioPositionSummary[];
   readOnly?: boolean;
 };
 
@@ -85,7 +84,6 @@ export function PositionsSection({
   onPositionUpdated,
   onTransactionCreated,
   positions,
-  positionShells,
   readOnly = false,
 }: PositionsSectionProps) {
   const [positionStatus, setPositionStatus] = useState<'active' | 'archived'>(
@@ -93,9 +91,6 @@ export function PositionsSection({
   );
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
-  const activePositionShells = positionShells.filter(
-    (position) => !position.isArchived,
-  );
 
   return (
     <section className="space-y-4">
@@ -167,7 +162,6 @@ export function PositionsSection({
               emptyTitle="Aucune position suivie pour le moment"
               latestPositionValuations={latestPositionValuations}
               positions={activePositions}
-              positionShells={activePositionShells}
               readOnly={readOnly}
               onPositionCreated={onPositionCreated}
               onPositionDeleted={onPositionDeleted}
@@ -186,7 +180,6 @@ export function PositionsSection({
             emptyTitle="Aucune position archivée"
             latestPositionValuations={latestPositionValuations}
             positions={archivedPositions}
-            positionShells={activePositionShells}
             readOnly={readOnly}
             onPositionUpdated={onPositionUpdated}
           />
@@ -210,7 +203,6 @@ function PositionList({
   onPositionUpdated,
   onTransactionCreated,
   positions,
-  positionShells,
   readOnly,
 }: {
   accountId: string;
@@ -235,7 +227,6 @@ function PositionList({
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
-  positionShells: PortfolioPositionSummary[];
   readOnly: boolean;
 }) {
   if (positions.length === 0) {
@@ -271,7 +262,7 @@ function PositionList({
                 latestPositionValuations.get(position.id) ?? null
               }
               position={position}
-              positions={positionShells}
+              positions={positions}
               readOnly={readOnly}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
@@ -372,7 +363,7 @@ function PositionList({
                             onPositionUpdated={onPositionUpdated}
                             onTransactionCreated={onTransactionCreated}
                             position={position}
-                            positions={positionShells}
+                            positions={positions}
                           />
                         )}
                       </div>
@@ -414,7 +405,7 @@ function PositionMobileAccordionItem({
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   position: PortfolioPositionHoldingSummary;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
 }) {
   return (
