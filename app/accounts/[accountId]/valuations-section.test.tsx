@@ -133,6 +133,37 @@ describe('ValuationHistorySection', () => {
       screen.getAllByText(/Obligation · valeur de marché de la ligne/i).length,
     ).toBeGreaterThan(0);
   });
+
+  it('keeps actions available and flags valuations linked to archived positions', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[
+          {
+            ...valuationSnapshotFixture,
+            id: 'snapshot-archived-position',
+            portfolioPositionId: 'archived-position-1',
+            positionLabel: 'SCPI Corum Origin',
+            positionAssetType: 'SCPI',
+            positionSymbol: null,
+            value: '5675.00',
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Position archivée');
+    expect(
+      screen.getAllByRole('button', { name: 'Actions' }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('button', { name: 'Position archivée' }),
+    ).toBeNull();
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [

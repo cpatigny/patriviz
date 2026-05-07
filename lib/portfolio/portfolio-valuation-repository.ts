@@ -148,7 +148,7 @@ export async function upsertPrismaPortfolioValuationSnapshots(
 }
 
 /**
- * Finds one valuation snapshot only when it still belongs to the targeted
+ * Finds one valuation snapshot only when it belongs to the targeted active
  * account and authenticated profile.
  *
  * @param profileId Identifier of the current authenticated profile.
@@ -166,7 +166,6 @@ export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccou
     where: {
       id: snapshotId,
       portfolioPosition: {
-        isArchived: false,
         portfolioAccountId: accountId,
         portfolioAccount: {
           ...getActivePortfolioAccountOwnershipFilter(profileId),
@@ -249,7 +248,7 @@ type DeletePrismaPortfolioValuationSnapshotInput = {
 
 /**
  * Deletes one persisted valuation snapshot when it still belongs to an active
- * position inside an active account owned by the current profile.
+ * account owned by the current profile.
  *
  * @param input Scoped valuation snapshot deletion identifiers.
  * @returns `true` when a row was deleted, otherwise `false`.
@@ -261,7 +260,6 @@ export async function deletePrismaPortfolioValuationSnapshot(
     where: {
       id: input.snapshotId,
       portfolioPosition: {
-        isArchived: false,
         portfolioAccountId: input.accountId,
         portfolioAccount: {
           ...getActivePortfolioAccountOwnershipFilter(input.profileId),

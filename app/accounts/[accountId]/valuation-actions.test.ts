@@ -392,31 +392,60 @@ describe('portfolio valuation actions', () => {
     expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
   });
 
-  it('blocks editing a valuation snapshot linked to an archived position', async () => {
+  it('updates a valuation snapshot linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
     findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'archived-position-1',
+        positionLabel: 'SCPI Corum Origin',
+        positionAssetType: 'SCPI',
+      }),
     );
+    updatePrismaPortfolioValuationSnapshotMock.mockResolvedValue({
+      deletedSnapshotIds: [],
+      snapshot: createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'archived-position-1',
+        positionLabel: 'SCPI Corum Origin',
+        positionAssetType: 'SCPI',
+        value: '5675.00',
+      }),
+    });
 
     const { updatePortfolioValuationSnapshotAction } =
       await import('./valuation-actions');
     const formData = createValuationFormData();
     formData.set('snapshotId', 'snapshot-1');
+    formData.set('value', '5675');
 
     await expect(
       updatePortfolioValuationSnapshotAction(initialFormState, formData),
     ).resolves.toEqual({
+      deletedSnapshotIds: [],
       focusField: null,
-      message: 'Cette valorisation est introuvable',
-      status: 'error',
+      message: 'Valorisation mise à jour : SCPI Corum Origin.',
+      snapshot: expect.objectContaining({
+        id: 'snapshot-1',
+        portfolioPositionId: 'archived-position-1',
+        value: '5675.00',
+      }),
+      status: 'success',
       valueError: null,
     });
 
-    expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
+      'snapshot-1',
+      {
+        portfolioPositionId: 'archived-position-1',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '5675',
+      },
+    );
   });
 
   it('blocks editing a valuation snapshot for an archived account', async () => {
@@ -538,15 +567,21 @@ describe('portfolio valuation actions', () => {
     expect(deletePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
   });
 
-  it('blocks deleting a valuation snapshot linked to an archived position', async () => {
+  it('deletes a valuation snapshot linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
     findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
+      createSnapshotRecord({
+        id: 'snapshot-1',
+        portfolioPositionId: 'archived-position-1',
+        positionLabel: 'SCPI Corum Origin',
+        positionAssetType: 'SCPI',
+      }),
     );
+    deletePrismaPortfolioValuationSnapshotMock.mockResolvedValue(true);
 
     const { deletePortfolioValuationSnapshotAction } =
       await import('./valuation-actions');
@@ -557,11 +592,16 @@ describe('portfolio valuation actions', () => {
     await expect(
       deletePortfolioValuationSnapshotAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Cette valorisation est introuvable',
-      status: 'error',
+      deletedSnapshotId: 'snapshot-1',
+      message: 'Valorisation supprimée : SCPI Corum Origin.',
+      status: 'success',
     });
 
-    expect(deletePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
+    expect(deletePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+      snapshotId: 'snapshot-1',
+    });
   });
 
   it('blocks deleting a valuation snapshot for an archived account', async () => {

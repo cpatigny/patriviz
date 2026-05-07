@@ -36,7 +36,6 @@ import {
 } from './account-detail-section-primitives';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
-import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
@@ -91,7 +90,7 @@ export function ValuationHistorySection({
     positions,
     snapshots: valuationSnapshots,
   });
-  const editablePositionIds = new Set(positions.map((position) => position.id));
+  const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
 
@@ -181,6 +180,12 @@ export function ValuationHistorySection({
                           <p className="font-medium text-white">
                             {snapshot.positionLabel}
                           </p>
+                          {isLinkedToArchivedPosition(
+                            snapshot,
+                            activePositionIds,
+                          ) ? (
+                            <ArchivedPositionStatus />
+                          ) : null}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-sm text-muted-foreground">
                           {getValuationSnapshotMetadata(
@@ -194,19 +199,12 @@ export function ValuationHistorySection({
                         {showsActionsColumn ? (
                           <TableCell className="px-6 py-4 text-right">
                             <div className="flex justify-end">
-                              {canMutateValuationSnapshot(
-                                snapshot,
-                                editablePositionIds,
-                              ) ? (
-                                <PortfolioValuationRowActions
-                                  accountId={accountId}
-                                  onValuationDeleted={onValuationDeleted}
-                                  onValuationUpdated={onValuationUpdated}
-                                  snapshot={snapshot}
-                                />
-                              ) : (
-                                <ArchivedHistoryActionIndicator />
-                              )}
+                              <PortfolioValuationRowActions
+                                accountId={accountId}
+                                onValuationDeleted={onValuationDeleted}
+                                onValuationUpdated={onValuationUpdated}
+                                snapshot={snapshot}
+                              />
                             </div>
                           </TableCell>
                         ) : null}
@@ -248,9 +246,17 @@ export function ValuationHistorySection({
                   {group.snapshots.map((snapshot) => (
                     <article key={snapshot.id} className="space-y-3 px-5 py-4">
                       <div className="flex items-start justify-between gap-4">
-                        <p className="min-w-0 text-sm font-medium text-white">
-                          {snapshot.positionLabel}
-                        </p>
+                        <div className="min-w-0 space-y-1">
+                          <p className="text-sm font-medium text-white">
+                            {snapshot.positionLabel}
+                          </p>
+                          {isLinkedToArchivedPosition(
+                            snapshot,
+                            activePositionIds,
+                          ) ? (
+                            <ArchivedPositionStatus />
+                          ) : null}
+                        </div>
                         <p className="shrink-0 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
                         </p>
@@ -272,20 +278,13 @@ export function ValuationHistorySection({
                         ) : null}
                         {!readOnly ? (
                           <div>
-                            {canMutateValuationSnapshot(
-                              snapshot,
-                              editablePositionIds,
-                            ) ? (
-                              <PortfolioValuationRowActions
-                                accountId={accountId}
-                                layout="inline"
-                                onValuationDeleted={onValuationDeleted}
-                                onValuationUpdated={onValuationUpdated}
-                                snapshot={snapshot}
-                              />
-                            ) : (
-                              <ArchivedHistoryActionIndicator layout="inline" />
-                            )}
+                            <PortfolioValuationRowActions
+                              accountId={accountId}
+                              layout="inline"
+                              onValuationDeleted={onValuationDeleted}
+                              onValuationUpdated={onValuationUpdated}
+                              snapshot={snapshot}
+                            />
                           </div>
                         ) : null}
                       </dl>
@@ -346,6 +345,14 @@ function getValuationSnapshotMetadata(
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function ArchivedPositionStatus() {
+  return (
+    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+      Position archivée
+    </p>
+  );
 }
 
 function groupValuationSnapshotsByDate(
@@ -446,9 +453,9 @@ function getValuationGroupTotal(
     .toFixed(2);
 }
 
-function canMutateValuationSnapshot(
+function isLinkedToArchivedPosition(
   snapshot: PortfolioValuationSnapshotSummary,
-  editablePositionIds: ReadonlySet<string>,
+  activePositionIds: ReadonlySet<string>,
 ) {
-  return editablePositionIds.has(snapshot.portfolioPositionId);
+  return !activePositionIds.has(snapshot.portfolioPositionId);
 }
