@@ -112,6 +112,36 @@ export async function findPrismaPortfolioTransactionByIdForProfileAndAccount(
 }
 
 /**
+ * Finds one transaction for edit flows, including rows that are still linked
+ * to an archived position.
+ *
+ * @param profileId Identifier of the profile that owns the target account.
+ * @param accountId Identifier of the account that should contain the
+ * transaction.
+ * @param transactionId Identifier of the transaction being edited.
+ * @returns The transaction summary when it belongs to the active account,
+ * otherwise `null`.
+ */
+export async function findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
+  profileId: string,
+  accountId: string,
+  transactionId: string,
+): Promise<PortfolioTransactionSummary | null> {
+  const transaction = await prisma.portfolioTransaction.findFirst({
+    where: {
+      id: transactionId,
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    select: portfolioTransactionSelect,
+  });
+
+  return transaction ? mapPortfolioTransactionRecord(transaction) : null;
+}
+
+/**
  * Persists one account transaction.
  *
  * @param input Normalized transaction payload ready for persistence.

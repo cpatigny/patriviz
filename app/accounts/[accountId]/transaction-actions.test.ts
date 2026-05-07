@@ -64,6 +64,9 @@ type FindPrismaPortfolioTransactionByIdForProfileAndAccountMock = (
   transactionId: string,
 ) => Promise<PortfolioTransactionSummary | null>;
 
+type FindPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock =
+  FindPrismaPortfolioTransactionByIdForProfileAndAccountMock;
+
 type ListPrismaPortfolioTransactionsByAccountIdForProfileMock = (
   profileId: string,
   accountId: string,
@@ -107,6 +110,8 @@ const createPrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTransactionMock>;
 const findPrismaPortfolioTransactionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioTransactionByIdForProfileAndAccountMock>;
+const findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock>;
 const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
   jest.fn() as jest.MockedFunction<ListPrismaPortfolioTransactionsByAccountIdForProfileMock>;
 const updatePrismaPortfolioTransactionMock =
@@ -132,6 +137,8 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   createPrismaPortfolioTransaction: createPrismaPortfolioTransactionMock,
   deletePrismaPortfolioTransaction: deletePrismaPortfolioTransactionMock,
+  findPrismaEditablePortfolioTransactionByIdForProfileAndAccount:
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock,
   findPrismaPortfolioTransactionByIdForProfileAndAccount:
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock,
   listPrismaPortfolioTransactionsByAccountIdForProfile:
@@ -156,6 +163,7 @@ describe('portfolio transaction actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockReset();
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockReset();
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockReset();
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
@@ -836,7 +844,7 @@ describe('portfolio transaction actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       null,
     );
 
@@ -859,7 +867,7 @@ describe('portfolio transaction actions', () => {
     });
   });
 
-  it('blocks editing a transaction linked to an archived position', async () => {
+  it('updates a transaction that keeps its archived linked position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
@@ -878,25 +886,92 @@ describe('portfolio transaction actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: 'archived-position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '3405.00',
+        assetIsin: null,
+        assetLabel: 'SCPI Corum Origin',
+        assetSymbol: null,
+        assetType: 'SCPI',
+        currency: 'EUR',
+        description: 'Souscription',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: '3.00000000',
+        unitPrice: '1135.00000000',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
       null,
     );
+    updatePrismaPortfolioTransactionMock.mockResolvedValue({
+      id: 'transaction-1',
+      portfolioPositionId: 'archived-position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      amount: '4540.00',
+      assetIsin: null,
+      assetLabel: 'SCPI Corum Origin',
+      assetSymbol: null,
+      assetType: 'SCPI',
+      currency: 'EUR',
+      description: 'Souscription ajustée',
+      executedAt: new Date('2025-12-07T00:00:00.000Z'),
+      feeAmount: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      quantity: '4.00000000',
+      unitPrice: '1135.00000000',
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    });
 
     const { updatePortfolioTransactionAction } =
       await import('./transaction-actions');
-    const formData = createCashTransactionFormData();
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
     formData.set('transactionId', 'transaction-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-07');
+    formData.set('positionId', 'archived-position-1');
+    formData.set('quantity', '4');
+    formData.set('unitPrice', '1135');
+    formData.set('description', 'Souscription ajustée');
 
     await expect(
       updatePortfolioTransactionAction(initialFormState, formData),
     ).resolves.toEqual({
       amountError: null,
       focusField: null,
-      message: 'Cette opération est introuvable',
-      status: 'error',
+      message: 'Opération mise à jour : Achat',
+      status: 'success',
+      transaction: expect.objectContaining({
+        id: 'transaction-1',
+        portfolioPositionId: 'archived-position-1',
+      }),
     });
 
-    expect(updatePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTransactionMock).toHaveBeenCalledWith(
+      'transaction-1',
+      {
+        portfolioAccountId: 'account-1',
+        portfolioPositionId: 'archived-position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '4540.00',
+        assetIsin: null,
+        assetLabel: 'SCPI Corum Origin',
+        assetSymbol: null,
+        assetType: 'SCPI',
+        currency: 'EUR',
+        description: 'Souscription ajustée',
+        executedAt: new Date('2025-12-07T00:00:00.000Z'),
+        feeAmount: null,
+        quantity: '4.00000000',
+        unitPrice: '1135.00000000',
+      },
+    );
   });
 
   it('blocks editing a transaction for an archived account', async () => {
@@ -925,7 +1000,7 @@ describe('portfolio transaction actions', () => {
     });
 
     expect(
-      findPrismaPortfolioTransactionByIdForProfileAndAccountMock,
+      findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock,
     ).not.toHaveBeenCalled();
     expect(updatePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
   });
@@ -949,7 +1024,7 @@ describe('portfolio transaction actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       {
         id: 'transaction-1',
         portfolioPositionId: null,

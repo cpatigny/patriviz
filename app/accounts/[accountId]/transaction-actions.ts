@@ -15,6 +15,7 @@ import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portf
 import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
+  findPrismaEditablePortfolioTransactionByIdForProfileAndAccount,
   findPrismaPortfolioTransactionByIdForProfileAndAccount,
   listPrismaPortfolioTransactionsByAccountIdForProfile,
   updatePrismaPortfolioTransaction,
@@ -23,6 +24,7 @@ import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   createPortfolioTransaction,
   type CreatePortfolioTransactionInput,
+  type FindAccessiblePortfolioPosition,
   updatePortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transactions';
 import {
@@ -74,6 +76,7 @@ type SubmitPortfolioTransactionOptions = {
 
 type TransactionActionContext = {
   account: PortfolioAccountDetail;
+  editableTransaction: PortfolioTransactionFormState['transaction'] | null;
   linkedPositionAssetType: PortfolioPositionAssetType | null;
   profileId: string;
   transactionId: string;
@@ -215,19 +218,21 @@ async function submitPortfolioTransaction(
     actionContext,
     parsedFormData.data,
   );
+  const findAccessiblePosition =
+    createFindAccessiblePortfolioPositionForTransaction(actionContext);
 
   const result =
     options.mode === 'create'
       ? await createPortfolioTransaction(
           findAccessiblePortfolioAccountForActions,
-          findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
+          findAccessiblePosition,
           createPrismaPortfolioTransaction,
           transactionInput,
           listPrismaPortfolioTransactionsByAccountIdForProfile,
         )
       : await updatePortfolioTransaction(
           findAccessiblePortfolioAccountForActions,
-          findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
+          findAccessiblePosition,
           updatePrismaPortfolioTransaction,
           {
             ...transactionInput,
@@ -260,6 +265,7 @@ async function resolveTransactionActionContext(
   | {
       ok: true;
       account: PortfolioAccountDetail;
+      editableTransaction: PortfolioTransactionFormState['transaction'] | null;
       linkedPositionAssetType: PortfolioPositionAssetType | null;
       profileId: string;
       transactionId: string;
@@ -294,15 +300,17 @@ async function resolveTransactionActionContext(
 
   const transactionId =
     options.mode === 'update' ? getTransactionId(formData) : '';
+  let editableTransaction: PortfolioTransactionFormState['transaction'] | null =
+    null;
 
   if (options.mode === 'update') {
-    const hasEditableTransaction = await canEditTransaction(
+    editableTransaction = await findEditableTransaction(
       currentProfile.profile.id,
       account.id,
       transactionId,
     );
 
-    if (!hasEditableTransaction) {
+    if (!editableTransaction) {
       return {
         ok: false,
         state: getTransactionNotFoundState(),
@@ -315,11 +323,13 @@ async function resolveTransactionActionContext(
     account.id,
     formData,
     account.kind,
+    editableTransaction,
   );
 
   return {
     ok: true,
     account,
+    editableTransaction,
     linkedPositionAssetType,
     profileId: currentProfile.profile.id,
     transactionId,
@@ -330,23 +340,20 @@ async function resolveTransactionActionContext(
  * Checks whether the submitted update target still belongs to the current
  * authenticated profile and account.
  */
-async function canEditTransaction(
+async function findEditableTransaction(
   profileId: string,
   accountId: string,
   transactionId: string,
 ) {
   if (!transactionId) {
-    return false;
+    return null;
   }
 
-  const existingTransaction =
-    await findPrismaPortfolioTransactionByIdForProfileAndAccount(
-      profileId,
-      accountId,
-      transactionId,
-    );
-
-  return Boolean(existingTransaction);
+  return findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
+    profileId,
+    accountId,
+    transactionId,
+  );
 }
 
 /**
@@ -401,6 +408,52 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
 }
 
 /**
+ * Builds the position lookup used by the transaction service. Update flows may
+ * keep the same archived linked position by falling back to the transaction
+ * snapshot after the active-position lookup fails.
+ */
+function createFindAccessiblePortfolioPositionForTransaction(
+  context: TransactionActionContext,
+): FindAccessiblePortfolioPosition {
+  return async (profileId, accountId, positionId) => {
+    const activePosition =
+      await findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
+        profileId,
+        accountId,
+        positionId,
+      );
+
+    if (activePosition) {
+      return activePosition;
+    }
+
+    return getEditableTransactionPositionSnapshot(context, positionId);
+  };
+}
+
+function getEditableTransactionPositionSnapshot(
+  context: TransactionActionContext,
+  positionId: string,
+) {
+  const transaction = context.editableTransaction;
+
+  if (
+    !transaction?.assetType ||
+    transaction.portfolioPositionId !== positionId
+  ) {
+    return null;
+  }
+
+  return {
+    assetType: transaction.assetType,
+    id: positionId,
+    isin: transaction.assetIsin,
+    label: transaction.assetLabel,
+    symbol: transaction.assetSymbol,
+  };
+}
+
+/**
  * Extracts the raw account identifier before the account-kind-specific parser
  * can run.
  */
@@ -417,6 +470,7 @@ async function resolveSubmittedPositionAssetType(
   accountId: string,
   formData: FormData,
   accountKind: PortfolioAccountDetail['kind'],
+  editableTransaction: PortfolioTransactionFormState['transaction'] | null,
 ) {
   const rawKind = formData.get('kind')?.toString().trim() ?? '';
 
@@ -440,7 +494,18 @@ async function resolveSubmittedPositionAssetType(
     positionId,
   );
 
-  return position?.assetType ?? null;
+  if (position) {
+    return position.assetType;
+  }
+
+  if (
+    editableTransaction?.assetType &&
+    editableTransaction.portfolioPositionId === positionId
+  ) {
+    return editableTransaction.assetType;
+  }
+
+  return null;
 }
 
 /**

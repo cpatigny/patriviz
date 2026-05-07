@@ -108,7 +108,7 @@ export type FindAccessiblePortfolioPosition = (
   assetType: PortfolioPositionAssetType;
   id: string;
   isin: string | null;
-  label: string;
+  label: string | null;
   symbol: string | null;
 } | null>;
 
