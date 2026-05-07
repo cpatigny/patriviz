@@ -26,9 +26,13 @@ describe('demo portfolio data', () => {
     ).toBe(true);
   });
 
-  it('uses one valuation per shared valuation date for every demo position', () => {
+  it('uses one valuation per shared valuation date for every valued demo position', () => {
     for (const account of [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS]) {
       for (const position of account.positions) {
+        if (position.valuations.length === 0) {
+          continue;
+        }
+
         expect(position.valuations).toHaveLength(valuationDates.length);
         expect(position.valuations.every((value) => Number(value) > 0)).toBe(
           true,
@@ -53,7 +57,7 @@ describe('demo portfolio data', () => {
 
   it('uses quantity and unit price for demo bond transactions', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
-    const bondTransactions = accounts.flatMap((account) => {
+    const bondBuyTransactions = accounts.flatMap((account) => {
       const positionsByKey = new Map(
         account.positions.map((position) => [position.key, position]),
       );
@@ -63,34 +67,73 @@ describe('demo portfolio data', () => {
           ? positionsByKey.get(transaction.positionKey)
           : null;
 
-        return position?.assetType === 'BOND';
+        return position?.assetType === 'BOND' && transaction.kind === 'BUY';
       });
     });
 
-    expect(bondTransactions).toHaveLength(1);
-    expect(bondTransactions[0]).toEqual(
-      expect.objectContaining({
-        kind: 'BUY',
-        quantity: '2',
-        unitPrice: '1250.00',
-      }),
+    expect(bondBuyTransactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          quantity: '2',
+          unitPrice: '1250.00',
+        }),
+        expect.objectContaining({
+          quantity: '1',
+          unitPrice: '1500',
+        }),
+      ]),
+    );
+    expect(
+      bondBuyTransactions.every(
+        (transaction) => transaction.quantity && transaction.unitPrice,
+      ),
+    ).toBe(true);
+  });
+
+  it('includes coupon income for demo bond positions', () => {
+    const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
+    const bondIncomeTransactions = accounts.flatMap((account) => {
+      const positionsByKey = new Map(
+        account.positions.map((position) => [position.key, position]),
+      );
+
+      return account.transactions.filter((transaction) => {
+        const position = transaction.positionKey
+          ? positionsByKey.get(transaction.positionKey)
+          : null;
+
+        return (
+          position?.assetType === 'BOND' && transaction.kind === 'DIVIDEND'
+        );
+      });
+    });
+
+    expect(bondIncomeTransactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          amount: '45',
+          description: 'Coupon OAT historique',
+        }),
+      ]),
     );
   });
 
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));
-    const assetTypes = new Set(
+    const activeAssetTypes = new Set(
       accounts.flatMap((account) =>
-        account.positions.map((position) => position.assetType),
+        account.positions
+          .filter((position) => !position.isArchived)
+          .map((position) => position.assetType),
       ),
     );
 
     expect(accountKinds).toEqual(
       new Set(['PEA', 'LIFE_INSURANCE', 'BROKERAGE', 'CRYPTO']),
     );
-    expect([...assetTypes]).toEqual(
-      expect.arrayContaining([
+    expect(activeAssetTypes).toEqual(
+      new Set([
         'ETF',
         'STOCK',
         'EURO_FUND',
@@ -107,6 +150,31 @@ describe('demo portfolio data', () => {
     );
   });
 
+  it('includes archived and zero-holding positions for workflow QA', () => {
+    const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
+    const positions = accounts.flatMap((account) => account.positions);
+    const archivedPositions = positions.filter((position) =>
+      Boolean(position.isArchived),
+    );
+    const soldEtf = findPositionWithTransactions(accounts, 'coverage-sold-etf');
+
+    expect(archivedPositions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ assetType: 'STOCK' }),
+        expect.objectContaining({ assetType: 'SCPI' }),
+        expect.objectContaining({ assetType: 'BOND' }),
+      ]),
+    );
+    expect(soldEtf?.position).toEqual(
+      expect.objectContaining({
+        assetType: 'ETF',
+        valuations: [],
+      }),
+    );
+    expect(soldEtf?.position.isArchived).toBeUndefined();
+    expect(calculateSignedQuantity(soldEtf?.transactions ?? [])).toBe(0);
+  });
+
   it('summarizes inserted records for script output', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
@@ -115,10 +183,47 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 5,
-      positions: 12,
-      transactions: 17,
-      valuationSnapshots: 72,
+      accounts: 6,
+      positions: 16,
+      transactions: 27,
+      valuationSnapshots: 90,
     });
   });
 });
+
+function findPositionWithTransactions(accounts, positionKey) {
+  for (const account of accounts) {
+    const position = account.positions.find((item) => item.key === positionKey);
+
+    if (position) {
+      return {
+        position,
+        transactions: account.transactions.filter(
+          (transaction) => transaction.positionKey === positionKey,
+        ),
+      };
+    }
+  }
+
+  return null;
+}
+
+function calculateSignedQuantity(transactions) {
+  return transactions.reduce((total, transaction) => {
+    if (!transaction.quantity) {
+      return total;
+    }
+
+    const quantity = Number(transaction.quantity);
+
+    if (transaction.kind === 'BUY') {
+      return total + quantity;
+    }
+
+    if (transaction.kind === 'SELL') {
+      return total - quantity;
+    }
+
+    return total;
+  }, 0);
+}
