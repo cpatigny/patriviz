@@ -1,5 +1,5 @@
 /**
- * @fileoverview Dividend income and paid fee metric for the dashboard.
+ * @fileoverview Position income and paid fee metric for the dashboard.
  */
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -13,10 +13,10 @@ type IncomeAndFeesCardProps = {
 };
 
 /**
- * Shows dividend income and fees paid across the user's active accounts.
+ * Shows position income and fees paid across the user's active accounts.
  *
  * @param currency Currency used by portfolio transactions.
- * @param incomeAndFees Dividend and fee totals derived from transaction history.
+ * @param incomeAndFees Income and fee totals derived from transaction history.
  * @returns A dashboard metric card for income and fees.
  */
 export function IncomeAndFeesCard({
@@ -29,7 +29,7 @@ export function IncomeAndFeesCard({
         <div className="space-y-2">
           <CardLabel>Revenus et frais</CardLabel>
           <CardTitle size="xl">
-            {formatMoneyCurrency(incomeAndFees.dividendsTotal, currency)}
+            {formatMoneyCurrency(incomeAndFees.incomeTotal, currency)}
           </CardTitle>
         </div>
         <dl className="grid gap-2 text-sm">
@@ -38,12 +38,23 @@ export function IncomeAndFeesCard({
             value={formatMoneyCurrency(incomeAndFees.dividendsTotal, currency)}
           />
           <IncomeAndFeesRow
+            label="Coupons"
+            value={formatMoneyCurrency(incomeAndFees.couponsTotal, currency)}
+          />
+          <IncomeAndFeesRow
+            label="Distributions"
+            value={formatMoneyCurrency(
+              incomeAndFees.distributionsTotal,
+              currency,
+            )}
+          />
+          <IncomeAndFeesRow
             label="Frais"
             value={formatMoneyCurrency(incomeAndFees.feesTotal, currency)}
           />
         </dl>
         <CardDescription>
-          Dividendes encaissés et frais saisis dans l’historique.
+          Revenus de positions et frais saisis dans l’historique.
         </CardDescription>
       </div>
     </Card>

@@ -5,6 +5,7 @@
 
 import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
+  PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
@@ -26,8 +27,12 @@ import {
  * Income and fee totals derived from transaction history.
  */
 export type PortfolioIncomeAndFeesSummary = {
+  couponsTotal: string;
+  distributionsTotal: string;
   dividendsTotal: string;
   feesTotal: string;
+  incomeTotal: string;
+  otherIncomeTotal: string;
 };
 
 /**
@@ -133,59 +138,140 @@ export function calculatePortfolioNetCashContributions(
 }
 
 /**
- * Derives dividend income and paid fees from portfolio transactions.
+ * Derives typed position income and paid fees from portfolio transactions.
  *
  * @param transactions Transaction ledger rows to inspect.
- * @returns Separate normalized money totals for dividends and fees.
+ * @returns Normalized money totals for income categories and fees.
  */
 export function calculatePortfolioIncomeAndFees(
   transactions: readonly Pick<
     PortfolioTransactionSummary,
-    'amount' | 'feeAmount' | 'kind'
+    'amount' | 'assetType' | 'feeAmount' | 'kind'
   >[],
 ): PortfolioIncomeAndFeesSummary {
-  const totals = transactions.reduce(
-    (currentTotals, transaction) => {
-      const feeAmountInMinorUnits = transaction.feeAmount
-        ? moneyAmountToMinorUnits(transaction.feeAmount)
-        : 0;
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
-        return {
-          dividendsInMinorUnits:
-            currentTotals.dividendsInMinorUnits +
-            moneyAmountToMinorUnits(transaction.amount),
-          feesInMinorUnits:
-            currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
-        };
-      }
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
-        return {
-          dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
-          feesInMinorUnits:
-            currentTotals.feesInMinorUnits +
-            moneyAmountToMinorUnits(transaction.amount) +
-            feeAmountInMinorUnits,
-        };
-      }
-
-      return {
-        dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
-        feesInMinorUnits:
-          currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
-      };
-    },
-    {
-      dividendsInMinorUnits: 0,
-      feesInMinorUnits: 0,
-    },
-  );
+  const totals = transactions.reduce(createIncomeAndFeeTotals, {
+    couponsInMinorUnits: 0,
+    distributionsInMinorUnits: 0,
+    dividendsInMinorUnits: 0,
+    feesInMinorUnits: 0,
+    incomeInMinorUnits: 0,
+    otherIncomeInMinorUnits: 0,
+  });
 
   return {
+    couponsTotal: minorUnitsToMoneyAmount(totals.couponsInMinorUnits),
+    distributionsTotal: minorUnitsToMoneyAmount(
+      totals.distributionsInMinorUnits,
+    ),
     dividendsTotal: minorUnitsToMoneyAmount(totals.dividendsInMinorUnits),
     feesTotal: minorUnitsToMoneyAmount(totals.feesInMinorUnits),
+    incomeTotal: minorUnitsToMoneyAmount(totals.incomeInMinorUnits),
+    otherIncomeTotal: minorUnitsToMoneyAmount(totals.otherIncomeInMinorUnits),
   };
+}
+
+type IncomeAndFeeTotals = {
+  couponsInMinorUnits: number;
+  distributionsInMinorUnits: number;
+  dividendsInMinorUnits: number;
+  feesInMinorUnits: number;
+  incomeInMinorUnits: number;
+  otherIncomeInMinorUnits: number;
+};
+
+function createIncomeAndFeeTotals(
+  currentTotals: IncomeAndFeeTotals,
+  transaction: Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'assetType' | 'feeAmount' | 'kind'
+  >,
+): IncomeAndFeeTotals {
+  const feeAmountInMinorUnits = transaction.feeAmount
+    ? moneyAmountToMinorUnits(transaction.feeAmount)
+    : 0;
+
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
+    const incomeTotals = addIncomeByAssetType(
+      currentTotals,
+      transaction.assetType,
+      moneyAmountToMinorUnits(transaction.amount),
+    );
+
+    return {
+      ...incomeTotals,
+      feesInMinorUnits: currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
+    };
+  }
+
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
+    return {
+      ...currentTotals,
+      feesInMinorUnits:
+        currentTotals.feesInMinorUnits +
+        moneyAmountToMinorUnits(transaction.amount) +
+        feeAmountInMinorUnits,
+    };
+  }
+
+  return {
+    ...currentTotals,
+    feesInMinorUnits: currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
+  };
+}
+
+function addIncomeByAssetType(
+  totals: IncomeAndFeeTotals,
+  assetType: PortfolioTransactionSummary['assetType'],
+  amountInMinorUnits: number,
+): IncomeAndFeeTotals {
+  const nextTotals = {
+    ...totals,
+    incomeInMinorUnits: totals.incomeInMinorUnits + amountInMinorUnits,
+  };
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return {
+      ...nextTotals,
+      couponsInMinorUnits: totals.couponsInMinorUnits + amountInMinorUnits,
+    };
+  }
+
+  if (isDistributionAssetType(assetType)) {
+    return {
+      ...nextTotals,
+      distributionsInMinorUnits:
+        totals.distributionsInMinorUnits + amountInMinorUnits,
+    };
+  }
+
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf
+  ) {
+    return {
+      ...nextTotals,
+      dividendsInMinorUnits: totals.dividendsInMinorUnits + amountInMinorUnits,
+    };
+  }
+
+  return {
+    ...nextTotals,
+    otherIncomeInMinorUnits:
+      totals.otherIncomeInMinorUnits + amountInMinorUnits,
+  };
+}
+
+function isDistributionAssetType(
+  assetType: PortfolioTransactionSummary['assetType'],
+) {
+  return (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi
+  );
 }
 
 /**

@@ -141,8 +141,12 @@ describe('DashboardPage', () => {
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
     calculatePortfolioNetCashContributionsMock.mockReturnValue('0.00');
     calculatePortfolioIncomeAndFeesMock.mockReturnValue({
+      couponsTotal: '0.00',
+      distributionsTotal: '0.00',
       dividendsTotal: '0.00',
       feesTotal: '0.00',
+      incomeTotal: '0.00',
+      otherIncomeTotal: '0.00',
     });
   });
 

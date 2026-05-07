@@ -1220,38 +1220,59 @@ describe('portfolio transaction services', () => {
     ).toBe('-300.00');
   });
 
-  it('derives dividend income and fees from account history', () => {
+  it('derives typed position income and fees from account history', () => {
     expect(
       calculatePortfolioIncomeAndFees([
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
           amount: '1500.00',
+          assetType: null,
           feeAmount: null,
         },
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
           amount: '42.50',
+          assetType: 'ETF',
+          feeAmount: null,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '30.00',
+          assetType: 'BOND',
+          feeAmount: null,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '25.00',
+          assetType: 'SCPI',
           feeAmount: null,
         },
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.buy,
           amount: '401.20',
+          assetType: 'ETF',
           feeAmount: '1.20',
         },
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.sell,
           amount: '250.00',
+          assetType: 'ETF',
           feeAmount: '2.00',
         },
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.fee,
           amount: '5.00',
+          assetType: null,
           feeAmount: null,
         },
       ]),
     ).toEqual({
+      couponsTotal: '30.00',
+      distributionsTotal: '25.00',
       dividendsTotal: '42.50',
       feesTotal: '8.20',
+      incomeTotal: '97.50',
+      otherIncomeTotal: '0.00',
     });
   });
 
@@ -1261,17 +1282,23 @@ describe('portfolio transaction services', () => {
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
           amount: '1500.00',
+          assetType: null,
           feeAmount: null,
         },
         {
           kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
           amount: '100.00',
+          assetType: null,
           feeAmount: null,
         },
       ]),
     ).toEqual({
+      couponsTotal: '0.00',
+      distributionsTotal: '0.00',
       dividendsTotal: '0.00',
       feesTotal: '0.00',
+      incomeTotal: '0.00',
+      otherIncomeTotal: '0.00',
     });
   });
 
