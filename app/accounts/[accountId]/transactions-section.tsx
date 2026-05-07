@@ -44,7 +44,6 @@ import {
   groupAccountDetailItems,
 } from './account-detail-section-primitives';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
-import { ArchivedHistoryActionIndicator } from './archived-history-action-indicator';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 
@@ -84,7 +83,7 @@ export function TransactionsSection({
   transactions,
 }: TransactionsSectionProps) {
   const transactionsByMonth = groupTransactionsByMonth(transactions);
-  const editablePositionIds = new Set(positions.map((position) => position.id));
+  const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
 
   return (
@@ -124,7 +123,7 @@ export function TransactionsSection({
                     <TransactionMobileAccordionItem
                       accountId={accountId}
                       accountKind={accountKind}
-                      editablePositionIds={editablePositionIds}
+                      activePositionIds={activePositionIds}
                       key={transaction.id}
                       positions={positions}
                       readOnly={readOnly}
@@ -198,7 +197,13 @@ export function TransactionsSection({
                             </p>
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
-                            <TransactionDetailCell transaction={transaction} />
+                            <TransactionDetailCell
+                              isLinkedToArchivedPosition={isLinkedToArchivedPosition(
+                                transaction,
+                                activePositionIds,
+                              )}
+                              transaction={transaction}
+                            />
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
                             {transaction.description ?? '—'}
@@ -213,21 +218,14 @@ export function TransactionsSection({
                           {showsActionsColumn ? (
                             <TableCell className="px-6 py-4 text-right">
                               <div className="flex justify-end">
-                                {canMutateTransaction(
-                                  transaction,
-                                  editablePositionIds,
-                                ) ? (
-                                  <PortfolioTransactionRowActions
-                                    accountId={accountId}
-                                    accountKind={accountKind}
-                                    onTransactionDeleted={onTransactionDeleted}
-                                    onTransactionUpdated={onTransactionUpdated}
-                                    positions={positions}
-                                    transaction={transaction}
-                                  />
-                                ) : (
-                                  <ArchivedHistoryActionIndicator />
-                                )}
+                                <PortfolioTransactionRowActions
+                                  accountId={accountId}
+                                  accountKind={accountKind}
+                                  onTransactionDeleted={onTransactionDeleted}
+                                  onTransactionUpdated={onTransactionUpdated}
+                                  positions={positions}
+                                  transaction={transaction}
+                                />
                               </div>
                             </TableCell>
                           ) : null}
@@ -264,7 +262,7 @@ export function TransactionsSection({
 function TransactionMobileAccordionItem({
   accountId,
   accountKind,
-  editablePositionIds,
+  activePositionIds,
   positions,
   readOnly,
   transaction,
@@ -273,7 +271,7 @@ function TransactionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  editablePositionIds: ReadonlySet<string>;
+  activePositionIds: ReadonlySet<string>;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -285,6 +283,10 @@ function TransactionMobileAccordionItem({
   const summaryLabel = getTransactionMobileSummaryLabel(transaction);
   const summaryHeading = getTransactionMobileSummaryHeading(transaction);
   const note = transaction.description?.trim() || null;
+  const isArchivedLinkedTransaction = isLinkedToArchivedPosition(
+    transaction,
+    activePositionIds,
+  );
   const showsDetailDisclosure =
     isPositionValuationTransaction(transaction) ||
     (summaryLabel !== null && summaryLabel !== note);
@@ -301,6 +303,11 @@ function TransactionMobileAccordionItem({
           summaryLabel !== transaction.assetLabel &&
           summaryLabel !== note ? (
             <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
+          ) : null}
+          {isArchivedLinkedTransaction ? (
+            <p className="pt-1 text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+              Position archivée
+            </p>
           ) : null}
         </div>
         <div className="shrink-0">
@@ -324,6 +331,7 @@ function TransactionMobileAccordionItem({
               label="Détail"
               value={
                 <TransactionDetailCell
+                  isLinkedToArchivedPosition={isArchivedLinkedTransaction}
                   transaction={transaction}
                   hidePrimaryLabel={Boolean(transaction.assetLabel)}
                 />
@@ -342,19 +350,15 @@ function TransactionMobileAccordionItem({
             <MobileDataRow
               label="Actions"
               value={
-                canMutateTransaction(transaction, editablePositionIds) ? (
-                  <PortfolioTransactionRowActions
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    layout="inline"
-                    onTransactionDeleted={onTransactionDeleted}
-                    onTransactionUpdated={onTransactionUpdated}
-                    positions={positions}
-                    transaction={transaction}
-                  />
-                ) : (
-                  <ArchivedHistoryActionIndicator layout="inline" />
-                )
+                <PortfolioTransactionRowActions
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  layout="inline"
+                  onTransactionDeleted={onTransactionDeleted}
+                  onTransactionUpdated={onTransactionUpdated}
+                  positions={positions}
+                  transaction={transaction}
+                />
               }
             />
           ) : null}
@@ -366,16 +370,21 @@ function TransactionMobileAccordionItem({
 
 function TransactionDetailCell({
   hidePrimaryLabel = false,
+  isLinkedToArchivedPosition,
   transaction,
 }: {
   hidePrimaryLabel?: boolean;
+  isLinkedToArchivedPosition: boolean;
   transaction: PortfolioTransactionSummary;
 }) {
   if (!isPositionValuationTransaction(transaction)) {
     return (
-      <span className="text-sm text-muted-foreground">
-        {transaction.description ?? '—'}
-      </span>
+      <div className="space-y-1">
+        <p className="text-sm text-muted-foreground">
+          {transaction.description ?? '—'}
+        </p>
+        {isLinkedToArchivedPosition ? <ArchivedPositionStatus /> : null}
+      </div>
     );
   }
 
@@ -398,7 +407,16 @@ function TransactionDetailCell({
           ))}
         </dl>
       ) : null}
+      {isLinkedToArchivedPosition ? <ArchivedPositionStatus /> : null}
     </div>
+  );
+}
+
+function ArchivedPositionStatus() {
+  return (
+    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+      Position archivée
+    </p>
   );
 }
 
@@ -601,12 +619,11 @@ function isPositionValuationTransaction(
   );
 }
 
-function canMutateTransaction(
+function isLinkedToArchivedPosition(
   transaction: PortfolioTransactionSummary,
-  editablePositionIds: ReadonlySet<string>,
+  activePositionIds: ReadonlySet<string>,
 ) {
-  return (
-    !transaction.portfolioPositionId ||
-    editablePositionIds.has(transaction.portfolioPositionId)
-  );
+  const positionId = transaction.portfolioPositionId;
+
+  return Boolean(positionId && !activePositionIds.has(positionId));
 }

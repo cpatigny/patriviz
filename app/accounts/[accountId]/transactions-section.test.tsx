@@ -101,6 +101,36 @@ describe('TransactionsSection', () => {
     expect(document.body).toHaveTextContent('Frais');
     expect(document.body).toHaveTextContent('1,50 €');
   });
+
+  it('keeps actions available and flags transactions linked to archived positions', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '4540.00',
+            assetLabel: 'SCPI Corum Origin',
+            assetType: 'SCPI',
+            id: 'transaction-archived-position',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'archived-position-1',
+            quantity: '4.00000000',
+            unitPrice: '1135.00000000',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Position archivée');
+    expect(
+      screen.getAllByRole('button', { name: 'Actions' }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('button', { name: 'Position archivée' }),
+    ).toBeNull();
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [
