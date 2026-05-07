@@ -15,6 +15,7 @@ import {
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountValuationTimelinePoint,
+  PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -55,7 +56,7 @@ type ValuationHistorySectionProps = {
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
@@ -345,7 +346,7 @@ function getValuationGroups({
   positions,
   snapshots,
 }: {
-  positions: readonly PortfolioPositionSummary[];
+  positions: readonly PortfolioPositionHoldingSummary[];
   snapshots: readonly PortfolioValuationSnapshotSummary[];
 }) {
   return groupValuationSnapshotsByDate(snapshots).map(
@@ -373,7 +374,7 @@ function ValuationCoverageNotice({
 }: {
   accountId: string;
   dateKey: string;
-  missingPositions: PortfolioPositionSummary[];
+  missingPositions: PortfolioPositionHoldingSummary[];
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
@@ -408,7 +409,7 @@ function shouldShowValuationCoverageNotice(
 }
 
 function formatMissingPositionLabels(
-  missingPositions: readonly PortfolioPositionSummary[],
+  missingPositions: readonly PortfolioPositionHoldingSummary[],
 ) {
   const visibleLabels = missingPositions
     .slice(0, 3)

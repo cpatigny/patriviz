@@ -8,7 +8,7 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
@@ -38,7 +38,7 @@ export function AddPortfolioValuationDialog({
         snapshots: NonNullable<PortfolioValuationFormState['snapshots']>,
       ) => void)
     | undefined;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
   title?: string | undefined;
   triggerLabel?: string | undefined;
   triggerVariant?: 'primary' | 'warning' | undefined;

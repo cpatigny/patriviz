@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import type {
   PortfolioAccountValuationTimelinePoint,
+  PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -88,10 +89,13 @@ describe('ValuationHistorySection', () => {
   });
 });
 
-const positionsFixture: PortfolioPositionSummary[] = [
+const positionsFixture: PortfolioPositionHoldingSummary[] = [
   {
     assetType: 'ETF',
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    hasLinkedHistory: true,
+    holdingMetric: 'QUANTITY',
+    holdingValue: '10.00000000',
     id: 'position-world',
     isin: 'LU1681043599',
     label: 'Amundi MSCI World',
@@ -101,6 +105,9 @@ const positionsFixture: PortfolioPositionSummary[] = [
   {
     assetType: 'ETF',
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    hasLinkedHistory: true,
+    holdingMetric: 'QUANTITY',
+    holdingValue: '5.00000000',
     id: 'position-small-cap',
     isin: 'FR0010127530',
     label: 'Amundi Small Cap',

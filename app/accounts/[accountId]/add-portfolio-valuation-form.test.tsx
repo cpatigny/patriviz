@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
 import { getTodayDateInputValue } from './portfolio-date-field';
@@ -15,6 +15,9 @@ const seededPositions = [
     assetType: 'ETF' as const,
     createdAt: new Date('2026-04-10T10:00:00.000Z'),
     id: 'position-1',
+    hasLinkedHistory: true,
+    holdingMetric: 'QUANTITY' as const,
+    holdingValue: '10.00000000',
     isin: 'LU1681043599',
     label: 'Amundi MSCI World ETF',
     symbol: 'CW8',
@@ -24,6 +27,9 @@ const seededPositions = [
     assetType: 'STOCK' as const,
     createdAt: new Date('2026-04-10T10:00:00.000Z'),
     id: 'position-2',
+    hasLinkedHistory: true,
+    holdingMetric: 'QUANTITY' as const,
+    holdingValue: '5.00000000',
     isin: null,
     label: 'Air Liquide',
     symbol: 'AI',
@@ -70,5 +76,31 @@ describe('AddPortfolioValuationForm', () => {
         name: 'Date de valorisation (requis)',
       }),
     ).toHaveTextContent(expectedLabel);
+  });
+
+  it('hides positions without current holding until requested', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        initialValues={initialValues}
+        positions={[
+          seededPositions[0]!,
+          {
+            ...seededPositions[1]!,
+            holdingValue: '0.00000000',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
+    expect(screen.queryByText('Air Liquide')).not.toBeInTheDocument();
+    expect(screen.getByText('Positions vendues ou soldées')).toBeVisible();
+
+    fireEvent.click(
+      screen.getByText('Inclure les positions vendues ou soldées'),
+    );
+
+    expect(screen.getByText('Air Liquide')).toBeVisible();
   });
 });

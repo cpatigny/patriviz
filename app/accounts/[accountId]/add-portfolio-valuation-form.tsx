@@ -8,12 +8,13 @@
 import * as React from 'react';
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 import {
   getTodayDateInputValue,
@@ -42,7 +43,7 @@ type AddPortfolioValuationFormProps = {
   initialValues: PortfolioValuationFormValues;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioValuationFormState) => void;
-  positions: PortfolioPositionSummary[];
+  positions: PortfolioPositionHoldingSummary[];
 };
 
 /**
@@ -63,13 +64,26 @@ export function AddPortfolioValuationForm({
   const [valuesByPositionId, setValuesByPositionId] = useState<
     Record<string, string>
   >({});
+  const [includeUnheldPositions, setIncludeUnheldPositions] = useState(false);
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
+  const positionsWithCurrentHolding = useMemo(
+    () => positions.filter(shouldShowPositionByDefault),
+    [positions],
+  );
+  const unheldPositions = useMemo(
+    () =>
+      positions.filter((position) => !shouldShowPositionByDefault(position)),
+    [positions],
+  );
+  const displayedPositions = includeUnheldPositions
+    ? positions
+    : positionsWithCurrentHolding;
   const positionRows = useMemo(
     () =>
-      positions.map((position) => ({
+      displayedPositions.map((position) => ({
         description: [
           PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
           position.symbol,
@@ -80,7 +94,7 @@ export function AddPortfolioValuationForm({
         id: position.id,
         label: position.label,
       })),
-    [positions],
+    [displayedPositions],
   );
 
   useActionStateFeedback(state, {
@@ -134,7 +148,41 @@ export function AddPortfolioValuationForm({
             Renseignez uniquement les lignes que vous voulez valoriser à cette
             date.
           </p>
+          <p className="text-sm text-muted-foreground">
+            Les positions que les achats et ventes enregistrés indiquent comme
+            vendues ou soldées à ce jour sont masquées par défaut.
+          </p>
         </div>
+
+        {unheldPositions.length > 0 ? (
+          <StatusAlert
+            className="rounded-xl"
+            description={getUnheldPositionsWarningDescription(
+              unheldPositions.length,
+            )}
+            title="Positions vendues ou soldées"
+            variant="warning"
+          />
+        ) : null}
+
+        {unheldPositions.length > 0 ? (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3 py-3 text-sm text-white transition-colors hover:bg-muted/60">
+            <Checkbox
+              checked={includeUnheldPositions}
+              onCheckedChange={(checked) =>
+                setIncludeUnheldPositions(checked === true)
+              }
+            />
+            <span className="grid gap-1">
+              <span className="font-medium">
+                Inclure les positions vendues ou soldées
+              </span>
+              <span className="text-muted-foreground">
+                Utile pour compléter une ancienne date de valorisation.
+              </span>
+            </span>
+          </label>
+        ) : null}
 
         <div className="overflow-hidden rounded-xl border border-border">
           <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_11rem] sm:bg-muted/40">
@@ -219,4 +267,22 @@ export function AddPortfolioValuationForm({
       />
     </form>
   );
+}
+
+function shouldShowPositionByDefault(
+  position: PortfolioPositionHoldingSummary,
+) {
+  if (!position.hasLinkedHistory) {
+    return true;
+  }
+
+  return Number(position.holdingValue) > 0;
+}
+
+function getUnheldPositionsWarningDescription(positionCount: number) {
+  if (positionCount === 1) {
+    return "1 position vendue ou soldée d'après les opérations enregistrées est masquée par défaut. Si elle ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des positions.";
+  }
+
+  return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
 }

@@ -617,6 +617,124 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await expect(valuationRow).toBeVisible();
 });
 
+test('authenticated users are guided to archive sold positions and can include them in valuations', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'sold-position@example.com',
+    name: 'Sold Position User',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const activePosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  const soldPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Position importée',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: activePosition.id,
+    assetLabel: activePosition.label,
+    assetSymbol: 'CW8',
+    assetIsin: 'LU1681043599',
+    assetType: activePosition.assetType,
+    quantity: '2.00000000',
+    unitPrice: '500.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: soldPosition.id,
+    assetLabel: soldPosition.label,
+    assetSymbol: 'AI',
+    assetType: soldPosition.assetType,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-02T00:00:00.000Z'),
+    portfolioPositionId: soldPosition.id,
+    assetLabel: soldPosition.label,
+    assetSymbol: 'AI',
+    assetType: soldPosition.assetType,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+
+  const soldPositionRow = page
+    .getByRole('row')
+    .filter({ hasText: 'Air Liquide' });
+  await expect(soldPositionRow).toContainText(
+    'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+  );
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'Position importée' })
+      .getByText('Position soldée.'),
+  ).toHaveCount(0);
+
+  await openAccountDetailTab(page, 'Valorisations');
+  await page
+    .getByRole('button', { name: 'Ajouter des valorisations' })
+    .first()
+    .click();
+
+  const valuationDialog = page.getByRole('dialog', {
+    name: 'Ajouter des valorisations',
+  });
+  await expect(valuationDialog).toBeVisible();
+  await expect(
+    valuationDialog.getByText('Positions vendues ou soldées', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+  ).toHaveCount(0);
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Amundi MSCI World ETF'),
+  ).toBeVisible();
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Position importée'),
+  ).toBeVisible();
+
+  await valuationDialog
+    .getByText('Inclure les positions vendues ou soldées')
+    .click();
+
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+  ).toBeVisible();
+});
+
 test('account detail hash links hydrate directly on the requested tab', async ({
   context,
   page,

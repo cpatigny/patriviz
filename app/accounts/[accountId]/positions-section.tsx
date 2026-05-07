@@ -318,7 +318,14 @@ function PositionList({
               return (
                 <TableRow key={position.id} className="border-border">
                   <TableCell className="px-6 py-4 whitespace-normal">
-                    <p className="font-medium text-white">{position.label}</p>
+                    <div className="space-y-1">
+                      <p className="font-medium text-white">{position.label}</p>
+                      <PositionArchiveHint
+                        archived={archived}
+                        position={position}
+                        readOnly={readOnly}
+                      />
+                    </div>
                   </TableCell>
                   <TableCell className="px-4 py-4 text-muted-foreground">
                     {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
@@ -421,6 +428,11 @@ function PositionMobileAccordionItem({
               {formatDate(latestValuation.valuedAt)}
             </p>
           ) : null}
+          <PositionArchiveHint
+            archived={archived}
+            position={position}
+            readOnly={readOnly}
+          />
         </div>
         <div className="shrink-0 text-right">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -518,6 +530,27 @@ function PositionMobileAccordionItem({
   );
 }
 
+function PositionArchiveHint({
+  archived,
+  position,
+  readOnly,
+}: {
+  archived: boolean;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+}) {
+  if (archived || readOnly || !isSoldOrClearedPosition(position)) {
+    return null;
+  }
+
+  return (
+    <p className="text-xs text-[#f3b228]">
+      Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi
+      courant.
+    </p>
+  );
+}
+
 function getPositionHoldingColumnLabel(accountKind: PortfolioAccountKind) {
   return accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance
     ? 'Montant'
@@ -531,4 +564,8 @@ function formatPositionHolding(
   return position.holdingMetric === 'AMOUNT'
     ? formatCurrency(position.holdingValue, currency)
     : formatQuantity(position.holdingValue);
+}
+
+function isSoldOrClearedPosition(position: PortfolioPositionHoldingSummary) {
+  return position.hasLinkedHistory && Number(position.holdingValue) === 0;
 }

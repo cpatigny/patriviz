@@ -92,7 +92,7 @@ export function AccountDetailContent({
           accountId={accountId}
           accountValuationTimeline={accountData.accountValuationTimeline}
           currency={currency}
-          positions={accountData.activePositionShells}
+          positions={accountData.activePositions}
           readOnly={readOnly}
           valuationSnapshots={accountData.valuationSnapshots}
           onPositionCreated={accountData.handlePositionCreated}

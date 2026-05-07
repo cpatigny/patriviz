@@ -78,9 +78,14 @@ export function useAccountDetailLocalData({
     () => positionShells.filter((position) => !position.isArchived),
     [positionShells],
   );
+  const activePositions = useMemo(
+    () => positions.filter((position) => !position.isArchived),
+    [positions],
+  );
 
   return {
     accountValuationTimeline,
+    activePositions,
     activePositionShells,
     latestPositionValuations,
     positionShells,
