@@ -21,8 +21,8 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
-  PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
+import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -189,11 +189,7 @@ export function TransactionsSection({
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal">
                             <p className="font-medium text-white">
-                              {
-                                PORTFOLIO_TRANSACTION_KIND_LABELS[
-                                  transaction.kind
-                                ]
-                              }
+                              {getTransactionKindLabel(transaction)}
                             </p>
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
@@ -247,7 +243,7 @@ export function TransactionsSection({
         <AccountTabEmptyState
           label="Opérations"
           title="Aucune opération pour le moment"
-          description="Commencez par enregistrer les versements, retraits, dividendes ou frais déjà passés sur ce compte."
+          description="Commencez par enregistrer les versements, retraits, revenus de positions ou frais déjà passés sur ce compte."
           action={
             readOnly ? null : (
               <AddPortfolioTransactionDialog
@@ -619,13 +615,20 @@ function getTransactionMobileSummaryLabel(
 function getTransactionMobileSummaryHeading(
   transaction: PortfolioTransactionSummary,
 ) {
-  const typeLabel = PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind];
+  const typeLabel = getTransactionKindLabel(transaction);
 
   if (!transaction.assetLabel) {
     return typeLabel;
   }
 
   return `${typeLabel} · ${transaction.assetLabel}`;
+}
+
+function getTransactionKindLabel(transaction: PortfolioTransactionSummary) {
+  return getPortfolioTransactionKindDisplayLabel(
+    transaction.kind,
+    transaction.assetType,
+  );
 }
 
 function isPositionValuationTransaction(

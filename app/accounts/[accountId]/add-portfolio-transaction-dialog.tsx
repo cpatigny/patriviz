@@ -87,7 +87,7 @@ export function AddPortfolioTransactionDialog({
         <DialogFormHeader
           label="Ajout"
           title="Ajouter une opération"
-          description="Enregistrez un versement, un retrait, un achat, une vente, un dividende ou un frais déjà passé sur ce compte d’investissement."
+          description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de position ou des frais déjà passés sur ce compte d’investissement."
         />
 
         <div className="mt-6">

@@ -43,7 +43,7 @@ export function AddPortfolioPositionDialog({
         <DialogFormHeader
           label="Ajout"
           title="Ajouter une position"
-          description="Créez une ligne d’actif pour pouvoir y rattacher ensuite vos opérations d’ouverture, d’achat, de vente ou de dividende."
+          description="Créez une ligne d’actif pour pouvoir y rattacher ensuite vos opérations d’ouverture, d’achat, de vente ou de revenu."
         />
 
         <div className="mt-6">

@@ -102,6 +102,38 @@ describe('TransactionsSection', () => {
     expect(document.body).toHaveTextContent('1,50 €');
   });
 
+  it('uses asset-family income wording in transaction history', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="BROKERAGE"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '80.00',
+            assetLabel: 'OAT 2034',
+            assetType: 'BOND',
+            id: 'transaction-bond-income',
+            kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+            portfolioPositionId: 'position-bond',
+          }),
+          createTransaction({
+            amount: '120.00',
+            assetLabel: 'SCPI Corum Origin',
+            assetType: 'SCPI',
+            id: 'transaction-scpi-income',
+            kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+            portfolioPositionId: 'position-scpi',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Coupon');
+    expect(document.body).toHaveTextContent('Revenu SCPI');
+    expect(document.body).not.toHaveTextContent('Dividende');
+  });
+
   it('hides actions and flags transactions linked to archived positions', () => {
     render(
       <TransactionsSection
