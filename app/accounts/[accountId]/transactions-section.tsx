@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
@@ -378,7 +379,7 @@ function TransactionDetailCell({
     );
   }
 
-  const metadata = getTransactionDetailMetadata(transaction);
+  const metadataItems = getTransactionDetailMetadataItems(transaction);
 
   return (
     <div className="space-y-1 whitespace-normal">
@@ -387,8 +388,15 @@ function TransactionDetailCell({
           {transaction.assetLabel ?? transaction.description ?? '—'}
         </p>
       ) : null}
-      {metadata.length > 0 ? (
-        <p className="text-sm text-muted-foreground">{metadata.join(' · ')}</p>
+      {metadataItems.length > 0 ? (
+        <dl className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          {metadataItems.map((item) => (
+            <div key={item.label} className="inline-flex gap-1">
+              <dt>{item.label}</dt>
+              <dd className="text-zinc-300">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
     </div>
   );
@@ -452,18 +460,23 @@ function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
   return direction === 'credit' ? 'text-accent' : 'text-red-300';
 }
 
-function getTransactionDetailMetadata(
+type TransactionMetadataItem = {
+  label: string;
+  value: string;
+};
+
+function getTransactionDetailMetadataItems(
   transaction: PortfolioTransactionSummary,
 ) {
   return [
-    transaction.assetSymbol,
-    getPositionOpeningQuantitySummary(transaction),
-    getTransactionQuantityAndPriceSummary(transaction),
-    getTransactionFeeSummary(transaction),
-  ].filter(Boolean);
+    createTransactionMetadataItem('Symbole', transaction.assetSymbol),
+    getPositionOpeningQuantityMetadataItem(transaction),
+    ...getTransactionQuantityAndPriceMetadataItems(transaction),
+    getTransactionFeeMetadataItem(transaction),
+  ].filter(isTransactionMetadataItem);
 }
 
-function getPositionOpeningQuantitySummary(
+function getPositionOpeningQuantityMetadataItem(
   transaction: PortfolioTransactionSummary,
 ) {
   if (
@@ -473,28 +486,83 @@ function getPositionOpeningQuantitySummary(
     return null;
   }
 
-  return formatQuantity(transaction.quantity);
+  return createTransactionMetadataItem(
+    getTransactionQuantityLabel(transaction),
+    formatQuantity(transaction.quantity),
+  );
 }
 
-function getTransactionQuantityAndPriceSummary(
+function getTransactionQuantityAndPriceMetadataItems(
   transaction: PortfolioTransactionSummary,
 ) {
   if (!transaction.quantity || !transaction.unitPrice) {
-    return null;
+    return [];
   }
 
-  return `${formatQuantity(transaction.quantity)} × ${formatCurrency(
-    transaction.unitPrice,
-    transaction.currency,
-  )}`;
+  return [
+    createTransactionMetadataItem(
+      getTransactionQuantityLabel(transaction),
+      formatQuantity(transaction.quantity),
+    ),
+    createTransactionMetadataItem(
+      getTransactionUnitPriceLabel(transaction),
+      formatCurrency(transaction.unitPrice, transaction.currency),
+    ),
+  ];
 }
 
-function getTransactionFeeSummary(transaction: PortfolioTransactionSummary) {
-  if (!transaction.feeAmount) {
-    return null;
+function getTransactionFeeMetadataItem(
+  transaction: PortfolioTransactionSummary,
+) {
+  return createTransactionMetadataItem(
+    'Frais',
+    transaction.feeAmount
+      ? formatCurrency(transaction.feeAmount, transaction.currency)
+      : null,
+  );
+}
+
+function getTransactionQuantityLabel(transaction: PortfolioTransactionSummary) {
+  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return 'Parts';
   }
 
-  return `frais ${formatCurrency(transaction.feeAmount, transaction.currency)}`;
+  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return 'Obligations';
+  }
+
+  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return 'Quantité crypto';
+  }
+
+  return 'Quantité';
+}
+
+function getTransactionUnitPriceLabel(
+  transaction: PortfolioTransactionSummary,
+) {
+  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return 'Prix par part';
+  }
+
+  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return 'Prix par obligation';
+  }
+
+  return 'Prix unitaire';
+}
+
+function createTransactionMetadataItem(
+  label: string,
+  value: string | null | undefined,
+): TransactionMetadataItem | null {
+  return value ? { label, value } : null;
+}
+
+function isTransactionMetadataItem(
+  item: TransactionMetadataItem | null,
+): item is TransactionMetadataItem {
+  return item !== null;
 }
 
 function getTransactionMobileSummaryLabel(

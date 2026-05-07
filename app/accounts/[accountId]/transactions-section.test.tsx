@@ -1,0 +1,166 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioPositionHoldingSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
+
+import { TransactionsSection } from './transactions-section';
+
+jest.mock('./add-portfolio-transaction-dialog', () => ({
+  AddPortfolioTransactionDialog: () => <button>Ajouter une opération</button>,
+}));
+jest.mock('./portfolio-transaction-row-actions', () => ({
+  PortfolioTransactionRowActions: () => <button>Actions</button>,
+}));
+
+describe('TransactionsSection', () => {
+  it('shows asset-family labels for quantity and unit price metadata', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="BROKERAGE"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '4552.50',
+            assetLabel: 'SCPI Corum Origin',
+            assetType: 'SCPI',
+            feeAmount: '12.50',
+            id: 'transaction-scpi',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-scpi',
+            quantity: '4.00000000',
+            unitPrice: '1135.00000000',
+          }),
+          createTransaction({
+            amount: '2500.00',
+            assetLabel: 'OAT 2034',
+            assetType: 'BOND',
+            id: 'transaction-bond',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-bond',
+            quantity: '2.00000000',
+            unitPrice: '1250.00000000',
+          }),
+          createTransaction({
+            amount: '4212.51',
+            assetLabel: 'Bitcoin',
+            assetSymbol: 'BTC',
+            assetType: 'CRYPTO',
+            id: 'transaction-crypto',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-crypto',
+            quantity: '0.05000000',
+            unitPrice: '84250.12500000',
+          }),
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Parts');
+    expect(document.body).toHaveTextContent('Prix par part');
+    expect(document.body).toHaveTextContent('1 135,00 €');
+    expect(document.body).toHaveTextContent('Frais');
+    expect(document.body).toHaveTextContent('12,50 €');
+    expect(document.body).toHaveTextContent('Obligations');
+    expect(document.body).toHaveTextContent('Prix par obligation');
+    expect(document.body).toHaveTextContent('1 250,00 €');
+    expect(document.body).toHaveTextContent('Quantité crypto');
+    expect(document.body).toHaveTextContent('Prix unitaire');
+    expect(document.body).toHaveTextContent('BTC');
+  });
+
+  it('keeps amount-based fund transactions free of empty quantity metadata', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '251.50',
+            assetLabel: 'Fonds daté',
+            assetType: 'FUND',
+            feeAmount: '1.50',
+            id: 'transaction-fund',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-fund',
+            quantity: null,
+            unitPrice: null,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('Fonds daté').length).toBeGreaterThan(0);
+    expect(document.body).not.toHaveTextContent('Quantité');
+    expect(document.body).not.toHaveTextContent('Prix unitaire');
+    expect(document.body).toHaveTextContent('Frais');
+    expect(document.body).toHaveTextContent('1,50 €');
+  });
+});
+
+const positionsFixture: PortfolioPositionHoldingSummary[] = [
+  createPosition({
+    assetType: 'SCPI',
+    id: 'position-scpi',
+    label: 'SCPI Corum Origin',
+  }),
+  createPosition({ assetType: 'BOND', id: 'position-bond', label: 'OAT 2034' }),
+  createPosition({
+    assetType: 'CRYPTO',
+    id: 'position-crypto',
+    label: 'Bitcoin',
+  }),
+  createPosition({
+    assetType: 'FUND',
+    id: 'position-fund',
+    label: 'Fonds daté',
+  }),
+];
+
+function createPosition(
+  overrides: Partial<PortfolioPositionHoldingSummary> &
+    Pick<PortfolioPositionHoldingSummary, 'assetType' | 'id' | 'label'>,
+): PortfolioPositionHoldingSummary {
+  const now = new Date('2026-01-01T00:00:00.000Z');
+
+  return {
+    createdAt: now,
+    hasLinkedHistory: true,
+    holdingMetric: 'QUANTITY',
+    holdingValue: '1.00000000',
+    isin: null,
+    symbol: null,
+    updatedAt: now,
+    ...overrides,
+  };
+}
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> &
+    Pick<PortfolioTransactionSummary, 'id' | 'kind'>,
+): PortfolioTransactionSummary {
+  const now = new Date('2026-05-01T00:00:00.000Z');
+
+  return {
+    amount: '0.00',
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: now,
+    currency: 'EUR',
+    description: null,
+    executedAt: now,
+    feeAmount: null,
+    portfolioPositionId: null,
+    quantity: null,
+    unitPrice: null,
+    updatedAt: now,
+    ...overrides,
+  };
+}
