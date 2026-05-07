@@ -6,7 +6,6 @@
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
-  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -24,6 +23,10 @@ import {
   calculatePortfolioNetCashContributions,
   calculatePortfolioPositionHoldings,
 } from './portfolio-ledger';
+import {
+  getDefaultPortfolioAccountTradeInputMode,
+  getPortfolioPositionCapabilities,
+} from './portfolio-position-capabilities';
 export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
@@ -51,6 +54,7 @@ export type CreatePortfolioTransactionInput = {
   feeAmount?: string | null | undefined;
   kind?: string | null | undefined;
   positionId?: string | null | undefined;
+  positionAssetType?: PortfolioPositionAssetType | null | undefined;
   profileId: string;
   quantity?: string | null | undefined;
   unitPrice?: string | null | undefined;
@@ -81,6 +85,10 @@ export type UpdatePortfolioTransactionInput =
   CreatePortfolioTransactionInput & {
     transactionId: string;
   };
+
+type PositionTradeTransactionKind =
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'];
 
 export type PersistUpdatedPortfolioTransaction = (
   transactionId: string,
@@ -202,7 +210,16 @@ async function resolvePortfolioTransactionPersistenceInput(
   | { ok: true; payload: PersistPortfolioTransactionInput }
   | { code: CreatePortfolioTransactionErrorCode; ok: false }
 > {
-  const normalizedInput = normalizePortfolioTransactionInput(input);
+  const positionAssetType =
+    input.positionAssetType ??
+    (await resolveSubmittedPositionAssetTypeForCapabilities(
+      findAccessiblePortfolioPosition,
+      input,
+    ));
+  const normalizedInput = normalizePortfolioTransactionInput({
+    ...input,
+    positionAssetType,
+  });
 
   if (!normalizedInput.ok) {
     return normalizedInput;
@@ -239,6 +256,7 @@ async function resolvePortfolioTransactionPersistenceInput(
     input,
     normalizedInput,
     accessibleAccount.kind,
+    linkedPosition?.assetType ?? input.positionAssetType ?? null,
   );
 
   if (!sellHoldingCheck.ok) {
@@ -258,6 +276,25 @@ async function resolvePortfolioTransactionPersistenceInput(
   };
 }
 
+async function resolveSubmittedPositionAssetTypeForCapabilities(
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  input: CreatePortfolioTransactionInput,
+) {
+  const positionId = normalizeRequiredText(input.positionId);
+
+  if (!positionId || !isPortfolioTransactionKind(input.kind)) {
+    return null;
+  }
+
+  const position = await findAccessiblePortfolioPosition(
+    input.profileId,
+    input.accountId,
+    positionId,
+  );
+
+  return position?.assetType ?? null;
+}
+
 async function validateSellDoesNotExceedHolding(
   listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
   input: CreatePortfolioTransactionInput,
@@ -265,6 +302,7 @@ async function validateSellDoesNotExceedHolding(
     kind: PortfolioTransactionKind;
   },
   accountKind: PortfolioAccountKind,
+  assetType: PortfolioPositionAssetType | null,
 ): Promise<
   { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false }
 > {
@@ -277,12 +315,13 @@ async function validateSellDoesNotExceedHolding(
 
   const currentHolding = calculatePositionHoldingBeforeSubmittedTransaction(
     accountKind,
+    assetType,
     normalizedInput.positionId,
     await listAccessiblePortfolioTransactions(input.profileId, input.accountId),
     getIgnoredTransactionId(input),
   );
   const sellValue =
-    getPortfolioAccountTradeInputMode(accountKind) ===
+    getPortfolioPositionTradeInputMode(accountKind, assetType) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
       ? normalizedInput.amount
       : normalizedInput.quantity;
@@ -295,7 +334,7 @@ async function validateSellDoesNotExceedHolding(
   }
 
   const scale =
-    getPortfolioAccountTradeInputMode(accountKind) ===
+    getPortfolioPositionTradeInputMode(accountKind, assetType) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
       ? 2
       : 8;
@@ -412,23 +451,40 @@ function buildPersistPortfolioTransactionInput(
   },
   linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
 ): PersistPortfolioTransactionInput {
-  const tradeFields = getPersistTradeFields(accountKind, normalizedInput);
+  const positionMetadata = getPersistPositionMetadata(linkedPosition);
+  const tradeFields = getPersistTradeFields(
+    accountKind,
+    positionMetadata.assetType,
+    normalizedInput,
+  );
 
   return {
     portfolioAccountId,
-    portfolioPositionId: linkedPosition?.id ?? null,
+    portfolioPositionId: positionMetadata.id,
     kind,
     amount: normalizedInput.amount,
     currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
     description: normalizeOptionalText(description),
     executedAt: normalizedInput.executedAt,
-    assetType: linkedPosition?.assetType ?? null,
-    assetLabel: linkedPosition?.label ?? null,
-    assetSymbol: linkedPosition?.symbol ?? null,
-    assetIsin: linkedPosition?.isin ?? null,
+    assetType: positionMetadata.assetType,
+    assetLabel: positionMetadata.label,
+    assetSymbol: positionMetadata.symbol,
+    assetIsin: positionMetadata.isin,
     quantity: tradeFields.quantity,
     unitPrice: tradeFields.unitPrice,
     feeAmount: normalizedInput.feeAmount,
+  };
+}
+
+function getPersistPositionMetadata(
+  linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
+) {
+  return {
+    assetType: linkedPosition?.assetType ?? null,
+    id: linkedPosition?.id ?? null,
+    isin: linkedPosition?.isin ?? null,
+    label: linkedPosition?.label ?? null,
+    symbol: linkedPosition?.symbol ?? null,
   };
 }
 
@@ -438,9 +494,10 @@ function buildPersistPortfolioTransactionInput(
  */
 function getPersistTradeFields(
   accountKind: PortfolioAccountKind,
+  assetType: PortfolioPositionAssetType | null,
   normalizedInput: NormalizedTransactionPayload,
 ) {
-  return getPortfolioAccountTradeInputMode(accountKind) ===
+  return getPortfolioPositionTradeInputMode(accountKind, assetType) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
     ? { quantity: null, unitPrice: null }
     : {
@@ -601,7 +658,10 @@ function normalizePositionOpeningTransactionPayload(
     };
   }
 
-  const tradeInputMode = getPortfolioAccountTradeInputMode(input.accountKind);
+  const tradeInputMode = getPortfolioPositionTradeInputMode(
+    input.accountKind,
+    input.positionAssetType ?? null,
+  );
 
   if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
     const normalizedAmount = normalizeMoneyAmount(input.amount);
@@ -663,52 +723,79 @@ function normalizeTradeTransactionPayload(
     };
   }
 
-  const tradeInputMode = getPortfolioAccountTradeInputMode(input.accountKind);
+  const tradeInputMode = getPortfolioPositionTradeInputMode(
+    input.accountKind,
+    input.positionAssetType ?? null,
+  );
 
   if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
-    const normalizedAmount = normalizeMoneyAmount(input.amount);
-
-    if (!normalizedAmount) {
-      return {
-        ok: false,
-        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
-      };
-    }
-
-    const normalizedFeeAmount = normalizeOptionalFeeAmount(input.feeAmount);
-
-    if (normalizedFeeAmount === undefined) {
-      return {
-        ok: false,
-        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
-      };
-    }
-
-    const tradeAmount = calculateTradeTransactionAmountFromGrossAmount(
-      input.kind as
-        | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-        | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
-      normalizedAmount,
-      normalizedFeeAmount,
+    return normalizeAmountOnlyTradeTransactionPayload(
+      input,
+      normalizedPositionId,
     );
+  }
 
-    if (!tradeAmount) {
-      return {
-        ok: false,
-        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
-      };
-    }
+  return normalizeQuantityTradeTransactionPayload(
+    input,
+    normalizedPositionId,
+    tradeInputMode,
+  );
+}
 
+function normalizeAmountOnlyTradeTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+  normalizedPositionId: string,
+):
+  | ({ ok: true } & NormalizedTransactionPayload)
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const normalizedAmount = normalizeMoneyAmount(input.amount);
+
+  if (!normalizedAmount) {
     return {
-      ok: true,
-      amount: tradeAmount,
-      feeAmount: normalizedFeeAmount,
-      positionId: normalizedPositionId,
-      quantity: null,
-      unitPrice: null,
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
     };
   }
 
+  const normalizedFeeAmount = normalizeOptionalFeeAmount(input.feeAmount);
+
+  if (normalizedFeeAmount === undefined) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    };
+  }
+
+  const tradeAmount = calculateTradeTransactionAmountFromGrossAmount(
+    input.kind as PositionTradeTransactionKind,
+    normalizedAmount,
+    normalizedFeeAmount,
+  );
+
+  if (!tradeAmount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    };
+  }
+
+  return {
+    ok: true,
+    amount: tradeAmount,
+    feeAmount: normalizedFeeAmount,
+    positionId: normalizedPositionId,
+    quantity: null,
+    unitPrice: null,
+  };
+}
+
+function normalizeQuantityTradeTransactionPayload(
+  input: CreatePortfolioTransactionInput,
+  normalizedPositionId: string,
+  tradeInputMode: PortfolioAccountTradeInputMode,
+):
+  | ({ ok: true } & NormalizedTransactionPayload)
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   const normalizedQuantity =
     tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
       ? normalizeSecurityQuantity(input.quantity)
@@ -743,9 +830,7 @@ function normalizeTradeTransactionPayload(
   }
 
   const tradeAmount = calculateTradeTransactionAmount(
-    input.kind as
-      | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-      | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
+    input.kind as PositionTradeTransactionKind,
     normalizedQuantity,
     normalizedUnitPrice,
     normalizedFeeAmount,
@@ -771,10 +856,13 @@ function normalizeTradeTransactionPayload(
 /**
  * Resolves the trade input mode associated with one account kind.
  */
-function getPortfolioAccountTradeInputMode(
+function getPortfolioPositionTradeInputMode(
   accountKind: PortfolioAccountKind,
+  assetType: PortfolioPositionAssetType | null,
 ): PortfolioAccountTradeInputMode {
-  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
+  return assetType
+    ? getPortfolioPositionCapabilities(accountKind, assetType).tradeInputMode
+    : getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
 /**

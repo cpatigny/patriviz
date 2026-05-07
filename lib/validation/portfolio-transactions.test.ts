@@ -130,6 +130,31 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('parses a PEA fund buy as an amount-based trade when the position type is known', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.buy);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '250');
+    formData.set('feeAmount', '1,50');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'PEA', 'FUND'),
+    ).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        executedAt: '2025-12-08',
+        positionId: 'position-1',
+        amount: '250',
+        feeAmount: '1.50',
+        description: undefined,
+      },
+    });
+  });
+
   it('parses an assurance-vie buy as an amount-based trade', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

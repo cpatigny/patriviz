@@ -3,7 +3,6 @@
  */
 
 import {
-  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
@@ -14,6 +13,7 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import { getPortfolioPositionCapabilities } from './portfolio-position-capabilities';
 
 /**
  * Estimated gain or loss derived from current value and net contributions.
@@ -236,9 +236,11 @@ function calculateAccountPositionCostBasis(
   positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
   transactions: readonly PortfolioTransactionSummary[],
 ) {
+  const positionsById = new Map(
+    positions.map((position) => [position.id, position]),
+  );
   const positionIds = getInvestablePositionIds(positions);
   const costBasisByPositionId = new Map<string, PositionCostBasis>();
-  const tradeInputMode = PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
 
   for (const transaction of [...transactions].sort(compareTransactions)) {
     const portfolioPositionId = transaction.portfolioPositionId;
@@ -251,8 +253,22 @@ function calculateAccountPositionCostBasis(
       ...transaction,
       portfolioPositionId,
     };
+    const position = positionsById.get(portfolioPositionId);
 
-    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
+    if (!position) {
+      continue;
+    }
+
+    const capabilities = getPortfolioPositionCapabilities(
+      accountKind,
+      position.assetType,
+    );
+
+    if (
+      capabilities.costBasisMethod === 'NONE' ||
+      capabilities.tradeInputMode ===
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+    ) {
       applyAmountOnlyCostBasisTransaction(
         costBasisByPositionId,
         linkedTransaction,

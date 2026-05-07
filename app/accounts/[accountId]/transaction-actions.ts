@@ -6,7 +6,10 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
+  PORTFOLIO_TRANSACTION_KIND_LABELS,
+} from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
@@ -28,7 +31,10 @@ import {
   type CreatePortfolioTransactionFormData,
   parseCreatePortfolioTransactionFormData,
 } from '@/lib/validation/portfolio-transactions';
-import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountDetail,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
@@ -68,6 +74,7 @@ type SubmitPortfolioTransactionOptions = {
 
 type TransactionActionContext = {
   account: PortfolioAccountDetail;
+  linkedPositionAssetType: PortfolioPositionAssetType | null;
   profileId: string;
   transactionId: string;
 };
@@ -197,6 +204,7 @@ async function submitPortfolioTransaction(
   const parsedFormData = parseCreatePortfolioTransactionFormData(
     formData,
     actionContext.account.kind,
+    actionContext.linkedPositionAssetType,
   );
 
   if (!parsedFormData.ok) {
@@ -252,6 +260,7 @@ async function resolveTransactionActionContext(
   | {
       ok: true;
       account: PortfolioAccountDetail;
+      linkedPositionAssetType: PortfolioPositionAssetType | null;
       profileId: string;
       transactionId: string;
     }
@@ -301,9 +310,17 @@ async function resolveTransactionActionContext(
     }
   }
 
+  const linkedPositionAssetType = await resolveSubmittedPositionAssetType(
+    currentProfile.profile.id,
+    account.id,
+    formData,
+    account.kind,
+  );
+
   return {
     ok: true,
     account,
+    linkedPositionAssetType,
     profileId: currentProfile.profile.id,
     transactionId,
   };
@@ -348,6 +365,7 @@ function buildTransactionServiceInput(
     executedAt: data.executedAt,
     amount: 'amount' in data ? data.amount : undefined,
     description: data.description,
+    positionAssetType: context.linkedPositionAssetType,
     positionId: 'positionId' in data ? data.positionId : undefined,
     quantity: 'quantity' in data ? data.quantity : undefined,
     unitPrice: 'unitPrice' in data ? data.unitPrice : undefined,
@@ -388,6 +406,41 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountForActions(
  */
 function getTransactionAccountId(formData: FormData) {
   return formData.get('accountId')?.toString().trim() ?? '';
+}
+
+/**
+ * Looks up the selected position type early so form parsing and domain
+ * validation can apply the same position capability rules.
+ */
+async function resolveSubmittedPositionAssetType(
+  profileId: string,
+  accountId: string,
+  formData: FormData,
+  accountKind: PortfolioAccountDetail['kind'],
+) {
+  const rawKind = formData.get('kind')?.toString().trim() ?? '';
+
+  if (
+    !PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
+      (kind) => kind === rawKind,
+    )
+  ) {
+    return null;
+  }
+
+  const positionId = formData.get('positionId')?.toString().trim() ?? '';
+
+  if (!positionId) {
+    return null;
+  }
+
+  const position = await findPrismaPortfolioPositionByIdForProfileAndAccount(
+    profileId,
+    accountId,
+    positionId,
+  );
+
+  return position?.assetType ?? null;
 }
 
 /**

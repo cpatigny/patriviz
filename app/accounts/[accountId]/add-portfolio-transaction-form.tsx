@@ -29,7 +29,7 @@ import {
   SellHoldingWarning,
   focusPortfolioTransactionField,
   getEmptySellHoldingWarning,
-  getPortfolioAccountTradeInputMode,
+  getPortfolioPositionTradeInputMode,
   getPortfolioTransactionUiState,
   getSellExceedsHoldingWarning,
 } from './portfolio-transaction-form-fields';
@@ -112,9 +112,12 @@ export function AddPortfolioTransactionForm({
     action,
     INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE,
   );
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
   const selectedPosition =
     positions.find((position) => position.id === selectedPositionId) ?? null;
+  const selectedTradeInputMode = getPortfolioPositionTradeInputMode(
+    accountKind,
+    selectedPosition,
+  );
   const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
     kind,
     quantity || amount,
@@ -171,7 +174,7 @@ export function AddPortfolioTransactionForm({
   const transactionUiState = getPortfolioTransactionUiState(
     kind,
     positions.length,
-    tradeInputMode,
+    selectedTradeInputMode,
   );
   const alertId = 'portfolio-transaction-form-alert';
 
@@ -217,7 +220,7 @@ export function AddPortfolioTransactionForm({
         disabled={pending}
         executedAt={executedAt}
         kind={kind}
-        quantityInputMode={tradeInputMode}
+        quantityInputMode={selectedTradeInputMode}
         quantity={quantity}
         quantityInputRef={quantityInputRef}
         selectedPosition={selectedPosition}
@@ -260,12 +263,12 @@ export function AddPortfolioTransactionForm({
 
       {transactionUiState.isTradeOperation ? (
         <PortfolioTransactionTradeFields
-          accountKind={accountKind}
           alertId={alertId}
           disabled={pending}
           feeAmount={feeAmount}
           feeAmountInputRef={feeAmountInputRef}
           showsUnitPriceInput={!transactionUiState.showsTradeAmountInput}
+          tradeInputMode={selectedTradeInputMode}
           unitPrice={unitPrice}
           unitPriceInputRef={unitPriceInputRef}
           onFeeAmountChange={setFeeAmount}

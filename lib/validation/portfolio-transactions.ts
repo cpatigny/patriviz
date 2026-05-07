@@ -6,16 +6,20 @@ import { z } from 'zod';
 
 import {
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
-  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
+  PortfolioPositionAssetType,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 import { getOptionalFormDataString } from '@/lib/validation/form-data';
+import {
+  getDefaultPortfolioAccountTradeInputMode,
+  getPortfolioPositionCapabilities,
+} from '@/lib/portfolio/portfolio-position-capabilities';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
 
@@ -225,6 +229,7 @@ const positionTradePortfolioTransactionFieldsSchemas = {
 export function parseCreatePortfolioTransactionFormData(
   formData: FormData,
   accountKind: PortfolioAccountKind,
+  positionAssetType: PortfolioPositionAssetType | null = null,
 ):
   | { ok: true; data: CreatePortfolioTransactionFormData }
   | { code: CreatePortfolioTransactionFormErrorCode; ok: false } {
@@ -245,7 +250,10 @@ export function parseCreatePortfolioTransactionFormData(
     description: getOptionalFormDataString(formData, 'description'),
   };
 
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
+  const tradeInputMode = getPortfolioPositionTradeInputMode(
+    accountKind,
+    positionAssetType,
+  );
   const result = accountPortfolioTransactionKindValues.includes(
     rawKind as (typeof accountPortfolioTransactionKindValues)[number],
   )
@@ -342,10 +350,14 @@ function parsePositionLinkedPortfolioTransactionFormData(
 /**
  * Resolves the trade input mode associated with one account kind.
  */
-function getPortfolioAccountTradeInputMode(
+function getPortfolioPositionTradeInputMode(
   accountKind: PortfolioAccountKind,
+  positionAssetType: PortfolioPositionAssetType | null,
 ): PortfolioAccountTradeInputMode {
-  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
+  return positionAssetType
+    ? getPortfolioPositionCapabilities(accountKind, positionAssetType)
+        .tradeInputMode
+    : getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
 /**

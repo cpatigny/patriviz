@@ -21,10 +21,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/tabs';
-import {
-  PORTFOLIO_ACCOUNT_KINDS,
-  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
-} from '@/lib/constants/portfolio';
+import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -289,7 +286,7 @@ function PositionList({
                 ISIN
               </TableHead>
               <TableHead className="w-[12%] px-4 py-4 text-right text-muted-foreground">
-                {getPositionHoldingColumnLabel(accountKind)}
+                Détention
               </TableHead>
               <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
                 Dernière valeur
@@ -427,7 +424,7 @@ function PositionMobileAccordionItem({
         </div>
         <div className="shrink-0 text-right">
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            {getPositionHoldingColumnLabel(accountKind)}
+            {getPositionHoldingColumnLabel(position)}
           </p>
           <p className="mt-1 text-sm font-medium text-white">
             {formatPositionHolding(position, currency)}
@@ -542,10 +539,10 @@ function PositionArchiveHint({
   );
 }
 
-function getPositionHoldingColumnLabel(accountKind: PortfolioAccountKind) {
-  return accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance
-    ? 'Montant'
-    : 'Quantité';
+function getPositionHoldingColumnLabel(
+  position: PortfolioPositionHoldingSummary,
+) {
+  return position.holdingMetric === 'AMOUNT' ? 'Montant' : 'Quantité';
 }
 
 function formatPositionHolding(

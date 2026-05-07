@@ -22,7 +22,6 @@ import {
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
-  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
@@ -35,6 +34,10 @@ import type {
 } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 import { MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH } from '@/lib/validation/portfolio-transactions';
+import {
+  getDefaultPortfolioAccountTradeInputMode,
+  getPortfolioPositionCapabilities,
+} from '@/lib/portfolio/portfolio-position-capabilities';
 
 import { formatCurrency, formatQuantity } from './account-detail-formatters';
 import { PortfolioDateField } from './portfolio-date-field';
@@ -167,7 +170,7 @@ export function PortfolioTransactionPrimaryFields({
       ) : (
         <div className="space-y-2">
           <FormFieldLabel htmlFor="portfolio-transaction-quantity" required>
-            Quantité
+            {getHoldingInputLabel(quantityInputMode)}
           </FormFieldLabel>
           <Input
             ref={quantityInputRef}
@@ -219,30 +222,28 @@ export function SellHoldingWarning({
 }
 
 export function PortfolioTransactionTradeFields({
-  accountKind,
   alertId,
   disabled,
   feeAmount,
   feeAmountInputRef,
   showsUnitPriceInput,
+  tradeInputMode,
   unitPrice,
   unitPriceInputRef,
   onFeeAmountChange,
   onUnitPriceChange,
 }: {
-  accountKind: PortfolioAccountKind;
   alertId: string;
   disabled: boolean;
   feeAmount: string;
   feeAmountInputRef: RefObject<HTMLInputElement | null>;
   showsUnitPriceInput: boolean;
+  tradeInputMode: PortfolioAccountTradeInputMode;
   unitPrice: string;
   unitPriceInputRef: RefObject<HTMLInputElement | null>;
   onFeeAmountChange: (value: string) => void;
   onUnitPriceChange: (value: string) => void;
 }) {
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
-
   return (
     <div className={cn('grid gap-4', showsUnitPriceInput && 'sm:grid-cols-2')}>
       {showsUnitPriceInput ? (
@@ -443,13 +444,29 @@ export function getPortfolioTransactionUiState(
 export function getPortfolioAccountTradeInputMode(
   accountKind: PortfolioAccountKind,
 ): PortfolioAccountTradeInputMode {
-  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
+  return getDefaultPortfolioAccountTradeInputMode(accountKind);
+}
+
+export function getPortfolioPositionTradeInputMode(
+  accountKind: PortfolioAccountKind,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+): PortfolioAccountTradeInputMode {
+  return selectedPosition
+    ? getPortfolioPositionCapabilities(accountKind, selectedPosition.assetType)
+        .tradeInputMode
+    : getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
 function getQuantityInputMin(mode: PortfolioAccountTradeInputMode) {
   return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity
     ? '1'
     : '0.00000001';
+}
+
+function getHoldingInputLabel(mode: PortfolioAccountTradeInputMode) {
+  return mode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+    ? 'Montant'
+    : 'Quantité';
 }
 
 function getQuantityInputMax(

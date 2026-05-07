@@ -101,7 +101,12 @@ describe('AddPortfolioTransactionForm', () => {
           kind: 'DIVIDEND',
           positionId: 'position-1',
         }}
-        positions={[seededPosition]}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CRYPTO',
+          },
+        ]}
       />,
     );
 
@@ -224,6 +229,34 @@ describe('AddPortfolioTransactionForm', () => {
     expect(unitPriceInput).toHaveAttribute('placeholder', '512.30');
   });
 
+  it('uses amount controls for PEA fund trades', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'FUND',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '500.00',
+            label: 'Fonds daté',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('spinbutton', { name: /Montant/i })).toBeVisible();
+    expect(screen.queryByRole('spinbutton', { name: /Quantité/i })).toBeNull();
+    expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
+  });
+
   it('limits sell quantity to the selected current holding', () => {
     render(
       <AddPortfolioTransactionForm
@@ -308,7 +341,12 @@ describe('AddPortfolioTransactionForm', () => {
           kind: 'BUY',
           positionId: 'position-1',
         }}
-        positions={[seededPosition]}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CRYPTO',
+          },
+        ]}
       />,
     );
 

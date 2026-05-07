@@ -4,19 +4,23 @@
  */
 
 import {
-  PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioAccountTradeInputMode,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import {
+  getDefaultPortfolioAccountTradeInputMode,
+  getPortfolioPositionCapabilities,
+} from './portfolio-position-capabilities';
 
 /**
  * Income and fee totals derived from transaction history.
@@ -38,12 +42,15 @@ export type PortfolioIncomeAndFeesSummary = {
  */
 export function calculatePositionHoldingBeforeSubmittedTransaction(
   accountKind: PortfolioAccountKind,
+  assetType: PortfolioPositionSummary['assetType'] | null,
   positionId: string,
   transactions: readonly PortfolioTransactionSummary[],
   ignoredTransactionId: string | null,
 ) {
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
-  const initialHolding = getInitialHoldingValue(accountKind);
+  const tradeInputMode = assetType
+    ? getPortfolioPositionCapabilities(accountKind, assetType).tradeInputMode
+    : getDefaultPortfolioAccountTradeInputMode(accountKind);
+  const initialHolding = getInitialHoldingValue(tradeInputMode);
   const holdingsByPositionId = new Map([[positionId, initialHolding]]);
 
   for (const transaction of transactions) {
@@ -199,7 +206,6 @@ export function calculatePortfolioPositionHoldings(
     'portfolioPositionId'
   >[] = [],
 ): PortfolioPositionHoldingSummary[] {
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
   const positionsById = new Map(
     positions.map((position) => [position.id, position]),
   );
@@ -223,6 +229,11 @@ export function calculatePortfolioPositionHoldings(
     } as PortfolioTransactionSummary & {
       portfolioPositionId: string;
     };
+    const position = positionsById.get(linkedTransaction.portfolioPositionId);
+    const tradeInputMode = position
+      ? getPortfolioPositionCapabilities(accountKind, position.assetType)
+          .tradeInputMode
+      : getDefaultPortfolioAccountTradeInputMode(accountKind);
 
     if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
       applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
@@ -232,17 +243,21 @@ export function calculatePortfolioPositionHoldings(
     applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
   }
 
-  return positions.map((position) => ({
-    ...position,
-    hasLinkedHistory: linkedHistoryPositionIds.has(position.id),
-    holdingMetric:
-      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-        ? 'AMOUNT'
-        : 'QUANTITY',
-    holdingValue:
-      holdingsByPositionId.get(position.id) ??
-      getInitialHoldingValue(accountKind),
-  }));
+  return positions.map((position) => {
+    const capabilities = getPortfolioPositionCapabilities(
+      accountKind,
+      position.assetType,
+    );
+
+    return {
+      ...position,
+      hasLinkedHistory: linkedHistoryPositionIds.has(position.id),
+      holdingMetric: capabilities.holdingMetric,
+      holdingValue:
+        holdingsByPositionId.get(position.id) ??
+        getInitialHoldingValue(capabilities.tradeInputMode),
+    };
+  });
 }
 
 /**
@@ -345,13 +360,10 @@ export function subtractScaledDecimals(
   );
 }
 
-function getPortfolioAccountTradeInputMode(accountKind: PortfolioAccountKind) {
-  return PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES[accountKind];
-}
-
-function getInitialHoldingValue(accountKind: PortfolioAccountKind) {
-  return getPortfolioAccountTradeInputMode(accountKind) ===
-    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+function getInitialHoldingValue(
+  tradeInputMode: PortfolioAccountTradeInputMode,
+) {
+  return tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
     ? '0.00'
     : '0.00000000';
 }

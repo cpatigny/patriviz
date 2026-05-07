@@ -875,6 +875,86 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('normalizes a PEA fund buy as an amount-based trade from position capabilities', async () => {
+    const transaction: PortfolioTransactionSummary = {
+      id: 'transaction-4',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      amount: '251.50',
+      assetIsin: 'FR001400XYZ1',
+      assetLabel: 'Fonds daté',
+      assetSymbol: null,
+      assetType: 'FUND',
+      currency: 'EUR',
+      description: 'Souscription',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: '1.50',
+      createdAt: new Date('2025-12-08T10:00:00.000Z'),
+      quantity: null,
+      unitPrice: null,
+      updatedAt: new Date('2025-12-08T10:00:00.000Z'),
+    };
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'FUND',
+      isin: 'FR001400XYZ1',
+      label: 'Fonds daté',
+      symbol: null,
+    });
+    persistPortfolioTransaction.mockResolvedValue(transaction);
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '250',
+          feeAmount: '1.50',
+          description: '  Souscription  ',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transaction,
+    });
+
+    expect(persistPortfolioTransaction).toHaveBeenCalledWith({
+      portfolioAccountId: 'account-1',
+      portfolioPositionId: 'position-1',
+      kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+      amount: '251.50',
+      assetIsin: 'FR001400XYZ1',
+      assetLabel: 'Fonds daté',
+      assetSymbol: null,
+      assetType: 'FUND',
+      currency: 'EUR',
+      description: 'Souscription',
+      executedAt: new Date('2025-12-08T00:00:00.000Z'),
+      feeAmount: '1.50',
+      quantity: null,
+      unitPrice: null,
+    });
+  });
+
   it('normalizes and persists an updated transaction in place', async () => {
     const transaction: PortfolioTransactionSummary = {
       id: 'transaction-1',
@@ -1232,6 +1312,69 @@ describe('portfolio transaction services', () => {
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '1150.00',
+      }),
+    ]);
+  });
+
+  it('derives amount-based holdings for fund positions inside a PEA', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'position-1',
+        assetType: 'FUND',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'FR001400XYZ1',
+        label: 'Fonds daté',
+        symbol: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      {
+        id: 'tx-1',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-01T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-01T00:00:00.000Z'),
+      },
+      {
+        id: 'tx-2',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        amount: '125.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-01-02T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2025-01-02T00:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2025-01-02T00:00:00.000Z'),
+      },
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings('PEA', positions, transactions),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'position-1',
+        hasLinkedHistory: true,
+        holdingMetric: 'AMOUNT',
+        holdingValue: '375.00',
       }),
     ]);
   });
