@@ -1,0 +1,418 @@
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '../../lib/constants/portfolio';
+import { getAccountRoute } from '../../lib/constants/routes';
+import type { UserRole } from '../../lib/types/auth';
+import {
+  resetTestAuthState,
+  seedAuthenticatedSession,
+  seedPortfolioAccount,
+  seedPortfolioPosition,
+  seedPortfolioTransaction,
+  seedPortfolioValuationSnapshot,
+  sessionCookieName,
+  testBaseUrl,
+} from '../support/test-auth-db';
+test.beforeEach(async () => {
+  await resetTestAuthState();
+});
+
+async function signInWithSeededSession(
+  context: BrowserContext,
+  input: { email: string; name?: string; role?: UserRole },
+) {
+  const seededSession = await seedAuthenticatedSession(input);
+
+  await context.addCookies([
+    {
+      name: sessionCookieName,
+      value: seededSession.sessionToken,
+      url: testBaseUrl,
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ]);
+
+  return seededSession;
+}
+
+async function openAccountDetailTab(
+  page: Page,
+  tabName: 'Opérations' | 'Positions' | 'Valorisations',
+) {
+  await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
+}
+
+async function expectActiveAccountDetailTab(
+  page: Page,
+  tabName: 'Opérations' | 'Positions' | 'Valorisations',
+) {
+  await expect(
+    page.getByRole('tab', { name: new RegExp(`^${tabName}`) }),
+  ).toHaveAttribute('aria-selected', 'true');
+}
+
+test('authenticated users can add a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(
+    new Date(
+      Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 15),
+    ),
+  );
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuer@example.com',
+    name: 'Valuer',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  await page
+    .getByRole('button', { name: 'Ajouter des valorisations' })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Ajouter des valorisations' }),
+  ).toBeVisible();
+  const valuationDialog = page.getByRole('dialog');
+  await valuationDialog.locator('[data-slot="popover-trigger"]').click();
+  await page.getByRole('gridcell', { name: '15' }).click();
+  await page.getByLabel('Valeur pour Amundi MSCI World ETF').fill('500');
+  await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+
+  await expect(
+    page.getByText('Valorisation enregistrée : Amundi MSCI World ETF.'),
+  ).toBeVisible();
+  await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();
+  const valuationChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Évolution du compte', { exact: true }),
+  });
+  await expect(valuationChart).toContainText(
+    `Dernier point : ${expectedValuationDate}`,
+  );
+  await expect(valuationChart).toContainText('Couverture complète');
+  await expect(valuationChart.locator('[data-chart]')).toBeVisible();
+  await expect(page.getByText('500,00 €').first()).toBeVisible();
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toBeVisible();
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await expect(valuationRow).toBeVisible();
+});
+
+test('authenticated users are guided to archive sold positions and can include them in valuations', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'sold-position@example.com',
+    name: 'Sold Position User',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const activePosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  const soldPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Position importée',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: activePosition.id,
+    assetLabel: activePosition.label,
+    assetSymbol: 'CW8',
+    assetIsin: 'LU1681043599',
+    assetType: activePosition.assetType,
+    quantity: '2.00000000',
+    unitPrice: '500.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: soldPosition.id,
+    assetLabel: soldPosition.label,
+    assetSymbol: 'AI',
+    assetType: soldPosition.assetType,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+    amount: '1000.00',
+    executedAt: new Date('2026-04-02T00:00:00.000Z'),
+    portfolioPositionId: soldPosition.id,
+    assetLabel: soldPosition.label,
+    assetSymbol: 'AI',
+    assetType: soldPosition.assetType,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+
+  const soldPositionRow = page
+    .getByRole('row')
+    .filter({ hasText: 'Air Liquide' });
+  await expect(soldPositionRow).toContainText(
+    'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+  );
+  await expect(
+    page
+      .getByRole('row')
+      .filter({ hasText: 'Position importée' })
+      .getByText('Position soldée.'),
+  ).toHaveCount(0);
+
+  await openAccountDetailTab(page, 'Valorisations');
+  await page
+    .getByRole('button', { name: 'Ajouter des valorisations' })
+    .first()
+    .click();
+
+  const valuationDialog = page.getByRole('dialog', {
+    name: 'Ajouter des valorisations',
+  });
+  await expect(valuationDialog).toBeVisible();
+  await expect(
+    valuationDialog.getByText('Positions vendues ou soldées', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+  ).toHaveCount(0);
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Amundi MSCI World ETF'),
+  ).toBeVisible();
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Position importée'),
+  ).toBeVisible();
+
+  await valuationDialog
+    .getByText('Inclure les positions vendues ou soldées')
+    .click();
+
+  await expect(
+    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+  ).toBeVisible();
+});
+
+test('account detail hash links hydrate directly on the requested tab', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'hash-tab@example.com',
+    name: 'Hash Tab',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA avec hash',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+  });
+
+  await page.goto(`${getAccountRoute(account.id)}#account-tab-valuations`);
+
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+  await expect(
+    page.getByRole('button', { name: 'Ajouter des valorisations' }).first(),
+  ).toBeVisible();
+});
+
+test('authenticated users can edit a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 2)));
+  const updatedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 18)));
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-editor@example.com',
+    name: 'Valuation Editor',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    value: '500.00',
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await valuationRow
+    .getByRole('button', {
+      name: 'Ouvrir les actions pour Amundi MSCI World ETF',
+    })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier' }).click();
+
+  const editDialog = page.getByRole('dialog', {
+    name: 'Modifier la valorisation',
+  });
+  await expect(editDialog).toBeVisible();
+  await editDialog.locator('[data-slot="popover-trigger"]').click();
+  await page.getByRole('gridcell', { name: '18' }).click();
+  await editDialog.getByLabel('Valeur').fill('650');
+  await editDialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${updatedValuationDate}.*Amundi MSCI World ETF.*650,00`,
+      ),
+    }),
+  ).toBeVisible();
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toHaveCount(0);
+});
+
+test('authenticated users can delete a valuation snapshot from an account detail page', async ({
+  context,
+  page,
+}) => {
+  const expectedValuationDate = new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(2026, 4, 2)));
+
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-deleter@example.com',
+    name: 'Valuation Deleter',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    value: '500.00',
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  const valuationRow = page.getByRole('row', {
+    name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
+  });
+  await valuationRow
+    .getByRole('button', {
+      name: 'Ouvrir les actions pour Amundi MSCI World ETF',
+    })
+    .click();
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+
+  await expect(page.getByText('Supprimer cette valorisation ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmer' }).click();
+
+  await expect(
+    page.getByRole('row', {
+      name: new RegExp(
+        `${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`,
+      ),
+    }),
+  ).toHaveCount(0);
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+});

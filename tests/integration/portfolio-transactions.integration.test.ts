@@ -27,6 +27,10 @@ import {
   seedUser,
 } from '../support/test-auth-db';
 
+async function listNoPortfolioTransactions() {
+  return [];
+}
+
 describe('portfolio transaction integration', () => {
   beforeEach(async () => {
     await resetTestAuthState();
@@ -71,6 +75,7 @@ describe('portfolio transaction integration', () => {
           amount: '500',
           description: 'Virement entrant',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toMatchObject({
       ok: true,
@@ -95,6 +100,37 @@ describe('portfolio transaction integration', () => {
         description: 'Virement entrant',
       },
     ]);
+  });
+
+  it('rejects negative transaction amounts at the database boundary', async () => {
+    const user = await seedUser({
+      email: 'negative-transaction@example.com',
+      name: 'Negative Transaction',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'Compte protégé',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+
+    await expect(
+      createPortfolioTransactionDb().createPortfolioTransactionRecord({
+        amount: '-1.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        portfolioAccountId: account.id,
+        portfolioPositionId: null,
+        quantity: null,
+        unitPrice: null,
+      }),
+    ).rejects.toThrow();
   });
 
   it('creates and lists buy transactions linked to an existing position', async () => {
@@ -144,6 +180,7 @@ describe('portfolio transaction integration', () => {
           feeAmount: '1.99',
           description: 'Ordre CTO',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toMatchObject({
       ok: true,
@@ -212,6 +249,7 @@ describe('portfolio transaction integration', () => {
           unitPrice: '100',
           feeAmount: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,

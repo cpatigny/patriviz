@@ -57,6 +57,7 @@ describe('allowlist auth integration', () => {
     await expect(
       getAllowlistedSignInResult(
         createAllowlistReader().findAllowedUserByEmail,
+        createAllowlistReader().findAuthUserByEmail,
         'Brother@example.com',
       ),
     ).resolves.toBe(true);
@@ -66,6 +67,7 @@ describe('allowlist auth integration', () => {
     await expect(
       getAllowlistedSignInResult(
         createAllowlistReader().findAllowedUserByEmail,
+        createAllowlistReader().findAuthUserByEmail,
         'outsider@example.com',
       ),
     ).resolves.toBe(ACCESS_DENIED_REDIRECT);
@@ -76,6 +78,7 @@ describe('allowlist auth integration', () => {
     await expect(
       getAllowlistedSignInResult(
         createAllowlistReader().findAllowedUserByEmail,
+        createAllowlistReader().findAuthUserByEmail,
         adminEmail,
         adminEmail,
       ),
@@ -89,6 +92,7 @@ describe('allowlist auth integration', () => {
     await expect(
       syncBootstrapAdminRole(
         createAllowlistReader().updateUserRoleByEmail,
+        createAllowlistReader().upsertAllowedUserByEmail,
         adminEmail,
         adminEmail,
       ),
@@ -96,6 +100,20 @@ describe('allowlist auth integration', () => {
     await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
       DEFAULT_ADMIN_ROLE,
     );
+    await expect(countAllowedUsersByEmail(adminEmail)).resolves.toBe(1);
+  });
+
+  it('denies the bootstrap admin email when its user already exists outside the allowlist', async () => {
+    await seedUser({ email: adminEmail, name: 'Owner' });
+
+    await expect(
+      getAllowlistedSignInResult(
+        createAllowlistReader().findAllowedUserByEmail,
+        createAllowlistReader().findAuthUserByEmail,
+        adminEmail,
+        adminEmail,
+      ),
+    ).resolves.toBe(ACCESS_DENIED_REDIRECT);
   });
 
   it('auth config signIn callback allows an allowlisted email', async () => {

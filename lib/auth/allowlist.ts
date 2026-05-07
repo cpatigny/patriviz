@@ -15,6 +15,13 @@ export type FindAllowedUserByEmail = (
 ) => Promise<{ id: string } | null>;
 
 /**
+ * Minimal read contract used to keep the bootstrap-admin bypass one-time.
+ */
+export type FindAuthUserByEmail = (
+  email: string,
+) => Promise<{ id: string } | null>;
+
+/**
  * Additional write contract used only after persistence, when the bootstrap
  * admin needs to be promoted from USER to ADMIN.
  */
@@ -22,6 +29,17 @@ export type UpdateUserRoleByEmail = (
   email: string,
   role: UserRole,
 ) => Promise<number | void>;
+
+/**
+ * Additional write contract used to seed the bootstrap admin into the
+ * allowlist after its first successful sign-in.
+ */
+export type UpsertAllowedUserByEmail = (
+  email: string,
+  note: string,
+) => Promise<void>;
+
+const BOOTSTRAP_ADMIN_ALLOWLIST_NOTE = 'Administrateur initial';
 
 /**
  * Returns true when the incoming email matches the bootstrap admin address from
@@ -48,8 +66,8 @@ export function isBootstrapAdminEmail(
 
 /**
  * Decides whether a Google account is allowed to continue the sign-in flow.
- * The bootstrap admin email bypasses the allowlist once; every other account
- * must already exist in AllowedUser.
+ * The bootstrap admin email bypasses the allowlist only before its first User
+ * row exists; every other account must already exist in AllowedUser.
  *
  * @param findAllowedUserByEmail Read contract used to check allowlist
  * persistence.
@@ -60,6 +78,7 @@ export function isBootstrapAdminEmail(
  */
 export async function getAllowlistedSignInResult(
   findAllowedUserByEmail: FindAllowedUserByEmail,
+  findAuthUserByEmail: FindAuthUserByEmail,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
 ) {
@@ -69,7 +88,10 @@ export async function getAllowlistedSignInResult(
     return ACCESS_DENIED_REDIRECT;
   }
 
-  if (isBootstrapAdminEmail(normalizedEmail, adminEmail)) {
+  if (
+    isBootstrapAdminEmail(normalizedEmail, adminEmail) &&
+    !(await findAuthUserByEmail(normalizedEmail))
+  ) {
     return true;
   }
 
@@ -91,6 +113,7 @@ export async function getAllowlistedSignInResult(
  */
 export async function syncBootstrapAdminRole(
   updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,
+  upsertAllowedUserByEmail: UpsertAllowedUserByEmail | undefined,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
 ) {
@@ -105,6 +128,10 @@ export async function syncBootstrapAdminRole(
   }
 
   await updateUserRoleByEmail(normalizedEmail, DEFAULT_ADMIN_ROLE);
+  await upsertAllowedUserByEmail?.(
+    normalizedEmail,
+    BOOTSTRAP_ADMIN_ALLOWLIST_NOTE,
+  );
 
   return true;
 }

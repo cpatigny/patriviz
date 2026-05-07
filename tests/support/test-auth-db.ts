@@ -371,42 +371,65 @@ export function createPortfolioPositionDb() {
  */
 export function createPortfolioValuationDb() {
   return {
-    async upsertPortfolioValuationSnapshotRecord(input: {
-      portfolioPositionId: string;
-      source: PortfolioValuationSource;
-      valuedAt: Date;
-      value: string;
-    }) {
-      const result = await pool.query(
-        `INSERT INTO "PortfolioValuationSnapshot" ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
-         ON CONFLICT ("portfolioPositionId", "valuedAt")
-         DO UPDATE SET
-           "source" = EXCLUDED."source",
-           "value" = EXCLUDED."value",
-           "updatedAt" = NOW()
-         RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
-        [
-          randomUUID(),
-          input.portfolioPositionId,
-          input.source,
-          input.value,
-          input.valuedAt,
-        ],
-      );
+    async upsertPortfolioValuationSnapshotRecords(
+      inputs: readonly {
+        portfolioPositionId: string;
+        source: PortfolioValuationSource;
+        valuedAt: Date;
+        value: string;
+      }[],
+    ) {
+      const client = await pool.connect();
 
-      const positionResult = await pool.query(
-        `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
-         FROM "PortfolioPosition"
-         WHERE "id" = $1
-         LIMIT 1`,
-        [input.portfolioPositionId],
-      );
+      try {
+        await client.query('BEGIN');
 
-      return mapPortfolioValuationSnapshotRow({
-        ...(result.rows[0] as Record<string, unknown>),
-        ...(positionResult.rows[0] as Record<string, unknown>),
-      });
+        const snapshots = [];
+
+        for (const input of inputs) {
+          const result = await client.query(
+            `INSERT INTO "PortfolioValuationSnapshot" ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
+             VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
+             ON CONFLICT ("portfolioPositionId", "valuedAt")
+             DO UPDATE SET
+               "source" = EXCLUDED."source",
+               "value" = EXCLUDED."value",
+               "updatedAt" = NOW()
+             RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
+            [
+              randomUUID(),
+              input.portfolioPositionId,
+              input.source,
+              input.value,
+              input.valuedAt,
+            ],
+          );
+
+          const positionResult = await client.query(
+            `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"
+             FROM "PortfolioPosition"
+             WHERE "id" = $1
+             LIMIT 1`,
+            [input.portfolioPositionId],
+          );
+
+          snapshots.push(
+            mapPortfolioValuationSnapshotRow({
+              ...(result.rows[0] as Record<string, unknown>),
+              ...(positionResult.rows[0] as Record<string, unknown>),
+            }),
+          );
+        }
+
+        await client.query('COMMIT');
+
+        return snapshots as PortfolioValuationSnapshotSummary[];
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async findAccessiblePortfolioPosition(
       profileId: string,
@@ -925,6 +948,27 @@ export function createAllowlistReader() {
       }
 
       return { id: result.rows[0].id as string };
+    },
+    async findAuthUserByEmail(email: string) {
+      const result = await pool.query(
+        `SELECT "id" FROM "User" WHERE "email" = $1 LIMIT 1`,
+        [email],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return { id: result.rows[0].id as string };
+    },
+    async upsertAllowedUserByEmail(email: string, note: string) {
+      await pool.query(
+        `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, NOW(), NOW())
+         ON CONFLICT ("email")
+         DO UPDATE SET "note" = EXCLUDED."note", "updatedAt" = NOW()`,
+        [randomUUID(), email, note],
+      );
     },
     async updateUserRoleByEmail(email: string, role: UserRole) {
       const result = await pool.query(

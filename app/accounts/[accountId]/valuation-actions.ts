@@ -11,7 +11,7 @@ import {
   deletePrismaPortfolioValuationSnapshot,
   findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
   updatePrismaPortfolioValuationSnapshot,
-  upsertPrismaPortfolioValuationSnapshot,
+  upsertPrismaPortfolioValuationSnapshots,
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS,
@@ -83,7 +83,7 @@ export async function createPortfolioValuationSnapshotAction(
 
   const result = await createPortfolioValuationSnapshots(
     findPrismaPortfolioPositionByIdForProfileAndAccount,
-    upsertPrismaPortfolioValuationSnapshot,
+    upsertPrismaPortfolioValuationSnapshots,
     {
       profileId: currentProfile.profile.id,
       accountId: parsedFormData.data.accountId,

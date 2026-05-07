@@ -1,0 +1,157 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import type React from 'react';
+
+const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
+const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
+const listPrismaActivePortfolioAccountsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaArchivedPortfolioAccountsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const countPrismaPortfolioAccountsLinkedDataMock =
+  jest.fn<(accountIds: readonly string[]) => Promise<Map<string, number>>>();
+
+jest.mock('next/navigation', () => ({
+  redirect: jest.fn(),
+}));
+
+jest.mock('@/components/app/app-page', () => ({
+  AppPage: ({ children }: { children: React.ReactNode }) => (
+    <main>{children}</main>
+  ),
+}));
+
+jest.mock('@/components/app/app-shell', () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+jest.mock('@/components/ui/action', () => ({
+  ActionArrowLink: ({ children }: { children: React.ReactNode }) => (
+    <a>{children}</a>
+  ),
+}));
+
+jest.mock('@/components/ui/card', () => ({
+  Card: ({ children }: { children: React.ReactNode }) => (
+    <section>{children}</section>
+  ),
+  CardDescription: ({ children }: { children: React.ReactNode }) => (
+    <p>{children}</p>
+  ),
+  CardTitle: ({ children }: { children: React.ReactNode }) => (
+    <h2>{children}</h2>
+  ),
+}));
+
+jest.mock('@/components/ui/card-label', () => ({
+  CardLabel: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
+}));
+
+jest.mock('@/components/ui/tabs', () => ({
+  TabsLink: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  TabsNavigationList: ({ children }: { children: React.ReactNode }) => (
+    <nav>{children}</nav>
+  ),
+}));
+
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getAuthenticatedAppUser: getAuthenticatedAppUserMock,
+}));
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  getCurrentProfile: getCurrentProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  countPrismaPortfolioAccountsLinkedData:
+    countPrismaPortfolioAccountsLinkedDataMock,
+  listPrismaActivePortfolioAccountsByProfileId:
+    listPrismaActivePortfolioAccountsByProfileIdMock,
+  listPrismaArchivedPortfolioAccountsByProfileId:
+    listPrismaArchivedPortfolioAccountsByProfileIdMock,
+}));
+
+jest.mock('./add-portfolio-account-dialog', () => ({
+  AddPortfolioAccountDialog: () => null,
+}));
+
+jest.mock('./delete-portfolio-account-button', () => ({
+  DeletePortfolioAccountButton: ({
+    hasLinkedData,
+  }: {
+    hasLinkedData: boolean;
+  }) => <button>{hasLinkedData ? 'Suppression bloquée' : 'Supprimer'}</button>,
+}));
+
+jest.mock('./portfolio-account-kind-icon', () => ({
+  PortfolioAccountKindIcon: () => null,
+}));
+
+jest.mock('./restore-portfolio-account-button', () => ({
+  RestorePortfolioAccountButton: () => <button>Restaurer</button>,
+}));
+
+describe('AccountsPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    getAuthenticatedAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+    });
+    getCurrentProfileMock.mockResolvedValue({
+      profile: { id: 'profile-1' },
+    });
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([]);
+    listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([]);
+    countPrismaPortfolioAccountsLinkedDataMock.mockResolvedValue(new Map());
+  });
+
+  it('loads archived linked-data counts in one bulk repository call', async () => {
+    listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-1', 'PEA archivé'),
+      createAccount('account-2', 'CTO archivé'),
+    ]);
+    countPrismaPortfolioAccountsLinkedDataMock.mockResolvedValue(
+      new Map([
+        ['account-1', 2],
+        ['account-2', 0],
+      ]),
+    );
+
+    const { default: AccountsPage } = await import('./page');
+
+    await AccountsPage({
+      searchParams: Promise.resolve({ status: 'archived' }),
+    });
+
+    expect(countPrismaPortfolioAccountsLinkedDataMock).toHaveBeenCalledWith([
+      'account-1',
+      'account-2',
+    ]);
+  });
+
+  it('does not load linked-data counts for active accounts', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-1', 'PEA actif'),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    await AccountsPage({
+      searchParams: Promise.resolve({}),
+    });
+
+    expect(countPrismaPortfolioAccountsLinkedDataMock).not.toHaveBeenCalled();
+  });
+});
+
+function createAccount(id: string, name: string) {
+  return {
+    createdAt: new Date('2026-05-01T00:00:00.000Z'),
+    currency: 'EUR',
+    id,
+    institution: 'Boursobank',
+    isArchived: true,
+    kind: 'PEA',
+    name,
+    updatedAt: new Date('2026-05-01T00:00:00.000Z'),
+  };
+}

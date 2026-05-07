@@ -237,6 +237,85 @@ export async function countPrismaPortfolioAccountLinkedData(
 }
 
 /**
+ * Counts persisted linked data for several portfolio accounts in bulk.
+ *
+ * @param accountIds Candidate archived account identifiers.
+ * @returns Map keyed by account id with positions, transactions, and valuation
+ * snapshot counts summed for each account.
+ */
+export async function countPrismaPortfolioAccountsLinkedData(
+  accountIds: readonly string[],
+): Promise<Map<string, number>> {
+  if (accountIds.length === 0) {
+    return new Map();
+  }
+
+  const [positions, transactions, valuationSnapshots] =
+    await prisma.$transaction([
+      prisma.portfolioPosition.findMany({
+        where: {
+          portfolioAccountId: {
+            in: [...accountIds],
+          },
+        },
+        select: {
+          portfolioAccountId: true,
+        },
+      }),
+      prisma.portfolioTransaction.findMany({
+        where: {
+          portfolioAccountId: {
+            in: [...accountIds],
+          },
+        },
+        select: {
+          portfolioAccountId: true,
+        },
+      }),
+      prisma.portfolioValuationSnapshot.findMany({
+        where: {
+          portfolioPosition: {
+            portfolioAccountId: {
+              in: [...accountIds],
+            },
+          },
+        },
+        select: {
+          portfolioPosition: {
+            select: {
+              portfolioAccountId: true,
+            },
+          },
+        },
+      }),
+    ]);
+  const linkedDataCounts = new Map(
+    accountIds.map((accountId) => [accountId, 0]),
+  );
+
+  for (const position of positions) {
+    linkedDataCounts.set(
+      position.portfolioAccountId,
+      (linkedDataCounts.get(position.portfolioAccountId) ?? 0) + 1,
+    );
+  }
+
+  for (const transaction of transactions) {
+    linkedDataCounts.set(
+      transaction.portfolioAccountId,
+      (linkedDataCounts.get(transaction.portfolioAccountId) ?? 0) + 1,
+    );
+  }
+
+  for (const snapshot of valuationSnapshots) {
+    const accountId = snapshot.portfolioPosition.portfolioAccountId;
+    linkedDataCounts.set(accountId, (linkedDataCounts.get(accountId) ?? 0) + 1);
+  }
+
+  return linkedDataCounts;
+}
+
+/**
  * Permanently deletes one existing portfolio account.
  *
  * @param accountId Identifier of the already-policy-checked account.

@@ -12,7 +12,7 @@ import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
-  countPrismaPortfolioAccountLinkedData,
+  countPrismaPortfolioAccountsLinkedData,
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
@@ -54,16 +54,8 @@ export default async function AccountsPage({
     listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
   ]);
   const archivedAccountLinkedDataCounts = showsArchivedAccounts
-    ? new Map<string, number>(
-        await Promise.all(
-          archivedAccounts.map(
-            async (account) =>
-              [
-                account.id,
-                await countPrismaPortfolioAccountLinkedData(account.id),
-              ] as const,
-          ),
-        ),
+    ? await countPrismaPortfolioAccountsLinkedData(
+        archivedAccounts.map((account) => account.id),
       )
     : new Map<string, number>();
   const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;

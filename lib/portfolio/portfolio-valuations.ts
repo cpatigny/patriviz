@@ -75,6 +75,14 @@ export type UpsertPortfolioValuationSnapshot = (
 ) => Promise<PortfolioValuationSnapshotSummary>;
 
 /**
+ * Persistence port that creates or replaces several position valuations as one
+ * atomic batch.
+ */
+export type UpsertPortfolioValuationSnapshots = (
+  inputs: readonly PersistPortfolioValuationSnapshotInput[],
+) => Promise<PortfolioValuationSnapshotSummary[]>;
+
+/**
  * Repository port used to verify that a position belongs to the profile and
  * account receiving a valuation.
  */
@@ -238,37 +246,68 @@ export async function createPortfolioValuationSnapshot(
  *
  * @param findAccessiblePortfolioPosition Looks up each position while enforcing
  * profile and account ownership.
- * @param upsertPortfolioValuationSnapshot Persists each normalized manual
- * valuation, replacing existing same-day snapshots.
+ * @param upsertPortfolioValuationSnapshots Persists every normalized manual
+ * valuation atomically, replacing existing same-day snapshots.
  * @param input Batch valuation fields and ownership scope.
  * @returns All persisted snapshots, or the first validation/access error code.
  */
 export async function createPortfolioValuationSnapshots(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPositionForValuation,
-  upsertPortfolioValuationSnapshot: UpsertPortfolioValuationSnapshot,
+  upsertPortfolioValuationSnapshots: UpsertPortfolioValuationSnapshots,
   input: CreatePortfolioValuationSnapshotBatchInput,
 ): Promise<CreatePortfolioValuationSnapshotBatchResult> {
-  const snapshots: PortfolioValuationSnapshotSummary[] = [];
+  const valuedAt = normalizeValuationDate(input.valuedAt);
+
+  if (!valuedAt) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt,
+    };
+  }
+
+  const persistenceInputs: PersistPortfolioValuationSnapshotInput[] = [];
 
   for (const entry of input.entries) {
-    const result = await createPortfolioValuationSnapshot(
-      findAccessiblePortfolioPosition,
-      upsertPortfolioValuationSnapshot,
-      {
-        accountId: input.accountId,
-        positionId: entry.positionId,
-        profileId: input.profileId,
-        valuedAt: input.valuedAt,
-        value: entry.value,
-      },
-    );
+    const normalizedPositionId = entry.positionId.trim();
 
-    if (!result.ok) {
-      return result;
+    if (!normalizedPositionId) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidPositionId,
+      };
     }
 
-    snapshots.push(result.snapshot);
+    const normalizedValue = normalizeValuationValue(entry.value);
+
+    if (!normalizedValue) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValue,
+      };
+    }
+
+    const accessiblePosition = await findAccessiblePortfolioPosition(
+      input.profileId,
+      input.accountId,
+      normalizedPositionId,
+    );
+
+    if (!accessiblePosition) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
+      };
+    }
+
+    persistenceInputs.push({
+      portfolioPositionId: accessiblePosition.id,
+      source: PORTFOLIO_VALUATION_SOURCES.manual,
+      valuedAt,
+      value: normalizedValue,
+    });
   }
+
+  const snapshots = await upsertPortfolioValuationSnapshots(persistenceInputs);
 
   return {
     ok: true,

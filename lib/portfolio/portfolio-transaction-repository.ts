@@ -10,6 +10,11 @@ import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
 import type { PersistPortfolioTransactionInput } from './portfolio-transactions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
+export type PortfolioTransactionSummaryWithAccountId =
+  PortfolioTransactionSummary & {
+    portfolioAccountId: string;
+  };
+
 /**
  * Lists transactions for one profile-owned account in reverse chronological
  * order.
@@ -34,6 +39,36 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
   });
 
   return transactions.map(mapPortfolioTransactionRecord);
+}
+
+/**
+ * Lists transactions for all active accounts owned by one profile, retaining
+ * the parent account id so callers can group rows without per-account queries.
+ *
+ * @param profileId Identifier of the profile whose active account ledgers
+ * should be listed.
+ * @returns Persisted transactions mapped into account-scoped summary rows.
+ */
+export async function listPrismaPortfolioTransactionsByProfileId(
+  profileId: string,
+): Promise<PortfolioTransactionSummaryWithAccountId[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      ...portfolioTransactionSelect,
+      portfolioAccountId: true,
+    },
+  });
+
+  return transactions.map((transaction) => ({
+    ...mapPortfolioTransactionRecord(transaction),
+    portfolioAccountId: transaction.portfolioAccountId,
+  }));
 }
 
 /**

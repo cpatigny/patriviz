@@ -16,6 +16,11 @@ import type {
 } from './portfolio-valuations';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
+export type PortfolioValuationSnapshotSummaryWithAccountId =
+  PortfolioValuationSnapshotSummary & {
+    portfolioAccountId: string;
+  };
+
 /**
  * Lists valuation snapshots for one profile-owned account in reverse
  * chronological order.
@@ -46,6 +51,44 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
 }
 
 /**
+ * Lists valuation snapshots for all active accounts owned by one profile,
+ * retaining the parent account id so callers can group rows without
+ * per-account queries.
+ *
+ * @param profileId Identifier of the profile whose active account valuations
+ * should be listed.
+ * @returns Persisted valuation snapshots mapped into account-scoped rows.
+ */
+export async function listPrismaPortfolioValuationSnapshotsByProfileId(
+  profileId: string,
+): Promise<PortfolioValuationSnapshotSummaryWithAccountId[]> {
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPosition: {
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
+        },
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      ...portfolioValuationSnapshotSelect,
+      portfolioPosition: {
+        select: {
+          ...portfolioValuationSnapshotSelect.portfolioPosition.select,
+          portfolioAccountId: true,
+        },
+      },
+    },
+  });
+
+  return snapshots.map((snapshot) => ({
+    ...mapPortfolioValuationSnapshotRecord(snapshot),
+    portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
+  }));
+}
+
+/**
  * Creates or updates the manual daily valuation snapshot for an existing
  * position.
  *
@@ -55,27 +98,53 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
 export async function upsertPrismaPortfolioValuationSnapshot(
   input: PersistPortfolioValuationSnapshotInput,
 ): Promise<PortfolioValuationSnapshotSummary> {
-  const snapshot = await prisma.portfolioValuationSnapshot.upsert({
-    where: {
-      portfolioPositionId_valuedAt: {
-        portfolioPositionId: input.portfolioPositionId,
-        valuedAt: input.valuedAt,
-      },
-    },
-    create: {
-      portfolioPositionId: input.portfolioPositionId,
-      source: input.source,
-      valuedAt: input.valuedAt,
-      value: input.value,
-    },
-    update: {
-      source: input.source,
-      value: input.value,
-    },
-    select: portfolioValuationSnapshotSelect,
-  });
+  const [snapshot] = await upsertPrismaPortfolioValuationSnapshots([input]);
 
-  return mapPortfolioValuationSnapshotRecord(snapshot);
+  if (!snapshot) {
+    throw new Error('Expected one persisted valuation snapshot');
+  }
+
+  return snapshot;
+}
+
+/**
+ * Creates or updates several manual daily valuation snapshots atomically.
+ *
+ * @param inputs Normalized valuation payloads ready for persistence.
+ * @returns Created or updated valuation snapshot summary rows in input order.
+ */
+export async function upsertPrismaPortfolioValuationSnapshots(
+  inputs: readonly PersistPortfolioValuationSnapshotInput[],
+): Promise<PortfolioValuationSnapshotSummary[]> {
+  return prisma.$transaction(async (transaction) => {
+    const snapshots = [];
+
+    for (const input of inputs) {
+      const snapshot = await transaction.portfolioValuationSnapshot.upsert({
+        where: {
+          portfolioPositionId_valuedAt: {
+            portfolioPositionId: input.portfolioPositionId,
+            valuedAt: input.valuedAt,
+          },
+        },
+        create: {
+          portfolioPositionId: input.portfolioPositionId,
+          source: input.source,
+          valuedAt: input.valuedAt,
+          value: input.value,
+        },
+        update: {
+          source: input.source,
+          value: input.value,
+        },
+        select: portfolioValuationSnapshotSelect,
+      });
+
+      snapshots.push(mapPortfolioValuationSnapshotRecord(snapshot));
+    }
+
+    return snapshots;
+  });
 }
 
 /**

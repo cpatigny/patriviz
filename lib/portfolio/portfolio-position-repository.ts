@@ -13,6 +13,10 @@ import type {
 } from './portfolio-positions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
+export type PortfolioPositionSummaryWithAccountId = PortfolioPositionSummary & {
+  portfolioAccountId: string;
+};
+
 /**
  * Lists positions for one profile-owned account in stable UI order.
  *
@@ -37,6 +41,36 @@ export async function listPrismaPortfolioPositionsByAccountIdForProfile(
   });
 
   return positions.map(mapPortfolioPositionRecord);
+}
+
+/**
+ * Lists positions for all active accounts owned by one profile, retaining the
+ * parent account id so callers can group the rows without per-account queries.
+ *
+ * @param profileId Identifier of the profile whose active account positions
+ * should be listed.
+ * @returns Persisted positions mapped into account-scoped summary rows.
+ */
+export async function listPrismaPortfolioPositionsByProfileId(
+  profileId: string,
+): Promise<PortfolioPositionSummaryWithAccountId[]> {
+  const positions = await prisma.portfolioPosition.findMany({
+    where: {
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      ...portfolioPositionSelect,
+      portfolioAccountId: true,
+    },
+  });
+
+  return positions.map((position) => ({
+    ...mapPortfolioPositionRecord(position),
+    portfolioAccountId: position.portfolioAccountId,
+  }));
 }
 
 /**

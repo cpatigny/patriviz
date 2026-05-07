@@ -7,8 +7,10 @@
 
 import {
   type FindAllowedUserByEmail,
+  type FindAuthUserByEmail,
   getAllowlistedSignInResult,
   syncBootstrapAdminRole,
+  type UpsertAllowedUserByEmail,
   type UpdateUserRoleByEmail,
 } from '@/lib/auth/allowlist';
 
@@ -19,6 +21,8 @@ import {
  */
 type AuthPolicyDependencies = {
   findAllowedUserByEmail: FindAllowedUserByEmail;
+  findAuthUserByEmail: FindAuthUserByEmail;
+  upsertAllowedUserByEmail?: UpsertAllowedUserByEmail;
   updateUserRoleByEmail?: UpdateUserRoleByEmail;
 };
 
@@ -47,6 +51,7 @@ export function createAuthCallbacks(
     async signIn({ user }: { user: { email?: string | null } }) {
       return getAllowlistedSignInResult(
         dependencies.findAllowedUserByEmail,
+        dependencies.findAuthUserByEmail,
         user.email,
         options.adminEmail,
       );
@@ -71,6 +76,7 @@ export function createAuthEvents(
     async signIn({ user }: { user: { email?: string | null } }) {
       await syncBootstrapAdminRole(
         dependencies.updateUserRoleByEmail,
+        dependencies.upsertAllowedUserByEmail,
         user.email,
         options.adminEmail,
       );

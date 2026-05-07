@@ -28,24 +28,28 @@ describe('portfolio valuations', () => {
       label: `${profileId}-${accountId}-${positionId}`,
       symbol: null,
     });
-    const upsertPortfolioValuationSnapshot = async (input: {
-      portfolioPositionId: string;
-      source: 'MANUAL';
-      valuedAt: Date;
-      value: string;
-    }) =>
-      createSnapshot({
-        id: `snapshot-${input.portfolioPositionId}`,
-        portfolioPositionId: input.portfolioPositionId,
-        positionLabel: input.portfolioPositionId,
-        valuedAt: input.valuedAt,
-        value: input.value,
-      });
+    const upsertPortfolioValuationSnapshots = async (
+      inputs: readonly {
+        portfolioPositionId: string;
+        source: 'MANUAL';
+        valuedAt: Date;
+        value: string;
+      }[],
+    ) =>
+      inputs.map((input) =>
+        createSnapshot({
+          id: `snapshot-${input.portfolioPositionId}`,
+          portfolioPositionId: input.portfolioPositionId,
+          positionLabel: input.portfolioPositionId,
+          valuedAt: input.valuedAt,
+          value: input.value,
+        }),
+      );
 
     await expect(
       createPortfolioValuationSnapshots(
         findAccessiblePortfolioPosition,
-        upsertPortfolioValuationSnapshot,
+        upsertPortfolioValuationSnapshots,
         {
           accountId: 'account-1',
           profileId: 'profile-1',
@@ -69,6 +73,50 @@ describe('portfolio valuations', () => {
         },
       ],
     });
+  });
+
+  it('does not persist a batch when a later valuation entry is inaccessible', async () => {
+    const persistedInputs: unknown[] = [];
+    const findAccessiblePortfolioPosition = async (
+      _profileId: string,
+      _accountId: string,
+      positionId: string,
+    ) =>
+      positionId === 'missing-position'
+        ? null
+        : {
+            assetType: 'ETF' as const,
+            id: positionId,
+            isin: null,
+            label: positionId,
+            symbol: null,
+          };
+    const upsertPortfolioValuationSnapshots = async (
+      inputs: readonly unknown[],
+    ) => {
+      persistedInputs.push(...inputs);
+      return [];
+    };
+
+    await expect(
+      createPortfolioValuationSnapshots(
+        findAccessiblePortfolioPosition,
+        upsertPortfolioValuationSnapshots,
+        {
+          accountId: 'account-1',
+          profileId: 'profile-1',
+          valuedAt: '2025-12-31',
+          entries: [
+            { positionId: 'position-1', value: '500' },
+            { positionId: 'missing-position', value: '1250.50' },
+          ],
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'POSITION_NOT_FOUND',
+    });
+    expect(persistedInputs).toEqual([]);
   });
 
   it('derives one dated account valuation history from snapshots and cash movements', () => {

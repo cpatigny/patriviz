@@ -61,7 +61,7 @@ describe('portfolio valuation integration', () => {
     await expect(
       createPortfolioValuationSnapshots(
         createPortfolioValuationDb().findAccessiblePortfolioPosition,
-        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecords,
         {
           profileId: owner.profileId,
           accountId: account.id,
@@ -123,7 +123,7 @@ describe('portfolio valuation integration', () => {
     await expect(
       createPortfolioValuationSnapshots(
         createPortfolioValuationDb().findAccessiblePortfolioPosition,
-        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+        createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecords,
         {
           profileId: owner.profileId,
           accountId: account.id,
@@ -140,6 +140,34 @@ describe('portfolio valuation integration', () => {
       ok: false,
       code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
     });
+  });
+
+  it('rejects negative valuation values at the database boundary', async () => {
+    const owner = await seedUser({
+      email: 'negative-valuation@example.com',
+      name: 'Negative Valuation',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA contrainte',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Amundi MSCI World ETF',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    });
+
+    await expect(
+      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecords([
+        {
+          portfolioPositionId: position.id,
+          source: 'MANUAL',
+          valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+          value: '-1.00',
+        },
+      ]),
+    ).rejects.toThrow();
   });
 
   it('updates the existing valuation when the same position is valued twice on one date', async () => {
@@ -161,7 +189,7 @@ describe('portfolio valuation integration', () => {
 
     const firstResult = await createPortfolioValuationSnapshots(
       createPortfolioValuationDb().findAccessiblePortfolioPosition,
-      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecords,
       {
         profileId: owner.profileId,
         accountId: account.id,
@@ -176,7 +204,7 @@ describe('portfolio valuation integration', () => {
     );
     const secondResult = await createPortfolioValuationSnapshots(
       createPortfolioValuationDb().findAccessiblePortfolioPosition,
-      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecord,
+      createPortfolioValuationDb().upsertPortfolioValuationSnapshotRecords,
       {
         profileId: owner.profileId,
         accountId: account.id,

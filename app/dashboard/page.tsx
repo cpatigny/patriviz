@@ -11,9 +11,18 @@ import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
-import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
-import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  listPrismaPortfolioPositionsByProfileId,
+  type PortfolioPositionSummaryWithAccountId,
+} from '@/lib/portfolio/portfolio-position-repository';
+import {
+  listPrismaPortfolioTransactionsByProfileId,
+  type PortfolioTransactionSummaryWithAccountId,
+} from '@/lib/portfolio/portfolio-transaction-repository';
+import {
+  listPrismaPortfolioValuationSnapshotsByProfileId,
+  type PortfolioValuationSnapshotSummaryWithAccountId,
+} from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
@@ -41,41 +50,38 @@ export default async function DashboardPage() {
     redirect(APP_ROUTES.home);
   }
 
-  const accounts = await listPrismaActivePortfolioAccountsByProfileId(
-    currentProfile.profile.id,
-  );
-  const accountAnalytics = await Promise.all(
-    accounts.map(async (account) => {
-      const [positions, transactions, valuationSnapshots] = await Promise.all([
-        listPrismaPortfolioPositionsByAccountIdForProfile(
-          currentProfile.profile.id,
-          account.id,
-        ),
-        listPrismaPortfolioTransactionsByAccountIdForProfile(
-          currentProfile.profile.id,
-          account.id,
-        ),
-        listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
-          currentProfile.profile.id,
-          account.id,
-        ),
-      ]);
+  const [accounts, allPositions, allTransactions, allValuationSnapshots] =
+    await Promise.all([
+      listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
+      listPrismaPortfolioPositionsByProfileId(currentProfile.profile.id),
+      listPrismaPortfolioTransactionsByProfileId(currentProfile.profile.id),
+      listPrismaPortfolioValuationSnapshotsByProfileId(
+        currentProfile.profile.id,
+      ),
+    ]);
+  const positionsByAccountId = groupByAccountId(allPositions);
+  const transactionsByAccountId = groupByAccountId(allTransactions);
+  const valuationSnapshotsByAccountId = groupByAccountId(allValuationSnapshots);
+  const accountAnalytics = accounts.map((account) => {
+    const positions = positionsByAccountId.get(account.id) ?? [];
+    const transactions = transactionsByAccountId.get(account.id) ?? [];
+    const valuationSnapshots =
+      valuationSnapshotsByAccountId.get(account.id) ?? [];
 
-      return {
-        accountId: account.id,
-        accountKind: account.kind,
-        accountName: account.name,
-        positions,
-        timeline: calculatePortfolioAccountValuationTimeline(
-          transactions,
-          valuationSnapshots,
-          positions,
-        ),
+    return {
+      accountId: account.id,
+      accountKind: account.kind,
+      accountName: account.name,
+      positions,
+      timeline: calculatePortfolioAccountValuationTimeline(
         transactions,
         valuationSnapshots,
-      };
-    }),
-  );
+        positions,
+      ),
+      transactions,
+      valuationSnapshots,
+    };
+  });
   const wealthTimeline = calculatePortfolioWealthValuationTimeline(
     accountAnalytics.map((account) => ({
       accountId: account.accountId,
@@ -170,4 +176,29 @@ export default async function DashboardPage() {
       </AppPage>
     </AppShell>
   );
+}
+
+type AccountScopedDashboardRow =
+  | PortfolioPositionSummaryWithAccountId
+  | PortfolioTransactionSummaryWithAccountId
+  | PortfolioValuationSnapshotSummaryWithAccountId;
+
+/**
+ * Groups account-scoped dashboard rows by their parent account identifier.
+ *
+ * @param rows Rows returned by profile-wide portfolio repositories.
+ * @returns A map keyed by portfolio account id.
+ */
+function groupByAccountId<T extends AccountScopedDashboardRow>(
+  rows: readonly T[],
+) {
+  const groupedRows = new Map<string, T[]>();
+
+  for (const row of rows) {
+    const accountRows = groupedRows.get(row.portfolioAccountId) ?? [];
+    accountRows.push(row);
+    groupedRows.set(row.portfolioAccountId, accountRows);
+  }
+
+  return groupedRows;
 }

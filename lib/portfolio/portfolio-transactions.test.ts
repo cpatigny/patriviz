@@ -21,6 +21,10 @@ import {
   updatePortfolioTransaction,
 } from './portfolio-transactions';
 
+async function listNoPortfolioTransactions() {
+  return [];
+}
+
 describe('portfolio transaction services', () => {
   it('rejects an invalid transaction kind', async () => {
     const findAccessiblePortfolioAccount =
@@ -43,6 +47,7 @@ describe('portfolio transaction services', () => {
           amount: '500',
           executedAt: '2025-12-06',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -71,6 +76,7 @@ describe('portfolio transaction services', () => {
           amount: '0',
           executedAt: '2025-12-06',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -99,6 +105,7 @@ describe('portfolio transaction services', () => {
           amount: '500',
           executedAt: 'not-a-date',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -129,6 +136,7 @@ describe('portfolio transaction services', () => {
           amount: '500',
           executedAt: '2025-12-06',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -158,6 +166,7 @@ describe('portfolio transaction services', () => {
           quantity: '2',
           unitPrice: '512.30',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -193,6 +202,7 @@ describe('portfolio transaction services', () => {
           positionId: 'position-1',
           amount: '18',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -223,6 +233,7 @@ describe('portfolio transaction services', () => {
           amount: '10',
           feeAmount: '10.01',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -251,6 +262,7 @@ describe('portfolio transaction services', () => {
           executedAt: '2025-12-15',
           amount: '18',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -280,6 +292,7 @@ describe('portfolio transaction services', () => {
           positionId: 'position-1',
           amount: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -309,6 +322,7 @@ describe('portfolio transaction services', () => {
           positionId: 'position-1',
           quantity: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -338,6 +352,7 @@ describe('portfolio transaction services', () => {
           positionId: 'position-1',
           amount: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -368,6 +383,7 @@ describe('portfolio transaction services', () => {
           amount: '250',
           feeAmount: '1.999',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -398,6 +414,7 @@ describe('portfolio transaction services', () => {
           quantity: '0',
           unitPrice: '512.30',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -428,6 +445,7 @@ describe('portfolio transaction services', () => {
           quantity: '0.5',
           unitPrice: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -459,6 +477,7 @@ describe('portfolio transaction services', () => {
           unitPrice: '512.30',
           feeAmount: '1.999',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -489,6 +508,7 @@ describe('portfolio transaction services', () => {
           quantity: '2',
           unitPrice: '0',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,
@@ -663,6 +683,7 @@ describe('portfolio transaction services', () => {
           description: '  Virement entrant  ',
           executedAt: '2025-12-06',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: true,
@@ -744,6 +765,7 @@ describe('portfolio transaction services', () => {
           feeAmount: '1.99',
           description: '  Ordre PEA  ',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: true,
@@ -828,6 +850,7 @@ describe('portfolio transaction services', () => {
           feeAmount: '1.50',
           description: '  Versement fonds euros  ',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: true,
@@ -899,6 +922,7 @@ describe('portfolio transaction services', () => {
           description: '  Retrait  ',
           executedAt: '2025-12-07',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: true,
@@ -1309,6 +1333,7 @@ describe('portfolio transaction services', () => {
           positionId: 'position-1',
           amount: '18',
         },
+        listNoPortfolioTransactions,
       ),
     ).resolves.toEqual({
       ok: false,

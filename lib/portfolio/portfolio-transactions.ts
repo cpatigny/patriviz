@@ -9,18 +9,22 @@ import {
   PORTFOLIO_ACCOUNT_KIND_TRADE_INPUT_MODES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
   PortfolioPositionAssetType,
-  PortfolioPositionHoldingSummary,
-  PortfolioPositionSummary,
-  PortfolioValuationSnapshotSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
+import {
+  calculatePositionHoldingBeforeSubmittedTransaction,
+  calculatePortfolioAccountCashBalance,
+  calculatePortfolioIncomeAndFees,
+  calculatePortfolioNetCashContributions,
+  calculatePortfolioPositionHoldings,
+} from './portfolio-ledger';
+export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
@@ -109,12 +113,11 @@ export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
   | { code: CreatePortfolioTransactionErrorCode; ok: false };
 
-/**
- * Income and fee totals derived from transaction history.
- */
-export type PortfolioIncomeAndFeesSummary = {
-  dividendsTotal: string;
-  feesTotal: string;
+export {
+  calculatePortfolioAccountCashBalance,
+  calculatePortfolioIncomeAndFees,
+  calculatePortfolioNetCashContributions,
+  calculatePortfolioPositionHoldings,
 };
 
 type NormalizedTransactionPayload = {
@@ -125,10 +128,6 @@ type NormalizedTransactionPayload = {
   unitPrice: string | null;
 };
 
-async function listNoPortfolioTransactions() {
-  return [];
-}
-
 /**
  * Creates one normalized account transaction for a profile-owned account.
  */
@@ -137,7 +136,7 @@ export async function createPortfolioTransaction(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   persistPortfolioTransaction: PersistPortfolioTransaction,
   input: CreatePortfolioTransactionInput,
-  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions = listNoPortfolioTransactions,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
 ): Promise<CreatePortfolioTransactionResult> {
   const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
     findAccessiblePortfolioAccount,
@@ -166,7 +165,7 @@ export async function updatePortfolioTransaction(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
   persistUpdatedPortfolioTransaction: PersistUpdatedPortfolioTransaction,
   input: UpdatePortfolioTransactionInput,
-  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions = listNoPortfolioTransactions,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
 ): Promise<CreatePortfolioTransactionResult> {
   const resolvedInput = await resolvePortfolioTransactionPersistenceInput(
     findAccessiblePortfolioAccount,
@@ -314,272 +313,6 @@ function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
   return 'transactionId' in input && typeof input.transactionId === 'string'
     ? input.transactionId
     : null;
-}
-
-function calculatePositionHoldingBeforeSubmittedTransaction(
-  accountKind: PortfolioAccountKind,
-  positionId: string,
-  transactions: readonly PortfolioTransactionSummary[],
-  ignoredTransactionId: string | null,
-) {
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
-  const initialHolding =
-    tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-      ? '0.00'
-      : '0.00000000';
-  const holdingsByPositionId = new Map([[positionId, initialHolding]]);
-
-  for (const transaction of transactions) {
-    if (
-      transaction.id === ignoredTransactionId ||
-      transaction.portfolioPositionId !== positionId ||
-      !isPositionHoldingTransactionKind(transaction.kind)
-    ) {
-      continue;
-    }
-
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId: positionId,
-    };
-
-    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
-      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
-      continue;
-    }
-
-    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
-  }
-
-  return holdingsByPositionId.get(positionId) ?? initialHolding;
-}
-
-/**
- * Derives the current cash balance of one account from its transaction ledger.
- */
-export function calculatePortfolioAccountCashBalance(
-  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
-) {
-  const balanceInMinorUnits = transactions.reduce((total, transaction) => {
-    const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-    const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
-
-    if (direction === 'neutral') {
-      return total;
-    }
-
-    return direction === 'credit'
-      ? total + amountInMinorUnits
-      : total - amountInMinorUnits;
-  }, 0);
-
-  return minorUnitsToMoneyAmount(balanceInMinorUnits);
-}
-
-/**
- * Derives net cash contributions from explicit deposits and withdrawals only.
- *
- * @param transactions Transaction ledger rows to inspect.
- * @returns Deposits minus withdrawals as a normalized money string.
- */
-export function calculatePortfolioNetCashContributions(
-  transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
-) {
-  const netContributionsInMinorUnits = transactions.reduce(
-    (total, transaction) => {
-      const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
-        return total + amountInMinorUnits;
-      }
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
-        return total - amountInMinorUnits;
-      }
-
-      return total;
-    },
-    0,
-  );
-
-  return minorUnitsToMoneyAmount(netContributionsInMinorUnits);
-}
-
-/**
- * Derives dividend income and paid fees from portfolio transactions.
- *
- * @param transactions Transaction ledger rows to inspect.
- * @returns Separate normalized money totals for dividends and fees.
- */
-export function calculatePortfolioIncomeAndFees(
-  transactions: readonly Pick<
-    PortfolioTransactionSummary,
-    'amount' | 'feeAmount' | 'kind'
-  >[],
-): PortfolioIncomeAndFeesSummary {
-  const totals = transactions.reduce(
-    (currentTotals, transaction) => {
-      const feeAmountInMinorUnits = transaction.feeAmount
-        ? moneyAmountToMinorUnits(transaction.feeAmount)
-        : 0;
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
-        return {
-          dividendsInMinorUnits:
-            currentTotals.dividendsInMinorUnits +
-            moneyAmountToMinorUnits(transaction.amount),
-          feesInMinorUnits:
-            currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
-        };
-      }
-
-      if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
-        return {
-          dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
-          feesInMinorUnits:
-            currentTotals.feesInMinorUnits +
-            moneyAmountToMinorUnits(transaction.amount) +
-            feeAmountInMinorUnits,
-        };
-      }
-
-      return {
-        dividendsInMinorUnits: currentTotals.dividendsInMinorUnits,
-        feesInMinorUnits:
-          currentTotals.feesInMinorUnits + feeAmountInMinorUnits,
-      };
-    },
-    {
-      dividendsInMinorUnits: 0,
-      feesInMinorUnits: 0,
-    },
-  );
-
-  return {
-    dividendsTotal: minorUnitsToMoneyAmount(totals.dividendsInMinorUnits),
-    feesTotal: minorUnitsToMoneyAmount(totals.feesInMinorUnits),
-  };
-}
-
-/**
- * Derives current position holdings from the transaction ledger.
- */
-export function calculatePortfolioPositionHoldings(
-  accountKind: PortfolioAccountKind,
-  positions: readonly PortfolioPositionSummary[],
-  transactions: readonly PortfolioTransactionSummary[],
-  valuationSnapshots: readonly Pick<
-    PortfolioValuationSnapshotSummary,
-    'portfolioPositionId'
-  >[] = [],
-): PortfolioPositionHoldingSummary[] {
-  const tradeInputMode = getPortfolioAccountTradeInputMode(accountKind);
-  const positionsById = new Map(
-    positions.map((position) => [position.id, position]),
-  );
-  const holdingsByPositionId = new Map<string, string>();
-  const linkedHistoryPositionIds = new Set(
-    valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
-  );
-
-  for (const transaction of transactions) {
-    if (transaction.portfolioPositionId) {
-      linkedHistoryPositionIds.add(transaction.portfolioPositionId);
-    }
-
-    if (!isPositionHoldingTransaction(transaction, positionsById)) {
-      continue;
-    }
-
-    const linkedTransaction = transaction as PortfolioTransactionSummary & {
-      portfolioPositionId: string;
-    };
-
-    if (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly) {
-      applyAmountHoldingTransaction(holdingsByPositionId, linkedTransaction);
-      continue;
-    }
-
-    applyQuantityHoldingTransaction(holdingsByPositionId, linkedTransaction);
-  }
-
-  return positions.map((position) => ({
-    ...position,
-    hasLinkedHistory: linkedHistoryPositionIds.has(position.id),
-    holdingMetric:
-      tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-        ? 'AMOUNT'
-        : 'QUANTITY',
-    holdingValue:
-      holdingsByPositionId.get(position.id) ??
-      (tradeInputMode === PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-        ? '0.00'
-        : '0.00000000'),
-  }));
-}
-
-function isPositionHoldingTransaction(
-  transaction: PortfolioTransactionSummary,
-  positionsById: ReadonlyMap<string, PortfolioPositionSummary>,
-) {
-  return Boolean(
-    transaction.portfolioPositionId &&
-    positionsById.has(transaction.portfolioPositionId) &&
-    (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell),
-  );
-}
-
-function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell
-  );
-}
-
-/**
- * Applies one amount-based transaction to a support tracked in currency rather
- * than in units.
- */
-function applyAmountHoldingTransaction(
-  holdingsByPositionId: Map<string, string>,
-  transaction: PortfolioTransactionSummary & {
-    portfolioPositionId: string;
-  },
-) {
-  const previousValue =
-    holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00';
-  const nextValue =
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
-      ? subtractMoneyAmounts(previousValue, transaction.amount)
-      : addMoneyAmounts(previousValue, transaction.amount);
-
-  holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
-}
-
-/**
- * Applies one quantity-based transaction to a security or crypto position.
- */
-function applyQuantityHoldingTransaction(
-  holdingsByPositionId: Map<string, string>,
-  transaction: PortfolioTransactionSummary & {
-    portfolioPositionId: string;
-  },
-) {
-  if (!transaction.quantity) {
-    return;
-  }
-
-  const previousValue =
-    holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00000000';
-  const nextValue =
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
-      ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
-      : addScaledDecimals(previousValue, transaction.quantity, 8);
-
-  holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
 
 /**
@@ -1277,59 +1010,4 @@ function minorUnitsToMoneyAmount(value: number) {
   const decimalPart = absoluteValue % 100;
 
   return `${sign}${integerPart}.${decimalPart.toString().padStart(2, '0')}`;
-}
-
-/**
- * Adds two normalized money amounts.
- */
-function addMoneyAmounts(left: string, right: string) {
-  return minorUnitsToMoneyAmount(
-    moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
-  );
-}
-
-/**
- * Subtracts one normalized money amount from another.
- */
-function subtractMoneyAmounts(left: string, right: string) {
-  return minorUnitsToMoneyAmount(
-    moneyAmountToMinorUnits(left) - moneyAmountToMinorUnits(right),
-  );
-}
-
-/**
- * Adds two scaled decimal strings while preserving the requested precision.
- */
-function addScaledDecimals(left: string, right: string, scale: number) {
-  return scaledBigIntToDecimalString(
-    scaledDecimalToBigInt(left, scale) + scaledDecimalToBigInt(right, scale),
-    scale,
-  );
-}
-
-/**
- * Subtracts one scaled decimal string from another while preserving the
- * requested precision.
- */
-function subtractScaledDecimals(left: string, right: string, scale: number) {
-  return scaledBigIntToDecimalString(
-    scaledDecimalToBigInt(left, scale) - scaledDecimalToBigInt(right, scale),
-    scale,
-  );
-}
-
-/**
- * Converts one scaled bigint back to a normalized decimal string.
- */
-function scaledBigIntToDecimalString(value: bigint, scale: number) {
-  const zero = BigInt(0);
-  const sign = value < zero ? '-' : '';
-  const absoluteValue = value < zero ? value * BigInt(-1) : value;
-  const divisor = BigInt(10) ** BigInt(scale);
-  const integerPart = absoluteValue / divisor;
-  const decimalPart = absoluteValue % divisor;
-
-  return `${sign}${integerPart.toString()}.${decimalPart
-    .toString()
-    .padStart(scale, '0')}`;
 }

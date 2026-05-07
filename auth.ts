@@ -31,6 +31,19 @@ const authPolicyDependencies = {
       select: { id: true },
     });
   },
+  findAuthUserByEmail(email: string) {
+    return prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+  },
+  async upsertAllowedUserByEmail(email: string, note: string) {
+    await prisma.allowedUser.upsert({
+      where: { email },
+      create: { email, note },
+      update: { note },
+    });
+  },
   async updateUserRoleByEmail(email: string, role: UserRole) {
     const result = await prisma.user.updateMany({
       where: { email },
