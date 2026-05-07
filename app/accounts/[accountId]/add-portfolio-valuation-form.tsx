@@ -12,9 +12,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
-import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
+} from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
+import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+} from '@/lib/types/portfolio';
 
 import {
   getTodayDateInputValue,
@@ -40,6 +47,7 @@ type AddPortfolioValuationFormProps = {
     state: PortfolioValuationFormState,
     formData: FormData,
   ) => Promise<PortfolioValuationFormState>;
+  accountKind: PortfolioAccountKind;
   initialValues: PortfolioValuationFormValues;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioValuationFormState) => void;
@@ -51,6 +59,7 @@ type AddPortfolioValuationFormProps = {
  */
 export function AddPortfolioValuationForm({
   action,
+  accountKind,
   initialValues,
   onCancel,
   onSuccess,
@@ -81,20 +90,33 @@ export function AddPortfolioValuationForm({
   const displayedPositions = includeUnheldPositions
     ? positions
     : positionsWithCurrentHolding;
+  const displayedCashPositionsCount = displayedPositions.filter(
+    (position) => position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash,
+  ).length;
   const positionRows = useMemo(
     () =>
-      displayedPositions.map((position) => ({
-        description: [
-          PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
-          position.symbol,
-          position.isin,
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        id: position.id,
-        label: position.label,
-      })),
-    [displayedPositions],
+      displayedPositions.map((position) => {
+        const capabilities = getPortfolioPositionCapabilities(
+          accountKind,
+          position.assetType,
+        );
+
+        return {
+          description: [
+            PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+            position.symbol,
+            position.isin,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          id: position.id,
+          label: position.label,
+          valuationDescription: capabilities.valuationDescription,
+          valuationLabel: capabilities.valuationLabel,
+          valuationPlaceholder: capabilities.valuationPlaceholder,
+        };
+      }),
+    [accountKind, displayedPositions],
   );
 
   useActionStateFeedback(state, {
@@ -149,10 +171,23 @@ export function AddPortfolioValuationForm({
             date.
           </p>
           <p className="text-sm text-muted-foreground">
+            Chaque montant attendu correspond à la valeur totale de la position,
+            pas à un prix unitaire ni à une opération.
+          </p>
+          <p className="text-sm text-muted-foreground">
             Les positions que les achats et ventes enregistrés indiquent comme
             vendues ou soldées à ce jour sont masquées par défaut.
           </p>
         </div>
+
+        {displayedCashPositionsCount > 0 ? (
+          <StatusAlert
+            className="rounded-xl"
+            description="Le solde espèces du compte est déjà intégré à la valeur totale depuis les opérations. Valorisez une position de type liquidités uniquement si elle représente une poche manuelle distincte."
+            title="Liquidités déjà suivies par le solde espèces"
+            variant="warning"
+          />
+        ) : null}
 
         {unheldPositions.length > 0 ? (
           <StatusAlert
@@ -210,6 +245,9 @@ export function AddPortfolioValuationForm({
                       {position.description}
                     </p>
                   ) : null}
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {position.valuationDescription}
+                  </p>
                 </div>
 
                 <div className="space-y-2 sm:space-y-0">
@@ -217,7 +255,7 @@ export function AddPortfolioValuationForm({
                     htmlFor={`portfolio-valuation-value-${position.id}`}
                     className="sm:sr-only"
                   >
-                    Valeur pour {position.label}
+                    {position.valuationLabel} pour {position.label}
                   </FormFieldLabel>
                   <CurrencyInput
                     ref={(element) => {
@@ -227,7 +265,7 @@ export function AddPortfolioValuationForm({
                     name="positionValues"
                     min="0.01"
                     step="0.01"
-                    placeholder="500"
+                    placeholder={position.valuationPlaceholder}
                     value={valuesByPositionId[position.id] ?? ''}
                     onChange={(event) =>
                       setValuesByPositionId((currentValues) => ({

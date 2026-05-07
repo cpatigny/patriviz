@@ -46,6 +46,7 @@ describe('AddPortfolioValuationForm', () => {
     render(
       <AddPortfolioValuationForm
         action={noopAction}
+        accountKind="PEA"
         initialValues={initialValues}
         positions={seededPositions}
       />,
@@ -60,6 +61,7 @@ describe('AddPortfolioValuationForm', () => {
     render(
       <AddPortfolioValuationForm
         action={noopAction}
+        accountKind="PEA"
         initialValues={{
           ...initialValues,
           valuedAt: '',
@@ -82,6 +84,7 @@ describe('AddPortfolioValuationForm', () => {
     render(
       <AddPortfolioValuationForm
         action={noopAction}
+        accountKind="PEA"
         initialValues={initialValues}
         positions={[
           seededPositions[0]!,
@@ -102,5 +105,68 @@ describe('AddPortfolioValuationForm', () => {
     );
 
     expect(screen.getByText('Air Liquide')).toBeVisible();
+  });
+
+  it('explains valuation inputs with type-specific copy', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={[
+          seededPositions[0]!,
+          {
+            ...seededPositions[0]!,
+            assetType: 'SCPI',
+            holdingValue: '4.00000000',
+            id: 'position-scpi',
+            isin: null,
+            label: 'SCPI Corum Origin',
+            symbol: null,
+          },
+          {
+            ...seededPositions[0]!,
+            assetType: 'BOND',
+            holdingValue: '2.00000000',
+            id: 'position-bond',
+            isin: 'FR001400ABC1',
+            label: 'OAT 2034',
+            symbol: null,
+          },
+          {
+            ...seededPositions[0]!,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '800.00',
+            id: 'position-cash',
+            isin: null,
+            label: 'Poche espèces manuelle',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur totale de la ligne pour Amundi MSCI World ETF/i,
+      }),
+    ).toHaveAttribute('placeholder', '1024.60');
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur totale des parts pour SCPI Corum Origin/i,
+      }),
+    ).toHaveAttribute('placeholder', '5675');
+    expect(
+      screen.getByRole('spinbutton', {
+        name: /Valeur de marché de la ligne pour OAT 2034/i,
+      }),
+    ).toHaveAttribute('placeholder', '2500');
+    expect(
+      screen.getByText(/pas le nominal ni le coupon/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Liquidités déjà suivies par le solde espèces'),
+    ).toBeVisible();
   });
 });

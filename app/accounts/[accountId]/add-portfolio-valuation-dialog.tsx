@@ -8,7 +8,10 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
-import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
@@ -22,6 +25,7 @@ import { createPortfolioValuationSnapshotAction } from './valuation-actions';
  */
 export function AddPortfolioValuationDialog({
   accountId,
+  accountKind,
   description,
   initialValuedAt,
   onValuationsCreated,
@@ -31,6 +35,7 @@ export function AddPortfolioValuationDialog({
   triggerVariant = 'primary',
 }: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   description?: string | undefined;
   initialValuedAt?: string | undefined;
   onValuationsCreated?:
@@ -95,6 +100,7 @@ export function AddPortfolioValuationDialog({
         <div className="mt-6">
           <AddPortfolioValuationForm
             action={createPortfolioValuationSnapshotAction}
+            accountKind={accountKind}
             initialValues={{
               accountId,
               valuedAt: initialValuedAt ?? getTodayDateInputValue(),

@@ -46,6 +46,7 @@ describe('ValuationHistorySection', () => {
     render(
       <ValuationHistorySection
         accountId="account-1"
+        accountKind="PEA"
         accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
@@ -72,6 +73,7 @@ describe('ValuationHistorySection', () => {
     render(
       <ValuationHistorySection
         accountId="account-1"
+        accountKind="PEA"
         accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}

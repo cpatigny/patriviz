@@ -28,6 +28,9 @@ export type PortfolioPositionCapabilities = {
   pricePlaceholder: string | null;
   priceStep: string | null;
   tradeInputMode: PortfolioAccountTradeInputMode;
+  valuationDescription: string;
+  valuationLabel: string;
+  valuationPlaceholder: string;
 };
 
 const AMOUNT_BASED_CAPABILITIES: PortfolioPositionCapabilities = {
@@ -40,6 +43,10 @@ const AMOUNT_BASED_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: null,
   priceStep: null,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+  valuationDescription:
+    'Saisissez la valeur actuelle totale du support, pas le montant du dernier versement.',
+  valuationLabel: 'Valeur actuelle du support',
+  valuationPlaceholder: '500',
 };
 
 const SECURITY_CAPABILITIES: PortfolioPositionCapabilities = {
@@ -52,6 +59,10 @@ const SECURITY_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '512.30',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationDescription:
+    "Saisissez la valeur de marché totale de la ligne, pas le prix d'un titre.",
+  valuationLabel: 'Valeur totale de la ligne',
+  valuationPlaceholder: '1024.60',
 };
 
 const SCPI_CAPABILITIES: PortfolioPositionCapabilities = {
@@ -64,6 +75,10 @@ const SCPI_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '1135.00',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationDescription:
+    'Saisissez la valeur totale des parts. Vous pouvez partir du nombre de parts multiplié par le prix de retrait ou de souscription selon votre convention de suivi.',
+  valuationLabel: 'Valeur totale des parts',
+  valuationPlaceholder: '5675',
 };
 
 const BOND_CAPABILITIES: PortfolioPositionCapabilities = {
@@ -76,6 +91,10 @@ const BOND_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '1000.00',
   priceStep: '0.01',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationDescription:
+    'Saisissez la valeur de marché de la ligne, pas le nominal ni le coupon.',
+  valuationLabel: 'Valeur de marché de la ligne',
+  valuationPlaceholder: '2500',
 };
 
 const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
@@ -88,11 +107,19 @@ const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
   pricePlaceholder: '84250.125',
   priceStep: 'any',
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
+  valuationDescription:
+    "Saisissez la contre-valeur totale en euros, pas le prix d'un token.",
+  valuationLabel: 'Valeur totale de la position',
+  valuationPlaceholder: '6400',
 };
 
 const NON_INVESTABLE_CAPABILITIES: PortfolioPositionCapabilities = {
   ...AMOUNT_BASED_CAPABILITIES,
   costBasisMethod: 'NONE',
+  valuationDescription:
+    'Le solde espèces du compte est déjà déduit des opérations. Valorisez seulement une poche de liquidités que vous suivez volontairement comme position.',
+  valuationLabel: 'Poche de liquidités manuelle',
+  valuationPlaceholder: '800',
 };
 
 const SECURITY_LIKE_ASSET_TYPES = new Set<PortfolioPositionAssetType>([

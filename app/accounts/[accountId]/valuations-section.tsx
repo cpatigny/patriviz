@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import type {
+  PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
@@ -40,6 +41,7 @@ import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions'
 
 type ValuationHistorySectionProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   currency: string;
   readOnly?: boolean;
@@ -73,6 +75,7 @@ type ValuationHistorySectionProps = {
  */
 export function ValuationHistorySection({
   accountId,
+  accountKind,
   accountValuationTimeline,
   currency,
   readOnly = false,
@@ -101,6 +104,7 @@ export function ValuationHistorySection({
         {readOnly ? null : canCreateValuations ? (
           <AddPortfolioValuationDialog
             accountId={accountId}
+            accountKind={accountKind}
             onValuationsCreated={onValuationsCreated}
             positions={positions}
           />
@@ -133,6 +137,7 @@ export function ValuationHistorySection({
                   {shouldShowValuationCoverageNotice(group, readOnly) ? (
                     <ValuationCoverageNotice
                       accountId={accountId}
+                      accountKind={accountKind}
                       dateKey={group.dateKey}
                       missingPositions={group.missingPositions}
                       onValuationsCreated={onValuationsCreated}
@@ -227,6 +232,7 @@ export function ValuationHistorySection({
                   {shouldShowValuationCoverageNotice(group, readOnly) ? (
                     <ValuationCoverageNotice
                       accountId={accountId}
+                      accountKind={accountKind}
                       dateKey={group.dateKey}
                       missingPositions={group.missingPositions}
                       onValuationsCreated={onValuationsCreated}
@@ -307,6 +313,7 @@ export function ValuationHistorySection({
             readOnly ? null : canCreateValuations ? (
               <AddPortfolioValuationDialog
                 accountId={accountId}
+                accountKind={accountKind}
                 onValuationsCreated={onValuationsCreated}
                 positions={positions}
               />
@@ -368,11 +375,13 @@ function getValuationGroups({
 
 function ValuationCoverageNotice({
   accountId,
+  accountKind,
   dateKey,
   missingPositions,
   onValuationsCreated,
 }: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   dateKey: string;
   missingPositions: PortfolioPositionHoldingSummary[];
   onValuationsCreated?:
@@ -388,6 +397,7 @@ function ValuationCoverageNotice({
       action={
         <AddPortfolioValuationDialog
           accountId={accountId}
+          accountKind={accountKind}
           description="Renseignez les positions manquantes pour compléter cette date de valorisation. Les valeurs déjà enregistrées sur cette date ne sont pas modifiées."
           initialValuedAt={dateKey}
           onValuationsCreated={onValuationsCreated}
