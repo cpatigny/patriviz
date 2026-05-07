@@ -29,6 +29,7 @@ import {
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
+  PortfolioPositionAssetType,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
@@ -451,10 +452,20 @@ export function getPortfolioAccountTradeInputMode(
 export function getPortfolioTransactionPositionCapabilities(
   accountKind: PortfolioAccountKind,
   selectedPosition: PortfolioPositionHoldingSummary | null,
+  fallbackAssetType: PortfolioPositionAssetType | null = null,
 ): PortfolioPositionCapabilities {
-  return selectedPosition
-    ? getPortfolioPositionCapabilities(accountKind, selectedPosition.assetType)
-    : getDefaultPortfolioTransactionPositionCapabilities(accountKind);
+  if (selectedPosition) {
+    return getPortfolioPositionCapabilities(
+      accountKind,
+      selectedPosition.assetType,
+    );
+  }
+
+  if (fallbackAssetType) {
+    return getPortfolioPositionCapabilities(accountKind, fallbackAssetType);
+  }
+
+  return getDefaultPortfolioTransactionPositionCapabilities(accountKind);
 }
 
 function getDefaultPortfolioTransactionPositionCapabilities(

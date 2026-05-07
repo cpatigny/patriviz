@@ -15,7 +15,10 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
-import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import {
+  AddPortfolioTransactionForm,
+  type PortfolioTransactionFormValues,
+} from './add-portfolio-transaction-form';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 import { updatePortfolioTransactionAction } from './transaction-actions';
 import { useAccountDetailMutationDialog } from './use-account-detail-mutation-dialog';
@@ -110,7 +113,7 @@ export function EditPortfolioTransactionDialog({
 function createInitialTransactionFormValues(
   accountId: string,
   transaction: PortfolioTransactionSummary,
-) {
+): PortfolioTransactionFormValues {
   return {
     accountId,
     amount: transaction.amount,
@@ -118,7 +121,9 @@ function createInitialTransactionFormValues(
     executedAt: format(transaction.executedAt, 'yyyy-MM-dd'),
     feeAmount: transaction.feeAmount ?? '',
     kind: transaction.kind,
+    positionAssetType: transaction.assetType ?? '',
     positionId: transaction.portfolioPositionId ?? '',
+    positionLabel: transaction.assetLabel ?? '',
     quantity: transaction.quantity ?? '',
     transactionId: transaction.id,
     unitPrice: transaction.unitPrice ?? '',

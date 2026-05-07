@@ -518,4 +518,68 @@ describe('AddPortfolioTransactionForm', () => {
 
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
   });
+
+  it('keeps SCPI edit fields from the transaction snapshot when the position is no longer active', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionAssetType: 'SCPI',
+          positionId: 'archived-position-1',
+          positionLabel: 'SCPI Corum Origin',
+          quantity: '3',
+          transactionId: 'transaction-1',
+          unitPrice: '1135.00',
+        }}
+        positions={[]}
+        submitLabel="Enregistrer"
+        successMode="close"
+      />,
+    );
+
+    expect(screen.getByText('Position absente du suivi courant')).toBeVisible();
+    expect(
+      screen.getByText(
+        "Cette opération reste liée à SCPI Corum Origin. Le formulaire conserve le type enregistré sur l'opération pour afficher les bons champs.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('spinbutton', { name: /Nombre de parts/i }),
+    ).toHaveValue(3);
+    expect(
+      screen.getByRole('spinbutton', { name: /Prix par part/i }),
+    ).toHaveValue(1135);
+    expect(screen.queryByRole('spinbutton', { name: /^Montant$/i })).toBeNull();
+  });
+
+  it('keeps amount-based edit fields from the transaction snapshot when the position is no longer active', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          amount: '250.00',
+          kind: 'BUY',
+          positionAssetType: 'FUND',
+          positionId: 'archived-position-2',
+          positionLabel: 'Fonds daté',
+          transactionId: 'transaction-2',
+        }}
+        positions={[]}
+        submitLabel="Enregistrer"
+        successMode="close"
+      />,
+    );
+
+    expect(screen.getByText('Position absente du suivi courant')).toBeVisible();
+    expect(screen.getByRole('spinbutton', { name: /Montant/i })).toHaveValue(
+      250,
+    );
+    expect(screen.queryByRole('spinbutton', { name: /Quantité/i })).toBeNull();
+    expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
+  });
 });

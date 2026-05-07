@@ -13,6 +13,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPositionAssetType,
   PortfolioPositionHoldingSummary,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
@@ -54,7 +55,9 @@ export type PortfolioTransactionFormValues = {
   executedAt: string;
   feeAmount: string;
   kind: PortfolioTransactionKind;
+  positionAssetType?: PortfolioPositionAssetType | '';
   positionId: string;
+  positionLabel?: string;
   quantity: string;
   transactionId?: string;
   unitPrice: string;
@@ -114,9 +117,20 @@ export function AddPortfolioTransactionForm({
   );
   const selectedPosition =
     positions.find((position) => position.id === selectedPositionId) ?? null;
+  const fallbackPositionAssetType = selectedPosition
+    ? null
+    : initialValues.positionAssetType || null;
   const selectedPositionCapabilities =
-    getPortfolioTransactionPositionCapabilities(accountKind, selectedPosition);
+    getPortfolioTransactionPositionCapabilities(
+      accountKind,
+      selectedPosition,
+      fallbackPositionAssetType,
+    );
   const selectedTradeInputMode = selectedPositionCapabilities.tradeInputMode;
+  const missingInitialPositionLabel = getMissingInitialPositionLabel(
+    initialValues,
+    selectedPosition,
+  );
   const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
     kind,
     quantity || amount,
@@ -181,22 +195,15 @@ export function AddPortfolioTransactionForm({
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="accountId" value={initialValues.accountId} />
       <input type="hidden" name="kind" value={kind} />
-      {initialValues.transactionId ? (
-        <input
-          type="hidden"
-          name="transactionId"
-          value={initialValues.transactionId}
-        />
-      ) : null}
+      <PortfolioTransactionIdHiddenInput
+        transactionId={initialValues.transactionId}
+      />
 
-      {state.status === 'error' && state.message ? (
-        <StatusAlert
-          id={alertId}
-          className="rounded-xl !px-4 !py-4"
-          variant="error"
-          description={state.message}
-        />
-      ) : null}
+      <PortfolioTransactionFormAlerts
+        alertId={alertId}
+        missingInitialPositionLabel={missingInitialPositionLabel}
+        state={state}
+      />
 
       <div className="space-y-2">
         <FormFieldLabel required>Type d’opération</FormFieldLabel>
@@ -291,4 +298,63 @@ export function AddPortfolioTransactionForm({
       />
     </form>
   );
+}
+
+function PortfolioTransactionIdHiddenInput({
+  transactionId,
+}: {
+  transactionId: string | undefined;
+}) {
+  if (!transactionId) {
+    return null;
+  }
+
+  return <input type="hidden" name="transactionId" value={transactionId} />;
+}
+
+function PortfolioTransactionFormAlerts({
+  alertId,
+  missingInitialPositionLabel,
+  state,
+}: {
+  alertId: string;
+  missingInitialPositionLabel: string | null;
+  state: PortfolioTransactionFormState;
+}) {
+  return (
+    <>
+      {state.status === 'error' && state.message ? (
+        <StatusAlert
+          id={alertId}
+          className="rounded-xl !px-4 !py-4"
+          variant="error"
+          description={state.message}
+        />
+      ) : null}
+
+      {missingInitialPositionLabel ? (
+        <StatusAlert
+          className="rounded-xl"
+          variant="warning"
+          title="Position absente du suivi courant"
+          description={`Cette opération reste liée à ${missingInitialPositionLabel}. Le formulaire conserve le type enregistré sur l'opération pour afficher les bons champs.`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function getMissingInitialPositionLabel(
+  initialValues: PortfolioTransactionFormValues,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (
+    !initialValues.transactionId ||
+    !initialValues.positionId ||
+    selectedPosition
+  ) {
+    return null;
+  }
+
+  return initialValues.positionLabel || 'une position qui n’est plus affichée';
 }
