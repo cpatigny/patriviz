@@ -68,15 +68,15 @@ describe('AddPortfolioPositionForm', () => {
 
     expect(
       screen.getByText(
-        'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait servent à contextualiser les valorisations.',
+        'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait sont requis pour contextualiser les valorisations.',
       ),
     ).toBeVisible();
     expect(
       screen.getByRole('spinbutton', { name: /Prix de souscription/i }),
-    ).toBeVisible();
+    ).toBeRequired();
     expect(
       screen.getByRole('spinbutton', { name: /Prix de retrait/i }),
-    ).toBeVisible();
+    ).toBeRequired();
   });
 
   it('explains bond-specific fields', () => {
@@ -93,14 +93,34 @@ describe('AddPortfolioPositionForm', () => {
 
     expect(
       screen.getByText(
-        "Une obligation est suivie en nombre d'obligations. Le nominal, le coupon et l'échéance décrivent le titre mais ne remplacent pas sa valeur de marché.",
+        "Une obligation est suivie en nombre d'obligations. L'émetteur, le nominal, le coupon et l'échéance sont requis pour identifier le titre.",
       ),
     ).toBeVisible();
-    expect(screen.getByRole('textbox', { name: /Émetteur/i })).toBeVisible();
-    expect(screen.getByRole('spinbutton', { name: /Nominal/i })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Émetteur/i })).toBeRequired();
+    expect(screen.getByRole('spinbutton', { name: /Nominal/i })).toBeRequired();
     expect(
       screen.getByRole('spinbutton', { name: /Coupon annuel/i }),
-    ).toBeVisible();
-    expect(screen.getByLabelText(/Échéance/i)).toBeVisible();
+    ).toBeRequired();
+    expect(screen.getByLabelText(/Échéance/i)).toBeRequired();
+  });
+
+  it('marks fund provider as required while keeping share class optional', () => {
+    render(
+      <AddPortfolioPositionForm
+        action={noopAction}
+        initialValues={{
+          ...initialValues,
+          assetType: 'OPCVM',
+          label: 'OPCVM flexible',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('textbox', { name: /Société de gestion/i }),
+    ).toBeRequired();
+    expect(
+      screen.getByRole('textbox', { name: /Classe \/ support/i }),
+    ).not.toBeRequired();
   });
 });

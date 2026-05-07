@@ -4,6 +4,7 @@
  */
 
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
@@ -12,11 +13,13 @@ import type {
 export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   invalidAssetType: 'INVALID_ASSET_TYPE',
+  invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
 } as const;
 
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
   invalidAssetType: 'INVALID_ASSET_TYPE',
+  invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
   positionNotFound: 'POSITION_NOT_FOUND',
 } as const;
@@ -172,6 +175,13 @@ export async function createPortfolioPosition(
     };
   }
 
+  if (!hasRequiredPositionMetadata(input.assetType, input)) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
+    };
+  }
+
   const accessibleAccount = await findAccessiblePortfolioAccount(
     input.profileId,
     input.accountId,
@@ -220,6 +230,13 @@ export async function updatePortfolioPosition(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
+    };
+  }
+
+  if (!hasRequiredPositionMetadata(input.assetType, input)) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     };
   }
 
@@ -386,6 +403,15 @@ function normalizePositionMetadata(input: CreatePortfolioPositionInput) {
     scpiSharePrice: normalizeOptionalText(input.scpiSharePrice),
     scpiWithdrawalPrice: normalizeOptionalText(input.scpiWithdrawalPrice),
   };
+}
+
+function hasRequiredPositionMetadata(
+  assetType: PortfolioPositionAssetType,
+  input: CreatePortfolioPositionInput,
+) {
+  return getRequiredPortfolioPositionMetadataFields(assetType).every((field) =>
+    Boolean(normalizeOptionalText(input[field])),
+  );
 }
 
 function normalizeOptionalDate(value?: string | null) {

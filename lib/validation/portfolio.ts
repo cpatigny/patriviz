@@ -9,6 +9,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
+import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -144,34 +145,48 @@ const portfolioAccountFieldsSchema = z.object({
     .transform((value) => value || undefined),
 });
 
-const portfolioPositionFieldsSchema = z.object({
-  label: z.string().trim().min(1).max(MAX_PORTFOLIO_POSITION_LABEL_LENGTH),
-  assetType: z.enum(portfolioPositionAssetTypeValues),
-  symbol: z
-    .string()
-    .trim()
-    .max(MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH)
-    .optional()
-    .transform((value) => value || undefined),
-  isin: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/, 'INVALID_ISIN')
-    .optional()
-    .or(z.literal(''))
-    .transform((value) => value || undefined),
-  fundProvider: optionalPositionMetadataTextSchema(),
-  fundShareClass: optionalPositionMetadataTextSchema(),
-  scpiSharePrice: optionalPositiveMoneyAmountSchema(),
-  scpiWithdrawalPrice: optionalPositiveMoneyAmountSchema(),
-  bondIssuer: optionalPositionMetadataTextSchema(),
-  bondNominalValue: optionalPositiveMoneyAmountSchema(),
-  bondCouponRate: optionalPercentageRateSchema(),
-  bondMaturityDate: optionalDateOnlySchema(),
-  cryptoNetwork: optionalPositionMetadataTextSchema(),
-  cryptoCustody: optionalPositionMetadataTextSchema(),
-});
+const portfolioPositionFieldsSchema = z
+  .object({
+    label: z.string().trim().min(1).max(MAX_PORTFOLIO_POSITION_LABEL_LENGTH),
+    assetType: z.enum(portfolioPositionAssetTypeValues),
+    symbol: z
+      .string()
+      .trim()
+      .max(MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH)
+      .optional()
+      .transform((value) => value || undefined),
+    isin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/, 'INVALID_ISIN')
+      .optional()
+      .or(z.literal(''))
+      .transform((value) => value || undefined),
+    fundProvider: optionalPositionMetadataTextSchema(),
+    fundShareClass: optionalPositionMetadataTextSchema(),
+    scpiSharePrice: optionalPositiveMoneyAmountSchema(),
+    scpiWithdrawalPrice: optionalPositiveMoneyAmountSchema(),
+    bondIssuer: optionalPositionMetadataTextSchema(),
+    bondNominalValue: optionalPositiveMoneyAmountSchema(),
+    bondCouponRate: optionalPercentageRateSchema(),
+    bondMaturityDate: optionalDateOnlySchema(),
+    cryptoNetwork: optionalPositionMetadataTextSchema(),
+    cryptoCustody: optionalPositionMetadataTextSchema(),
+  })
+  .superRefine((data, context) => {
+    for (const field of getRequiredPortfolioPositionMetadataFields(
+      data.assetType,
+    )) {
+      if (!data[field]) {
+        context.addIssue({
+          code: 'custom',
+          path: [field],
+          message: 'REQUIRED_POSITION_METADATA',
+        });
+      }
+    }
+  });
 
 function optionalPositionMetadataTextSchema() {
   return z

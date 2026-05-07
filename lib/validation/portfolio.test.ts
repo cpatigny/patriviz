@@ -172,14 +172,75 @@ describe('portfolio position form validation', () => {
     formData.set('accountId', 'account-1');
     formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.euroFund);
     formData.set('label', 'Fonds euros Suravenir');
+    formData.set('fundProvider', 'Suravenir');
 
     expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
       ok: true,
       data: {
         accountId: 'account-1',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+        fundProvider: 'Suravenir',
         isin: undefined,
         label: 'Fonds euros Suravenir',
+        symbol: undefined,
+      },
+    });
+  });
+
+  it('rejects missing required fund metadata', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.opcvm);
+    formData.set('label', 'OPCVM flexible');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    });
+  });
+
+  it('rejects missing required SCPI metadata', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.scpi);
+    formData.set('label', 'SCPI Corum Origin');
+    formData.set('scpiSharePrice', '1135');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    });
+  });
+
+  it('rejects missing required bond metadata on update', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.bond);
+    formData.set('label', 'OAT 2034');
+    formData.set('bondIssuer', 'État français');
+    formData.set('bondNominalValue', '1000');
+    formData.set('bondCouponRate', '3.25');
+
+    expect(parseUpdatePortfolioPositionFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata,
+    });
+  });
+
+  it('accepts crypto metadata as optional', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.crypto);
+    formData.set('label', 'Bitcoin');
+
+    expect(parseCreatePortfolioPositionFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+        isin: undefined,
+        label: 'Bitcoin',
         symbol: undefined,
       },
     });

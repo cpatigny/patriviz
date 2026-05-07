@@ -17,6 +17,11 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import {
+  isFundLikePortfolioPositionAssetType,
+  isPortfolioPositionMetadataFieldRequired,
+  type PortfolioPositionMetadataField,
+} from '@/lib/portfolio/position-type-metadata';
+import {
   MAX_PORTFOLIO_POSITION_LABEL_LENGTH,
   MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH,
   MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH,
@@ -528,7 +533,7 @@ function PositionTypeSpecificFields({
   setScpiSharePrice: React.Dispatch<React.SetStateAction<string>>;
   setScpiWithdrawalPrice: React.Dispatch<React.SetStateAction<string>>;
 }) {
-  if (isFundLikeAssetType(assetType)) {
+  if (isFundLikePortfolioPositionAssetType(assetType)) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         <OptionalTextField
@@ -537,6 +542,7 @@ function PositionTypeSpecificFields({
           label="Société de gestion"
           name="fundProvider"
           placeholder="Amundi, Carmignac, Suravenir..."
+          required={isMetadataFieldRequired(assetType, 'fundProvider')}
           value={fundProvider}
           onChange={setFundProvider}
         />
@@ -562,6 +568,7 @@ function PositionTypeSpecificFields({
           label="Prix de souscription"
           name="scpiSharePrice"
           placeholder="1 135"
+          required={isMetadataFieldRequired(assetType, 'scpiSharePrice')}
           value={scpiSharePrice}
           onChange={setScpiSharePrice}
         />
@@ -571,6 +578,7 @@ function PositionTypeSpecificFields({
           label="Prix de retrait"
           name="scpiWithdrawalPrice"
           placeholder="1 021,50"
+          required={isMetadataFieldRequired(assetType, 'scpiWithdrawalPrice')}
           value={scpiWithdrawalPrice}
           onChange={setScpiWithdrawalPrice}
         />
@@ -587,6 +595,7 @@ function PositionTypeSpecificFields({
           label="Émetteur"
           name="bondIssuer"
           placeholder="État français, entreprise..."
+          required={isMetadataFieldRequired(assetType, 'bondIssuer')}
           value={bondIssuer}
           onChange={setBondIssuer}
         />
@@ -596,6 +605,7 @@ function PositionTypeSpecificFields({
           label="Nominal"
           name="bondNominalValue"
           placeholder="1 000"
+          required={isMetadataFieldRequired(assetType, 'bondNominalValue')}
           value={bondNominalValue}
           onChange={setBondNominalValue}
         />
@@ -605,6 +615,7 @@ function PositionTypeSpecificFields({
           label="Coupon annuel (%)"
           name="bondCouponRate"
           placeholder="3,25"
+          required={isMetadataFieldRequired(assetType, 'bondCouponRate')}
           step="0.0001"
           value={bondCouponRate}
           onChange={setBondCouponRate}
@@ -612,7 +623,7 @@ function PositionTypeSpecificFields({
         <div className="space-y-2">
           <FormFieldLabel
             htmlFor="portfolio-position-bond-maturity-date"
-            optional
+            required={isMetadataFieldRequired(assetType, 'bondMaturityDate')}
           >
             Échéance
           </FormFieldLabel>
@@ -620,6 +631,7 @@ function PositionTypeSpecificFields({
             id="portfolio-position-bond-maturity-date"
             name="bondMaturityDate"
             type="date"
+            required={isMetadataFieldRequired(assetType, 'bondMaturityDate')}
             value={bondMaturityDate}
             onChange={(event) => setBondMaturityDate(event.target.value)}
             disabled={disabled}
@@ -710,6 +722,7 @@ function OptionalTextField({
   name,
   onChange,
   placeholder,
+  required = false,
   value,
 }: {
   disabled: boolean;
@@ -718,11 +731,12 @@ function OptionalTextField({
   name: string;
   onChange: (value: string) => void;
   placeholder: string;
+  required?: boolean;
   value: string;
 }) {
   return (
     <div className="space-y-2">
-      <FormFieldLabel htmlFor={id} optional>
+      <FormFieldLabel htmlFor={id} optional={!required} required={required}>
         {label}
       </FormFieldLabel>
       <Input
@@ -730,6 +744,7 @@ function OptionalTextField({
         name={name}
         placeholder={placeholder}
         maxLength={MAX_PORTFOLIO_POSITION_METADATA_TEXT_LENGTH}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
@@ -752,6 +767,7 @@ function OptionalNumberField({
   name,
   onChange,
   placeholder,
+  required = false,
   step,
   value,
 }: {
@@ -762,12 +778,13 @@ function OptionalNumberField({
   name: string;
   onChange: (value: string) => void;
   placeholder: string;
+  required?: boolean;
   step: string;
   value: string;
 }) {
   return (
     <div className="space-y-2">
-      <FormFieldLabel htmlFor={id} optional>
+      <FormFieldLabel htmlFor={id} optional={!required} required={required}>
         {label}
       </FormFieldLabel>
       <Input
@@ -778,6 +795,7 @@ function OptionalNumberField({
         min={min}
         step={step}
         placeholder={placeholder}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
@@ -786,27 +804,24 @@ function OptionalNumberField({
   );
 }
 
-function isFundLikeAssetType(assetType: string) {
-  return (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund
-  );
+function isMetadataFieldRequired(
+  assetType: string,
+  field: PortfolioPositionMetadataField,
+) {
+  return isPortfolioPositionMetadataFieldRequired(assetType, field);
 }
 
 function getPositionAssetTypeHelp(assetType: string) {
-  if (isFundLikeAssetType(assetType)) {
-    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. Les opérations utilisent un montant investi ou désinvesti.';
+  if (isFundLikePortfolioPositionAssetType(assetType)) {
+    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. La société de gestion est requise pour identifier le support.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait servent à contextualiser les valorisations.';
+    return 'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait sont requis pour contextualiser les valorisations.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return "Une obligation est suivie en nombre d'obligations. Le nominal, le coupon et l'échéance décrivent le titre mais ne remplacent pas sa valeur de marché.";
+    return "Une obligation est suivie en nombre d'obligations. L'émetteur, le nominal, le coupon et l'échéance sont requis pour identifier le titre.";
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
@@ -825,16 +840,16 @@ function getPositionAssetTypeHelp(assetType: string) {
 }
 
 function getPositionSpecificSectionDescription(assetType: string) {
-  if (isFundLikeAssetType(assetType)) {
-    return 'Ajoutez les informations utiles pour reconnaître le support dans vos relevés.';
+  if (isFundLikePortfolioPositionAssetType(assetType)) {
+    return 'Renseignez la société de gestion. La classe ou le support reste optionnel quand il n’apparaît pas dans vos relevés.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Renseignez les prix de part si vous voulez les afficher à côté des valorisations.';
+    return 'Renseignez les deux prix de part pour rendre les valorisations comparables à vos documents de souscription.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return "Renseignez les caractéristiques utiles pour comprendre l'obligation suivie.";
+    return "Renseignez les caractéristiques qui identifient l'obligation suivie.";
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
@@ -853,7 +868,7 @@ function getSymbolPlaceholder(assetType: string) {
     return 'CORUM, IROKO...';
   }
 
-  if (isFundLikeAssetType(assetType)) {
+  if (isFundLikePortfolioPositionAssetType(assetType)) {
     return 'Code support ou mnémonique';
   }
 

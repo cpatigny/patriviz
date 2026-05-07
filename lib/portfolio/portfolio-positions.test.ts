@@ -104,6 +104,33 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects missing required metadata on creation', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+          label: 'SCPI Corum Origin',
+          scpiSharePrice: '1135.00',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
+    });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects an inaccessible account on creation', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -179,6 +206,36 @@ describe('portfolio position services', () => {
     ).resolves.toEqual({
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
+    });
+
+    expect(findAccessiblePortfolioPosition).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing required metadata on update', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+          label: 'OAT 2034',
+          bondIssuer: 'État français',
+          bondNominalValue: '1000',
+          bondCouponRate: '3.25',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
     });
 
     expect(findAccessiblePortfolioPosition).not.toHaveBeenCalled();

@@ -470,6 +470,16 @@ function getUpdatePortfolioPositionFormErrorState(
 function getCreatePortfolioPositionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
+  if (code === CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
+    return {
+      focusField: null,
+      labelError: null,
+      message:
+        'Les informations spécifiques à ce type de position sont invalides',
+      status: 'error',
+    };
+  }
+
   if (code === CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound) {
     return {
       focusField: null,
@@ -493,6 +503,16 @@ function getCreatePortfolioPositionServiceErrorState(
 function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
+  if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
+    return {
+      focusField: null,
+      labelError: null,
+      message:
+        'Les informations spécifiques à ce type de position sont invalides',
+      status: 'error',
+    };
+  }
+
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound) {
     return {
       focusField: null,
