@@ -89,6 +89,50 @@ describe('ValuationHistorySection', () => {
       screen.queryByRole('button', { name: /Compléter cette date/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('shows type-aware valuation metadata in history rows', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[
+          valuationSnapshotFixture,
+          {
+            ...valuationSnapshotFixture,
+            id: 'snapshot-scpi',
+            portfolioPositionId: 'position-scpi',
+            positionAssetType: 'SCPI',
+            positionLabel: 'SCPI Corum Origin',
+            positionSymbol: null,
+            value: '5675.00',
+          },
+          {
+            ...valuationSnapshotFixture,
+            id: 'snapshot-bond',
+            portfolioPositionId: 'position-bond',
+            positionAssetType: 'BOND',
+            positionLabel: 'OAT 2034',
+            positionSymbol: null,
+            value: '2500.00',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/ETF · valeur totale de la ligne · CW8/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/SCPI · valeur totale des parts/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Obligation · valeur de marché de la ligne/i).length,
+    ).toBeGreaterThan(0);
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [

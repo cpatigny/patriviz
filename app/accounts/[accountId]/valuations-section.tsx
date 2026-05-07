@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -161,7 +162,7 @@ export function ValuationHistorySection({
                         Détail
                       </TableHead>
                       <TableHead className="w-[14%] px-4 py-4 text-right text-muted-foreground">
-                        Valeur
+                        Valeur totale
                       </TableHead>
                       {showsActionsColumn ? (
                         <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
@@ -182,7 +183,10 @@ export function ValuationHistorySection({
                           </p>
                         </TableCell>
                         <TableCell className="px-4 py-4 text-sm text-muted-foreground">
-                          {getValuationSnapshotMetadata(snapshot) || '-'}
+                          {getValuationSnapshotMetadata(
+                            accountKind,
+                            snapshot,
+                          ) || '-'}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
                           {formatCurrency(snapshot.value, currency)}
@@ -254,11 +258,7 @@ export function ValuationHistorySection({
 
                       <dl className="space-y-3">
                         <div className="text-sm text-muted-foreground">
-                          {
-                            PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                              snapshot.positionAssetType
-                            ]
-                          }
+                          {getValuationSnapshotMetadata(accountKind, snapshot)}
                         </div>
                         {snapshot.positionSymbol ? (
                           <MobileDataRow
@@ -331,10 +331,17 @@ export function ValuationHistorySection({
 }
 
 function getValuationSnapshotMetadata(
+  accountKind: PortfolioAccountKind,
   snapshot: PortfolioValuationSnapshotSummary,
 ) {
+  const capabilities = getPortfolioPositionCapabilities(
+    accountKind,
+    snapshot.positionAssetType,
+  );
+
   return [
     PORTFOLIO_POSITION_ASSET_TYPE_LABELS[snapshot.positionAssetType],
+    capabilities.valuationLabel.toLowerCase(),
     snapshot.positionSymbol,
   ]
     .filter(Boolean)
