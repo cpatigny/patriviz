@@ -422,6 +422,7 @@ function PortfolioPositionFormView({
             }
           >
             <SelectTrigger
+              aria-label="Type de position"
               className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
               size="lg"
               disabled={pending}

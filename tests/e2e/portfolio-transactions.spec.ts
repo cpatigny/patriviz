@@ -173,12 +173,17 @@ test('authenticated users can add a buy operation from an account detail page', 
     page.getByRole('row').filter({
       has: page.getByRole('cell', { name: 'Achat', exact: true }),
     }),
-  ).toContainText('2 × 512,30');
+  ).toContainText('Quantité2');
   await expect(
     page.getByRole('row').filter({
       has: page.getByRole('cell', { name: 'Achat', exact: true }),
     }),
-  ).toContainText('frais 1,99');
+  ).toContainText('Prix unitaire512,30');
+  await expect(
+    page.getByRole('row').filter({
+      has: page.getByRole('cell', { name: 'Achat', exact: true }),
+    }),
+  ).toContainText('Frais1,99');
   await expect(
     page.getByRole('cell', { name: 'Ordre CTO', exact: true }),
   ).toBeVisible();

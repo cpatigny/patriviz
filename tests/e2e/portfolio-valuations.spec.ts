@@ -102,7 +102,9 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   const valuationDialog = page.getByRole('dialog');
   await valuationDialog.locator('[data-slot="popover-trigger"]').click();
   await page.getByRole('gridcell', { name: '15' }).click();
-  await page.getByLabel('Valeur pour Amundi MSCI World ETF').fill('500');
+  await page
+    .getByLabel('Valeur totale de la ligne pour Amundi MSCI World ETF')
+    .fill('500');
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
@@ -232,13 +234,17 @@ test('authenticated users are guided to archive sold positions and can include t
     valuationDialog.getByText('Positions vendues ou soldées', { exact: true }),
   ).toBeVisible();
   await expect(
-    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+    valuationDialog.getByLabel('Valeur totale de la ligne pour Air Liquide'),
   ).toHaveCount(0);
   await expect(
-    valuationDialog.getByLabel('Valeur pour Amundi MSCI World ETF'),
+    valuationDialog.getByLabel(
+      'Valeur totale de la ligne pour Amundi MSCI World ETF',
+    ),
   ).toBeVisible();
   await expect(
-    valuationDialog.getByLabel('Valeur pour Position importée'),
+    valuationDialog.getByLabel(
+      'Valeur totale de la ligne pour Position importée',
+    ),
   ).toBeVisible();
 
   await valuationDialog
@@ -246,7 +252,7 @@ test('authenticated users are guided to archive sold positions and can include t
     .click();
 
   await expect(
-    valuationDialog.getByLabel('Valeur pour Air Liquide'),
+    valuationDialog.getByLabel('Valeur totale de la ligne pour Air Liquide'),
   ).toBeVisible();
 });
 

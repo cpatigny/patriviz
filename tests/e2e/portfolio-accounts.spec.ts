@@ -351,12 +351,16 @@ test('authenticated users can archive and restore a position from an account det
   await expect(row).toHaveCount(0);
 
   await openAccountDetailTab(page, 'Opérations');
+  const operationsPanel = page.getByRole('tabpanel', { name: 'Opérations' });
   await expect(page.getByText('Position déjà détenue')).toBeVisible();
   await expect(
     page.getByRole('button', { name: /Ouvrir les actions pour ouverture/i }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Position archivée' }).first(),
+    operationsPanel
+      .locator('table')
+      .getByText('Position archivée', { exact: true })
+      .first(),
   ).toBeVisible();
 
   await openAccountDetailTab(page, 'Valorisations');
@@ -370,7 +374,10 @@ test('authenticated users can archive and restore a position from an account det
     page.getByRole('button', { name: /Ouvrir les actions pour Air Liquide/i }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('button', { name: 'Position archivée' }).first(),
+    page
+      .locator('[data-slot="tabs-content"]:not([hidden])')
+      .getByText('Position archivée', { exact: true })
+      .first(),
   ).toBeVisible();
 
   await openAccountDetailTab(page, 'Positions');

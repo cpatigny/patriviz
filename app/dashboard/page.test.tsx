@@ -165,6 +165,12 @@ describe('DashboardPage', () => {
     ]);
     const position = {
       id: 'position-1',
+      isArchived: false,
+      portfolioAccountId: 'account-1',
+    };
+    const archivedPosition = {
+      id: 'position-archived',
+      isArchived: true,
       portfolioAccountId: 'account-1',
     };
     const transaction = {
@@ -173,14 +179,24 @@ describe('DashboardPage', () => {
     };
     const snapshot = {
       id: 'snapshot-1',
+      portfolioPositionId: 'position-1',
       portfolioAccountId: 'account-1',
     };
-    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([position]);
+    const archivedSnapshot = {
+      id: 'snapshot-archived',
+      portfolioPositionId: 'position-archived',
+      portfolioAccountId: 'account-1',
+    };
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      position,
+      archivedPosition,
+    ]);
     listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
       transaction,
     ]);
     listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
       snapshot,
+      archivedSnapshot,
     ]);
 
     const { default: DashboardPage } = await import('./page');

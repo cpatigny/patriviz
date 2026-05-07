@@ -198,15 +198,20 @@ export function ValuationHistorySection({
                         </TableCell>
                         {showsActionsColumn ? (
                           <TableCell className="px-6 py-4 text-right">
-                            <div className="flex justify-end">
-                              <PortfolioValuationRowActions
-                                accountId={accountId}
-                                accountKind={accountKind}
-                                onValuationDeleted={onValuationDeleted}
-                                onValuationUpdated={onValuationUpdated}
-                                snapshot={snapshot}
-                              />
-                            </div>
+                            {isLinkedToArchivedPosition(
+                              snapshot,
+                              activePositionIds,
+                            ) ? null : (
+                              <div className="flex justify-end">
+                                <PortfolioValuationRowActions
+                                  accountId={accountId}
+                                  accountKind={accountKind}
+                                  onValuationDeleted={onValuationDeleted}
+                                  onValuationUpdated={onValuationUpdated}
+                                  snapshot={snapshot}
+                                />
+                              </div>
+                            )}
                           </TableCell>
                         ) : null}
                       </TableRow>
@@ -277,7 +282,11 @@ export function ValuationHistorySection({
                             }
                           />
                         ) : null}
-                        {!readOnly ? (
+                        {!readOnly &&
+                        !isLinkedToArchivedPosition(
+                          snapshot,
+                          activePositionIds,
+                        ) ? (
                           <div>
                             <PortfolioValuationRowActions
                               accountId={accountId}

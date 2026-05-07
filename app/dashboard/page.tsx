@@ -63,10 +63,15 @@ export default async function DashboardPage() {
   const transactionsByAccountId = groupByAccountId(allTransactions);
   const valuationSnapshotsByAccountId = groupByAccountId(allValuationSnapshots);
   const accountAnalytics = accounts.map((account) => {
-    const positions = positionsByAccountId.get(account.id) ?? [];
+    const positions = filterActivePortfolioPositions(
+      positionsByAccountId.get(account.id) ?? [],
+    );
     const transactions = transactionsByAccountId.get(account.id) ?? [];
-    const valuationSnapshots =
-      valuationSnapshotsByAccountId.get(account.id) ?? [];
+    const activePositionIds = new Set(positions.map((position) => position.id));
+    const valuationSnapshots = filterPortfolioValuationSnapshotsByPositionIds(
+      valuationSnapshotsByAccountId.get(account.id) ?? [],
+      activePositionIds,
+    );
 
     return {
       accountId: account.id,
@@ -201,4 +206,35 @@ function groupByAccountId<T extends AccountScopedDashboardRow>(
   }
 
   return groupedRows;
+}
+
+/**
+ * Keeps archived position shells out of active dashboard valuation and
+ * performance calculations while preserving their account-detail history.
+ *
+ * @param positions Account-scoped position rows loaded for the profile.
+ * @returns Only positions still followed in the active portfolio.
+ */
+function filterActivePortfolioPositions(
+  positions: readonly PortfolioPositionSummaryWithAccountId[],
+) {
+  return positions.filter((position) => !position.isArchived);
+}
+
+/**
+ * Removes valuation snapshots linked to archived positions from active
+ * dashboard totals and charts.
+ *
+ * @param snapshots Account-scoped valuation snapshot rows loaded for the
+ * profile.
+ * @param activePositionIds Position ids retained for the active dashboard.
+ * @returns Valuations attached to active positions only.
+ */
+function filterPortfolioValuationSnapshotsByPositionIds(
+  snapshots: readonly PortfolioValuationSnapshotSummaryWithAccountId[],
+  activePositionIds: ReadonlySet<string>,
+) {
+  return snapshots.filter((snapshot) =>
+    activePositionIds.has(snapshot.portfolioPositionId),
+  );
 }

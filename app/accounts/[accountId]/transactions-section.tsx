@@ -217,16 +217,21 @@ export function TransactionsSection({
                           </TableCell>
                           {showsActionsColumn ? (
                             <TableCell className="px-6 py-4 text-right">
-                              <div className="flex justify-end">
-                                <PortfolioTransactionRowActions
-                                  accountId={accountId}
-                                  accountKind={accountKind}
-                                  onTransactionDeleted={onTransactionDeleted}
-                                  onTransactionUpdated={onTransactionUpdated}
-                                  positions={positions}
-                                  transaction={transaction}
-                                />
-                              </div>
+                              {isLinkedToArchivedPosition(
+                                transaction,
+                                activePositionIds,
+                              ) ? null : (
+                                <div className="flex justify-end">
+                                  <PortfolioTransactionRowActions
+                                    accountId={accountId}
+                                    accountKind={accountKind}
+                                    onTransactionDeleted={onTransactionDeleted}
+                                    onTransactionUpdated={onTransactionUpdated}
+                                    positions={positions}
+                                    transaction={transaction}
+                                  />
+                                </div>
+                              )}
                             </TableCell>
                           ) : null}
                         </TableRow>
@@ -287,9 +292,12 @@ function TransactionMobileAccordionItem({
     transaction,
     activePositionIds,
   );
-  const showsDetailDisclosure =
-    isPositionValuationTransaction(transaction) ||
-    (summaryLabel !== null && summaryLabel !== note);
+  const showsActions = !readOnly && !isArchivedLinkedTransaction;
+  const showsDetailDisclosure = shouldShowTransactionDetailDisclosure(
+    transaction,
+    summaryLabel,
+    note,
+  );
 
   return (
     <AccordionItem value={transaction.id} className="border-border px-5 py-4">
@@ -346,7 +354,7 @@ function TransactionMobileAccordionItem({
               }
             />
           ) : null}
-          {!readOnly ? (
+          {showsActions ? (
             <MobileDataRow
               label="Actions"
               value={
@@ -365,6 +373,17 @@ function TransactionMobileAccordionItem({
         </dl>
       </AccordionContent>
     </AccordionItem>
+  );
+}
+
+function shouldShowTransactionDetailDisclosure(
+  transaction: PortfolioTransactionSummary,
+  summaryLabel: string | null,
+  note: string | null,
+) {
+  return (
+    isPositionValuationTransaction(transaction) ||
+    (summaryLabel !== null && summaryLabel !== note)
   );
 }
 

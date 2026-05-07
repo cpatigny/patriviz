@@ -135,7 +135,7 @@ describe('ValuationHistorySection', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('keeps actions available and flags valuations linked to archived positions', () => {
+  it('hides actions and flags valuations linked to archived positions', () => {
     render(
       <ValuationHistorySection
         accountId="account-1"
@@ -159,8 +159,8 @@ describe('ValuationHistorySection', () => {
 
     expect(document.body).toHaveTextContent('Position archivée');
     expect(
-      screen.getAllByRole('button', { name: 'Actions' }).length,
-    ).toBeGreaterThan(0);
+      screen.queryByRole('button', { name: 'Actions' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Position archivée' }),
     ).toBeNull();
