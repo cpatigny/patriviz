@@ -327,6 +327,8 @@ function PortfolioPositionFormView({
   submitLabel,
   symbol,
 }: PortfolioPositionFormViewProps) {
+  const selectedAssetTypeHelp = getPositionAssetTypeHelp(assetType);
+
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="accountId" value={accountId} />
@@ -343,113 +345,131 @@ function PortfolioPositionFormView({
         />
       ) : null}
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-position-label" required>
-          Nom de la position
-        </FormFieldLabel>
-        <Input
-          ref={labelInputRef}
-          id="portfolio-position-label"
-          name="label"
-          placeholder="Amundi MSCI World"
-          maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
-          required
-          value={label}
-          onChange={(event) => setLabel(event.target.value)}
-          aria-describedby={state.message ? alertId : undefined}
-          aria-invalid={state.labelError ? 'true' : undefined}
-          disabled={pending}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel required>Type de position</FormFieldLabel>
-        <input type="hidden" name="assetType" value={assetType} />
-        <Select
-          value={assetType}
-          onValueChange={(value) =>
-            setAssetType(value ?? DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE)
-          }
-        >
-          <SelectTrigger
-            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
-            size="lg"
-            disabled={pending}
-          >
-            <SelectValue placeholder="Sélectionnez un type">
-              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                assetType as keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS
-              ] ?? 'Sélectionnez un type'}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-border bg-card text-white">
-            {portfolioPositionTypeOptions.map((option) => (
-              <SelectItem key={option} value={option} size="lg">
-                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[option]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <PositionFormSection
+        title="Identification"
+        description="Nommez la ligne telle que vous voulez la retrouver dans le compte."
+      >
         <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-position-symbol" optional>
-            Symbole
+          <FormFieldLabel htmlFor="portfolio-position-label" required>
+            Nom de la position
           </FormFieldLabel>
           <Input
-            id="portfolio-position-symbol"
-            name="symbol"
-            placeholder="CW8, AI, BTC"
-            maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
-            value={symbol}
-            onChange={(event) => setSymbol(event.target.value)}
-            disabled={pending}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-position-isin" optional>
-            ISIN
-          </FormFieldLabel>
-          <Input
-            ref={isinInputRef}
-            id="portfolio-position-isin"
-            name="isin"
-            placeholder="LU1681043599"
-            maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
-            value={isin}
-            onChange={(event) => setIsin(event.target.value.toUpperCase())}
+            ref={labelInputRef}
+            id="portfolio-position-label"
+            name="label"
+            placeholder="Amundi MSCI World"
+            maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
+            required
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
             aria-describedby={state.message ? alertId : undefined}
+            aria-invalid={state.labelError ? 'true' : undefined}
             disabled={pending}
           />
         </div>
-      </div>
 
-      <PositionTypeSpecificFields
-        assetType={assetType}
-        bondCouponRate={bondCouponRate}
-        bondIssuer={bondIssuer}
-        bondMaturityDate={bondMaturityDate}
-        bondNominalValue={bondNominalValue}
-        cryptoCustody={cryptoCustody}
-        cryptoNetwork={cryptoNetwork}
-        disabled={pending}
-        fundProvider={fundProvider}
-        fundShareClass={fundShareClass}
-        scpiSharePrice={scpiSharePrice}
-        scpiWithdrawalPrice={scpiWithdrawalPrice}
-        setBondCouponRate={setBondCouponRate}
-        setBondIssuer={setBondIssuer}
-        setBondMaturityDate={setBondMaturityDate}
-        setBondNominalValue={setBondNominalValue}
-        setCryptoCustody={setCryptoCustody}
-        setCryptoNetwork={setCryptoNetwork}
-        setFundProvider={setFundProvider}
-        setFundShareClass={setFundShareClass}
-        setScpiSharePrice={setScpiSharePrice}
-        setScpiWithdrawalPrice={setScpiWithdrawalPrice}
-      />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <FormFieldLabel htmlFor="portfolio-position-symbol" optional>
+              Symbole
+            </FormFieldLabel>
+            <Input
+              id="portfolio-position-symbol"
+              name="symbol"
+              placeholder={getSymbolPlaceholder(assetType)}
+              maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
+              value={symbol}
+              onChange={(event) => setSymbol(event.target.value)}
+              disabled={pending}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <FormFieldLabel htmlFor="portfolio-position-isin" optional>
+              ISIN
+            </FormFieldLabel>
+            <Input
+              ref={isinInputRef}
+              id="portfolio-position-isin"
+              name="isin"
+              placeholder={getIsinPlaceholder(assetType)}
+              maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
+              value={isin}
+              onChange={(event) => setIsin(event.target.value.toUpperCase())}
+              aria-describedby={state.message ? alertId : undefined}
+              disabled={pending}
+            />
+          </div>
+        </div>
+      </PositionFormSection>
+
+      <PositionFormSection
+        title="Suivi"
+        description="Le type détermine les champs proposés pour les opérations, les valorisations et les calculs."
+      >
+        <div className="space-y-2">
+          <FormFieldLabel required>Type de position</FormFieldLabel>
+          <input type="hidden" name="assetType" value={assetType} />
+          <Select
+            value={assetType}
+            onValueChange={(value) =>
+              setAssetType(value ?? DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE)
+            }
+          >
+            <SelectTrigger
+              className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+              size="lg"
+              disabled={pending}
+            >
+              <SelectValue placeholder="Sélectionnez un type">
+                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
+                  assetType as keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS
+                ] ?? 'Sélectionnez un type'}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-border bg-card text-white">
+              {portfolioPositionTypeOptions.map((option) => (
+                <SelectItem key={option} value={option} size="lg">
+                  {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-sm leading-5 text-muted-foreground">
+            {selectedAssetTypeHelp}
+          </p>
+        </div>
+      </PositionFormSection>
+
+      <PositionFormSection
+        title="Spécificités"
+        description={getPositionSpecificSectionDescription(assetType)}
+      >
+        <PositionTypeSpecificFields
+          assetType={assetType}
+          bondCouponRate={bondCouponRate}
+          bondIssuer={bondIssuer}
+          bondMaturityDate={bondMaturityDate}
+          bondNominalValue={bondNominalValue}
+          cryptoCustody={cryptoCustody}
+          cryptoNetwork={cryptoNetwork}
+          disabled={pending}
+          fundProvider={fundProvider}
+          fundShareClass={fundShareClass}
+          scpiSharePrice={scpiSharePrice}
+          scpiWithdrawalPrice={scpiWithdrawalPrice}
+          setBondCouponRate={setBondCouponRate}
+          setBondIssuer={setBondIssuer}
+          setBondMaturityDate={setBondMaturityDate}
+          setBondNominalValue={setBondNominalValue}
+          setCryptoCustody={setCryptoCustody}
+          setCryptoNetwork={setCryptoNetwork}
+          setFundProvider={setFundProvider}
+          setFundShareClass={setFundShareClass}
+          setScpiSharePrice={setScpiSharePrice}
+          setScpiWithdrawalPrice={setScpiWithdrawalPrice}
+        />
+      </PositionFormSection>
 
       <AccountDialogFormActions
         onCancel={onCancel}
@@ -634,7 +654,53 @@ function PositionTypeSpecificFields({
     );
   }
 
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf
+  ) {
+    return (
+      <p className="text-sm leading-5 text-muted-foreground">
+        {
+          "Aucun champ complémentaire n'est nécessaire. Le symbole et l'ISIN suffisent généralement pour identifier la ligne."
+        }
+      </p>
+    );
+  }
+
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.other
+  ) {
+    return (
+      <p className="text-sm leading-5 text-muted-foreground">
+        {
+          "Aucun champ complémentaire n'est nécessaire. Utilisez le nom pour préciser ce que cette ligne représente dans votre suivi."
+        }
+      </p>
+    );
+  }
+
   return null;
+}
+
+function PositionFormSection({
+  children,
+  description,
+  title,
+}: {
+  children: React.ReactNode;
+  description: string;
+  title: string;
+}) {
+  return (
+    <section className="space-y-3">
+      <div className="space-y-1">
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
+        <p className="text-sm leading-5 text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
 }
 
 function OptionalTextField({
@@ -728,4 +794,80 @@ function isFundLikeAssetType(assetType: string) {
     assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
     assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund
   );
+}
+
+function getPositionAssetTypeHelp(assetType: string) {
+  if (isFundLikeAssetType(assetType)) {
+    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. Les opérations utilisent un montant investi ou désinvesti.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return 'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait servent à contextualiser les valorisations.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return "Une obligation est suivie en nombre d'obligations. Le nominal, le coupon et l'échéance décrivent le titre mais ne remplacent pas sa valeur de marché.";
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return 'Une crypto est suivie en quantité décimale avec une valeur totale en euros lors des valorisations.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
+    return 'Utilisez ce type seulement pour une poche de liquidités suivie comme position distincte du solde espèces calculé depuis les opérations.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.other) {
+    return 'Utilisez ce type pour une ligne atypique suivie en montant lorsque les autres familles ne conviennent pas.';
+  }
+
+  return 'Les actions et ETF sont suivis en quantité entière avec un prix unitaire pour les opérations.';
+}
+
+function getPositionSpecificSectionDescription(assetType: string) {
+  if (isFundLikeAssetType(assetType)) {
+    return 'Ajoutez les informations utiles pour reconnaître le support dans vos relevés.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return 'Renseignez les prix de part si vous voulez les afficher à côté des valorisations.';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return "Renseignez les caractéristiques utiles pour comprendre l'obligation suivie.";
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return 'Renseignez le réseau et le mode de conservation si cela aide à distinguer vos lignes.';
+  }
+
+  return 'Aucune information supplémentaire n’est requise pour ce type.';
+}
+
+function getSymbolPlaceholder(assetType: string) {
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return 'BTC, ETH, SOL';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return 'CORUM, IROKO...';
+  }
+
+  if (isFundLikeAssetType(assetType)) {
+    return 'Code support ou mnémonique';
+  }
+
+  return 'CW8, AI, VUSA';
+}
+
+function getIsinPlaceholder(assetType: string) {
+  if (
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash ||
+    assetType === PORTFOLIO_POSITION_ASSET_TYPES.other
+  ) {
+    return 'Souvent non applicable';
+  }
+
+  return 'LU1681043599';
 }
