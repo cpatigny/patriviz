@@ -1129,7 +1129,7 @@ describe('portfolio transaction actions', () => {
       },
       userId: 'user-1',
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       null,
     );
 
@@ -1158,7 +1158,7 @@ describe('portfolio transaction actions', () => {
       },
       userId: 'user-1',
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       null,
     );
 
@@ -1178,7 +1178,7 @@ describe('portfolio transaction actions', () => {
     expect(deletePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
   });
 
-  it('blocks deleting a transaction linked to an archived position', async () => {
+  it('deletes a transaction linked to an archived position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
@@ -1187,9 +1187,27 @@ describe('portfolio transaction actions', () => {
       },
       userId: 'user-1',
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
-      null,
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: 'archived-position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '4540.00',
+        assetIsin: null,
+        assetLabel: 'SCPI Corum Origin',
+        assetSymbol: null,
+        assetType: 'SCPI',
+        currency: 'EUR',
+        description: 'Souscription',
+        executedAt: new Date('2025-12-07T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: '4.00000000',
+        unitPrice: '1135.00000000',
+        updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+      },
     );
+    deletePrismaPortfolioTransactionMock.mockResolvedValue(true);
 
     const { deletePortfolioTransactionAction } =
       await import('./transaction-actions');
@@ -1200,11 +1218,16 @@ describe('portfolio transaction actions', () => {
     await expect(
       deletePortfolioTransactionAction(undefined, formData),
     ).resolves.toEqual({
-      message: 'Cette opération est introuvable',
-      status: 'error',
+      deletedTransactionId: 'transaction-1',
+      message: 'Opération supprimée : Achat',
+      status: 'success',
     });
 
-    expect(deletePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+    expect(deletePrismaPortfolioTransactionMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+      transactionId: 'transaction-1',
+    });
   });
 
   it('returns a success state after deleting an accessible transaction', async () => {
@@ -1216,7 +1239,7 @@ describe('portfolio transaction actions', () => {
       },
       userId: 'user-1',
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       {
         id: 'transaction-1',
         portfolioPositionId: null,
@@ -1269,7 +1292,7 @@ describe('portfolio transaction actions', () => {
       },
       userId: 'user-1',
     });
-    findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
       {
         id: 'transaction-1',
         portfolioPositionId: null,

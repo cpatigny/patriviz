@@ -16,7 +16,6 @@ import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
   findPrismaEditablePortfolioTransactionByIdForProfileAndAccount,
-  findPrismaPortfolioTransactionByIdForProfileAndAccount,
   listPrismaPortfolioTransactionsByAccountIdForProfile,
   updatePrismaPortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -154,7 +153,7 @@ export async function deletePortfolioTransactionAction(
   }
 
   const transaction =
-    await findPrismaPortfolioTransactionByIdForProfileAndAccount(
+    await findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
       currentProfile.profile.id,
       accountId,
       transactionId,

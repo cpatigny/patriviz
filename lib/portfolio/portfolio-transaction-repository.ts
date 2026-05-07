@@ -232,16 +232,6 @@ export async function deletePrismaPortfolioTransaction(
       portfolioAccount: {
         ...getActivePortfolioAccountOwnershipFilter(input.profileId),
       },
-      OR: [
-        {
-          portfolioPositionId: null,
-        },
-        {
-          portfolioPosition: {
-            isArchived: false,
-          },
-        },
-      ],
     },
   });
 
