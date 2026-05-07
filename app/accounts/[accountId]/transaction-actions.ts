@@ -12,6 +12,7 @@ import {
 } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
+import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
@@ -247,7 +248,7 @@ async function submitPortfolioTransaction(
   return {
     amountError: null,
     focusField: null,
-    message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[result.transaction.kind]}`,
+    message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${getPortfolioTransactionKindDisplayLabel(result.transaction.kind, result.transaction.assetType)}`,
     status: 'success',
     transaction: result.transaction,
   };

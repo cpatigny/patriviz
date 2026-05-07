@@ -50,6 +50,45 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('parses a bond coupon as the existing position income kind', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    formData.set('executedAt', '2025-12-15');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '18,4');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'PEA', 'BOND'),
+    ).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+        executedAt: '2025-12-15',
+        positionId: 'position-1',
+        amount: '18.4',
+        description: undefined,
+      },
+    });
+  });
+
+  it('rejects position income for a crypto position even outside a crypto account', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.dividend);
+    formData.set('executedAt', '2025-12-15');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '18');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'PEA', 'CRYPTO'),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
+    });
+  });
+
   it('parses and normalizes a valid buy payload linked to a position', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

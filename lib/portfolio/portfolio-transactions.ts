@@ -27,6 +27,7 @@ import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
+import { isPortfolioPositionTransactionKindAllowedForAssetType } from './portfolio-position-transaction-rules';
 export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
@@ -248,6 +249,19 @@ async function resolvePortfolioTransactionPersistenceInput(
     return {
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    };
+  }
+
+  if (
+    linkedPosition &&
+    !isPortfolioPositionTransactionKindAllowedForAssetType(
+      linkedPosition.assetType,
+      normalizedInput.kind,
+    )
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
     };
   }
 

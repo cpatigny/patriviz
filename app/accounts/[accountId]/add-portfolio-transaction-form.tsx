@@ -117,9 +117,12 @@ export function AddPortfolioTransactionForm({
   );
   const selectedPosition =
     positions.find((position) => position.id === selectedPositionId) ?? null;
-  const fallbackPositionAssetType = selectedPosition
-    ? null
-    : initialValues.positionAssetType || null;
+  const fallbackPositionAssetType = getFallbackPositionAssetType(
+    initialValues,
+    selectedPosition,
+  );
+  const selectedPositionAssetType =
+    selectedPosition?.assetType ?? fallbackPositionAssetType;
   const selectedPositionCapabilities =
     getPortfolioTransactionPositionCapabilities(
       accountKind,
@@ -210,6 +213,7 @@ export function AddPortfolioTransactionForm({
         <OperationKindField
           accountKind={accountKind}
           disabled={pending}
+          positionAssetType={selectedPositionAssetType}
           value={kind}
           onValueChange={(nextValue) =>
             setKind(nextValue ?? DEFAULT_PORTFOLIO_TRANSACTION_KIND)
@@ -262,7 +266,7 @@ export function AddPortfolioTransactionForm({
         <StatusAlert
           variant="warning"
           title="Aucune position disponible"
-          description="Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un dividende."
+          description="Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu."
           className="rounded-xl"
         />
       ) : null}
@@ -287,6 +291,7 @@ export function AddPortfolioTransactionForm({
         description={description}
         disabled={pending}
         kind={kind}
+        positionAssetType={selectedPositionAssetType}
         onDescriptionChange={setDescription}
       />
 
@@ -310,6 +315,17 @@ function PortfolioTransactionIdHiddenInput({
   }
 
   return <input type="hidden" name="transactionId" value={transactionId} />;
+}
+
+function getFallbackPositionAssetType(
+  initialValues: PortfolioTransactionFormValues,
+  selectedPosition: PortfolioPositionHoldingSummary | null,
+) {
+  if (selectedPosition) {
+    return null;
+  }
+
+  return initialValues.positionAssetType || null;
 }
 
 function PortfolioTransactionFormAlerts({

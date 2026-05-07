@@ -131,7 +131,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Aucune position disponible')).toBeVisible();
     expect(
       screen.getByText(
-        'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un dividende.',
+        'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu.',
       ),
     ).toBeVisible();
   });
@@ -436,7 +436,7 @@ describe('AddPortfolioTransactionForm', () => {
     ).toBeVisible();
   });
 
-  it('uses the dividend label and placeholder for position income operations', () => {
+  it('uses the dividend placeholder for stock income operations', () => {
     render(
       <AddPortfolioTransactionForm
         action={noopAction}
@@ -453,8 +453,37 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Libellé')).toBeVisible();
     expect(
       screen.getByPlaceholderText(
-        'Dividende Air Liquide, coupon obligataire...',
+        'Dividende Air Liquide, revenu de position...',
       ),
+    ).toBeVisible();
+  });
+
+  it('uses coupon wording for bond income operations', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'DIVIDEND',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'BOND',
+            label: 'OAT 2034',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    ).toHaveTextContent('Coupon');
+    expect(
+      screen.getByPlaceholderText('Coupon obligataire OAT, intérêt annuel...'),
     ).toBeVisible();
   });
 
@@ -495,7 +524,38 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     expect(screen.queryByText('Dividende')).toBeNull();
-    expect(screen.getByText('Achat')).toBeVisible();
+    expect(screen.getAllByText('Achat')).not.toHaveLength(0);
+    expect(screen.getByText('Vente')).toBeVisible();
+  });
+
+  it('does not offer income for a selected crypto position in a PEA account', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CRYPTO',
+            label: 'Bitcoin',
+            symbol: 'BTC',
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.queryByText('Dividende')).toBeNull();
+    expect(screen.queryByText('Revenu')).toBeNull();
+    expect(screen.getAllByText('Achat')).not.toHaveLength(0);
     expect(screen.getByText('Vente')).toBeVisible();
   });
 

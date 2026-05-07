@@ -40,6 +40,10 @@ import {
   getPortfolioPositionCapabilities,
   type PortfolioPositionCapabilities,
 } from '@/lib/portfolio/portfolio-position-capabilities';
+import {
+  getPortfolioTransactionKindDisplayLabel,
+  isPortfolioPositionTransactionKindAllowedForAssetType,
+} from '@/lib/portfolio/portfolio-position-transaction-rules';
 
 import { formatCurrency, formatQuantity } from './account-detail-formatters';
 import { PortfolioDateField } from './portfolio-date-field';
@@ -55,15 +59,24 @@ export function OperationKindField({
   accountKind,
   disabled,
   onValueChange,
+  positionAssetType,
   value,
 }: {
   accountKind: PortfolioAccountKind;
   disabled: boolean;
   onValueChange: (nextValue: PortfolioTransactionKind | null) => void;
+  positionAssetType?: PortfolioPositionAssetType | null;
   value: PortfolioTransactionKind;
 }) {
   const positionPortfolioTransactionKindOptions =
-    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind];
+    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].filter(
+      (option) =>
+        !positionAssetType ||
+        isPortfolioPositionTransactionKindAllowedForAssetType(
+          positionAssetType,
+          option,
+        ),
+    );
 
   return (
     <Select value={value} onValueChange={onValueChange}>
@@ -74,7 +87,10 @@ export function OperationKindField({
         disabled={disabled}
       >
         <SelectValue placeholder="Sélectionnez un type">
-          {PORTFOLIO_TRANSACTION_KIND_LABELS[value]}
+          {getPortfolioTransactionKindDisplayLabel(
+            value,
+            positionAssetType ?? null,
+          )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent className="rounded-xl border-border bg-card text-white">
@@ -82,7 +98,10 @@ export function OperationKindField({
           <SelectLabel>Position</SelectLabel>
           {positionPortfolioTransactionKindOptions.map((option) => (
             <SelectItem key={option} value={option} size="lg">
-              {PORTFOLIO_TRANSACTION_KIND_LABELS[option]}
+              {getPortfolioTransactionKindDisplayLabel(
+                option,
+                positionAssetType ?? null,
+              )}
             </SelectItem>
           ))}
         </SelectGroup>
@@ -295,12 +314,14 @@ export function PortfolioTransactionDescriptionField({
   description,
   disabled,
   kind,
+  positionAssetType,
   onDescriptionChange,
 }: {
   accountKind: PortfolioAccountKind;
   description: string;
   disabled: boolean;
   kind: PortfolioTransactionKind;
+  positionAssetType?: PortfolioPositionAssetType | null;
   onDescriptionChange: (value: string) => void;
 }) {
   return (
@@ -314,6 +335,7 @@ export function PortfolioTransactionDescriptionField({
         placeholder={getPortfolioTransactionDescriptionPlaceholder(
           accountKind,
           kind,
+          positionAssetType ?? null,
         )}
         maxLength={MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH}
         value={description}
@@ -591,6 +613,7 @@ function getPortfolioTransactionDescriptionLabel(
 function getPortfolioTransactionDescriptionPlaceholder(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
+  positionAssetType: PortfolioPositionAssetType | null,
 ) {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
@@ -602,12 +625,36 @@ function getPortfolioTransactionDescriptionPlaceholder(
     case PORTFOLIO_TRANSACTION_KINDS.fee:
       return "Frais de tenue, commission d'ordre, frais de gestion...";
     case PORTFOLIO_TRANSACTION_KINDS.dividend:
-      return 'Dividende Air Liquide, coupon obligataire...';
+      return getIncomePlaceholder(positionAssetType);
     case PORTFOLIO_TRANSACTION_KINDS.buy:
       return getBuyPlaceholder(accountKind);
     case PORTFOLIO_TRANSACTION_KINDS.sell:
       return getSellPlaceholder(accountKind);
   }
+}
+
+function getIncomePlaceholder(
+  positionAssetType: PortfolioPositionAssetType | null,
+) {
+  if (positionAssetType === 'BOND') {
+    return 'Coupon obligataire OAT, intérêt annuel...';
+  }
+
+  if (positionAssetType === 'SCPI') {
+    return 'Revenu trimestriel de SCPI, acompte sur distribution...';
+  }
+
+  if (
+    positionAssetType === 'FUND' ||
+    positionAssetType === 'OPCVM' ||
+    positionAssetType === 'SICAV' ||
+    positionAssetType === 'FCP' ||
+    positionAssetType === 'EURO_FUND'
+  ) {
+    return 'Distribution du support, revenu versé...';
+  }
+
+  return 'Dividende Air Liquide, revenu de position...';
 }
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {

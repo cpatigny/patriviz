@@ -20,6 +20,7 @@ import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
 } from '@/lib/portfolio/portfolio-position-capabilities';
+import { isPortfolioPositionTransactionKindAllowedForAssetType } from '@/lib/portfolio/portfolio-position-transaction-rules';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
 
@@ -264,6 +265,7 @@ export function parseCreatePortfolioTransactionFormData(
     : parsePositionLinkedPortfolioTransactionFormData(
         formData,
         accountKind,
+        positionAssetType,
         tradeInputMode,
         commonFields,
         rawKind,
@@ -296,6 +298,7 @@ export function parseCreatePortfolioTransactionFormData(
 function parsePositionLinkedPortfolioTransactionFormData(
   formData: FormData,
   accountKind: PortfolioAccountKind,
+  positionAssetType: PortfolioPositionAssetType | null,
   tradeInputMode: PortfolioAccountTradeInputMode,
   commonFields: {
     description: string | null | undefined;
@@ -305,6 +308,16 @@ function parsePositionLinkedPortfolioTransactionFormData(
   rawKind: string | null | undefined,
 ) {
   if (!isAllowedPositionTransactionKind(accountKind, rawKind)) {
+    return null;
+  }
+
+  if (
+    positionAssetType &&
+    !isPortfolioPositionTransactionKindAllowedForAssetType(
+      positionAssetType,
+      rawKind,
+    )
+  ) {
     return null;
   }
 
