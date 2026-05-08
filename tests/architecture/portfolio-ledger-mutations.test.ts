@@ -5,6 +5,10 @@ const workspaceRoot = process.cwd();
 const sourceRoots = ['app', 'lib', 'scripts'] as const;
 const prismaWriteMethods =
   'create|createMany|update|updateMany|delete|deleteMany|upsert';
+const devOnlyPortfolioSqlFiles = new Set([
+  path.normalize('scripts/dev-portfolio-db.js'),
+  path.normalize('scripts/seed-demo-portfolio-runner.js'),
+]);
 const protectedPortfolioMutationRules = [
   {
     allowedFiles: new Set([
@@ -29,9 +33,39 @@ const protectedPortfolioMutationRules = [
     label: 'position lifecycle writes',
     pattern: new RegExp(`portfolioPosition\\.(${prismaWriteMethods})\\s*\\(`),
   },
+  {
+    allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-valuation-repository.ts'),
+    ]),
+    label: 'valuation snapshot writes',
+    pattern: new RegExp(
+      `portfolioValuationSnapshot\\.(${prismaWriteMethods})\\s*\\(`,
+    ),
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio account SQL writes',
+    pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioAccount"/,
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio position SQL writes',
+    pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioPosition"/,
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio transaction SQL writes',
+    pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioTransaction"/,
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio valuation SQL writes',
+    pattern:
+      /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioValuationSnapshot"/,
+  },
 ];
 
-describe('portfolio ledger mutation architecture', () => {
+describe('portfolio mutation architecture', () => {
   it.each(protectedPortfolioMutationRules)(
     'keeps $label behind its repository boundary',
     async ({ allowedFiles, pattern }) => {
@@ -76,7 +110,11 @@ async function listSourceFiles(directory: string): Promise<string[]> {
       continue;
     }
 
-    if (/\.(mjs|ts|tsx)$/.test(entry.name)) {
+    if (/\.(test|spec)\.(js|mjs|ts|tsx)$/.test(entry.name)) {
+      continue;
+    }
+
+    if (/\.(js|mjs|ts|tsx)$/.test(entry.name)) {
       files.push(entryPath);
     }
   }

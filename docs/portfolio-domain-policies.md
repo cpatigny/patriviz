@@ -11,11 +11,17 @@ as the portfolio feature grows.
   `lib/portfolio/portfolio-account-repository.ts`.
 - `PortfolioPosition` writes must go through
   `lib/portfolio/portfolio-position-repository.ts`.
+- `PortfolioValuationSnapshot` writes must go through
+  `lib/portfolio/portfolio-valuation-repository.ts`.
 - Imports, admin tooling, scripts, and future batch edits should call domain
   services or repository methods instead of writing Prisma rows directly.
+- The only direct portfolio SQL exceptions are the dev-only deterministic demo
+  seed and cleanup helpers in `scripts/seed-demo-portfolio-runner.js` and
+  `scripts/dev-portfolio-db.js`. Those scripts recreate controlled local QA
+  fixtures; they are not import/admin mutation paths.
 
 The architecture test in `tests/architecture/portfolio-ledger-mutations.test.ts`
-guards these boundaries for runtime source folders.
+guards these boundaries for runtime source folders, including JS scripts.
 
 ## Ledger Invariants
 
