@@ -17,10 +17,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
-import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
-} from '@/lib/portfolio/portfolio-account-behavior';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import type {
   PortfolioAccountKind,
@@ -35,6 +32,7 @@ import {
   AccountDialogFormActions,
   PortfolioValuationBasisHelp,
 } from './account-detail-section-primitives';
+import { getPortfolioValuationFormCopy } from './account-detail-copy';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
@@ -334,35 +332,6 @@ function getUnheldPositionsWarningDescription(positionCount: number) {
   }
 
   return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
-}
-
-function getPortfolioValuationFormCopy(accountKind: PortfolioAccountKind) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return {
-      includeUnheldDescription:
-        'Utile pour compléter une ancienne date de solde.',
-      rowHeaderLabel: 'Solde',
-      selectionDescription: 'Renseignez le solde du compte à la date choisie.',
-    };
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return {
-      includeUnheldDescription:
-        'Utile pour compléter une ancienne date de valorisation du plan.',
-      rowHeaderLabel: 'Support',
-      selectionDescription:
-        'Les supports que les opérations enregistrées indiquent comme sortis ou soldés à ce jour sont masqués par défaut.',
-    };
-  }
-
-  return {
-    includeUnheldDescription:
-      'Utile pour compléter une ancienne date de valorisation.',
-    rowHeaderLabel: 'Position',
-    selectionDescription:
-      'Les positions que les achats et ventes enregistrés indiquent comme vendues ou soldées à ce jour sont masquées par défaut.',
-  };
 }
 
 function shouldShowUnheldStatus(position: PortfolioPositionHoldingSummary) {

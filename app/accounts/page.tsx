@@ -13,10 +13,10 @@ import {
   PORTFOLIO_ACCOUNT_CATEGORIES,
   PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS,
   PORTFOLIO_ACCOUNT_CATEGORY_LABELS,
-  PORTFOLIO_ACCOUNT_KIND_CATEGORIES,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { getPortfolioAccountCategory } from '@/lib/portfolio/portfolio-account-behavior';
 import {
   countPrismaPortfolioAccountsLinkedData,
   listPrismaActivePortfolioAccountsByProfileId,
@@ -203,7 +203,7 @@ function getAccountsEmptyState(showsArchivedAccounts: boolean) {
 function groupPortfolioAccountsByCategory(accounts: PortfolioAccountSummary[]) {
   return ACCOUNT_CATEGORY_ORDER.map((category) => ({
     accounts: accounts.filter(
-      (account) => PORTFOLIO_ACCOUNT_KIND_CATEGORIES[account.kind] === category,
+      (account) => getPortfolioAccountCategory(account.kind) === category,
     ),
     category,
   })).filter((group) => group.accounts.length > 0);

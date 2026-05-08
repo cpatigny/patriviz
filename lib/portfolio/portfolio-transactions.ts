@@ -5,7 +5,6 @@
 
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -28,7 +27,7 @@ import {
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
 import { isPortfolioPositionTransactionKindAllowedForAssetType } from './portfolio-position-transaction-rules';
-import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
+import { isPortfolioTransactionKindAllowedForAccountKind } from './portfolio-transaction-kind-policy';
 export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
@@ -558,20 +557,7 @@ function isAccountKindCompatibleTransaction(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
 ) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
-      (allowedKind) => allowedKind === kind,
-    );
-  }
-
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.fee ||
-    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
-      (allowedKind) => allowedKind === kind,
-    )
-  );
+  return isPortfolioTransactionKindAllowedForAccountKind(accountKind, kind);
 }
 
 /**

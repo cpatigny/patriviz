@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
-import { isEmployeeSavingsPortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import {
   getDefaultPortfolioPositionAssetTypeForAccountKind,
   getPortfolioAccountAllowedPositionAssetTypes,
@@ -42,6 +41,7 @@ import {
   createPortfolioPositionAction,
   type PortfolioPositionFormState,
 } from './actions';
+import { getPortfolioPositionFormCopy } from './account-detail-copy';
 import {
   AccountDialogFormActions,
   AccountFormField,
@@ -497,28 +497,6 @@ function PortfolioPositionFormView({
       />
     </form>
   );
-}
-
-function getPortfolioPositionFormCopy(accountKind: PortfolioAccountKind) {
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return {
-      identificationDescription:
-        'Nommez le support tel qu’il apparaît sur votre relevé du plan.',
-      labelField: 'Nom du support',
-      trackingDescription:
-        'Le type de support détermine les champs proposés pour les opérations, les valorisations et les calculs.',
-      typeField: 'Type de support',
-    };
-  }
-
-  return {
-    identificationDescription:
-      'Nommez la ligne telle que vous voulez la retrouver dans le compte.',
-    labelField: 'Nom de la position',
-    trackingDescription:
-      'Le type détermine les champs proposés pour les opérations, les valorisations et les calculs.',
-    typeField: 'Type de position',
-  };
 }
 
 function defaultPortfolioPositionTypeOption(

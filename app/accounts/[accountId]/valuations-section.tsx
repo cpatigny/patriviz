@@ -43,6 +43,7 @@ import {
 } from './account-detail-section-primitives';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
@@ -102,6 +103,7 @@ export function ValuationHistorySection({
   const canCreateValuations = positions.length > 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const copy = getValuationHistoryCopy(
     singleBalance,
     employeeSavings,
@@ -179,10 +181,7 @@ export function ValuationHistorySection({
                       <TableHead
                         className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
                       >
-                        {getValuationSubjectLabel(
-                          singleBalance,
-                          employeeSavings,
-                        )}
+                        {subjectCopy.positionColumnLabel}
                       </TableHead>
                       <TableHead
                         className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
@@ -416,21 +415,6 @@ function getCompactValuationGroupDescription(
   }
 
   return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''}`;
-}
-
-function getValuationSubjectLabel(
-  singleBalance: boolean,
-  employeeSavings: boolean,
-) {
-  if (singleBalance) {
-    return 'Solde';
-  }
-
-  if (employeeSavings) {
-    return 'Support';
-  }
-
-  return 'Position';
 }
 
 function getValuationHistoryCopy(

@@ -3,23 +3,124 @@
  * services and account-detail UI components.
  */
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_CATEGORIES,
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountCategory,
+  PortfolioAccountKind,
+  PortfolioAccountTradeInputMode,
+} from '@/lib/types/portfolio';
 
-const SINGLE_BALANCE_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
-  PORTFOLIO_ACCOUNT_KINDS.livretA,
-  PORTFOLIO_ACCOUNT_KINDS.ldds,
-  PORTFOLIO_ACCOUNT_KINDS.lep,
-  PORTFOLIO_ACCOUNT_KINDS.pel,
-  PORTFOLIO_ACCOUNT_KINDS.cel,
-  PORTFOLIO_ACCOUNT_KINDS.termDeposit,
-  PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
-]);
+/**
+ * Stable presentation family used by account-detail screens to choose
+ * product-specific wording without duplicating account-kind checks.
+ */
+export type PortfolioAccountPresentationFamily =
+  | 'balance'
+  | 'position'
+  | 'support';
 
-const EMPLOYEE_SAVINGS_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
-  PORTFOLIO_ACCOUNT_KINDS.pee,
-  PORTFOLIO_ACCOUNT_KINDS.perco,
-]);
+/**
+ * Account-kind behavior that must stay aligned across domain validation,
+ * calculations, and UI copy.
+ */
+export type PortfolioAccountBehavior = {
+  canCreateManualPosition: boolean;
+  category: PortfolioAccountCategory;
+  presentationFamily: PortfolioAccountPresentationFamily;
+  singleBalance: boolean;
+  tradeInputMode: PortfolioAccountTradeInputMode;
+};
+
+const INVESTMENT_SECURITY_BEHAVIOR: PortfolioAccountBehavior = {
+  canCreateManualPosition: true,
+  category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+  presentationFamily: 'position',
+  singleBalance: false,
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+};
+
+const INVESTMENT_AMOUNT_BEHAVIOR: PortfolioAccountBehavior = {
+  canCreateManualPosition: true,
+  category: PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+  presentationFamily: 'support',
+  singleBalance: false,
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+};
+
+const EMPLOYEE_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
+  canCreateManualPosition: true,
+  category: PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings,
+  presentationFamily: 'support',
+  singleBalance: false,
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+};
+
+const BANK_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
+  canCreateManualPosition: false,
+  category: PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings,
+  presentationFamily: 'balance',
+  singleBalance: true,
+  tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+};
+
+const PORTFOLIO_ACCOUNT_BEHAVIORS = {
+  [PORTFOLIO_ACCOUNT_KINDS.pea]: INVESTMENT_SECURITY_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: INVESTMENT_AMOUNT_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.brokerage]: INVESTMENT_SECURITY_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.crypto]: {
+    canCreateManualPosition: true,
+    category: PORTFOLIO_ACCOUNT_CATEGORIES.crypto,
+    presentationFamily: 'position',
+    singleBalance: false,
+    tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
+  },
+  [PORTFOLIO_ACCOUNT_KINDS.per]: INVESTMENT_AMOUNT_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.pee]: EMPLOYEE_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.perco]: EMPLOYEE_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.livretA]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.ldds]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.lep]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.pel]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.cel]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: BANK_SAVINGS_BEHAVIOR,
+  [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: BANK_SAVINGS_BEHAVIOR,
+} as const satisfies Record<PortfolioAccountKind, PortfolioAccountBehavior>;
+
+/**
+ * Returns the shared behavior policy for one account kind.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns Domain and presentation behavior for the account kind.
+ */
+export function getPortfolioAccountBehavior(accountKind: PortfolioAccountKind) {
+  return PORTFOLIO_ACCOUNT_BEHAVIORS[accountKind];
+}
+
+/**
+ * Returns the high-level display category for one account kind.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns Account category used by account lists and navigation.
+ */
+export function getPortfolioAccountCategory(accountKind: PortfolioAccountKind) {
+  return getPortfolioAccountBehavior(accountKind).category;
+}
+
+/**
+ * Returns the default trade input mode for one account kind.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns Quantity or amount mode used before a position is selected.
+ */
+export function getPortfolioAccountTradeInputMode(
+  accountKind: PortfolioAccountKind,
+) {
+  return getPortfolioAccountBehavior(accountKind).tradeInputMode;
+}
 
 /**
  * Returns whether an account is tracked as one bank-savings balance instead of
@@ -31,7 +132,7 @@ const EMPLOYEE_SAVINGS_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
 export function isSingleBalancePortfolioAccountKind(
   accountKind: PortfolioAccountKind,
 ) {
-  return SINGLE_BALANCE_ACCOUNT_KINDS.has(accountKind);
+  return getPortfolioAccountBehavior(accountKind).singleBalance;
 }
 
 /**
@@ -43,7 +144,10 @@ export function isSingleBalancePortfolioAccountKind(
 export function isEmployeeSavingsPortfolioAccountKind(
   accountKind: PortfolioAccountKind,
 ) {
-  return EMPLOYEE_SAVINGS_ACCOUNT_KINDS.has(accountKind);
+  return (
+    getPortfolioAccountBehavior(accountKind).category ===
+    PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings
+  );
 }
 
 /**
@@ -55,5 +159,5 @@ export function isEmployeeSavingsPortfolioAccountKind(
 export function canCreateManualPortfolioPosition(
   accountKind: PortfolioAccountKind,
 ) {
-  return !isSingleBalancePortfolioAccountKind(accountKind);
+  return getPortfolioAccountBehavior(accountKind).canCreateManualPosition;
 }

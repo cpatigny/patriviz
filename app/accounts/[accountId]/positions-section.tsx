@@ -53,6 +53,7 @@ import {
   AccountTabEmptyState,
 } from './account-detail-section-primitives';
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
@@ -109,6 +110,7 @@ export function PositionsSection({
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
   const copy = getPositionsSectionCopy(singleBalance, employeeSavings);
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
 
@@ -194,6 +196,7 @@ export function PositionsSection({
               readOnly={readOnly}
               employeeSavings={employeeSavings}
               singleBalance={singleBalance}
+              subjectColumnLabel={subjectCopy.positionColumnLabel}
               onPositionCreated={onPositionCreated}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
@@ -214,6 +217,7 @@ export function PositionsSection({
             readOnly={readOnly}
             employeeSavings={employeeSavings}
             singleBalance={singleBalance}
+            subjectColumnLabel={subjectCopy.positionColumnLabel}
             onPositionUpdated={onPositionUpdated}
           />
         )}
@@ -239,6 +243,7 @@ function PositionList({
   readOnly,
   employeeSavings,
   singleBalance,
+  subjectColumnLabel,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -265,6 +270,7 @@ function PositionList({
   readOnly: boolean;
   employeeSavings: boolean;
   singleBalance: boolean;
+  subjectColumnLabel: string;
 }) {
   if (positions.length === 0) {
     return (
@@ -323,6 +329,7 @@ function PositionList({
             referencePositions={positions}
             employeeSavings={employeeSavings}
             singleBalance={singleBalance}
+            subjectColumnLabel={subjectColumnLabel}
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
@@ -347,6 +354,7 @@ function PositionGroupEntries({
   referencePositions,
   employeeSavings,
   singleBalance,
+  subjectColumnLabel,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -368,6 +376,7 @@ function PositionGroupEntries({
   referencePositions: PortfolioPositionHoldingSummary[];
   employeeSavings: boolean;
   singleBalance: boolean;
+  subjectColumnLabel: string;
 }) {
   return (
     <>
@@ -403,7 +412,7 @@ function PositionGroupEntries({
               <TableHead
                 className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
-                {getPositionColumnLabel(singleBalance, employeeSavings)}
+                {subjectColumnLabel}
               </TableHead>
               <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 Type
@@ -672,21 +681,6 @@ function getPositionsSectionCopy(
       "Les positions archivées apparaîtront ici lorsqu'elles ne sont plus suivies mais que leur historique doit rester consultable.",
     emptyArchivedTitle: 'Aucune position archivée',
   };
-}
-
-function getPositionColumnLabel(
-  singleBalance: boolean,
-  employeeSavings: boolean,
-) {
-  if (singleBalance) {
-    return 'Solde';
-  }
-
-  if (employeeSavings) {
-    return 'Support';
-  }
-
-  return 'Position';
 }
 
 function formatPositionCount(count: number, singleBalance: boolean) {

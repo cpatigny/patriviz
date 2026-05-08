@@ -22,10 +22,6 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
-import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
-} from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import type {
   PortfolioAccountKind,
@@ -52,6 +48,10 @@ import {
   groupAccountDetailItems,
 } from './account-detail-section-primitives';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
+import {
+  getAccountDetailSubjectCopy,
+  getTransactionsEmptyDescription,
+} from './account-detail-copy';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 
@@ -93,7 +93,7 @@ export function TransactionsSection({
   const transactionsByMonth = groupTransactionsByMonth(transactions);
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
-  const copy = getTransactionsSectionCopy(accountKind);
+  const emptyDescription = getTransactionsEmptyDescription(accountKind);
 
   return (
     <section className="space-y-4">
@@ -272,7 +272,7 @@ export function TransactionsSection({
         <AccountTabEmptyState
           label="Opérations"
           title="Aucune opération pour le moment"
-          description={copy.emptyDescription}
+          description={emptyDescription}
           action={
             readOnly ? null : (
               <AddPortfolioTransactionDialog
@@ -680,36 +680,7 @@ function getTransactionKindLabel(
 }
 
 function getArchivedLinkedTransactionLabel(accountKind: PortfolioAccountKind) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return 'Solde archivé';
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return 'Support archivé';
-  }
-
-  return 'Position archivée';
-}
-
-function getTransactionsSectionCopy(accountKind: PortfolioAccountKind) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return {
-      emptyDescription:
-        'Commencez par enregistrer le solde initial, puis les versements, retraits et intérêts déjà passés sur ce compte.',
-    };
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return {
-      emptyDescription:
-        'Commencez par enregistrer les versements, arbitrages, déblocages, distributions ou frais déjà passés sur ce plan.',
-    };
-  }
-
-  return {
-    emptyDescription:
-      'Commencez par enregistrer les versements, retraits, revenus de positions ou frais déjà passés sur ce compte.',
-  };
+  return getAccountDetailSubjectCopy(accountKind).archivedLabel;
 }
 
 function isPositionValuationTransaction(

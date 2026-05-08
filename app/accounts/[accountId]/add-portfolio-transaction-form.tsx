@@ -11,10 +11,6 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
-} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -25,6 +21,10 @@ import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
 import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
+import {
+  getAccountDetailSubjectCopy,
+  getMissingTransactionSubjectDescription,
+} from './account-detail-copy';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
 import {
   OperationKindField,
@@ -119,36 +119,15 @@ export function AddPortfolioTransactionForm({
     action,
     INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE,
   );
-  const selectedPosition =
-    positions.find((position) => position.id === selectedPositionId) ?? null;
-  const fallbackPositionAssetType = getFallbackPositionAssetType(
-    initialValues,
-    selectedPosition,
-  );
-  const selectedPositionAssetType =
-    selectedPosition?.assetType ?? fallbackPositionAssetType;
-  const selectedPositionCapabilities =
-    getPortfolioTransactionPositionCapabilities(
-      accountKind,
-      selectedPosition,
-      fallbackPositionAssetType,
-    );
-  const selectedTradeInputMode = selectedPositionCapabilities.tradeInputMode;
-  const missingInitialPositionLabel = getMissingInitialPositionLabel(
-    initialValues,
-    selectedPosition,
-  );
-  const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
+  const transactionFormState = usePortfolioTransactionDerivedState({
     accountKind,
+    amount,
+    initialValues,
     kind,
-    quantity || amount,
-    selectedPosition,
-  );
-  const emptySellHoldingWarning = getEmptySellHoldingWarning(
-    accountKind,
-    kind,
-    selectedPosition,
-  );
+    positions,
+    quantity,
+    selectedPositionId,
+  });
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -193,13 +172,8 @@ export function AddPortfolioTransactionForm({
     });
   }, [state.focusField, state.status]);
 
-  const transactionUiState = getPortfolioTransactionUiState(
-    kind,
-    positions.length,
-    selectedTradeInputMode,
-  );
   const alertId = 'portfolio-transaction-form-alert';
-  const linkedResourceCopy = getLinkedResourceCopy(accountKind);
+  const linkedResourceCopy = getAccountDetailSubjectCopy(accountKind);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -211,7 +185,9 @@ export function AddPortfolioTransactionForm({
 
       <PortfolioTransactionFormAlerts
         alertId={alertId}
-        missingInitialPositionLabel={missingInitialPositionLabel}
+        missingInitialPositionLabel={
+          transactionFormState.missingInitialPositionLabel
+        }
         state={state}
       />
 
@@ -220,7 +196,7 @@ export function AddPortfolioTransactionForm({
         <OperationKindField
           accountKind={accountKind}
           disabled={pending}
-          positionAssetType={selectedPositionAssetType}
+          positionAssetType={transactionFormState.selectedPositionAssetType}
           value={kind}
           onValueChange={(nextValue) =>
             setKind(nextValue ?? DEFAULT_PORTFOLIO_TRANSACTION_KIND)
@@ -238,12 +214,12 @@ export function AddPortfolioTransactionForm({
         disabled={pending}
         executedAt={executedAt}
         kind={kind}
-        positionCapabilities={selectedPositionCapabilities}
+        positionCapabilities={transactionFormState.selectedPositionCapabilities}
         quantity={quantity}
         quantityInputRef={quantityInputRef}
-        selectedPosition={selectedPosition}
+        selectedPosition={transactionFormState.selectedPosition}
         showAlertDescription={Boolean(state.message)}
-        showsAmountInput={transactionUiState.showsAmountInput}
+        showsAmountInput={transactionFormState.uiState.showsAmountInput}
         onAmountChange={setAmount}
         onExecutedAtChange={setExecutedAt}
         onQuantityChange={setQuantity}
@@ -251,11 +227,11 @@ export function AddPortfolioTransactionForm({
 
       <SellHoldingWarning
         accountKind={accountKind}
-        emptyDescription={emptySellHoldingWarning}
-        exceedsDescription={sellExceedsHoldingWarning}
+        emptyDescription={transactionFormState.emptySellHoldingWarning}
+        exceedsDescription={transactionFormState.sellExceedsHoldingWarning}
       />
 
-      {transactionUiState.isPositionLinkedOperation && (
+      {transactionFormState.uiState.isPositionLinkedOperation && (
         <PortfolioPositionComboboxField
           ref={positionInputRef}
           alertId={alertId}
@@ -271,24 +247,28 @@ export function AddPortfolioTransactionForm({
         />
       )}
 
-      {transactionUiState.showsMissingPositionNotice ? (
+      {transactionFormState.uiState.showsMissingPositionNotice ? (
         <StatusAlert
           variant="warning"
           title={linkedResourceCopy.emptyTitle}
-          description={getMissingPositionNoticeDescription(accountKind)}
+          description={getMissingTransactionSubjectDescription(accountKind)}
           className="rounded-xl"
         />
       ) : null}
 
-      {transactionUiState.isTradeOperation ? (
+      {transactionFormState.uiState.isTradeOperation ? (
         <PortfolioTransactionTradeFields
           accountKind={accountKind}
           alertId={alertId}
           disabled={pending}
           feeAmount={feeAmount}
           feeAmountInputRef={feeAmountInputRef}
-          showsUnitPriceInput={!transactionUiState.showsTradeAmountInput}
-          positionCapabilities={selectedPositionCapabilities}
+          showsUnitPriceInput={
+            !transactionFormState.uiState.showsTradeAmountInput
+          }
+          positionCapabilities={
+            transactionFormState.selectedPositionCapabilities
+          }
           unitPrice={unitPrice}
           unitPriceInputRef={unitPriceInputRef}
           onFeeAmountChange={setFeeAmount}
@@ -301,7 +281,7 @@ export function AddPortfolioTransactionForm({
         description={description}
         disabled={pending}
         kind={kind}
-        positionAssetType={selectedPositionAssetType}
+        positionAssetType={transactionFormState.selectedPositionAssetType}
         onDescriptionChange={setDescription}
       />
 
@@ -315,39 +295,64 @@ export function AddPortfolioTransactionForm({
   );
 }
 
-function getLinkedResourceCopy(accountKind: PortfolioAccountKind) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return {
-      emptyTitle: 'Aucun solde disponible',
-      fieldLabel: 'Solde concerné',
-    };
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return {
-      emptyTitle: 'Aucun support disponible',
-      fieldLabel: 'Support concerné',
-    };
-  }
+function usePortfolioTransactionDerivedState({
+  accountKind,
+  amount,
+  initialValues,
+  kind,
+  positions,
+  quantity,
+  selectedPositionId,
+}: {
+  accountKind: PortfolioAccountKind;
+  amount: string;
+  initialValues: PortfolioTransactionFormValues;
+  kind: PortfolioTransactionKind;
+  positions: PortfolioPositionHoldingSummary[];
+  quantity: string;
+  selectedPositionId: string;
+}) {
+  const selectedPosition =
+    positions.find((position) => position.id === selectedPositionId) ?? null;
+  const fallbackPositionAssetType = getFallbackPositionAssetType(
+    initialValues,
+    selectedPosition,
+  );
+  const selectedPositionAssetType =
+    selectedPosition?.assetType ?? fallbackPositionAssetType;
+  const selectedPositionCapabilities =
+    getPortfolioTransactionPositionCapabilities(
+      accountKind,
+      selectedPosition,
+      fallbackPositionAssetType,
+    );
+  const uiState = getPortfolioTransactionUiState(
+    kind,
+    positions.length,
+    selectedPositionCapabilities.tradeInputMode,
+  );
 
   return {
-    emptyTitle: 'Aucune position disponible',
-    fieldLabel: 'Position concernée',
+    emptySellHoldingWarning: getEmptySellHoldingWarning(
+      accountKind,
+      kind,
+      selectedPosition,
+    ),
+    missingInitialPositionLabel: getMissingInitialPositionLabel(
+      initialValues,
+      selectedPosition,
+    ),
+    selectedPosition,
+    selectedPositionAssetType,
+    selectedPositionCapabilities,
+    sellExceedsHoldingWarning: getSellExceedsHoldingWarning(
+      accountKind,
+      kind,
+      quantity || amount,
+      selectedPosition,
+    ),
+    uiState,
   };
-}
-
-function getMissingPositionNoticeDescription(
-  accountKind: PortfolioAccountKind,
-) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return "Le solde unique de ce compte n'est pas encore disponible. Initialisez le solde avant d'enregistrer un versement, un retrait ou un intérêt.";
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
-  }
-
-  return 'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu.';
 }
 
 function PortfolioTransactionIdHiddenInput({

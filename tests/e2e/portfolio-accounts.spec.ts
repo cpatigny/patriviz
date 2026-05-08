@@ -275,6 +275,8 @@ function getPositionCreationCopyForAccountKind(
   accountKind: PortfolioAccountKind,
 ) {
   if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
   ) {

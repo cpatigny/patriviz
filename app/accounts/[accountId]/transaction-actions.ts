@@ -10,13 +10,11 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import {
-  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_LABELS,
-} from '@/lib/constants/portfolio';
+import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
+import { isPortfolioPositionLinkedTransactionKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
 import {
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
@@ -266,7 +264,7 @@ async function submitPortfolioTransaction(
   return actionSuccessState({
     amountError: null,
     focusField: null,
-    message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${getPortfolioTransactionKindDisplayLabel(result.transaction.kind, result.transaction.assetType)}`,
+    message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${getPortfolioTransactionKindDisplayLabel(result.transaction.kind, result.transaction.assetType, actionContext.account.kind)}`,
     transaction: result.transaction,
   });
 }
@@ -491,11 +489,7 @@ async function resolveSubmittedPositionAssetType(
 ) {
   const rawKind = formData.get('kind')?.toString().trim() ?? '';
 
-  if (
-    !PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
-      (kind) => kind === rawKind,
-    )
-  ) {
+  if (!isPortfolioPositionLinkedTransactionKind(accountKind, rawKind)) {
     return null;
   }
 

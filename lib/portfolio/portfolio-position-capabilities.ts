@@ -8,6 +8,7 @@ import {
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
+import { getPortfolioAccountTradeInputMode } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
@@ -311,16 +312,7 @@ export function getDefaultPortfolioAccountTradeInputMode(
 
 function isAmountOnlyAccountKind(accountKind: PortfolioAccountKind) {
   return (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.livretA ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.ldds ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.lep ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther
+    getPortfolioAccountTradeInputMode(accountKind) ===
+    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
   );
 }

@@ -20,13 +20,12 @@ import {
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
-  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
+  getPortfolioAccountBehavior,
+  type PortfolioAccountPresentationFamily,
 } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
@@ -46,38 +45,90 @@ import {
   getPortfolioTransactionKindDisplayLabel,
   isPortfolioPositionTransactionKindAllowedForAssetType,
 } from '@/lib/portfolio/portfolio-position-transaction-rules';
+import {
+  getPortfolioAccountLevelTransactionKinds,
+  getPortfolioPositionLinkedTransactionKinds,
+} from '@/lib/portfolio/portfolio-transaction-kind-policy';
 
 import { formatCurrency, formatQuantity } from './account-detail-formatters';
 import { AccountFormField } from './account-detail-section-primitives';
 import { PortfolioDateField } from './portfolio-date-field';
 import type { PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
-const accountPortfolioTransactionKindOptions = [
-  PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-  PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
-  PORTFOLIO_TRANSACTION_KINDS.fee,
-] as const satisfies readonly PortfolioTransactionKind[];
+type PortfolioTransactionFieldCopy = {
+  emptyHoldingWarningTitle: string;
+  emptySellHoldingWarning: string;
+  exceedsHoldingWarningTitle: string;
+  feeLabel: string;
+  formatExceedsWarning: (
+    holdingLabel: string,
+    formattedHolding: string,
+  ) => string;
+  groupLabel: string;
+  holdingLabel: string;
+  incomeAmountLabel: string;
+  presentationFamily: PortfolioAccountPresentationFamily;
+};
 
-function getAccountPortfolioTransactionKindOptions(
+function getPortfolioTransactionFieldCopy(
   accountKind: PortfolioAccountKind,
-) {
-  return isSingleBalancePortfolioAccountKind(accountKind)
-    ? []
-    : accountPortfolioTransactionKindOptions;
-}
+): PortfolioTransactionFieldCopy {
+  const presentationFamily =
+    getPortfolioAccountBehavior(accountKind).presentationFamily;
 
-function getPositionTransactionGroupLabel(accountKind: PortfolioAccountKind) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return 'Solde';
+  if (presentationFamily === 'balance') {
+    return {
+      emptyHoldingWarningTitle: 'Solde non alimenté actuellement',
+      emptySellHoldingWarning:
+        "Ce solde n'est pas alimenté actuellement. Vérifiez les mouvements existants avant d'enregistrer un retrait.",
+      exceedsHoldingWarningTitle: 'Retrait supérieur au solde suivi',
+      feeLabel: 'Frais',
+      formatExceedsWarning: (holdingLabel, formattedHolding) =>
+        `Vous essayez de retirer plus que le ${holdingLabel} : ${formattedHolding}. Diminuez le retrait ou corrigez les mouvements enregistrés.`,
+      groupLabel: 'Solde',
+      holdingLabel: 'solde suivi',
+      incomeAmountLabel: "Montant de l'intérêt",
+      presentationFamily,
+    };
   }
 
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return 'Support';
+  if (presentationFamily === 'support') {
+    return {
+      emptyHoldingWarningTitle: 'Support non détenu actuellement',
+      emptySellHoldingWarning:
+        "Ce support n'a pas de montant suivi actuellement. Vérifiez les opérations existantes avant d'enregistrer un arbitrage sortant ou un déblocage.",
+      exceedsHoldingWarningTitle: 'Sortie supérieure au support détenu',
+      feeLabel: 'Frais du plan',
+      formatExceedsWarning: (holdingLabel, formattedHolding) =>
+        `Vous essayez de sortir plus que le ${holdingLabel} : ${formattedHolding}. Diminuez l'opération ou corrigez les versements, arbitrages et déblocages enregistrés.`,
+      groupLabel: 'Support',
+      holdingLabel: 'montant actuellement suivi sur ce support',
+      incomeAmountLabel: 'Montant distribué',
+      presentationFamily,
+    };
   }
 
-  return 'Position';
+  return {
+    emptyHoldingWarningTitle: 'Position non détenue actuellement',
+    emptySellHoldingWarning:
+      "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
+    exceedsHoldingWarningTitle: 'Vente supérieure à la position détenue',
+    feeLabel: 'Frais',
+    formatExceedsWarning: (holdingLabel, formattedHolding) =>
+      `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`,
+    groupLabel: 'Position',
+    holdingLabel: '',
+    incomeAmountLabel: 'Montant',
+    presentationFamily,
+  };
 }
 
+/**
+ * Renders the transaction-kind selector using account and asset policies.
+ *
+ * @param props Field state and handlers for the operation kind selector.
+ * @returns Accessible select for the allowed transaction kinds.
+ */
 export function OperationKindField({
   accountKind,
   disabled,
@@ -92,7 +143,7 @@ export function OperationKindField({
   value: PortfolioTransactionKind;
 }) {
   const positionPortfolioTransactionKindOptions =
-    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].filter(
+    getPortfolioPositionLinkedTransactionKinds(accountKind).filter(
       (option) =>
         !positionAssetType ||
         isPortfolioPositionTransactionKindAllowedForAssetType(
@@ -101,7 +152,7 @@ export function OperationKindField({
         ),
     );
   const accountTransactionKindOptions =
-    getAccountPortfolioTransactionKindOptions(accountKind);
+    getPortfolioAccountLevelTransactionKinds(accountKind);
 
   return (
     <Select value={value} onValueChange={onValueChange}>
@@ -122,7 +173,7 @@ export function OperationKindField({
       <SelectContent className="rounded-xl border-border bg-card text-white">
         <SelectGroup>
           <SelectLabel>
-            {getPositionTransactionGroupLabel(accountKind)}
+            {getPortfolioTransactionFieldCopy(accountKind).groupLabel}
           </SelectLabel>
           {positionPortfolioTransactionKindOptions.map((option) => (
             <SelectItem key={option} value={option} size="lg">
@@ -156,6 +207,12 @@ export function OperationKindField({
   );
 }
 
+/**
+ * Renders the date and primary amount/quantity inputs for a transaction.
+ *
+ * @param props Field values, refs, and capability-derived input metadata.
+ * @returns The primary transaction field grid.
+ */
 export function PortfolioTransactionPrimaryFields({
   accountKind,
   alertId,
@@ -256,6 +313,12 @@ export function PortfolioTransactionPrimaryFields({
   );
 }
 
+/**
+ * Renders the client-side warning shown before an invalid sell/withdrawal.
+ *
+ * @param props Warning descriptions derived from the selected holding.
+ * @returns Warning alert, or null when no warning is needed.
+ */
 export function SellHoldingWarning({
   accountKind,
   emptyDescription,
@@ -284,6 +347,12 @@ export function SellHoldingWarning({
   );
 }
 
+/**
+ * Renders trade-specific price and fee inputs.
+ *
+ * @param props Field values, refs, and input-mode flags for trade rows.
+ * @returns Trade field grid.
+ */
 export function PortfolioTransactionTradeFields({
   accountKind,
   alertId,
@@ -335,11 +404,7 @@ export function PortfolioTransactionTradeFields({
 
       <AccountFormField
         id="portfolio-transaction-fee-amount"
-        label={
-          isEmployeeSavingsPortfolioAccountKind(accountKind)
-            ? 'Frais du plan'
-            : 'Frais'
-        }
+        label={getPortfolioTransactionFieldCopy(accountKind).feeLabel}
         optional
       >
         <CurrencyInput
@@ -359,6 +424,12 @@ export function PortfolioTransactionTradeFields({
   );
 }
 
+/**
+ * Renders the optional transaction note/label field.
+ *
+ * @param props Description value and account-aware placeholder inputs.
+ * @returns Description form field.
+ */
 export function PortfolioTransactionDescriptionField({
   accountKind,
   description,
@@ -397,6 +468,12 @@ export function PortfolioTransactionDescriptionField({
   );
 }
 
+/**
+ * Focuses the field requested by a transaction action state.
+ *
+ * @param field Stable focus target returned by the server action.
+ * @param refs Input refs owned by the transaction form.
+ */
 export function focusPortfolioTransactionField(
   field: PortfolioTransactionFormState['focusField'],
   refs: {
@@ -468,41 +545,22 @@ function getPortfolioTransactionAmountLabel(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
 ) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return kind === PORTFOLIO_TRANSACTION_KINDS.dividend
-      ? "Montant de l'intérêt"
-      : 'Montant';
-  }
+  const copy = getPortfolioTransactionFieldCopy(accountKind);
 
-  if (
-    isEmployeeSavingsPortfolioAccountKind(accountKind) &&
-    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
-  ) {
-    return 'Montant distribué';
-  }
-
-  return 'Montant';
+  return kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+    ? copy.incomeAmountLabel
+    : 'Montant';
 }
 
 function getSellHoldingWarningTitle(
   accountKind: PortfolioAccountKind,
   exceedsHolding: boolean,
 ) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return exceedsHolding
-      ? 'Retrait supérieur au solde suivi'
-      : 'Solde non alimenté actuellement';
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return exceedsHolding
-      ? 'Sortie supérieure au support détenu'
-      : 'Support non détenu actuellement';
-  }
+  const copy = getPortfolioTransactionFieldCopy(accountKind);
 
   return exceedsHolding
-    ? 'Vente supérieure à la position détenue'
-    : 'Position non détenue actuellement';
+    ? copy.exceedsHoldingWarningTitle
+    : copy.emptyHoldingWarningTitle;
 }
 
 function isPositionAmountPortfolioTransactionKind(
@@ -523,6 +581,14 @@ function shouldShowMissingPositionNotice(
   );
 }
 
+/**
+ * Derives visibility flags for transaction form fields.
+ *
+ * @param kind Selected transaction kind.
+ * @param positionsCount Number of candidate linked positions.
+ * @param tradeInputMode Quantity/amount mode for the selected position.
+ * @returns Booleans used to render transaction form sections.
+ */
 export function getPortfolioTransactionUiState(
   kind: PortfolioTransactionKind,
   positionsCount: number,
@@ -557,12 +623,26 @@ export function getPortfolioTransactionUiState(
   };
 }
 
+/**
+ * Returns the default trade input mode for the account transaction form.
+ *
+ * @param accountKind Account wrapper selected in the form.
+ * @returns Quantity or amount input mode.
+ */
 export function getPortfolioAccountTradeInputMode(
   accountKind: PortfolioAccountKind,
 ): PortfolioAccountTradeInputMode {
   return getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
+/**
+ * Resolves the capability policy for the currently selected transaction target.
+ *
+ * @param accountKind Account wrapper selected in the form.
+ * @param selectedPosition Currently selected position, if any.
+ * @param fallbackAssetType Persisted transaction asset type used by edit flows.
+ * @returns Position capabilities controlling labels and input semantics.
+ */
 export function getPortfolioTransactionPositionCapabilities(
   accountKind: PortfolioAccountKind,
   selectedPosition: PortfolioPositionHoldingSummary | null,
@@ -632,6 +712,15 @@ function getAmountInputMax(
   return selectedPosition.holdingValue;
 }
 
+/**
+ * Builds the warning shown when a sell/withdrawal exceeds current holding.
+ *
+ * @param accountKind Account wrapper selected in the form.
+ * @param kind Selected transaction kind.
+ * @param sellValue Raw user-entered sell/withdrawal value.
+ * @param selectedPosition Currently selected position, if any.
+ * @returns User-facing warning description, or null.
+ */
 export function getSellExceedsHoldingWarning(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
@@ -657,6 +746,14 @@ export function getSellExceedsHoldingWarning(
   );
 }
 
+/**
+ * Builds the warning shown when selling a currently empty position/support.
+ *
+ * @param accountKind Account wrapper selected in the form.
+ * @param kind Selected transaction kind.
+ * @param selectedPosition Currently selected position, if any.
+ * @returns User-facing warning description, or null.
+ */
 export function getEmptySellHoldingWarning(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
@@ -670,27 +767,17 @@ export function getEmptySellHoldingWarning(
     return null;
   }
 
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return "Ce solde n'est pas alimenté actuellement. Vérifiez les mouvements existants avant d'enregistrer un retrait.";
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return "Ce support n'a pas de montant suivi actuellement. Vérifiez les opérations existantes avant d'enregistrer un arbitrage sortant ou un déblocage.";
-  }
-
-  return "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.";
+  return getPortfolioTransactionFieldCopy(accountKind).emptySellHoldingWarning;
 }
 
 function getSellHoldingLabel(
   accountKind: PortfolioAccountKind,
   selectedPosition: PortfolioPositionHoldingSummary,
 ) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return 'solde suivi';
-  }
+  const copy = getPortfolioTransactionFieldCopy(accountKind);
 
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return 'montant actuellement suivi sur ce support';
+  if (copy.presentationFamily !== 'position') {
+    return copy.holdingLabel;
   }
 
   return selectedPosition.holdingMetric === 'AMOUNT'
@@ -703,15 +790,10 @@ function getSellExceedsHoldingWarningDescription(
   holdingLabel: string,
   formattedHolding: string,
 ) {
-  if (isSingleBalancePortfolioAccountKind(accountKind)) {
-    return `Vous essayez de retirer plus que le ${holdingLabel} : ${formattedHolding}. Diminuez le retrait ou corrigez les mouvements enregistrés.`;
-  }
-
-  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
-    return `Vous essayez de sortir plus que le ${holdingLabel} : ${formattedHolding}. Diminuez l'opération ou corrigez les versements, arbitrages et déblocages enregistrés.`;
-  }
-
-  return `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`;
+  return getPortfolioTransactionFieldCopy(accountKind).formatExceedsWarning(
+    holdingLabel,
+    formattedHolding,
+  );
 }
 
 function formatPositionHoldingValue(position: PortfolioPositionHoldingSummary) {

@@ -5,7 +5,6 @@
 import { z } from 'zod';
 
 import {
-  PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -21,14 +20,13 @@ import {
   getPortfolioPositionCapabilities,
 } from '@/lib/portfolio/portfolio-position-capabilities';
 import { isPortfolioPositionTransactionKindAllowedForAssetType } from '@/lib/portfolio/portfolio-position-transaction-rules';
+import {
+  ACCOUNT_LEVEL_PORTFOLIO_TRANSACTION_KINDS,
+  isPortfolioAccountLevelTransactionKind,
+  isPortfolioPositionLinkedTransactionKind,
+} from '@/lib/portfolio/portfolio-transaction-kind-policy';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
-
-const accountPortfolioTransactionKindValues = [
-  PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-  PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
-  PORTFOLIO_TRANSACTION_KINDS.fee,
-] as const satisfies readonly PortfolioTransactionKind[];
 
 const positionTradePortfolioTransactionKindValues = [
   PORTFOLIO_TRANSACTION_KINDS.buy,
@@ -55,7 +53,7 @@ type CreateAccountPortfolioTransactionFormData = {
   amount: string;
   description?: string | undefined;
   executedAt: string;
-  kind: (typeof accountPortfolioTransactionKindValues)[number];
+  kind: (typeof ACCOUNT_LEVEL_PORTFOLIO_TRANSACTION_KINDS)[number];
 };
 
 type CreatePositionAmountPortfolioTransactionFormData = {
@@ -125,7 +123,7 @@ const positiveIntegerQuantitySchema = z
 const requiredPositionIdSchema = z.string().trim().min(1);
 
 const accountPortfolioTransactionFieldsSchema = z.object({
-  kind: z.enum(accountPortfolioTransactionKindValues),
+  kind: z.enum(ACCOUNT_LEVEL_PORTFOLIO_TRANSACTION_KINDS),
   executedAt: z
     .string()
     .trim()
@@ -255,9 +253,7 @@ export function parseCreatePortfolioTransactionFormData(
     accountKind,
     positionAssetType,
   );
-  const result = accountPortfolioTransactionKindValues.includes(
-    rawKind as (typeof accountPortfolioTransactionKindValues)[number],
-  )
+  const result = isPortfolioAccountLevelTransactionKind(accountKind, rawKind)
     ? accountPortfolioTransactionFieldsSchema.safeParse({
         ...commonFields,
         amount: getOptionalFormDataString(formData, 'amount'),
@@ -381,12 +377,7 @@ function isAllowedPositionTransactionKind(
   accountKind: PortfolioAccountKind,
   kind: string | null | undefined,
 ): kind is PortfolioTransactionKind {
-  return (
-    typeof kind === 'string' &&
-    PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
-      (allowedKind) => allowedKind === kind,
-    )
-  );
+  return isPortfolioPositionLinkedTransactionKind(accountKind, kind);
 }
 
 /**
