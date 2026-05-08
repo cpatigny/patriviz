@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
 import { AccountAllocationCard } from './account-allocation-card';
@@ -40,10 +41,14 @@ describe('AccountAllocationCard', () => {
             accounts: [
               {
                 accountId: 'account-1',
+                accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
                 accountName: 'Compte négatif',
+                balanceValueTotal: '0.00',
                 cashBalance: '0.00',
                 positionValueTotal: '-100.00',
+                supportValueTotal: '0.00',
                 totalValue: '-100.00',
+                valuationFamily: 'POSITION',
               },
             ],
             totalValue: '-100.00',
@@ -63,24 +68,36 @@ const wealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
     accounts: [
       {
         accountId: 'account-crypto',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
         accountName: 'Crypto',
+        balanceValueTotal: '0.00',
         cashBalance: '0.00',
         positionValueTotal: '6000.00',
+        supportValueTotal: '0.00',
         totalValue: '6000.00',
+        valuationFamily: 'POSITION',
       },
       {
         accountId: 'account-pea',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
         accountName: 'PEA',
+        balanceValueTotal: '0.00',
         cashBalance: '0.00',
         positionValueTotal: '36000.00',
+        supportValueTotal: '0.00',
         totalValue: '36000.00',
+        valuationFamily: 'POSITION',
       },
       {
         accountId: 'account-life',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
         accountName: 'Assurance-vie',
+        balanceValueTotal: '0.00',
         cashBalance: '0.00',
-        positionValueTotal: '18000.00',
+        positionValueTotal: '0.00',
+        supportValueTotal: '18000.00',
         totalValue: '18000.00',
+        valuationFamily: 'SUPPORT',
       },
     ],
     totalValue: '60000.00',

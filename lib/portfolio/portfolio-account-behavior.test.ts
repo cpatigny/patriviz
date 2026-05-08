@@ -63,6 +63,13 @@ describe('portfolio account behavior policy', () => {
     ).toMatchObject({
       presentationFamily: 'support',
       tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+      valuationFamily: 'SUPPORT',
+    });
+    expect(
+      getPortfolioAccountBehavior(PORTFOLIO_ACCOUNT_KINDS.livretA),
+    ).toMatchObject({
+      presentationFamily: 'balance',
+      valuationFamily: 'BALANCE',
     });
   });
 });

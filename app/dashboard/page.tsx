@@ -90,6 +90,7 @@ export default async function DashboardPage() {
   const wealthTimeline = calculatePortfolioWealthValuationTimeline(
     accountAnalytics.map((account) => ({
       accountId: account.accountId,
+      accountKind: account.accountKind,
       accountName: account.accountName,
       timeline: account.timeline,
     })),

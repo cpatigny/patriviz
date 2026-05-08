@@ -8,7 +8,10 @@ import {
   createPortfolioValuationSnapshots,
   updatePortfolioValuationSnapshot,
 } from './portfolio-valuations';
-import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
@@ -589,6 +592,7 @@ describe('portfolio valuations', () => {
       calculatePortfolioWealthValuationTimeline([
         {
           accountId: 'account-1',
+          accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
           accountName: 'PEA',
           timeline: [
             createAccountTimelinePoint({
@@ -603,6 +607,7 @@ describe('portfolio valuations', () => {
         },
         {
           accountId: 'account-2',
+          accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
           accountName: 'Assurance vie',
           timeline: [
             createAccountTimelinePoint({
@@ -617,17 +622,25 @@ describe('portfolio valuations', () => {
         accounts: [
           {
             accountId: 'account-2',
+            accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
             accountName: 'Assurance vie',
+            balanceValueTotal: '0.00',
             cashBalance: '0.00',
-            positionValueTotal: '500.00',
+            positionValueTotal: '0.00',
+            supportValueTotal: '500.00',
             totalValue: '500.00',
+            valuationFamily: 'SUPPORT',
           },
           {
             accountId: 'account-1',
+            accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
             accountName: 'PEA',
+            balanceValueTotal: '0.00',
             cashBalance: '0.00',
             positionValueTotal: '1200.00',
+            supportValueTotal: '0.00',
             totalValue: '1200.00',
+            valuationFamily: 'POSITION',
           },
         ],
         totalValue: '1700.00',
@@ -637,10 +650,14 @@ describe('portfolio valuations', () => {
         accounts: [
           {
             accountId: 'account-1',
+            accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
             accountName: 'PEA',
+            balanceValueTotal: '0.00',
             cashBalance: '0.00',
             positionValueTotal: '1200.00',
+            supportValueTotal: '0.00',
             totalValue: '1200.00',
+            valuationFamily: 'POSITION',
           },
         ],
         totalValue: '1200.00',
@@ -650,10 +667,14 @@ describe('portfolio valuations', () => {
         accounts: [
           {
             accountId: 'account-1',
+            accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
             accountName: 'PEA',
+            balanceValueTotal: '0.00',
             cashBalance: '0.00',
             positionValueTotal: '1000.00',
+            supportValueTotal: '0.00',
             totalValue: '1000.00',
+            valuationFamily: 'POSITION',
           },
         ],
         totalValue: '1000.00',
@@ -669,17 +690,25 @@ describe('portfolio valuations', () => {
           accounts: [
             {
               accountId: 'account-1',
+              accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
               accountName: 'PEA',
+              balanceValueTotal: '0.00',
               cashBalance: '200.00',
               positionValueTotal: '1000.00',
+              supportValueTotal: '0.00',
               totalValue: '1200.00',
+              valuationFamily: 'POSITION',
             },
             {
               accountId: 'account-2',
+              accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
               accountName: 'Assurance-vie',
               cashBalance: '300.00',
-              positionValueTotal: '500.00',
+              balanceValueTotal: '0.00',
+              positionValueTotal: '0.00',
+              supportValueTotal: '500.00',
               totalValue: '800.00',
+              valuationFamily: 'SUPPORT',
             },
           ],
           totalValue: '2000.00',
@@ -689,10 +718,14 @@ describe('portfolio valuations', () => {
           accounts: [
             {
               accountId: 'account-1',
+              accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
               accountName: 'PEA',
+              balanceValueTotal: '0.00',
               cashBalance: '100.00',
               positionValueTotal: '900.00',
+              supportValueTotal: '0.00',
               totalValue: '1000.00',
+              valuationFamily: 'POSITION',
             },
           ],
           totalValue: '1000.00',
@@ -700,11 +733,71 @@ describe('portfolio valuations', () => {
         },
       ]),
     ).toEqual({
+      balanceValueTotal: '0.00',
       cashBalance: '500.00',
-      positionValueTotal: '1500.00',
+      positionValueTotal: '1000.00',
+      supportValueTotal: '500.00',
       totalValue: '2000.00',
       valuedAccountsCount: 2,
       valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+    });
+  });
+
+  it('classifies bank-savings valuations as balance instead of positions', () => {
+    const timeline = calculatePortfolioWealthValuationTimeline([
+      {
+        accountId: 'account-pea',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        accountName: 'PEA',
+        timeline: [
+          createAccountTimelinePoint({
+            totalValue: '1200.00',
+            valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+          }),
+        ],
+      },
+      {
+        accountId: 'account-livret',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+        accountName: 'Livret A',
+        timeline: [
+          createAccountTimelinePoint({
+            totalValue: '7000.00',
+            valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+          }),
+        ],
+      },
+    ]);
+
+    expect(timeline[0]?.accounts).toEqual([
+      {
+        accountId: 'account-livret',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+        accountName: 'Livret A',
+        balanceValueTotal: '7000.00',
+        cashBalance: '0.00',
+        positionValueTotal: '0.00',
+        supportValueTotal: '0.00',
+        totalValue: '7000.00',
+        valuationFamily: 'BALANCE',
+      },
+      {
+        accountId: 'account-pea',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        accountName: 'PEA',
+        balanceValueTotal: '0.00',
+        cashBalance: '0.00',
+        positionValueTotal: '1200.00',
+        supportValueTotal: '0.00',
+        totalValue: '1200.00',
+        valuationFamily: 'POSITION',
+      },
+    ]);
+    expect(calculateCurrentPortfolioWealthValue(timeline)).toMatchObject({
+      balanceValueTotal: '7000.00',
+      positionValueTotal: '1200.00',
+      supportValueTotal: '0.00',
+      totalValue: '8200.00',
     });
   });
 

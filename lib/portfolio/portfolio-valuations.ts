@@ -7,6 +7,8 @@ import { PORTFOLIO_VALUATION_SOURCES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountValuationTimelinePoint,
   PortfolioWealthValuationTimelinePoint,
+  PortfolioAccountKind,
+  PortfolioAccountValuationFamily,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
@@ -15,6 +17,7 @@ import type {
   PortfolioValuationSource,
 } from '@/lib/types/portfolio';
 
+import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { calculatePortfolioAccountCashBalance } from './portfolio-transactions';
 
 export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
@@ -581,6 +584,7 @@ export function calculatePortfolioAccountValuationTimeline(
 
 type PortfolioWealthTimelineAccountInput = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   accountName: string;
   timeline: readonly PortfolioAccountValuationTimelinePoint[];
 };
@@ -589,8 +593,10 @@ type PortfolioWealthTimelineAccountInput = {
  * Latest consolidated wealth value displayed as the dashboard's current value.
  */
 export type PortfolioCurrentWealthValueSummary = {
+  balanceValueTotal: string;
   cashBalance: string;
   positionValueTotal: string;
+  supportValueTotal: string;
   totalValue: string;
   valuedAccountsCount: number;
   valuedAt: Date;
@@ -608,19 +614,14 @@ export function calculatePortfolioWealthValuationTimeline(
 ): PortfolioWealthValuationTimelinePoint[] {
   const accountTimelines = accounts.map((account) => ({
     accountId: account.accountId,
+    accountKind: account.accountKind,
     accountName: account.accountName,
     pointsByDate: groupTimelinePointsByDate(account.timeline),
   }));
   const dayKeys = getSortedTimelineDayKeys(accountTimelines);
   const latestByAccountId = new Map<
     string,
-    {
-      accountId: string;
-      accountName: string;
-      cashBalance: string;
-      positionValueTotal: string;
-      totalValue: string;
-    }
+    PortfolioWealthValuationTimelinePoint['accounts'][number]
   >();
   const timeline: PortfolioWealthValuationTimelinePoint[] = [];
 
@@ -634,9 +635,9 @@ export function calculatePortfolioWealthValuationTimeline(
 
       latestByAccountId.set(account.accountId, {
         accountId: account.accountId,
+        accountKind: account.accountKind,
         accountName: account.accountName,
-        cashBalance: point.cashBalance,
-        positionValueTotal: point.positionValueTotal,
+        ...getWealthAccountValueBreakdown(account.accountKind, point),
         totalValue: point.totalValue,
       });
     }
@@ -679,9 +680,57 @@ export function calculateCurrentPortfolioWealthValue(
     positionValueTotal: sumMoneyAmounts(
       latestPoint.accounts.map((account) => account.positionValueTotal),
     ),
+    supportValueTotal: sumMoneyAmounts(
+      latestPoint.accounts.map((account) => account.supportValueTotal),
+    ),
+    balanceValueTotal: sumMoneyAmounts(
+      latestPoint.accounts.map((account) => account.balanceValueTotal),
+    ),
     totalValue: latestPoint.totalValue,
     valuedAccountsCount: latestPoint.accounts.length,
     valuedAt: latestPoint.valuedAt,
+  };
+}
+
+function getWealthAccountValueBreakdown(
+  accountKind: PortfolioAccountKind,
+  point: PortfolioAccountValuationTimelinePoint,
+): {
+  balanceValueTotal: string;
+  cashBalance: string;
+  positionValueTotal: string;
+  supportValueTotal: string;
+  valuationFamily: PortfolioAccountValuationFamily;
+} {
+  const valuationFamily =
+    getPortfolioAccountBehavior(accountKind).valuationFamily;
+
+  if (valuationFamily === 'BALANCE') {
+    return {
+      balanceValueTotal: point.totalValue,
+      cashBalance: '0.00',
+      positionValueTotal: '0.00',
+      supportValueTotal: '0.00',
+      valuationFamily,
+    };
+  }
+
+  if (valuationFamily === 'SUPPORT') {
+    return {
+      balanceValueTotal: '0.00',
+      cashBalance: point.cashBalance,
+      positionValueTotal: '0.00',
+      supportValueTotal: point.positionValueTotal,
+      valuationFamily,
+    };
+  }
+
+  return {
+    balanceValueTotal: '0.00',
+    cashBalance: point.cashBalance,
+    positionValueTotal: point.positionValueTotal,
+    supportValueTotal: '0.00',
+    valuationFamily,
   };
 }
 

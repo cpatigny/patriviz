@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
 import { WealthEvolutionChart } from './wealth-evolution-chart';
@@ -51,10 +52,14 @@ const largeWealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
   {
     accounts: Array.from({ length: 6 }, (_, index) => ({
       accountId: `account-${index + 1}`,
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
       accountName: `Compte ${index + 1}`,
+      balanceValueTotal: '0.00',
       cashBalance: '0.00',
       positionValueTotal: String((6 - index) * 1000),
+      supportValueTotal: '0.00',
       totalValue: String((6 - index) * 1000),
+      valuationFamily: 'POSITION',
     })),
     totalValue: '21000.00',
     valuedAt: new Date('2026-05-02T00:00:00.000Z'),
@@ -62,10 +67,14 @@ const largeWealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
   {
     accounts: Array.from({ length: 6 }, (_, index) => ({
       accountId: `account-${index + 1}`,
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
       accountName: `Compte ${index + 1}`,
+      balanceValueTotal: '0.00',
       cashBalance: '0.00',
       positionValueTotal: String((6 - index) * 950),
+      supportValueTotal: '0.00',
       totalValue: String((6 - index) * 950),
+      valuationFamily: 'POSITION',
     })),
     totalValue: '19950.00',
     valuedAt: new Date('2026-04-02T00:00:00.000Z'),

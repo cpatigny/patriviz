@@ -29,6 +29,15 @@ export type PortfolioAccountTradeInputMode =
 export type PortfolioValuationSource =
   (typeof PORTFOLIO_VALUATION_SOURCES)[keyof typeof PORTFOLIO_VALUATION_SOURCES];
 
+/**
+ * High-level family used to aggregate dashboard valuation totals without
+ * treating every account as a security portfolio.
+ */
+export type PortfolioAccountValuationFamily =
+  | 'BALANCE'
+  | 'POSITION'
+  | 'SUPPORT';
+
 export type PortfolioAccountSummary = {
   createdAt: Date;
   currency: string;
@@ -150,10 +159,14 @@ export type PortfolioAccountValuationTimelinePoint = {
 export type PortfolioWealthValuationTimelinePoint = {
   accounts: Array<{
     accountId: string;
+    accountKind: PortfolioAccountKind;
     accountName: string;
+    balanceValueTotal: string;
     cashBalance: string;
     positionValueTotal: string;
+    supportValueTotal: string;
     totalValue: string;
+    valuationFamily: PortfolioAccountValuationFamily;
   }>;
   totalValue: string;
   valuedAt: Date;

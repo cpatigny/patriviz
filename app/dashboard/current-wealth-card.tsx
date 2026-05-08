@@ -56,27 +56,46 @@ export function CurrentWealthCard({
             </CardTitle>
           </div>
           <dl className="grid gap-2 text-sm">
-            <CurrentWealthRow
-              label="Positions valorisées"
-              value={formatMoneyCurrency(
-                currentWealth.positionValueTotal,
-                currency,
-              )}
-            />
-            <CurrentWealthRow
-              label="Liquidités"
-              value={formatMoneyCurrency(currentWealth.cashBalance, currency)}
-            />
+            {getCurrentWealthBreakdownRows(currentWealth).map((row) => (
+              <CurrentWealthRow
+                key={row.label}
+                label={row.label}
+                value={formatMoneyCurrency(row.value, currency)}
+              />
+            ))}
           </dl>
           <CardDescription>
             Dernière valeur totale connue au{' '}
             {formatFullUtcDate(currentWealth.valuedAt)}, calculée à partir des
-            dernières valorisations saisies sur vos comptes.
+            dernières valorisations et soldes saisis sur vos comptes.
           </CardDescription>
         </div>
       </div>
     </Card>
   );
+}
+
+function getCurrentWealthBreakdownRows(
+  currentWealth: PortfolioCurrentWealthValueSummary,
+) {
+  return [
+    {
+      label: 'Titres et positions',
+      value: currentWealth.positionValueTotal,
+    },
+    {
+      label: 'Supports valorisés',
+      value: currentWealth.supportValueTotal,
+    },
+    {
+      label: 'Soldes bancaires',
+      value: currentWealth.balanceValueTotal,
+    },
+    {
+      label: 'Liquidités',
+      value: currentWealth.cashBalance,
+    },
+  ].filter((row) => Number(row.value) !== 0);
 }
 
 function CurrentWealthRow({ label, value }: { label: string; value: string }) {

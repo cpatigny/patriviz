@@ -221,5 +221,17 @@ describe('DashboardPage', () => {
     expect(
       calculatePortfolioAccountValuationTimelineMock,
     ).toHaveBeenNthCalledWith(2, [transaction], [], []);
+    expect(calculatePortfolioWealthValuationTimelineMock).toHaveBeenCalledWith([
+      expect.objectContaining({
+        accountId: 'account-1',
+        accountKind: 'PEA',
+        accountName: 'PEA',
+      }),
+      expect.objectContaining({
+        accountId: 'account-2',
+        accountKind: 'BROKERAGE',
+        accountName: 'CTO',
+      }),
+    ]);
   });
 });

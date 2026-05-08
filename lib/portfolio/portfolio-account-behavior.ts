@@ -12,6 +12,7 @@ import type {
   PortfolioAccountCategory,
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
+  PortfolioAccountValuationFamily,
 } from '@/lib/types/portfolio';
 
 /**
@@ -33,6 +34,7 @@ export type PortfolioAccountBehavior = {
   presentationFamily: PortfolioAccountPresentationFamily;
   singleBalance: boolean;
   tradeInputMode: PortfolioAccountTradeInputMode;
+  valuationFamily: PortfolioAccountValuationFamily;
 };
 
 const INVESTMENT_SECURITY_BEHAVIOR: PortfolioAccountBehavior = {
@@ -41,6 +43,7 @@ const INVESTMENT_SECURITY_BEHAVIOR: PortfolioAccountBehavior = {
   presentationFamily: 'position',
   singleBalance: false,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+  valuationFamily: 'POSITION',
 };
 
 const INVESTMENT_AMOUNT_BEHAVIOR: PortfolioAccountBehavior = {
@@ -49,6 +52,7 @@ const INVESTMENT_AMOUNT_BEHAVIOR: PortfolioAccountBehavior = {
   presentationFamily: 'support',
   singleBalance: false,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+  valuationFamily: 'SUPPORT',
 };
 
 const EMPLOYEE_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
@@ -57,6 +61,7 @@ const EMPLOYEE_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
   presentationFamily: 'support',
   singleBalance: false,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+  valuationFamily: 'SUPPORT',
 };
 
 const BANK_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
@@ -65,6 +70,7 @@ const BANK_SAVINGS_BEHAVIOR: PortfolioAccountBehavior = {
   presentationFamily: 'balance',
   singleBalance: true,
   tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+  valuationFamily: 'BALANCE',
 };
 
 const PORTFOLIO_ACCOUNT_BEHAVIORS = {
@@ -77,6 +83,7 @@ const PORTFOLIO_ACCOUNT_BEHAVIORS = {
     presentationFamily: 'position',
     singleBalance: false,
     tradeInputMode: PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity,
+    valuationFamily: 'POSITION',
   },
   [PORTFOLIO_ACCOUNT_KINDS.per]: INVESTMENT_AMOUNT_BEHAVIOR,
   [PORTFOLIO_ACCOUNT_KINDS.pee]: EMPLOYEE_SAVINGS_BEHAVIOR,
