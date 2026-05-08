@@ -1,12 +1,14 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import {
+  PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
+import type { PortfolioAccountKind } from '../../lib/types/portfolio';
 import {
   resetTestAuthState,
   seedAuthenticatedSession,
@@ -47,6 +49,161 @@ async function openAccountDetailTab(
 ) {
   await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
 }
+type AccountTypeCreationScenario = {
+  kind: PortfolioAccountKind;
+  label: string;
+  name: string;
+};
+
+const accountTypeCreationScenarios: AccountTypeCreationScenario[] = [
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.pea],
+    name: 'PEA E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.lifeInsurance],
+    name: 'Assurance-vie E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.brokerage],
+    name: 'CTO E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.per],
+    name: 'PER E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.pee],
+    name: 'PEE E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.perco,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.perco],
+    name: 'PERCO E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.crypto],
+    name: 'Crypto E2E',
+  },
+];
+
+type AccountPositionCompatibilityScenario = {
+  accountKind: PortfolioAccountKind;
+  accountName: string;
+  allowedPositionTypes: string[];
+  defaultPositionType: string;
+  forbiddenPositionTypes: string[];
+};
+
+const amountWrapperAllowedPositionTypes = [
+  'Fonds euros',
+  'Fonds / autre',
+  'OPCVM',
+  'SICAV',
+  'FCP',
+  'ETF',
+  'SCPI',
+  'Autre',
+];
+
+const amountWrapperForbiddenPositionTypes = [
+  'Action',
+  'Obligation',
+  'Crypto',
+  'Liquidités',
+];
+
+const accountPositionCompatibilityScenarios: AccountPositionCompatibilityScenario[] =
+  [
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      accountName: 'PEA compatibilité',
+      allowedPositionTypes: [
+        'ETF',
+        'Action',
+        'OPCVM',
+        'SICAV',
+        'FCP',
+        'Fonds / autre',
+        'Autre',
+      ],
+      defaultPositionType: 'ETF',
+      forbiddenPositionTypes: [
+        'Fonds euros',
+        'SCPI',
+        'Obligation',
+        'Crypto',
+        'Liquidités',
+      ],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      accountName: 'Assurance-vie compatibilité',
+      allowedPositionTypes: amountWrapperAllowedPositionTypes,
+      defaultPositionType: 'Fonds euros',
+      forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      accountName: 'CTO compatibilité',
+      allowedPositionTypes: [
+        'Action',
+        'ETF',
+        'Fonds / autre',
+        'OPCVM',
+        'SICAV',
+        'FCP',
+        'SCPI',
+        'Obligation',
+        'Autre',
+      ],
+      defaultPositionType: 'Action',
+      forbiddenPositionTypes: ['Fonds euros', 'Crypto', 'Liquidités'],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      accountName: 'Crypto compatibilité',
+      allowedPositionTypes: ['Crypto'],
+      defaultPositionType: 'Crypto',
+      forbiddenPositionTypes: [
+        'Action',
+        'ETF',
+        'Fonds / autre',
+        'Fonds euros',
+        'SCPI',
+        'Obligation',
+        'Liquidités',
+      ],
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      accountName: 'PER compatibilité',
+      allowedPositionTypes: amountWrapperAllowedPositionTypes,
+      defaultPositionType: 'Fonds euros',
+      forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      accountName: 'PEE compatibilité',
+      allowedPositionTypes: amountWrapperAllowedPositionTypes,
+      defaultPositionType: 'Fonds euros',
+      forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
+    },
+    {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+      accountName: 'PERCO compatibilité',
+      allowedPositionTypes: amountWrapperAllowedPositionTypes,
+      defaultPositionType: 'Fonds euros',
+      forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
+    },
+  ];
+
 test('authenticated users can create a portfolio account from the accounts page', async ({
   context,
   page,
@@ -81,6 +238,101 @@ test('authenticated users can create a portfolio account from the accounts page'
   await expect(
     page.getByRole('link', { name: 'Voir le compte' }),
   ).toBeVisible();
+});
+
+test('authenticated users can create every supported account type from the accounts page', async ({
+  context,
+  page,
+}) => {
+  await signInWithSeededSession(context, {
+    email: 'all-account-types@example.com',
+    name: 'All Account Types',
+  });
+
+  await page.goto(APP_ROUTES.accounts);
+
+  for (const scenario of accountTypeCreationScenarios) {
+    await page
+      .getByRole('button', { name: 'Ajouter un compte' })
+      .first()
+      .click();
+
+    const dialog = page.getByRole('dialog', { name: 'Ajouter un compte' });
+    await dialog.getByLabel('Nom du compte').fill(scenario.name);
+    await dialog.getByLabel('Établissement').fill('Banque E2E');
+    await dialog.getByRole('combobox', { name: 'Type de compte' }).click();
+    await page
+      .getByRole('option', { name: scenario.label, exact: true })
+      .click();
+    await dialog.getByRole('button', { name: 'Ajouter' }).click();
+
+    await expect(
+      page.getByText(`${scenario.label} ajouté : ${scenario.name}.`),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: scenario.name }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('main').getByText(scenario.label, { exact: true }).first(),
+    ).toBeVisible();
+  }
+});
+
+test('position creation only exposes account-compatible position types', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-position-compatibility@example.com',
+    name: 'Account Position Compatibility',
+  });
+
+  for (const scenario of accountPositionCompatibilityScenarios) {
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: scenario.accountName,
+      kind: scenario.accountKind,
+      institution: 'Banque E2E',
+    });
+
+    await page.goto(getAccountRoute(account.id));
+    await openAccountDetailTab(page, 'Positions');
+    await page
+      .getByRole('button', { name: 'Ajouter une position' })
+      .first()
+      .click();
+
+    const dialog = page.getByRole('dialog', { name: 'Ajouter une position' });
+    const positionTypeSelect = dialog.getByRole('combobox', {
+      name: 'Type de position',
+    });
+
+    await expect(positionTypeSelect).toContainText(
+      scenario.defaultPositionType,
+    );
+    await positionTypeSelect.click();
+
+    for (const allowedPositionType of scenario.allowedPositionTypes) {
+      await expect(
+        page.getByRole('option', {
+          name: allowedPositionType,
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
+
+    for (const forbiddenPositionType of scenario.forbiddenPositionTypes) {
+      await expect(
+        page.getByRole('option', {
+          name: forbiddenPositionType,
+          exact: true,
+        }),
+      ).toHaveCount(0);
+    }
+
+    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
+  }
 });
 
 test('authenticated users can add a manual position from an account detail page', async ({

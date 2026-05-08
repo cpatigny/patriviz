@@ -1,7 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 
 import {
   AddPortfolioPositionForm,
@@ -37,6 +44,64 @@ const noopAction = async (
 ): Promise<PortfolioPositionFormState> => state;
 
 describe('AddPortfolioPositionForm', () => {
+  it.each<
+    [
+      accountKind: PortfolioAccountKind,
+      defaultAssetType: PortfolioPositionAssetType,
+      defaultAssetTypeLabel: string,
+    ]
+  >([
+    [PORTFOLIO_ACCOUNT_KINDS.pea, PORTFOLIO_POSITION_ASSET_TYPES.etf, 'ETF'],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Fonds euros',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      'Action',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.crypto,
+      PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+      'Crypto',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.per,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Fonds euros',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.pee,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Fonds euros',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.perco,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Fonds euros',
+    ],
+  ])(
+    'renders the %s default position type from the account capability matrix',
+    (accountKind, defaultAssetType, defaultAssetTypeLabel) => {
+      render(
+        <AddPortfolioPositionForm
+          action={noopAction}
+          initialValues={{
+            ...initialValues,
+            accountKind,
+            assetType: defaultAssetType,
+          }}
+        />,
+      );
+
+      expect(
+        screen.getByRole('combobox', { name: 'Type de position' }),
+      ).toHaveTextContent(defaultAssetTypeLabel);
+    },
+  );
+
   it('groups the position form into clear sections', () => {
     render(
       <AddPortfolioPositionForm
