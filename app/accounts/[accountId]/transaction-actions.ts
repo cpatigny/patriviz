@@ -630,6 +630,10 @@ function getPortfolioTransactionServiceErrorState(
     };
   }
 
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.transactionNotFound) {
+    return getTransactionNotFoundState();
+  }
+
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt) {
     return {
       amountError: null,

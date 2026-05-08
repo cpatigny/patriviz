@@ -11,7 +11,10 @@ import type {
 } from '@/lib/types/portfolio';
 
 import type {
+  ArchivePortfolioAccountInput,
+  DeletePortfolioAccountInput,
   PersistPortfolioAccountInput,
+  RestorePortfolioAccountInput,
   UpdatePersistPortfolioAccountInput,
 } from './portfolio-accounts';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
@@ -153,54 +156,70 @@ export async function createPrismaPortfolioAccount(
  */
 export async function updatePrismaPortfolioAccount(
   input: UpdatePersistPortfolioAccountInput,
-): Promise<PortfolioAccountSummary> {
-  return prisma.portfolioAccount.update({
+): Promise<PortfolioAccountSummary | null> {
+  const result = await prisma.portfolioAccount.updateMany({
     where: {
       id: input.accountId,
+      ...getActivePortfolioAccountOwnershipFilter(input.profileId),
     },
     data: {
       name: input.name,
       kind: input.kind,
       institution: input.institution,
     },
-    select: portfolioAccountSelect,
   });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return findPrismaPortfolioAccountByIdForProfile(
+    input.profileId,
+    input.accountId,
+  );
 }
 
 /**
  * Archives one existing portfolio account.
  *
- * @param accountId Identifier of the account that should leave active lists.
+ * @param input Scoped account archive identifiers.
  */
 export async function archivePrismaPortfolioAccount(
-  accountId: string,
-): Promise<void> {
-  await prisma.portfolioAccount.update({
+  input: ArchivePortfolioAccountInput,
+): Promise<boolean> {
+  const result = await prisma.portfolioAccount.updateMany({
     where: {
-      id: accountId,
+      id: input.accountId,
+      ...getActivePortfolioAccountOwnershipFilter(input.profileId),
     },
     data: {
       isArchived: true,
     },
   });
+
+  return result.count > 0;
 }
 
 /**
  * Restores one archived portfolio account to active lists.
  *
- * @param accountId Identifier of the account that should become active again.
+ * @param input Scoped account restore identifiers.
  */
 export async function restorePrismaPortfolioAccount(
-  accountId: string,
-): Promise<void> {
-  await prisma.portfolioAccount.update({
+  input: RestorePortfolioAccountInput,
+): Promise<boolean> {
+  const result = await prisma.portfolioAccount.updateMany({
     where: {
-      id: accountId,
+      id: input.accountId,
+      profileId: input.profileId,
+      isArchived: true,
     },
     data: {
       isArchived: false,
     },
   });
+
+  return result.count > 0;
 }
 
 /**
@@ -318,15 +337,59 @@ export async function countPrismaPortfolioAccountsLinkedData(
 /**
  * Permanently deletes one existing portfolio account.
  *
- * @param accountId Identifier of the already-policy-checked account.
+ * @param input Scoped archived account deletion identifiers.
  */
 export async function deletePrismaPortfolioAccount(
-  accountId: string,
-): Promise<void> {
-  await prisma.portfolioAccount.delete({
-    where: {
-      id: accountId,
-    },
+  input: DeletePortfolioAccountInput,
+): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.findFirst({
+      where: {
+        id: input.accountId,
+        profileId: input.profileId,
+        isArchived: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!account) {
+      return false;
+    }
+
+    const [positionsCount, transactionsCount, valuationSnapshotsCount] =
+      await Promise.all([
+        transaction.portfolioPosition.count({
+          where: {
+            portfolioAccountId: account.id,
+          },
+        }),
+        transaction.portfolioTransaction.count({
+          where: {
+            portfolioAccountId: account.id,
+          },
+        }),
+        transaction.portfolioValuationSnapshot.count({
+          where: {
+            portfolioPosition: {
+              portfolioAccountId: account.id,
+            },
+          },
+        }),
+      ]);
+
+    if (positionsCount + transactionsCount + valuationSnapshotsCount > 0) {
+      return false;
+    }
+
+    await transaction.portfolioAccount.delete({
+      where: {
+        id: account.id,
+      },
+    });
+
+    return true;
   });
 }
 

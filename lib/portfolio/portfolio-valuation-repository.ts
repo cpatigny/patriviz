@@ -12,6 +12,7 @@ import type {
 
 import type {
   PersistPortfolioValuationSnapshotInput,
+  UpdatePortfolioValuationSnapshotPersistenceInput,
   UpdatePortfolioValuationSnapshotPersistenceResult,
 } from './portfolio-valuations';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
@@ -189,18 +190,35 @@ export async function findPrismaPortfolioValuationSnapshotByIdForProfileAndAccou
  * identifiers removed during the update.
  */
 export async function updatePrismaPortfolioValuationSnapshot(
-  snapshotId: string,
-  input: Pick<
-    PersistPortfolioValuationSnapshotInput,
-    'portfolioPositionId' | 'valuedAt' | 'value'
-  >,
-): Promise<UpdatePortfolioValuationSnapshotPersistenceResult> {
+  input: UpdatePortfolioValuationSnapshotPersistenceInput,
+): Promise<UpdatePortfolioValuationSnapshotPersistenceResult | null> {
   return prisma.$transaction(async (transaction) => {
+    const editableSnapshot =
+      await transaction.portfolioValuationSnapshot.findFirst({
+        where: {
+          id: input.snapshotId,
+          portfolioPositionId: input.portfolioPositionId,
+          portfolioPosition: {
+            portfolioAccountId: input.accountId,
+            portfolioAccount: {
+              ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+            },
+          },
+        },
+        select: {
+          id: true,
+        },
+      });
+
+    if (!editableSnapshot) {
+      return null;
+    }
+
     const conflictingSnapshot =
       await transaction.portfolioValuationSnapshot.findFirst({
         where: {
           id: {
-            not: snapshotId,
+            not: input.snapshotId,
           },
           portfolioPositionId: input.portfolioPositionId,
           valuedAt: input.valuedAt,
@@ -224,7 +242,7 @@ export async function updatePrismaPortfolioValuationSnapshot(
 
     const snapshot = await transaction.portfolioValuationSnapshot.update({
       where: {
-        id: snapshotId,
+        id: input.snapshotId,
       },
       data: {
         valuedAt: input.valuedAt,

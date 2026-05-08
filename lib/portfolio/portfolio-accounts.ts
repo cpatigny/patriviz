@@ -20,6 +20,7 @@ export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
 export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   invalidKind: 'INVALID_KIND',
+  kindLocked: 'KIND_LOCKED',
   missingName: 'MISSING_NAME',
 } as const;
 
@@ -84,7 +85,7 @@ export type PersistPortfolioAccountInput = {
 
 export type UpdatePersistPortfolioAccountInput = Omit<
   PersistPortfolioAccountInput,
-  'currency' | 'profileId'
+  'currency'
 > & {
   accountId: string;
 };
@@ -95,26 +96,29 @@ export type PersistPortfolioAccount = (
 
 export type UpdatePersistPortfolioAccount = (
   input: UpdatePersistPortfolioAccountInput,
-) => Promise<PortfolioAccountSummary>;
+) => Promise<PortfolioAccountSummary | null>;
 
 export type ArchivePersistPortfolioAccount = (
-  accountId: string,
-) => Promise<void>;
+  input: ArchivePortfolioAccountInput,
+) => Promise<boolean>;
 
 export type RestorePersistPortfolioAccount = (
-  accountId: string,
-) => Promise<void>;
+  input: RestorePortfolioAccountInput,
+) => Promise<boolean>;
 
 export type DeletePersistPortfolioAccount = (
-  accountId: string,
-) => Promise<void>;
+  input: DeletePortfolioAccountInput,
+) => Promise<boolean>;
 
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
-) => Promise<{ id: string } | null>;
+) => Promise<{ id: string; kind: PortfolioAccountKind } | null>;
 
-export type FindRestorablePortfolioAccount = FindAccessiblePortfolioAccount;
+export type FindRestorablePortfolioAccount = (
+  profileId: string,
+  accountId: string,
+) => Promise<{ id: string } | null>;
 
 export type FindDeletablePortfolioAccount = (
   profileId: string,
@@ -187,6 +191,7 @@ export async function createPortfolioAccount(
  */
 export async function updatePortfolioAccount(
   findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  countLinkedData: CountPortfolioAccountLinkedData,
   persistPortfolioAccount: UpdatePersistPortfolioAccount,
   input: UpdatePortfolioAccountInput,
 ): Promise<UpdatePortfolioAccountResult> {
@@ -218,12 +223,30 @@ export async function updatePortfolioAccount(
     };
   }
 
+  if (
+    accessibleAccount.kind !== input.kind &&
+    (await countLinkedData(accessibleAccount.id)) > 0
+  ) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+    };
+  }
+
   const account = await persistPortfolioAccount({
     accountId: accessibleAccount.id,
+    profileId: input.profileId,
     institution: normalizeOptionalText(input.institution),
     kind: input.kind,
     name: normalizedName,
   });
+
+  if (!account) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
 
   return {
     ok: true,
@@ -251,7 +274,17 @@ export async function archivePortfolioAccount(
     };
   }
 
-  await persistPortfolioAccount(accessibleAccount.id);
+  const archived = await persistPortfolioAccount({
+    accountId: accessibleAccount.id,
+    profileId: input.profileId,
+  });
+
+  if (!archived) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
 
   return { ok: true };
 }
@@ -276,7 +309,17 @@ export async function restorePortfolioAccount(
     };
   }
 
-  await persistPortfolioAccountRestore(restorableAccount.id);
+  const restored = await persistPortfolioAccountRestore({
+    accountId: restorableAccount.id,
+    profileId: input.profileId,
+  });
+
+  if (!restored) {
+    return {
+      ok: false,
+      code: RESTORE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound,
+    };
+  }
 
   return { ok: true };
 }
@@ -288,7 +331,8 @@ export async function restorePortfolioAccount(
  * @param findDeletablePortfolioAccount Ownership-aware lookup restricted to
  * archived accounts.
  * @param countLinkedData Counts persisted rows that make deletion unsafe.
- * @param persistPortfolioAccountDelete Repository deletion function.
+ * @param persistPortfolioAccountDelete Repository deletion function that
+ * rechecks ownership, archive state, and emptiness transactionally.
  * @param input Current profile and candidate account identifiers.
  * @returns A deletion result or a stable policy error code.
  */
@@ -326,7 +370,18 @@ export async function deletePortfolioAccount(
     };
   }
 
-  await persistPortfolioAccountDelete(deletableAccount.id);
+  const deleted = await persistPortfolioAccountDelete({
+    accountId: deletableAccount.id,
+    confirmationName: input.confirmationName,
+    profileId: input.profileId,
+  });
+
+  if (!deleted) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_ACCOUNT_ERRORS.linkedDataExists,
+    };
+  }
 
   return { ok: true };
 }

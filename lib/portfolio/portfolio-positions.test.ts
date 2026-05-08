@@ -499,6 +499,7 @@ describe('portfolio position services', () => {
     });
     countLinkedPortfolioTransactions.mockResolvedValue(0);
     countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
+    deletePersistPortfolioPosition.mockResolvedValue(true);
 
     await expect(
       deletePortfolioPosition(
@@ -514,7 +515,11 @@ describe('portfolio position services', () => {
       ),
     ).resolves.toEqual({ ok: true });
 
-    expect(deletePersistPortfolioPosition).toHaveBeenCalledWith('position-id');
+    expect(deletePersistPortfolioPosition).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      positionId: 'position-id',
+      profileId: 'profile-id',
+    });
   });
 
   it('rejects deletion when transactions are still linked', async () => {

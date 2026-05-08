@@ -183,10 +183,14 @@ export async function createPrismaPortfolioTransaction(
 export async function updatePrismaPortfolioTransaction(
   transactionId: string,
   input: PersistPortfolioTransactionInput,
-): Promise<PortfolioTransactionSummary> {
-  const transaction = await prisma.portfolioTransaction.update({
+): Promise<PortfolioTransactionSummary | null> {
+  const result = await prisma.portfolioTransaction.updateMany({
     where: {
       id: transactionId,
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
     },
     data: {
       portfolioPositionId: input.portfolioPositionId,
@@ -203,10 +207,17 @@ export async function updatePrismaPortfolioTransaction(
       feeAmount: input.feeAmount,
       executedAt: input.executedAt,
     },
-    select: portfolioTransactionSelect,
   });
 
-  return mapPortfolioTransactionRecord(transaction);
+  if (result.count === 0) {
+    return null;
+  }
+
+  return findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
+    input.profileId,
+    input.portfolioAccountId,
+    transactionId,
+  );
 }
 
 type DeletePrismaPortfolioTransactionInput = {

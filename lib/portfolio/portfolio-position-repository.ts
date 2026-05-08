@@ -8,6 +8,7 @@ import { prisma } from '@/lib/prisma';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import type {
+  PersistPortfolioPositionMutationScope,
   PersistPortfolioPositionInput,
   UpdatePersistPortfolioPositionInput,
 } from './portfolio-positions';
@@ -136,6 +137,34 @@ export async function findPrismaArchivedPortfolioPositionByIdForProfileAndAccoun
 }
 
 /**
+ * Finds one position summary owned by the current profile and account,
+ * including archived rows for mutation reloads.
+ *
+ * @param profileId Persisted profile owner who must own the account.
+ * @param accountId Candidate investment account identifier.
+ * @param positionId Candidate position identifier.
+ * @returns The linked position summary or `null` when inaccessible.
+ */
+async function findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchived(
+  profileId: string,
+  accountId: string,
+  positionId: string,
+): Promise<PortfolioPositionSummary | null> {
+  const position = await prisma.portfolioPosition.findFirst({
+    where: {
+      id: positionId,
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    select: portfolioPositionSelect,
+  });
+
+  return position ? mapPortfolioPositionRecord(position) : null;
+}
+
+/**
  * Persists a new manual position for one investment account.
  *
  * @param input Normalized position shell payload ready for persistence.
@@ -171,45 +200,69 @@ export async function createPrismaPortfolioPosition(
 /**
  * Archives one existing position shell while preserving its history.
  *
- * @param positionId Identifier of the position shell to archive.
+ * @param input Scoped position archive identifiers.
  * @returns The archived position summary row.
  */
 export async function archivePrismaPortfolioPosition(
-  positionId: string,
-): Promise<PortfolioPositionSummary> {
-  const position = await prisma.portfolioPosition.update({
+  input: PersistPortfolioPositionMutationScope,
+): Promise<PortfolioPositionSummary | null> {
+  const result = await prisma.portfolioPosition.updateMany({
     where: {
-      id: positionId,
+      id: input.positionId,
+      isArchived: false,
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
     },
     data: {
       isArchived: true,
     },
-    select: portfolioPositionSelect,
   });
 
-  return mapPortfolioPositionRecord(position);
+  if (result.count === 0) {
+    return null;
+  }
+
+  return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchived(
+    input.profileId,
+    input.accountId,
+    input.positionId,
+  );
 }
 
 /**
  * Restores one archived position shell to the followed list.
  *
- * @param positionId Identifier of the position shell to restore.
+ * @param input Scoped position restore identifiers.
  * @returns The restored position summary row.
  */
 export async function restorePrismaPortfolioPosition(
-  positionId: string,
-): Promise<PortfolioPositionSummary> {
-  const position = await prisma.portfolioPosition.update({
+  input: PersistPortfolioPositionMutationScope,
+): Promise<PortfolioPositionSummary | null> {
+  const result = await prisma.portfolioPosition.updateMany({
     where: {
-      id: positionId,
+      id: input.positionId,
+      isArchived: true,
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
     },
     data: {
       isArchived: false,
     },
-    select: portfolioPositionSelect,
   });
 
-  return mapPortfolioPositionRecord(position);
+  if (result.count === 0) {
+    return null;
+  }
+
+  return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchived(
+    input.profileId,
+    input.accountId,
+    input.positionId,
+  );
 }
 
 /**
@@ -220,10 +273,15 @@ export async function restorePrismaPortfolioPosition(
  */
 export async function updatePrismaPortfolioPosition(
   input: UpdatePersistPortfolioPositionInput,
-): Promise<PortfolioPositionSummary> {
-  const position = await prisma.portfolioPosition.update({
+): Promise<PortfolioPositionSummary | null> {
+  const result = await prisma.portfolioPosition.updateMany({
     where: {
       id: input.positionId,
+      isArchived: false,
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
     },
     data: {
       label: input.label,
@@ -241,22 +299,70 @@ export async function updatePrismaPortfolioPosition(
       cryptoNetwork: input.cryptoNetwork ?? null,
       cryptoCustody: input.cryptoCustody ?? null,
     },
-    select: portfolioPositionSelect,
   });
 
-  return mapPortfolioPositionRecord(position);
+  if (result.count === 0) {
+    return null;
+  }
+
+  return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchived(
+    input.profileId,
+    input.portfolioAccountId,
+    input.positionId,
+  );
 }
 
 /**
  * Deletes one manual position.
  *
- * @param positionId Identifier of the position shell to delete.
+ * @param input Scoped position deletion identifiers.
  */
-export async function deletePrismaPortfolioPosition(positionId: string) {
-  await prisma.portfolioPosition.delete({
-    where: {
-      id: positionId,
-    },
+export async function deletePrismaPortfolioPosition(
+  input: PersistPortfolioPositionMutationScope,
+) {
+  return prisma.$transaction(async (transaction) => {
+    const position = await transaction.portfolioPosition.findFirst({
+      where: {
+        id: input.positionId,
+        isArchived: false,
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+        },
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!position) {
+      return false;
+    }
+
+    const [transactionsCount, valuationSnapshotsCount] = await Promise.all([
+      transaction.portfolioTransaction.count({
+        where: {
+          portfolioPositionId: position.id,
+        },
+      }),
+      transaction.portfolioValuationSnapshot.count({
+        where: {
+          portfolioPositionId: position.id,
+        },
+      }),
+    ]);
+
+    if (transactionsCount + valuationSnapshotsCount > 0) {
+      return false;
+    }
+
+    await transaction.portfolioPosition.delete({
+      where: {
+        id: position.id,
+      },
+    });
+
+    return true;
   });
 }
 

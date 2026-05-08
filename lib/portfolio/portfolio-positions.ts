@@ -96,8 +96,15 @@ export type PersistPortfolioPositionInput = {
 
 export type UpdatePersistPortfolioPositionInput =
   PersistPortfolioPositionInput & {
+    profileId: string;
     positionId: string;
   };
+
+export type PersistPortfolioPositionMutationScope = {
+  accountId: string;
+  positionId: string;
+  profileId: string;
+};
 
 export type PersistPortfolioPosition = (
   input: PersistPortfolioPositionInput,
@@ -105,15 +112,15 @@ export type PersistPortfolioPosition = (
 
 export type UpdatePersistPortfolioPosition = (
   input: UpdatePersistPortfolioPositionInput,
-) => Promise<PortfolioPositionSummary>;
+) => Promise<PortfolioPositionSummary | null>;
 
 export type DeletePersistPortfolioPosition = (
-  positionId: string,
-) => Promise<void>;
+  input: PersistPortfolioPositionMutationScope,
+) => Promise<boolean>;
 
 export type ArchivePersistPortfolioPosition = (
-  positionId: string,
-) => Promise<PortfolioPositionSummary>;
+  input: PersistPortfolioPositionMutationScope,
+) => Promise<PortfolioPositionSummary | null>;
 
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
@@ -254,6 +261,7 @@ export async function updatePortfolioPosition(
   }
 
   const position = await persistPortfolioPosition({
+    profileId: input.profileId,
     positionId: accessiblePosition.id,
     portfolioAccountId: accessiblePosition.portfolioAccountId,
     assetType: input.assetType,
@@ -262,6 +270,13 @@ export async function updatePortfolioPosition(
     label: normalizedLabel,
     symbol: normalizeOptionalText(input.symbol),
   });
+
+  if (!position) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
 
   return {
     ok: true,
@@ -302,7 +317,18 @@ export async function deletePortfolioPosition(
     };
   }
 
-  await deletePersistPortfolioPosition(accessiblePosition.id);
+  const deleted = await deletePersistPortfolioPosition({
+    accountId: input.accountId,
+    positionId: accessiblePosition.id,
+    profileId: input.profileId,
+  });
+
+  if (!deleted) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
 
   return { ok: true };
 }
@@ -329,7 +355,18 @@ export async function archivePortfolioPosition(
     };
   }
 
-  const position = await archivePersistPortfolioPosition(accessiblePosition.id);
+  const position = await archivePersistPortfolioPosition({
+    accountId: input.accountId,
+    positionId: accessiblePosition.id,
+    profileId: input.profileId,
+  });
+
+  if (!position) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
 
   return { ok: true, position };
 }
@@ -355,7 +392,18 @@ export async function restorePortfolioPosition(
     };
   }
 
-  const position = await restorePersistPortfolioPosition(accessiblePosition.id);
+  const position = await restorePersistPortfolioPosition({
+    accountId: input.accountId,
+    positionId: accessiblePosition.id,
+    profileId: input.profileId,
+  });
+
+  if (!position) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
 
   return { ok: true, position };
 }

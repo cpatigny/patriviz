@@ -78,6 +78,7 @@ describe('portfolio account integration', () => {
     await expect(
       updatePortfolioAccount(
         createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountLinkedData,
         createPortfolioAccountDb().updatePortfolioAccountRecord,
         {
           profileId: user.profileId,

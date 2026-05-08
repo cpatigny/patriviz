@@ -127,12 +127,20 @@ export type UpdatePortfolioValuationSnapshotInput = {
  * Persistence port that moves or changes one manual valuation snapshot.
  */
 export type UpdatePortfolioValuationSnapshot = (
-  snapshotId: string,
-  input: Pick<
-    PersistPortfolioValuationSnapshotInput,
-    'portfolioPositionId' | 'valuedAt' | 'value'
-  >,
-) => Promise<UpdatePortfolioValuationSnapshotPersistenceResult>;
+  input: UpdatePortfolioValuationSnapshotPersistenceInput,
+) => Promise<UpdatePortfolioValuationSnapshotPersistenceResult | null>;
+
+/**
+ * Scoped persistence input for updating one manual valuation snapshot.
+ */
+export type UpdatePortfolioValuationSnapshotPersistenceInput = Pick<
+  PersistPortfolioValuationSnapshotInput,
+  'portfolioPositionId' | 'valuedAt' | 'value'
+> & {
+  accountId: string;
+  profileId: string;
+  snapshotId: string;
+};
 
 /**
  * Persistence result returned after updating one snapshot and removing
@@ -459,11 +467,21 @@ export async function updatePortfolioValuationSnapshot(
     };
   }
 
-  const result = await updatePersistedPortfolioValuationSnapshot(snapshotId, {
+  const result = await updatePersistedPortfolioValuationSnapshot({
+    accountId: input.accountId,
+    profileId: input.profileId,
     portfolioPositionId: existingSnapshot.portfolioPositionId,
+    snapshotId,
     valuedAt,
     value: normalizedValue,
   });
+
+  if (!result) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound,
+    };
+  }
 
   return {
     ok: true,

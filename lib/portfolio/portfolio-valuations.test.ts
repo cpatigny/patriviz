@@ -543,17 +543,17 @@ describe('portfolio valuations', () => {
             valuedAt: new Date('2025-12-31T00:00:00.000Z'),
           })
         : null;
-    const updatePersistedPortfolioValuationSnapshot = async (
-      snapshotId: string,
-      input: {
-        portfolioPositionId: string;
-        valuedAt: Date;
-        value: string;
-      },
-    ) => ({
+    const updatePersistedPortfolioValuationSnapshot = async (input: {
+      accountId: string;
+      portfolioPositionId: string;
+      profileId: string;
+      snapshotId: string;
+      valuedAt: Date;
+      value: string;
+    }) => ({
       deletedSnapshotIds: [],
       snapshot: createSnapshot({
-        id: snapshotId,
+        id: input.snapshotId,
         portfolioPositionId: input.portfolioPositionId,
         positionLabel: 'Amundi MSCI World ETF',
         value: input.value,

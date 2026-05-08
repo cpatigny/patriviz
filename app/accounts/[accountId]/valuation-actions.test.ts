@@ -42,17 +42,17 @@ type UpsertPrismaPortfolioValuationSnapshotsMock = (
   }[],
 ) => Promise<PortfolioValuationSnapshotSummary[]>;
 
-type UpdatePrismaPortfolioValuationSnapshotMock = (
-  snapshotId: string,
-  input: {
-    portfolioPositionId: string;
-    valuedAt: Date;
-    value: string;
-  },
-) => Promise<{
+type UpdatePrismaPortfolioValuationSnapshotMock = (input: {
+  accountId: string;
+  portfolioPositionId: string;
+  profileId: string;
+  snapshotId: string;
+  valuedAt: Date;
+  value: string;
+}) => Promise<{
   deletedSnapshotIds: string[];
   snapshot: PortfolioValuationSnapshotSummary;
-}>;
+} | null>;
 
 type DeletePrismaPortfolioValuationSnapshotMock = (input: {
   accountId: string;
@@ -303,14 +303,14 @@ describe('portfolio valuation actions', () => {
       valueError: null,
     });
 
-    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
-      'snapshot-1',
-      {
-        portfolioPositionId: 'position-1',
-        valuedAt: new Date('2026-01-15T00:00:00.000Z'),
-        value: '650.25',
-      },
-    );
+    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      portfolioPositionId: 'position-1',
+      profileId: 'profile-1',
+      snapshotId: 'snapshot-1',
+      valuedAt: new Date('2026-01-15T00:00:00.000Z'),
+      value: '650.25',
+    });
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -438,14 +438,14 @@ describe('portfolio valuation actions', () => {
       valueError: null,
     });
 
-    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith(
-      'snapshot-1',
-      {
-        portfolioPositionId: 'archived-position-1',
-        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
-        value: '5675',
-      },
-    );
+    expect(updatePrismaPortfolioValuationSnapshotMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      portfolioPositionId: 'archived-position-1',
+      profileId: 'profile-1',
+      snapshotId: 'snapshot-1',
+      valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+      value: '5675',
+    });
   });
 
   it('blocks editing a valuation snapshot for an archived account', async () => {

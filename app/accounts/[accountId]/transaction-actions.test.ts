@@ -54,6 +54,7 @@ type CreatePrismaPortfolioTransactionMock = (input: {
   kind: string;
   portfolioAccountId: string;
   portfolioPositionId: string | null;
+  profileId: string;
   quantity: string | null;
   unitPrice: string | null;
 }) => Promise<PortfolioTransactionSummary>;
@@ -87,10 +88,11 @@ type UpdatePrismaPortfolioTransactionMock = (
     kind: string;
     portfolioAccountId: string;
     portfolioPositionId: string | null;
+    profileId: string;
     quantity: string | null;
     unitPrice: string | null;
   },
-) => Promise<PortfolioTransactionSummary>;
+) => Promise<PortfolioTransactionSummary | null>;
 
 type DeletePrismaPortfolioTransactionMock = (input: {
   accountId: string;
@@ -540,6 +542,7 @@ describe('portfolio transaction actions', () => {
       description: 'Virement entrant',
       executedAt: new Date('2025-12-06T00:00:00.000Z'),
       feeAmount: null,
+      profileId: 'profile-1',
       quantity: null,
       unitPrice: null,
     });
@@ -630,6 +633,7 @@ describe('portfolio transaction actions', () => {
       description: 'Ordre PEA',
       executedAt: new Date('2025-12-08T00:00:00.000Z'),
       feeAmount: '1.99',
+      profileId: 'profile-1',
       quantity: '2.00000000',
       unitPrice: '512.30000000',
     });
@@ -968,6 +972,7 @@ describe('portfolio transaction actions', () => {
         description: 'Souscription ajustée',
         executedAt: new Date('2025-12-07T00:00:00.000Z'),
         feeAmount: null,
+        profileId: 'profile-1',
         quantity: '4.00000000',
         unitPrice: '1135.00000000',
       },

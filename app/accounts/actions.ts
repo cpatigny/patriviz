@@ -114,6 +114,7 @@ export async function updatePortfolioAccountAction(
 
   const result = await updatePortfolioAccount(
     findPrismaPortfolioAccountByIdForProfileForActions,
+    countPrismaPortfolioAccountLinkedData,
     updatePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
@@ -286,7 +287,7 @@ async function findPrismaPortfolioAccountByIdForProfileForActions(
     return null;
   }
 
-  return { id: account.id };
+  return { id: account.id, kind: account.kind };
 }
 
 function getCreatePortfolioAccountFormErrorState(
@@ -402,6 +403,16 @@ function getUpdatePortfolioAccountServiceErrorState(
       focusField: null,
       nameError: null,
       message: "Ce compte d'investissement est introuvable",
+      status: 'error',
+    };
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked) {
+    return {
+      focusField: null,
+      nameError: null,
+      message:
+        'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
       status: 'error',
     };
   }

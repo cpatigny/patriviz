@@ -148,13 +148,18 @@ export function createAllowlistAdminDb() {
  */
 export function createPortfolioAccountDb() {
   return {
-    async archivePortfolioAccountRecord(accountId: string) {
-      await pool.query(
+    async archivePortfolioAccountRecord(input: {
+      accountId: string;
+      profileId: string;
+    }) {
+      const result = await pool.query(
         `UPDATE "PortfolioAccount"
          SET "isArchived" = TRUE, "updatedAt" = NOW()
-         WHERE "id" = $1`,
-        [accountId],
+         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = FALSE`,
+        [input.accountId, input.profileId],
       );
+
+      return (result.rowCount ?? 0) > 0;
     },
     async createPortfolioAccountRecord(input: {
       profileId: string;
@@ -208,21 +213,31 @@ export function createPortfolioAccountDb() {
 
       return result.rows as PortfolioAccountSummary[];
     },
+    async countPortfolioAccountLinkedData() {
+      return 0;
+    },
     async updatePortfolioAccountRecord(input: {
       accountId: string;
       institution: string | null;
       kind: PortfolioAccountKind;
       name: string;
+      profileId: string;
     }) {
       const result = await pool.query(
         `UPDATE "PortfolioAccount"
          SET "name" = $2, "kind" = $3, "institution" = $4, "updatedAt" = NOW()
-         WHERE "id" = $1
+         WHERE "id" = $1 AND "profileId" = $5 AND "isArchived" = FALSE
          RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
-        [input.accountId, input.name, input.kind, input.institution],
+        [
+          input.accountId,
+          input.name,
+          input.kind,
+          input.institution,
+          input.profileId,
+        ],
       );
 
-      return result.rows[0] as PortfolioAccountSummary;
+      return (result.rows[0] as PortfolioAccountSummary | undefined) ?? null;
     },
   };
 }
@@ -319,12 +334,17 @@ export function createPortfolioPositionDb() {
       label: string;
       positionId: string;
       portfolioAccountId: string;
+      profileId: string;
       symbol: string | null;
     }) {
       const result = await pool.query(
         `UPDATE "PortfolioPosition"
          SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "updatedAt" = NOW()
          WHERE "id" = $1
+           AND "portfolioAccountId" = $6
+           AND "portfolioAccountId" IN (
+             SELECT "id" FROM "PortfolioAccount" WHERE "profileId" = $7 AND "isArchived" = false
+           )
          RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
         [
           input.positionId,
@@ -332,15 +352,52 @@ export function createPortfolioPositionDb() {
           input.symbol,
           input.isin,
           input.assetType,
+          input.portfolioAccountId,
+          input.profileId,
         ],
       );
 
-      return result.rows[0] as PortfolioPositionSummary;
+      return (result.rows[0] as PortfolioPositionSummary | undefined) ?? null;
     },
-    async deletePortfolioPositionRecord(positionId: string) {
-      await pool.query(`DELETE FROM "PortfolioPosition" WHERE "id" = $1`, [
-        positionId,
-      ]);
+    async deletePortfolioPositionRecord(input: {
+      accountId: string;
+      positionId: string;
+      profileId: string;
+    }) {
+      await pool.query('BEGIN');
+
+      try {
+        const countResult = await pool.query(
+          `SELECT (
+             SELECT COUNT(*)::int FROM "PortfolioTransaction" WHERE "portfolioPositionId" = $1
+           ) + (
+             SELECT COUNT(*)::int FROM "PortfolioValuationSnapshot" WHERE "portfolioPositionId" = $1
+           ) AS "count"`,
+          [input.positionId],
+        );
+
+        if ((countResult.rows[0]?.count ?? 0) > 0) {
+          await pool.query('COMMIT');
+          return false;
+        }
+
+        const result = await pool.query(
+          `DELETE FROM "PortfolioPosition"
+           WHERE "id" = $1
+             AND "portfolioAccountId" = $2
+             AND "portfolioAccountId" IN (
+               SELECT "id" FROM "PortfolioAccount" WHERE "profileId" = $3 AND "isArchived" = false
+             )`,
+          [input.positionId, input.accountId, input.profileId],
+        );
+
+        await pool.query('COMMIT');
+
+        return (result.rowCount ?? 0) > 0;
+      } catch (error) {
+        await pool.query('ROLLBACK');
+        throw error;
+      }
     },
     async countLinkedPortfolioTransactions(positionId: string) {
       const result = await pool.query(
@@ -526,17 +583,43 @@ export function createPortfolioValuationDb() {
         result.rows[0] as Record<string, unknown>,
       ) as PortfolioValuationSnapshotSummary;
     },
-    async updatePortfolioValuationSnapshotRecord(
-      snapshotId: string,
-      input: {
-        portfolioPositionId: string;
-        valuedAt: Date;
-        value: string;
-      },
-    ) {
+    async updatePortfolioValuationSnapshotRecord(input: {
+      accountId: string;
+      portfolioPositionId: string;
+      profileId: string;
+      snapshotId: string;
+      valuedAt: Date;
+      value: string;
+    }) {
       await pool.query('BEGIN');
 
       try {
+        const editableSnapshot = await pool.query(
+          `SELECT "PortfolioValuationSnapshot"."id"
+           FROM "PortfolioValuationSnapshot"
+           INNER JOIN "PortfolioPosition"
+             ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+           INNER JOIN "PortfolioAccount"
+             ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+           WHERE "PortfolioValuationSnapshot"."id" = $1
+             AND "PortfolioValuationSnapshot"."portfolioPositionId" = $2
+             AND "PortfolioPosition"."portfolioAccountId" = $3
+             AND "PortfolioAccount"."profileId" = $4
+             AND "PortfolioAccount"."isArchived" = false
+           LIMIT 1`,
+          [
+            input.snapshotId,
+            input.portfolioPositionId,
+            input.accountId,
+            input.profileId,
+          ],
+        );
+
+        if (!editableSnapshot.rows[0]) {
+          await pool.query('COMMIT');
+          return null;
+        }
+
         const conflictResult = await pool.query(
           `SELECT "id"
            FROM "PortfolioValuationSnapshot"
@@ -544,7 +627,7 @@ export function createPortfolioValuationDb() {
              AND "portfolioPositionId" = $2
              AND "valuedAt" = $3
            LIMIT 1`,
-          [snapshotId, input.portfolioPositionId, input.valuedAt],
+          [input.snapshotId, input.portfolioPositionId, input.valuedAt],
         );
         const deletedSnapshotIds = conflictResult.rows[0]
           ? [conflictResult.rows[0].id as string]
@@ -563,7 +646,7 @@ export function createPortfolioValuationDb() {
            SET "value" = $2, "valuedAt" = $3, "updatedAt" = NOW()
            WHERE "id" = $1
            RETURNING "id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt"`,
-          [snapshotId, input.value, input.valuedAt],
+          [input.snapshotId, input.value, input.valuedAt],
         );
         const positionResult = await pool.query(
           `SELECT "label" AS "positionLabel", "symbol" AS "positionSymbol", "assetType" AS "positionAssetType"

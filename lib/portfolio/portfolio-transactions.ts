@@ -41,6 +41,7 @@ export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
   invalidUnitPrice: 'INVALID_UNIT_PRICE',
   sellExceedsHolding: 'SELL_EXCEEDS_HOLDING',
   positionNotFound: 'POSITION_NOT_FOUND',
+  transactionNotFound: 'TRANSACTION_NOT_FOUND',
 } as const;
 
 export type CreatePortfolioTransactionErrorCode =
@@ -74,6 +75,7 @@ export type PersistPortfolioTransactionInput = {
   kind: PortfolioTransactionKind;
   portfolioAccountId: string;
   portfolioPositionId: string | null;
+  profileId: string;
   quantity: string | null;
   unitPrice: string | null;
 };
@@ -94,7 +96,7 @@ type PositionTradeTransactionKind =
 export type PersistUpdatedPortfolioTransaction = (
   transactionId: string,
   input: PersistPortfolioTransactionInput,
-) => Promise<PortfolioTransactionSummary>;
+) => Promise<PortfolioTransactionSummary | null>;
 
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
@@ -192,6 +194,13 @@ export async function updatePortfolioTransaction(
     resolvedInput.payload,
   );
 
+  if (!transaction) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.transactionNotFound,
+    };
+  }
+
   return {
     ok: true,
     transaction,
@@ -281,6 +290,7 @@ async function resolvePortfolioTransactionPersistenceInput(
     ok: true,
     payload: buildPersistPortfolioTransactionInput(
       accessibleAccount.id,
+      input.profileId,
       accessibleAccount.kind,
       normalizedInput.kind,
       input.description,
@@ -457,6 +467,7 @@ async function resolveLinkedPortfolioPosition(
  */
 function buildPersistPortfolioTransactionInput(
   portfolioAccountId: string,
+  profileId: string,
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
   description: string | null | undefined,
@@ -484,6 +495,7 @@ function buildPersistPortfolioTransactionInput(
     assetLabel: positionMetadata.label,
     assetSymbol: positionMetadata.symbol,
     assetIsin: positionMetadata.isin,
+    profileId,
     quantity: tradeFields.quantity,
     unitPrice: tradeFields.unitPrice,
     feeAmount: normalizedInput.feeAmount,

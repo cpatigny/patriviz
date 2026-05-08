@@ -36,11 +36,22 @@ type UpdatePrismaPortfolioAccountMock = (input: {
   institution: string | null;
   kind: string;
   name: string;
-}) => Promise<PortfolioAccountSummary>;
+  profileId: string;
+}) => Promise<PortfolioAccountSummary | null>;
 
-type ArchivePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
-type RestorePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
-type DeletePrismaPortfolioAccountMock = (accountId: string) => Promise<void>;
+type ArchivePrismaPortfolioAccountMock = (input: {
+  accountId: string;
+  profileId: string;
+}) => Promise<boolean>;
+type RestorePrismaPortfolioAccountMock = (input: {
+  accountId: string;
+  profileId: string;
+}) => Promise<boolean>;
+type DeletePrismaPortfolioAccountMock = (input: {
+  accountId: string;
+  confirmationName: string;
+  profileId: string;
+}) => Promise<boolean>;
 type CountPrismaPortfolioAccountLinkedDataMock = (
   accountId: string,
 ) => Promise<number>;
@@ -104,6 +115,9 @@ describe('portfolio account actions', () => {
     restorePrismaPortfolioAccountMock.mockReset();
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
+    archivePrismaPortfolioAccountMock.mockResolvedValue(true);
+    restorePrismaPortfolioAccountMock.mockResolvedValue(true);
+    deletePrismaPortfolioAccountMock.mockResolvedValue(true);
   });
 
   it('returns a schema validation error when the institution is too long', async () => {
@@ -302,7 +316,48 @@ describe('portfolio account actions', () => {
       institution: 'Fortuneo',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       name: 'PEA long terme',
+      profileId: 'profile-1',
     });
+  });
+
+  it('blocks changing the account kind once the account has linked data', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    countPrismaPortfolioAccountLinkedDataMock.mockResolvedValue(1);
+
+    const { updatePortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', 'PEA long terme');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.brokerage);
+
+    await expect(
+      updatePortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message:
+        'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
+      nameError: null,
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 
   it('returns an error when the edited account is not accessible', async () => {
@@ -463,7 +518,10 @@ describe('portfolio account actions', () => {
       status: 'success',
     });
 
-    expect(archivePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
+    expect(archivePrismaPortfolioAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+    });
   });
 
   it('returns an error when archiving an inaccessible account', async () => {
@@ -541,7 +599,10 @@ describe('portfolio account actions', () => {
       status: 'success',
     });
 
-    expect(restorePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
+    expect(restorePrismaPortfolioAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+    });
   });
 
   it('returns an error when restoring an inaccessible archived account', async () => {
@@ -627,7 +688,11 @@ describe('portfolio account actions', () => {
     expect(countPrismaPortfolioAccountLinkedDataMock).toHaveBeenCalledWith(
       'account-1',
     );
-    expect(deletePrismaPortfolioAccountMock).toHaveBeenCalledWith('account-1');
+    expect(deletePrismaPortfolioAccountMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      confirmationName: 'Compte erreur',
+      profileId: 'profile-1',
+    });
   });
 
   it('returns an error when deleting a non-archived or inaccessible account', async () => {

@@ -98,12 +98,15 @@ describe('portfolio account services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
 
     findAccessiblePortfolioAccount.mockResolvedValue(null);
 
     await expect(
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -123,10 +126,13 @@ describe('portfolio account services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
 
     await expect(
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -149,10 +155,13 @@ describe('portfolio account services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
 
     await expect(
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -186,12 +195,19 @@ describe('portfolio account services', () => {
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
     persistPortfolioAccount.mockResolvedValue(account);
 
     await expect(
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
         persistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -208,10 +224,45 @@ describe('portfolio account services', () => {
 
     expect(persistPortfolioAccount).toHaveBeenCalledWith({
       accountId: 'account-id',
+      profileId: 'profile-id',
       name: 'PEA long terme',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
     });
+  });
+
+  it('rejects changing account kind after linked data exists', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    countPortfolioAccountLinkedData.mockResolvedValue(1);
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+          name: 'PEA long terme',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+    });
+
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
   it('normalizes an empty institution to null on creation and update', async () => {
@@ -235,10 +286,13 @@ describe('portfolio account services', () => {
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
     const updatePersistPortfolioAccount =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
 
     createPersistPortfolioAccount.mockResolvedValue(createdAccount);
     findAccessiblePortfolioAccount.mockResolvedValue({
       id: 'created-account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
     });
     updatePersistPortfolioAccount.mockResolvedValue(updatedAccount);
 
@@ -265,6 +319,7 @@ describe('portfolio account services', () => {
     await expect(
       updatePortfolioAccount(
         findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
         updatePersistPortfolioAccount,
         {
           profileId: 'profile-id',
@@ -281,6 +336,7 @@ describe('portfolio account services', () => {
 
     expect(updatePersistPortfolioAccount).toHaveBeenCalledWith({
       accountId: 'created-account-id',
+      profileId: 'profile-id',
       name: 'Compte crypto',
       kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       institution: null,
@@ -293,7 +349,11 @@ describe('portfolio account services', () => {
     const archivePersistPortfolioAccount =
       jest.fn() as jest.MockedFunction<ArchivePersistPortfolioAccount>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    archivePersistPortfolioAccount.mockResolvedValue(true);
 
     await expect(
       archivePortfolioAccount(
@@ -306,7 +366,10 @@ describe('portfolio account services', () => {
       ),
     ).resolves.toEqual({ ok: true });
 
-    expect(archivePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+    expect(archivePersistPortfolioAccount).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      profileId: 'profile-id',
+    });
   });
 
   it('rejects archive when the account is not accessible', async () => {
@@ -338,7 +401,11 @@ describe('portfolio account services', () => {
     const restorePersistPortfolioAccount =
       jest.fn() as jest.MockedFunction<RestorePersistPortfolioAccount>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    restorePersistPortfolioAccount.mockResolvedValue(true);
 
     await expect(
       restorePortfolioAccount(
@@ -351,7 +418,10 @@ describe('portfolio account services', () => {
       ),
     ).resolves.toEqual({ ok: true });
 
-    expect(restorePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+    expect(restorePersistPortfolioAccount).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      profileId: 'profile-id',
+    });
   });
 
   it('rejects restore when the archived account is not accessible', async () => {
@@ -390,6 +460,7 @@ describe('portfolio account services', () => {
       name: 'Compte erreur',
     });
     countPortfolioAccountLinkedData.mockResolvedValue(0);
+    deletePersistPortfolioAccount.mockResolvedValue(true);
 
     await expect(
       deletePortfolioAccount(
@@ -405,7 +476,11 @@ describe('portfolio account services', () => {
     ).resolves.toEqual({ ok: true });
 
     expect(countPortfolioAccountLinkedData).toHaveBeenCalledWith('account-id');
-    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      confirmationName: 'Compte erreur',
+      profileId: 'profile-id',
+    });
   });
 
   it('rejects delete when the archived account is not accessible', async () => {
@@ -517,6 +592,7 @@ describe('portfolio account services', () => {
       name: 'Compte Erreur',
     });
     countPortfolioAccountLinkedData.mockResolvedValue(0);
+    deletePersistPortfolioAccount.mockResolvedValue(true);
 
     await expect(
       deletePortfolioAccount(
@@ -531,6 +607,10 @@ describe('portfolio account services', () => {
       ),
     ).resolves.toEqual({ ok: true });
 
-    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith('account-id');
+    expect(deletePersistPortfolioAccount).toHaveBeenCalledWith({
+      accountId: 'account-id',
+      confirmationName: 'compte erreur',
+      profileId: 'profile-id',
+    });
   });
 });

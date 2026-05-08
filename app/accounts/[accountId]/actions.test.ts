@@ -52,14 +52,22 @@ type UpdatePrismaPortfolioPositionMock = (input: {
   isin: string | null;
   label: string;
   portfolioAccountId: string;
+  profileId: string;
   positionId: string;
   symbol: string | null;
-}) => Promise<PortfolioPositionSummary>;
+}) => Promise<PortfolioPositionSummary | null>;
 
-type DeletePrismaPortfolioPositionMock = (positionId: string) => Promise<void>;
+type PositionMutationScope = {
+  accountId: string;
+  positionId: string;
+  profileId: string;
+};
+type DeletePrismaPortfolioPositionMock = (
+  input: PositionMutationScope,
+) => Promise<boolean>;
 type ArchivePrismaPortfolioPositionMock = (
-  positionId: string,
-) => Promise<PortfolioPositionSummary>;
+  input: PositionMutationScope,
+) => Promise<PortfolioPositionSummary | null>;
 type RefreshMock = () => void;
 
 const requireCurrentProfileMock =
@@ -139,6 +147,7 @@ describe('portfolio position actions', () => {
     deletePrismaPortfolioPositionMock.mockReset();
     archivePrismaPortfolioPositionMock.mockReset();
     restorePrismaPortfolioPositionMock.mockReset();
+    deletePrismaPortfolioPositionMock.mockResolvedValue(true);
     refreshMock.mockReset();
   });
 
@@ -382,6 +391,7 @@ describe('portfolio position actions', () => {
       expect.objectContaining({
         positionId: 'position-1',
         portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
         label: 'Amundi World',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
         symbol: 'CW8',
@@ -643,9 +653,11 @@ describe('portfolio position actions', () => {
       status: 'success',
     });
 
-    expect(deletePrismaPortfolioPositionMock).toHaveBeenCalledWith(
-      'position-1',
-    );
+    expect(deletePrismaPortfolioPositionMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      positionId: 'position-1',
+      profileId: 'profile-1',
+    });
     expect(refreshMock).not.toHaveBeenCalled();
   });
 
@@ -739,6 +751,12 @@ describe('portfolio position actions', () => {
       },
       status: 'success',
     });
+
+    expect(archivePrismaPortfolioPositionMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      positionId: 'position-1',
+      profileId: 'profile-1',
+    });
   });
 
   it('returns a success state after restoring an archived position', async () => {
@@ -778,6 +796,12 @@ describe('portfolio position actions', () => {
         isArchived: false,
       },
       status: 'success',
+    });
+
+    expect(restorePrismaPortfolioPositionMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      positionId: 'position-1',
+      profileId: 'profile-1',
     });
   });
 });
