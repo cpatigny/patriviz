@@ -13,10 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
-import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
-} from '@/lib/portfolio/portfolio-account-behavior';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -102,13 +99,8 @@ export function ValuationHistorySection({
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
-  const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
-  const copy = getValuationHistoryCopy(
-    singleBalance,
-    employeeSavings,
-    canCreateValuations,
-  );
+  const copy = getValuationHistoryCopy(accountKind, canCreateValuations);
 
   return (
     <section className="space-y-4">
@@ -148,8 +140,7 @@ export function ValuationHistorySection({
                   label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
                   description={getValuationGroupDescription(
                     group.snapshots.length,
-                    singleBalance,
-                    employeeSavings,
+                    accountKind,
                   )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
@@ -218,7 +209,9 @@ export function ValuationHistorySection({
                             snapshot,
                             activePositionIds,
                           ) ? (
-                            <ArchivedPositionStatus />
+                            <ArchivedPositionStatus
+                              label={subjectCopy.archivedLabel}
+                            />
                           ) : null}
                         </TableCell>
                         <TableCell className="px-4 py-4 text-sm leading-5 text-muted-foreground">
@@ -269,8 +262,7 @@ export function ValuationHistorySection({
                   label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
                   description={getCompactValuationGroupDescription(
                     group.snapshots.length,
-                    singleBalance,
-                    employeeSavings,
+                    accountKind,
                   )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
@@ -300,7 +292,9 @@ export function ValuationHistorySection({
                             snapshot,
                             activePositionIds,
                           ) ? (
-                            <ArchivedPositionStatus />
+                            <ArchivedPositionStatus
+                              label={subjectCopy.archivedLabel}
+                            />
                           ) : null}
                         </div>
                         <p className="shrink-0 text-right text-sm font-medium text-white">
@@ -374,9 +368,15 @@ export function ValuationHistorySection({
 }
 
 function getValuationSnapshotMetadata(
-  _accountKind: PortfolioAccountKind,
+  accountKind: PortfolioAccountKind,
   snapshot: PortfolioValuationSnapshotSummary,
 ) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  if (subjectCopy.singular === 'solde') {
+    return 'Solde saisi';
+  }
+
   return [
     PORTFOLIO_POSITION_ASSET_TYPE_LABELS[snapshot.positionAssetType],
     snapshot.positionSymbol,
@@ -387,42 +387,37 @@ function getValuationSnapshotMetadata(
 
 function getValuationGroupDescription(
   snapshotsCount: number,
-  singleBalance: boolean,
-  employeeSavings: boolean,
+  accountKind: PortfolioAccountKind,
 ) {
-  if (singleBalance) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  if (subjectCopy.singular === 'solde') {
     return 'Solde valorisé';
   }
 
-  if (employeeSavings) {
-    return `${snapshotsCount} support${snapshotsCount > 1 ? 's' : ''} valorisé${snapshotsCount > 1 ? 's' : ''}`;
-  }
-
-  return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''} valorisée${snapshotsCount > 1 ? 's' : ''}`;
+  return `${snapshotsCount} ${formatSubjectCount(subjectCopy.singular, snapshotsCount)} ${formatValuedAdjective(subjectCopy.singular, snapshotsCount)}`;
 }
 
 function getCompactValuationGroupDescription(
   snapshotsCount: number,
-  singleBalance: boolean,
-  employeeSavings: boolean,
+  accountKind: PortfolioAccountKind,
 ) {
-  if (singleBalance) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  if (subjectCopy.singular === 'solde') {
     return 'Solde';
   }
 
-  if (employeeSavings) {
-    return `${snapshotsCount} support${snapshotsCount > 1 ? 's' : ''}`;
-  }
-
-  return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''}`;
+  return `${snapshotsCount} ${formatSubjectCount(subjectCopy.singular, snapshotsCount)}`;
 }
 
 function getValuationHistoryCopy(
-  singleBalance: boolean,
-  employeeSavings: boolean,
+  accountKind: PortfolioAccountKind,
   canCreateValuations: boolean,
 ) {
-  if (canCreateValuations && singleBalance) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  if (canCreateValuations && subjectCopy.singular === 'solde') {
     return {
       emptyDescription:
         'Enregistrez le solde du compte à une date donnée pour suivre son évolution.',
@@ -431,7 +426,7 @@ function getValuationHistoryCopy(
   }
 
   if (canCreateValuations) {
-    if (employeeSavings) {
+    if (subjectCopy.singular === 'support') {
       return {
         emptyDescription:
           "Enregistrez la valeur d'un support à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du plan.",
@@ -446,7 +441,7 @@ function getValuationHistoryCopy(
     };
   }
 
-  if (singleBalance) {
+  if (subjectCopy.singular === 'solde') {
     return {
       emptyDescription:
         "Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant d'être valorisé.",
@@ -461,12 +456,24 @@ function getValuationHistoryCopy(
   };
 }
 
-function ArchivedPositionStatus() {
+function ArchivedPositionStatus({ label }: { label: string }) {
   return (
     <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
-      Position archivée
+      {label}
     </p>
   );
+}
+
+function formatSubjectCount(subject: string, count: number) {
+  return `${subject}${count > 1 ? 's' : ''}`;
+}
+
+function formatValuedAdjective(subject: string, count: number) {
+  if (subject === 'position') {
+    return `valorisée${count > 1 ? 's' : ''}`;
+  }
+
+  return `valorisé${count > 1 ? 's' : ''}`;
 }
 
 function groupValuationSnapshotsByDate(
@@ -516,17 +523,23 @@ function ValuationCoverageNotice({
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
 }) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const missingSubject = formatSubjectCount(
+    subjectCopy.singular,
+    missingPositions.length,
+  );
+
   return (
     <StatusAlert
       className="rounded-xl px-3 py-3"
       variant="warning"
       title="Valorisation incomplète"
-      description={`${missingPositions.length} position${missingPositions.length > 1 ? 's' : ''} sans valorisation sur cette date : ${formatMissingPositionLabels(missingPositions)}.`}
+      description={`${missingPositions.length} ${missingSubject} sans valorisation sur cette date : ${formatMissingPositionLabels(missingPositions)}.`}
       action={
         <AddPortfolioValuationDialog
           accountId={accountId}
           accountKind={accountKind}
-          description="Renseignez les positions manquantes pour compléter cette date de valorisation. Les valeurs déjà enregistrées sur cette date ne sont pas modifiées."
+          description={`Renseignez les ${formatSubjectCount(subjectCopy.singular, 2)} manquants pour compléter cette date de valorisation. Les valeurs déjà enregistrées sur cette date ne sont pas modifiées.`}
           initialValuedAt={dateKey}
           onValuationsCreated={onValuationsCreated}
           positions={missingPositions}

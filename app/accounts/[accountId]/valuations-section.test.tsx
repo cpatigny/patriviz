@@ -179,6 +179,35 @@ describe('ValuationHistorySection', () => {
       screen.queryByRole('button', { name: 'Ajouter une position' }),
     ).not.toBeInTheDocument();
   });
+
+  it('uses balance wording for bank-savings valuation history', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={[singleBalancePositionFixture]}
+        valuationSnapshots={[
+          {
+            ...valuationSnapshotFixture,
+            id: 'snapshot-balance',
+            portfolioPositionId: singleBalancePositionFixture.id,
+            positionAssetType: 'CASH',
+            positionLabel: 'Solde du compte',
+            positionSymbol: null,
+            value: '1200.00',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('Solde valorisé').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Solde saisi').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Solde').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/position valorisée/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Liquidités ·/i)).not.toBeInTheDocument();
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [
@@ -207,6 +236,19 @@ const positionsFixture: PortfolioPositionHoldingSummary[] = [
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   },
 ];
+
+const singleBalancePositionFixture: PortfolioPositionHoldingSummary = {
+  assetType: 'CASH',
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  hasLinkedHistory: true,
+  holdingMetric: 'AMOUNT',
+  holdingValue: '1200.00',
+  id: 'position-balance',
+  isin: null,
+  label: 'Solde du compte',
+  symbol: null,
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+};
 
 const valuationSnapshotFixture: PortfolioValuationSnapshotSummary = {
   createdAt: new Date('2026-05-02T00:00:00.000Z'),

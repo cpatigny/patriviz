@@ -36,12 +36,13 @@ import {
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
+
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
 const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
 const POSITION_VALUE_CHART_COLOR = '#1f8f70';
@@ -93,22 +94,20 @@ export function AccountValuationChart({
   const { getLineHoverProps } = useChartLineHover();
   const chartData = getAccountValuationChartData(timeline);
   const latestPoint = chartData.at(-1);
-  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
+  const chartCopy = getAccountValuationChartCopy(accountKind);
   const hasIncompleteCoverage = chartData.some(
     (point) => !point.valuationCoverage.isComplete,
   );
 
   if (!latestPoint) {
-    return <AccountValuationEmptyState />;
+    return <AccountValuationEmptyState accountKind={accountKind} />;
   }
 
   return (
     <Card className="px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">
-            {singleBalance ? 'Évolution du solde' : 'Évolution du compte'}
-          </CardLabel>
+          <CardLabel size="md">{chartCopy.title}</CardLabel>
           <CardTitle size="xl">
             {formatMoneyChartCurrency(
               latestPoint.totalValue.toFixed(2),
@@ -119,20 +118,21 @@ export function AccountValuationChart({
             Dernier point : {latestPoint.dateLabel}
           </CardDescription>
         </div>
-        {singleBalance ? null : (
+        {chartCopy.showsBreakdown ? (
           <ValuationCoverageBadge
+            accountKind={accountKind}
             coverage={latestPoint.valuationCoverage}
             className="sm:mt-1"
           />
-        )}
+        ) : null}
       </div>
 
-      {hasIncompleteCoverage && !singleBalance ? (
+      {hasIncompleteCoverage && chartCopy.showsBreakdown ? (
         <StatusAlert
           className="mt-4 rounded-xl"
           variant="warning"
           title="Valorisations partielles"
-          description="Certains points ne couvrent pas toutes les positions suivies. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles."
+          description={chartCopy.incompleteCoverageDescription}
         />
       ) : null}
 
@@ -177,11 +177,11 @@ export function AccountValuationChart({
               <AccountValuationTooltip
                 {...props}
                 currency={currency}
-                singleBalance={singleBalance}
+                accountKind={accountKind}
               />
             )}
           />
-          {singleBalance ? null : (
+          {chartCopy.showsBreakdown ? (
             <>
               <Line
                 activeDot={{ r: 5 }}
@@ -206,7 +206,7 @@ export function AccountValuationChart({
                 type="linear"
               />
             </>
-          )}
+          ) : null}
           <Line
             activeDot={{
               r: 6,
@@ -216,49 +216,53 @@ export function AccountValuationChart({
               fill: 'var(--color-totalValue)',
             }}
             isAnimationActive={false}
-            name={singleBalance ? 'Solde' : 'Total du compte'}
+            name={chartCopy.totalLabel}
             stroke="var(--color-totalValue)"
             strokeWidth={2}
             type="linear"
           />
         </LineChart>
       </ChartContainer>
-      <AccountValuationChartLegend singleBalance={singleBalance} />
+      <AccountValuationChartLegend accountKind={accountKind} />
     </Card>
   );
 }
 
-function AccountValuationEmptyState() {
+function AccountValuationEmptyState({
+  accountKind,
+}: {
+  accountKind: PortfolioAccountKind;
+}) {
+  const chartCopy = getAccountValuationChartCopy(accountKind);
+
   return (
     <Card className="px-5 py-5 sm:px-6">
       <div className="space-y-2">
-        <CardLabel size="md">Évolution du compte</CardLabel>
+        <CardLabel size="md">{chartCopy.title}</CardLabel>
         <CardTitle size="xl">Aucune donnée à afficher</CardTitle>
-        <CardDescription>
-          Ajoutez une valorisation pour commencer à suivre l’évolution de ce
-          compte.
-        </CardDescription>
+        <CardDescription>{chartCopy.emptyDescription}</CardDescription>
       </div>
       <div className="mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
-        Le graphique apparaîtra dès qu’un premier point de valorisation sera
-        disponible.
+        {chartCopy.emptyChartDescription}
       </div>
     </Card>
   );
 }
 
 function AccountValuationChartLegend({
-  singleBalance,
+  accountKind,
 }: {
-  singleBalance: boolean;
+  accountKind: PortfolioAccountKind;
 }) {
+  const chartCopy = getAccountValuationChartCopy(accountKind);
+
   return (
     <MoneyChartLegend>
       <MoneyChartLegendItem
         color={TOTAL_VALUE_CHART_COLOR}
-        label={singleBalance ? 'Solde' : 'Total du compte'}
+        label={chartCopy.totalLabel}
       />
-      {singleBalance ? null : (
+      {chartCopy.showsBreakdown ? (
         <>
           <MoneyChartLegendItem
             color={POSITION_VALUE_CHART_COLOR}
@@ -271,21 +275,22 @@ function AccountValuationChartLegend({
             dashed
           />
         </>
-      )}
+      ) : null}
     </MoneyChartLegend>
   );
 }
 
 function AccountValuationTooltip({
   active,
+  accountKind,
   currency,
   payload,
-  singleBalance,
 }: TooltipContentProps<TooltipValueType> & {
+  accountKind: PortfolioAccountKind;
   currency: string;
-  singleBalance: boolean;
 }) {
   const point = payload?.[0]?.payload as AccountValuationChartPoint | undefined;
+  const chartCopy = getAccountValuationChartCopy(accountKind);
 
   if (!active || !point) {
     return null;
@@ -295,23 +300,24 @@ function AccountValuationTooltip({
     <div className="grid min-w-[15rem] gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm shadow-xl">
       <div>
         <p className="font-medium text-white">{point.dateLabel}</p>
-        {singleBalance ? null : (
+        {chartCopy.showsBreakdown ? (
           <ValuationCoverageBadge
+            accountKind={accountKind}
             coverage={point.valuationCoverage}
             className="mt-2"
           />
-        )}
+        ) : null}
       </div>
       <dl className="grid gap-2">
         <TooltipMetric
           color="var(--color-totalValue)"
-          label={singleBalance ? 'Solde' : 'Total du compte'}
+          label={chartCopy.totalLabel}
           value={formatMoneyChartCurrency(
             point.totalValue.toFixed(2),
             currency,
           )}
         />
-        {singleBalance ? null : (
+        {chartCopy.showsBreakdown ? (
           <>
             <TooltipMetric
               color="var(--color-positionValueTotal)"
@@ -330,7 +336,7 @@ function AccountValuationTooltip({
               )}
             />
           </>
-        )}
+        ) : null}
       </dl>
     </div>
   );
@@ -363,15 +369,18 @@ function TooltipMetric({
 }
 
 function ValuationCoverageBadge({
+  accountKind,
   className,
   coverage,
 }: {
+  accountKind: PortfolioAccountKind;
   className?: string;
   coverage: PortfolioAccountValuationTimelinePoint['valuationCoverage'];
 }) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const text = coverage.isComplete
     ? 'Couverture complète'
-    : `${coverage.valuedPositionsCount}/${coverage.totalPositionsCount} positions valorisées`;
+    : `${coverage.valuedPositionsCount}/${coverage.totalPositionsCount} ${formatValuedSubject(subjectCopy.singular, coverage.totalPositionsCount)}`;
 
   return (
     <span
@@ -388,6 +397,14 @@ function ValuationCoverageBadge({
   );
 }
 
+function formatValuedSubject(subject: string, count: number) {
+  if (subject === 'position') {
+    return `${count > 1 ? 'positions' : 'position'} valorisée${count > 1 ? 's' : ''}`;
+  }
+
+  return `${subject}${count > 1 ? 's' : ''} valorisé${count > 1 ? 's' : ''}`;
+}
+
 function getAccountValuationChartData(
   timeline: readonly PortfolioAccountValuationTimelinePoint[],
 ): AccountValuationChartPoint[] {
@@ -399,4 +416,47 @@ function getAccountValuationChartData(
     valuedAt: point.valuedAt.getTime(),
     valuationCoverage: point.valuationCoverage,
   }));
+}
+
+function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  if (subjectCopy.singular === 'solde') {
+    return {
+      emptyChartDescription:
+        'Le graphique apparaîtra dès qu’un premier solde sera disponible.',
+      emptyDescription:
+        'Enregistrez un premier solde pour commencer à suivre l’évolution de ce compte.',
+      incompleteCoverageDescription: '',
+      showsBreakdown: false,
+      title: 'Évolution du solde',
+      totalLabel: 'Solde',
+    };
+  }
+
+  if (subjectCopy.singular === 'support') {
+    return {
+      emptyChartDescription:
+        'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
+      emptyDescription:
+        'Ajoutez une valorisation pour commencer à suivre l’évolution de ce plan.',
+      incompleteCoverageDescription:
+        'Certains points ne couvrent pas tous les supports suivis. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles.',
+      showsBreakdown: true,
+      title: 'Évolution du plan',
+      totalLabel: 'Total du plan',
+    };
+  }
+
+  return {
+    emptyChartDescription:
+      'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
+    emptyDescription:
+      'Ajoutez une valorisation pour commencer à suivre l’évolution de ce compte.',
+    incompleteCoverageDescription:
+      'Certains points ne couvrent pas toutes les positions suivies. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles.',
+    showsBreakdown: true,
+    title: 'Évolution du compte',
+    totalLabel: 'Total du compte',
+  };
 }

@@ -3,6 +3,7 @@ import { BadgeEuro, Building2 } from 'lucide-react';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -31,6 +32,7 @@ export function AccountSummaryCards({
   latestAccountValuation,
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
+  const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
   return (
     <section className="grid items-stretch gap-4 xl:grid-cols-3">
@@ -66,17 +68,19 @@ export function AccountSummaryCards({
       </Card>
 
       <Card className="h-full px-6 py-6">
-        <CardLabel>Liquidités</CardLabel>
+        <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>
         <CardTitle size="xl" className="mt-3">
           {formatCurrency(accountCashBalance, account.currency)}
         </CardTitle>
         <CardDescription className="mt-3">
-          Solde déduit des opérations déjà enregistrées sur ce compte.
+          {singleBalance
+            ? 'Solde déduit des versements, retraits et intérêts enregistrés sur ce compte.'
+            : 'Solde déduit des opérations déjà enregistrées sur ce compte.'}
         </CardDescription>
         {hasNegativeCashBalance ? (
           <StatusAlert
             variant="warning"
-            title="Liquidités négatives"
+            title={singleBalance ? 'Solde négatif' : 'Liquidités négatives'}
             description="Certaines opérations ont probablement été saisies avant les versements correspondants."
             className="mt-4 rounded-xl"
           />
@@ -84,6 +88,7 @@ export function AccountSummaryCards({
       </Card>
 
       <AccountValuationSummaryCard
+        account={account}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
       />
@@ -92,29 +97,32 @@ export function AccountSummaryCards({
 }
 
 function AccountValuationSummaryCard({
+  account,
   currency,
   latestAccountValuation,
 }: {
+  account: PortfolioAccountDetail;
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
+  const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+
   return (
     <Card className="h-full px-6 py-6">
-      <CardLabel>Dernière valorisation</CardLabel>
+      <CardLabel>
+        {singleBalance ? 'Dernier solde valorisé' : 'Dernière valorisation'}
+      </CardLabel>
       {latestAccountValuation ? (
         <>
           <CardTitle size="xl" className="mt-3">
             {formatCurrency(latestAccountValuation.totalValue, currency)}
           </CardTitle>
           <CardDescription className="mt-3">
-            Au {formatDate(latestAccountValuation.valuedAt)} ·{' '}
-            {formatCurrency(
-              latestAccountValuation.positionValueTotal,
+            {getLatestValuationDescription({
               currency,
-            )}{' '}
-            en positions et{' '}
-            {formatCurrency(latestAccountValuation.cashBalance, currency)} en
-            liquidités.
+              latestAccountValuation,
+              singleBalance,
+            })}
           </CardDescription>
         </>
       ) : (
@@ -130,4 +138,26 @@ function AccountValuationSummaryCard({
       )}
     </Card>
   );
+}
+
+function getLatestValuationDescription({
+  currency,
+  latestAccountValuation,
+  singleBalance,
+}: {
+  currency: string;
+  latestAccountValuation: PortfolioAccountValuationTimelinePoint;
+  singleBalance: boolean;
+}) {
+  if (singleBalance) {
+    return `Solde saisi au ${formatDate(latestAccountValuation.valuedAt)}.`;
+  }
+
+  return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(
+    latestAccountValuation.positionValueTotal,
+    currency,
+  )} en positions et ${formatCurrency(
+    latestAccountValuation.cashBalance,
+    currency,
+  )} en liquidités.`;
 }
