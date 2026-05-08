@@ -29,6 +29,22 @@ export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
 ] as const;
 
 /**
+ * Shared inner spacing for money line charts.
+ */
+export const MONEY_LINE_CHART_MARGIN = {
+  bottom: 4,
+  left: 0,
+  right: 12,
+  top: 12,
+} as const;
+
+/**
+ * Shared Y axis spacing for compact money labels.
+ */
+export const MONEY_LINE_CHART_Y_AXIS_WIDTH = 58;
+export const MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN = 8;
+
+/**
  * Formats a dated chart tick with the French short day/month display.
  *
  * @param timestamp UTC timestamp in milliseconds.

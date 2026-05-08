@@ -123,16 +123,12 @@ describe('ValuationHistorySection', () => {
     );
 
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ETF · CW8/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^SCPI$/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Obligation$/i).length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(/ETF · valeur de marché totale · CW8/i).length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(/SCPI · valeur totale des parts/i).length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText(/Obligation · valeur de marché hors coupon couru/i)
-        .length,
-    ).toBeGreaterThan(0);
+      screen.queryByText(/valeur de marché totale|valeur totale des parts/i),
+    ).not.toBeInTheDocument();
   });
 
   it('hides actions and flags valuations linked to archived positions', () => {

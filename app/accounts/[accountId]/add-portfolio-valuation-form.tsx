@@ -110,6 +110,7 @@ export function AddPortfolioValuationForm({
             .filter(Boolean)
             .join(' · '),
           id: position.id,
+          isUnheld: shouldShowUnheldStatus(position),
           label: position.label,
           valuationBasisLabel: capabilities.valuationBasisLabel,
           valuationDescription: capabilities.valuationDescription,
@@ -166,16 +167,7 @@ export function AddPortfolioValuationForm({
 
       <section className="space-y-2">
         <div className="space-y-1">
-          <FormFieldLabel required>Positions à valoriser</FormFieldLabel>
-          <p className="text-sm text-muted-foreground">
-            Renseignez uniquement les lignes que vous voulez valoriser à cette
-            date.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Le sens exact dépend du type de position : valeur de marché, valeur
-            totale des parts, valeur hors coupon couru ou contre-valeur en
-            euros.
-          </p>
+          <FormFieldLabel required>Valeurs à renseigner</FormFieldLabel>
           <p className="text-sm text-muted-foreground">
             Les positions que les achats et ventes enregistrés indiquent comme
             vendues ou soldées à ce jour sont masquées par défaut.
@@ -252,6 +244,12 @@ export function AddPortfolioValuationForm({
                       {position.valuationBasisLabel}.
                     </span>{' '}
                     {position.valuationDescription}
+                    {position.isUnheld ? (
+                      <span className="block font-medium text-[#f3b228]">
+                        Vendue ou soldée d&apos;après les opérations
+                        enregistrées.
+                      </span>
+                    ) : null}
                   </p>
                 </div>
 
@@ -328,4 +326,8 @@ function getUnheldPositionsWarningDescription(positionCount: number) {
   }
 
   return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
+}
+
+function shouldShowUnheldStatus(position: PortfolioPositionHoldingSummary) {
+  return position.hasLinkedHistory && Number(position.holdingValue) === 0;
 }

@@ -30,6 +30,10 @@ import {
   updatePortfolioPosition,
 } from '@/lib/portfolio/portfolio-positions';
 import {
+  getRequiredPortfolioPositionMetadataFields,
+  type PortfolioPositionMetadataField,
+} from '@/lib/portfolio/position-type-metadata';
+import {
   CREATE_PORTFOLIO_POSITION_FORM_ERRORS,
   MAX_PORTFOLIO_POSITION_LABEL_LENGTH,
   MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH,
@@ -80,7 +84,10 @@ export async function createPortfolioPositionAction(
   const parsedFormData = parseCreatePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
-    return getCreatePortfolioPositionFormErrorState(parsedFormData.code);
+    return getCreatePortfolioPositionFormErrorState(
+      parsedFormData.code,
+      formData,
+    );
   }
 
   const result = await createPortfolioPosition(
@@ -138,7 +145,10 @@ export async function updatePortfolioPositionAction(
   const parsedFormData = parseUpdatePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
-    return getUpdatePortfolioPositionFormErrorState(parsedFormData.code);
+    return getUpdatePortfolioPositionFormErrorState(
+      parsedFormData.code,
+      formData,
+    );
   }
 
   const result = await updatePortfolioPosition(
@@ -328,6 +338,7 @@ async function findPrismaPortfolioAccountByIdForProfileForActions(
  */
 function getCreatePortfolioPositionFormErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_FORM_ERRORS],
+  formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
     return {
@@ -369,8 +380,7 @@ function getCreatePortfolioPositionFormErrorState(
     return {
       focusField: null,
       labelError: null,
-      message:
-        'Les informations spécifiques à ce type de position sont invalides',
+      message: getInvalidMetadataMessage(formData),
       status: 'error',
     };
   }
@@ -397,6 +407,7 @@ function getCreatePortfolioPositionFormErrorState(
  */
 function getUpdatePortfolioPositionFormErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_FORM_ERRORS],
+  formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
     return {
@@ -438,8 +449,7 @@ function getUpdatePortfolioPositionFormErrorState(
     return {
       focusField: null,
       labelError: null,
-      message:
-        'Les informations spécifiques à ce type de position sont invalides',
+      message: getInvalidMetadataMessage(formData),
       status: 'error',
     };
   }
@@ -464,6 +474,45 @@ function getUpdatePortfolioPositionFormErrorState(
   };
 }
 
+const POSITION_METADATA_FIELD_LABELS: Record<
+  PortfolioPositionMetadataField,
+  string
+> = {
+  bondCouponRate: 'coupon annuel',
+  bondIssuer: 'émetteur',
+  bondMaturityDate: 'échéance',
+  bondNominalValue: 'nominal',
+  cryptoCustody: 'plateforme',
+  cryptoNetwork: 'réseau',
+  fundProvider: 'société de gestion',
+  fundShareClass: 'classe / support',
+  scpiSharePrice: 'prix de souscription',
+  scpiWithdrawalPrice: 'prix de retrait',
+};
+
+/**
+ * Builds an actionable metadata validation message from the submitted type.
+ *
+ * @param formData Raw payload that failed position metadata validation.
+ * @returns A field-specific message when required fields are missing, otherwise
+ * a generic format correction message.
+ */
+function getInvalidMetadataMessage(formData?: FormData) {
+  const assetType = formData?.get('assetType');
+  const missingFields =
+    typeof assetType === 'string'
+      ? getRequiredPortfolioPositionMetadataFields(assetType)
+          .filter((field) => !String(formData?.get(field) ?? '').trim())
+          .map((field) => POSITION_METADATA_FIELD_LABELS[field])
+      : [];
+
+  if (missingFields.length > 0) {
+    return `Renseignez les champs requis pour ce type de position : ${missingFields.join(', ')}.`;
+  }
+
+  return 'Corrigez les informations spécifiques à ce type de position : montants positifs, pourcentage entre 0 et 100, dates et textes au format attendu.';
+}
+
 /**
  * Maps position-creation service failures to one UI-focused form state.
  */
@@ -474,8 +523,7 @@ function getCreatePortfolioPositionServiceErrorState(
     return {
       focusField: null,
       labelError: null,
-      message:
-        'Les informations spécifiques à ce type de position sont invalides',
+      message: getInvalidMetadataMessage(),
       status: 'error',
     };
   }
@@ -507,8 +555,7 @@ function getUpdatePortfolioPositionServiceErrorState(
     return {
       focusField: null,
       labelError: null,
-      message:
-        'Les informations spécifiques à ce type de position sont invalides',
+      message: getInvalidMetadataMessage(),
       status: 'error',
     };
   }

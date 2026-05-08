@@ -54,6 +54,10 @@ describe('AddPortfolioValuationForm', () => {
 
     expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
     expect(screen.getByText('Air Liquide')).toBeVisible();
+    expect(screen.getByText('Valeurs à renseigner')).toBeVisible();
+    expect(
+      screen.queryByText(/Saisissez les valeurs connues/),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
   });
 
@@ -105,6 +109,9 @@ describe('AddPortfolioValuationForm', () => {
     );
 
     expect(screen.getByText('Air Liquide')).toBeVisible();
+    expect(
+      screen.getByText(/Vendue ou soldée d'après les opérations/),
+    ).toBeVisible();
   });
 
   it('explains valuation inputs with type-specific copy', () => {

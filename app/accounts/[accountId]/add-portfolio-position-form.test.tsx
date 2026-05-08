@@ -123,4 +123,25 @@ describe('AddPortfolioPositionForm', () => {
       screen.getByRole('textbox', { name: /Classe \/ support/i }),
     ).not.toBeRequired();
   });
+
+  it('uses platform wording for crypto custody metadata', () => {
+    render(
+      <AddPortfolioPositionForm
+        action={noopAction}
+        initialValues={{
+          ...initialValues,
+          assetType: 'CRYPTO',
+          label: 'Bitcoin',
+        }}
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: /Réseau/i })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Plateforme/i })).toBeVisible();
+    expect(
+      screen.getByText(
+        'Renseignez le réseau et la plateforme ou le wallet si cela aide à distinguer vos lignes.',
+      ),
+    ).toBeVisible();
+  });
 });

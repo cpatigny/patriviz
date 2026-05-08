@@ -28,6 +28,9 @@ import {
   formatMoneyChartCurrency,
   formatMoneyChartDate,
   formatMoneyChartFullDate,
+  MONEY_LINE_CHART_MARGIN,
+  MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN,
+  MONEY_LINE_CHART_Y_AXIS_WIDTH,
   MoneyChartLegend,
   MoneyChartLegendItem,
 } from '@/components/ui/money-chart';
@@ -129,7 +132,7 @@ export function AccountValuationChart({
         <LineChart
           accessibilityLayer
           data={chartData}
-          margin={{ bottom: 4, left: 4, right: 12, top: 12 }}
+          margin={MONEY_LINE_CHART_MARGIN}
         >
           <CartesianGrid vertical={false} strokeDasharray="4 6" />
           <XAxis
@@ -146,9 +149,9 @@ export function AccountValuationChart({
             tickFormatter={(value) =>
               formatMoneyChartCompactCurrency(Number(value), currency)
             }
-            tickMargin={14}
+            tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
             tickLine={false}
-            width={86}
+            width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
           />
           {chartData.length === 1 ? (
             <ReferenceLine

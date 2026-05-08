@@ -12,6 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { HelpPopover, HelpTooltip } from '@/components/ui/help';
 import {
   Table,
   TableBody,
@@ -46,6 +47,11 @@ import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+
+const POSITION_FOLLOWED_HELP =
+  "Quantité, montant investi ou poche suivie d'après les opérations enregistrées.";
+const POSITION_VALUED_HELP =
+  'Dernière valeur saisie manuellement pour cette position.';
 
 type PositionsSectionProps = {
   accountId: string;
@@ -327,7 +333,7 @@ function PositionGroupEntries({
 }) {
   return (
     <>
-      <div className="overflow-hidden rounded-[1.5rem] border border-border bg-card lg:hidden">
+      <div className="overflow-hidden rounded-[1.5rem] border border-border bg-card min-[70rem]:hidden">
         <Accordion multiple className="w-full">
           {positions.map((position) => (
             <PositionMobileAccordionItem
@@ -350,14 +356,14 @@ function PositionGroupEntries({
         </Accordion>
       </div>
 
-      <div className="hidden lg:block">
+      <div className="hidden min-[70rem]:block">
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="w-[26%] px-6 py-4 text-muted-foreground">
+              <TableHead className="w-[22%] px-6 py-4 text-muted-foreground">
                 Position
               </TableHead>
-              <TableHead className="w-[8%] px-4 py-4 text-muted-foreground">
+              <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
                 Type
               </TableHead>
               <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
@@ -366,11 +372,19 @@ function PositionGroupEntries({
               <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
                 ISIN
               </TableHead>
-              <TableHead className="w-[12%] px-4 py-4 text-right text-muted-foreground">
-                Détention
+              <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
+                <PositionColumnHelp
+                  label="Suivi"
+                  description={POSITION_FOLLOWED_HELP}
+                />
               </TableHead>
               <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
-                Dernière valeur
+                <div className="flex justify-end">
+                  <PositionColumnHelp
+                    label="Valorisé"
+                    description={POSITION_VALUED_HELP}
+                  />
+                </div>
               </TableHead>
               {readOnly ? null : (
                 <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
@@ -409,8 +423,8 @@ function PositionGroupEntries({
                   <TableCell className="px-4 py-4 text-muted-foreground">
                     {position.isin ?? '—'}
                   </TableCell>
-                  <TableCell className="px-4 py-4 text-right font-medium text-white">
-                    {formatPositionHolding(position, currency)}
+                  <TableCell className="px-4 py-4 font-medium text-white">
+                    {formatPositionFollowedValue(position, currency)}
                   </TableCell>
                   <TableCell className="px-4 py-4 text-right">
                     {latestValuation ? (
@@ -461,6 +475,21 @@ function PositionGroupEntries({
   );
 }
 
+function PositionColumnHelp({
+  description,
+  label,
+}: {
+  description: string;
+  label: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span>{label}</span>
+      <HelpTooltip label={label} description={description} />
+    </span>
+  );
+}
+
 type PositionGroupDefinition = {
   assetTypes: readonly PortfolioPositionHoldingSummary['assetType'][];
   description: string;
@@ -505,7 +534,7 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
   },
   {
     assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.crypto],
-    description: 'Positions crypto avec réseau et conservation.',
+    description: 'Positions crypto avec réseau et plateforme.',
     key: 'crypto',
     title: 'Crypto-actifs',
   },
@@ -566,15 +595,9 @@ function PositionMobileAccordionItem({
 }) {
   return (
     <AccordionItem value={position.id} className="border-border px-5 py-4">
-      <div className="flex items-start justify-between gap-4">
+      <div className="space-y-3">
         <div className="min-w-0 space-y-1">
           <h3 className="text-base font-medium text-white">{position.label}</h3>
-          {latestValuation ? (
-            <p className="text-xs text-muted-foreground">
-              {formatCurrency(latestValuation.value, currency)} ·{' '}
-              {formatDate(latestValuation.valuedAt)}
-            </p>
-          ) : null}
           <PositionTypeMetadata position={position} currency={currency} />
           <PositionArchiveHint
             archived={archived}
@@ -582,14 +605,11 @@ function PositionMobileAccordionItem({
             readOnly={readOnly}
           />
         </div>
-        <div className="shrink-0 text-right">
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            {getPositionHoldingColumnLabel(position)}
-          </p>
-          <p className="mt-1 text-sm font-medium text-white">
-            {formatPositionHolding(position, currency)}
-          </p>
-        </div>
+        <MobilePositionMetrics
+          currency={currency}
+          latestValuation={latestValuation}
+          position={position}
+        />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4">
@@ -676,6 +696,50 @@ function PositionMobileAccordionItem({
         </dl>
       </AccordionContent>
     </AccordionItem>
+  );
+}
+
+function MobilePositionMetrics({
+  currency,
+  latestValuation,
+  position,
+}: {
+  currency: string;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  return (
+    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+      <div className="min-w-0 space-y-1">
+        <dt className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <span>Suivi</span>
+          <HelpPopover label="Suivi" description={POSITION_FOLLOWED_HELP} />
+        </dt>
+        <dd className="text-sm font-medium text-white">
+          {formatPositionFollowedValue(position, currency)}
+        </dd>
+      </div>
+      <div className="min-w-0 space-y-1 text-right">
+        <dt className="inline-flex items-center justify-end gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <span>Valorisé</span>
+          <HelpPopover label="Valorisé" description={POSITION_VALUED_HELP} />
+        </dt>
+        <dd>
+          {latestValuation ? (
+            <span className="space-y-1">
+              <span className="block text-sm font-medium text-white">
+                {formatCurrency(latestValuation.value, currency)}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {formatDate(latestValuation.valuedAt)}
+              </span>
+            </span>
+          ) : (
+            <span className="text-sm text-muted-foreground">—</span>
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -819,7 +883,7 @@ function getCryptoPositionMetadataItems(
 ) {
   return [
     createPositionMetadataItem('Réseau', position.cryptoNetwork),
-    createPositionMetadataItem('Conservation', position.cryptoCustody),
+    createPositionMetadataItem('Plateforme', position.cryptoCustody),
   ].filter(isPositionMetadataItem);
 }
 
@@ -852,19 +916,53 @@ function formatRate(value: string) {
   })} %`;
 }
 
-function getPositionHoldingColumnLabel(
-  position: PortfolioPositionHoldingSummary,
-) {
-  return position.holdingMetric === 'AMOUNT' ? 'Montant' : 'Quantité';
-}
-
-function formatPositionHolding(
+function formatPositionFollowedValue(
   position: PortfolioPositionHoldingSummary,
   currency: string,
 ) {
-  return position.holdingMetric === 'AMOUNT'
-    ? formatCurrency(position.holdingValue, currency)
-    : formatQuantity(position.holdingValue);
+  if (position.holdingMetric === 'AMOUNT') {
+    const formattedAmount = formatCurrency(position.holdingValue, currency);
+
+    return isInvestedAmountPosition(position)
+      ? `${formattedAmount} investis`
+      : formattedAmount;
+  }
+
+  const formattedQuantity = formatQuantity(position.holdingValue);
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock) {
+    return `${formattedQuantity} titres`;
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf) {
+    return `${formattedQuantity} parts`;
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+    return `${formattedQuantity} parts`;
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
+    return `${formattedQuantity} obligations`;
+  }
+
+  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
+    return position.symbol
+      ? `${formattedQuantity} ${position.symbol}`
+      : formattedQuantity;
+  }
+
+  return formattedQuantity;
+}
+
+function isInvestedAmountPosition(position: PortfolioPositionHoldingSummary) {
+  return (
+    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
+    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
+    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
+    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
+    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund
+  );
 }
 
 function isSoldOrClearedPosition(position: PortfolioPositionHoldingSummary) {

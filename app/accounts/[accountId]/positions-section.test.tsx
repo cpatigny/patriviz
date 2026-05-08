@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -105,6 +105,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('1 135,00 €');
     expect(document.body).toHaveTextContent('Retrait');
     expect(document.body).toHaveTextContent('1 021,50 €');
+    expect(document.body).toHaveTextContent('5 000,00 €');
   });
 
   it('shows labeled metadata for asset-family specific fields', () => {
@@ -161,12 +162,112 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('25/05/2034');
     expect(document.body).toHaveTextContent('Réseau');
     expect(document.body).toHaveTextContent('Bitcoin');
-    expect(document.body).toHaveTextContent('Conservation');
+    expect(document.body).toHaveTextContent('Plateforme');
     expect(document.body).toHaveTextContent('Ledger');
     expect(document.body).toHaveTextContent('Société de gestion');
     expect(document.body).toHaveTextContent('Amundi');
     expect(document.body).toHaveTextContent('Classe / support');
     expect(document.body).toHaveTextContent('Part C');
+    expect(document.body).toHaveTextContent('10 obligations');
+    expect(document.body).toHaveTextContent('10 BTC');
+    expect(document.body).toHaveTextContent('12 000,00 € investis');
+  });
+
+  it('labels followed values by tracking mode without confusing invested amount and latest valuation', async () => {
+    const latestPositionValuations = new Map([
+      [
+        'position-stock',
+        {
+          portfolioPositionId: 'position-stock',
+          value: '6600.00',
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        },
+      ],
+    ]);
+
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={latestPositionValuations}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+            holdingValue: '51.00000000',
+            id: 'position-stock',
+            label: 'Air Liquide',
+            symbol: 'AI',
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '3400.00',
+            id: 'position-fcp',
+            label: 'FCP Europe',
+            symbol: null,
+          },
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '800.00',
+            id: 'position-cash',
+            label: 'Poche espèces',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Suivi');
+    expect(document.body).toHaveTextContent('Valorisé');
+    expect(
+      screen.getAllByRole('button', {
+        name: /Suivi : Quantité, montant investi ou poche suivie/i,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole('button', {
+        name: /Valorisé : Dernière valeur saisie manuellement/i,
+      }).length,
+    ).toBeGreaterThan(0);
+    const followedHelpButton = screen.getAllByRole('button', {
+      name: 'Aide : Suivi',
+    })[0];
+
+    if (!followedHelpButton) {
+      throw new Error('Missing mobile followed value helper button.');
+    }
+
+    fireEvent.click(followedHelpButton);
+    expect(
+      await screen.findByText(
+        "Quantité, montant investi ou poche suivie d'après les opérations enregistrées.",
+      ),
+    ).toBeInTheDocument();
+    const valuedHelpButton = screen.getAllByRole('button', {
+      name: 'Aide : Valorisé',
+    })[0];
+
+    if (!valuedHelpButton) {
+      throw new Error('Missing mobile valued value helper button.');
+    }
+
+    fireEvent.click(valuedHelpButton);
+    expect(
+      await screen.findByText(
+        'Dernière valeur saisie manuellement pour cette position.',
+      ),
+    ).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('51 titres');
+    expect(document.body).toHaveTextContent('6 600,00 €');
+    expect(document.body).toHaveTextContent('02/05/2026');
+    expect(document.body).toHaveTextContent('3 400,00 € investis');
+    expect(document.body).toHaveTextContent('800,00 €');
   });
 
   it('groups followed positions by practical asset family', () => {

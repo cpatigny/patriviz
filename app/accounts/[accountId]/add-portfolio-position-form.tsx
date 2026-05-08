@@ -657,9 +657,9 @@ function PositionTypeSpecificFields({
         <OptionalTextField
           disabled={disabled}
           id="portfolio-position-crypto-custody"
-          label="Conservation"
+          label="Plateforme"
           name="cryptoCustody"
-          placeholder="Ledger, Coinbase, wallet personnel..."
+          placeholder="Coinbase, Kraken, Ledger, wallet personnel..."
           value={cryptoCustody}
           onChange={setCryptoCustody}
         />
@@ -854,7 +854,7 @@ function getPositionSpecificSectionDescription(assetType: string) {
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'Renseignez le réseau et le mode de conservation si cela aide à distinguer vos lignes.';
+    return 'Renseignez le réseau et la plateforme ou le wallet si cela aide à distinguer vos lignes.';
   }
 
   return 'Aucune information supplémentaire n’est requise pour ce type.';

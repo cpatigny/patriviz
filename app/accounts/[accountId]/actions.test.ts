@@ -235,6 +235,31 @@ describe('portfolio position actions', () => {
     });
   });
 
+  it('returns specific required metadata fields when creating a typed position is incomplete', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'OAT 2034');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.bond);
+    formData.set('bondIssuer', 'État français');
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message:
+        'Renseignez les champs requis pour ce type de position : nominal, coupon annuel, échéance.',
+      status: 'error',
+    });
+  });
+
   it('returns a schema validation error when the symbol is too long on create', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -439,6 +464,32 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message: 'Le type de position est invalide',
+      status: 'error',
+    });
+  });
+
+  it('returns specific required metadata fields when updating a typed position is incomplete', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-1');
+    formData.set('label', 'SCPI Corum Origin');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.scpi);
+    formData.set('scpiSharePrice', '204.00');
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message:
+        'Renseignez les champs requis pour ce type de position : prix de retrait.',
       status: 'error',
     });
   });

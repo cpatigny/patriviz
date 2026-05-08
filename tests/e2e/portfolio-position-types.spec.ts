@@ -107,7 +107,7 @@ test('users can create representative position families with their specific fiel
     typeLabel: 'Crypto',
     fields: [
       ['Réseau', 'Bitcoin'],
-      ['Conservation', 'Ledger'],
+      ['Plateforme', 'Ledger'],
     ],
   });
 
