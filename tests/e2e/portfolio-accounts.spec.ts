@@ -132,7 +132,7 @@ test('authenticated users can add a manual position from an account detail page'
     page.getByRole('cell', { name: 'FR0000120073', exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('cell', { name: '0', exact: true }),
+    page.getByRole('cell', { name: '0 parts', exact: true }),
   ).toBeVisible();
 });
 
@@ -215,6 +215,58 @@ test('authenticated users can edit a manual position from an account detail page
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'LU1681043599', exact: true }),
+  ).toBeVisible();
+});
+
+test('position type is locked in the edit form once history exists', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'locked-position-type@example.com',
+    name: 'Locked Position Type',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+    isin: 'FR0000120073',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    amount: '100.00',
+    assetLabel: position.label,
+    assetType: position.assetType,
+    executedAt: new Date('2026-01-15T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: position.id,
+    quantity: '1.00000000',
+    unitPrice: '100.00000000',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+
+  await page
+    .getByRole('button', { name: 'Ouvrir les actions pour Air Liquide' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Modifier' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Modifier la position' });
+  await expect(
+    dialog.getByRole('combobox', { name: 'Type de position' }),
+  ).toBeDisabled();
+  await expect(
+    dialog.getByText(
+      'Type verrouillé après ajout d’un historique pour préserver la cohérence des opérations et valorisations.',
+    ),
   ).toBeVisible();
 });
 
@@ -424,6 +476,47 @@ test('authenticated users can edit an investment account from the detail page', 
     page.getByRole('heading', { level: 1, name: 'PEA long terme' }),
   ).toBeVisible();
   await expect(page.getByText('Fortuneo')).toBeVisible();
+});
+
+test('account type cannot be changed once linked data exists', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'locked-account-type@example.com',
+    name: 'Locked Account Type',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA principal',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'CW8',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+
+  await page.getByRole('button', { name: 'Modifier le compte' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Modifier le compte' });
+  await dialog.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'CTO' }).click();
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+
+  await expect(
+    dialog.getByText(
+      'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
+    ),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Annuler' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'PEA principal' }),
+  ).toBeVisible();
 });
 
 test('authenticated users can archive an investment account from the detail page', async ({
