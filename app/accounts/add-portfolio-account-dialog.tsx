@@ -13,6 +13,7 @@ import {
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
 import { AddPortfolioAccountForm } from './add-portfolio-account-form';
+import { createPortfolioAccountAction } from './actions';
 
 /**
  * Client-side dialog trigger and container for the portfolio account form.
@@ -37,6 +38,7 @@ export function AddPortfolioAccountDialog() {
 
         <div className="mt-6">
           <AddPortfolioAccountForm
+            action={createPortfolioAccountAction}
             initialValues={{
               institution: '',
               kind: PORTFOLIO_ACCOUNT_KINDS.pea,

@@ -220,8 +220,23 @@ export function createPortfolioAccountDb() {
 
       return result.rows as PortfolioAccountSummary[];
     },
-    async countPortfolioAccountLinkedData() {
-      return 0;
+    async countPortfolioAccountLinkedData(accountId: string) {
+      const result = await pool.query(
+        `SELECT (
+           SELECT COUNT(*)::int FROM "PortfolioPosition" WHERE "portfolioAccountId" = $1
+         ) + (
+           SELECT COUNT(*)::int FROM "PortfolioTransaction" WHERE "portfolioAccountId" = $1
+         ) + (
+           SELECT COUNT(*)::int
+           FROM "PortfolioValuationSnapshot"
+           INNER JOIN "PortfolioPosition"
+             ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+           WHERE "PortfolioPosition"."portfolioAccountId" = $1
+         ) AS "count"`,
+        [accountId],
+      );
+
+      return Number(result.rows[0]?.count ?? 0);
     },
     async updatePortfolioAccountRecord(input: {
       accountId: string;
@@ -302,7 +317,8 @@ export function createPortfolioPositionDb() {
       positionId: string,
     ) {
       const result = await pool.query(
-        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."portfolioAccountId", "PortfolioPosition"."assetType"
+        `SELECT "PortfolioPosition"."id", "PortfolioPosition"."portfolioAccountId", "PortfolioPosition"."assetType",
+                "PortfolioAccount"."kind" AS "accountKind"
          FROM "PortfolioPosition"
          INNER JOIN "PortfolioAccount"
            ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
@@ -320,6 +336,7 @@ export function createPortfolioPositionDb() {
       }
 
       return {
+        accountKind: result.rows[0].accountKind as PortfolioAccountKind,
         assetType: result.rows[0].assetType as PortfolioPositionAssetType,
         id: result.rows[0].id as string,
         portfolioAccountId: result.rows[0].portfolioAccountId as string,

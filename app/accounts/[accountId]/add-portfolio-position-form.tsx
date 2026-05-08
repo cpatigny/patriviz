@@ -12,10 +12,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import {
-  PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
-} from '@/lib/constants/portfolio';
+  getDefaultPortfolioPositionAssetTypeForAccountKind,
+  getPortfolioAccountAllowedPositionAssetTypes,
+} from '@/lib/portfolio/portfolio-position-capabilities';
 import {
   getPortfolioPositionAssetTypeHelp,
   getPortfolioPositionEmptyMetadataMessage,
@@ -34,6 +35,7 @@ import {
   PORTFOLIO_POSITION_ISIN_LENGTH,
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import {
   createPortfolioPositionAction,
@@ -51,29 +53,12 @@ const INITIAL_PORTFOLIO_POSITION_FORM_STATE: PortfolioPositionFormState = {
   status: 'idle',
 };
 
-const DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE =
-  PORTFOLIO_POSITION_ASSET_TYPES.etf;
-
-const portfolioPositionTypeOptions = [
-  PORTFOLIO_POSITION_ASSET_TYPES.etf,
-  PORTFOLIO_POSITION_ASSET_TYPES.stock,
-  PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
-  PORTFOLIO_POSITION_ASSET_TYPES.sicav,
-  PORTFOLIO_POSITION_ASSET_TYPES.fcp,
-  PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
-  PORTFOLIO_POSITION_ASSET_TYPES.scpi,
-  PORTFOLIO_POSITION_ASSET_TYPES.bond,
-  PORTFOLIO_POSITION_ASSET_TYPES.crypto,
-  PORTFOLIO_POSITION_ASSET_TYPES.cash,
-  PORTFOLIO_POSITION_ASSET_TYPES.fund,
-  PORTFOLIO_POSITION_ASSET_TYPES.other,
-] as const;
-
 /**
  * Controlled form values used to create or edit one portfolio position shell.
  */
 export type PortfolioPositionFormValues = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   assetType: string;
   assetTypeLocked?: boolean;
   bondCouponRate: string;
@@ -175,13 +160,16 @@ export function AddPortfolioPositionForm({
     action,
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
   );
+  const defaultAssetType = getDefaultPortfolioPositionAssetTypeForAccountKind(
+    initialValues.accountKind,
+  );
 
   useActionStateFeedback(state, {
     onSuccess: () => {
       if (successMode === 'reset') {
         queueMicrotask(() => {
           setLabel('');
-          setAssetType(DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE);
+          setAssetType(defaultAssetType);
           setBondCouponRate('');
           setBondIssuer('');
           setBondMaturityDate('');
@@ -218,6 +206,7 @@ export function AddPortfolioPositionForm({
   return (
     <PortfolioPositionFormView
       accountId={initialValues.accountId}
+      accountKind={initialValues.accountKind}
       alertId={alertId}
       assetType={assetType}
       assetTypeLocked={assetTypeLocked}
@@ -263,6 +252,7 @@ export function AddPortfolioPositionForm({
 
 type PortfolioPositionFormViewProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   alertId: string;
   assetType: string;
   assetTypeLocked: boolean;
@@ -306,6 +296,7 @@ type PortfolioPositionFormViewProps = {
 
 function PortfolioPositionFormView({
   accountId,
+  accountKind,
   alertId,
   assetType,
   assetTypeLocked,
@@ -347,6 +338,8 @@ function PortfolioPositionFormView({
   symbol,
 }: PortfolioPositionFormViewProps) {
   const selectedAssetTypeHelp = getPortfolioPositionAssetTypeHelp(assetType);
+  const portfolioPositionTypeOptions =
+    getPortfolioAccountAllowedPositionAssetTypes(accountKind);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -431,7 +424,12 @@ function PortfolioPositionFormView({
           <Select
             value={assetType}
             onValueChange={(value) =>
-              setAssetType(value ?? DEFAULT_PORTFOLIO_POSITION_ASSET_TYPE)
+              setAssetType(
+                value ??
+                  defaultPortfolioPositionTypeOption(
+                    portfolioPositionTypeOptions,
+                  ),
+              )
             }
           >
             <SelectTrigger
@@ -500,6 +498,12 @@ function PortfolioPositionFormView({
       />
     </form>
   );
+}
+
+function defaultPortfolioPositionTypeOption(
+  options: readonly string[],
+): string {
+  return options[0] ?? '';
 }
 
 function PositionTypeSpecificFields({

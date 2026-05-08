@@ -167,6 +167,7 @@ export function PortfolioPositionRowActions({
 
       <EditPortfolioPositionDialog
         accountId={accountId}
+        accountKind={accountKind}
         hideTrigger
         onOpenChange={setEditOpen}
         onPositionUpdated={onPositionUpdated}

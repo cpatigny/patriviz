@@ -24,10 +24,7 @@ import {
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
-import {
-  createPortfolioAccountAction,
-  type PortfolioAccountFormState,
-} from './actions';
+import type { PortfolioAccountFormState } from './actions';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
   focusField: null,
@@ -45,13 +42,14 @@ const portfolioAccountKindOptions = [
 
 export type PortfolioAccountFormValues = {
   accountId?: string;
+  kindLocked?: boolean;
   institution: string;
   kind: string;
   name: string;
 };
 
 type PortfolioAccountFormProps = {
-  action?: (
+  action: (
     state: PortfolioAccountFormState,
     formData: FormData,
   ) => Promise<PortfolioAccountFormState>;
@@ -67,7 +65,7 @@ type PortfolioAccountFormProps = {
  * Shared portfolio-account form used for both creation and edition.
  */
 export function AddPortfolioAccountForm({
-  action = createPortfolioAccountAction,
+  action,
   initialValues,
   onCancel,
   onSuccess,
@@ -75,13 +73,13 @@ export function AddPortfolioAccountForm({
   submitLabel = 'Ajouter',
   successMode = 'reset',
 }: PortfolioAccountFormProps) {
+  const normalizedInitialValues =
+    getPortfolioAccountInitialValues(initialValues);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState(initialValues?.name ?? '');
-  const [kind, setKind] = useState<string>(
-    initialValues?.kind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
-  );
+  const [name, setName] = useState(normalizedInitialValues.name);
+  const [kind, setKind] = useState<string>(normalizedInitialValues.kind);
   const [institution, setInstitution] = useState(
-    initialValues?.institution ?? '',
+    normalizedInitialValues.institution,
   );
   const [state, formAction, pending] = useActionState(
     action,
@@ -125,6 +123,7 @@ export function AddPortfolioAccountForm({
       formAction={formAction}
       institution={institution}
       kind={kind}
+      kindLocked={normalizedInitialValues.kindLocked}
       name={name}
       nameAlertId={nameAlertId}
       nameDescribedBy={nameDescribedBy}
@@ -138,7 +137,7 @@ export function AddPortfolioAccountForm({
       setName={setName}
       state={state}
       submitLabel={submitLabel}
-      accountId={initialValues?.accountId}
+      accountId={normalizedInitialValues.accountId}
     />
   );
 }
@@ -148,6 +147,7 @@ type PortfolioAccountFormViewProps = {
   formAction: (formData: FormData) => void;
   institution: string;
   kind: string;
+  kindLocked: boolean;
   name: string;
   nameAlertId: string;
   nameDescribedBy: string;
@@ -182,6 +182,24 @@ function getPortfolioAccountResetFields(
   };
 }
 
+function getPortfolioAccountInitialValues(
+  initialValues: Partial<PortfolioAccountFormValues> | undefined,
+): {
+  accountId: string | undefined;
+  institution: string;
+  kind: string;
+  kindLocked: boolean;
+  name: string;
+} {
+  return {
+    accountId: initialValues?.accountId,
+    institution: initialValues?.institution ?? '',
+    kind: initialValues?.kind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
+    kindLocked: initialValues?.kindLocked === true,
+    name: initialValues?.name ?? '',
+  };
+}
+
 function getPortfolioAccountNameDescribedBy(
   helpId: string,
   alertId: string,
@@ -197,6 +215,7 @@ function PortfolioAccountFormView({
   formAction,
   institution,
   kind,
+  kindLocked,
   name,
   nameAlertId,
   nameDescribedBy,
@@ -258,9 +277,10 @@ function PortfolioAccountFormView({
           }
         >
           <SelectTrigger
+            aria-label="Type de compte"
             className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
             size="lg"
-            disabled={pending}
+            disabled={pending || kindLocked}
           >
             <SelectValue placeholder="Sélectionnez un type">
               {PORTFOLIO_ACCOUNT_KIND_LABELS[
@@ -276,6 +296,11 @@ function PortfolioAccountFormView({
             ))}
           </SelectContent>
         </Select>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {kindLocked
+            ? 'Type verrouillé après ajout de positions, opérations ou valorisations.'
+            : 'Choisissez l’enveloppe qui correspond au fonctionnement réel de ce compte.'}
+        </p>
       </div>
 
       <div className="space-y-2">

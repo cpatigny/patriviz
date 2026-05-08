@@ -10,13 +10,15 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
-import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import { getDefaultPortfolioPositionAssetTypeForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
 import { type PortfolioPositionFormState } from './actions';
 
 type AddPortfolioPositionDialogProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   onPositionCreated?:
     | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
     | undefined;
@@ -27,6 +29,7 @@ type AddPortfolioPositionDialogProps = {
  */
 export function AddPortfolioPositionDialog({
   accountId,
+  accountKind,
   onPositionCreated,
 }: AddPortfolioPositionDialogProps) {
   const router = useRouter();
@@ -50,7 +53,9 @@ export function AddPortfolioPositionDialog({
           <AddPortfolioPositionForm
             initialValues={{
               accountId,
-              assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+              accountKind,
+              assetType:
+                getDefaultPortfolioPositionAssetTypeForAccountKind(accountKind),
               bondCouponRate: '',
               bondIssuer: '',
               bondMaturityDate: '',

@@ -4,14 +4,17 @@
  */
 
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import { isPortfolioPositionAssetTypeAllowedForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
+  PortfolioAccountKind,
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
 
 export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
+  assetTypeNotAllowedForAccount: 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
@@ -19,6 +22,7 @@ export const CREATE_PORTFOLIO_POSITION_ERRORS = {
 
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
   assetTypeLocked: 'ASSET_TYPE_LOCKED',
+  assetTypeNotAllowedForAccount: 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
@@ -127,13 +131,14 @@ export type ArchivePersistPortfolioPosition = (
 export type FindAccessiblePortfolioAccount = (
   profileId: string,
   accountId: string,
-) => Promise<{ id: string } | null>;
+) => Promise<{ id: string; kind: PortfolioAccountKind } | null>;
 
 export type FindAccessiblePortfolioPosition = (
   profileId: string,
   accountId: string,
   positionId: string,
 ) => Promise<{
+  accountKind: PortfolioAccountKind;
   assetType: PortfolioPositionAssetType;
   id: string;
   portfolioAccountId: string;
@@ -222,6 +227,18 @@ export async function createPortfolioPosition(
     };
   }
 
+  if (
+    !isPortfolioPositionAssetTypeAllowedForAccountKind(
+      accessibleAccount.kind,
+      input.assetType,
+    )
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
+    };
+  }
+
   const position = await persistPortfolioPosition({
     portfolioAccountId: accessibleAccount.id,
     profileId: input.profileId,
@@ -288,6 +305,18 @@ export async function updatePortfolioPosition(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
+
+  if (
+    !isPortfolioPositionAssetTypeAllowedForAccountKind(
+      accessiblePosition.accountKind,
+      input.assetType,
+    )
+  ) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
     };
   }
 

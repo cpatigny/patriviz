@@ -133,7 +133,10 @@ export default async function AccountDetailPage({
             </div>
           ) : (
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              <EditPortfolioAccountDialog account={account} />
+              <EditPortfolioAccountDialog
+                account={account}
+                hasLinkedData={accountHasLinkedData}
+              />
               <ArchivePortfolioAccountButton accountId={account.id} />
             </div>
           )}

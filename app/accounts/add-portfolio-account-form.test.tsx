@@ -1,0 +1,37 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+
+import { AddPortfolioAccountForm } from './add-portfolio-account-form';
+import type { PortfolioAccountFormState } from './actions';
+
+const noopAction = async (
+  state: PortfolioAccountFormState,
+): Promise<PortfolioAccountFormState> => state;
+
+describe('AddPortfolioAccountForm', () => {
+  it('locks the account type field when the account already has linked data', () => {
+    render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          accountId: 'account-1',
+          institution: 'Boursobank',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          kindLocked: true,
+          name: 'PEA principal',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: 'Type de compte' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(
+        'Type verrouillé après ajout de positions, opérations ou valorisations.',
+      ),
+    ).toBeVisible();
+  });
+});

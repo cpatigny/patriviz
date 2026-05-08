@@ -153,6 +153,7 @@ export function PositionsSection({
           {readOnly ? null : (
             <AddPortfolioPositionDialog
               accountId={accountId}
+              accountKind={accountKind}
               onPositionCreated={onPositionCreated}
             />
           )}
@@ -251,6 +252,7 @@ function PositionList({
           readOnly || archived ? null : (
             <AddPortfolioPositionDialog
               accountId={accountId}
+              accountKind={accountKind}
               onPositionCreated={onPositionCreated}
             />
           )

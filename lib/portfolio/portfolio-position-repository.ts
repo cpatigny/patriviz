@@ -90,24 +90,42 @@ export async function findPrismaPortfolioPositionByIdForProfileAndAccount(
   accountId: string,
   positionId: string,
 ) {
-  return prisma.portfolioPosition.findFirst({
-    where: {
-      id: positionId,
-      isArchived: false,
-      portfolioAccountId: accountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(profileId),
+  return prisma.portfolioPosition
+    .findFirst({
+      where: {
+        id: positionId,
+        isArchived: false,
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
+        },
       },
-    },
-    select: {
-      id: true,
-      portfolioAccountId: true,
-      label: true,
-      symbol: true,
-      isin: true,
-      assetType: true,
-    },
-  });
+      select: {
+        portfolioAccount: {
+          select: {
+            kind: true,
+          },
+        },
+        id: true,
+        portfolioAccountId: true,
+        label: true,
+        symbol: true,
+        isin: true,
+        assetType: true,
+      },
+    })
+    .then((position) => {
+      if (!position) {
+        return null;
+      }
+
+      const { portfolioAccount, ...positionFields } = position;
+
+      return {
+        ...positionFields,
+        accountKind: portfolioAccount.kind,
+      };
+    });
 }
 
 /**
@@ -123,21 +141,39 @@ export async function findPrismaArchivedPortfolioPositionByIdForProfileAndAccoun
   accountId: string,
   positionId: string,
 ) {
-  return prisma.portfolioPosition.findFirst({
-    where: {
-      id: positionId,
-      isArchived: true,
-      portfolioAccountId: accountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(profileId),
+  return prisma.portfolioPosition
+    .findFirst({
+      where: {
+        id: positionId,
+        isArchived: true,
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
+        },
       },
-    },
-    select: {
-      assetType: true,
-      id: true,
-      portfolioAccountId: true,
-    },
-  });
+      select: {
+        portfolioAccount: {
+          select: {
+            kind: true,
+          },
+        },
+        assetType: true,
+        id: true,
+        portfolioAccountId: true,
+      },
+    })
+    .then((position) => {
+      if (!position) {
+        return null;
+      }
+
+      const { portfolioAccount, ...positionFields } = position;
+
+      return {
+        ...positionFields,
+        accountKind: portfolioAccount.kind,
+      };
+    });
 }
 
 /**

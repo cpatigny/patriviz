@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+
 import {
   AddPortfolioPositionForm,
   type PortfolioPositionFormValues,
@@ -13,6 +15,7 @@ jest.mock('./actions', () => ({
 
 const initialValues: PortfolioPositionFormValues = {
   accountId: 'account-1',
+  accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
   assetType: 'ETF',
   bondCouponRate: '',
   bondIssuer: '',
@@ -143,5 +146,24 @@ describe('AddPortfolioPositionForm', () => {
         'Renseignez le réseau et la plateforme ou le wallet si cela aide à distinguer vos lignes.',
       ),
     ).toBeVisible();
+  });
+
+  it('only offers crypto positions inside a crypto account', () => {
+    render(
+      <AddPortfolioPositionForm
+        action={noopAction}
+        initialValues={{
+          ...initialValues,
+          accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+          assetType: 'CRYPTO',
+          label: 'Bitcoin',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: 'Type de position' }),
+    ).toHaveTextContent('Crypto');
+    expect(screen.queryByText('ETF')).not.toBeInTheDocument();
   });
 });

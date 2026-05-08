@@ -504,13 +504,12 @@ test('account type cannot be changed once linked data exists', async ({
 
   await page.getByRole('button', { name: 'Modifier le compte' }).click();
   const dialog = page.getByRole('dialog', { name: 'Modifier le compte' });
-  await dialog.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'CTO' }).click();
-  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-
+  await expect(
+    dialog.getByRole('combobox', { name: 'Type de compte' }),
+  ).toBeDisabled();
   await expect(
     dialog.getByText(
-      'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
+      'Type verrouillé après ajout de positions, opérations ou valorisations.',
     ),
   ).toBeVisible();
   await dialog.getByRole('button', { name: 'Annuler' }).click();

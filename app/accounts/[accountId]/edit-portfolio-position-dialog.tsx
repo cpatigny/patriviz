@@ -8,6 +8,7 @@ import { Pencil } from 'lucide-react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
 import type {
+  PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
@@ -20,6 +21,7 @@ import {
 
 type EditPortfolioPositionDialogProps = {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
@@ -34,6 +36,7 @@ type EditPortfolioPositionDialogProps = {
  */
 export function EditPortfolioPositionDialog({
   accountId,
+  accountKind,
   hideTrigger = false,
   onOpenChange,
   onPositionUpdated,
@@ -69,6 +72,7 @@ export function EditPortfolioPositionDialog({
             action={updatePortfolioPositionAction}
             initialValues={getPortfolioPositionFormInitialValues(
               accountId,
+              accountKind,
               position,
             )}
             onCancel={() => setDialogOpen(false)}
@@ -92,10 +96,12 @@ export function EditPortfolioPositionDialog({
 
 function getPortfolioPositionFormInitialValues(
   accountId: string,
+  accountKind: PortfolioAccountKind,
   position: PortfolioPositionSummary,
 ) {
   return {
     accountId,
+    accountKind,
     assetType: position.assetType,
     assetTypeLocked: isPositionAssetTypeLocked(position),
     bondCouponRate: position.bondCouponRate ?? '',

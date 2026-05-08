@@ -297,7 +297,7 @@ async function findPrismaPortfolioAccountByIdForProfileForActions(
     return null;
   }
 
-  return { id: account.id };
+  return { id: account.id, kind: account.kind };
 }
 
 /**
@@ -472,6 +472,15 @@ function getCreatePortfolioPositionServiceErrorState(
     });
   }
 
+  if (code === CREATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount) {
+    return actionErrorState({
+      focusField: null,
+      labelError: null,
+      message:
+        'Ce type de position n’est pas disponible pour ce type de compte',
+    });
+  }
+
   return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
@@ -499,6 +508,15 @@ function getUpdatePortfolioPositionServiceErrorState(
       labelError: null,
       message:
         'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount) {
+    return actionErrorState({
+      focusField: null,
+      labelError: null,
+      message:
+        'Ce type de position n’est pas disponible pour ce type de compte',
     });
   }
 

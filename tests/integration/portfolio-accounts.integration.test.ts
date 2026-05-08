@@ -6,7 +6,10 @@ import '../../scripts/load-test-env.mjs';
 
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import {
   archivePortfolioAccount,
   createPortfolioAccount,
@@ -17,6 +20,7 @@ import {
   createPortfolioAccountDb,
   disconnectTestDb,
   resetTestAuthState,
+  seedPortfolioPosition,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -94,6 +98,52 @@ describe('portfolio account integration', () => {
         name: 'PEA long terme',
         institution: 'Fortuneo',
       },
+    });
+  });
+
+  it('rejects changing account kind once a position exists', async () => {
+    const user = await seedUser({
+      email: 'locked-kind@example.com',
+      name: 'Locked Kind',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'PEA principal',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        institution: 'Boursobank',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed account for kind lock integration test');
+    }
+
+    await seedPortfolioPosition({
+      accountId: createdAccount.account.id,
+      label: 'CW8',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      isin: 'LU1681043599',
+      symbol: 'CW8',
+    });
+
+    await expect(
+      updatePortfolioAccount(
+        createPortfolioAccountDb().findAccessiblePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountLinkedData,
+        createPortfolioAccountDb().updatePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          name: 'PEA principal',
+          kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+          institution: 'Boursobank',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'KIND_LOCKED',
     });
   });
 

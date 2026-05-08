@@ -15,6 +15,7 @@ import { updatePortfolioAccountAction } from './actions';
 
 type EditPortfolioAccountDialogProps = {
   account: PortfolioAccountDetail;
+  hasLinkedData?: boolean;
 };
 
 /**
@@ -22,6 +23,7 @@ type EditPortfolioAccountDialogProps = {
  */
 export function EditPortfolioAccountDialog({
   account,
+  hasLinkedData = false,
 }: EditPortfolioAccountDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -50,6 +52,7 @@ export function EditPortfolioAccountDialog({
             action={updatePortfolioAccountAction}
             initialValues={{
               accountId: account.id,
+              kindLocked: hasLinkedData,
               institution: account.institution ?? '',
               kind: account.kind,
               name: account.name,

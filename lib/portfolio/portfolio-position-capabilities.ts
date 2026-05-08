@@ -142,6 +142,86 @@ const AMOUNT_LIKE_ASSET_TYPES = new Set<PortfolioPositionAssetType>([
   PORTFOLIO_POSITION_ASSET_TYPES.other,
 ]);
 
+const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
+  [PORTFOLIO_ACCOUNT_KINDS.pea]: [
+    PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+    PORTFOLIO_POSITION_ASSET_TYPES.sicav,
+    PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+    PORTFOLIO_POSITION_ASSET_TYPES.fund,
+    PORTFOLIO_POSITION_ASSET_TYPES.other,
+  ],
+  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: [
+    PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+    PORTFOLIO_POSITION_ASSET_TYPES.fund,
+    PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+    PORTFOLIO_POSITION_ASSET_TYPES.sicav,
+    PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+    PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+    PORTFOLIO_POSITION_ASSET_TYPES.other,
+  ],
+  [PORTFOLIO_ACCOUNT_KINDS.brokerage]: [
+    PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    PORTFOLIO_POSITION_ASSET_TYPES.fund,
+    PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+    PORTFOLIO_POSITION_ASSET_TYPES.sicav,
+    PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+    PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+    PORTFOLIO_POSITION_ASSET_TYPES.bond,
+    PORTFOLIO_POSITION_ASSET_TYPES.other,
+  ],
+  [PORTFOLIO_ACCOUNT_KINDS.crypto]: [PORTFOLIO_POSITION_ASSET_TYPES.crypto],
+} as const satisfies Record<
+  PortfolioAccountKind,
+  readonly PortfolioPositionAssetType[]
+>;
+
+/**
+ * Returns the position asset types that are coherent for one French account
+ * wrapper.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns Ordered asset types that can be created inside the account.
+ */
+export function getPortfolioAccountAllowedPositionAssetTypes(
+  accountKind: PortfolioAccountKind,
+): readonly PortfolioPositionAssetType[] {
+  return PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES[accountKind];
+}
+
+/**
+ * Returns the first allowed position asset type for one account kind.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns Default asset type used by creation forms.
+ */
+export function getDefaultPortfolioPositionAssetTypeForAccountKind(
+  accountKind: PortfolioAccountKind,
+): PortfolioPositionAssetType {
+  return getPortfolioAccountAllowedPositionAssetTypes(
+    accountKind,
+  )[0] as PortfolioPositionAssetType;
+}
+
+/**
+ * Checks whether one position type can be tracked inside an account wrapper.
+ *
+ * @param accountKind Account wrapper containing the position.
+ * @param assetType Position asset type to validate.
+ * @returns True when the type is allowed for the account kind.
+ */
+export function isPortfolioPositionAssetTypeAllowedForAccountKind(
+  accountKind: PortfolioAccountKind,
+  assetType: PortfolioPositionAssetType,
+) {
+  return getPortfolioAccountAllowedPositionAssetTypes(accountKind).includes(
+    assetType,
+  );
+}
+
 /**
  * Returns the tracking capabilities for one position in a specific account.
  *

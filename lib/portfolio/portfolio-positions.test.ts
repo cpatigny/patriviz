@@ -1,6 +1,9 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
 import {
@@ -167,7 +170,10 @@ describe('portfolio position services', () => {
     const persistPortfolioPosition =
       jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
     persistPortfolioPosition.mockResolvedValue(null);
 
     await expect(
@@ -185,6 +191,36 @@ describe('portfolio position services', () => {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound,
     });
+  });
+
+  it('rejects creating an asset type that is not available for the account kind', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    });
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
+    });
+
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
   it('rejects a missing label on update', async () => {
@@ -292,7 +328,10 @@ describe('portfolio position services', () => {
     const persistPortfolioPosition =
       jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
     persistPortfolioPosition.mockResolvedValue(position);
 
     await expect(
@@ -342,7 +381,10 @@ describe('portfolio position services', () => {
     const persistPortfolioPosition =
       jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
     persistPortfolioPosition.mockResolvedValue(position);
 
     await expect(
@@ -394,6 +436,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -444,6 +487,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -473,6 +517,47 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects updating to an asset type that is not available for the account kind', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
+    });
+
+    expect(countLinkedPortfolioTransactions).not.toHaveBeenCalled();
+    expect(countLinkedPortfolioValuationSnapshots).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('maps a persistence-level asset type race to asset type locked', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
@@ -484,6 +569,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -539,9 +625,13 @@ describe('portfolio position services', () => {
     const updatePersistPortfolioPosition =
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
-    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
     createPersistPortfolioPosition.mockResolvedValue(createdPosition);
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -620,6 +710,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -660,6 +751,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -696,6 +788,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -770,6 +863,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',
@@ -809,6 +903,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',

@@ -114,6 +114,7 @@ export function ValuationHistorySection({
         ) : (
           <AddPortfolioPositionDialog
             accountId={accountId}
+            accountKind={accountKind}
             onPositionCreated={onPositionCreated}
           />
         )}
@@ -347,6 +348,7 @@ export function ValuationHistorySection({
             ) : (
               <AddPortfolioPositionDialog
                 accountId={accountId}
+                accountKind={accountKind}
                 onPositionCreated={onPositionCreated}
               />
             )
