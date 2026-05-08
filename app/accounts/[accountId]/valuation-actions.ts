@@ -88,9 +88,7 @@ export async function createPortfolioValuationSnapshotAction(
     upsertPrismaPortfolioValuationSnapshots,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      entries: parsedFormData.data.entries,
-      valuedAt: parsedFormData.data.valuedAt,
+      ...parsedFormData.data,
     },
   );
 
@@ -137,11 +135,8 @@ export async function updatePortfolioValuationSnapshotAction(
     findPrismaPortfolioValuationSnapshotByIdForProfileAndAccount,
     updatePrismaPortfolioValuationSnapshot,
     {
-      accountId: parsedFormData.data.accountId,
       profileId: currentProfile.profile.id,
-      snapshotId: parsedFormData.data.snapshotId,
-      valuedAt: parsedFormData.data.valuedAt,
-      value: parsedFormData.data.value,
+      ...parsedFormData.data,
     },
   );
 

@@ -99,21 +99,7 @@ export async function createPortfolioPositionAction(
     createPrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      label: parsedFormData.data.label,
-      assetType: parsedFormData.data.assetType,
-      symbol: parsedFormData.data.symbol,
-      isin: parsedFormData.data.isin,
-      bondCouponRate: parsedFormData.data.bondCouponRate,
-      bondIssuer: parsedFormData.data.bondIssuer,
-      bondMaturityDate: parsedFormData.data.bondMaturityDate,
-      bondNominalValue: parsedFormData.data.bondNominalValue,
-      cryptoCustody: parsedFormData.data.cryptoCustody,
-      cryptoNetwork: parsedFormData.data.cryptoNetwork,
-      fundProvider: parsedFormData.data.fundProvider,
-      fundShareClass: parsedFormData.data.fundShareClass,
-      scpiSharePrice: parsedFormData.data.scpiSharePrice,
-      scpiWithdrawalPrice: parsedFormData.data.scpiWithdrawalPrice,
+      ...parsedFormData.data,
     },
   );
 
@@ -161,22 +147,7 @@ export async function updatePortfolioPositionAction(
     updatePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      positionId: parsedFormData.data.positionId,
-      label: parsedFormData.data.label,
-      assetType: parsedFormData.data.assetType,
-      symbol: parsedFormData.data.symbol,
-      isin: parsedFormData.data.isin,
-      bondCouponRate: parsedFormData.data.bondCouponRate,
-      bondIssuer: parsedFormData.data.bondIssuer,
-      bondMaturityDate: parsedFormData.data.bondMaturityDate,
-      bondNominalValue: parsedFormData.data.bondNominalValue,
-      cryptoCustody: parsedFormData.data.cryptoCustody,
-      cryptoNetwork: parsedFormData.data.cryptoNetwork,
-      fundProvider: parsedFormData.data.fundProvider,
-      fundShareClass: parsedFormData.data.fundShareClass,
-      scpiSharePrice: parsedFormData.data.scpiSharePrice,
-      scpiWithdrawalPrice: parsedFormData.data.scpiWithdrawalPrice,
+      ...parsedFormData.data,
     },
   );
 
@@ -222,8 +193,7 @@ export async function deletePortfolioPositionAction(
     deletePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      positionId: parsedFormData.data.positionId,
+      ...parsedFormData.data,
     },
   );
 
@@ -269,8 +239,7 @@ export async function archivePortfolioPositionAction(
     archivePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      positionId: parsedFormData.data.positionId,
+      ...parsedFormData.data,
     },
   );
 
@@ -304,8 +273,7 @@ export async function restorePortfolioPositionAction(
     restorePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      positionId: parsedFormData.data.positionId,
+      ...parsedFormData.data,
     },
   );
 

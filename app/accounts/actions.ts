@@ -77,9 +77,7 @@ export async function createPortfolioAccountAction(
 
   const result = await createPortfolioAccount(createPrismaPortfolioAccount, {
     profileId: currentProfile.profile.id,
-    name: parsedFormData.data.name,
-    kind: parsedFormData.data.kind,
-    institution: parsedFormData.data.institution,
+    ...parsedFormData.data,
   });
 
   if (!result.ok) {
@@ -121,10 +119,7 @@ export async function updatePortfolioAccountAction(
     updatePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      name: parsedFormData.data.name,
-      kind: parsedFormData.data.kind,
-      institution: parsedFormData.data.institution,
+      ...parsedFormData.data,
     },
   );
 
@@ -168,7 +163,7 @@ export async function archivePortfolioAccountAction(
     archivePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
+      ...parsedFormData.data,
     },
   );
 
@@ -210,7 +205,7 @@ export async function restorePortfolioAccountAction(
     restorePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
+      ...parsedFormData.data,
     },
   );
 
@@ -254,8 +249,7 @@ export async function deletePortfolioAccountAction(
     deletePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,
-      accountId: parsedFormData.data.accountId,
-      confirmationName: parsedFormData.data.confirmationName,
+      ...parsedFormData.data,
     },
   );
 
