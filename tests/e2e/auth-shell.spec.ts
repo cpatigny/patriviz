@@ -149,6 +149,11 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     name: 'Assurance vie',
     kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   });
+  const livretAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Livret A',
+    kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+  });
   const peaPosition = await seedPortfolioPosition({
     accountId: peaAccount.id,
     label: 'Amundi MSCI World ETF',
@@ -158,6 +163,11 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     accountId: lifeInsuranceAccount.id,
     label: 'Fonds euro',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const livretBalance = await seedPortfolioPosition({
+    accountId: livretAccount.id,
+    label: 'Solde du compte',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
   });
 
   await seedPortfolioValuationSnapshot({
@@ -170,6 +180,11 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     valuedAt: new Date('2026-02-15T00:00:00.000Z'),
     value: '500',
   });
+  await seedPortfolioValuationSnapshot({
+    positionId: livretBalance.id,
+    valuedAt: new Date('2026-02-15T00:00:00.000Z'),
+    value: '3000',
+  });
 
   await page.goto(APP_ROUTES.dashboard);
 
@@ -177,9 +192,23 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     has: page.getByText('Évolution du patrimoine', { exact: true }),
   });
 
-  await expect(wealthChart).toContainText('1 700,00 €');
-  await expect(wealthChart).toContainText('2 comptes valorisés');
+  await expect(wealthChart).toContainText('4 700,00 €');
+  await expect(wealthChart).toContainText('3 comptes valorisés');
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();
+
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('Titres et positions');
+  await expect(currentWealthCard).toContainText('Supports valorisés');
+  await expect(currentWealthCard).toContainText('Soldes bancaires');
+
+  const allocationCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Répartition', { exact: true }),
+  });
+  await expect(allocationCard).toContainText('Titres et positions');
+  await expect(allocationCard).toContainText('Supports valorisés');
+  await expect(allocationCard).toContainText('Solde bancaire');
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({

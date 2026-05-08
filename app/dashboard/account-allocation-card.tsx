@@ -7,7 +7,10 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
-import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountValuationFamily,
+  PortfolioWealthValuationTimelinePoint,
+} from '@/lib/types/portfolio';
 
 type AccountAllocationCardProps = {
   currency: string;
@@ -16,6 +19,7 @@ type AccountAllocationCardProps = {
 
 type AccountAllocationRow = {
   accountId: string;
+  familyLabel: string;
   accountName: string;
   percentage: number;
   totalValue: number;
@@ -45,7 +49,8 @@ export function AccountAllocationCard({
           <CardLabel>Répartition</CardLabel>
           <CardTitle size="lg">Valeur par compte</CardTitle>
           <CardDescription>
-            Dernière répartition connue de votre patrimoine par compte.
+            Dernière répartition connue de votre patrimoine par compte, avec le
+            type de valeur suivi.
           </CardDescription>
         </div>
 
@@ -81,8 +86,8 @@ function AccountAllocationEmptyState() {
   return (
     <div className="space-y-4">
       <p className="text-sm leading-6 text-muted-foreground">
-        Ajoutez une valorisation sur un compte pour voir sa place dans votre
-        patrimoine.
+        Ajoutez une valorisation ou un solde sur un compte pour voir sa place
+        dans votre patrimoine.
       </p>
       <ActionArrowLink href={APP_ROUTES.accounts}>
         Voir les comptes
@@ -115,9 +120,13 @@ function AccountAllocationItem({
       <div className="flex items-start justify-between gap-4 text-sm">
         <div className="min-w-0">
           <p className="truncate font-medium text-white">{row.accountName}</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {formatMoneyCurrency(row.totalValue.toFixed(2), currency)}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span>{row.familyLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {formatMoneyCurrency(row.totalValue.toFixed(2), currency)}
+            </span>
+          </div>
         </div>
         <p className="shrink-0 text-sm font-medium tabular-nums text-zinc-300">
           {formatAllocationPercentage(row.percentage)}
@@ -149,6 +158,7 @@ function getAccountAllocationRows(
       return {
         accountId: account.accountId,
         accountName: account.accountName,
+        familyLabel: getAccountAllocationFamilyLabel(account.valuationFamily),
         percentage: (accountValue / totalValue) * 100,
         totalValue: accountValue,
       };
@@ -159,6 +169,20 @@ function getAccountAllocationRows(
         left.accountName.localeCompare(right.accountName) ||
         left.accountId.localeCompare(right.accountId),
     );
+}
+
+function getAccountAllocationFamilyLabel(
+  valuationFamily: PortfolioAccountValuationFamily,
+) {
+  if (valuationFamily === 'BALANCE') {
+    return 'Solde bancaire';
+  }
+
+  if (valuationFamily === 'SUPPORT') {
+    return 'Supports valorisés';
+  }
+
+  return 'Titres et positions';
 }
 
 function formatAllocationPercentage(value: number) {

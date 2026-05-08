@@ -15,19 +15,28 @@ describe('AccountAllocationCard', () => {
     const rows = screen.getAllByRole('article');
 
     expect(within(rows[0]!).getByText('PEA')).toBeInTheDocument();
-    expect(within(rows[0]!).getByText('60 %')).toBeInTheDocument();
+    expect(
+      within(rows[0]!).getByText('Titres et positions'),
+    ).toBeInTheDocument();
+    expect(within(rows[0]!).getByText('54,5 %')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('Assurance-vie')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('30 %')).toBeInTheDocument();
+    expect(
+      within(rows[1]!).getByText('Supports valorisés'),
+    ).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('27,3 %')).toBeInTheDocument();
     expect(within(rows[2]!).getByText('Crypto')).toBeInTheDocument();
-    expect(within(rows[2]!).getByText('10 %')).toBeInTheDocument();
-    expect(screen.getByText('60 000,00 €')).toBeInTheDocument();
+    expect(within(rows[2]!).getByText('9,1 %')).toBeInTheDocument();
+    expect(within(rows[3]!).getByText('Livret A')).toBeInTheDocument();
+    expect(within(rows[3]!).getByText('Solde bancaire')).toBeInTheDocument();
+    expect(within(rows[3]!).getByText('9,1 %')).toBeInTheDocument();
+    expect(screen.getByText('66 000,00 €')).toBeInTheDocument();
   });
 
   it('renders an empty state without valuation data', () => {
     render(<AccountAllocationCard currency="EUR" timeline={[]} />);
 
     expect(
-      screen.getByText(/Ajoutez une valorisation sur un compte/i),
+      screen.getByText(/Ajoutez une valorisation ou un solde sur un compte/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Voir les comptes')).toBeInTheDocument();
   });
@@ -67,6 +76,17 @@ const wealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
   {
     accounts: [
       {
+        accountId: 'account-livret',
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+        accountName: 'Livret A',
+        balanceValueTotal: '6000.00',
+        cashBalance: '0.00',
+        positionValueTotal: '0.00',
+        supportValueTotal: '0.00',
+        totalValue: '6000.00',
+        valuationFamily: 'BALANCE',
+      },
+      {
         accountId: 'account-crypto',
         accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
         accountName: 'Crypto',
@@ -100,7 +120,7 @@ const wealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
         valuationFamily: 'SUPPORT',
       },
     ],
-    totalValue: '60000.00',
+    totalValue: '66000.00',
     valuedAt: new Date('2026-05-02T00:00:00.000Z'),
   },
 ];

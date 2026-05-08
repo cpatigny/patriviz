@@ -126,9 +126,8 @@ export default async function DashboardPage() {
               </h1>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Ajoutez vos comptes d’investissement, puis renseignez vos
-              positions et valorisations pour suivre leur évolution au même
-              endroit.
+              Ajoutez vos comptes, puis renseignez positions, supports,
+              liquidités et soldes pour suivre leur évolution au même endroit.
             </p>
           </div>
         </header>
@@ -166,10 +165,10 @@ export default async function DashboardPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <CardLabel>Comptes</CardLabel>
-                <CardTitle size="lg">Comptes d’investissement</CardTitle>
+                <CardTitle size="lg">Comptes suivis</CardTitle>
                 <CardDescription>
                   Consultez vos comptes actifs et archivés, puis gérez les
-                  positions, opérations et valorisations qui alimentent les
+                  opérations, valorisations et soldes qui alimentent les
                   graphiques.
                 </CardDescription>
               </div>
