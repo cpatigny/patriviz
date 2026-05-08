@@ -17,9 +17,15 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import {
-  isFundLikePortfolioPositionAssetType,
+  getPortfolioPositionAssetTypeHelp,
+  getPortfolioPositionEmptyMetadataMessage,
+  getPortfolioPositionIsinPlaceholder,
+  getPortfolioPositionMetadataFieldDefinitions,
+  getPortfolioPositionSpecificSectionDescription,
+  getPortfolioPositionSymbolPlaceholder,
   isPortfolioPositionMetadataFieldRequired,
   type PortfolioPositionMetadataField,
+  type PortfolioPositionMetadataFieldDefinition,
 } from '@/lib/portfolio/position-type-metadata';
 import {
   MAX_PORTFOLIO_POSITION_LABEL_LENGTH,
@@ -33,7 +39,10 @@ import {
   createPortfolioPositionAction,
   type PortfolioPositionFormState,
 } from './actions';
-import { AccountDialogFormActions } from './account-detail-section-primitives';
+import {
+  AccountDialogFormActions,
+  AccountFormField,
+} from './account-detail-section-primitives';
 
 const INITIAL_PORTFOLIO_POSITION_FORM_STATE: PortfolioPositionFormState = {
   focusField: null,
@@ -337,7 +346,7 @@ function PortfolioPositionFormView({
   submitLabel,
   symbol,
 }: PortfolioPositionFormViewProps) {
-  const selectedAssetTypeHelp = getPositionAssetTypeHelp(assetType);
+  const selectedAssetTypeHelp = getPortfolioPositionAssetTypeHelp(assetType);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -359,10 +368,11 @@ function PortfolioPositionFormView({
         title="Identification"
         description="Nommez la ligne telle que vous voulez la retrouver dans le compte."
       >
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-position-label" required>
-            Nom de la position
-          </FormFieldLabel>
+        <AccountFormField
+          id="portfolio-position-label"
+          label="Nom de la position"
+          required
+        >
           <Input
             ref={labelInputRef}
             id="portfolio-position-label"
@@ -376,40 +386,38 @@ function PortfolioPositionFormView({
             aria-invalid={state.labelError ? 'true' : undefined}
             disabled={pending}
           />
-        </div>
+        </AccountFormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <FormFieldLabel htmlFor="portfolio-position-symbol" optional>
-              Symbole
-            </FormFieldLabel>
+          <AccountFormField
+            id="portfolio-position-symbol"
+            label="Symbole"
+            optional
+          >
             <Input
               id="portfolio-position-symbol"
               name="symbol"
-              placeholder={getSymbolPlaceholder(assetType)}
+              placeholder={getPortfolioPositionSymbolPlaceholder(assetType)}
               maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
               value={symbol}
               onChange={(event) => setSymbol(event.target.value)}
               disabled={pending}
             />
-          </div>
+          </AccountFormField>
 
-          <div className="space-y-2">
-            <FormFieldLabel htmlFor="portfolio-position-isin" optional>
-              ISIN
-            </FormFieldLabel>
+          <AccountFormField id="portfolio-position-isin" label="ISIN" optional>
             <Input
               ref={isinInputRef}
               id="portfolio-position-isin"
               name="isin"
-              placeholder={getIsinPlaceholder(assetType)}
+              placeholder={getPortfolioPositionIsinPlaceholder(assetType)}
               maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
               value={isin}
               onChange={(event) => setIsin(event.target.value.toUpperCase())}
               aria-describedby={state.message ? alertId : undefined}
               disabled={pending}
             />
-          </div>
+          </AccountFormField>
         </div>
       </PositionFormSection>
 
@@ -456,7 +464,7 @@ function PortfolioPositionFormView({
 
       <PositionFormSection
         title="Spécificités"
-        description={getPositionSpecificSectionDescription(assetType)}
+        description={getPortfolioPositionSpecificSectionDescription(assetType)}
       >
         <PositionTypeSpecificFields
           assetType={assetType}
@@ -541,161 +549,55 @@ function PositionTypeSpecificFields({
   setScpiSharePrice: React.Dispatch<React.SetStateAction<string>>;
   setScpiWithdrawalPrice: React.Dispatch<React.SetStateAction<string>>;
 }) {
-  if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <OptionalTextField
-          disabled={disabled}
-          id="portfolio-position-fund-provider"
-          label="Société de gestion"
-          name="fundProvider"
-          placeholder="Amundi, Carmignac, Suravenir..."
-          required={isMetadataFieldRequired(assetType, 'fundProvider')}
-          value={fundProvider}
-          onChange={setFundProvider}
-        />
-        <OptionalTextField
-          disabled={disabled}
-          id="portfolio-position-fund-share-class"
-          label="Classe / support"
-          name="fundShareClass"
-          placeholder="Part C, part D, fonds euros..."
-          value={fundShareClass}
-          onChange={setFundShareClass}
-        />
-      </div>
-    );
-  }
+  const metadataFieldDefinitions =
+    getPortfolioPositionMetadataFieldDefinitions(assetType);
 
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
+  if (metadataFieldDefinitions.length > 0) {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
-        <OptionalMoneyField
-          disabled={disabled}
-          id="portfolio-position-scpi-share-price"
-          label="Prix de souscription"
-          name="scpiSharePrice"
-          placeholder="1 135"
-          required={isMetadataFieldRequired(assetType, 'scpiSharePrice')}
-          value={scpiSharePrice}
-          onChange={setScpiSharePrice}
-        />
-        <OptionalMoneyField
-          disabled={disabled}
-          id="portfolio-position-scpi-withdrawal-price"
-          label="Prix de retrait"
-          name="scpiWithdrawalPrice"
-          placeholder="1 021,50"
-          required={isMetadataFieldRequired(assetType, 'scpiWithdrawalPrice')}
-          value={scpiWithdrawalPrice}
-          onChange={setScpiWithdrawalPrice}
-        />
-      </div>
-    );
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <OptionalTextField
-          disabled={disabled}
-          id="portfolio-position-bond-issuer"
-          label="Émetteur"
-          name="bondIssuer"
-          placeholder="État français, entreprise..."
-          required={isMetadataFieldRequired(assetType, 'bondIssuer')}
-          value={bondIssuer}
-          onChange={setBondIssuer}
-        />
-        <OptionalMoneyField
-          disabled={disabled}
-          id="portfolio-position-bond-nominal-value"
-          label="Nominal"
-          name="bondNominalValue"
-          placeholder="1 000"
-          required={isMetadataFieldRequired(assetType, 'bondNominalValue')}
-          value={bondNominalValue}
-          onChange={setBondNominalValue}
-        />
-        <OptionalNumberField
-          disabled={disabled}
-          id="portfolio-position-bond-coupon-rate"
-          label="Coupon annuel (%)"
-          name="bondCouponRate"
-          placeholder="3,25"
-          required={isMetadataFieldRequired(assetType, 'bondCouponRate')}
-          step="0.0001"
-          value={bondCouponRate}
-          onChange={setBondCouponRate}
-        />
-        <div className="space-y-2">
-          <FormFieldLabel
-            htmlFor="portfolio-position-bond-maturity-date"
-            required={isMetadataFieldRequired(assetType, 'bondMaturityDate')}
-          >
-            Échéance
-          </FormFieldLabel>
-          <Input
-            id="portfolio-position-bond-maturity-date"
-            name="bondMaturityDate"
-            type="date"
-            required={isMetadataFieldRequired(assetType, 'bondMaturityDate')}
-            value={bondMaturityDate}
-            onChange={(event) => setBondMaturityDate(event.target.value)}
+        {metadataFieldDefinitions.map((definition) => (
+          <PositionMetadataField
+            key={definition.field}
+            assetType={assetType}
+            definition={definition}
             disabled={disabled}
+            value={getPositionMetadataFieldValue(definition.field, {
+              bondCouponRate,
+              bondIssuer,
+              bondMaturityDate,
+              bondNominalValue,
+              cryptoCustody,
+              cryptoNetwork,
+              fundProvider,
+              fundShareClass,
+              scpiSharePrice,
+              scpiWithdrawalPrice,
+            })}
+            onChange={getPositionMetadataFieldSetter(definition.field, {
+              setBondCouponRate,
+              setBondIssuer,
+              setBondMaturityDate,
+              setBondNominalValue,
+              setCryptoCustody,
+              setCryptoNetwork,
+              setFundProvider,
+              setFundShareClass,
+              setScpiSharePrice,
+              setScpiWithdrawalPrice,
+            })}
           />
-        </div>
+        ))}
       </div>
     );
   }
 
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <OptionalTextField
-          disabled={disabled}
-          id="portfolio-position-crypto-network"
-          label="Réseau"
-          name="cryptoNetwork"
-          placeholder="Bitcoin, Ethereum, Polygon..."
-          value={cryptoNetwork}
-          onChange={setCryptoNetwork}
-        />
-        <OptionalTextField
-          disabled={disabled}
-          id="portfolio-position-crypto-custody"
-          label="Plateforme"
-          name="cryptoCustody"
-          placeholder="Coinbase, Kraken, Ledger, wallet personnel..."
-          value={cryptoCustody}
-          onChange={setCryptoCustody}
-        />
-      </div>
-    );
-  }
+  const emptyMetadataMessage =
+    getPortfolioPositionEmptyMetadataMessage(assetType);
 
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf
-  ) {
+  if (emptyMetadataMessage) {
     return (
       <p className="text-sm leading-5 text-muted-foreground">
-        {
-          "Aucun champ complémentaire n'est nécessaire. Le symbole et l'ISIN suffisent généralement pour identifier la ligne."
-        }
-      </p>
-    );
-  }
-
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.other
-  ) {
-    return (
-      <p className="text-sm leading-5 text-muted-foreground">
-        {
-          "Aucun champ complémentaire n'est nécessaire. Utilisez le nom pour préciser ce que cette ligne représente dans votre suivi."
-        }
+        {emptyMetadataMessage}
       </p>
     );
   }
@@ -723,6 +625,84 @@ function PositionFormSection({
   );
 }
 
+type PositionMetadataFieldValues = Record<
+  PortfolioPositionMetadataField,
+  string
+>;
+
+type PositionMetadataFieldSetters = Record<
+  `set${Capitalize<PortfolioPositionMetadataField>}`,
+  React.Dispatch<React.SetStateAction<string>>
+>;
+
+function PositionMetadataField({
+  assetType,
+  definition,
+  disabled,
+  onChange,
+  value,
+}: {
+  assetType: string;
+  definition: PortfolioPositionMetadataFieldDefinition;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  value: string;
+}) {
+  const commonProps = {
+    disabled,
+    id: `portfolio-position-${toKebabCase(definition.field)}`,
+    label: definition.label,
+    name: definition.field,
+    placeholder: definition.placeholder ?? '',
+    required: isMetadataFieldRequired(assetType, definition.field),
+    value,
+    onChange,
+  };
+
+  if (definition.inputKind === 'date') {
+    return <PositionMetadataDateField {...commonProps} />;
+  }
+
+  if (definition.inputKind === 'money') {
+    return <OptionalMoneyField {...commonProps} />;
+  }
+
+  if (definition.inputKind === 'percent') {
+    return <OptionalNumberField {...commonProps} min="0" step="0.0001" />;
+  }
+
+  return <OptionalTextField {...commonProps} />;
+}
+
+function PositionMetadataDateField({
+  disabled,
+  id,
+  label,
+  name,
+  onChange,
+  required = false,
+  value,
+}: Omit<Parameters<typeof OptionalNumberField>[0], 'placeholder' | 'step'>) {
+  return (
+    <AccountFormField
+      id={id}
+      label={label}
+      optional={!required}
+      required={required}
+    >
+      <Input
+        id={id}
+        name={name}
+        type="date"
+        required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+      />
+    </AccountFormField>
+  );
+}
+
 function OptionalTextField({
   disabled,
   id,
@@ -743,10 +723,12 @@ function OptionalTextField({
   value: string;
 }) {
   return (
-    <div className="space-y-2">
-      <FormFieldLabel htmlFor={id} optional={!required} required={required}>
-        {label}
-      </FormFieldLabel>
+    <AccountFormField
+      id={id}
+      label={label}
+      optional={!required}
+      required={required}
+    >
       <Input
         id={id}
         name={name}
@@ -757,7 +739,7 @@ function OptionalTextField({
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
       />
-    </div>
+    </AccountFormField>
   );
 }
 
@@ -791,10 +773,12 @@ function OptionalNumberField({
   value: string;
 }) {
   return (
-    <div className="space-y-2">
-      <FormFieldLabel htmlFor={id} optional={!required} required={required}>
-        {label}
-      </FormFieldLabel>
+    <AccountFormField
+      id={id}
+      label={label}
+      optional={!required}
+      required={required}
+    >
       <Input
         id={id}
         name={name}
@@ -808,8 +792,30 @@ function OptionalNumberField({
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
       />
-    </div>
+    </AccountFormField>
   );
+}
+
+function getPositionMetadataFieldValue(
+  field: PortfolioPositionMetadataField,
+  values: PositionMetadataFieldValues,
+) {
+  return values[field];
+}
+
+function getPositionMetadataFieldSetter(
+  field: PortfolioPositionMetadataField,
+  setters: PositionMetadataFieldSetters,
+) {
+  return setters[`set${capitalize(field)}`];
+}
+
+function capitalize<T extends string>(value: T): Capitalize<T> {
+  return `${value.slice(0, 1).toUpperCase()}${value.slice(1)}` as Capitalize<T>;
+}
+
+function toKebabCase(value: string) {
+  return value.replace(/[A-Z]/g, (match) => `-${match.toLowerCase()}`);
 }
 
 function isMetadataFieldRequired(
@@ -817,80 +823,4 @@ function isMetadataFieldRequired(
   field: PortfolioPositionMetadataField,
 ) {
   return isPortfolioPositionMetadataFieldRequired(assetType, field);
-}
-
-function getPositionAssetTypeHelp(assetType: string) {
-  if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return 'Les fonds, OPCVM, SICAV, FCP et fonds euros sont suivis en montant. La société de gestion est requise pour identifier le support.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait sont requis pour contextualiser les valorisations.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return "Une obligation est suivie en nombre d'obligations. L'émetteur, le nominal, le coupon et l'échéance sont requis pour identifier le titre.";
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'Une crypto est suivie en quantité décimale avec une valeur totale en euros lors des valorisations.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
-    return 'Utilisez ce type seulement pour une poche de liquidités suivie comme position distincte du solde espèces calculé depuis les opérations.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.other) {
-    return 'Utilisez ce type pour une ligne atypique suivie en montant lorsque les autres familles ne conviennent pas.';
-  }
-
-  return 'Les actions et ETF sont suivis en quantité entière avec un prix unitaire pour les opérations.';
-}
-
-function getPositionSpecificSectionDescription(assetType: string) {
-  if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return 'Renseignez la société de gestion. La classe ou le support reste optionnel quand il n’apparaît pas dans vos relevés.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Renseignez les deux prix de part pour rendre les valorisations comparables à vos documents de souscription.';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return "Renseignez les caractéristiques qui identifient l'obligation suivie.";
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'Renseignez le réseau et la plateforme ou le wallet si cela aide à distinguer vos lignes.';
-  }
-
-  return 'Aucune information supplémentaire n’est requise pour ce type.';
-}
-
-function getSymbolPlaceholder(assetType: string) {
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'BTC, ETH, SOL';
-  }
-
-  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'CORUM, IROKO...';
-  }
-
-  if (isFundLikePortfolioPositionAssetType(assetType)) {
-    return 'Code support ou mnémonique';
-  }
-
-  return 'CW8, AI, VUSA';
-}
-
-function getIsinPlaceholder(assetType: string) {
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.other
-  ) {
-    return 'Souvent non applicable';
-  }
-
-  return 'LU1681043599';
 }

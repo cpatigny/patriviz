@@ -18,6 +18,26 @@ export function formatMoneyCurrency(amount: number | string, currency: string) {
 }
 
 /**
+ * Formats a signed money amount with an explicit plus or minus sign.
+ *
+ * @param amount Signed numeric amount.
+ * @param currency ISO currency code.
+ * @returns Localized signed currency amount.
+ */
+export function formatSignedMoneyCurrency(amount: number, currency: string) {
+  if (amount === 0) {
+    return formatMoneyCurrency('0.00', currency);
+  }
+
+  const formattedAmount = formatMoneyCurrency(
+    Math.abs(amount).toFixed(2),
+    currency,
+  );
+
+  return amount > 0 ? `+${formattedAmount}` : `-${formattedAmount}`;
+}
+
+/**
  * Formats a compact money amount for chart axes.
  *
  * @param value Numeric money value.
@@ -61,4 +81,30 @@ export function formatFullUtcDate(value: Date) {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(value);
+}
+
+/**
+ * Formats a UTC month heading.
+ *
+ * @param date Date from the target month.
+ * @returns Localized month/year display text.
+ */
+export function formatUtcMonthYear(date: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+/**
+ * Formats a quantity while preserving useful precision for fractional assets.
+ *
+ * @param quantity Decimal quantity string.
+ * @returns Localized quantity display text.
+ */
+export function formatPortfolioQuantity(quantity: string) {
+  return new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 8,
+  }).format(Number(quantity));
 }

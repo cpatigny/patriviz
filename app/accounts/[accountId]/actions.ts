@@ -6,6 +6,10 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  actionErrorState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   archivePrismaPortfolioPosition,
@@ -30,8 +34,8 @@ import {
   updatePortfolioPosition,
 } from '@/lib/portfolio/portfolio-positions';
 import {
+  PORTFOLIO_POSITION_METADATA_FIELD_ERROR_LABELS,
   getRequiredPortfolioPositionMetadataFields,
-  type PortfolioPositionMetadataField,
 } from '@/lib/portfolio/position-type-metadata';
 import {
   CREATE_PORTFOLIO_POSITION_FORM_ERRORS,
@@ -117,13 +121,12 @@ export async function createPortfolioPositionAction(
     return getCreatePortfolioPositionServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     labelError: null,
     message: `Position ajoutée : ${result.position.label}.`,
     position: result.position,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -181,13 +184,12 @@ export async function updatePortfolioPositionAction(
     return getUpdatePortfolioPositionServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     labelError: null,
     message: `Position mise à jour : ${result.position.label}.`,
     position: result.position,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -208,10 +210,9 @@ export async function deletePortfolioPositionAction(
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'La position ciblée est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await deletePortfolioPosition(
@@ -227,20 +228,18 @@ export async function deletePortfolioPositionAction(
   );
 
   if (!result.ok) {
-    return {
+    return actionErrorState({
       message:
         result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists
           ? 'Supprimez d’abord l’historique lié à cette position'
           : 'Cette position est introuvable',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     deletedPositionId: parsedFormData.data.positionId,
     message: 'Position supprimée',
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -260,10 +259,9 @@ export async function archivePortfolioPositionAction(
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'La position ciblée est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await archivePortfolioPosition(
@@ -296,10 +294,9 @@ export async function restorePortfolioPositionAction(
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'La position ciblée est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await restorePortfolioPosition(
@@ -343,65 +340,58 @@ function getCreatePortfolioPositionFormErrorState(
   formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
-    return {
+    return actionErrorState({
       focusField: 'label',
       labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
       message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAssetType) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: 'Le type de position est invalide',
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.symbolTooLong) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: `Le symbole dépasse ${MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidIsin) {
-    return {
+    return actionErrorState({
       focusField: 'isin',
       labelError: null,
       message: `L’ISIN doit contenir ${PORTFOLIO_POSITION_ISIN_LENGTH} caractères au format valide`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: getInvalidMetadataMessage(formData),
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: 'La position ciblée est invalide',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    status: 'error',
-  };
+  });
 }
 
 /**
@@ -412,85 +402,62 @@ function getUpdatePortfolioPositionFormErrorState(
   formData?: FormData,
 ): PortfolioPositionFormState {
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
-    return {
+    return actionErrorState({
       focusField: 'label',
       labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
       message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAssetType) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: 'Le type de position est invalide',
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.symbolTooLong) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: `Le symbole dépasse ${MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidIsin) {
-    return {
+    return actionErrorState({
       focusField: 'isin',
       labelError: null,
       message: `L’ISIN doit contenir ${PORTFOLIO_POSITION_ISIN_LENGTH} caractères au format valide`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidMetadata) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: getInvalidMetadataMessage(formData),
-      status: 'error',
-    };
+    });
   }
 
   if (
     code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidAccountId ||
     code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.invalidPositionId
   ) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: 'La position ciblée est invalide',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    status: 'error',
-  };
+  });
 }
-
-const POSITION_METADATA_FIELD_LABELS: Record<
-  PortfolioPositionMetadataField,
-  string
-> = {
-  bondCouponRate: 'coupon annuel',
-  bondIssuer: 'émetteur',
-  bondMaturityDate: 'échéance',
-  bondNominalValue: 'nominal',
-  cryptoCustody: 'plateforme',
-  cryptoNetwork: 'réseau',
-  fundProvider: 'société de gestion',
-  fundShareClass: 'classe / support',
-  scpiSharePrice: 'prix de souscription',
-  scpiWithdrawalPrice: 'prix de retrait',
-};
 
 /**
  * Builds an actionable metadata validation message from the submitted type.
@@ -505,7 +472,7 @@ function getInvalidMetadataMessage(formData?: FormData) {
     typeof assetType === 'string'
       ? getRequiredPortfolioPositionMetadataFields(assetType)
           .filter((field) => !String(formData?.get(field) ?? '').trim())
-          .map((field) => POSITION_METADATA_FIELD_LABELS[field])
+          .map((field) => PORTFOLIO_POSITION_METADATA_FIELD_ERROR_LABELS[field])
       : [];
 
   if (missingFields.length > 0) {
@@ -522,29 +489,26 @@ function getCreatePortfolioPositionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
   if (code === CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: getInvalidMetadataMessage(),
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: "Ce compte d'investissement est introuvable",
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    status: 'error',
-  };
+  });
 }
 
 /**
@@ -554,39 +518,35 @@ function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: getInvalidMetadataMessage(),
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message:
         'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.positionNotFound) {
-    return {
+    return actionErrorState({
       focusField: null,
       labelError: null,
       message: 'Cette position est introuvable',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
-    status: 'error',
-  };
+  });
 }
 
 function getPortfolioPositionArchiveActionState(
@@ -596,18 +556,16 @@ function getPortfolioPositionArchiveActionState(
   label: 'archivée' | 'restaurée',
 ): ArchivePortfolioPositionState {
   if (!result.ok) {
-    return {
+    return actionErrorState({
       message:
         result.code === ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound
           ? 'Cette position est introuvable'
           : 'Cette position est introuvable',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     message: `Position ${label} : ${result.position.label}.`,
     position: result.position,
-    status: 'success',
-  };
+  });
 }

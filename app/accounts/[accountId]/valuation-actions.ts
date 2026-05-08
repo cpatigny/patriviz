@@ -5,6 +5,11 @@
  * portfolio valuation snapshots on one account detail page.
  */
 
+import {
+  actionErrorState,
+  actionIdleState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
@@ -36,18 +41,15 @@ export type DeletePortfolioValuationState = {
   status: 'error' | 'idle' | 'success';
 };
 
-const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
-  focusField: null,
-  message: null,
-  status: 'idle',
-  valueError: null,
-};
+const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState =
+  actionIdleState({
+    focusField: null,
+    message: null,
+    valueError: null,
+  });
 
 const INITIAL_DELETE_PORTFOLIO_VALUATION_STATE: DeletePortfolioValuationState =
-  {
-    message: null,
-    status: 'idle',
-  };
+  actionIdleState({ message: null });
 
 const INVALID_VALUED_AT_MESSAGE = 'La date de valorisation est invalide';
 const INVALID_VALUE_MESSAGE =
@@ -96,16 +98,15 @@ export async function createPortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     message:
       result.snapshots.length === 1
         ? `Valorisation enregistrée : ${result.snapshots[0]!.positionLabel}.`
         : `${result.snapshots.length} valorisations enregistrées.`,
     snapshots: result.snapshots,
-    status: 'success',
     valueError: null,
-  };
+  });
 }
 
 /**
@@ -148,14 +149,13 @@ export async function updatePortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     deletedSnapshotIds: result.deletedSnapshotIds,
     message: `Valorisation mise à jour : ${result.snapshot.positionLabel}.`,
     snapshot: result.snapshot,
-    status: 'success',
     valueError: null,
-  };
+  });
 }
 
 /**
@@ -179,10 +179,9 @@ export async function deletePortfolioValuationSnapshotAction(
   const snapshotId = formData.get('snapshotId')?.toString().trim() ?? '';
 
   if (!accountId || !snapshotId) {
-    return {
+    return actionErrorState({
       message: SNAPSHOT_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   const snapshot =
@@ -193,10 +192,9 @@ export async function deletePortfolioValuationSnapshotAction(
     );
 
   if (!snapshot) {
-    return {
+    return actionErrorState({
       message: SNAPSHOT_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   const deleted = await deletePrismaPortfolioValuationSnapshot({
@@ -206,17 +204,15 @@ export async function deletePortfolioValuationSnapshotAction(
   });
 
   if (!deleted) {
-    return {
+    return actionErrorState({
       message: SNAPSHOT_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     deletedSnapshotId: snapshotId,
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -226,20 +222,18 @@ function getPortfolioValuationCreateFormErrorState(
   code: (typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_FORM_ERRORS],
 ): PortfolioValuationFormState {
   if (code === CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt) {
-    return {
+    return actionErrorState({
       focusField: 'valuedAt',
       message: INVALID_VALUED_AT_MESSAGE,
-      status: 'error',
       valueError: null,
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'value',
     message: INVALID_BATCH_VALUES_MESSAGE,
-    status: 'error',
     valueError: INVALID_BATCH_VALUES_MESSAGE,
-  };
+  });
 }
 
 /**
@@ -250,29 +244,26 @@ function getPortfolioValuationUpdateFormErrorState(
   code: (typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS],
 ): PortfolioValuationFormState {
   if (code === UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt) {
-    return {
+    return actionErrorState({
       focusField: 'valuedAt',
       message: INVALID_VALUED_AT_MESSAGE,
-      status: 'error',
       valueError: null,
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValue) {
-    return {
+    return actionErrorState({
       focusField: 'value',
       message: INVALID_VALUE_MESSAGE,
-      status: 'error',
       valueError: INVALID_VALUE_MESSAGE,
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: null,
     message: SNAPSHOT_NOT_FOUND_MESSAGE,
-    status: 'error',
     valueError: null,
-  };
+  });
 }
 
 /**
@@ -282,36 +273,32 @@ function getPortfolioValuationServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS)[keyof typeof CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS],
 ): PortfolioValuationFormState {
   if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound) {
-    return {
+    return actionErrorState({
       focusField: 'value',
       message: POSITION_NOT_FOUND_MESSAGE,
-      status: 'error',
       valueError: null,
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound) {
-    return {
+    return actionErrorState({
       focusField: null,
       message: SNAPSHOT_NOT_FOUND_MESSAGE,
-      status: 'error',
       valueError: null,
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.invalidValuedAt) {
-    return {
+    return actionErrorState({
       focusField: 'valuedAt',
       message: INVALID_VALUED_AT_MESSAGE,
-      status: 'error',
       valueError: null,
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'value',
     message: INVALID_VALUE_MESSAGE,
-    status: 'error',
     valueError: INVALID_VALUE_MESSAGE,
-  };
+  });
 }

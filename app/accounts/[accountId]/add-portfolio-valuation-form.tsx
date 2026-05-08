@@ -27,7 +27,10 @@ import {
   getTodayDateInputValue,
   PortfolioDateField,
 } from './portfolio-date-field';
-import { AccountDialogFormActions } from './account-detail-section-primitives';
+import {
+  AccountDialogFormActions,
+  PortfolioValuationBasisHelp,
+} from './account-detail-section-primitives';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
@@ -240,10 +243,10 @@ export function AddPortfolioValuationForm({
                     </p>
                   ) : null}
                   <p className="text-xs leading-5 text-muted-foreground">
-                    <span className="font-medium text-white">
-                      {position.valuationBasisLabel}.
-                    </span>{' '}
-                    {position.valuationDescription}
+                    <PortfolioValuationBasisHelp
+                      description={position.valuationDescription}
+                      label={position.valuationBasisLabel}
+                    />
                     {position.isUnheld ? (
                       <span className="block font-medium text-[#f3b228]">
                         Vendue ou soldée d&apos;après les opérations

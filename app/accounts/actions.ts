@@ -1,6 +1,10 @@
 'use server';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  actionErrorState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import {
   archivePrismaPortfolioAccount,
@@ -82,12 +86,11 @@ export async function createPortfolioAccountAction(
     return getCreatePortfolioAccountServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     nameError: null,
     message: `${PORTFOLIO_ACCOUNT_KIND_LABELS[result.account.kind]} ajouté : ${result.account.name}.`,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -129,12 +132,11 @@ export async function updatePortfolioAccountAction(
     return getUpdatePortfolioAccountServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     focusField: null,
     nameError: null,
     message: `Compte mis à jour : ${result.account.name}.`,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -156,10 +158,9 @@ export async function archivePortfolioAccountAction(
   const parsedFormData = parseArchivePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'Le compte ciblé est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await archivePortfolioAccount(
@@ -172,16 +173,14 @@ export async function archivePortfolioAccountAction(
   );
 
   if (!result.ok) {
-    return {
+    return actionErrorState({
       message: "Ce compte d'investissement est introuvable",
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     message: 'Compte archivé.',
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -201,10 +200,9 @@ export async function restorePortfolioAccountAction(
   const parsedFormData = parseRestorePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'Le compte ciblé est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await restorePortfolioAccount(
@@ -217,16 +215,14 @@ export async function restorePortfolioAccountAction(
   );
 
   if (!result.ok) {
-    return {
+    return actionErrorState({
       message: "Ce compte d'investissement archivé est introuvable",
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     message: 'Compte restauré.',
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -247,10 +243,9 @@ export async function deletePortfolioAccountAction(
   const parsedFormData = parseDeletePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
-    return {
+    return actionErrorState({
       message: 'Le compte ciblé est invalide',
-      status: 'error',
-    };
+    });
   }
 
   const result = await deletePortfolioAccount(
@@ -268,10 +263,9 @@ export async function deletePortfolioAccountAction(
     return getDeletePortfolioAccountServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     message: 'Compte supprimé définitivement.',
-    status: 'success',
-  };
+  });
 }
 
 async function findPrismaPortfolioAccountByIdForProfileForActions(
@@ -294,156 +288,139 @@ function getCreatePortfolioAccountFormErrorState(
   code: (typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
 ): PortfolioAccountFormState {
   if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: `Le nom de l’établissement dépasse ${MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: 'Le type de compte est invalide',
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong) {
-    return {
+    return actionErrorState({
       focusField: 'name',
       nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
       message: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
     message: 'Le nom du compte est requis',
-    status: 'error',
-  };
+  });
 }
 
 function getUpdatePortfolioAccountFormErrorState(
   code: (typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS],
 ): PortfolioAccountFormState {
   if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: `Le nom de l’établissement dépasse ${MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: 'Le type de compte est invalide',
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong) {
-    return {
+    return actionErrorState({
       focusField: 'name',
       nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
       message: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: 'Le compte ciblé est invalide',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
     message: 'Le nom du compte est requis',
-    status: 'error',
-  };
+  });
 }
 
 function getCreatePortfolioAccountServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof CREATE_PORTFOLIO_ACCOUNT_ERRORS],
 ): PortfolioAccountFormState {
   if (code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: 'Le type de compte est invalide',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
     message: 'Le nom du compte est requis',
-    status: 'error',
-  };
+  });
 }
 
 function getUpdatePortfolioAccountServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof UPDATE_PORTFOLIO_ACCOUNT_ERRORS],
 ): PortfolioAccountFormState {
   if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.accountNotFound) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message: "Ce compte d'investissement est introuvable",
-      status: 'error',
-    };
+    });
   }
 
   if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked) {
-    return {
+    return actionErrorState({
       focusField: null,
       nameError: null,
       message:
         'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
     message: 'Le nom du compte est requis',
-    status: 'error',
-  };
+  });
 }
 
 function getDeletePortfolioAccountServiceErrorState(
   code: (typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS)[keyof typeof DELETE_PORTFOLIO_ACCOUNT_ERRORS],
 ): DeletePortfolioAccountState {
   if (code === DELETE_PORTFOLIO_ACCOUNT_ERRORS.confirmationMismatch) {
-    return {
+    return actionErrorState({
       message: 'Le nom du compte ne correspond pas.',
-      status: 'error',
-    };
+    });
   }
 
   if (code === DELETE_PORTFOLIO_ACCOUNT_ERRORS.linkedDataExists) {
-    return {
+    return actionErrorState({
       message: 'Ce compte contient déjà des données. Conservez-le archivé.',
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     message: "Ce compte d'investissement archivé est introuvable",
-    status: 'error',
-  };
+  });
 }

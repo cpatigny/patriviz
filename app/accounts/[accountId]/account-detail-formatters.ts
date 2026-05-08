@@ -3,6 +3,13 @@
  */
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  formatFullUtcDate,
+  formatMoneyCurrency,
+  formatPortfolioQuantity,
+  formatSignedMoneyCurrency,
+  formatUtcMonthYear,
+} from '@/lib/formatters/money';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 /**
@@ -12,12 +19,7 @@ import type { PortfolioAccountKind } from '@/lib/types/portfolio';
  * @returns Day/month/year display text.
  */
 export function formatDate(value: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(value);
+  return formatFullUtcDate(value);
 }
 
 /**
@@ -28,10 +30,7 @@ export function formatDate(value: Date) {
  * @returns Localized currency display text.
  */
 export function formatCurrency(amount: string, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    style: 'currency',
-    currency,
-  }).format(Number(amount));
+  return formatMoneyCurrency(amount, currency);
 }
 
 /**
@@ -42,13 +41,7 @@ export function formatCurrency(amount: string, currency: string) {
  * @returns Localized signed currency display text.
  */
 export function formatSignedCurrency(amount: number, currency: string) {
-  if (amount === 0) {
-    return formatCurrency('0.00', currency);
-  }
-
-  const formattedAmount = formatCurrency(Math.abs(amount).toFixed(2), currency);
-
-  return amount > 0 ? `+${formattedAmount}` : `-${formattedAmount}`;
+  return formatSignedMoneyCurrency(amount, currency);
 }
 
 /**
@@ -78,11 +71,7 @@ export function getMonthKey(date: Date) {
  * @returns Localized month/year display text.
  */
 export function formatMonthYear(date: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return formatUtcMonthYear(date);
 }
 
 /**
@@ -92,9 +81,7 @@ export function formatMonthYear(date: Date) {
  * @returns Localized quantity display text.
  */
 export function formatQuantity(quantity: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 8,
-  }).format(Number(quantity));
+  return formatPortfolioQuantity(quantity);
 }
 
 /**

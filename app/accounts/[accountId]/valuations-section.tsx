@@ -28,6 +28,10 @@ import {
   getDateKey,
 } from './account-detail-formatters';
 import {
+  ACCOUNT_TABLE_ACTION_CELL_CLASS,
+  ACCOUNT_TABLE_HEAD_CLASS,
+  ACCOUNT_TABLE_LEADING_HEAD_CLASS,
+  ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS,
   AccountHistoryGroupCard,
   AccountHistoryGroupHeader,
   AccountTabEmptyState,
@@ -150,20 +154,30 @@ export function ValuationHistorySection({
                 >
                   <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
-                      <TableHead className="w-[14%] px-6 py-4 text-muted-foreground">
+                      <TableHead
+                        className={`w-[14%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                      >
                         Date
                       </TableHead>
-                      <TableHead className="w-[34%] px-4 py-4 text-muted-foreground">
+                      <TableHead
+                        className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                      >
                         Position
                       </TableHead>
-                      <TableHead className="w-[28%] px-4 py-4 text-muted-foreground">
+                      <TableHead
+                        className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                      >
                         Détail
                       </TableHead>
-                      <TableHead className="w-[14%] px-4 py-4 text-right text-muted-foreground">
+                      <TableHead
+                        className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                      >
                         Valeur totale
                       </TableHead>
                       {showsActionsColumn ? (
-                        <TableHead className="w-[10%] px-6 py-4 text-right text-muted-foreground">
+                        <TableHead
+                          className={`w-[10%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
+                        >
                           Actions
                         </TableHead>
                       ) : null}
@@ -172,7 +186,9 @@ export function ValuationHistorySection({
                   <TableBody>
                     {group.snapshots.map((snapshot) => (
                       <TableRow key={snapshot.id} className="border-border">
-                        <TableCell className="px-6 py-4 text-muted-foreground">
+                        <TableCell
+                          className={ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS}
+                        >
                           {formatDate(snapshot.valuedAt)}
                         </TableCell>
                         <TableCell className="px-4 py-4 whitespace-normal">
@@ -196,7 +212,9 @@ export function ValuationHistorySection({
                           {formatCurrency(snapshot.value, currency)}
                         </TableCell>
                         {showsActionsColumn ? (
-                          <TableCell className="px-6 py-4 text-right">
+                          <TableCell
+                            className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
+                          >
                             {isLinkedToArchivedPosition(
                               snapshot,
                               activePositionIds,

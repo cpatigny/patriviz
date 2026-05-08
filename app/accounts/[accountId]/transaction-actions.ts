@@ -7,6 +7,10 @@
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  actionErrorState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
+import {
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
@@ -150,10 +154,9 @@ export async function deletePortfolioTransactionAction(
   const transactionId = getTransactionId(formData);
 
   if (!accountId || !transactionId) {
-    return {
+    return actionErrorState({
       message: TRANSACTION_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   const transaction =
@@ -164,10 +167,9 @@ export async function deletePortfolioTransactionAction(
     );
 
   if (!transaction) {
-    return {
+    return actionErrorState({
       message: TRANSACTION_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   let deleted = false;
@@ -183,27 +185,24 @@ export async function deletePortfolioTransactionAction(
       error instanceof PortfolioTransactionPersistenceError &&
       error.code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding
     ) {
-      return {
+      return actionErrorState({
         message: LEDGER_INTEGRITY_MESSAGE,
-        status: 'error',
-      };
+      });
     }
 
     throw error;
   }
 
   if (!deleted) {
-    return {
+    return actionErrorState({
       message: TRANSACTION_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionSuccessState({
     deletedTransactionId: transactionId,
     message: `${DELETED_TRANSACTION_MESSAGE_PREFIX} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}`,
-    status: 'success',
-  };
+  });
 }
 
 /**
@@ -264,13 +263,12 @@ async function submitPortfolioTransaction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
-  return {
+  return actionSuccessState({
     amountError: null,
     focusField: null,
     message: `${getSubmitSuccessMessagePrefix(options.mode)} : ${getPortfolioTransactionKindDisplayLabel(result.transaction.kind, result.transaction.assetType)}`,
-    status: 'success',
     transaction: result.transaction,
-  };
+  });
 }
 
 /**
@@ -555,74 +553,66 @@ function getPortfolioTransactionFormErrorState(
     code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAccountId ||
     code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind
   ) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: null,
       message: INVALID_TRANSACTION_KIND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidExecutedAt) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'executedAt',
       message: INVALID_EXECUTED_AT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'positionId',
       message: SELECT_POSITION_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAmount) {
-    return {
+    return actionErrorState({
       amountError: INVALID_AMOUNT_MESSAGE,
       focusField: 'amount',
       message: INVALID_AMOUNT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidQuantity) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'quantity',
       message: INVALID_QUANTITY_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidUnitPrice) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'unitPrice',
       message: INVALID_UNIT_PRICE_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidFeeAmount) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'feeAmount',
       message: INVALID_FEE_AMOUNT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     amountError: null,
     focusField: null,
     message: `La note dépasse ${MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH} caractères`,
-    status: 'error',
-  };
+  });
 }
 
 /**
@@ -632,21 +622,19 @@ function getPortfolioTransactionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS)[keyof typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS],
 ): PortfolioTransactionFormState {
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: null,
       message: ACCOUNT_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'positionId',
       message: POSITION_NOT_FOUND_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.transactionNotFound) {
@@ -654,74 +642,66 @@ function getPortfolioTransactionServiceErrorState(
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'executedAt',
       message: INVALID_EXECUTED_AT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'positionId',
       message: SELECT_POSITION_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount) {
-    return {
+    return actionErrorState({
       amountError: INVALID_AMOUNT_MESSAGE,
       focusField: 'amount',
       message: INVALID_AMOUNT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'quantity',
       message: INVALID_QUANTITY_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'quantity',
       message: LEDGER_INTEGRITY_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidUnitPrice) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'unitPrice',
       message: INVALID_UNIT_PRICE_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount) {
-    return {
+    return actionErrorState({
       amountError: null,
       focusField: 'feeAmount',
       message: INVALID_FEE_AMOUNT_MESSAGE,
-      status: 'error',
-    };
+    });
   }
 
-  return {
+  return actionErrorState({
     amountError: null,
     focusField: null,
     message: INVALID_TRANSACTION_KIND_MESSAGE,
-    status: 'error',
-  };
+  });
 }
 
 /**
@@ -729,10 +709,9 @@ function getPortfolioTransactionServiceErrorState(
  * longer belongs to the current account.
  */
 function getTransactionNotFoundState(): PortfolioTransactionFormState {
-  return {
+  return actionErrorState({
     amountError: null,
     focusField: null,
     message: TRANSACTION_NOT_FOUND_MESSAGE,
-    status: 'error',
-  };
+  });
 }

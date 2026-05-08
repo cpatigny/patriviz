@@ -38,6 +38,10 @@ import {
   getMonthKey,
 } from './account-detail-formatters';
 import {
+  ACCOUNT_TABLE_ACTION_CELL_CLASS,
+  ACCOUNT_TABLE_HEAD_CLASS,
+  ACCOUNT_TABLE_LEADING_HEAD_CLASS,
+  ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS,
   AccountHistoryGroupCard,
   AccountHistoryGroupHeader,
   AccountTabEmptyState,
@@ -156,23 +160,35 @@ export function TransactionsSection({
                   >
                     <TableHeader>
                       <TableRow className="border-border hover:bg-transparent">
-                        <TableHead className="w-[12%] px-6 py-4 text-muted-foreground">
+                        <TableHead
+                          className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                        >
                           Date
                         </TableHead>
-                        <TableHead className="w-[14%] px-4 py-4 text-muted-foreground">
+                        <TableHead
+                          className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                        >
                           Opération
                         </TableHead>
-                        <TableHead className="w-[28%] px-4 py-4 text-muted-foreground">
+                        <TableHead
+                          className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                        >
                           Détail
                         </TableHead>
-                        <TableHead className="w-[18%] px-4 py-4 text-muted-foreground">
+                        <TableHead
+                          className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                        >
                           Note
                         </TableHead>
-                        <TableHead className="w-[16%] px-4 py-4 text-right text-muted-foreground">
+                        <TableHead
+                          className={`w-[16%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                        >
                           Montant
                         </TableHead>
                         {showsActionsColumn ? (
-                          <TableHead className="w-[12%] px-6 py-4 text-right text-muted-foreground">
+                          <TableHead
+                            className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
+                          >
                             Actions
                           </TableHead>
                         ) : null}
@@ -184,7 +200,9 @@ export function TransactionsSection({
                           key={transaction.id}
                           className="border-border"
                         >
-                          <TableCell className="px-6 py-4 text-muted-foreground">
+                          <TableCell
+                            className={ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS}
+                          >
                             {formatDate(transaction.executedAt)}
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal">
@@ -212,7 +230,9 @@ export function TransactionsSection({
                             {formatSignedTransactionAmount(transaction)}
                           </TableCell>
                           {showsActionsColumn ? (
-                            <TableCell className="px-6 py-4 text-right">
+                            <TableCell
+                              className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
+                            >
                               {isLinkedToArchivedPosition(
                                 transaction,
                                 activePositionIds,

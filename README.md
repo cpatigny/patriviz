@@ -120,6 +120,12 @@ npm run dev:clean-portfolio -- --email=you@example.com
 This deletes only portfolio accounts, positions, operations, and valuation
 snapshots for the selected profile. Auth, profile, and allowlist data are kept.
 
+## Portfolio Domain Policies
+
+Portfolio mutation boundaries, ledger invariants, type mutability rules, and
+shared presentation sources of truth are documented in
+[`docs/portfolio-domain-policies.md`](docs/portfolio-domain-policies.md).
+
 ## Testing
 
 ### Unit tests

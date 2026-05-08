@@ -3,8 +3,29 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { cn } from '@/lib/utils';
+
+/** Shared desktop table header spacing and muted text treatment. */
+export const ACCOUNT_TABLE_HEAD_CLASS = 'px-4 py-4 text-muted-foreground';
+
+/** Shared desktop table header spacing for first columns. */
+export const ACCOUNT_TABLE_LEADING_HEAD_CLASS =
+  'px-6 py-4 text-muted-foreground';
+
+/** Shared desktop table cell spacing and muted text treatment. */
+export const ACCOUNT_TABLE_MUTED_CELL_CLASS = 'px-4 py-4 text-muted-foreground';
+
+/** Shared desktop table cell spacing for first columns. */
+export const ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS =
+  'px-6 py-4 text-muted-foreground';
+
+/** Shared right-aligned desktop table cell spacing. */
+export const ACCOUNT_TABLE_ACTION_CELL_CLASS = 'px-6 py-4 text-right';
+
+/** Shared compact right-aligned desktop table cell spacing. */
+export const ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS = 'px-4 py-4 text-right';
 
 /**
  * Empty state shared by account-detail tabs.
@@ -159,6 +180,62 @@ export function AccountDialogFormActions({
         )}
       </Button>
     </div>
+  );
+}
+
+/**
+ * Label, optional help text, and control shell shared by account-detail forms.
+ *
+ * @param props Field label metadata and form control content.
+ * @returns A consistently spaced account-detail form field.
+ */
+export function AccountFormField({
+  children,
+  className,
+  help,
+  id,
+  label,
+  optional = false,
+  required = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  help?: ReactNode;
+  id?: string;
+  label: ReactNode;
+  optional?: boolean;
+  required?: boolean;
+}) {
+  return (
+    <div className={cn('space-y-2', className)}>
+      <FormFieldLabel htmlFor={id} optional={optional} required={required}>
+        {label}
+      </FormFieldLabel>
+      {help ? (
+        <p className="text-sm leading-5 text-muted-foreground">{help}</p>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Explains the valuation basis attached to a position type.
+ *
+ * @param props Basis label and human-readable valuation guidance.
+ * @returns Inline valuation guidance text.
+ */
+export function PortfolioValuationBasisHelp({
+  description,
+  label,
+}: {
+  description: ReactNode;
+  label: ReactNode;
+}) {
+  return (
+    <>
+      <span className="font-medium text-white">{label}.</span> {description}
+    </>
   );
 }
 

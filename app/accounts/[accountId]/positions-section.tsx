@@ -41,7 +41,13 @@ import {
   formatDate,
   formatQuantity,
 } from './account-detail-formatters';
-import { AccountTabEmptyState } from './account-detail-section-primitives';
+import {
+  ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS,
+  ACCOUNT_TABLE_HEAD_CLASS,
+  ACCOUNT_TABLE_LEADING_HEAD_CLASS,
+  ACCOUNT_TABLE_MUTED_CELL_CLASS,
+  AccountTabEmptyState,
+} from './account-detail-section-primitives';
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
@@ -360,25 +366,29 @@ function PositionGroupEntries({
         <Table className="table-fixed">
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
-              <TableHead className="w-[22%] px-6 py-4 text-muted-foreground">
+              <TableHead
+                className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+              >
                 Position
               </TableHead>
-              <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
+              <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 Type
               </TableHead>
-              <TableHead className="w-[10%] px-4 py-4 text-muted-foreground">
+              <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 Symbole
               </TableHead>
-              <TableHead className="w-[6.5rem] px-4 py-4 text-muted-foreground">
+              <TableHead className={`w-[6.5rem] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 ISIN
               </TableHead>
-              <TableHead className="w-[12%] px-4 py-4 text-muted-foreground">
+              <TableHead className={`w-[12%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
                   label="Suivi"
                   description={POSITION_FOLLOWED_HELP}
                 />
               </TableHead>
-              <TableHead className="w-[18%] px-4 py-4 text-right text-muted-foreground">
+              <TableHead
+                className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+              >
                 <div className="flex justify-end">
                   <PositionColumnHelp
                     label="Valorisé"
@@ -387,7 +397,9 @@ function PositionGroupEntries({
                 </div>
               </TableHead>
               {readOnly ? null : (
-                <TableHead className="w-[9rem] px-4 py-4 text-right text-muted-foreground">
+                <TableHead
+                  className={`w-[9rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                >
                   Actions
                 </TableHead>
               )}
@@ -414,13 +426,13 @@ function PositionGroupEntries({
                       />
                     </div>
                   </TableCell>
-                  <TableCell className="px-4 py-4 text-muted-foreground">
+                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
                     {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
                   </TableCell>
-                  <TableCell className="px-4 py-4 text-muted-foreground">
+                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
                     {position.symbol ?? '—'}
                   </TableCell>
-                  <TableCell className="px-4 py-4 text-muted-foreground">
+                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
                     {position.isin ?? '—'}
                   </TableCell>
                   <TableCell className="px-4 py-4 font-medium text-white">
@@ -441,7 +453,9 @@ function PositionGroupEntries({
                     )}
                   </TableCell>
                   {readOnly ? null : (
-                    <TableCell className="px-4 py-4 text-right">
+                    <TableCell
+                      className={ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS}
+                    >
                       <div className="flex min-w-[6.75rem] justify-end">
                         {archived ? (
                           <ArchivePortfolioPositionButton

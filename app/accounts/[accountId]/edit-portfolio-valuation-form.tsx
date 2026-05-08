@@ -8,7 +8,6 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 
 import { CurrencyInput } from '@/components/ui/currency-input';
-import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
@@ -21,7 +20,11 @@ import {
   getTodayDateInputValue,
   PortfolioDateField,
 } from './portfolio-date-field';
-import { AccountDialogFormActions } from './account-detail-section-primitives';
+import {
+  AccountDialogFormActions,
+  AccountFormField,
+  PortfolioValuationBasisHelp,
+} from './account-detail-section-primitives';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
@@ -118,16 +121,17 @@ export function EditPortfolioValuationForm({
         onChange={setValuedAt}
       />
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-valuation-value" required>
-          {positionCapabilities.valuationLabel}
-        </FormFieldLabel>
-        <p className="text-sm leading-5 text-muted-foreground">
-          <span className="font-medium text-white">
-            {positionCapabilities.valuationBasisLabel}.
-          </span>{' '}
-          {positionCapabilities.valuationDescription}
-        </p>
+      <AccountFormField
+        id="portfolio-valuation-value"
+        label={positionCapabilities.valuationLabel}
+        required
+        help={
+          <PortfolioValuationBasisHelp
+            description={positionCapabilities.valuationDescription}
+            label={positionCapabilities.valuationBasisLabel}
+          />
+        }
+      >
         <CurrencyInput
           ref={valueInputRef}
           id="portfolio-valuation-value"
@@ -151,7 +155,7 @@ export function EditPortfolioValuationForm({
             {state.valueError}
           </p>
         ) : null}
-      </div>
+      </AccountFormField>
 
       <AccountDialogFormActions
         onCancel={onCancel}

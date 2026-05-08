@@ -7,7 +7,6 @@
 import type { RefObject } from 'react';
 
 import { CurrencyInput } from '@/components/ui/currency-input';
-import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -46,6 +45,7 @@ import {
 } from '@/lib/portfolio/portfolio-position-transaction-rules';
 
 import { formatCurrency, formatQuantity } from './account-detail-formatters';
+import { AccountFormField } from './account-detail-section-primitives';
 import { PortfolioDateField } from './portfolio-date-field';
 import type { PortfolioTransactionFormState } from './portfolio-transaction-form-state';
 
@@ -168,10 +168,11 @@ export function PortfolioTransactionPrimaryFields({
       />
 
       {showsAmountInput ? (
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-transaction-amount" required>
-            Montant
-          </FormFieldLabel>
+        <AccountFormField
+          id="portfolio-transaction-amount"
+          label="Montant"
+          required
+        >
           <CurrencyInput
             ref={amountInputRef}
             id="portfolio-transaction-amount"
@@ -187,12 +188,13 @@ export function PortfolioTransactionPrimaryFields({
             aria-invalid={amountInvalid ? 'true' : undefined}
             disabled={disabled}
           />
-        </div>
+        </AccountFormField>
       ) : (
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-transaction-quantity" required>
-            {positionCapabilities.holdingLabel}
-          </FormFieldLabel>
+        <AccountFormField
+          id="portfolio-transaction-quantity"
+          label={positionCapabilities.holdingLabel}
+          required
+        >
           <Input
             ref={quantityInputRef}
             id="portfolio-transaction-quantity"
@@ -209,7 +211,7 @@ export function PortfolioTransactionPrimaryFields({
             aria-describedby={showAlertDescription ? alertId : undefined}
             disabled={disabled}
           />
-        </div>
+        </AccountFormField>
       )}
     </div>
   );
@@ -268,10 +270,11 @@ export function PortfolioTransactionTradeFields({
   return (
     <div className={cn('grid gap-4', showsUnitPriceInput && 'sm:grid-cols-2')}>
       {showsUnitPriceInput ? (
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-transaction-unit-price" required>
-            {positionCapabilities.priceLabel ?? 'Prix unitaire'}
-          </FormFieldLabel>
+        <AccountFormField
+          id="portfolio-transaction-unit-price"
+          label={positionCapabilities.priceLabel ?? 'Prix unitaire'}
+          required
+        >
           <CurrencyInput
             ref={unitPriceInputRef}
             id="portfolio-transaction-unit-price"
@@ -285,13 +288,14 @@ export function PortfolioTransactionTradeFields({
             aria-describedby={alertId}
             disabled={disabled}
           />
-        </div>
+        </AccountFormField>
       ) : null}
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-transaction-fee-amount" optional>
-          Frais
-        </FormFieldLabel>
+      <AccountFormField
+        id="portfolio-transaction-fee-amount"
+        label="Frais"
+        optional
+      >
         <CurrencyInput
           ref={feeAmountInputRef}
           id="portfolio-transaction-fee-amount"
@@ -304,7 +308,7 @@ export function PortfolioTransactionTradeFields({
           aria-describedby={alertId}
           disabled={disabled}
         />
-      </div>
+      </AccountFormField>
     </div>
   );
 }
@@ -325,10 +329,11 @@ export function PortfolioTransactionDescriptionField({
   onDescriptionChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <FormFieldLabel htmlFor="portfolio-transaction-description" optional>
-        {getPortfolioTransactionDescriptionLabel(kind)}
-      </FormFieldLabel>
+    <AccountFormField
+      id="portfolio-transaction-description"
+      label={getPortfolioTransactionDescriptionLabel(kind)}
+      optional
+    >
       <Input
         id="portfolio-transaction-description"
         name="description"
@@ -342,7 +347,7 @@ export function PortfolioTransactionDescriptionField({
         onChange={(event) => onDescriptionChange(event.target.value)}
         disabled={disabled}
       />
-    </div>
+    </AccountFormField>
   );
 }
 
