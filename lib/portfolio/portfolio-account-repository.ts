@@ -4,18 +4,21 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountSummary,
 } from '@/lib/types/portfolio';
 
-import type {
-  ArchivePortfolioAccountInput,
-  DeletePortfolioAccountInput,
-  PersistPortfolioAccountInput,
-  RestorePortfolioAccountInput,
-  UpdatePersistPortfolioAccountInput,
+import {
+  type ArchivePortfolioAccountInput,
+  type DeletePortfolioAccountInput,
+  type PersistPortfolioAccountInput,
+  PortfolioAccountPersistenceError as PortfolioAccountPersistenceFailure,
+  type RestorePortfolioAccountInput,
+  UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
+  type UpdatePersistPortfolioAccountInput,
 } from './portfolio-accounts';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
@@ -157,26 +160,47 @@ export async function createPrismaPortfolioAccount(
 export async function updatePrismaPortfolioAccount(
   input: UpdatePersistPortfolioAccountInput,
 ): Promise<PortfolioAccountSummary | null> {
-  const result = await prisma.portfolioAccount.updateMany({
-    where: {
-      id: input.accountId,
-      ...getActivePortfolioAccountOwnershipFilter(input.profileId),
-    },
-    data: {
-      name: input.name,
-      kind: input.kind,
-      institution: input.institution,
-    },
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockActivePortfolioAccountForMutation(transaction, {
+      accountId: input.accountId,
+      profileId: input.profileId,
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    if (account.kind !== input.kind) {
+      const linkedDataCount =
+        await countPortfolioAccountLinkedDataInTransaction(
+          transaction,
+          account.id,
+        );
+
+      if (linkedDataCount > 0) {
+        throw new PortfolioAccountPersistenceFailure(
+          UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+        );
+      }
+    }
+
+    await transaction.portfolioAccount.update({
+      where: {
+        id: account.id,
+      },
+      data: {
+        name: input.name,
+        kind: input.kind,
+        institution: input.institution,
+      },
+    });
+
+    return findPortfolioAccountByIdForProfileInTransaction(
+      transaction,
+      input.profileId,
+      input.accountId,
+    );
   });
-
-  if (result.count === 0) {
-    return null;
-  }
-
-  return findPrismaPortfolioAccountByIdForProfile(
-    input.profileId,
-    input.accountId,
-  );
 }
 
 /**
@@ -390,6 +414,66 @@ export async function deletePrismaPortfolioAccount(
     });
 
     return true;
+  });
+}
+
+async function lockActivePortfolioAccountForMutation(
+  transaction: Prisma.TransactionClient,
+  input: Pick<ArchivePortfolioAccountInput, 'accountId' | 'profileId'>,
+) {
+  const accounts = await transaction.$queryRaw<
+    Array<{ id: string; kind: PortfolioAccountSummary['kind'] }>
+  >`
+    SELECT "id", "kind"
+    FROM "PortfolioAccount"
+    WHERE "id" = ${input.accountId}
+      AND "profileId" = ${input.profileId}
+      AND "isArchived" = false
+    FOR UPDATE
+  `;
+
+  return accounts[0] ?? null;
+}
+
+async function countPortfolioAccountLinkedDataInTransaction(
+  transaction: Prisma.TransactionClient,
+  accountId: string,
+) {
+  const [positionsCount, transactionsCount, valuationSnapshotsCount] =
+    await Promise.all([
+      transaction.portfolioPosition.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      transaction.portfolioTransaction.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      transaction.portfolioValuationSnapshot.count({
+        where: {
+          portfolioPosition: {
+            portfolioAccountId: accountId,
+          },
+        },
+      }),
+    ]);
+
+  return positionsCount + transactionsCount + valuationSnapshotsCount;
+}
+
+async function findPortfolioAccountByIdForProfileInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+  accountId: string,
+) {
+  return transaction.portfolioAccount.findFirst({
+    where: {
+      id: accountId,
+      ...getActivePortfolioAccountOwnershipFilter(profileId),
+    },
+    select: portfolioAccountSelect,
   });
 }
 

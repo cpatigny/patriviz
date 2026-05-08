@@ -256,4 +256,94 @@ describe('portfolio transaction integration', () => {
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
     });
   });
+
+  it('serializes concurrent sells so one succeeds and one is rejected', async () => {
+    const user = await seedUser({
+      email: 'concurrent-sells@example.com',
+      name: 'Concurrent Sells',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'PEA concurrence',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'ETF',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+    });
+
+    const transactionDb = createPortfolioTransactionDb();
+    const listTransactions = (_profileId: string, accountId: string) =>
+      transactionDb.listPortfolioTransactionsByAccountId(accountId);
+
+    await createPortfolioTransaction(
+      transactionDb.findAccessiblePortfolioAccount,
+      transactionDb.findAccessiblePortfolioPosition,
+      transactionDb.createPortfolioTransactionRecord,
+      {
+        profileId: user.profileId,
+        accountKind: account.kind,
+        accountId: account.id,
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        executedAt: '2026-05-01',
+        positionId: position.id,
+        quantity: '10',
+        unitPrice: '100',
+      },
+      listTransactions,
+    );
+
+    const sellInput = {
+      profileId: user.profileId,
+      accountKind: account.kind,
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+      executedAt: '2026-05-02',
+      positionId: position.id,
+      quantity: '7',
+      unitPrice: '100',
+    };
+    const results = await Promise.all([
+      createPortfolioTransaction(
+        transactionDb.findAccessiblePortfolioAccount,
+        transactionDb.findAccessiblePortfolioPosition,
+        transactionDb.createPortfolioTransactionRecord,
+        sellInput,
+        listTransactions,
+      ),
+      createPortfolioTransaction(
+        transactionDb.findAccessiblePortfolioAccount,
+        transactionDb.findAccessiblePortfolioPosition,
+        transactionDb.createPortfolioTransactionRecord,
+        sellInput,
+        listTransactions,
+      ),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual([
+      {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+      },
+    ]);
+
+    await expect(
+      transactionDb.listPortfolioTransactionsByAccountId(account.id),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          quantity: '10',
+        }),
+        expect.objectContaining({
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          quantity: '7',
+        }),
+      ]),
+    );
+  });
 });

@@ -22,6 +22,7 @@ import {
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  PortfolioTransactionPersistenceError,
   createPortfolioTransaction,
   type CreatePortfolioTransactionInput,
   type FindAccessiblePortfolioPosition,
@@ -69,6 +70,8 @@ const TRANSACTION_NOT_FOUND_MESSAGE = 'Cette opération est introuvable';
 const CREATED_TRANSACTION_MESSAGE_PREFIX = 'Opération ajoutée';
 const UPDATED_TRANSACTION_MESSAGE_PREFIX = 'Opération mise à jour';
 const DELETED_TRANSACTION_MESSAGE_PREFIX = 'Opération supprimée';
+const LEDGER_INTEGRITY_MESSAGE =
+  'Cette modification rendrait une détention négative';
 
 type SubmitPortfolioTransactionOptions = {
   mode: 'create' | 'update';
@@ -167,11 +170,27 @@ export async function deletePortfolioTransactionAction(
     };
   }
 
-  const deleted = await deletePrismaPortfolioTransaction({
-    accountId,
-    profileId: currentProfile.profile.id,
-    transactionId,
-  });
+  let deleted = false;
+
+  try {
+    deleted = await deletePrismaPortfolioTransaction({
+      accountId,
+      profileId: currentProfile.profile.id,
+      transactionId,
+    });
+  } catch (error) {
+    if (
+      error instanceof PortfolioTransactionPersistenceError &&
+      error.code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding
+    ) {
+      return {
+        message: LEDGER_INTEGRITY_MESSAGE,
+        status: 'error',
+      };
+    }
+
+    throw error;
+  }
 
   if (!deleted) {
     return {
@@ -674,7 +693,7 @@ function getPortfolioTransactionServiceErrorState(
     return {
       amountError: null,
       focusField: 'quantity',
-      message: 'La vente ne peut pas dépasser la quantité détenue',
+      message: LEDGER_INTEGRITY_MESSAGE,
       status: 'error',
     };
   }

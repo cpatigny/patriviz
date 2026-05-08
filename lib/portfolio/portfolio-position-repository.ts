@@ -4,13 +4,16 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
 
-import type {
-  PersistPortfolioPositionMutationScope,
-  PersistPortfolioPositionInput,
-  UpdatePersistPortfolioPositionInput,
+import {
+  type PersistPortfolioPositionMutationScope,
+  type PersistPortfolioPositionInput,
+  PortfolioPositionPersistenceError,
+  UPDATE_PORTFOLIO_POSITION_ERRORS,
+  type UpdatePersistPortfolioPositionInput,
 } from './portfolio-positions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
@@ -130,6 +133,7 @@ export async function findPrismaArchivedPortfolioPositionByIdForProfileAndAccoun
       },
     },
     select: {
+      assetType: true,
       id: true,
       portfolioAccountId: true,
     },
@@ -164,6 +168,26 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchi
   return position ? mapPortfolioPositionRecord(position) : null;
 }
 
+async function findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchivedInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+  accountId: string,
+  positionId: string,
+): Promise<PortfolioPositionSummary | null> {
+  const position = await transaction.portfolioPosition.findFirst({
+    where: {
+      id: positionId,
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    select: portfolioPositionSelect,
+  });
+
+  return position ? mapPortfolioPositionRecord(position) : null;
+}
+
 /**
  * Persists a new manual position for one investment account.
  *
@@ -172,29 +196,24 @@ async function findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchi
  */
 export async function createPrismaPortfolioPosition(
   input: PersistPortfolioPositionInput,
-): Promise<PortfolioPositionSummary> {
-  const position = await prisma.portfolioPosition.create({
-    data: {
-      portfolioAccountId: input.portfolioAccountId,
-      label: input.label,
-      symbol: input.symbol,
-      isin: input.isin,
-      assetType: input.assetType,
-      fundProvider: input.fundProvider ?? null,
-      fundShareClass: input.fundShareClass ?? null,
-      scpiSharePrice: input.scpiSharePrice ?? null,
-      scpiWithdrawalPrice: input.scpiWithdrawalPrice ?? null,
-      bondIssuer: input.bondIssuer ?? null,
-      bondNominalValue: input.bondNominalValue ?? null,
-      bondCouponRate: input.bondCouponRate ?? null,
-      bondMaturityDate: input.bondMaturityDate ?? null,
-      cryptoNetwork: input.cryptoNetwork ?? null,
-      cryptoCustody: input.cryptoCustody ?? null,
-    },
-    select: portfolioPositionSelect,
-  });
+): Promise<PortfolioPositionSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockActivePortfolioPositionAccountForMutation(
+      transaction,
+      input,
+    );
 
-  return mapPortfolioPositionRecord(position);
+    if (!account) {
+      return null;
+    }
+
+    const position = await transaction.portfolioPosition.create({
+      data: getPortfolioPositionPersistenceData(input),
+      select: portfolioPositionSelect,
+    });
+
+    return mapPortfolioPositionRecord(position);
+  });
 }
 
 /**
@@ -274,42 +293,44 @@ export async function restorePrismaPortfolioPosition(
 export async function updatePrismaPortfolioPosition(
   input: UpdatePersistPortfolioPositionInput,
 ): Promise<PortfolioPositionSummary | null> {
-  const result = await prisma.portfolioPosition.updateMany({
-    where: {
-      id: input.positionId,
-      isArchived: false,
-      portfolioAccountId: input.portfolioAccountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+  return prisma.$transaction(async (transaction) => {
+    const position = await lockActivePortfolioPositionForMutation(
+      transaction,
+      input,
+    );
+
+    if (!position) {
+      return null;
+    }
+
+    if (position.assetType !== input.assetType) {
+      const linkedDataCount =
+        await countPortfolioPositionLinkedDataInTransaction(
+          transaction,
+          position.id,
+        );
+
+      if (linkedDataCount > 0) {
+        throw new PortfolioPositionPersistenceError(
+          UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+        );
+      }
+    }
+
+    await transaction.portfolioPosition.update({
+      where: {
+        id: position.id,
       },
-    },
-    data: {
-      label: input.label,
-      symbol: input.symbol,
-      isin: input.isin,
-      assetType: input.assetType,
-      fundProvider: input.fundProvider ?? null,
-      fundShareClass: input.fundShareClass ?? null,
-      scpiSharePrice: input.scpiSharePrice ?? null,
-      scpiWithdrawalPrice: input.scpiWithdrawalPrice ?? null,
-      bondIssuer: input.bondIssuer ?? null,
-      bondNominalValue: input.bondNominalValue ?? null,
-      bondCouponRate: input.bondCouponRate ?? null,
-      bondMaturityDate: input.bondMaturityDate ?? null,
-      cryptoNetwork: input.cryptoNetwork ?? null,
-      cryptoCustody: input.cryptoCustody ?? null,
-    },
+      data: getPortfolioPositionPersistenceData(input),
+    });
+
+    return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchivedInTransaction(
+      transaction,
+      input.profileId,
+      input.portfolioAccountId,
+      input.positionId,
+    );
   });
-
-  if (result.count === 0) {
-    return null;
-  }
-
-  return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchived(
-    input.profileId,
-    input.portfolioAccountId,
-    input.positionId,
-  );
 }
 
 /**
@@ -397,6 +418,92 @@ export async function countPrismaPortfolioValuationSnapshotsForPosition(
       portfolioPositionId: positionId,
     },
   });
+}
+
+async function lockActivePortfolioPositionAccountForMutation(
+  transaction: Prisma.TransactionClient,
+  input: Pick<
+    PersistPortfolioPositionInput,
+    'portfolioAccountId' | 'profileId'
+  >,
+) {
+  const accounts = await transaction.$queryRaw<Array<{ id: string }>>`
+    SELECT "id"
+    FROM "PortfolioAccount"
+    WHERE "id" = ${input.portfolioAccountId}
+      AND "profileId" = ${input.profileId}
+      AND "isArchived" = false
+    FOR UPDATE
+  `;
+
+  return accounts[0] ?? null;
+}
+
+async function lockActivePortfolioPositionForMutation(
+  transaction: Prisma.TransactionClient,
+  input: Pick<
+    UpdatePersistPortfolioPositionInput,
+    'portfolioAccountId' | 'positionId' | 'profileId'
+  >,
+) {
+  const positions = await transaction.$queryRaw<
+    Array<{ assetType: PortfolioPositionSummary['assetType']; id: string }>
+  >`
+    SELECT "PortfolioPosition"."id", "PortfolioPosition"."assetType"
+    FROM "PortfolioPosition"
+    INNER JOIN "PortfolioAccount"
+      ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+    WHERE "PortfolioPosition"."id" = ${input.positionId}
+      AND "PortfolioPosition"."portfolioAccountId" = ${input.portfolioAccountId}
+      AND "PortfolioPosition"."isArchived" = false
+      AND "PortfolioAccount"."profileId" = ${input.profileId}
+      AND "PortfolioAccount"."isArchived" = false
+    FOR UPDATE OF "PortfolioPosition"
+  `;
+
+  return positions[0] ?? null;
+}
+
+async function countPortfolioPositionLinkedDataInTransaction(
+  transaction: Prisma.TransactionClient,
+  positionId: string,
+) {
+  const [transactionsCount, valuationSnapshotsCount] = await Promise.all([
+    transaction.portfolioTransaction.count({
+      where: {
+        portfolioPositionId: positionId,
+      },
+    }),
+    transaction.portfolioValuationSnapshot.count({
+      where: {
+        portfolioPositionId: positionId,
+      },
+    }),
+  ]);
+
+  return transactionsCount + valuationSnapshotsCount;
+}
+
+function getPortfolioPositionPersistenceData(
+  input: PersistPortfolioPositionInput,
+) {
+  return {
+    portfolioAccountId: input.portfolioAccountId,
+    label: input.label,
+    symbol: input.symbol,
+    isin: input.isin,
+    assetType: input.assetType,
+    fundProvider: input.fundProvider ?? null,
+    fundShareClass: input.fundShareClass ?? null,
+    scpiSharePrice: input.scpiSharePrice ?? null,
+    scpiWithdrawalPrice: input.scpiWithdrawalPrice ?? null,
+    bondIssuer: input.bondIssuer ?? null,
+    bondNominalValue: input.bondNominalValue ?? null,
+    bondCouponRate: input.bondCouponRate ?? null,
+    bondMaturityDate: input.bondMaturityDate ?? null,
+    cryptoNetwork: input.cryptoNetwork ?? null,
+    cryptoCustody: input.cryptoCustody ?? null,
+  };
 }
 
 const portfolioPositionSelect = {

@@ -153,6 +153,8 @@ export async function updatePortfolioPositionAction(
 
   const result = await updatePortfolioPosition(
     findPrismaPortfolioPositionByIdForProfileAndAccount,
+    countPrismaPortfolioTransactionsForPosition,
+    countPrismaPortfolioValuationSnapshotsForPosition,
     updatePrismaPortfolioPosition,
     {
       profileId: currentProfile.profile.id,
@@ -556,6 +558,16 @@ function getUpdatePortfolioPositionServiceErrorState(
       focusField: null,
       labelError: null,
       message: getInvalidMetadataMessage(),
+      status: 'error',
+    };
+  }
+
+  if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked) {
+    return {
+      focusField: null,
+      labelError: null,
+      message:
+        'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
       status: 'error',
     };
   }

@@ -9,6 +9,7 @@ import {
   DELETE_PORTFOLIO_ACCOUNT_ERRORS,
   RESTORE_PORTFOLIO_ACCOUNT_ERRORS,
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
+  PortfolioAccountPersistenceError,
   archivePortfolioAccount,
   createPortfolioAccount,
   deletePortfolioAccount,
@@ -263,6 +264,43 @@ describe('portfolio account services', () => {
     });
 
     expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('maps a persistence-level kind lock race to kind locked', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    countPortfolioAccountLinkedData.mockResolvedValue(0);
+    persistPortfolioAccount.mockRejectedValue(
+      new PortfolioAccountPersistenceError(
+        UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+      ),
+    );
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+          name: 'PEA long terme',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
+    });
   });
 
   it('normalizes an empty institution to null on creation and update', async () => {

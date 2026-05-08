@@ -18,6 +18,7 @@ export const CREATE_PORTFOLIO_POSITION_ERRORS = {
 } as const;
 
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
+  assetTypeLocked: 'ASSET_TYPE_LOCKED',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
@@ -89,6 +90,7 @@ export type PersistPortfolioPositionInput = {
   isin: string | null;
   label: string;
   portfolioAccountId: string;
+  profileId: string;
   scpiSharePrice?: string | null;
   scpiWithdrawalPrice?: string | null;
   symbol: string | null;
@@ -108,7 +110,7 @@ export type PersistPortfolioPositionMutationScope = {
 
 export type PersistPortfolioPosition = (
   input: PersistPortfolioPositionInput,
-) => Promise<PortfolioPositionSummary>;
+) => Promise<PortfolioPositionSummary | null>;
 
 export type UpdatePersistPortfolioPosition = (
   input: UpdatePersistPortfolioPositionInput,
@@ -131,7 +133,11 @@ export type FindAccessiblePortfolioPosition = (
   profileId: string,
   accountId: string,
   positionId: string,
-) => Promise<{ id: string; portfolioAccountId: string } | null>;
+) => Promise<{
+  assetType: PortfolioPositionAssetType;
+  id: string;
+  portfolioAccountId: string;
+} | null>;
 
 export type CountLinkedPortfolioTransactions = (
   positionId: string,
@@ -148,6 +154,21 @@ export type CreatePortfolioPositionResult =
 export type UpdatePortfolioPositionResult =
   | { ok: true; position: PortfolioPositionSummary }
   | { code: UpdatePortfolioPositionErrorCode; ok: false };
+
+/**
+ * Expected persistence-level position failures that can happen after the
+ * service validation pass, usually because linked history was added while this
+ * write was waiting for a database lock.
+ */
+export class PortfolioPositionPersistenceError extends Error {
+  code: UpdatePortfolioPositionErrorCode;
+
+  constructor(code: UpdatePortfolioPositionErrorCode) {
+    super(code);
+    this.name = 'PortfolioPositionPersistenceError';
+    this.code = code;
+  }
+}
 
 export type DeletePortfolioPositionResult =
   | { ok: true }
@@ -203,12 +224,20 @@ export async function createPortfolioPosition(
 
   const position = await persistPortfolioPosition({
     portfolioAccountId: accessibleAccount.id,
+    profileId: input.profileId,
     assetType: input.assetType,
     ...normalizePositionMetadata(input),
     isin: normalizeOptionalIsin(input.isin),
     label: normalizedLabel,
     symbol: normalizeOptionalText(input.symbol),
   });
+
+  if (!position) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound,
+    };
+  }
 
   return {
     ok: true,
@@ -221,6 +250,8 @@ export async function createPortfolioPosition(
  */
 export async function updatePortfolioPosition(
   findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  countLinkedPortfolioTransactions: CountLinkedPortfolioTransactions,
+  countLinkedPortfolioValuationSnapshots: CountLinkedPortfolioValuationSnapshots,
   persistPortfolioPosition: UpdatePersistPortfolioPosition,
   input: UpdatePortfolioPositionInput,
 ): Promise<UpdatePortfolioPositionResult> {
@@ -260,16 +291,43 @@ export async function updatePortfolioPosition(
     };
   }
 
-  const position = await persistPortfolioPosition({
-    profileId: input.profileId,
-    positionId: accessiblePosition.id,
-    portfolioAccountId: accessiblePosition.portfolioAccountId,
-    assetType: input.assetType,
-    ...normalizePositionMetadata(input),
-    isin: normalizeOptionalIsin(input.isin),
-    label: normalizedLabel,
-    symbol: normalizeOptionalText(input.symbol),
-  });
+  if (
+    await isChangingLockedPositionAssetType(
+      accessiblePosition,
+      input.assetType,
+      countLinkedPortfolioTransactions,
+      countLinkedPortfolioValuationSnapshots,
+    )
+  ) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+    };
+  }
+
+  let position: PortfolioPositionSummary | null = null;
+
+  try {
+    position = await persistPortfolioPosition({
+      profileId: input.profileId,
+      positionId: accessiblePosition.id,
+      portfolioAccountId: accessiblePosition.portfolioAccountId,
+      assetType: input.assetType,
+      ...normalizePositionMetadata(input),
+      isin: normalizeOptionalIsin(input.isin),
+      label: normalizedLabel,
+      symbol: normalizeOptionalText(input.symbol),
+    });
+  } catch (error) {
+    if (error instanceof PortfolioPositionPersistenceError) {
+      return {
+        ok: false,
+        code: error.code,
+      };
+    }
+
+    throw error;
+  }
 
   if (!position) {
     return {
@@ -282,6 +340,22 @@ export async function updatePortfolioPosition(
     ok: true,
     position,
   };
+}
+
+async function isChangingLockedPositionAssetType(
+  position: NonNullable<Awaited<ReturnType<FindAccessiblePortfolioPosition>>>,
+  nextAssetType: PortfolioPositionAssetType,
+  countLinkedPortfolioTransactions: CountLinkedPortfolioTransactions,
+  countLinkedPortfolioValuationSnapshots: CountLinkedPortfolioValuationSnapshots,
+) {
+  if (position.assetType === nextAssetType) {
+    return false;
+  }
+
+  return (
+    (await countLinkedPortfolioTransactions(position.id)) > 0 ||
+    (await countLinkedPortfolioValuationSnapshots(position.id)) > 0
+  );
 }
 
 /**

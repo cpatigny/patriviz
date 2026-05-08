@@ -11,6 +11,7 @@ import {
   archivePortfolioPosition,
   createPortfolioPosition,
   deletePortfolioPosition,
+  PortfolioPositionPersistenceError,
   restorePortfolioPosition,
   updatePortfolioPosition,
   type ArchivePersistPortfolioPosition,
@@ -61,6 +62,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -158,6 +161,32 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects creation when persistence can no longer access the account', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
+    persistPortfolioPosition.mockResolvedValue(null);
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.accountNotFound,
+    });
+  });
+
   it('rejects a missing label on update', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
@@ -167,6 +196,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -194,6 +225,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -221,6 +254,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -281,6 +316,7 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).toHaveBeenCalledWith(
       expect.objectContaining({
         portfolioAccountId: 'account-id',
+        profileId: 'profile-id',
         label: 'Air Liquide',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
         symbol: 'AI',
@@ -331,6 +367,7 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).toHaveBeenCalledWith(
       expect.objectContaining({
         portfolioAccountId: 'account-id',
+        profileId: 'profile-id',
         label: 'SCPI Corum Origin',
         assetType: PORTFOLIO_POSITION_ASSET_TYPES.scpi,
         symbol: 'CORUM',
@@ -357,6 +394,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -365,6 +403,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         persistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -393,6 +433,89 @@ describe('portfolio position services', () => {
     );
   });
 
+  it('rejects changing the asset type when transaction history exists', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    countLinkedPortfolioTransactions.mockResolvedValue(1);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+    });
+
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
+  it('maps a persistence-level asset type race to asset type locked', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    countLinkedPortfolioTransactions.mockResolvedValue(0);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
+    persistPortfolioPosition.mockRejectedValue(
+      new PortfolioPositionPersistenceError(
+        UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+      ),
+    );
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Air Liquide',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+    });
+  });
+
   it('normalizes empty optional symbol and isin values to null', async () => {
     const createdPosition: PortfolioPositionSummary = {
       id: 'position-id',
@@ -419,6 +542,7 @@ describe('portfolio position services', () => {
     findAccessiblePortfolioAccount.mockResolvedValue({ id: 'account-id' });
     createPersistPortfolioPosition.mockResolvedValue(createdPosition);
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -455,6 +579,8 @@ describe('portfolio position services', () => {
     await expect(
       updatePortfolioPosition(
         findAccessiblePortfolioPosition,
+        jest.fn<CountLinkedPortfolioTransactions>().mockResolvedValue(0),
+        jest.fn<CountLinkedPortfolioValuationSnapshots>().mockResolvedValue(0),
         updatePersistPortfolioPosition,
         {
           profileId: 'profile-id',
@@ -494,6 +620,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -533,6 +660,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -568,6 +696,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -641,6 +770,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });
@@ -679,6 +809,7 @@ describe('portfolio position services', () => {
       jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
 
     findAccessiblePortfolioPosition.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
       id: 'position-id',
       portfolioAccountId: 'account-id',
     });

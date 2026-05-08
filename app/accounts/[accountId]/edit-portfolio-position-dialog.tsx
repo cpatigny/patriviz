@@ -7,7 +7,10 @@ import { Pencil } from 'lucide-react';
 
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioPositionHoldingSummary,
+  PortfolioPositionSummary,
+} from '@/lib/types/portfolio';
 
 import { AddPortfolioPositionForm } from './add-portfolio-position-form';
 import {
@@ -23,7 +26,7 @@ type EditPortfolioPositionDialogProps = {
   onPositionUpdated?:
     | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
     | undefined;
-  position: PortfolioPositionSummary;
+  position: PortfolioPositionSummary | PortfolioPositionHoldingSummary;
 };
 
 /**
@@ -94,6 +97,7 @@ function getPortfolioPositionFormInitialValues(
   return {
     accountId,
     assetType: position.assetType,
+    assetTypeLocked: isPositionAssetTypeLocked(position),
     bondCouponRate: position.bondCouponRate ?? '',
     bondIssuer: position.bondIssuer ?? '',
     bondMaturityDate: formatOptionalDateInput(position.bondMaturityDate),
@@ -109,6 +113,12 @@ function getPortfolioPositionFormInitialValues(
     scpiWithdrawalPrice: position.scpiWithdrawalPrice ?? '',
     symbol: position.symbol ?? '',
   };
+}
+
+function isPositionAssetTypeLocked(
+  position: PortfolioPositionSummary | PortfolioPositionHoldingSummary,
+) {
+  return 'hasLinkedHistory' in position && position.hasLinkedHistory === true;
 }
 
 function formatOptionalDateInput(value: Date | null | undefined) {

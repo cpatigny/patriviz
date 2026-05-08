@@ -4,10 +4,20 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
 
-import type { PersistPortfolioTransactionInput } from './portfolio-transactions';
+import {
+  CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  PortfolioTransactionPersistenceError,
+  type PersistPortfolioTransactionInput,
+  validatePortfolioTransactionLedgerNeverNegative,
+  validatePersistedSellDoesNotExceedHolding,
+} from './portfolio-transactions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
 
 export type PortfolioTransactionSummaryWithAccountId =
@@ -150,27 +160,35 @@ export async function findPrismaEditablePortfolioTransactionByIdForProfileAndAcc
 export async function createPrismaPortfolioTransaction(
   input: PersistPortfolioTransactionInput,
 ): Promise<PortfolioTransactionSummary> {
-  const transaction = await prisma.portfolioTransaction.create({
-    data: {
-      portfolioAccountId: input.portfolioAccountId,
-      portfolioPositionId: input.portfolioPositionId,
-      kind: input.kind,
-      amount: input.amount,
-      currency: input.currency,
-      description: input.description,
-      assetType: input.assetType,
-      assetLabel: input.assetLabel,
-      assetSymbol: input.assetSymbol,
-      assetIsin: input.assetIsin,
-      quantity: input.quantity,
-      unitPrice: input.unitPrice,
-      feeAmount: input.feeAmount,
-      executedAt: input.executedAt,
-    },
-    select: portfolioTransactionSelect,
-  });
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockPortfolioTransactionAccount(transaction, input);
+    await validatePortfolioTransactionPositionScope(transaction, input);
+    const transactions = await listPortfolioTransactionRecordsForLockedAccount(
+      transaction,
+      input.portfolioAccountId,
+    );
+    const holdingCheck = validatePersistedSellDoesNotExceedHolding(
+      input,
+      account.kind,
+      transactions,
+    );
 
-  return mapPortfolioTransactionRecord(transaction);
+    if (!holdingCheck.ok) {
+      throw new PortfolioTransactionPersistenceError(holdingCheck.code);
+    }
+
+    assertPortfolioTransactionLedgerNeverNegative(account.kind, [
+      ...transactions,
+      createPortfolioTransactionSummaryFromInput(input),
+    ]);
+
+    const persistedTransaction = await transaction.portfolioTransaction.create({
+      data: getPortfolioTransactionPersistenceData(input),
+      select: portfolioTransactionSelect,
+    });
+
+    return mapPortfolioTransactionRecord(persistedTransaction);
+  });
 }
 
 /**
@@ -184,40 +202,87 @@ export async function updatePrismaPortfolioTransaction(
   transactionId: string,
   input: PersistPortfolioTransactionInput,
 ): Promise<PortfolioTransactionSummary | null> {
-  const result = await prisma.portfolioTransaction.updateMany({
-    where: {
-      id: transactionId,
-      portfolioAccountId: input.portfolioAccountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockPortfolioTransactionAccount(transaction, input);
+    const existingTransaction =
+      await transaction.portfolioTransaction.findFirst({
+        where: {
+          id: transactionId,
+          portfolioAccountId: input.portfolioAccountId,
+          portfolioAccount: {
+            ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+          },
+        },
+        select: {
+          ...portfolioTransactionSelect,
+          portfolioPositionId: true,
+        },
+      });
+
+    if (!existingTransaction) {
+      return null;
+    }
+
+    await validatePortfolioTransactionPositionScope(
+      transaction,
+      input,
+      existingTransaction.portfolioPositionId,
+    );
+    const transactions = await listPortfolioTransactionRecordsForLockedAccount(
+      transaction,
+      input.portfolioAccountId,
+    );
+    const holdingCheck = validatePersistedSellDoesNotExceedHolding(
+      input,
+      account.kind,
+      transactions,
+      transactionId,
+    );
+
+    if (!holdingCheck.ok) {
+      throw new PortfolioTransactionPersistenceError(holdingCheck.code);
+    }
+
+    assertPortfolioTransactionLedgerNeverNegative(
+      account.kind,
+      transactions.map((transaction) =>
+        transaction.id === transactionId
+          ? createPortfolioTransactionSummaryFromInput(input, transactionId, {
+              createdAt: transaction.createdAt,
+              updatedAt: transaction.updatedAt,
+            })
+          : transaction,
+      ),
+    );
+
+    await transaction.portfolioTransaction.updateMany({
+      where: {
+        id: transactionId,
+        portfolioAccountId: input.portfolioAccountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+        },
       },
-    },
-    data: {
-      portfolioPositionId: input.portfolioPositionId,
-      kind: input.kind,
-      amount: input.amount,
-      currency: input.currency,
-      description: input.description,
-      assetType: input.assetType,
-      assetLabel: input.assetLabel,
-      assetSymbol: input.assetSymbol,
-      assetIsin: input.assetIsin,
-      quantity: input.quantity,
-      unitPrice: input.unitPrice,
-      feeAmount: input.feeAmount,
-      executedAt: input.executedAt,
-    },
+      data: getPortfolioTransactionPersistenceData(input),
+    });
+
+    const updatedTransaction = await transaction.portfolioTransaction.findFirst(
+      {
+        where: {
+          id: transactionId,
+          portfolioAccountId: input.portfolioAccountId,
+          portfolioAccount: {
+            ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+          },
+        },
+        select: portfolioTransactionSelect,
+      },
+    );
+
+    return updatedTransaction
+      ? mapPortfolioTransactionRecord(updatedTransaction)
+      : null;
   });
-
-  if (result.count === 0) {
-    return null;
-  }
-
-  return findPrismaEditablePortfolioTransactionByIdForProfileAndAccount(
-    input.profileId,
-    input.portfolioAccountId,
-    transactionId,
-  );
 }
 
 type DeletePrismaPortfolioTransactionInput = {
@@ -236,17 +301,53 @@ type DeletePrismaPortfolioTransactionInput = {
 export async function deletePrismaPortfolioTransaction(
   input: DeletePrismaPortfolioTransactionInput,
 ) {
-  const result = await prisma.portfolioTransaction.deleteMany({
-    where: {
-      id: input.transactionId,
-      portfolioAccountId: input.accountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
-      },
-    },
-  });
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.$queryRaw<
+      Array<{ id: string; kind: PortfolioAccountKind }>
+    >`
+      SELECT "id", "kind"
+      FROM "PortfolioAccount"
+      WHERE "id" = ${input.accountId}
+        AND "profileId" = ${input.profileId}
+        AND "isArchived" = false
+      FOR UPDATE
+    `;
 
-  return result.count > 0;
+    if (!account[0]) {
+      return false;
+    }
+
+    const transactions = await listPortfolioTransactionRecordsForLockedAccount(
+      transaction,
+      input.accountId,
+    );
+    const existingTransaction = transactions.find(
+      (transaction) => transaction.id === input.transactionId,
+    );
+
+    if (!existingTransaction) {
+      return false;
+    }
+
+    assertPortfolioTransactionLedgerNeverNegative(
+      account[0].kind,
+      transactions.filter(
+        (transaction) => transaction.id !== input.transactionId,
+      ),
+    );
+
+    const result = await transaction.portfolioTransaction.deleteMany({
+      where: {
+        id: input.transactionId,
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+        },
+      },
+    });
+
+    return result.count > 0;
+  });
 }
 
 const portfolioTransactionSelect = {
@@ -267,6 +368,141 @@ const portfolioTransactionSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+function getPortfolioTransactionPersistenceData(
+  input: PersistPortfolioTransactionInput,
+) {
+  return {
+    portfolioAccountId: input.portfolioAccountId,
+    portfolioPositionId: input.portfolioPositionId,
+    kind: input.kind,
+    amount: input.amount,
+    currency: input.currency,
+    description: input.description,
+    assetType: input.assetType,
+    assetLabel: input.assetLabel,
+    assetSymbol: input.assetSymbol,
+    assetIsin: input.assetIsin,
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    feeAmount: input.feeAmount,
+    executedAt: input.executedAt,
+  };
+}
+
+async function lockPortfolioTransactionAccount(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTransactionInput,
+) {
+  const accounts = await transaction.$queryRaw<
+    Array<{ id: string; kind: PortfolioAccountKind }>
+  >`
+    SELECT "id", "kind"
+    FROM "PortfolioAccount"
+    WHERE "id" = ${input.portfolioAccountId}
+      AND "profileId" = ${input.profileId}
+      AND "isArchived" = false
+    FOR UPDATE
+  `;
+
+  if (!accounts[0]) {
+    throw new PortfolioTransactionPersistenceError(
+      CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
+    );
+  }
+
+  return accounts[0];
+}
+
+async function listPortfolioTransactionRecordsForLockedAccount(
+  transaction: Prisma.TransactionClient,
+  accountId: string,
+) {
+  const transactions = await transaction.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: accountId,
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: portfolioTransactionSelect,
+  });
+
+  return transactions.map(mapPortfolioTransactionRecord);
+}
+
+function assertPortfolioTransactionLedgerNeverNegative(
+  accountKind: PortfolioAccountKind,
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const result = validatePortfolioTransactionLedgerNeverNegative(
+    accountKind,
+    transactions,
+  );
+
+  if (!result.ok) {
+    throw new PortfolioTransactionPersistenceError(result.code);
+  }
+}
+
+function createPortfolioTransactionSummaryFromInput(
+  input: PersistPortfolioTransactionInput,
+  id = '',
+  timestamps: { createdAt: Date; updatedAt: Date } = {
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+): PortfolioTransactionSummary {
+  return {
+    id,
+    amount: input.amount,
+    assetIsin: input.assetIsin,
+    assetLabel: input.assetLabel,
+    assetSymbol: input.assetSymbol,
+    assetType: input.assetType,
+    createdAt: timestamps.createdAt,
+    currency: input.currency,
+    description: input.description,
+    executedAt: input.executedAt,
+    feeAmount: input.feeAmount,
+    kind: input.kind,
+    portfolioPositionId: input.portfolioPositionId,
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    updatedAt: timestamps.updatedAt,
+  };
+}
+
+async function validatePortfolioTransactionPositionScope(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTransactionInput,
+  existingPositionId: string | null = null,
+) {
+  if (!input.portfolioPositionId) {
+    return;
+  }
+
+  const position = await transaction.portfolioPosition.findFirst({
+    where: {
+      id: input.portfolioPositionId,
+      portfolioAccountId: input.portfolioAccountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
+      ...(existingPositionId === input.portfolioPositionId
+        ? {}
+        : { isArchived: false }),
+    },
+    select: {
+      assetType: true,
+      id: true,
+    },
+  });
+
+  if (!position || position.assetType !== input.assetType) {
+    throw new PortfolioTransactionPersistenceError(
+      CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    );
+  }
+}
 
 /**
  * Converts Prisma Decimal-backed transaction fields into plain string values

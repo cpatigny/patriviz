@@ -94,6 +94,8 @@ describe('portfolio position integration', () => {
     await expect(
       updatePortfolioPosition(
         createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
         createPortfolioPositionDb().updatePortfolioPositionRecord,
         {
           profileId: owner.profileId,
@@ -113,6 +115,58 @@ describe('portfolio position integration', () => {
         symbol: 'CW8',
         isin: 'LU1681043599',
       },
+    });
+  });
+
+  it('rejects changing a position type once transaction history exists', async () => {
+    const owner = await seedUser({
+      email: 'locked-position-type@example.com',
+      name: 'Locked Position Type',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    const position = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
+      isin: 'FR0000120073',
+    });
+
+    await seedPortfolioTransaction({
+      accountId: account.id,
+      kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+      executedAt: new Date('2026-04-01T00:00:00.000Z'),
+      portfolioPositionId: position.id,
+      assetLabel: position.label,
+      assetType: position.assetType,
+      ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+      quantity: '10.00000000',
+      amount: '0.00',
+    });
+
+    await expect(
+      updatePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
+        createPortfolioPositionDb().updatePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: position.id,
+          label: 'Air Liquide',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          symbol: 'AI',
+          isin: 'FR0000120073',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'ASSET_TYPE_LOCKED',
     });
   });
 

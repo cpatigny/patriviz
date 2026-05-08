@@ -137,6 +137,21 @@ export type UpdatePortfolioAccountResult =
   | { account: PortfolioAccountSummary; ok: true }
   | { code: UpdatePortfolioAccountErrorCode; ok: false };
 
+/**
+ * Expected persistence-level account failures that can happen after the
+ * service-level validation pass, usually because another mutation committed
+ * while this write was waiting for a database lock.
+ */
+export class PortfolioAccountPersistenceError extends Error {
+  code: UpdatePortfolioAccountErrorCode;
+
+  constructor(code: UpdatePortfolioAccountErrorCode) {
+    super(code);
+    this.name = 'PortfolioAccountPersistenceError';
+    this.code = code;
+  }
+}
+
 export type ArchivePortfolioAccountResult =
   | { ok: true }
   | { code: ArchivePortfolioAccountErrorCode; ok: false };
@@ -233,13 +248,26 @@ export async function updatePortfolioAccount(
     };
   }
 
-  const account = await persistPortfolioAccount({
-    accountId: accessibleAccount.id,
-    profileId: input.profileId,
-    institution: normalizeOptionalText(input.institution),
-    kind: input.kind,
-    name: normalizedName,
-  });
+  let account: PortfolioAccountSummary | null = null;
+
+  try {
+    account = await persistPortfolioAccount({
+      accountId: accessibleAccount.id,
+      profileId: input.profileId,
+      institution: normalizeOptionalText(input.institution),
+      kind: input.kind,
+      name: normalizedName,
+    });
+  } catch (error) {
+    if (error instanceof PortfolioAccountPersistenceError) {
+      return {
+        ok: false,
+        code: error.code,
+      };
+    }
+
+    throw error;
+  }
 
   if (!account) {
     return {

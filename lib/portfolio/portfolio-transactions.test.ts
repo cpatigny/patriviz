@@ -8,6 +8,7 @@ import type {
 
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  PortfolioTransactionPersistenceError,
   calculatePortfolioAccountCashBalance,
   calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
@@ -19,6 +20,8 @@ import {
   type PersistPortfolioTransaction,
   type PersistUpdatedPortfolioTransaction,
   updatePortfolioTransaction,
+  validatePortfolioTransactionLedgerNeverNegative,
+  validatePersistedSellDoesNotExceedHolding,
 } from './portfolio-transactions';
 
 async function listNoPortfolioTransactions() {
@@ -612,6 +615,141 @@ describe('portfolio transaction services', () => {
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
     });
     expect(persistPortfolioTransaction).not.toHaveBeenCalled();
+  });
+
+  it('maps a persistence-level sell race rejection to the sell holding error', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'ETF',
+      isin: 'LU1681043599',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+    listAccessiblePortfolioTransactions.mockResolvedValue([
+      createTransactionSummary({
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '5.00000000',
+      }),
+    ]);
+    persistPortfolioTransaction.mockRejectedValue(
+      new PortfolioTransactionPersistenceError(
+        CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+      ),
+    );
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '3',
+          unitPrice: '512.30',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+  });
+
+  it('validates a normalized persisted sell against the latest ledger state', () => {
+    expect(
+      validatePersistedSellDoesNotExceedHolding(
+        {
+          amount: '1536.90',
+          assetIsin: 'LU1681043599',
+          assetLabel: 'Amundi MSCI World ETF',
+          assetSymbol: 'CW8',
+          assetType: 'ETF',
+          currency: 'EUR',
+          description: null,
+          executedAt: new Date('2025-12-08T00:00:00.000Z'),
+          feeAmount: null,
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioAccountId: 'account-1',
+          portfolioPositionId: 'position-1',
+          profileId: 'profile-1',
+          quantity: '3.00000000',
+          unitPrice: '512.30000000',
+        },
+        'PEA',
+        [
+          createTransactionSummary({
+            id: 'buy-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '2.00000000',
+          }),
+        ],
+      ),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+  });
+
+  it('rejects a ledger where editing an old buy would make a later sell negative', () => {
+    expect(
+      validatePortfolioTransactionLedgerNeverNegative('PEA', [
+        createTransactionSummary({
+          id: 'buy-1',
+          executedAt: new Date('2025-12-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '5.00000000',
+        }),
+        createTransactionSummary({
+          id: 'sell-1',
+          executedAt: new Date('2025-12-08T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+          quantity: '8.00000000',
+        }),
+      ]),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+  });
+
+  it('rejects a ledger where deleting a buy leaves a later sell uncovered', () => {
+    expect(
+      validatePortfolioTransactionLedgerNeverNegative('PEA', [
+        createTransactionSummary({
+          id: 'sell-1',
+          executedAt: new Date('2025-12-08T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+          quantity: '1.00000000',
+        }),
+      ]),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
   });
 
   it('allows updating a sell when the edited transaction keeps the holding non-negative', async () => {

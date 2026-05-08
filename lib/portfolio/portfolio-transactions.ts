@@ -80,6 +80,21 @@ export type PersistPortfolioTransactionInput = {
   unitPrice: string | null;
 };
 
+/**
+ * Expected persistence-level failures that can still happen after the first
+ * service validation pass, typically because another ledger write committed
+ * before this write acquired the database lock.
+ */
+export class PortfolioTransactionPersistenceError extends Error {
+  code: CreatePortfolioTransactionErrorCode;
+
+  constructor(code: CreatePortfolioTransactionErrorCode) {
+    super(code);
+    this.name = 'PortfolioTransactionPersistenceError';
+    this.code = code;
+  }
+}
+
 export type PersistPortfolioTransaction = (
   input: PersistPortfolioTransactionInput,
 ) => Promise<PortfolioTransactionSummary>;
@@ -160,12 +175,18 @@ export async function createPortfolioTransaction(
     return resolvedInput;
   }
 
-  const transaction = await persistPortfolioTransaction(resolvedInput.payload);
+  try {
+    const transaction = await persistPortfolioTransaction(
+      resolvedInput.payload,
+    );
 
-  return {
-    ok: true,
-    transaction,
-  };
+    return {
+      ok: true,
+      transaction,
+    };
+  } catch (error) {
+    return mapPortfolioTransactionPersistenceError(error);
+  }
 }
 
 /**
@@ -189,22 +210,26 @@ export async function updatePortfolioTransaction(
     return resolvedInput;
   }
 
-  const transaction = await persistUpdatedPortfolioTransaction(
-    input.transactionId,
-    resolvedInput.payload,
-  );
+  try {
+    const transaction = await persistUpdatedPortfolioTransaction(
+      input.transactionId,
+      resolvedInput.payload,
+    );
 
-  if (!transaction) {
+    if (!transaction) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.transactionNotFound,
+      };
+    }
+
     return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.transactionNotFound,
+      ok: true,
+      transaction,
     };
+  } catch (error) {
+    return mapPortfolioTransactionPersistenceError(error);
   }
-
-  return {
-    ok: true,
-    transaction,
-  };
 }
 
 /**
@@ -274,12 +299,20 @@ async function resolvePortfolioTransactionPersistenceInput(
     };
   }
 
-  const sellHoldingCheck = await validateSellDoesNotExceedHolding(
-    listAccessiblePortfolioTransactions,
-    input,
-    normalizedInput,
+  const payload = buildPersistPortfolioTransactionInput(
+    accessibleAccount.id,
+    input.profileId,
     accessibleAccount.kind,
-    linkedPosition?.assetType ?? input.positionAssetType ?? null,
+    normalizedInput.kind,
+    input.description,
+    normalizedInput,
+    linkedPosition,
+  );
+  const sellHoldingCheck = validatePersistedSellDoesNotExceedHolding(
+    payload,
+    accessibleAccount.kind,
+    await listAccessiblePortfolioTransactions(input.profileId, input.accountId),
+    getIgnoredTransactionId(input),
   );
 
   if (!sellHoldingCheck.ok) {
@@ -288,15 +321,7 @@ async function resolvePortfolioTransactionPersistenceInput(
 
   return {
     ok: true,
-    payload: buildPersistPortfolioTransactionInput(
-      accessibleAccount.id,
-      input.profileId,
-      accessibleAccount.kind,
-      normalizedInput.kind,
-      input.description,
-      normalizedInput,
-      linkedPosition,
-    ),
+    payload,
   };
 }
 
@@ -319,36 +344,42 @@ async function resolveSubmittedPositionAssetTypeForCapabilities(
   return position?.assetType ?? null;
 }
 
-async function validateSellDoesNotExceedHolding(
-  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
-  input: CreatePortfolioTransactionInput,
-  normalizedInput: NormalizedTransactionPayload & {
-    kind: PortfolioTransactionKind;
-  },
+/**
+ * Validates a normalized sell transaction against the current persisted
+ * account ledger.
+ *
+ * @param input Normalized transaction payload being persisted.
+ * @param accountKind Account model that controls holding semantics.
+ * @param transactions Current account transaction ledger.
+ * @param ignoredTransactionId Existing edited transaction to exclude from the
+ * holding calculation.
+ * @returns A success marker or the stable sell-exceeds-holding error.
+ */
+export function validatePersistedSellDoesNotExceedHolding(
+  input: PersistPortfolioTransactionInput,
   accountKind: PortfolioAccountKind,
-  assetType: PortfolioPositionAssetType | null,
-): Promise<
-  { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false }
-> {
+  transactions: readonly PortfolioTransactionSummary[],
+  ignoredTransactionId: string | null = null,
+): { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   if (
-    normalizedInput.kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
-    !normalizedInput.positionId
+    input.kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !input.portfolioPositionId
   ) {
     return { ok: true };
   }
 
   const currentHolding = calculatePositionHoldingBeforeSubmittedTransaction(
     accountKind,
-    assetType,
-    normalizedInput.positionId,
-    await listAccessiblePortfolioTransactions(input.profileId, input.accountId),
-    getIgnoredTransactionId(input),
+    input.assetType,
+    input.portfolioPositionId,
+    transactions,
+    ignoredTransactionId,
   );
   const sellValue =
-    getPortfolioPositionTradeInputMode(accountKind, assetType) ===
+    getPortfolioPositionTradeInputMode(accountKind, input.assetType) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-      ? normalizedInput.amount
-      : normalizedInput.quantity;
+      ? input.amount
+      : input.quantity;
 
   if (!sellValue) {
     return {
@@ -358,7 +389,7 @@ async function validateSellDoesNotExceedHolding(
   }
 
   const scale =
-    getPortfolioPositionTradeInputMode(accountKind, assetType) ===
+    getPortfolioPositionTradeInputMode(accountKind, input.assetType) ===
     PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
       ? 2
       : 8;
@@ -372,10 +403,102 @@ async function validateSellDoesNotExceedHolding(
     : { ok: true };
 }
 
+/**
+ * Validates that a full account ledger never makes any position holding
+ * negative at any point in time.
+ *
+ * @param accountKind Account model that controls holding semantics.
+ * @param transactions Proposed account ledger after a create, update, or
+ * delete.
+ * @returns A success marker or the stable sell-exceeds-holding error.
+ */
+export function validatePortfolioTransactionLedgerNeverNegative(
+  accountKind: PortfolioAccountKind,
+  transactions: readonly PortfolioTransactionSummary[],
+): { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const holdingsByPositionId = new Map<string, bigint>();
+  const orderedTransactions = [...transactions].sort(
+    comparePortfolioTransactionsChronologically,
+  );
+
+  for (const transaction of orderedTransactions) {
+    if (
+      !transaction.portfolioPositionId ||
+      !isPositionHoldingTransactionKind(transaction.kind)
+    ) {
+      continue;
+    }
+
+    const scale =
+      getPortfolioPositionTradeInputMode(accountKind, transaction.assetType) ===
+      PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
+        ? 2
+        : 8;
+    const currentHolding =
+      holdingsByPositionId.get(transaction.portfolioPositionId) ?? BigInt(0);
+    const movement = getPortfolioTransactionHoldingMovement(transaction, scale);
+
+    if (movement === null) {
+      continue;
+    }
+
+    const nextHolding = currentHolding + movement;
+
+    if (nextHolding < BigInt(0)) {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+      };
+    }
+
+    holdingsByPositionId.set(transaction.portfolioPositionId, nextHolding);
+  }
+
+  return { ok: true };
+}
+
+function mapPortfolioTransactionPersistenceError(error: unknown) {
+  if (error instanceof PortfolioTransactionPersistenceError) {
+    return {
+      ok: false as const,
+      code: error.code,
+    };
+  }
+
+  throw error;
+}
+
 function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
   return 'transactionId' in input && typeof input.transactionId === 'string'
     ? input.transactionId
     : null;
+}
+
+function comparePortfolioTransactionsChronologically(
+  left: PortfolioTransactionSummary,
+  right: PortfolioTransactionSummary,
+) {
+  return (
+    left.executedAt.getTime() - right.executedAt.getTime() ||
+    left.createdAt.getTime() - right.createdAt.getTime() ||
+    left.id.localeCompare(right.id)
+  );
+}
+
+function getPortfolioTransactionHoldingMovement(
+  transaction: PortfolioTransactionSummary,
+  scale: number,
+) {
+  const rawValue =
+    scale === 2 ? transaction.amount : (transaction.quantity ?? null);
+
+  if (!rawValue) {
+    return null;
+  }
+
+  const value = scaledDecimalToBigInt(rawValue, scale);
+
+  return transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell ? -value : value;
 }
 
 /**
@@ -601,6 +724,14 @@ function normalizePortfolioTransactionPayload(
   }
 
   return normalizeAccountAmountTransactionPayload(input);
+}
+
+function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
 }
 
 /**

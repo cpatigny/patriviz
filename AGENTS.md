@@ -24,6 +24,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 ## Data and Migrations
 
 - When changing the Prisma schema, always generate a migration and keep the dev/test databases and the relevant integration or end-to-end coverage aligned with the schema change.
+- Portfolio transaction ledger mutations (`PortfolioTransaction` create, update, delete, upsert, and batch variants) must go through `lib/portfolio/portfolio-transaction-repository.ts` so the account-level lock and full-ledger invariant are applied. Do not add direct `prisma.portfolioTransaction.*` writes in server actions, imports, admin tooling, or scripts; add a repository/service method instead. Test-only seed helpers may insert fixture rows directly when they are not exercising runtime mutation behavior.
 - In pure helpers and service modules, prefer small function-based contracts or repository-style interfaces that express the business operation directly, instead of mirroring ORM method shapes with nested `findUnique/create/update/delete` argument types.
 - Keep Prisma/ORM query structure in runtime or repository modules.
 - When the same domain or contract shape appears in multiple modules, extract a shared type instead of repeating inline object types.

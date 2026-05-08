@@ -5,6 +5,10 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  PortfolioTransactionPersistenceError,
+} from '@/lib/portfolio/portfolio-transactions';
 import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
 
 import type { PortfolioTransactionFormState } from './portfolio-transaction-form-state';
@@ -1329,6 +1333,55 @@ describe('portfolio transaction actions', () => {
       deletePortfolioTransactionAction(undefined, formData),
     ).resolves.toEqual({
       message: 'Cette opération est introuvable',
+      status: 'error',
+    });
+  });
+
+  it('returns an error when deleting a transaction would make holdings negative', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: 'position-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: 'Amundi MSCI World ETF',
+        assetSymbol: 'CW8',
+        assetType: 'ETF',
+        currency: 'EUR',
+        description: 'Achat initial',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: '1.00000000',
+        unitPrice: '500.00000000',
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+    deletePrismaPortfolioTransactionMock.mockRejectedValue(
+      new PortfolioTransactionPersistenceError(
+        CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+      ),
+    );
+
+    const { deletePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+
+    await expect(
+      deletePortfolioTransactionAction(undefined, formData),
+    ).resolves.toEqual({
+      message: 'Cette modification rendrait une détention négative',
       status: 'error',
     });
   });

@@ -30,7 +30,11 @@ type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
   profileId: string,
   accountId: string,
   positionId: string,
-) => Promise<{ id: string; portfolioAccountId: string } | null>;
+) => Promise<{
+  assetType: string;
+  id: string;
+  portfolioAccountId: string;
+} | null>;
 
 type CountPrismaPortfolioTransactionsForPositionMock = (
   positionId: string,
@@ -347,6 +351,7 @@ describe('portfolio position actions', () => {
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
@@ -399,6 +404,38 @@ describe('portfolio position actions', () => {
       }),
     );
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a clear error when changing a position type with history', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
+    countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(1);
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockResolvedValue(0);
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+    formData.set('positionId', 'position-1');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.etf);
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message:
+        'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 
   it('returns an error when the edited position is not accessible', async () => {
@@ -580,6 +617,7 @@ describe('portfolio position actions', () => {
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
@@ -606,6 +644,7 @@ describe('portfolio position actions', () => {
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
@@ -634,6 +673,7 @@ describe('portfolio position actions', () => {
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
@@ -722,6 +762,7 @@ describe('portfolio position actions', () => {
       userId: 'user-1',
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
       id: 'position-1',
       portfolioAccountId: 'account-1',
     });
@@ -767,6 +808,7 @@ describe('portfolio position actions', () => {
     });
     findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
       {
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
         id: 'position-1',
         portfolioAccountId: 'account-1',
       },

@@ -66,6 +66,7 @@ const portfolioPositionTypeOptions = [
 export type PortfolioPositionFormValues = {
   accountId: string;
   assetType: string;
+  assetTypeLocked?: boolean;
   bondCouponRate: string;
   bondIssuer: string;
   bondMaturityDate: string;
@@ -132,6 +133,7 @@ export function AddPortfolioPositionForm({
   const isinInputRef = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState(initialValues.label);
   const [assetType, setAssetType] = useState<string>(initialValues.assetType);
+  const assetTypeLocked = initialValues.assetTypeLocked === true;
   const [bondCouponRate, setBondCouponRate] = useState(
     initialValues.bondCouponRate,
   );
@@ -209,6 +211,7 @@ export function AddPortfolioPositionForm({
       accountId={initialValues.accountId}
       alertId={alertId}
       assetType={assetType}
+      assetTypeLocked={assetTypeLocked}
       bondCouponRate={bondCouponRate}
       bondIssuer={bondIssuer}
       bondMaturityDate={bondMaturityDate}
@@ -253,6 +256,7 @@ type PortfolioPositionFormViewProps = {
   accountId: string;
   alertId: string;
   assetType: string;
+  assetTypeLocked: boolean;
   formAction: (formData: FormData) => void;
   bondCouponRate: string;
   bondIssuer: string;
@@ -295,6 +299,7 @@ function PortfolioPositionFormView({
   accountId,
   alertId,
   assetType,
+  assetTypeLocked,
   bondCouponRate,
   bondIssuer,
   bondMaturityDate,
@@ -425,7 +430,7 @@ function PortfolioPositionFormView({
               aria-label="Type de position"
               className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
               size="lg"
-              disabled={pending}
+              disabled={pending || assetTypeLocked}
             >
               <SelectValue placeholder="Sélectionnez un type">
                 {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
@@ -442,7 +447,9 @@ function PortfolioPositionFormView({
             </SelectContent>
           </Select>
           <p className="text-sm leading-5 text-muted-foreground">
-            {selectedAssetTypeHelp}
+            {assetTypeLocked
+              ? 'Type verrouillé après ajout d’un historique pour préserver la cohérence des opérations et valorisations.'
+              : selectedAssetTypeHelp}
           </p>
         </div>
       </PositionFormSection>
