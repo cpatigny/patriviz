@@ -54,8 +54,9 @@ import { ArchivePortfolioPositionButton } from './archive-portfolio-position-but
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 
+const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
 const POSITION_FOLLOWED_HELP =
-  "Quantité, montant investi ou poche suivie d'après les opérations enregistrées.";
+  'Quantité détenue pour les titres et cryptos, montant investi pour les supports suivis en euros.';
 const POSITION_VALUED_HELP =
   'Dernière valeur saisie manuellement pour cette position.';
 
@@ -369,7 +370,7 @@ function PositionGroupEntries({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead
-                className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                className={`w-[20%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
                 Position
               </TableHead>
@@ -382,9 +383,9 @@ function PositionGroupEntries({
               <TableHead className={`w-[6.5rem] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 ISIN
               </TableHead>
-              <TableHead className={`w-[12%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+              <TableHead className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
-                  label="Suivi"
+                  label={POSITION_FOLLOWED_LABEL}
                   description={POSITION_FOLLOWED_HELP}
                 />
               </TableHead>
@@ -728,8 +729,11 @@ function MobilePositionMetrics({
     <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
       <div className="min-w-0 space-y-1">
         <dt className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span>Suivi</span>
-          <HelpPopover label="Suivi" description={POSITION_FOLLOWED_HELP} />
+          <span>{POSITION_FOLLOWED_LABEL}</span>
+          <HelpPopover
+            label={POSITION_FOLLOWED_LABEL}
+            description={POSITION_FOLLOWED_HELP}
+          />
         </dt>
         <dd className="text-sm font-medium text-white">
           {formatPositionFollowedValue(position, currency)}

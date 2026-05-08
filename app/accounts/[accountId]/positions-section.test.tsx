@@ -223,11 +223,11 @@ describe('PositionsSection', () => {
       />,
     );
 
-    expect(document.body).toHaveTextContent('Suivi');
+    expect(document.body).toHaveTextContent('Quantité / investi');
     expect(document.body).toHaveTextContent('Valorisé');
     expect(
       screen.getAllByRole('button', {
-        name: /Suivi : Quantité, montant investi ou poche suivie/i,
+        name: /Quantité \/ investi : Quantité détenue pour les titres et cryptos/i,
       }).length,
     ).toBeGreaterThan(0);
     expect(
@@ -236,7 +236,7 @@ describe('PositionsSection', () => {
       }).length,
     ).toBeGreaterThan(0);
     const followedHelpButton = screen.getAllByRole('button', {
-      name: 'Aide : Suivi',
+      name: 'Aide : Quantité / investi',
     })[0];
 
     if (!followedHelpButton) {
@@ -246,7 +246,7 @@ describe('PositionsSection', () => {
     fireEvent.click(followedHelpButton);
     expect(
       await screen.findByText(
-        "Quantité, montant investi ou poche suivie d'après les opérations enregistrées.",
+        'Quantité détenue pour les titres et cryptos, montant investi pour les supports suivis en euros.',
       ),
     ).toBeInTheDocument();
     const valuedHelpButton = screen.getAllByRole('button', {
