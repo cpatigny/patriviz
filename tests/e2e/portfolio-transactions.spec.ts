@@ -153,10 +153,12 @@ test('authenticated users can add a buy operation from an account detail page', 
       .locator('p')
       .filter({ hasText: 'ETF · CW8 · LU1681043599' }),
   ).toBeVisible();
-  await page.getByLabel('Quantité').fill('2');
-  await page.getByLabel('Prix unitaire').fill('512.30');
-  await page.getByLabel('Frais').fill('1.99');
-  await page.getByLabel('Note').fill('Ordre CTO');
+  await addOperationDialog
+    .getByRole('spinbutton', { name: /Quantité de titres/ })
+    .fill('2');
+  await addOperationDialog.getByLabel('Prix unitaire').fill('512.30');
+  await addOperationDialog.getByLabel('Frais').fill('1.99');
+  await addOperationDialog.getByLabel('Note').fill('Ordre CTO');
   await page.getByRole('button', { name: 'Ajouter' }).click();
   await expectActiveAccountDetailTab(page, 'Opérations');
 
@@ -248,20 +250,25 @@ test('authenticated users cannot sell more than the current position quantity', 
     name: 'Ajouter une opération',
   });
   await expect(sellDialog).toBeVisible();
-  await expect(sellDialog.getByLabel('Quantité')).toHaveAttribute(
-    'max',
-    '2.00000000',
-  );
+  const quantityInput = sellDialog.getByRole('spinbutton', {
+    name: /Quantité de titres/,
+  });
+
+  await expect(quantityInput).toHaveAttribute('max', '2.00000000');
 
   await sellDialog
     .locator('form')
     .evaluate((form) => form.setAttribute('novalidate', 'true'));
-  await sellDialog.getByLabel('Quantité').fill('3');
+  await quantityInput.fill('3');
   await sellDialog.getByLabel('Prix unitaire').fill('100');
-  await sellDialog.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(
-    sellDialog.getByText('La vente ne peut pas dépasser la quantité détenue'),
+    sellDialog.getByText('Vente supérieure à la position détenue'),
+  ).toBeVisible();
+  await expect(
+    sellDialog.getByText(
+      "Vous essayez de vendre plus que la quantité actuellement détenue sur cette position : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
+    ),
   ).toBeVisible();
 });
 

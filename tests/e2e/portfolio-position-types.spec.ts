@@ -102,6 +102,17 @@ test('users can create representative position families with their specific fiel
     ],
     requiredLabels: ['Société de gestion'],
   });
+
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Compte crypto',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await openAccountDetailTab(page, 'Positions');
+
   await createPosition(page, {
     label: 'Bitcoin',
     typeLabel: 'Crypto',
@@ -110,6 +121,16 @@ test('users can create representative position families with their specific fiel
       ['Plateforme', 'Ledger'],
     ],
   });
+
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Bitcoin' }),
+  ).toContainText('Crypto');
+  await expect(
+    page.getByRole('cell', { name: 'Crypto', exact: true }),
+  ).toBeVisible();
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
 
   await expect(
     page.getByRole('row').filter({ hasText: 'SCPI Corum Origin' }),
@@ -121,9 +142,6 @@ test('users can create representative position families with their specific fiel
     page.getByRole('row').filter({ hasText: 'OPCVM Monde' }),
   ).toContainText('OPCVM');
   await expect(
-    page.getByRole('row').filter({ hasText: 'Bitcoin' }),
-  ).toContainText('Crypto');
-  await expect(
     page.getByRole('cell', { name: 'SCPI', exact: true }),
   ).toBeVisible();
   await expect(
@@ -131,9 +149,6 @@ test('users can create representative position families with their specific fiel
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'OPCVM', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'Crypto', exact: true }),
   ).toBeVisible();
 });
 
