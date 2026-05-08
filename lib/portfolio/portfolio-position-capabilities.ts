@@ -153,6 +153,11 @@ const RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES = [
   PORTFOLIO_POSITION_ASSET_TYPES.other,
 ] as const;
 
+const BANK_SAVINGS_ASSET_TYPES = [
+  PORTFOLIO_POSITION_ASSET_TYPES.cash,
+  PORTFOLIO_POSITION_ASSET_TYPES.other,
+] as const;
+
 const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: [
     PORTFOLIO_POSITION_ASSET_TYPES.etf,
@@ -187,6 +192,13 @@ const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
   [PORTFOLIO_ACCOUNT_KINDS.perco]: [
     ...RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES,
   ],
+  [PORTFOLIO_ACCOUNT_KINDS.livretA]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.ldds]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.lep]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.pel]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.cel]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: [...BANK_SAVINGS_ASSET_TYPES],
+  [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: [...BANK_SAVINGS_ASSET_TYPES],
 } as const satisfies Record<
   PortfolioAccountKind,
   readonly PortfolioPositionAssetType[]
@@ -302,6 +314,13 @@ function isAmountOnlyAccountKind(accountKind: PortfolioAccountKind) {
     accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.livretA ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.ldds ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.lep ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.termDeposit ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther
   );
 }

@@ -36,7 +36,11 @@ import {
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
-import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import type {
+  PortfolioAccountKind,
+  PortfolioAccountValuationTimelinePoint,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
 const TOTAL_VALUE_CHART_COLOR = 'var(--accent)';
@@ -59,6 +63,7 @@ const accountValuationChartConfig = {
 } satisfies ChartConfig;
 
 type AccountValuationChartProps = {
+  accountKind: PortfolioAccountKind;
   currency: string;
   timeline: PortfolioAccountValuationTimelinePoint[];
 };
@@ -81,12 +86,14 @@ type AccountValuationChartPoint = {
  * @returns A compact valuation chart card.
  */
 export function AccountValuationChart({
+  accountKind,
   currency,
   timeline,
 }: AccountValuationChartProps) {
   const { getLineHoverProps } = useChartLineHover();
   const chartData = getAccountValuationChartData(timeline);
   const latestPoint = chartData.at(-1);
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const hasIncompleteCoverage = chartData.some(
     (point) => !point.valuationCoverage.isComplete,
   );
@@ -99,7 +106,9 @@ export function AccountValuationChart({
     <Card className="px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">Évolution du compte</CardLabel>
+          <CardLabel size="md">
+            {singleBalance ? 'Évolution du solde' : 'Évolution du compte'}
+          </CardLabel>
           <CardTitle size="xl">
             {formatMoneyChartCurrency(
               latestPoint.totalValue.toFixed(2),
@@ -110,13 +119,15 @@ export function AccountValuationChart({
             Dernier point : {latestPoint.dateLabel}
           </CardDescription>
         </div>
-        <ValuationCoverageBadge
-          coverage={latestPoint.valuationCoverage}
-          className="sm:mt-1"
-        />
+        {singleBalance ? null : (
+          <ValuationCoverageBadge
+            coverage={latestPoint.valuationCoverage}
+            className="sm:mt-1"
+          />
+        )}
       </div>
 
-      {hasIncompleteCoverage ? (
+      {hasIncompleteCoverage && !singleBalance ? (
         <StatusAlert
           className="mt-4 rounded-xl"
           variant="warning"
@@ -163,31 +174,39 @@ export function AccountValuationChart({
           <ChartTooltip
             cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
             content={(props) => (
-              <AccountValuationTooltip {...props} currency={currency} />
+              <AccountValuationTooltip
+                {...props}
+                currency={currency}
+                singleBalance={singleBalance}
+              />
             )}
           />
-          <Line
-            activeDot={{ r: 5 }}
-            dataKey="positionValueTotal"
-            dot={false}
-            {...getLineHoverProps('positionValueTotal')}
-            isAnimationActive={false}
-            name="Positions"
-            stroke="var(--color-positionValueTotal)"
-            strokeDasharray="4 6"
-            type="linear"
-          />
-          <Line
-            activeDot={{ r: 5 }}
-            dataKey="cashBalance"
-            dot={false}
-            {...getLineHoverProps('cashBalance')}
-            isAnimationActive={false}
-            name="Liquidités"
-            stroke="var(--color-cashBalance)"
-            strokeDasharray="2 6"
-            type="linear"
-          />
+          {singleBalance ? null : (
+            <>
+              <Line
+                activeDot={{ r: 5 }}
+                dataKey="positionValueTotal"
+                dot={false}
+                {...getLineHoverProps('positionValueTotal')}
+                isAnimationActive={false}
+                name="Positions"
+                stroke="var(--color-positionValueTotal)"
+                strokeDasharray="4 6"
+                type="linear"
+              />
+              <Line
+                activeDot={{ r: 5 }}
+                dataKey="cashBalance"
+                dot={false}
+                {...getLineHoverProps('cashBalance')}
+                isAnimationActive={false}
+                name="Liquidités"
+                stroke="var(--color-cashBalance)"
+                strokeDasharray="2 6"
+                type="linear"
+              />
+            </>
+          )}
           <Line
             activeDot={{
               r: 6,
@@ -197,14 +216,14 @@ export function AccountValuationChart({
               fill: 'var(--color-totalValue)',
             }}
             isAnimationActive={false}
-            name="Total du compte"
+            name={singleBalance ? 'Solde' : 'Total du compte'}
             stroke="var(--color-totalValue)"
             strokeWidth={2}
             type="linear"
           />
         </LineChart>
       </ChartContainer>
-      <AccountValuationChartLegend />
+      <AccountValuationChartLegend singleBalance={singleBalance} />
     </Card>
   );
 }
@@ -228,23 +247,31 @@ function AccountValuationEmptyState() {
   );
 }
 
-function AccountValuationChartLegend() {
+function AccountValuationChartLegend({
+  singleBalance,
+}: {
+  singleBalance: boolean;
+}) {
   return (
     <MoneyChartLegend>
       <MoneyChartLegendItem
         color={TOTAL_VALUE_CHART_COLOR}
-        label="Total du compte"
+        label={singleBalance ? 'Solde' : 'Total du compte'}
       />
-      <MoneyChartLegendItem
-        color={POSITION_VALUE_CHART_COLOR}
-        label="Positions"
-        dashed
-      />
-      <MoneyChartLegendItem
-        color={CASH_BALANCE_CHART_COLOR}
-        label="Liquidités"
-        dashed
-      />
+      {singleBalance ? null : (
+        <>
+          <MoneyChartLegendItem
+            color={POSITION_VALUE_CHART_COLOR}
+            label="Positions"
+            dashed
+          />
+          <MoneyChartLegendItem
+            color={CASH_BALANCE_CHART_COLOR}
+            label="Liquidités"
+            dashed
+          />
+        </>
+      )}
     </MoneyChartLegend>
   );
 }
@@ -253,8 +280,10 @@ function AccountValuationTooltip({
   active,
   currency,
   payload,
+  singleBalance,
 }: TooltipContentProps<TooltipValueType> & {
   currency: string;
+  singleBalance: boolean;
 }) {
   const point = payload?.[0]?.payload as AccountValuationChartPoint | undefined;
 
@@ -266,36 +295,42 @@ function AccountValuationTooltip({
     <div className="grid min-w-[15rem] gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm shadow-xl">
       <div>
         <p className="font-medium text-white">{point.dateLabel}</p>
-        <ValuationCoverageBadge
-          coverage={point.valuationCoverage}
-          className="mt-2"
-        />
+        {singleBalance ? null : (
+          <ValuationCoverageBadge
+            coverage={point.valuationCoverage}
+            className="mt-2"
+          />
+        )}
       </div>
       <dl className="grid gap-2">
         <TooltipMetric
           color="var(--color-totalValue)"
-          label="Total du compte"
+          label={singleBalance ? 'Solde' : 'Total du compte'}
           value={formatMoneyChartCurrency(
             point.totalValue.toFixed(2),
             currency,
           )}
         />
-        <TooltipMetric
-          color="var(--color-positionValueTotal)"
-          label="Positions"
-          value={formatMoneyChartCurrency(
-            point.positionValueTotal.toFixed(2),
-            currency,
-          )}
-        />
-        <TooltipMetric
-          color="var(--color-cashBalance)"
-          label="Liquidités"
-          value={formatMoneyChartCurrency(
-            point.cashBalance.toFixed(2),
-            currency,
-          )}
-        />
+        {singleBalance ? null : (
+          <>
+            <TooltipMetric
+              color="var(--color-positionValueTotal)"
+              label="Positions"
+              value={formatMoneyChartCurrency(
+                point.positionValueTotal.toFixed(2),
+                currency,
+              )}
+            />
+            <TooltipMetric
+              color="var(--color-cashBalance)"
+              label="Liquidités"
+              value={formatMoneyChartCurrency(
+                point.cashBalance.toFixed(2),
+                currency,
+              )}
+            />
+          </>
+        )}
       </dl>
     </div>
   );

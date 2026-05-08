@@ -62,6 +62,13 @@ describe('portfolio account services', () => {
     PORTFOLIO_ACCOUNT_KINDS.per,
     PORTFOLIO_ACCOUNT_KINDS.pee,
     PORTFOLIO_ACCOUNT_KINDS.perco,
+    PORTFOLIO_ACCOUNT_KINDS.livretA,
+    PORTFOLIO_ACCOUNT_KINDS.ldds,
+    PORTFOLIO_ACCOUNT_KINDS.lep,
+    PORTFOLIO_ACCOUNT_KINDS.pel,
+    PORTFOLIO_ACCOUNT_KINDS.cel,
+    PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+    PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
   ])('creates a valid %s account', async (kind) => {
     const account: PortfolioAccountSummary = {
       id: 'account-id',

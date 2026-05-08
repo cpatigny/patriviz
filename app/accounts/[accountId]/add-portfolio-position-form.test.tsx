@@ -82,6 +82,41 @@ describe('AddPortfolioPositionForm', () => {
       PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
       'Fonds euros',
     ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.livretA,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.ldds,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.lep,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.pel,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.cel,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      'Liquidités',
+    ],
   ])(
     'renders the %s default position type from the account capability matrix',
     (accountKind, defaultAssetType, defaultAssetTypeLabel) => {

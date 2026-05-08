@@ -161,6 +161,24 @@ describe('ValuationHistorySection', () => {
       screen.queryByRole('button', { name: 'Position archivée' }),
     ).toBeNull();
   });
+
+  it('does not offer manual position creation for bank savings without a balance', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="LIVRET_A"
+        accountValuationTimeline={[]}
+        currency="EUR"
+        positions={[]}
+        valuationSnapshots={[]}
+      />,
+    );
+
+    expect(screen.getByText('Aucun solde à valoriser')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter une position' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [

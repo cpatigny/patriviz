@@ -382,6 +382,42 @@ describe('portfolio position actions', () => {
     expect(createPrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 
+  it('rejects manual position creation for a single-balance account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Livret A',
+      kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      institution: 'Banque',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('label', 'Solde Livret A');
+    formData.set('assetType', PORTFOLIO_POSITION_ASSET_TYPES.cash);
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message:
+        'Ce type de compte suit un solde unique. Ajoutez des mouvements ou des valorisations sur le solde existant.',
+      status: 'error',
+    });
+
+    expect(createPrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
   it('returns a success state after updating a valid position shell', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',

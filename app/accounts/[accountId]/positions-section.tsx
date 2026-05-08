@@ -26,6 +26,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -102,6 +103,7 @@ export function PositionsSection({
   const [positionStatus, setPositionStatus] = useState<'active' | 'archived'>(
     'active',
   );
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
 
@@ -127,7 +129,7 @@ export function PositionsSection({
               )}
               onClick={() => setPositionStatus('active')}
             >
-              Suivies
+              {singleBalance ? 'Solde' : 'Suivies'}
               <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
                 {activePositions.length}
               </span>
@@ -151,7 +153,7 @@ export function PositionsSection({
               </span>
             </button>
           </div>
-          {readOnly ? null : (
+          {readOnly || singleBalance ? null : (
             <AddPortfolioPositionDialog
               accountId={accountId}
               accountKind={accountKind}
@@ -162,21 +164,32 @@ export function PositionsSection({
 
         {positionStatus === 'active' ? (
           <div className="space-y-4">
-            <AccountPositionValuationChart
-              currency={currency}
-              positionIds={activePositions.map((position) => position.id)}
-              timeline={accountValuationTimeline}
-            />
+            {singleBalance ? null : (
+              <AccountPositionValuationChart
+                currency={currency}
+                positionIds={activePositions.map((position) => position.id)}
+                timeline={accountValuationTimeline}
+              />
+            )}
             <PositionList
               accountId={accountId}
               accountKind={accountKind}
               currency={currency}
-              emptyDescription="Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
-              emptyLabel="Positions"
-              emptyTitle="Aucune position suivie pour le moment"
+              emptyDescription={
+                singleBalance
+                  ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
+                  : "Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
+              }
+              emptyLabel={singleBalance ? 'Solde' : 'Positions'}
+              emptyTitle={
+                singleBalance
+                  ? 'Aucun solde configuré'
+                  : 'Aucune position suivie pour le moment'
+              }
               latestPositionValuations={latestPositionValuations}
               positions={activePositions}
               readOnly={readOnly}
+              singleBalance={singleBalance}
               onPositionCreated={onPositionCreated}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
@@ -195,6 +208,7 @@ export function PositionsSection({
             latestPositionValuations={latestPositionValuations}
             positions={archivedPositions}
             readOnly={readOnly}
+            singleBalance={singleBalance}
             onPositionUpdated={onPositionUpdated}
           />
         )}
@@ -218,6 +232,7 @@ function PositionList({
   onTransactionCreated,
   positions,
   readOnly,
+  singleBalance,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -242,6 +257,7 @@ function PositionList({
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  singleBalance: boolean;
 }) {
   if (positions.length === 0) {
     return (
@@ -250,7 +266,7 @@ function PositionList({
         title={emptyTitle}
         description={emptyDescription}
         action={
-          readOnly || archived ? null : (
+          readOnly || archived || singleBalance ? null : (
             <AddPortfolioPositionDialog
               accountId={accountId}
               accountKind={accountKind}
@@ -262,7 +278,7 @@ function PositionList({
     );
   }
 
-  const positionGroups = getVisiblePositionGroups(positions);
+  const positionGroups = getVisiblePositionGroups(positions, singleBalance);
 
   return (
     <div className="space-y-5">
@@ -285,7 +301,7 @@ function PositionList({
               </p>
             </div>
             <p className="text-xs font-medium text-muted-foreground">
-              {formatPositionCount(group.positions.length)}
+              {formatPositionCount(group.positions.length, singleBalance)}
             </p>
           </div>
 
@@ -298,6 +314,7 @@ function PositionList({
             positions={group.positions}
             readOnly={readOnly}
             referencePositions={positions}
+            singleBalance={singleBalance}
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
@@ -320,6 +337,7 @@ function PositionGroupEntries({
   positions,
   readOnly,
   referencePositions,
+  singleBalance,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -339,6 +357,7 @@ function PositionGroupEntries({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   referencePositions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
 }) {
   return (
     <>
@@ -357,6 +376,7 @@ function PositionGroupEntries({
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
+              singleBalance={singleBalance}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
               onTransactionCreated={onTransactionCreated}
@@ -370,9 +390,9 @@ function PositionGroupEntries({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead
-                className={`w-[20%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
-                Position
+                {singleBalance ? 'Solde' : 'Position'}
               </TableHead>
               <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 Type
@@ -385,8 +405,14 @@ function PositionGroupEntries({
               </TableHead>
               <TableHead className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
-                  label={POSITION_FOLLOWED_LABEL}
-                  description={POSITION_FOLLOWED_HELP}
+                  label={
+                    singleBalance ? 'Mouvements nets' : POSITION_FOLLOWED_LABEL
+                  }
+                  description={
+                    singleBalance
+                      ? 'Solde calculé depuis les versements, retraits et intérêts saisis.'
+                      : POSITION_FOLLOWED_HELP
+                  }
                 />
               </TableHead>
               <TableHead
@@ -394,14 +420,18 @@ function PositionGroupEntries({
               >
                 <div className="flex justify-end">
                   <PositionColumnHelp
-                    label="Valorisé"
-                    description={POSITION_VALUED_HELP}
+                    label={singleBalance ? 'Solde valorisé' : 'Valorisé'}
+                    description={
+                      singleBalance
+                        ? 'Dernier solde saisi manuellement pour ce compte.'
+                        : POSITION_VALUED_HELP
+                    }
                   />
                 </div>
               </TableHead>
               {readOnly ? null : (
                 <TableHead
-                  className={`w-[9rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                  className={`w-[8rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
                 >
                   Actions
                 </TableHead>
@@ -459,7 +489,7 @@ function PositionGroupEntries({
                     <TableCell
                       className={ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS}
                     >
-                      <div className="flex min-w-[6.75rem] justify-end">
+                      <div className="flex min-w-[6.5rem] justify-end">
                         {archived ? (
                           <ArchivePortfolioPositionButton
                             accountId={accountId}
@@ -568,7 +598,21 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
 
 function getVisiblePositionGroups(
   positions: PortfolioPositionHoldingSummary[],
+  singleBalance: boolean,
 ) {
+  if (singleBalance) {
+    return [
+      {
+        assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.cash],
+        description:
+          'Solde bancaire suivi avec ses versements, retraits et intérêts.',
+        key: 'balance',
+        positions,
+        title: 'Solde du compte',
+      },
+    ];
+  }
+
   return POSITION_GROUP_DEFINITIONS.map((group) => ({
     ...group,
     positions: positions.filter((position) =>
@@ -577,7 +621,11 @@ function getVisiblePositionGroups(
   })).filter((group) => group.positions.length > 0);
 }
 
-function formatPositionCount(count: number) {
+function formatPositionCount(count: number, singleBalance: boolean) {
+  if (singleBalance) {
+    return `${count} solde${count > 1 ? 's' : ''}`;
+  }
+
   return `${count} position${count > 1 ? 's' : ''}`;
 }
 
@@ -590,6 +638,7 @@ function PositionMobileAccordionItem({
   position,
   positions,
   readOnly,
+  singleBalance,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -609,6 +658,7 @@ function PositionMobileAccordionItem({
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  singleBalance: boolean;
 }) {
   return (
     <AccordionItem value={position.id} className="border-border px-5 py-4">
@@ -626,6 +676,7 @@ function PositionMobileAccordionItem({
           currency={currency}
           latestValuation={latestValuation}
           position={position}
+          singleBalance={singleBalance}
         />
       </div>
 
@@ -720,20 +771,30 @@ function MobilePositionMetrics({
   currency,
   latestValuation,
   position,
+  singleBalance,
 }: {
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   position: PortfolioPositionHoldingSummary;
+  singleBalance: boolean;
 }) {
+  const followedLabel = singleBalance
+    ? 'Mouvements nets'
+    : POSITION_FOLLOWED_LABEL;
+  const followedHelp = singleBalance
+    ? 'Solde calculé depuis les versements, retraits et intérêts saisis.'
+    : POSITION_FOLLOWED_HELP;
+  const valuedLabel = singleBalance ? 'Solde valorisé' : 'Valorisé';
+  const valuedHelp = singleBalance
+    ? 'Dernier solde saisi manuellement pour ce compte.'
+    : POSITION_VALUED_HELP;
+
   return (
     <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
       <div className="min-w-0 space-y-1">
         <dt className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span>{POSITION_FOLLOWED_LABEL}</span>
-          <HelpPopover
-            label={POSITION_FOLLOWED_LABEL}
-            description={POSITION_FOLLOWED_HELP}
-          />
+          <span>{followedLabel}</span>
+          <HelpPopover label={followedLabel} description={followedHelp} />
         </dt>
         <dd className="text-sm font-medium text-white">
           {formatPositionFollowedValue(position, currency)}
@@ -741,8 +802,8 @@ function MobilePositionMetrics({
       </div>
       <div className="min-w-0 space-y-1 text-right">
         <dt className="inline-flex items-center justify-end gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span>Valorisé</span>
-          <HelpPopover label="Valorisé" description={POSITION_VALUED_HELP} />
+          <span>{valuedLabel}</span>
+          <HelpPopover label={valuedLabel} description={valuedHelp} />
         </dt>
         <dd>
           {latestValuation ? (

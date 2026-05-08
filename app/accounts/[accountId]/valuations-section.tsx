@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -96,6 +97,8 @@ export function ValuationHistorySection({
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
+  const copy = getValuationHistoryCopy(singleBalance, canCreateValuations);
 
   return (
     <section className="space-y-4">
@@ -111,7 +114,7 @@ export function ValuationHistorySection({
             onValuationsCreated={onValuationsCreated}
             positions={positions}
           />
-        ) : (
+        ) : singleBalance ? null : (
           <AddPortfolioPositionDialog
             accountId={accountId}
             accountKind={accountKind}
@@ -123,6 +126,7 @@ export function ValuationHistorySection({
       {valuationSnapshots.length > 0 ? (
         <div className="space-y-4">
           <AccountValuationChart
+            accountKind={accountKind}
             currency={currency}
             timeline={accountValuationTimeline}
           />
@@ -132,7 +136,10 @@ export function ValuationHistorySection({
               <AccountHistoryGroupCard key={group.dateKey}>
                 <AccountHistoryGroupHeader
                   label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
-                  description={`${group.snapshots.length} position${group.snapshots.length > 1 ? 's' : ''} valorisée${group.snapshots.length > 1 ? 's' : ''}`}
+                  description={getValuationGroupDescription(
+                    group.snapshots.length,
+                    singleBalance,
+                  )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
                     currency,
@@ -163,7 +170,7 @@ export function ValuationHistorySection({
                       <TableHead
                         className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
                       >
-                        Position
+                        {singleBalance ? 'Solde' : 'Position'}
                       </TableHead>
                       <TableHead
                         className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
@@ -249,7 +256,10 @@ export function ValuationHistorySection({
                 <AccountHistoryGroupHeader
                   compact
                   label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
-                  description={`${group.snapshots.length} position${group.snapshots.length > 1 ? 's' : ''}`}
+                  description={getCompactValuationGroupDescription(
+                    group.snapshots.length,
+                    singleBalance,
+                  )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
                     currency,
@@ -327,16 +337,8 @@ export function ValuationHistorySection({
       ) : (
         <AccountTabEmptyState
           label="Valorisations"
-          title={
-            canCreateValuations
-              ? 'Aucune valorisation pour le moment'
-              : "Ajoutez d'abord une position"
-          }
-          description={
-            canCreateValuations
-              ? "Enregistrez la valeur d'une position à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte."
-              : 'Une valorisation doit être rattachée à une position suivie. Ajoutez une position, puis revenez ici pour enregistrer sa valeur à une date donnée.'
-          }
+          title={copy.emptyTitle}
+          description={copy.emptyDescription}
           action={
             readOnly ? null : canCreateValuations ? (
               <AddPortfolioValuationDialog
@@ -345,7 +347,7 @@ export function ValuationHistorySection({
                 onValuationsCreated={onValuationsCreated}
                 positions={positions}
               />
-            ) : (
+            ) : singleBalance ? null : (
               <AddPortfolioPositionDialog
                 accountId={accountId}
                 accountKind={accountKind}
@@ -369,6 +371,63 @@ function getValuationSnapshotMetadata(
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function getValuationGroupDescription(
+  snapshotsCount: number,
+  singleBalance: boolean,
+) {
+  if (singleBalance) {
+    return 'Solde valorisé';
+  }
+
+  return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''} valorisée${snapshotsCount > 1 ? 's' : ''}`;
+}
+
+function getCompactValuationGroupDescription(
+  snapshotsCount: number,
+  singleBalance: boolean,
+) {
+  if (singleBalance) {
+    return 'Solde';
+  }
+
+  return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''}`;
+}
+
+function getValuationHistoryCopy(
+  singleBalance: boolean,
+  canCreateValuations: boolean,
+) {
+  if (canCreateValuations && singleBalance) {
+    return {
+      emptyDescription:
+        'Enregistrez le solde du compte à une date donnée pour suivre son évolution.',
+      emptyTitle: 'Aucune valorisation pour le moment',
+    };
+  }
+
+  if (canCreateValuations) {
+    return {
+      emptyDescription:
+        "Enregistrez la valeur d'une position à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte.",
+      emptyTitle: 'Aucune valorisation pour le moment',
+    };
+  }
+
+  if (singleBalance) {
+    return {
+      emptyDescription:
+        "Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant d'être valorisé.",
+      emptyTitle: 'Aucun solde à valoriser',
+    };
+  }
+
+  return {
+    emptyDescription:
+      'Une valorisation doit être rattachée à une position suivie. Ajoutez une position, puis revenez ici pour enregistrer sa valeur à une date donnée.',
+    emptyTitle: "Ajoutez d'abord une position",
+  };
 }
 
 function ArchivedPositionStatus() {

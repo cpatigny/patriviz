@@ -6,7 +6,11 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
-import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+} from '@/lib/types/portfolio';
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 import {
   type PersistPortfolioPositionMutationScope,
@@ -243,6 +247,10 @@ export async function createPrismaPortfolioPosition(
       return null;
     }
 
+    if (isSingleBalancePortfolioAccountKind(account.kind)) {
+      return null;
+    }
+
     const position = await transaction.portfolioPosition.create({
       data: getPortfolioPositionPersistenceData(input),
       select: portfolioPositionSelect,
@@ -463,8 +471,10 @@ async function lockActivePortfolioPositionAccountForMutation(
     'portfolioAccountId' | 'profileId'
   >,
 ) {
-  const accounts = await transaction.$queryRaw<Array<{ id: string }>>`
-    SELECT "id"
+  const accounts = await transaction.$queryRaw<
+    Array<{ id: string; kind: PortfolioAccountKind }>
+  >`
+    SELECT "id", "kind"
     FROM "PortfolioAccount"
     WHERE "id" = ${input.portfolioAccountId}
       AND "profileId" = ${input.profileId}

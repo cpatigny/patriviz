@@ -4,6 +4,7 @@
 
 import type {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_ACCOUNT_CATEGORIES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
@@ -12,6 +13,9 @@ import type {
 
 export type PortfolioAccountKind =
   (typeof PORTFOLIO_ACCOUNT_KINDS)[keyof typeof PORTFOLIO_ACCOUNT_KINDS];
+
+export type PortfolioAccountCategory =
+  (typeof PORTFOLIO_ACCOUNT_CATEGORIES)[keyof typeof PORTFOLIO_ACCOUNT_CATEGORIES];
 
 export type PortfolioPositionAssetType =
   (typeof PORTFOLIO_POSITION_ASSET_TYPES)[keyof typeof PORTFOLIO_POSITION_ASSET_TYPES];

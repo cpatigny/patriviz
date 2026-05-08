@@ -344,6 +344,42 @@ describe('PositionsSection', () => {
       screen.getByRole('heading', { name: 'Autres et liquidités' }),
     ).toBeInTheDocument();
   });
+
+  it('uses balance wording and hides manual position creation for bank savings', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '4500.00',
+            id: 'position-balance',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: /Solde 1/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Solde du compte' }),
+    ).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Mouvements nets');
+    expect(document.body).toHaveTextContent('Solde valorisé');
+    expect(
+      screen.queryByTestId('account-position-valuation-chart'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ajouter une position' }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 const positionFixture: PortfolioPositionHoldingSummary = {

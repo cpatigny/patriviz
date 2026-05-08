@@ -1,13 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 
 import { AccountValuationChart } from './account-valuation-chart';
 
 describe('AccountValuationChart', () => {
   it('shows an empty chart state without valuation timeline points', () => {
-    render(<AccountValuationChart currency="EUR" timeline={[]} />);
+    render(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        timeline={[]}
+      />,
+    );
 
     expect(screen.getByText('Aucune donnée à afficher')).toBeInTheDocument();
     expect(
@@ -20,6 +27,7 @@ describe('AccountValuationChart', () => {
 
     render(
       <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
         currency="EUR"
         timeline={incompleteAccountTimelineFixture}
       />,
@@ -27,6 +35,26 @@ describe('AccountValuationChart', () => {
 
     expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
     expect(screen.getByText('1/2 positions valorisées')).toBeInTheDocument();
+  });
+
+  it('uses balance-only copy for bank savings accounts', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
+        currency="EUR"
+        timeline={incompleteAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Évolution du solde')).toBeInTheDocument();
+    expect(screen.getByText('Solde')).toBeInTheDocument();
+    expect(screen.queryByText('Positions')).not.toBeInTheDocument();
+    expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Valorisations partielles'),
+    ).not.toBeInTheDocument();
   });
 });
 

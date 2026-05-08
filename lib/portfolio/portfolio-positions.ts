@@ -4,6 +4,7 @@
  */
 
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
+import { canCreateManualPortfolioPosition } from '@/lib/portfolio/portfolio-account-behavior';
 import { isPortfolioPositionAssetTypeAllowedForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
@@ -18,6 +19,7 @@ export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
+  singleBalancePositionAlreadyExists: 'SINGLE_BALANCE_POSITION_ALREADY_EXISTS',
 } as const;
 
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
@@ -236,6 +238,13 @@ export async function createPortfolioPosition(
     return {
       ok: false,
       code: CREATE_PORTFOLIO_POSITION_ERRORS.assetTypeNotAllowedForAccount,
+    };
+  }
+
+  if (!canCreateManualPortfolioPosition(accessibleAccount.kind)) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionAlreadyExists,
     };
   }
 

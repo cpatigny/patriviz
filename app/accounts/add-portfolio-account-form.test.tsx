@@ -15,6 +15,13 @@ describe('AddPortfolioAccountForm', () => {
     [PORTFOLIO_ACCOUNT_KINDS.per, 'PER'],
     [PORTFOLIO_ACCOUNT_KINDS.pee, 'PEE'],
     [PORTFOLIO_ACCOUNT_KINDS.perco, 'PERCO / PERECO'],
+    [PORTFOLIO_ACCOUNT_KINDS.livretA, 'Livret A'],
+    [PORTFOLIO_ACCOUNT_KINDS.ldds, 'LDDS'],
+    [PORTFOLIO_ACCOUNT_KINDS.lep, 'LEP'],
+    [PORTFOLIO_ACCOUNT_KINDS.pel, 'PEL'],
+    [PORTFOLIO_ACCOUNT_KINDS.cel, 'CEL'],
+    [PORTFOLIO_ACCOUNT_KINDS.termDeposit, 'Compte à terme'],
+    [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther, 'Autre épargne bancaire'],
   ])('renders %s as a selectable account type', (kind, label) => {
     render(
       <AddPortfolioAccountForm

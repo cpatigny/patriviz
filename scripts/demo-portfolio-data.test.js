@@ -138,6 +138,13 @@ describe('demo portfolio data', () => {
         'PER',
         'PEE',
         'PERCO',
+        'LIVRET_A',
+        'LDDS',
+        'LEP',
+        'PEL',
+        'CEL',
+        'TERM_DEPOSIT',
+        'BANK_SAVINGS_OTHER',
       ]),
     );
     expect(activeAssetTypes).toEqual(
@@ -191,10 +198,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 9,
-      positions: 19,
-      transactions: 30,
-      valuationSnapshots: 108,
+      accounts: 16,
+      positions: 26,
+      transactions: 37,
+      valuationSnapshots: 150,
     });
   });
 });

@@ -223,6 +223,36 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects adding a manual position to a single-balance account', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+    });
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+          label: 'Solde Livret A',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionAlreadyExists,
+    });
+
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects a missing label on update', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;

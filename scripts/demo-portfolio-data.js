@@ -546,6 +546,181 @@ const EXTRA_DEMO_ACCOUNTS = [
     ],
   },
   {
+    institution: 'Boursobank',
+    key: 'bank-livret-a',
+    kind: 'LIVRET_A',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Livret A`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'livret-a-balance',
+        label: 'Solde Livret A',
+        symbol: null,
+        valuations: ['9000', '9050', '9100', '9150', '9200', '9250'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '9000',
+        description: 'Solde initial Livret A',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'livret-a-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Boursobank',
+    key: 'bank-ldds',
+    kind: 'LDDS',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} LDDS`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'ldds-balance',
+        label: 'Solde LDDS',
+        symbol: null,
+        valuations: ['4200', '4220', '4240', '4260', '4280', '4300'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '4200',
+        description: 'Solde initial LDDS',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'ldds-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Crédit Agricole',
+    key: 'bank-lep',
+    kind: 'LEP',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} LEP`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'lep-balance',
+        label: 'Solde LEP',
+        symbol: null,
+        valuations: ['6200', '6250', '6300', '6350', '6400', '6450'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '6200',
+        description: 'Solde initial LEP',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'lep-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Crédit Mutuel',
+    key: 'bank-pel',
+    kind: 'PEL',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEL`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'pel-balance',
+        label: 'Solde PEL',
+        symbol: null,
+        valuations: ['15200', '15280', '15360', '15440', '15520', '15600'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '15200',
+        description: 'Solde initial PEL',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'pel-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Crédit Mutuel',
+    key: 'bank-cel',
+    kind: 'CEL',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} CEL`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'cel-balance',
+        label: 'Solde CEL',
+        symbol: null,
+        valuations: ['2600', '2610', '2620', '2630', '2640', '2650'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '2600',
+        description: 'Solde initial CEL',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'cel-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Monabanq',
+    key: 'bank-term-deposit',
+    kind: 'TERM_DEPOSIT',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Compte à terme`,
+    positions: [
+      {
+        assetType: 'CASH',
+        isin: null,
+        key: 'term-deposit-balance',
+        label: 'Capital placé',
+        symbol: null,
+        valuations: ['10000', '10050', '10100', '10150', '10200', '10250'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '10000',
+        description: 'Ouverture compte à terme',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'term-deposit-balance',
+      },
+    ],
+  },
+  {
+    institution: 'Banque Populaire',
+    key: 'bank-other-savings',
+    kind: 'BANK_SAVINGS_OTHER',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Autre épargne bancaire`,
+    positions: [
+      {
+        assetType: 'OTHER',
+        isin: null,
+        key: 'other-savings-balance',
+        label: 'Épargne bancaire diverse',
+        symbol: null,
+        valuations: ['1800', '1810', '1820', '1830', '1840', '1850'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '1800',
+        description: 'Solde initial épargne bancaire',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'other-savings-balance',
+      },
+    ],
+  },
+  {
     institution: 'Fortuneo',
     key: 'archived-history',
     kind: 'BROKERAGE',

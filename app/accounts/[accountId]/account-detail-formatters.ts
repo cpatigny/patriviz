@@ -12,6 +12,37 @@ import {
 } from '@/lib/formatters/money';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
+const ACCOUNT_DETAIL_DESCRIPTIONS = {
+  [PORTFOLIO_ACCOUNT_KINDS.pea]:
+    'Retrouvez les opérations passées sur ce PEA et suivez l’évolution de vos lignes au fil du temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.brokerage]:
+    'Retrouvez les opérations passées sur ce CTO et suivez l’évolution de vos lignes au fil du temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]:
+    'Retrouvez les opérations passées sur ce contrat et suivez l’évolution de vos supports dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.per]:
+    'Retrouvez les opérations passées sur ce PER et suivez l’évolution de vos supports retraite dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.pee]:
+    'Retrouvez les opérations passées sur ce PEE et suivez l’évolution de vos supports d’épargne salariale dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.perco]:
+    'Retrouvez les opérations passées sur ce PERCO et suivez l’évolution de vos supports d’épargne retraite collective dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.livretA]:
+    'Retrouvez les versements, retraits et intérêts de ce livret dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.ldds]:
+    'Retrouvez les versements, retraits et intérêts de ce livret dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.lep]:
+    'Retrouvez les versements, retraits et intérêts de ce livret dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.pel]:
+    'Retrouvez les mouvements et intérêts de ce plan d’épargne bancaire dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.cel]:
+    'Retrouvez les mouvements et intérêts de ce plan d’épargne bancaire dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]:
+    'Retrouvez le capital placé et les intérêts de ce compte à terme dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]:
+    'Retrouvez les mouvements et intérêts de cette épargne bancaire dans le temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.crypto]:
+    'Retrouvez les opérations passées sur ce compte crypto et suivez l’évolution de vos actifs dans le temps.',
+} as const satisfies Record<PortfolioAccountKind, string>;
+
 /**
  * Formats a persisted UTC date for French account-detail tables.
  *
@@ -91,20 +122,5 @@ export function formatQuantity(quantity: string) {
  * @returns French helper copy for the account detail header.
  */
 export function getAccountDetailDescription(accountKind: PortfolioAccountKind) {
-  switch (accountKind) {
-    case PORTFOLIO_ACCOUNT_KINDS.pea:
-      return 'Retrouvez les opérations passées sur ce PEA et suivez l’évolution de vos lignes au fil du temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.brokerage:
-      return 'Retrouvez les opérations passées sur ce CTO et suivez l’évolution de vos lignes au fil du temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.lifeInsurance:
-      return 'Retrouvez les opérations passées sur ce contrat et suivez l’évolution de vos supports dans le temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.per:
-      return 'Retrouvez les opérations passées sur ce PER et suivez l’évolution de vos supports retraite dans le temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.pee:
-      return 'Retrouvez les opérations passées sur ce PEE et suivez l’évolution de vos supports d’épargne salariale dans le temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.perco:
-      return 'Retrouvez les opérations passées sur ce PERCO et suivez l’évolution de vos supports d’épargne retraite collective dans le temps.';
-    case PORTFOLIO_ACCOUNT_KINDS.crypto:
-      return 'Retrouvez les opérations passées sur ce compte crypto et suivez l’évolution de vos actifs dans le temps.';
-  }
+  return ACCOUNT_DETAIL_DESCRIPTIONS[accountKind];
 }

@@ -22,6 +22,13 @@ const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.per]: PiggyBank,
   [PORTFOLIO_ACCOUNT_KINDS.pee]: PiggyBank,
   [PORTFOLIO_ACCOUNT_KINDS.perco]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.livretA]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.ldds]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.lep]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.pel]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.cel]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: PiggyBank,
 } as const;
 
 type PortfolioAccountKindIconProps = LucideProps & {

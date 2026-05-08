@@ -37,4 +37,28 @@ describe('portfolio position account capabilities', () => {
       ),
     ).toBe(false);
   });
+
+  it.each([
+    PORTFOLIO_ACCOUNT_KINDS.livretA,
+    PORTFOLIO_ACCOUNT_KINDS.ldds,
+    PORTFOLIO_ACCOUNT_KINDS.lep,
+    PORTFOLIO_ACCOUNT_KINDS.pel,
+    PORTFOLIO_ACCOUNT_KINDS.cel,
+    PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+    PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
+  ])('treats %s as a bank savings account', (accountKind) => {
+    expect(getDefaultPortfolioAccountTradeInputMode(accountKind)).toBe(
+      PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly,
+    );
+    expect(getPortfolioAccountAllowedPositionAssetTypes(accountKind)).toEqual([
+      PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      PORTFOLIO_POSITION_ASSET_TYPES.other,
+    ]);
+    expect(
+      isPortfolioPositionAssetTypeAllowedForAccountKind(
+        accountKind,
+        PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      ),
+    ).toBe(false);
+  });
 });

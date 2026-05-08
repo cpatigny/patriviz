@@ -21,6 +21,7 @@ const POSITION_INCOME_ASSET_TYPES = new Set<PortfolioPositionAssetType>([
   PORTFOLIO_POSITION_ASSET_TYPES.sicav,
   PORTFOLIO_POSITION_ASSET_TYPES.fcp,
   PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+  PORTFOLIO_POSITION_ASSET_TYPES.cash,
   PORTFOLIO_POSITION_ASSET_TYPES.scpi,
   PORTFOLIO_POSITION_ASSET_TYPES.bond,
 ]);
@@ -66,6 +67,10 @@ export function getPortfolioTransactionKindDisplayLabel(
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
     return 'Revenu SCPI';
+  }
+
+  if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
+    return 'Intérêt';
   }
 
   if (

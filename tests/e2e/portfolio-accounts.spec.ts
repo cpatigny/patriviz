@@ -87,6 +87,42 @@ const accountTypeCreationScenarios: AccountTypeCreationScenario[] = [
     name: 'PERCO E2E',
   },
   {
+    kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.livretA],
+    name: 'Livret A E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.ldds,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.ldds],
+    name: 'LDDS E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.lep,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.lep],
+    name: 'LEP E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.pel,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.pel],
+    name: 'PEL E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.cel,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.cel],
+    name: 'CEL E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.termDeposit],
+    name: 'Compte à terme E2E',
+  },
+  {
+    kind: PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
+    label:
+      PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther],
+    name: 'Autre épargne bancaire E2E',
+  },
+  {
     kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
     label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.crypto],
     name: 'Crypto E2E',
@@ -203,6 +239,37 @@ const accountPositionCompatibilityScenarios: AccountPositionCompatibilityScenari
       forbiddenPositionTypes: amountWrapperForbiddenPositionTypes,
     },
   ];
+
+const singleBalanceAccountScenarios = [
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+    accountName: 'Livret A solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.ldds,
+    accountName: 'LDDS solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.lep,
+    accountName: 'LEP solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+    accountName: 'PEL solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.cel,
+    accountName: 'CEL solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.termDeposit,
+    accountName: 'Compte à terme solde unique',
+  },
+  {
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
+    accountName: 'Autre épargne bancaire solde unique',
+  },
+];
 
 test('authenticated users can create a portfolio account from the accounts page', async ({
   context,
@@ -332,6 +399,34 @@ test('position creation only exposes account-compatible position types', async (
 
     await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: 'Annuler' }).click();
+  }
+});
+
+test('single-balance bank savings accounts do not expose manual position creation', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'single-balance-accounts@example.com',
+    name: 'Single Balance Accounts',
+  });
+
+  for (const scenario of singleBalanceAccountScenarios) {
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: scenario.accountName,
+      kind: scenario.accountKind,
+      institution: 'Banque E2E',
+    });
+
+    await page.goto(getAccountRoute(account.id));
+    await openAccountDetailTab(page, 'Positions');
+
+    await expect(page.getByRole('tab', { name: /Solde/i })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Ajouter une position' }),
+    ).toHaveCount(0);
+    await expect(page.getByText('Aucun solde configuré')).toBeVisible();
   }
 });
 

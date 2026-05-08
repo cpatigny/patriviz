@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
@@ -141,16 +142,48 @@ describe('AccountsPage', () => {
 
     expect(countPrismaPortfolioAccountsLinkedDataMock).not.toHaveBeenCalled();
   });
+
+  it('groups active accounts by portfolio category', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA actif', 'PEA'),
+      createAccount('account-pee', 'PEE entreprise', 'PEE'),
+      createAccount('account-livret-a', 'Livret A sécurité', 'LIVRET_A'),
+      createAccount('account-crypto', 'Wallet crypto', 'CRYPTO'),
+    ]);
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Investissement' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Épargne salariale' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Épargne bancaire' }),
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Crypto' })).toBeVisible();
+    expect(screen.getByText('PEA actif')).toBeVisible();
+    expect(screen.getByText('PEE entreprise')).toBeVisible();
+    expect(screen.getByText('Livret A sécurité')).toBeVisible();
+    expect(screen.getByText('Wallet crypto')).toBeVisible();
+  });
 });
 
-function createAccount(id: string, name: string) {
+function createAccount(id: string, name: string, kind = 'PEA') {
   return {
     createdAt: new Date('2026-05-01T00:00:00.000Z'),
     currency: 'EUR',
     id,
     institution: 'Boursobank',
     isArchived: true,
-    kind: 'PEA',
+    kind,
     name,
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
   };

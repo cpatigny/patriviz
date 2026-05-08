@@ -50,6 +50,13 @@ describe('portfolio account form validation', () => {
     ['PER retraite', PORTFOLIO_ACCOUNT_KINDS.per],
     ['PEE entreprise', PORTFOLIO_ACCOUNT_KINDS.pee],
     ['PERCO collectif', PORTFOLIO_ACCOUNT_KINDS.perco],
+    ['Livret A', PORTFOLIO_ACCOUNT_KINDS.livretA],
+    ['LDDS', PORTFOLIO_ACCOUNT_KINDS.ldds],
+    ['LEP', PORTFOLIO_ACCOUNT_KINDS.lep],
+    ['PEL', PORTFOLIO_ACCOUNT_KINDS.pel],
+    ['CEL', PORTFOLIO_ACCOUNT_KINDS.cel],
+    ['Compte à terme', PORTFOLIO_ACCOUNT_KINDS.termDeposit],
+    ['Autre épargne bancaire', PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther],
   ])('accepts %s as an account kind', (name, kind) => {
     const formData = new FormData();
     formData.set('name', name);

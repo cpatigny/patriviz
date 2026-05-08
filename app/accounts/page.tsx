@@ -9,13 +9,20 @@ import { CardLabel } from '@/components/ui/card-label';
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_CATEGORIES,
+  PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS,
+  PORTFOLIO_ACCOUNT_CATEGORY_LABELS,
+  PORTFOLIO_ACCOUNT_KIND_CATEGORIES,
+  PORTFOLIO_ACCOUNT_KIND_LABELS,
+} from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   countPrismaPortfolioAccountsLinkedData,
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
+import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
 import { DeletePortfolioAccountButton } from './delete-portfolio-account-button';
@@ -24,6 +31,12 @@ import { RestorePortfolioAccountButton } from './restore-portfolio-account-butto
 
 const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
+const ACCOUNT_CATEGORY_ORDER = [
+  PORTFOLIO_ACCOUNT_CATEGORIES.investment,
+  PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings,
+  PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings,
+  PORTFOLIO_ACCOUNT_CATEGORIES.crypto,
+] as const;
 
 type AccountsPageProps = {
   searchParams: Promise<{
@@ -59,6 +72,7 @@ export default async function AccountsPage({
       )
     : new Map<string, number>();
   const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const accountGroups = groupPortfolioAccountsByCategory(accounts);
   const emptyState = getAccountsEmptyState(showsArchivedAccounts);
 
   return (
@@ -73,9 +87,10 @@ export default async function AccountsPage({
               </h1>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              Créez vos comptes patrimoniaux pour organiser votre PEA, votre
-              assurance-vie, votre CTO et votre poche crypto avant d’y ajouter
-              vos positions et opérations.
+              Créez vos comptes patrimoniaux pour organiser vos enveloppes
+              d’investissement, votre épargne salariale, vos livrets bancaires
+              et votre poche crypto avant d’y ajouter vos positions et
+              opérations.
             </p>
           </div>
 
@@ -109,62 +124,37 @@ export default async function AccountsPage({
           </TabsNavigationList>
 
           {accounts.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {accounts.map((account) => {
-                return (
-                  <Card key={account.id} className="px-6 py-6">
-                    <div className="space-y-5">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-2">
-                          <CardLabel>
-                            {PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}
-                          </CardLabel>
-                          <CardTitle size="lg">{account.name}</CardTitle>
-                        </div>
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                          <PortfolioAccountKindIcon
-                            kind={account.kind}
-                            aria-hidden="true"
-                            className="h-4.5 w-4.5"
-                          />
-                        </span>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                          <Building2 aria-hidden="true" className="h-4 w-4" />
-                          <span>
-                            {account.institution ??
-                              'Établissement non renseigné'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <ActionArrowLink href={getAccountRoute(account.id)}>
-                        Voir le compte
-                      </ActionArrowLink>
-                      {showsArchivedAccounts ? (
-                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                          <RestorePortfolioAccountButton
-                            accountId={account.id}
-                            size="default"
-                          />
-                          <DeletePortfolioAccountButton
-                            accountId={account.id}
-                            accountName={account.name}
-                            hasLinkedData={
-                              (archivedAccountLinkedDataCounts.get(
-                                account.id,
-                              ) ?? 0) > 0
-                            }
-                            size="default"
-                          />
-                        </div>
-                      ) : null}
+            <div className="space-y-8">
+              {accountGroups.map((group) => (
+                <section key={group.category} className="space-y-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base font-semibold text-white">
+                        {PORTFOLIO_ACCOUNT_CATEGORY_LABELS[group.category]}
+                      </h2>
+                      <span className="rounded-full bg-app-fill-strong px-2 py-0.5 text-xs text-zinc-300">
+                        {group.accounts.length}
+                      </span>
                     </div>
-                  </Card>
-                );
-              })}
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      {PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS[group.category]}
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {group.accounts.map((account) => (
+                      <PortfolioAccountCard
+                        key={account.id}
+                        account={account}
+                        linkedDataCount={
+                          archivedAccountLinkedDataCounts.get(account.id) ?? 0
+                        }
+                        showsArchivedAccounts={showsArchivedAccounts}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
             </div>
           ) : (
             <Card className="px-6 py-8">
@@ -206,6 +196,70 @@ function getAccountsEmptyState(showsArchivedAccounts: boolean) {
   return {
     title: 'Aucun compte créé pour le moment',
     description:
-      'Créez votre premier compte d’investissement pour commencer à organiser vos placements entre PEA, assurance-vie, CTO et crypto.',
+      'Créez votre premier compte pour commencer à organiser vos placements, votre épargne bancaire et votre poche crypto.',
   };
+}
+
+function groupPortfolioAccountsByCategory(accounts: PortfolioAccountSummary[]) {
+  return ACCOUNT_CATEGORY_ORDER.map((category) => ({
+    accounts: accounts.filter(
+      (account) => PORTFOLIO_ACCOUNT_KIND_CATEGORIES[account.kind] === category,
+    ),
+    category,
+  })).filter((group) => group.accounts.length > 0);
+}
+
+function PortfolioAccountCard({
+  account,
+  linkedDataCount,
+  showsArchivedAccounts,
+}: {
+  account: PortfolioAccountSummary;
+  linkedDataCount: number;
+  showsArchivedAccounts: boolean;
+}) {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-2">
+            <CardLabel>{PORTFOLIO_ACCOUNT_KIND_LABELS[account.kind]}</CardLabel>
+            <CardTitle size="lg">{account.name}</CardTitle>
+          </div>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+            <PortfolioAccountKindIcon
+              kind={account.kind}
+              aria-hidden="true"
+              className="h-4.5 w-4.5"
+            />
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <Building2 aria-hidden="true" className="h-4 w-4" />
+            <span>{account.institution ?? 'Établissement non renseigné'}</span>
+          </div>
+        </div>
+
+        <ActionArrowLink href={getAccountRoute(account.id)}>
+          Voir le compte
+        </ActionArrowLink>
+        {showsArchivedAccounts ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <RestorePortfolioAccountButton
+              accountId={account.id}
+              size="default"
+            />
+            <DeletePortfolioAccountButton
+              accountId={account.id}
+              accountName={account.name}
+              hasLinkedData={linkedDataCount > 0}
+              size="default"
+            />
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
 }

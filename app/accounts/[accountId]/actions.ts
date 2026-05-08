@@ -481,6 +481,17 @@ function getCreatePortfolioPositionServiceErrorState(
     });
   }
 
+  if (
+    code === CREATE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionAlreadyExists
+  ) {
+    return actionErrorState({
+      focusField: null,
+      labelError: null,
+      message:
+        'Ce type de compte suit un solde unique. Ajoutez des mouvements ou des valorisations sur le solde existant.',
+    });
+  }
+
   return actionErrorState({
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
