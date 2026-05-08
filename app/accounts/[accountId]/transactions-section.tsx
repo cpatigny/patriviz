@@ -22,6 +22,10 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
 } from '@/lib/constants/portfolio';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import type {
   PortfolioAccountKind,
@@ -89,6 +93,7 @@ export function TransactionsSection({
   const transactionsByMonth = groupTransactionsByMonth(transactions);
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
+  const copy = getTransactionsSectionCopy(accountKind);
 
   return (
     <section className="space-y-4">
@@ -207,11 +212,15 @@ export function TransactionsSection({
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal">
                             <p className="font-medium text-white">
-                              {getTransactionKindLabel(transaction)}
+                              {getTransactionKindLabel(
+                                accountKind,
+                                transaction,
+                              )}
                             </p>
                           </TableCell>
                           <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
                             <TransactionDetailCell
+                              accountKind={accountKind}
                               isLinkedToArchivedPosition={isLinkedToArchivedPosition(
                                 transaction,
                                 activePositionIds,
@@ -263,7 +272,7 @@ export function TransactionsSection({
         <AccountTabEmptyState
           label="Opérations"
           title="Aucune opération pour le moment"
-          description="Commencez par enregistrer les versements, retraits, revenus de positions ou frais déjà passés sur ce compte."
+          description={copy.emptyDescription}
           action={
             readOnly ? null : (
               <AddPortfolioTransactionDialog
@@ -302,7 +311,10 @@ function TransactionMobileAccordionItem({
   transaction: PortfolioTransactionSummary;
 }) {
   const summaryLabel = getTransactionMobileSummaryLabel(transaction);
-  const summaryHeading = getTransactionMobileSummaryHeading(transaction);
+  const summaryHeading = getTransactionMobileSummaryHeading(
+    accountKind,
+    transaction,
+  );
   const note = transaction.description?.trim() || null;
   const isArchivedLinkedTransaction = isLinkedToArchivedPosition(
     transaction,
@@ -330,7 +342,7 @@ function TransactionMobileAccordionItem({
           ) : null}
           {isArchivedLinkedTransaction ? (
             <p className="pt-1 text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
-              Position archivée
+              {getArchivedLinkedTransactionLabel(accountKind)}
             </p>
           ) : null}
         </div>
@@ -355,6 +367,7 @@ function TransactionMobileAccordionItem({
               label="Détail"
               value={
                 <TransactionDetailCell
+                  accountKind={accountKind}
                   isLinkedToArchivedPosition={isArchivedLinkedTransaction}
                   transaction={transaction}
                   hidePrimaryLabel={Boolean(transaction.assetLabel)}
@@ -404,10 +417,12 @@ function shouldShowTransactionDetailDisclosure(
 }
 
 function TransactionDetailCell({
+  accountKind,
   hidePrimaryLabel = false,
   isLinkedToArchivedPosition,
   transaction,
 }: {
+  accountKind: PortfolioAccountKind;
   hidePrimaryLabel?: boolean;
   isLinkedToArchivedPosition: boolean;
   transaction: PortfolioTransactionSummary;
@@ -418,7 +433,9 @@ function TransactionDetailCell({
         <p className="text-sm text-muted-foreground">
           {transaction.description ?? '—'}
         </p>
-        {isLinkedToArchivedPosition ? <ArchivedPositionStatus /> : null}
+        {isLinkedToArchivedPosition ? (
+          <ArchivedPositionStatus accountKind={accountKind} />
+        ) : null}
       </div>
     );
   }
@@ -442,15 +459,21 @@ function TransactionDetailCell({
           ))}
         </dl>
       ) : null}
-      {isLinkedToArchivedPosition ? <ArchivedPositionStatus /> : null}
+      {isLinkedToArchivedPosition ? (
+        <ArchivedPositionStatus accountKind={accountKind} />
+      ) : null}
     </div>
   );
 }
 
-function ArchivedPositionStatus() {
+function ArchivedPositionStatus({
+  accountKind,
+}: {
+  accountKind: PortfolioAccountKind;
+}) {
   return (
     <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
-      Position archivée
+      {getArchivedLinkedTransactionLabel(accountKind)}
     </p>
   );
 }
@@ -633,9 +656,10 @@ function getTransactionMobileSummaryLabel(
 }
 
 function getTransactionMobileSummaryHeading(
+  accountKind: PortfolioAccountKind,
   transaction: PortfolioTransactionSummary,
 ) {
-  const typeLabel = getTransactionKindLabel(transaction);
+  const typeLabel = getTransactionKindLabel(accountKind, transaction);
 
   if (!transaction.assetLabel) {
     return typeLabel;
@@ -644,11 +668,48 @@ function getTransactionMobileSummaryHeading(
   return `${typeLabel} · ${transaction.assetLabel}`;
 }
 
-function getTransactionKindLabel(transaction: PortfolioTransactionSummary) {
+function getTransactionKindLabel(
+  accountKind: PortfolioAccountKind,
+  transaction: PortfolioTransactionSummary,
+) {
   return getPortfolioTransactionKindDisplayLabel(
     transaction.kind,
     transaction.assetType,
+    accountKind,
   );
+}
+
+function getArchivedLinkedTransactionLabel(accountKind: PortfolioAccountKind) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return 'Solde archivé';
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return 'Support archivé';
+  }
+
+  return 'Position archivée';
+}
+
+function getTransactionsSectionCopy(accountKind: PortfolioAccountKind) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return {
+      emptyDescription:
+        'Commencez par enregistrer le solde initial, puis les versements, retraits et intérêts déjà passés sur ce compte.',
+    };
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return {
+      emptyDescription:
+        'Commencez par enregistrer les versements, arbitrages, déblocages, distributions ou frais déjà passés sur ce plan.',
+    };
+  }
+
+  return {
+    emptyDescription:
+      'Commencez par enregistrer les versements, retraits, revenus de positions ou frais déjà passés sur ce compte.',
+  };
 }
 
 function isPositionValuationTransaction(

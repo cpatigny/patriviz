@@ -10,6 +10,7 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
+import { isEmployeeSavingsPortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { getDefaultPortfolioPositionAssetTypeForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
@@ -34,19 +35,20 @@ export function AddPortfolioPositionDialog({
 }: AddPortfolioPositionDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const copy = getAddPortfolioPositionDialogCopy(accountKind);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <PrimaryDialogTrigger>
         <Plus aria-hidden="true" className="h-4 w-4" />
-        <span>Ajouter une position</span>
+        <span>{copy.triggerLabel}</span>
       </PrimaryDialogTrigger>
 
       <DialogContent>
         <DialogFormHeader
           label="Ajout"
-          title="Ajouter une position"
-          description="Créez une ligne d’actif pour pouvoir y rattacher ensuite vos opérations d’ouverture, d’achat, de vente ou de revenu."
+          title={copy.title}
+          description={copy.description}
         />
 
         <div className="mt-6">
@@ -84,4 +86,22 @@ export function AddPortfolioPositionDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function getAddPortfolioPositionDialogCopy(accountKind: PortfolioAccountKind) {
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return {
+      description:
+        'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.',
+      title: 'Ajouter un support',
+      triggerLabel: 'Ajouter un support',
+    };
+  }
+
+  return {
+    description:
+      "Créez une ligne d'actif pour pouvoir y rattacher ensuite vos opérations d'ouverture, d'achat, de vente ou de revenu.",
+    title: 'Ajouter une position',
+    triggerLabel: 'Ajouter une position',
+  };
 }

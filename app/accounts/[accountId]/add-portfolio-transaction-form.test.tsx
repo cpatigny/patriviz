@@ -154,6 +154,72 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Position')).toBeVisible();
   });
 
+  it('uses support wording for employee savings operation choices and notices', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEE"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+        }}
+        positions={[]}
+      />,
+    );
+
+    expect(screen.getByText('Aucun support disponible')).toBeVisible();
+    expect(
+      screen.getByText(
+        "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.",
+      ),
+    ).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.getByText('Support')).toBeVisible();
+    expect(
+      screen.getAllByText('Versement / arbitrage entrant'),
+    ).not.toHaveLength(0);
+    expect(screen.getByText('Arbitrage sortant / déblocage')).toBeVisible();
+  });
+
+  it('uses balance wording and hides account-level choices for bank savings operations', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIVRET_A"
+        initialValues={{
+          ...initialValues,
+          kind: 'POSITION_OPENING',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'CASH',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1200.00',
+            label: 'Solde Livret A',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.queryByText('Compte')).toBeNull();
+    expect(screen.getByText('Solde')).toBeVisible();
+    expect(screen.getAllByText('Solde initial')).not.toHaveLength(0);
+    expect(screen.getByText('Versement')).toBeVisible();
+    expect(screen.getByText('Retrait')).toBeVisible();
+    expect(screen.getByText('Intérêt')).toBeVisible();
+  });
+
   it('shows an amount-based buy form for assurance-vie accounts', () => {
     render(
       <AddPortfolioTransactionForm

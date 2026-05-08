@@ -132,7 +132,13 @@ describe('AddPortfolioPositionForm', () => {
       );
 
       expect(
-        screen.getByRole('combobox', { name: 'Type de position' }),
+        screen.getByRole('combobox', {
+          name:
+            accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+            accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+              ? 'Type de support'
+              : 'Type de position',
+        }),
       ).toHaveTextContent(defaultAssetTypeLabel);
     },
   );

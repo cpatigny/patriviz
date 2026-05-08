@@ -26,7 +26,10 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -104,6 +107,8 @@ export function PositionsSection({
     'active',
   );
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
+  const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
+  const copy = getPositionsSectionCopy(singleBalance, employeeSavings);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
 
@@ -129,7 +134,7 @@ export function PositionsSection({
               )}
               onClick={() => setPositionStatus('active')}
             >
-              {singleBalance ? 'Solde' : 'Suivies'}
+              {copy.activeTabLabel}
               <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
                 {activePositions.length}
               </span>
@@ -178,17 +183,16 @@ export function PositionsSection({
               emptyDescription={
                 singleBalance
                   ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
-                  : "Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement."
+                  : copy.emptyActiveDescription
               }
-              emptyLabel={singleBalance ? 'Solde' : 'Positions'}
+              emptyLabel={copy.emptyActiveLabel}
               emptyTitle={
-                singleBalance
-                  ? 'Aucun solde configuré'
-                  : 'Aucune position suivie pour le moment'
+                singleBalance ? 'Aucun solde configuré' : copy.emptyActiveTitle
               }
               latestPositionValuations={latestPositionValuations}
               positions={activePositions}
               readOnly={readOnly}
+              employeeSavings={employeeSavings}
               singleBalance={singleBalance}
               onPositionCreated={onPositionCreated}
               onPositionDeleted={onPositionDeleted}
@@ -202,12 +206,13 @@ export function PositionsSection({
             accountKind={accountKind}
             archived
             currency={currency}
-            emptyDescription="Les positions archivées apparaîtront ici lorsqu'elles ne sont plus suivies mais que leur historique doit rester consultable."
+            emptyDescription={copy.emptyArchivedDescription}
             emptyLabel="Archives"
-            emptyTitle="Aucune position archivée"
+            emptyTitle={copy.emptyArchivedTitle}
             latestPositionValuations={latestPositionValuations}
             positions={archivedPositions}
             readOnly={readOnly}
+            employeeSavings={employeeSavings}
             singleBalance={singleBalance}
             onPositionUpdated={onPositionUpdated}
           />
@@ -232,6 +237,7 @@ function PositionList({
   onTransactionCreated,
   positions,
   readOnly,
+  employeeSavings,
   singleBalance,
 }: {
   accountId: string;
@@ -257,6 +263,7 @@ function PositionList({
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  employeeSavings: boolean;
   singleBalance: boolean;
 }) {
   if (positions.length === 0) {
@@ -314,6 +321,7 @@ function PositionList({
             positions={group.positions}
             readOnly={readOnly}
             referencePositions={positions}
+            employeeSavings={employeeSavings}
             singleBalance={singleBalance}
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
@@ -337,6 +345,7 @@ function PositionGroupEntries({
   positions,
   readOnly,
   referencePositions,
+  employeeSavings,
   singleBalance,
 }: {
   accountId: string;
@@ -357,6 +366,7 @@ function PositionGroupEntries({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   referencePositions: PortfolioPositionHoldingSummary[];
+  employeeSavings: boolean;
   singleBalance: boolean;
 }) {
   return (
@@ -376,6 +386,7 @@ function PositionGroupEntries({
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
+              employeeSavings={employeeSavings}
               singleBalance={singleBalance}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
@@ -392,7 +403,7 @@ function PositionGroupEntries({
               <TableHead
                 className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
-                {singleBalance ? 'Solde' : 'Position'}
+                {getPositionColumnLabel(singleBalance, employeeSavings)}
               </TableHead>
               <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 Type
@@ -621,6 +632,63 @@ function getVisiblePositionGroups(
   })).filter((group) => group.positions.length > 0);
 }
 
+function getPositionsSectionCopy(
+  singleBalance: boolean,
+  employeeSavings: boolean,
+) {
+  if (singleBalance) {
+    return {
+      activeTabLabel: 'Solde',
+      emptyActiveDescription:
+        'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
+      emptyActiveLabel: 'Solde',
+      emptyActiveTitle: 'Aucun solde configuré',
+      emptyArchivedDescription:
+        "Les soldes archivés apparaîtront ici lorsqu'ils ne sont plus suivis mais que leur historique doit rester consultable.",
+      emptyArchivedTitle: 'Aucun solde archivé',
+    };
+  }
+
+  if (employeeSavings) {
+    return {
+      activeTabLabel: 'Supports',
+      emptyActiveDescription:
+        'Ajoutez un premier support pour commencer à suivre le contenu de ce plan.',
+      emptyActiveLabel: 'Supports',
+      emptyActiveTitle: 'Aucun support suivi pour le moment',
+      emptyArchivedDescription:
+        "Les supports archivés apparaîtront ici lorsqu'ils ne sont plus suivis mais que leur historique doit rester consultable.",
+      emptyArchivedTitle: 'Aucun support archivé',
+    };
+  }
+
+  return {
+    activeTabLabel: 'Suivies',
+    emptyActiveDescription:
+      "Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement.",
+    emptyActiveLabel: 'Positions',
+    emptyActiveTitle: 'Aucune position suivie pour le moment',
+    emptyArchivedDescription:
+      "Les positions archivées apparaîtront ici lorsqu'elles ne sont plus suivies mais que leur historique doit rester consultable.",
+    emptyArchivedTitle: 'Aucune position archivée',
+  };
+}
+
+function getPositionColumnLabel(
+  singleBalance: boolean,
+  employeeSavings: boolean,
+) {
+  if (singleBalance) {
+    return 'Solde';
+  }
+
+  if (employeeSavings) {
+    return 'Support';
+  }
+
+  return 'Position';
+}
+
 function formatPositionCount(count: number, singleBalance: boolean) {
   if (singleBalance) {
     return `${count} solde${count > 1 ? 's' : ''}`;
@@ -638,6 +706,7 @@ function PositionMobileAccordionItem({
   position,
   positions,
   readOnly,
+  employeeSavings,
   singleBalance,
   onPositionDeleted,
   onPositionUpdated,
@@ -658,6 +727,7 @@ function PositionMobileAccordionItem({
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
+  employeeSavings: boolean;
   singleBalance: boolean;
 }) {
   return (
@@ -682,7 +752,7 @@ function PositionMobileAccordionItem({
 
       <div className="mt-3 flex items-center justify-between gap-4">
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-          Détails de la position
+          {employeeSavings ? 'Détails du support' : 'Détails de la position'}
         </AccordionTrigger>
         {readOnly ? null : (
           <div className="shrink-0">

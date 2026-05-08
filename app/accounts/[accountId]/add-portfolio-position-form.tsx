@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
+import { isEmployeeSavingsPortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import {
   getDefaultPortfolioPositionAssetTypeForAccountKind,
   getPortfolioAccountAllowedPositionAssetTypes,
@@ -340,6 +341,7 @@ function PortfolioPositionFormView({
   const selectedAssetTypeHelp = getPortfolioPositionAssetTypeHelp(assetType);
   const portfolioPositionTypeOptions =
     getPortfolioAccountAllowedPositionAssetTypes(accountKind);
+  const copy = getPortfolioPositionFormCopy(accountKind);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -359,11 +361,11 @@ function PortfolioPositionFormView({
 
       <PositionFormSection
         title="Identification"
-        description="Nommez la ligne telle que vous voulez la retrouver dans le compte."
+        description={copy.identificationDescription}
       >
         <AccountFormField
           id="portfolio-position-label"
-          label="Nom de la position"
+          label={copy.labelField}
           required
         >
           <Input
@@ -414,12 +416,9 @@ function PortfolioPositionFormView({
         </div>
       </PositionFormSection>
 
-      <PositionFormSection
-        title="Suivi"
-        description="Le type détermine les champs proposés pour les opérations, les valorisations et les calculs."
-      >
+      <PositionFormSection title="Suivi" description={copy.trackingDescription}>
         <div className="space-y-2">
-          <FormFieldLabel required>Type de position</FormFieldLabel>
+          <FormFieldLabel required>{copy.typeField}</FormFieldLabel>
           <input type="hidden" name="assetType" value={assetType} />
           <Select
             value={assetType}
@@ -433,7 +432,7 @@ function PortfolioPositionFormView({
             }
           >
             <SelectTrigger
-              aria-label="Type de position"
+              aria-label={copy.typeField}
               className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
               size="lg"
               disabled={pending || assetTypeLocked}
@@ -498,6 +497,28 @@ function PortfolioPositionFormView({
       />
     </form>
   );
+}
+
+function getPortfolioPositionFormCopy(accountKind: PortfolioAccountKind) {
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return {
+      identificationDescription:
+        'Nommez le support tel qu’il apparaît sur votre relevé du plan.',
+      labelField: 'Nom du support',
+      trackingDescription:
+        'Le type de support détermine les champs proposés pour les opérations, les valorisations et les calculs.',
+      typeField: 'Type de support',
+    };
+  }
+
+  return {
+    identificationDescription:
+      'Nommez la ligne telle que vous voulez la retrouver dans le compte.',
+    labelField: 'Nom de la position',
+    trackingDescription:
+      'Le type détermine les champs proposés pour les opérations, les valorisations et les calculs.',
+    typeField: 'Type de position',
+  };
 }
 
 function defaultPortfolioPositionTypeOption(

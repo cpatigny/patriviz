@@ -8,7 +8,12 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
+  PortfolioAccountKind,
   PortfolioPositionAssetType,
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
@@ -56,11 +61,26 @@ export function isPortfolioPositionTransactionKindAllowedForAssetType(
 export function getPortfolioTransactionKindDisplayLabel(
   kind: PortfolioTransactionKind,
   assetType: PortfolioPositionAssetType | null = null,
-) {
+  accountKind: PortfolioAccountKind | null = null,
+): string {
+  if (accountKind && isSingleBalancePortfolioAccountKind(accountKind)) {
+    return getSingleBalanceTransactionKindDisplayLabel(kind);
+  }
+
+  if (accountKind && isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return getEmployeeSavingsTransactionKindDisplayLabel(kind, assetType);
+  }
+
   if (kind !== PORTFOLIO_TRANSACTION_KINDS.dividend) {
     return PORTFOLIO_TRANSACTION_KIND_LABELS[kind];
   }
 
+  return getIncomeTransactionKindDisplayLabel(assetType);
+}
+
+function getIncomeTransactionKindDisplayLabel(
+  assetType: PortfolioPositionAssetType | null,
+) {
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
     return 'Coupon';
   }
@@ -84,4 +104,45 @@ export function getPortfolioTransactionKindDisplayLabel(
   }
 
   return assetType ? 'Dividende' : 'Revenu';
+}
+
+function getSingleBalanceTransactionKindDisplayLabel(
+  kind: PortfolioTransactionKind,
+) {
+  switch (kind) {
+    case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
+      return 'Solde initial';
+    case PORTFOLIO_TRANSACTION_KINDS.buy:
+    case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
+      return 'Versement';
+    case PORTFOLIO_TRANSACTION_KINDS.sell:
+    case PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal:
+      return 'Retrait';
+    case PORTFOLIO_TRANSACTION_KINDS.dividend:
+      return 'Intérêt';
+    case PORTFOLIO_TRANSACTION_KINDS.fee:
+      return 'Frais';
+  }
+}
+
+function getEmployeeSavingsTransactionKindDisplayLabel(
+  kind: PortfolioTransactionKind,
+  assetType: PortfolioPositionAssetType | null,
+): string {
+  switch (kind) {
+    case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
+      return 'Support déjà détenu';
+    case PORTFOLIO_TRANSACTION_KINDS.buy:
+      return 'Versement / arbitrage entrant';
+    case PORTFOLIO_TRANSACTION_KINDS.sell:
+      return 'Arbitrage sortant / déblocage';
+    case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
+      return 'Versement sur le plan';
+    case PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal:
+      return 'Retrait / déblocage';
+    case PORTFOLIO_TRANSACTION_KINDS.dividend:
+      return getPortfolioTransactionKindDisplayLabel(kind, assetType);
+    case PORTFOLIO_TRANSACTION_KINDS.fee:
+      return 'Frais du plan';
+  }
 }

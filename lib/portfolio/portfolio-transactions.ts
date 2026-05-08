@@ -28,6 +28,7 @@ import {
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
 import { isPortfolioPositionTransactionKindAllowedForAssetType } from './portfolio-position-transaction-rules';
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
@@ -557,6 +558,12 @@ function isAccountKindCompatibleTransaction(
   accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
 ) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS[accountKind].some(
+      (allowedKind) => allowedKind === kind,
+    );
+  }
+
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
     kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal ||

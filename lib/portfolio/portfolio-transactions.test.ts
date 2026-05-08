@@ -87,6 +87,38 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('rejects account-level cash movements for single-balance bank savings accounts', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIVRET_A',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          amount: '500',
+          executedAt: '2025-12-06',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
+    });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
+    expect(persistPortfolioTransaction).not.toHaveBeenCalled();
+  });
+
   it('rejects an invalid execution date', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;

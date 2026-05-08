@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -18,6 +19,40 @@ describe('portfolio position transaction rules', () => {
         PORTFOLIO_POSITION_ASSET_TYPES.cash,
       ),
     ).toBe('Intérêt');
+  });
+
+  it('uses balance wording for bank savings account operations', () => {
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        PORTFOLIO_POSITION_ASSET_TYPES.cash,
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+      ),
+    ).toBe('Solde initial');
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.sell,
+        PORTFOLIO_POSITION_ASSET_TYPES.cash,
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+      ),
+    ).toBe('Retrait');
+  });
+
+  it('uses support wording for employee savings account operations', () => {
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        PORTFOLIO_POSITION_ASSET_TYPES.fund,
+        PORTFOLIO_ACCOUNT_KINDS.pee,
+      ),
+    ).toBe('Support déjà détenu');
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.sell,
+        PORTFOLIO_POSITION_ASSET_TYPES.fund,
+        PORTFOLIO_ACCOUNT_KINDS.perco,
+      ),
+    ).toBe('Arbitrage sortant / déblocage');
   });
 
   it('allows income transactions for cash-like bank savings positions', () => {

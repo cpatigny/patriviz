@@ -11,6 +11,10 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
@@ -135,11 +139,13 @@ export function AddPortfolioTransactionForm({
     selectedPosition,
   );
   const sellExceedsHoldingWarning = getSellExceedsHoldingWarning(
+    accountKind,
     kind,
     quantity || amount,
     selectedPosition,
   );
   const emptySellHoldingWarning = getEmptySellHoldingWarning(
+    accountKind,
     kind,
     selectedPosition,
   );
@@ -193,6 +199,7 @@ export function AddPortfolioTransactionForm({
     selectedTradeInputMode,
   );
   const alertId = 'portfolio-transaction-form-alert';
+  const linkedResourceCopy = getLinkedResourceCopy(accountKind);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -222,6 +229,7 @@ export function AddPortfolioTransactionForm({
       </div>
 
       <PortfolioTransactionPrimaryFields
+        accountKind={accountKind}
         alertId={alertId}
         amount={amount}
         amountInputRef={amountInputRef}
@@ -242,6 +250,7 @@ export function AddPortfolioTransactionForm({
       />
 
       <SellHoldingWarning
+        accountKind={accountKind}
         emptyDescription={emptySellHoldingWarning}
         exceedsDescription={sellExceedsHoldingWarning}
       />
@@ -250,10 +259,10 @@ export function AddPortfolioTransactionForm({
         <PortfolioPositionComboboxField
           ref={positionInputRef}
           alertId={alertId}
-          ariaLabel="Position concernée"
+          ariaLabel={linkedResourceCopy.fieldLabel}
           id="portfolio-transaction-position"
           disabled={pending}
-          label="Position concernée"
+          label={linkedResourceCopy.fieldLabel}
           positions={positions}
           required
           selectedPositionId={selectedPositionId}
@@ -265,14 +274,15 @@ export function AddPortfolioTransactionForm({
       {transactionUiState.showsMissingPositionNotice ? (
         <StatusAlert
           variant="warning"
-          title="Aucune position disponible"
-          description="Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu."
+          title={linkedResourceCopy.emptyTitle}
+          description={getMissingPositionNoticeDescription(accountKind)}
           className="rounded-xl"
         />
       ) : null}
 
       {transactionUiState.isTradeOperation ? (
         <PortfolioTransactionTradeFields
+          accountKind={accountKind}
           alertId={alertId}
           disabled={pending}
           feeAmount={feeAmount}
@@ -303,6 +313,41 @@ export function AddPortfolioTransactionForm({
       />
     </form>
   );
+}
+
+function getLinkedResourceCopy(accountKind: PortfolioAccountKind) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return {
+      emptyTitle: 'Aucun solde disponible',
+      fieldLabel: 'Solde concerné',
+    };
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return {
+      emptyTitle: 'Aucun support disponible',
+      fieldLabel: 'Support concerné',
+    };
+  }
+
+  return {
+    emptyTitle: 'Aucune position disponible',
+    fieldLabel: 'Position concernée',
+  };
+}
+
+function getMissingPositionNoticeDescription(
+  accountKind: PortfolioAccountKind,
+) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return "Le solde unique de ce compte n'est pas encore disponible. Initialisez le solde avant d'enregistrer un versement, un retrait ou un intérêt.";
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
+  }
+
+  return 'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu.';
 }
 
 function PortfolioTransactionIdHiddenInput({

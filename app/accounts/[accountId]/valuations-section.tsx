@@ -13,7 +13,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
-import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -98,7 +101,12 @@ export function ValuationHistorySection({
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
-  const copy = getValuationHistoryCopy(singleBalance, canCreateValuations);
+  const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
+  const copy = getValuationHistoryCopy(
+    singleBalance,
+    employeeSavings,
+    canCreateValuations,
+  );
 
   return (
     <section className="space-y-4">
@@ -139,6 +147,7 @@ export function ValuationHistorySection({
                   description={getValuationGroupDescription(
                     group.snapshots.length,
                     singleBalance,
+                    employeeSavings,
                   )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
@@ -170,7 +179,10 @@ export function ValuationHistorySection({
                       <TableHead
                         className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
                       >
-                        {singleBalance ? 'Solde' : 'Position'}
+                        {getValuationSubjectLabel(
+                          singleBalance,
+                          employeeSavings,
+                        )}
                       </TableHead>
                       <TableHead
                         className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
@@ -259,6 +271,7 @@ export function ValuationHistorySection({
                   description={getCompactValuationGroupDescription(
                     group.snapshots.length,
                     singleBalance,
+                    employeeSavings,
                   )}
                   total={formatCurrency(
                     getValuationGroupTotal(group.snapshots),
@@ -376,9 +389,14 @@ function getValuationSnapshotMetadata(
 function getValuationGroupDescription(
   snapshotsCount: number,
   singleBalance: boolean,
+  employeeSavings: boolean,
 ) {
   if (singleBalance) {
     return 'Solde valorisé';
+  }
+
+  if (employeeSavings) {
+    return `${snapshotsCount} support${snapshotsCount > 1 ? 's' : ''} valorisé${snapshotsCount > 1 ? 's' : ''}`;
   }
 
   return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''} valorisée${snapshotsCount > 1 ? 's' : ''}`;
@@ -387,16 +405,37 @@ function getValuationGroupDescription(
 function getCompactValuationGroupDescription(
   snapshotsCount: number,
   singleBalance: boolean,
+  employeeSavings: boolean,
 ) {
   if (singleBalance) {
     return 'Solde';
   }
 
+  if (employeeSavings) {
+    return `${snapshotsCount} support${snapshotsCount > 1 ? 's' : ''}`;
+  }
+
   return `${snapshotsCount} position${snapshotsCount > 1 ? 's' : ''}`;
+}
+
+function getValuationSubjectLabel(
+  singleBalance: boolean,
+  employeeSavings: boolean,
+) {
+  if (singleBalance) {
+    return 'Solde';
+  }
+
+  if (employeeSavings) {
+    return 'Support';
+  }
+
+  return 'Position';
 }
 
 function getValuationHistoryCopy(
   singleBalance: boolean,
+  employeeSavings: boolean,
   canCreateValuations: boolean,
 ) {
   if (canCreateValuations && singleBalance) {
@@ -408,6 +447,14 @@ function getValuationHistoryCopy(
   }
 
   if (canCreateValuations) {
+    if (employeeSavings) {
+      return {
+        emptyDescription:
+          "Enregistrez la valeur d'un support à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du plan.",
+        emptyTitle: 'Aucune valorisation pour le moment',
+      };
+    }
+
     return {
       emptyDescription:
         "Enregistrez la valeur d'une position à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte.",

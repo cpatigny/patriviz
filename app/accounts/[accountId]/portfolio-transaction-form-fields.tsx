@@ -23,8 +23,11 @@ import {
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_LABELS,
 } from '@/lib/constants/portfolio';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
   PortfolioAccountTradeInputMode,
@@ -55,6 +58,26 @@ const accountPortfolioTransactionKindOptions = [
   PORTFOLIO_TRANSACTION_KINDS.fee,
 ] as const satisfies readonly PortfolioTransactionKind[];
 
+function getAccountPortfolioTransactionKindOptions(
+  accountKind: PortfolioAccountKind,
+) {
+  return isSingleBalancePortfolioAccountKind(accountKind)
+    ? []
+    : accountPortfolioTransactionKindOptions;
+}
+
+function getPositionTransactionGroupLabel(accountKind: PortfolioAccountKind) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return 'Solde';
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return 'Support';
+  }
+
+  return 'Position';
+}
+
 export function OperationKindField({
   accountKind,
   disabled,
@@ -77,6 +100,8 @@ export function OperationKindField({
           option,
         ),
     );
+  const accountTransactionKindOptions =
+    getAccountPortfolioTransactionKindOptions(accountKind);
 
   return (
     <Select value={value} onValueChange={onValueChange}>
@@ -90,36 +115,49 @@ export function OperationKindField({
           {getPortfolioTransactionKindDisplayLabel(
             value,
             positionAssetType ?? null,
+            accountKind,
           )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent className="rounded-xl border-border bg-card text-white">
         <SelectGroup>
-          <SelectLabel>Position</SelectLabel>
+          <SelectLabel>
+            {getPositionTransactionGroupLabel(accountKind)}
+          </SelectLabel>
           {positionPortfolioTransactionKindOptions.map((option) => (
             <SelectItem key={option} value={option} size="lg">
               {getPortfolioTransactionKindDisplayLabel(
                 option,
                 positionAssetType ?? null,
+                accountKind,
               )}
             </SelectItem>
           ))}
         </SelectGroup>
-        <SelectSeparator />
-        <SelectGroup>
-          <SelectLabel>Compte</SelectLabel>
-          {accountPortfolioTransactionKindOptions.map((option) => (
-            <SelectItem key={option} value={option} size="lg">
-              {PORTFOLIO_TRANSACTION_KIND_LABELS[option]}
-            </SelectItem>
-          ))}
-        </SelectGroup>
+        {accountTransactionKindOptions.length > 0 ? (
+          <>
+            <SelectSeparator />
+            <SelectGroup>
+              <SelectLabel>Compte</SelectLabel>
+              {accountTransactionKindOptions.map((option) => (
+                <SelectItem key={option} value={option} size="lg">
+                  {getPortfolioTransactionKindDisplayLabel(
+                    option,
+                    positionAssetType ?? null,
+                    accountKind,
+                  )}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </>
+        ) : null}
       </SelectContent>
     </Select>
   );
 }
 
 export function PortfolioTransactionPrimaryFields({
+  accountKind,
   alertId,
   amount,
   amountInputRef,
@@ -138,6 +176,7 @@ export function PortfolioTransactionPrimaryFields({
   onExecutedAtChange,
   onQuantityChange,
 }: {
+  accountKind: PortfolioAccountKind;
   alertId: string;
   amount: string;
   amountInputRef: RefObject<HTMLInputElement | null>;
@@ -170,7 +209,7 @@ export function PortfolioTransactionPrimaryFields({
       {showsAmountInput ? (
         <AccountFormField
           id="portfolio-transaction-amount"
-          label="Montant"
+          label={getPortfolioTransactionAmountLabel(accountKind, kind)}
           required
         >
           <CurrencyInput
@@ -218,9 +257,11 @@ export function PortfolioTransactionPrimaryFields({
 }
 
 export function SellHoldingWarning({
+  accountKind,
   emptyDescription,
   exceedsDescription,
 }: {
+  accountKind: PortfolioAccountKind;
   emptyDescription: string | null;
   exceedsDescription: string | null;
 }) {
@@ -234,17 +275,17 @@ export function SellHoldingWarning({
     <StatusAlert
       className="rounded-xl"
       description={description}
-      title={
-        exceedsDescription
-          ? 'Vente supérieure à la position détenue'
-          : 'Position non détenue actuellement'
-      }
+      title={getSellHoldingWarningTitle(
+        accountKind,
+        Boolean(exceedsDescription),
+      )}
       variant="warning"
     />
   );
 }
 
 export function PortfolioTransactionTradeFields({
+  accountKind,
   alertId,
   disabled,
   feeAmount,
@@ -256,6 +297,7 @@ export function PortfolioTransactionTradeFields({
   onFeeAmountChange,
   onUnitPriceChange,
 }: {
+  accountKind: PortfolioAccountKind;
   alertId: string;
   disabled: boolean;
   feeAmount: string;
@@ -293,7 +335,11 @@ export function PortfolioTransactionTradeFields({
 
       <AccountFormField
         id="portfolio-transaction-fee-amount"
-        label="Frais"
+        label={
+          isEmployeeSavingsPortfolioAccountKind(accountKind)
+            ? 'Frais du plan'
+            : 'Frais'
+        }
         optional
       >
         <CurrencyInput
@@ -416,6 +462,47 @@ function isTradePortfolioTransactionKind(kind: PortfolioTransactionKind) {
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
     kind === PORTFOLIO_TRANSACTION_KINDS.sell
   );
+}
+
+function getPortfolioTransactionAmountLabel(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTransactionKind,
+) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+      ? "Montant de l'intérêt"
+      : 'Montant';
+  }
+
+  if (
+    isEmployeeSavingsPortfolioAccountKind(accountKind) &&
+    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+  ) {
+    return 'Montant distribué';
+  }
+
+  return 'Montant';
+}
+
+function getSellHoldingWarningTitle(
+  accountKind: PortfolioAccountKind,
+  exceedsHolding: boolean,
+) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return exceedsHolding
+      ? 'Retrait supérieur au solde suivi'
+      : 'Solde non alimenté actuellement';
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return exceedsHolding
+      ? 'Sortie supérieure au support détenu'
+      : 'Support non détenu actuellement';
+  }
+
+  return exceedsHolding
+    ? 'Vente supérieure à la position détenue'
+    : 'Position non détenue actuellement';
 }
 
 function isPositionAmountPortfolioTransactionKind(
@@ -546,6 +633,7 @@ function getAmountInputMax(
 }
 
 export function getSellExceedsHoldingWarning(
+  accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
   sellValue: string,
   selectedPosition: PortfolioPositionHoldingSummary | null,
@@ -559,16 +647,18 @@ export function getSellExceedsHoldingWarning(
     return null;
   }
 
-  const holdingLabel =
-    selectedPosition.holdingMetric === 'AMOUNT'
-      ? 'montant actuellement détenu'
-      : 'quantité actuellement détenue';
+  const holdingLabel = getSellHoldingLabel(accountKind, selectedPosition);
   const formattedHolding = formatPositionHoldingValue(selectedPosition);
 
-  return `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`;
+  return getSellExceedsHoldingWarningDescription(
+    accountKind,
+    holdingLabel,
+    formattedHolding,
+  );
 }
 
 export function getEmptySellHoldingWarning(
+  accountKind: PortfolioAccountKind,
   kind: PortfolioTransactionKind,
   selectedPosition: PortfolioPositionHoldingSummary | null,
 ) {
@@ -580,7 +670,48 @@ export function getEmptySellHoldingWarning(
     return null;
   }
 
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return "Ce solde n'est pas alimenté actuellement. Vérifiez les mouvements existants avant d'enregistrer un retrait.";
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return "Ce support n'a pas de montant suivi actuellement. Vérifiez les opérations existantes avant d'enregistrer un arbitrage sortant ou un déblocage.";
+  }
+
   return "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.";
+}
+
+function getSellHoldingLabel(
+  accountKind: PortfolioAccountKind,
+  selectedPosition: PortfolioPositionHoldingSummary,
+) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return 'solde suivi';
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return 'montant actuellement suivi sur ce support';
+  }
+
+  return selectedPosition.holdingMetric === 'AMOUNT'
+    ? 'montant actuellement détenu'
+    : 'quantité actuellement détenue';
+}
+
+function getSellExceedsHoldingWarningDescription(
+  accountKind: PortfolioAccountKind,
+  holdingLabel: string,
+  formattedHolding: string,
+) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return `Vous essayez de retirer plus que le ${holdingLabel} : ${formattedHolding}. Diminuez le retrait ou corrigez les mouvements enregistrés.`;
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return `Vous essayez de sortir plus que le ${holdingLabel} : ${formattedHolding}. Diminuez l'opération ou corrigez les versements, arbitrages et déblocages enregistrés.`;
+  }
+
+  return `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`;
 }
 
 function formatPositionHoldingValue(position: PortfolioPositionHoldingSummary) {

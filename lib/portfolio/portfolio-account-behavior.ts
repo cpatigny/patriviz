@@ -16,6 +16,11 @@ const SINGLE_BALANCE_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
   PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther,
 ]);
 
+const EMPLOYEE_SAVINGS_ACCOUNT_KINDS = new Set<PortfolioAccountKind>([
+  PORTFOLIO_ACCOUNT_KINDS.pee,
+  PORTFOLIO_ACCOUNT_KINDS.perco,
+]);
+
 /**
  * Returns whether an account is tracked as one bank-savings balance instead of
  * a free multi-position portfolio.
@@ -27,6 +32,18 @@ export function isSingleBalancePortfolioAccountKind(
   accountKind: PortfolioAccountKind,
 ) {
   return SINGLE_BALANCE_ACCOUNT_KINDS.has(accountKind);
+}
+
+/**
+ * Returns whether an account belongs to French employee-savings wrappers.
+ *
+ * @param accountKind Account wrapper selected by the user.
+ * @returns True for PEE and PERCO/PERECO accounts.
+ */
+export function isEmployeeSavingsPortfolioAccountKind(
+  accountKind: PortfolioAccountKind,
+) {
+  return EMPLOYEE_SAVINGS_ACCOUNT_KINDS.has(accountKind);
 }
 
 /**

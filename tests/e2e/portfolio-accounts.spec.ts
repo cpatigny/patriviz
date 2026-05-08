@@ -271,6 +271,27 @@ const singleBalanceAccountScenarios = [
   },
 ];
 
+function getPositionCreationCopyForAccountKind(
+  accountKind: PortfolioAccountKind,
+) {
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  ) {
+    return {
+      dialogName: 'Ajouter un support',
+      triggerName: 'Ajouter un support',
+      typeFieldName: 'Type de support',
+    };
+  }
+
+  return {
+    dialogName: 'Ajouter une position',
+    triggerName: 'Ajouter une position',
+    typeFieldName: 'Type de position',
+  };
+}
+
 test('authenticated users can create a portfolio account from the accounts page', async ({
   context,
   page,
@@ -364,14 +385,19 @@ test('position creation only exposes account-compatible position types', async (
 
     await page.goto(getAccountRoute(account.id));
     await openAccountDetailTab(page, 'Positions');
+    const positionCreationCopy = getPositionCreationCopyForAccountKind(
+      scenario.accountKind,
+    );
     await page
-      .getByRole('button', { name: 'Ajouter une position' })
+      .getByRole('button', { name: positionCreationCopy.triggerName })
       .first()
       .click();
 
-    const dialog = page.getByRole('dialog', { name: 'Ajouter une position' });
+    const dialog = page.getByRole('dialog', {
+      name: positionCreationCopy.dialogName,
+    });
     const positionTypeSelect = dialog.getByRole('combobox', {
-      name: 'Type de position',
+      name: positionCreationCopy.typeFieldName,
     });
 
     await expect(positionTypeSelect).toContainText(

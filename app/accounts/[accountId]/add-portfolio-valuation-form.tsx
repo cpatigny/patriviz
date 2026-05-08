@@ -17,6 +17,10 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import {
+  isEmployeeSavingsPortfolioAccountKind,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import type {
   PortfolioAccountKind,
@@ -93,6 +97,8 @@ export function AddPortfolioValuationForm({
   const displayedPositions = includeUnheldPositions
     ? positions
     : positionsWithCurrentHolding;
+  const valuationCopy = getPortfolioValuationFormCopy(accountKind);
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const displayedCashPositionsCount = displayedPositions.filter(
     (position) => position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash,
   ).length;
@@ -172,12 +178,11 @@ export function AddPortfolioValuationForm({
         <div className="space-y-1">
           <FormFieldLabel required>Valeurs à renseigner</FormFieldLabel>
           <p className="text-sm text-muted-foreground">
-            Les positions que les achats et ventes enregistrés indiquent comme
-            vendues ou soldées à ce jour sont masquées par défaut.
+            {valuationCopy.selectionDescription}
           </p>
         </div>
 
-        {displayedCashPositionsCount > 0 ? (
+        {displayedCashPositionsCount > 0 && !singleBalance ? (
           <StatusAlert
             className="rounded-xl"
             description="Le solde espèces du compte est déjà intégré à la valeur totale depuis les opérations. Valorisez une position de type liquidités uniquement si elle représente une poche manuelle distincte."
@@ -210,7 +215,7 @@ export function AddPortfolioValuationForm({
                 Inclure les positions vendues ou soldées
               </span>
               <span className="text-muted-foreground">
-                Utile pour compléter une ancienne date de valorisation.
+                {valuationCopy.includeUnheldDescription}
               </span>
             </span>
           </label>
@@ -219,7 +224,7 @@ export function AddPortfolioValuationForm({
         <div className="overflow-hidden rounded-xl border border-border">
           <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_11rem] sm:bg-muted/40">
             <div className="px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Position
+              {valuationCopy.rowHeaderLabel}
             </div>
             <div className="px-4 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Valeur à saisir
@@ -329,6 +334,35 @@ function getUnheldPositionsWarningDescription(positionCount: number) {
   }
 
   return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
+}
+
+function getPortfolioValuationFormCopy(accountKind: PortfolioAccountKind) {
+  if (isSingleBalancePortfolioAccountKind(accountKind)) {
+    return {
+      includeUnheldDescription:
+        'Utile pour compléter une ancienne date de solde.',
+      rowHeaderLabel: 'Solde',
+      selectionDescription: 'Renseignez le solde du compte à la date choisie.',
+    };
+  }
+
+  if (isEmployeeSavingsPortfolioAccountKind(accountKind)) {
+    return {
+      includeUnheldDescription:
+        'Utile pour compléter une ancienne date de valorisation du plan.',
+      rowHeaderLabel: 'Support',
+      selectionDescription:
+        'Les supports que les opérations enregistrées indiquent comme sortis ou soldés à ce jour sont masqués par défaut.',
+    };
+  }
+
+  return {
+    includeUnheldDescription:
+      'Utile pour compléter une ancienne date de valorisation.',
+    rowHeaderLabel: 'Position',
+    selectionDescription:
+      'Les positions que les achats et ventes enregistrés indiquent comme vendues ou soldées à ce jour sont masquées par défaut.',
+  };
 }
 
 function shouldShowUnheldStatus(position: PortfolioPositionHoldingSummary) {
