@@ -819,6 +819,36 @@ describe('portfolio performance', () => {
       rate: 0.2,
     });
   });
+
+  it('ignores bank savings balances instead of reporting them as cash exclusions', () => {
+    expect(
+      calculatePortfolioUnrealizedGainLoss([
+        {
+          accountName: 'Livret A',
+          accountKind: 'LIVRET_A',
+          positions: [
+            createPosition({ id: 'bank-balance', assetType: 'CASH' }),
+          ],
+          transactions: [
+            createTransaction({
+              id: 'transaction-1',
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+              amount: '6300.00',
+              portfolioPositionId: 'bank-balance',
+            }),
+          ],
+          valuationSnapshots: [
+            createSnapshot({
+              id: 'snapshot-1',
+              portfolioPositionId: 'bank-balance',
+              positionAssetType: 'CASH',
+              value: '6300.00',
+            }),
+          ],
+        },
+      ]),
+    ).toBeNull();
+  });
 });
 
 function createPosition(

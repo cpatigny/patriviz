@@ -49,12 +49,20 @@ export function IncomeAndFeesCard({
             )}
           />
           <IncomeAndFeesRow
+            label="Intérêts et autres revenus"
+            value={formatMoneyCurrency(
+              incomeAndFees.otherIncomeTotal,
+              currency,
+            )}
+          />
+          <IncomeAndFeesRow
             label="Frais"
             value={formatMoneyCurrency(incomeAndFees.feesTotal, currency)}
           />
         </dl>
         <CardDescription>
-          Revenus de positions et frais saisis dans l’historique.
+          Revenus saisis dans l’historique (dividendes, coupons, distributions,
+          intérêts) et frais payés.
         </CardDescription>
       </div>
     </Card>

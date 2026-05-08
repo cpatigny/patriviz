@@ -26,16 +26,14 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
     expect(screen.getByText('+25 %')).toBeInTheDocument();
     expect(
-      screen.getByText('Valeur des positions avec historique exploitable'),
+      screen.getByText('Valeur retenue des positions et supports'),
     ).toBeInTheDocument();
     expect(screen.getByText('12 500,00 €')).toBeInTheDocument();
-    expect(
-      screen.getByText('Montant investi sur ces mêmes positions'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Prix de revient retenu')).toBeInTheDocument();
     expect(screen.getByText('10 000,00 €')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Hors liquidités. Compare uniquement les positions dont l’historique permet de retrouver un montant investi fiable. Les autres positions sont signalées ci-dessous.',
+        'Hors liquidités et soldes d’épargne bancaire. Compare uniquement les positions et supports valorisés dont l’historique permet de retrouver un prix de revient fiable.',
       ),
     ).toBeInTheDocument();
   });
@@ -80,7 +78,7 @@ describe('UnrealizedGainLossCard', () => {
 
     expect(screen.getByText('Non disponible')).toBeInTheDocument();
     expect(
-      screen.getByText(/calculer la plus-value des positions détenues/i),
+      screen.getByText(/calculer leur plus-value latente/i),
     ).toBeInTheDocument();
   });
 

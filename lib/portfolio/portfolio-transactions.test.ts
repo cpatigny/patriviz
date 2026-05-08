@@ -1423,6 +1423,12 @@ describe('portfolio transaction services', () => {
           feeAmount: null,
         },
         {
+          kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+          amount: '12.00',
+          assetType: null,
+          feeAmount: null,
+        },
+        {
           kind: PORTFOLIO_TRANSACTION_KINDS.buy,
           amount: '401.20',
           assetType: 'ETF',
@@ -1446,8 +1452,8 @@ describe('portfolio transaction services', () => {
       distributionsTotal: '25.00',
       dividendsTotal: '42.50',
       feesTotal: '8.20',
-      incomeTotal: '97.50',
-      otherIncomeTotal: '0.00',
+      incomeTotal: '109.50',
+      otherIncomeTotal: '12.00',
     });
   });
 

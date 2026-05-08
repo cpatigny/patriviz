@@ -32,7 +32,8 @@ export function NetCashContributionsCard({
           </CardTitle>
         </div>
         <CardDescription>
-          Total des versements moins les retraits saisis sur vos comptes.
+          Versements moins retraits saisis sur vos comptes actifs, épargne
+          bancaire incluse. Les revenus et frais restent affichés séparément.
         </CardDescription>
       </div>
     </Card>

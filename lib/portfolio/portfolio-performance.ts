@@ -13,6 +13,7 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from './portfolio-position-capabilities';
 
 /**
@@ -122,6 +123,10 @@ export function calculatePortfolioUnrealizedGainLoss(
 ): PortfolioUnrealizedGainLossSummary | null {
   const totals = accounts.reduce<PortfolioUnrealizedGainLossTotals>(
     (currentTotals, account) => {
+      if (isAccountExcludedFromUnrealizedGainLoss(account.accountKind)) {
+        return currentTotals;
+      }
+
       const latestValuationsByPositionId = getLatestValuationsByPositionId(
         account.positions,
         account.valuationSnapshots,
@@ -230,6 +235,12 @@ type PositionCostBasis = {
   isMeasurable: boolean;
   quantity: bigint | null;
 };
+
+function isAccountExcludedFromUnrealizedGainLoss(
+  accountKind: PortfolioAccountKind,
+) {
+  return getPortfolioAccountBehavior(accountKind).valuationFamily === 'BALANCE';
+}
 
 function calculateAccountPositionCostBasis(
   accountKind: PortfolioAccountKind,

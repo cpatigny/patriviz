@@ -16,7 +16,7 @@ describe('NetCashContributionsCard', () => {
     expect(screen.getByText('12 500,50 €')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Total des versements moins les retraits saisis sur vos comptes.',
+        'Versements moins retraits saisis sur vos comptes actifs, épargne bancaire incluse. Les revenus et frais restent affichés séparément.',
       ),
     ).toBeInTheDocument();
   });

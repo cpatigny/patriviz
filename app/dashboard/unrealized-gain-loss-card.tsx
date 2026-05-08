@@ -35,8 +35,8 @@ export function UnrealizedGainLossCard({
             <CardTitle size="xl">Non disponible</CardTitle>
           </div>
           <CardDescription>
-            Ajoutez des opérations et valorisations pour calculer la plus-value
-            des positions détenues.
+            Ajoutez des opérations et valorisations sur vos positions ou
+            supports d’investissement pour calculer leur plus-value latente.
           </CardDescription>
         </div>
       </Card>
@@ -65,14 +65,14 @@ export function UnrealizedGainLossCard({
         </div>
         <dl className="grid gap-2 text-sm">
           <UnrealizedGainLossRow
-            label="Valeur des positions avec historique exploitable"
+            label="Valeur retenue des positions et supports"
             value={formatMoneyCurrency(
               unrealizedGainLoss.currentValueTotal,
               currency,
             )}
           />
           <UnrealizedGainLossRow
-            label="Montant investi sur ces mêmes positions"
+            label="Prix de revient retenu"
             value={formatMoneyCurrency(
               unrealizedGainLoss.costBasisTotal,
               currency,
@@ -80,9 +80,9 @@ export function UnrealizedGainLossCard({
           />
         </dl>
         <CardDescription>
-          Hors liquidités. Compare uniquement les positions dont l’historique
-          permet de retrouver un montant investi fiable. Les autres positions
-          sont signalées ci-dessous.
+          Hors liquidités et soldes d’épargne bancaire. Compare uniquement les
+          positions et supports valorisés dont l’historique permet de retrouver
+          un prix de revient fiable.
         </CardDescription>
         {exclusionWarning ? (
           <StatusAlert
