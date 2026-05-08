@@ -37,6 +37,9 @@ const portfolioAccountKindOptions = [
   PORTFOLIO_ACCOUNT_KINDS.pea,
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.brokerage,
+  PORTFOLIO_ACCOUNT_KINDS.per,
+  PORTFOLIO_ACCOUNT_KINDS.pee,
+  PORTFOLIO_ACCOUNT_KINDS.perco,
   PORTFOLIO_ACCOUNT_KINDS.crypto,
 ] as const;
 

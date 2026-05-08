@@ -98,6 +98,12 @@ export function getAccountDetailDescription(accountKind: PortfolioAccountKind) {
       return 'Retrouvez les opérations passées sur ce CTO et suivez l’évolution de vos lignes au fil du temps.';
     case PORTFOLIO_ACCOUNT_KINDS.lifeInsurance:
       return 'Retrouvez les opérations passées sur ce contrat et suivez l’évolution de vos supports dans le temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.per:
+      return 'Retrouvez les opérations passées sur ce PER et suivez l’évolution de vos supports retraite dans le temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.pee:
+      return 'Retrouvez les opérations passées sur ce PEE et suivez l’évolution de vos supports d’épargne salariale dans le temps.';
+    case PORTFOLIO_ACCOUNT_KINDS.perco:
+      return 'Retrouvez les opérations passées sur ce PERCO et suivez l’évolution de vos supports d’épargne retraite collective dans le temps.';
     case PORTFOLIO_ACCOUNT_KINDS.crypto:
       return 'Retrouvez les opérations passées sur ce compte crypto et suivez l’évolution de vos actifs dans le temps.';
   }

@@ -49,12 +49,43 @@ describe('portfolio account services', () => {
     await expect(
       createPortfolioAccount(persistPortfolioAccount, {
         profileId: 'profile-id',
-        kind: 'PER',
+        kind: 'BANK_TERM_DEPOSIT',
         name: 'PEA principal',
       }),
     ).resolves.toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
+    });
+  });
+
+  it.each([
+    PORTFOLIO_ACCOUNT_KINDS.per,
+    PORTFOLIO_ACCOUNT_KINDS.pee,
+    PORTFOLIO_ACCOUNT_KINDS.perco,
+  ])('creates a valid %s account', async (kind) => {
+    const account: PortfolioAccountSummary = {
+      id: 'account-id',
+      name: 'Compte retraite',
+      kind,
+      institution: null,
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    };
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+    persistPortfolioAccount.mockResolvedValue(account);
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-id',
+        kind,
+        name: 'Compte retraite',
+      }),
+    ).resolves.toEqual({
+      ok: true,
+      account,
     });
   });
 
@@ -167,7 +198,7 @@ describe('portfolio account services', () => {
         {
           profileId: 'profile-id',
           accountId: 'account-id',
-          kind: 'PER',
+          kind: 'BANK_TERM_DEPOSIT',
           name: 'PEA principal',
         },
       ),

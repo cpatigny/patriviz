@@ -38,11 +38,30 @@ describe('portfolio account form validation', () => {
   it('rejects an invalid account kind', () => {
     const formData = new FormData();
     formData.set('name', 'PEA principal');
-    formData.set('kind', 'PER');
+    formData.set('kind', 'BANK_TERM_DEPOSIT');
 
     expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidKind,
+    });
+  });
+
+  it.each([
+    ['PER retraite', PORTFOLIO_ACCOUNT_KINDS.per],
+    ['PEE entreprise', PORTFOLIO_ACCOUNT_KINDS.pee],
+    ['PERCO collectif', PORTFOLIO_ACCOUNT_KINDS.perco],
+  ])('accepts %s as an account kind', (name, kind) => {
+    const formData = new FormData();
+    formData.set('name', name);
+    formData.set('kind', kind);
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        name,
+        kind,
+        institution: undefined,
+      },
     });
   });
 

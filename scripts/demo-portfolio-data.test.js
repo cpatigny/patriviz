@@ -130,7 +130,15 @@ describe('demo portfolio data', () => {
     );
 
     expect(accountKinds).toEqual(
-      new Set(['PEA', 'LIFE_INSURANCE', 'BROKERAGE', 'CRYPTO']),
+      new Set([
+        'PEA',
+        'LIFE_INSURANCE',
+        'BROKERAGE',
+        'CRYPTO',
+        'PER',
+        'PEE',
+        'PERCO',
+      ]),
     );
     expect(activeAssetTypes).toEqual(
       new Set([
@@ -183,10 +191,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 6,
-      positions: 16,
-      transactions: 27,
-      valuationSnapshots: 90,
+      accounts: 9,
+      positions: 19,
+      transactions: 30,
+      valuationSnapshots: 108,
     });
   });
 });

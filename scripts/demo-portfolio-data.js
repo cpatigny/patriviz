@@ -465,6 +465,87 @@ const EXTRA_DEMO_ACCOUNTS = [
     ],
   },
   {
+    institution: 'Linxea',
+    key: 'retirement-per',
+    kind: 'PER',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PER Retraite`,
+    positions: [
+      {
+        assetType: 'EURO_FUND',
+        fundProvider: 'Suravenir',
+        fundShareClass: 'Fonds euros PER',
+        isin: null,
+        key: 'per-euro-fund',
+        label: 'Fonds euros PER',
+        symbol: null,
+        valuations: ['6200', '6280', '6370', '6460', '6550', '6640'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '6100',
+        description: 'Ouverture PER fonds euros',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'per-euro-fund',
+      },
+    ],
+  },
+  {
+    institution: 'Natixis Interépargne',
+    key: 'employee-pee',
+    kind: 'PEE',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEE Entreprise`,
+    positions: [
+      {
+        assetType: 'FUND',
+        fundProvider: 'Natixis',
+        fundShareClass: 'FCPE actions monde',
+        isin: null,
+        key: 'pee-fcpe-world',
+        label: 'FCPE Actions Monde',
+        symbol: null,
+        valuations: ['3400', '3500', '3620', '3710', '3840', '3960'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '3300',
+        description: 'Versement PEE FCPE',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'pee-fcpe-world',
+      },
+    ],
+  },
+  {
+    institution: 'Amundi ESR',
+    key: 'employee-perco',
+    kind: 'PERCO',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PERCO / PERECO`,
+    positions: [
+      {
+        assetType: 'FCP',
+        fundProvider: 'Amundi',
+        fundShareClass: 'Gestion pilotée équilibrée',
+        isin: null,
+        key: 'perco-balanced',
+        label: 'FCP Retraite Équilibré',
+        symbol: null,
+        valuations: ['4800', '4890', '5010', '5140', '5260', '5380'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '4700',
+        description: 'Ouverture PERCO équilibré',
+        executedAt: '2025-12-18',
+        kind: 'POSITION_OPENING',
+        positionKey: 'perco-balanced',
+      },
+    ],
+  },
+  {
     institution: 'Fortuneo',
     key: 'archived-history',
     kind: 'BROKERAGE',

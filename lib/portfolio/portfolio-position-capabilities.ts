@@ -142,6 +142,17 @@ const AMOUNT_LIKE_ASSET_TYPES = new Set<PortfolioPositionAssetType>([
   PORTFOLIO_POSITION_ASSET_TYPES.other,
 ]);
 
+const RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES = [
+  PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+  PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+  PORTFOLIO_POSITION_ASSET_TYPES.sicav,
+  PORTFOLIO_POSITION_ASSET_TYPES.fcp,
+  PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  PORTFOLIO_POSITION_ASSET_TYPES.scpi,
+  PORTFOLIO_POSITION_ASSET_TYPES.other,
+] as const;
+
 const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: [
     PORTFOLIO_POSITION_ASSET_TYPES.etf,
@@ -153,14 +164,7 @@ const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
     PORTFOLIO_POSITION_ASSET_TYPES.other,
   ],
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: [
-    PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
-    PORTFOLIO_POSITION_ASSET_TYPES.fund,
-    PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
-    PORTFOLIO_POSITION_ASSET_TYPES.sicav,
-    PORTFOLIO_POSITION_ASSET_TYPES.fcp,
-    PORTFOLIO_POSITION_ASSET_TYPES.etf,
-    PORTFOLIO_POSITION_ASSET_TYPES.scpi,
-    PORTFOLIO_POSITION_ASSET_TYPES.other,
+    ...RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES,
   ],
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]: [
     PORTFOLIO_POSITION_ASSET_TYPES.stock,
@@ -174,6 +178,15 @@ const PORTFOLIO_ACCOUNT_KIND_POSITION_ASSET_TYPES = {
     PORTFOLIO_POSITION_ASSET_TYPES.other,
   ],
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: [PORTFOLIO_POSITION_ASSET_TYPES.crypto],
+  [PORTFOLIO_ACCOUNT_KINDS.per]: [
+    ...RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES,
+  ],
+  [PORTFOLIO_ACCOUNT_KINDS.pee]: [
+    ...RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES,
+  ],
+  [PORTFOLIO_ACCOUNT_KINDS.perco]: [
+    ...RETIREMENT_AND_EMPLOYEE_SAVINGS_ASSET_TYPES,
+  ],
 } as const satisfies Record<
   PortfolioAccountKind,
   readonly PortfolioPositionAssetType[]
@@ -237,7 +250,7 @@ export function getPortfolioPositionCapabilities(
     return NON_INVESTABLE_CAPABILITIES;
   }
 
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
+  if (isAmountOnlyAccountKind(accountKind)) {
     return AMOUNT_BASED_CAPABILITIES;
   }
 
@@ -273,7 +286,7 @@ export function getPortfolioPositionCapabilities(
 export function getDefaultPortfolioAccountTradeInputMode(
   accountKind: PortfolioAccountKind,
 ): PortfolioAccountTradeInputMode {
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
+  if (isAmountOnlyAccountKind(accountKind)) {
     return PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly;
   }
 
@@ -282,4 +295,13 @@ export function getDefaultPortfolioAccountTradeInputMode(
   }
 
   return PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity;
+}
+
+function isAmountOnlyAccountKind(accountKind: PortfolioAccountKind) {
+  return (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  );
 }

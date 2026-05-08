@@ -6,6 +6,7 @@ import {
   Bitcoin,
   BriefcaseBusiness,
   Landmark,
+  PiggyBank,
   Umbrella,
   type LucideProps,
 } from 'lucide-react';
@@ -18,6 +19,9 @@ const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: Umbrella,
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]: BriefcaseBusiness,
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: Bitcoin,
+  [PORTFOLIO_ACCOUNT_KINDS.per]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.pee]: PiggyBank,
+  [PORTFOLIO_ACCOUNT_KINDS.perco]: PiggyBank,
 } as const;
 
 type PortfolioAccountKindIconProps = LucideProps & {

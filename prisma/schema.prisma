@@ -20,6 +20,9 @@ enum PortfolioAccountKind {
   LIFE_INSURANCE
   BROKERAGE
   CRYPTO
+  PER
+  PEE
+  PERCO
 }
 
 enum PortfolioPositionAssetType {

@@ -11,6 +11,27 @@ const noopAction = async (
 ): Promise<PortfolioAccountFormState> => state;
 
 describe('AddPortfolioAccountForm', () => {
+  it.each([
+    [PORTFOLIO_ACCOUNT_KINDS.per, 'PER'],
+    [PORTFOLIO_ACCOUNT_KINDS.pee, 'PEE'],
+    [PORTFOLIO_ACCOUNT_KINDS.perco, 'PERCO / PERECO'],
+  ])('renders %s as a selectable account type', (kind, label) => {
+    render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          institution: '',
+          kind,
+          name: '',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('combobox', { name: 'Type de compte' }),
+    ).toHaveTextContent(label);
+  });
+
   it('locks the account type field when the account already has linked data', () => {
     render(
       <AddPortfolioAccountForm
