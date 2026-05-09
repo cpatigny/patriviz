@@ -56,6 +56,15 @@ async function expectActiveAccountDetailTab(
   ).toHaveAttribute('aria-selected', 'true');
 }
 
+async function selectFilterDateRange(
+  page: Page,
+  input: { fromDay: string; toDay: string },
+) {
+  await page.getByRole('button', { name: /^Période/ }).click();
+  await page.getByRole('gridcell', { name: input.fromDay }).first().click();
+  await page.getByRole('gridcell', { name: input.toDay }).first().click();
+}
+
 test('authenticated users can add a valuation snapshot from an account detail page', async ({
   context,
   page,
@@ -254,6 +263,72 @@ test('authenticated users are guided to archive sold positions and can include t
   await expect(
     valuationDialog.getByLabel('Valeur totale de la ligne pour Air Liquide'),
   ).toBeVisible();
+});
+
+test('authenticated users can filter valuations by search, position and period', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-filters@example.com',
+    name: 'Valuation Filters',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA valorisations filtrables',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const etfPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+  const stockPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: etfPosition.id,
+    value: '1200.00',
+    valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: stockPosition.id,
+    value: '900.00',
+    valuedAt: new Date('2026-05-10T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  await page.getByRole('searchbox', { name: 'Recherche' }).fill('cw8');
+  await expect(
+    page.getByRole('row', { name: /Amundi MSCI World ETF/ }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await page.getByRole('combobox', { name: 'Position' }).click();
+  await page.getByRole('option', { name: /Air Liquide/ }).click();
+  await expect(
+    page.getByRole('row', { name: /Air Liquide/ }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: /Amundi MSCI World ETF/ }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await selectFilterDateRange(page, { fromDay: '1', toDay: '5' });
+  await expect(
+    page.getByRole('row', { name: /Amundi MSCI World ETF/ }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
 });
 
 test('account detail hash links hydrate directly on the requested tab', async ({

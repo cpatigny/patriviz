@@ -8,7 +8,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -37,6 +36,11 @@ import {
   formatSignedCurrency,
   getMonthKey,
 } from './account-detail-formatters';
+import {
+  AccountHistoryFiltersBar,
+  useAccountHistoryFilters,
+  type AccountHistoryFilterOption,
+} from './account-history-filters';
 import {
   ACCOUNT_TABLE_ACTION_CELL_CLASS,
   ACCOUNT_TABLE_HEAD_CLASS,
@@ -90,183 +94,228 @@ export function TransactionsSection({
   positions,
   transactions,
 }: TransactionsSectionProps) {
-  const transactionsByMonth = groupTransactionsByMonth(transactions);
+  const {
+    filteredItems: filteredTransactions,
+    filters,
+    resetFilters,
+    setFilters,
+  } = useAccountHistoryFilters({
+    getDate: (transaction) => transaction.executedAt,
+    getOptionValue: (transaction) => transaction.kind,
+    getSearchText: (transaction) =>
+      getTransactionSearchText(accountKind, transaction),
+    items: transactions,
+  });
+  const transactionsByMonth = groupTransactionsByMonth(filteredTransactions);
+  const transactionKindOptions = getTransactionKindFilterOptions(
+    accountKind,
+    transactions,
+  );
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const emptyDescription = getTransactionsEmptyDescription(accountKind);
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Badge size="pill" className="normal-case tracking-normal">
-          {transactions.length} opération
-          {transactions.length > 1 ? 's' : ''}
-        </Badge>
-        {readOnly ? null : (
-          <AddPortfolioTransactionDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            onTransactionCreated={onTransactionCreated}
-            positions={positions}
-          />
-        )}
-      </div>
-
       {transactions.length > 0 ? (
         <>
-          <div className="space-y-3 lg:hidden">
-            {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
-              <AccountHistoryGroupCard key={monthKey}>
-                <AccountHistoryGroupHeader
-                  compact
-                  label={formatMonthYear(monthlyTransactions[0]!.executedAt)}
-                  description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
-                  total={formatSignedCurrency(
-                    getTransactionGroupTotal(monthlyTransactions),
-                    monthlyTransactions[0]!.currency,
-                  )}
+          <AccountHistoryFiltersBar
+            action={
+              readOnly ? null : (
+                <AddPortfolioTransactionDialog
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
                 />
+              )
+            }
+            filters={filters}
+            optionLabel="Opération"
+            optionPlaceholder="Toutes les opérations"
+            options={transactionKindOptions}
+            searchLabel="Recherche"
+            searchPlaceholder="Position, symbole, note..."
+            onFiltersChange={setFilters}
+            onReset={resetFilters}
+          />
 
-                <Accordion multiple className="w-full">
-                  {monthlyTransactions.map((transaction) => (
-                    <TransactionMobileAccordionItem
-                      accountId={accountId}
-                      accountKind={accountKind}
-                      activePositionIds={activePositionIds}
-                      key={transaction.id}
-                      positions={positions}
-                      readOnly={readOnly}
-                      transaction={transaction}
-                      onTransactionDeleted={onTransactionDeleted}
-                      onTransactionUpdated={onTransactionUpdated}
+          {filteredTransactions.length > 0 ? (
+            <>
+              <div className="space-y-3 lg:hidden">
+                {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
+                  <AccountHistoryGroupCard key={monthKey}>
+                    <AccountHistoryGroupHeader
+                      compact
+                      label={formatMonthYear(
+                        monthlyTransactions[0]!.executedAt,
+                      )}
+                      description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
+                      total={formatSignedCurrency(
+                        getTransactionGroupTotal(monthlyTransactions),
+                        monthlyTransactions[0]!.currency,
+                      )}
                     />
-                  ))}
-                </Accordion>
-              </AccountHistoryGroupCard>
-            ))}
-          </div>
 
-          <div className="hidden lg:block">
-            <div className="space-y-4">
-              {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
-                <AccountHistoryGroupCard key={monthKey}>
-                  <AccountHistoryGroupHeader
-                    label={formatMonthYear(monthlyTransactions[0]!.executedAt)}
-                    description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
-                    total={formatSignedCurrency(
-                      getTransactionGroupTotal(monthlyTransactions),
-                      monthlyTransactions[0]!.currency,
-                    )}
-                  />
-
-                  <Table
-                    className="table-fixed"
-                    containerClassName="rounded-none border-0 bg-transparent"
-                  >
-                    <TableHeader>
-                      <TableRow className="border-border hover:bg-transparent">
-                        <TableHead
-                          className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
-                        >
-                          Date
-                        </TableHead>
-                        <TableHead
-                          className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
-                        >
-                          Opération
-                        </TableHead>
-                        <TableHead
-                          className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
-                        >
-                          Détail
-                        </TableHead>
-                        <TableHead
-                          className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
-                        >
-                          Note
-                        </TableHead>
-                        <TableHead
-                          className={`w-[16%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
-                        >
-                          Montant
-                        </TableHead>
-                        {showsActionsColumn ? (
-                          <TableHead
-                            className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
-                          >
-                            Actions
-                          </TableHead>
-                        ) : null}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                    <Accordion multiple className="w-full">
                       {monthlyTransactions.map((transaction) => (
-                        <TableRow
+                        <TransactionMobileAccordionItem
+                          accountId={accountId}
+                          accountKind={accountKind}
+                          activePositionIds={activePositionIds}
                           key={transaction.id}
-                          className="border-border"
+                          positions={positions}
+                          readOnly={readOnly}
+                          transaction={transaction}
+                          onTransactionDeleted={onTransactionDeleted}
+                          onTransactionUpdated={onTransactionUpdated}
+                        />
+                      ))}
+                    </Accordion>
+                  </AccountHistoryGroupCard>
+                ))}
+              </div>
+
+              <div className="hidden lg:block">
+                <div className="space-y-4">
+                  {transactionsByMonth.map(
+                    ([monthKey, monthlyTransactions]) => (
+                      <AccountHistoryGroupCard key={monthKey}>
+                        <AccountHistoryGroupHeader
+                          label={formatMonthYear(
+                            monthlyTransactions[0]!.executedAt,
+                          )}
+                          description={`${monthlyTransactions.length} opération${monthlyTransactions.length > 1 ? 's' : ''}`}
+                          total={formatSignedCurrency(
+                            getTransactionGroupTotal(monthlyTransactions),
+                            monthlyTransactions[0]!.currency,
+                          )}
+                        />
+
+                        <Table
+                          className="table-fixed"
+                          containerClassName="rounded-none border-0 bg-transparent"
                         >
-                          <TableCell
-                            className={ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS}
-                          >
-                            {formatDate(transaction.executedAt)}
-                          </TableCell>
-                          <TableCell className="px-4 py-4 whitespace-normal">
-                            <p className="font-medium text-white">
-                              {getTransactionKindLabel(
-                                accountKind,
-                                transaction,
-                              )}
-                            </p>
-                          </TableCell>
-                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
-                            <TransactionDetailCell
-                              accountKind={accountKind}
-                              isLinkedToArchivedPosition={isLinkedToArchivedPosition(
-                                transaction,
-                                activePositionIds,
-                              )}
-                              transaction={transaction}
-                            />
-                          </TableCell>
-                          <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
-                            {transaction.description ?? '—'}
-                          </TableCell>
-                          <TableCell
-                            className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
-                              transaction,
-                            )}`}
-                          >
-                            {formatSignedTransactionAmount(transaction)}
-                          </TableCell>
-                          {showsActionsColumn ? (
-                            <TableCell
-                              className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
-                            >
-                              {isLinkedToArchivedPosition(
-                                transaction,
-                                activePositionIds,
-                              ) ? null : (
-                                <div className="flex justify-end">
-                                  <PortfolioTransactionRowActions
-                                    accountId={accountId}
+                          <TableHeader>
+                            <TableRow className="border-border hover:bg-transparent">
+                              <TableHead
+                                className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                              >
+                                Date
+                              </TableHead>
+                              <TableHead
+                                className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                              >
+                                Opération
+                              </TableHead>
+                              <TableHead
+                                className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                              >
+                                Détail
+                              </TableHead>
+                              <TableHead
+                                className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                              >
+                                Note
+                              </TableHead>
+                              <TableHead
+                                className={`w-[16%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                              >
+                                Montant
+                              </TableHead>
+                              {showsActionsColumn ? (
+                                <TableHead
+                                  className={`w-[12%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
+                                >
+                                  Actions
+                                </TableHead>
+                              ) : null}
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {monthlyTransactions.map((transaction) => (
+                              <TableRow
+                                key={transaction.id}
+                                className="border-border"
+                              >
+                                <TableCell
+                                  className={
+                                    ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS
+                                  }
+                                >
+                                  {formatDate(transaction.executedAt)}
+                                </TableCell>
+                                <TableCell className="px-4 py-4 whitespace-normal">
+                                  <p className="font-medium text-white">
+                                    {getTransactionKindLabel(
+                                      accountKind,
+                                      transaction,
+                                    )}
+                                  </p>
+                                </TableCell>
+                                <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                                  <TransactionDetailCell
                                     accountKind={accountKind}
-                                    onTransactionDeleted={onTransactionDeleted}
-                                    onTransactionUpdated={onTransactionUpdated}
-                                    positions={positions}
+                                    isLinkedToArchivedPosition={isLinkedToArchivedPosition(
+                                      transaction,
+                                      activePositionIds,
+                                    )}
                                     transaction={transaction}
                                   />
-                                </div>
-                              )}
-                            </TableCell>
-                          ) : null}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </AccountHistoryGroupCard>
-              ))}
-            </div>
-          </div>
+                                </TableCell>
+                                <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
+                                  {transaction.description ?? '—'}
+                                </TableCell>
+                                <TableCell
+                                  className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
+                                    transaction,
+                                  )}`}
+                                >
+                                  {formatSignedTransactionAmount(transaction)}
+                                </TableCell>
+                                {showsActionsColumn ? (
+                                  <TableCell
+                                    className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
+                                  >
+                                    {isLinkedToArchivedPosition(
+                                      transaction,
+                                      activePositionIds,
+                                    ) ? null : (
+                                      <div className="flex justify-end">
+                                        <PortfolioTransactionRowActions
+                                          accountId={accountId}
+                                          accountKind={accountKind}
+                                          onTransactionDeleted={
+                                            onTransactionDeleted
+                                          }
+                                          onTransactionUpdated={
+                                            onTransactionUpdated
+                                          }
+                                          positions={positions}
+                                          transaction={transaction}
+                                        />
+                                      </div>
+                                    )}
+                                  </TableCell>
+                                ) : null}
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </AccountHistoryGroupCard>
+                    ),
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <AccountTabEmptyState
+              label="Opérations"
+              title="Aucune opération ne correspond à votre recherche"
+              description="Modifiez la recherche, la période ou le type d’opération pour retrouver des lignes."
+              action={null}
+            />
+          )}
         </>
       ) : (
         <AccountTabEmptyState
@@ -287,6 +336,45 @@ export function TransactionsSection({
       )}
     </section>
   );
+}
+
+function getTransactionSearchText(
+  accountKind: PortfolioAccountKind,
+  transaction: PortfolioTransactionSummary,
+) {
+  return [
+    getTransactionKindLabel(accountKind, transaction),
+    transaction.assetLabel,
+    transaction.assetSymbol,
+    transaction.assetIsin,
+    transaction.description,
+    transaction.amount,
+    transaction.quantity,
+    transaction.unitPrice,
+    transaction.feeAmount,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function getTransactionKindFilterOptions(
+  accountKind: PortfolioAccountKind,
+  transactions: readonly PortfolioTransactionSummary[],
+): AccountHistoryFilterOption[] {
+  const optionsByKind = new Map<string, AccountHistoryFilterOption>();
+
+  for (const transaction of transactions) {
+    if (optionsByKind.has(transaction.kind)) {
+      continue;
+    }
+
+    optionsByKind.set(transaction.kind, {
+      label: getTransactionKindLabel(accountKind, transaction),
+      value: transaction.kind,
+    });
+  }
+
+  return Array.from(optionsByKind.values());
 }
 
 function TransactionMobileAccordionItem({

@@ -4,6 +4,7 @@ import { fr } from 'date-fns/locale';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type ComponentProps, useEffect, useMemo, useRef } from 'react';
 import {
+  type DateRange,
   type DayButton,
   DayPicker,
   type MonthCaptionProps,
@@ -42,6 +43,14 @@ export function Calendar({
         outside: 'text-app-text-subtle opacity-50 aria-selected:text-zinc-200',
         disabled: 'text-app-text-subtle opacity-40',
         hidden: 'invisible',
+        selected:
+          'has-[[data-range-single=true]]:bg-transparent [&_button[data-range-single=true]]:!mx-auto [&_button[data-range-single=true]]:!size-[calc(var(--cell-size)-0.125rem)] [&_button[data-range-single=true]]:!rounded-md',
+        range_start:
+          'rounded-l-md bg-white/15 first:rounded-l-md last:rounded-r-md has-[[data-range-single=true]]:rounded-md has-[[data-range-single=true]]:bg-transparent [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-md [&_button]:!rounded-r-none [&_button]:!bg-white [&_button]:!text-zinc-950 [&_button[data-range-single=true]]:!mx-auto [&_button[data-range-single=true]]:!size-[calc(var(--cell-size)-0.125rem)] [&_button[data-range-single=true]]:!rounded-md',
+        range_middle:
+          'bg-white/15 first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-none [&_button]:!bg-transparent [&_button]:!text-white',
+        range_end:
+          'rounded-r-md bg-white/15 first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-none [&_button]:!rounded-r-md [&_button]:!bg-white [&_button]:!text-zinc-950',
         ...classNames,
       }}
       components={{
@@ -211,6 +220,8 @@ function CalendarDayButton({
   ...props
 }: ComponentProps<typeof DayButton>) {
   const ref = useRef<HTMLButtonElement>(null);
+  const { selected } = useDayPicker<{ mode: 'range' }>();
+  const isPartialRangeSelection = isOpenRangeStartSelection(selected, day.date);
 
   useEffect(() => {
     if (modifiers.focused) {
@@ -231,12 +242,15 @@ function CalendarDayButton({
         !modifiers.range_middle
       }
       data-today={modifiers.today}
+      data-range-single={isPartialRangeSelection}
       className={cn(
         'mx-auto size-[calc(var(--cell-size)-0.125rem)] rounded-md border border-transparent p-0 font-normal text-white',
         'group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-app-border-hover group-data-[focused=true]/day:ring-3 group-data-[focused=true]/day:ring-ring/50',
         'data-[today=true]:border-transparent data-[today=true]:bg-white/10 data-[today=true]:text-white',
         'data-[selected-single=true]:!border-transparent data-[selected-single=true]:!bg-white data-[selected-single=true]:!text-zinc-950 data-[selected-single=true]:hover:!bg-[#e3e7ec] data-[selected-single=true]:hover:!text-zinc-950',
         className,
+        isPartialRangeSelection &&
+          '!mx-auto !size-[calc(var(--cell-size)-0.125rem)] [[data-range-single=true]&&]:!rounded-md',
       )}
       {...props}
     />
@@ -247,4 +261,23 @@ function formatMonthLabel(monthIndex: number) {
   return new Intl.DateTimeFormat('fr-FR', {
     month: 'short',
   }).format(new Date(2026, monthIndex, 1));
+}
+
+function isOpenRangeStartSelection(
+  selected: DateRange | undefined,
+  date: Date,
+) {
+  if (!selected?.from || !isSameCalendarDay(selected.from, date)) {
+    return false;
+  }
+
+  return !selected.to || isSameCalendarDay(selected.to, date);
+}
+
+function isSameCalendarDay(left: Date, right: Date) {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
 }

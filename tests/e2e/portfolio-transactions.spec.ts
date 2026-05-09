@@ -56,6 +56,15 @@ async function expectActiveAccountDetailTab(
   ).toHaveAttribute('aria-selected', 'true');
 }
 
+async function selectFilterDateRange(
+  page: Page,
+  input: { fromDay: string; toDay: string },
+) {
+  await page.getByRole('button', { name: /^Période/ }).click();
+  await page.getByRole('gridcell', { name: input.fromDay }).first().click();
+  await page.getByRole('gridcell', { name: input.toDay }).first().click();
+}
+
 test('authenticated users can add a cash movement from an account detail page', async ({
   context,
   page,
@@ -75,7 +84,9 @@ test('authenticated users can add a cash movement from an account detail page', 
   await openAccountDetailTab(page, 'Opérations');
 
   await expect(page.getByText('Aucune opération pour le moment')).toBeVisible();
-  await expect(page.getByText('0 opération', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Ajouter une opération' }).first(),
+  ).toBeVisible();
 
   await page
     .getByRole('button', { name: 'Ajouter une opération' })
@@ -414,6 +425,82 @@ test('authenticated users can delete a transaction from an account detail page',
   await expectActiveAccountDetailTab(page, 'Opérations');
   await expect(
     page.getByRole('cell', { name: 'Versement', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('authenticated users can filter account operations by search, kind and period', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'operation-filters@example.com',
+    name: 'Operation Filters',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO filtrable',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1026.59',
+    description: 'Ordre CW8 long terme',
+    executedAt: new Date('2026-05-01T00:00:00.000Z'),
+    portfolioPositionId: position.id,
+    assetLabel: position.label,
+    assetType: position.assetType,
+    ...(position.symbol ? { assetSymbol: position.symbol } : {}),
+    ...(position.isin ? { assetIsin: position.isin } : {}),
+    quantity: '2.00000000',
+    unitPrice: '512.30',
+    feeAmount: '1.99',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    amount: '500.00',
+    description: 'Virement mensuel',
+    executedAt: new Date('2026-05-10T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
+
+  await page.getByRole('searchbox', { name: 'Recherche' }).fill('cw8');
+  await expect(
+    page.getByRole('cell', { name: 'Ordre CW8 long terme' }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Virement mensuel' }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await page.getByRole('combobox', { name: 'Opération' }).click();
+  await page.getByRole('option', { name: 'Versement', exact: true }).click();
+  await expect(
+    page.getByRole('cell', { name: 'Virement mensuel' }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Ordre CW8 long terme' }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await selectFilterDateRange(page, { fromDay: '1', toDay: '5' });
+  await expect(
+    page.getByRole('cell', { name: 'Ordre CW8 long terme' }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Virement mensuel' }),
   ).toHaveCount(0);
 });
 

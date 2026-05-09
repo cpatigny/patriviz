@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import type {
   PortfolioAccountValuationTimelinePoint,
@@ -29,11 +29,13 @@ jest.mock('./add-portfolio-valuation-dialog', () => ({
     <div>
       <button>{triggerLabel}</button>
       {initialValuedAt ? (
-        <span data-testid="completion-date">{initialValuedAt}</span>
+        <>
+          <span data-testid="completion-date">{initialValuedAt}</span>
+          <span data-testid="completion-positions">
+            {positions.map((position) => position.label).join(', ')}
+          </span>
+        </>
       ) : null}
-      <span data-testid="completion-positions">
-        {positions.map((position) => position.label).join(', ')}
-      </span>
     </div>
   ),
 }));
@@ -131,6 +133,23 @@ describe('ValuationHistorySection', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('labels the valuation history section separately from the chart', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Historique des valorisations' }),
+    ).toBeVisible();
+  });
+
   it('hides actions and flags valuations linked to archived positions', () => {
     render(
       <ValuationHistorySection
@@ -207,6 +226,63 @@ describe('ValuationHistorySection', () => {
     expect(screen.getAllByText('Solde').length).toBeGreaterThan(0);
     expect(screen.queryByText(/position valorisée/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Liquidités ·/i)).not.toBeInTheDocument();
+  });
+
+  it('filters valuation history by search text', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[
+          valuationSnapshotFixture,
+          {
+            ...valuationSnapshotFixture,
+            id: 'snapshot-small-cap',
+            portfolioPositionId: 'position-small-cap',
+            positionLabel: 'Amundi Small Cap',
+            positionSymbol: null,
+            valuedAt: new Date('2026-06-10T00:00:00.000Z'),
+            value: '540.00',
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Recherche' }), {
+      target: { value: 'small cap' },
+    });
+
+    expect(document.body).toHaveTextContent('Amundi Small Cap');
+    expect(document.body).not.toHaveTextContent('Amundi MSCI World');
+    expect(
+      screen.queryByText('Valorisation incomplète'),
+    ).not.toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: /Période/i })).toBeVisible();
+  });
+
+  it('shows a dedicated empty state when valuation filters match nothing', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Recherche' }), {
+      target: { value: 'introuvable' },
+    });
+
+    expect(
+      screen.getByText('Aucune valorisation ne correspond à votre recherche'),
+    ).toBeVisible();
   });
 });
 

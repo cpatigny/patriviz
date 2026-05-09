@@ -2,7 +2,6 @@
  * @fileoverview Valuation tab UI for the account detail route.
  */
 
-import { Badge } from '@/components/ui/badge';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
@@ -28,6 +27,11 @@ import {
   formatDate,
   getDateKey,
 } from './account-detail-formatters';
+import {
+  AccountHistoryFiltersBar,
+  useAccountHistoryFilters,
+  type AccountHistoryFilterOption,
+} from './account-history-filters';
 import {
   ACCOUNT_TABLE_ACTION_CELL_CLASS,
   ACCOUNT_TABLE_HEAD_CLASS,
@@ -91,10 +95,24 @@ export function ValuationHistorySection({
   positions,
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
+  const {
+    filteredItems: filteredValuationSnapshots,
+    filters,
+    hasActiveFilters,
+    resetFilters,
+    setFilters,
+  } = useAccountHistoryFilters({
+    getDate: (snapshot) => snapshot.valuedAt,
+    getOptionValue: (snapshot) => snapshot.portfolioPositionId,
+    getSearchText: getValuationSnapshotSearchText,
+    items: valuationSnapshots,
+  });
   const valuationGroups = getValuationGroups({
     positions,
-    snapshots: valuationSnapshots,
+    snapshots: filteredValuationSnapshots,
   });
+  const valuationPositionOptions =
+    getValuationPositionFilterOptions(valuationSnapshots);
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
@@ -104,240 +122,282 @@ export function ValuationHistorySection({
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Badge size="pill" className="normal-case tracking-normal">
-          {valuationSnapshots.length} valorisation
-          {valuationSnapshots.length > 1 ? 's' : ''}
-        </Badge>
-        {readOnly ? null : canCreateValuations ? (
-          <AddPortfolioValuationDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            onValuationsCreated={onValuationsCreated}
-            positions={positions}
-          />
-        ) : singleBalance ? null : (
-          <AddPortfolioPositionDialog
-            accountId={accountId}
-            accountKind={accountKind}
-            onPositionCreated={onPositionCreated}
-          />
-        )}
-      </div>
-
       {valuationSnapshots.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-8">
           <AccountValuationChart
             accountKind={accountKind}
             currency={currency}
             timeline={accountValuationTimeline}
           />
 
-          <div className="hidden space-y-4 min-[56.25rem]:block">
-            {valuationGroups.map((group) => (
-              <AccountHistoryGroupCard key={group.dateKey}>
-                <AccountHistoryGroupHeader
-                  label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
-                  description={getValuationGroupDescription(
-                    group.snapshots.length,
-                    accountKind,
-                  )}
-                  total={formatCurrency(
-                    getValuationGroupTotal(group.snapshots),
-                    currency,
-                  )}
-                >
-                  {shouldShowValuationCoverageNotice(group, readOnly) ? (
-                    <ValuationCoverageNotice
-                      accountId={accountId}
-                      accountKind={accountKind}
-                      dateKey={group.dateKey}
-                      missingPositions={group.missingPositions}
-                      onValuationsCreated={onValuationsCreated}
-                    />
-                  ) : null}
-                </AccountHistoryGroupHeader>
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-white">
+              Historique des valorisations
+            </h3>
 
-                <Table
-                  className="table-fixed"
-                  containerClassName="rounded-none border-0 bg-transparent"
-                >
-                  <TableHeader>
-                    <TableRow className="border-border hover:bg-transparent">
-                      <TableHead
-                        className={`w-[14%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
-                      >
-                        Date
-                      </TableHead>
-                      <TableHead
-                        className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
-                      >
-                        {subjectCopy.positionColumnLabel}
-                      </TableHead>
-                      <TableHead
-                        className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
-                      >
-                        Détail
-                      </TableHead>
-                      <TableHead
-                        className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
-                      >
-                        Valeur totale
-                      </TableHead>
-                      {showsActionsColumn ? (
-                        <TableHead
-                          className={`w-[10%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
-                        >
-                          Actions
-                        </TableHead>
-                      ) : null}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {group.snapshots.map((snapshot) => (
-                      <TableRow key={snapshot.id} className="border-border">
-                        <TableCell
-                          className={ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS}
-                        >
-                          {formatDate(snapshot.valuedAt)}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 whitespace-normal">
-                          <p className="font-medium leading-5 text-white">
-                            {snapshot.positionLabel}
-                          </p>
-                          {isLinkedToArchivedPosition(
-                            snapshot,
-                            activePositionIds,
-                          ) ? (
-                            <ArchivedPositionStatus
-                              label={subjectCopy.archivedLabel}
-                            />
-                          ) : null}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-sm leading-5 text-muted-foreground">
-                          {getValuationSnapshotMetadata(
-                            accountKind,
-                            snapshot,
-                          ) || '-'}
-                        </TableCell>
-                        <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
-                          {formatCurrency(snapshot.value, currency)}
-                        </TableCell>
-                        {showsActionsColumn ? (
-                          <TableCell
-                            className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
-                          >
-                            {isLinkedToArchivedPosition(
-                              snapshot,
-                              activePositionIds,
-                            ) ? null : (
-                              <div className="flex justify-end">
-                                <PortfolioValuationRowActions
-                                  accountId={accountId}
-                                  accountKind={accountKind}
-                                  onValuationDeleted={onValuationDeleted}
-                                  onValuationUpdated={onValuationUpdated}
-                                  snapshot={snapshot}
-                                />
-                              </div>
-                            )}
-                          </TableCell>
-                        ) : null}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </AccountHistoryGroupCard>
-            ))}
-          </div>
+            <AccountHistoryFiltersBar
+              action={
+                readOnly ? null : canCreateValuations ? (
+                  <AddPortfolioValuationDialog
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onValuationsCreated={onValuationsCreated}
+                    positions={positions}
+                  />
+                ) : singleBalance ? null : (
+                  <AddPortfolioPositionDialog
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onPositionCreated={onPositionCreated}
+                  />
+                )
+              }
+              filters={filters}
+              optionLabel={subjectCopy.positionColumnLabel}
+              optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
+              options={valuationPositionOptions}
+              searchLabel="Recherche"
+              searchPlaceholder={`${subjectCopy.positionColumnLabel}, symbole, type...`}
+              onFiltersChange={setFilters}
+              onReset={resetFilters}
+            />
 
-          <div className="space-y-2 min-[56.25rem]:hidden">
-            {valuationGroups.map((group) => (
-              <AccountHistoryGroupCard
-                key={group.dateKey}
-                className="rounded-xl"
-              >
-                <AccountHistoryGroupHeader
-                  compact
-                  label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
-                  description={getCompactValuationGroupDescription(
-                    group.snapshots.length,
-                    accountKind,
-                  )}
-                  total={formatCurrency(
-                    getValuationGroupTotal(group.snapshots),
-                    currency,
-                  )}
-                >
-                  {shouldShowValuationCoverageNotice(group, readOnly) ? (
-                    <ValuationCoverageNotice
-                      accountId={accountId}
-                      accountKind={accountKind}
-                      dateKey={group.dateKey}
-                      missingPositions={group.missingPositions}
-                      onValuationsCreated={onValuationsCreated}
-                    />
-                  ) : null}
-                </AccountHistoryGroupHeader>
-
-                <div className="divide-y divide-border">
-                  {group.snapshots.map((snapshot) => (
-                    <article key={snapshot.id} className="space-y-3 px-5 py-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0 space-y-1">
-                          <p className="text-sm font-medium text-white">
-                            {snapshot.positionLabel}
-                          </p>
-                          {isLinkedToArchivedPosition(
-                            snapshot,
-                            activePositionIds,
-                          ) ? (
-                            <ArchivedPositionStatus
-                              label={subjectCopy.archivedLabel}
-                            />
-                          ) : null}
-                        </div>
-                        <p className="shrink-0 text-right text-sm font-medium text-white">
-                          {formatCurrency(snapshot.value, currency)}
-                        </p>
-                      </div>
-
-                      <dl className="space-y-3">
-                        <div className="text-sm text-muted-foreground">
-                          {getValuationSnapshotMetadata(accountKind, snapshot)}
-                        </div>
-                        {snapshot.positionSymbol ? (
-                          <MobileDataRow
-                            label="Symbole"
-                            value={
-                              <span className="text-sm text-muted-foreground">
-                                {snapshot.positionSymbol}
-                              </span>
-                            }
+            {filteredValuationSnapshots.length > 0 ? (
+              <>
+                <div className="hidden space-y-4 min-[56.25rem]:block">
+                  {valuationGroups.map((group) => (
+                    <AccountHistoryGroupCard key={group.dateKey}>
+                      <AccountHistoryGroupHeader
+                        label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
+                        description={getValuationGroupDescription(
+                          group.snapshots.length,
+                          accountKind,
+                        )}
+                        total={formatCurrency(
+                          getValuationGroupTotal(group.snapshots),
+                          currency,
+                        )}
+                      >
+                        {shouldShowValuationCoverageNotice(
+                          group,
+                          readOnly,
+                          hasActiveFilters,
+                        ) ? (
+                          <ValuationCoverageNotice
+                            accountId={accountId}
+                            accountKind={accountKind}
+                            dateKey={group.dateKey}
+                            missingPositions={group.missingPositions}
+                            onValuationsCreated={onValuationsCreated}
                           />
                         ) : null}
-                        {!readOnly &&
-                        !isLinkedToArchivedPosition(
-                          snapshot,
-                          activePositionIds,
-                        ) ? (
-                          <div>
-                            <PortfolioValuationRowActions
-                              accountId={accountId}
-                              accountKind={accountKind}
-                              layout="inline"
-                              onValuationDeleted={onValuationDeleted}
-                              onValuationUpdated={onValuationUpdated}
-                              snapshot={snapshot}
-                            />
-                          </div>
-                        ) : null}
-                      </dl>
-                    </article>
+                      </AccountHistoryGroupHeader>
+
+                      <Table
+                        className="table-fixed"
+                        containerClassName="rounded-none border-0 bg-transparent"
+                      >
+                        <TableHeader>
+                          <TableRow className="border-border hover:bg-transparent">
+                            <TableHead
+                              className={`w-[14%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                            >
+                              Date
+                            </TableHead>
+                            <TableHead
+                              className={`w-[34%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                            >
+                              {subjectCopy.positionColumnLabel}
+                            </TableHead>
+                            <TableHead
+                              className={`w-[28%] ${ACCOUNT_TABLE_HEAD_CLASS}`}
+                            >
+                              Détail
+                            </TableHead>
+                            <TableHead
+                              className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                            >
+                              Valeur totale
+                            </TableHead>
+                            {showsActionsColumn ? (
+                              <TableHead
+                                className={`w-[10%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS} text-right`}
+                              >
+                                Actions
+                              </TableHead>
+                            ) : null}
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {group.snapshots.map((snapshot) => (
+                            <TableRow
+                              key={snapshot.id}
+                              className="border-border"
+                            >
+                              <TableCell
+                                className={
+                                  ACCOUNT_TABLE_LEADING_MUTED_CELL_CLASS
+                                }
+                              >
+                                {formatDate(snapshot.valuedAt)}
+                              </TableCell>
+                              <TableCell className="px-4 py-4 whitespace-normal">
+                                <p className="font-medium leading-5 text-white">
+                                  {snapshot.positionLabel}
+                                </p>
+                                {isLinkedToArchivedPosition(
+                                  snapshot,
+                                  activePositionIds,
+                                ) ? (
+                                  <ArchivedPositionStatus
+                                    label={subjectCopy.archivedLabel}
+                                  />
+                                ) : null}
+                              </TableCell>
+                              <TableCell className="px-4 py-4 text-sm leading-5 text-muted-foreground">
+                                {getValuationSnapshotMetadata(
+                                  accountKind,
+                                  snapshot,
+                                ) || '-'}
+                              </TableCell>
+                              <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
+                                {formatCurrency(snapshot.value, currency)}
+                              </TableCell>
+                              {showsActionsColumn ? (
+                                <TableCell
+                                  className={ACCOUNT_TABLE_ACTION_CELL_CLASS}
+                                >
+                                  {isLinkedToArchivedPosition(
+                                    snapshot,
+                                    activePositionIds,
+                                  ) ? null : (
+                                    <div className="flex justify-end">
+                                      <PortfolioValuationRowActions
+                                        accountId={accountId}
+                                        accountKind={accountKind}
+                                        onValuationDeleted={onValuationDeleted}
+                                        onValuationUpdated={onValuationUpdated}
+                                        snapshot={snapshot}
+                                      />
+                                    </div>
+                                  )}
+                                </TableCell>
+                              ) : null}
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </AccountHistoryGroupCard>
                   ))}
                 </div>
-              </AccountHistoryGroupCard>
-            ))}
+
+                <div className="space-y-2 min-[56.25rem]:hidden">
+                  {valuationGroups.map((group) => (
+                    <AccountHistoryGroupCard
+                      key={group.dateKey}
+                      className="rounded-xl"
+                    >
+                      <AccountHistoryGroupHeader
+                        compact
+                        label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
+                        description={getCompactValuationGroupDescription(
+                          group.snapshots.length,
+                          accountKind,
+                        )}
+                        total={formatCurrency(
+                          getValuationGroupTotal(group.snapshots),
+                          currency,
+                        )}
+                      >
+                        {shouldShowValuationCoverageNotice(
+                          group,
+                          readOnly,
+                          hasActiveFilters,
+                        ) ? (
+                          <ValuationCoverageNotice
+                            accountId={accountId}
+                            accountKind={accountKind}
+                            dateKey={group.dateKey}
+                            missingPositions={group.missingPositions}
+                            onValuationsCreated={onValuationsCreated}
+                          />
+                        ) : null}
+                      </AccountHistoryGroupHeader>
+
+                      <div className="divide-y divide-border">
+                        {group.snapshots.map((snapshot) => (
+                          <article
+                            key={snapshot.id}
+                            className="space-y-3 px-5 py-4"
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0 space-y-1">
+                                <p className="text-sm font-medium text-white">
+                                  {snapshot.positionLabel}
+                                </p>
+                                {isLinkedToArchivedPosition(
+                                  snapshot,
+                                  activePositionIds,
+                                ) ? (
+                                  <ArchivedPositionStatus
+                                    label={subjectCopy.archivedLabel}
+                                  />
+                                ) : null}
+                              </div>
+                              <p className="shrink-0 text-right text-sm font-medium text-white">
+                                {formatCurrency(snapshot.value, currency)}
+                              </p>
+                            </div>
+
+                            <dl className="space-y-3">
+                              <div className="text-sm text-muted-foreground">
+                                {getValuationSnapshotMetadata(
+                                  accountKind,
+                                  snapshot,
+                                )}
+                              </div>
+                              {snapshot.positionSymbol ? (
+                                <MobileDataRow
+                                  label="Symbole"
+                                  value={
+                                    <span className="text-sm text-muted-foreground">
+                                      {snapshot.positionSymbol}
+                                    </span>
+                                  }
+                                />
+                              ) : null}
+                              {!readOnly &&
+                              !isLinkedToArchivedPosition(
+                                snapshot,
+                                activePositionIds,
+                              ) ? (
+                                <div>
+                                  <PortfolioValuationRowActions
+                                    accountId={accountId}
+                                    accountKind={accountKind}
+                                    layout="inline"
+                                    onValuationDeleted={onValuationDeleted}
+                                    onValuationUpdated={onValuationUpdated}
+                                    snapshot={snapshot}
+                                  />
+                                </div>
+                              ) : null}
+                            </dl>
+                          </article>
+                        ))}
+                      </div>
+                    </AccountHistoryGroupCard>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <AccountTabEmptyState
+                label="Valorisations"
+                title="Aucune valorisation ne correspond à votre recherche"
+                description={`Modifiez la recherche, la période ou le filtre ${subjectCopy.singular} pour retrouver des lignes.`}
+                action={null}
+              />
+            )}
           </div>
         </div>
       ) : (
@@ -365,6 +425,40 @@ export function ValuationHistorySection({
       )}
     </section>
   );
+}
+
+function getValuationSnapshotSearchText(
+  snapshot: PortfolioValuationSnapshotSummary,
+) {
+  return [
+    snapshot.positionLabel,
+    snapshot.positionSymbol,
+    PORTFOLIO_POSITION_ASSET_TYPE_LABELS[snapshot.positionAssetType],
+    snapshot.value,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function getValuationPositionFilterOptions(
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+): AccountHistoryFilterOption[] {
+  const optionsByPosition = new Map<string, AccountHistoryFilterOption>();
+
+  for (const snapshot of snapshots) {
+    if (optionsByPosition.has(snapshot.portfolioPositionId)) {
+      continue;
+    }
+
+    optionsByPosition.set(snapshot.portfolioPositionId, {
+      label: snapshot.positionSymbol
+        ? `${snapshot.positionLabel} · ${snapshot.positionSymbol}`
+        : snapshot.positionLabel,
+      value: snapshot.portfolioPositionId,
+    });
+  }
+
+  return Array.from(optionsByPosition.values());
 }
 
 function getValuationSnapshotMetadata(
@@ -555,8 +649,9 @@ function ValuationCoverageNotice({
 function shouldShowValuationCoverageNotice(
   group: ReturnType<typeof getValuationGroups>[number],
   readOnly: boolean,
+  hasActiveFilters: boolean,
 ) {
-  return !readOnly && group.missingPositions.length > 0;
+  return !readOnly && !hasActiveFilters && group.missingPositions.length > 0;
 }
 
 function formatMissingPositionLabels(

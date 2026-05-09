@@ -28,4 +28,79 @@ describe('Calendar', () => {
       screen.getByRole('combobox', { name: 'Choisir le mois' }),
     ).toHaveValue('4');
   });
+
+  it('renders range days as a continuous horizontal selection', () => {
+    render(
+      <Calendar
+        mode="range"
+        month={new Date(2026, 0, 1)}
+        selected={{
+          from: new Date(2026, 0, 20),
+          to: new Date(2026, 0, 22),
+        }}
+      />,
+    );
+
+    const rangeMiddleDay = screen.getByRole('button', {
+      name: /21 janvier 2026/i,
+    });
+
+    expect(rangeMiddleDay.parentElement?.className).toContain('bg-white/15');
+    expect(rangeMiddleDay.parentElement?.className).toContain(
+      '[&_button]:!bg-transparent',
+    );
+    expect(rangeMiddleDay.parentElement?.className).toContain(
+      '[&_button]:!size-(--cell-size)',
+    );
+    expect(rangeMiddleDay.parentElement?.className).toContain(
+      'first:rounded-l-md',
+    );
+    expect(rangeMiddleDay.parentElement?.className).toContain(
+      'last:rounded-r-md',
+    );
+  });
+
+  it('keeps a single selected range start rounded', () => {
+    render(
+      <Calendar
+        mode="range"
+        month={new Date(2026, 0, 1)}
+        selected={{
+          from: new Date(2026, 0, 20),
+        }}
+      />,
+    );
+
+    const rangeStartDay = screen.getByRole('button', {
+      name: /20 janvier 2026/i,
+    });
+
+    expect(rangeStartDay).toHaveAttribute('data-range-single', 'true');
+    expect(rangeStartDay.className).toContain('!rounded-md');
+    expect(rangeStartDay.className).toContain(
+      '[[data-range-single=true]&&]:!rounded-md',
+    );
+  });
+
+  it('keeps a one-day completed range rounded', () => {
+    render(
+      <Calendar
+        mode="range"
+        month={new Date(2026, 0, 1)}
+        selected={{
+          from: new Date(2026, 0, 20),
+          to: new Date(2026, 0, 20),
+        }}
+      />,
+    );
+
+    const oneDayRange = screen.getByRole('button', {
+      name: /20 janvier 2026/i,
+    });
+
+    expect(oneDayRange).toHaveAttribute('data-range-single', 'true');
+    expect(oneDayRange.className).toContain(
+      '[[data-range-single=true]&&]:!rounded-md',
+    );
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -162,6 +162,74 @@ describe('TransactionsSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Position archivée' }),
     ).toBeNull();
+  });
+
+  it('filters operations by search text', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="CRYPTO"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '4212.51',
+            assetLabel: 'Bitcoin',
+            assetSymbol: 'BTC',
+            assetType: 'CRYPTO',
+            description: 'Achat Coinbase',
+            id: 'transaction-bitcoin',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-crypto',
+          }),
+          createTransaction({
+            amount: '2500.00',
+            assetLabel: 'OAT 2034',
+            assetType: 'BOND',
+            executedAt: new Date('2026-06-10T00:00:00.000Z'),
+            id: 'transaction-bond',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-bond',
+          }),
+        ]}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Recherche' }), {
+      target: { value: 'bitcoin' },
+    });
+
+    expect(document.body).toHaveTextContent('Bitcoin');
+    expect(document.body).not.toHaveTextContent('OAT 2034');
+
+    expect(screen.getByRole('button', { name: /Période/i })).toBeVisible();
+  });
+
+  it('shows a dedicated empty state when operation filters match nothing', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '4212.51',
+            assetLabel: 'Bitcoin',
+            assetType: 'CRYPTO',
+            id: 'transaction-bitcoin',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-crypto',
+          }),
+        ]}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Recherche' }), {
+      target: { value: 'introuvable' },
+    });
+
+    expect(
+      screen.getByText('Aucune opération ne correspond à votre recherche'),
+    ).toBeVisible();
   });
 });
 
