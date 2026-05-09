@@ -7,10 +7,14 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
+import {
+  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_ACCOUNT_KIND_LABELS,
+} from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 import {
   listPrismaPortfolioPositionsByProfileId,
   type PortfolioPositionSummaryWithAccountId,
@@ -34,6 +38,7 @@ import {
 } from '@/lib/portfolio/portfolio-valuations';
 
 import { AccountAllocationCard } from './account-allocation-card';
+import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
 import { CurrentWealthCard } from './current-wealth-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
 import { NetCashContributionsCard } from './net-cash-contributions-card';
@@ -100,7 +105,27 @@ export default async function DashboardPage() {
   );
   const netCashContributions =
     calculatePortfolioNetCashContributions(transactions);
+  const netCashContributionBreakdown = accountAnalytics
+    .map((account) =>
+      createDashboardAccountMetricBreakdownRow(
+        account.accountId,
+        account.accountKind,
+        account.accountName,
+        calculatePortfolioNetCashContributions(account.transactions),
+      ),
+    )
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
+  const incomeBreakdown = accountAnalytics
+    .map((account) =>
+      createDashboardAccountMetricBreakdownRow(
+        account.accountId,
+        account.accountKind,
+        account.accountName,
+        calculatePortfolioIncomeAndFees(account.transactions).incomeTotal,
+      ),
+    )
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss(
     accountAnalytics.map((account) => ({
@@ -111,6 +136,26 @@ export default async function DashboardPage() {
       valuationSnapshots: account.valuationSnapshots,
     })),
   );
+  const unrealizedGainLossBreakdown = accountAnalytics
+    .map((account) => {
+      const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+        {
+          accountName: account.accountName,
+          accountKind: account.accountKind,
+          positions: account.positions,
+          transactions: account.transactions,
+          valuationSnapshots: account.valuationSnapshots,
+        },
+      ]);
+
+      return createDashboardAccountMetricBreakdownRow(
+        account.accountId,
+        account.accountKind,
+        account.accountName,
+        accountUnrealizedGainLoss?.amount ?? '0.00',
+      );
+    })
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
 
   return (
     <AppShell user={user}>
@@ -138,14 +183,17 @@ export default async function DashboardPage() {
             currentWealth={currentWealth}
           />
           <NetCashContributionsCard
+            breakdownRows={netCashContributionBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             netCashContributions={netCashContributions}
           />
           <IncomeAndFeesCard
+            breakdownRows={incomeBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             incomeAndFees={incomeAndFees}
           />
           <UnrealizedGainLossCard
+            breakdownRows={unrealizedGainLossBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             unrealizedGainLoss={unrealizedGainLoss}
           />
@@ -237,4 +285,39 @@ function filterPortfolioValuationSnapshotsByPositionIds(
   return snapshots.filter((snapshot) =>
     activePositionIds.has(snapshot.portfolioPositionId),
   );
+}
+
+/**
+ * Builds one dashboard metric row with consistent account-type wording.
+ *
+ * @param accountId Stable account identifier used as the row key.
+ * @param accountKind Account type used for the secondary label.
+ * @param accountName User-facing account name.
+ * @param value Normalized money value contributed by this account.
+ * @returns A compact row consumed by dashboard metric cards.
+ */
+function createDashboardAccountMetricBreakdownRow(
+  accountId: string,
+  accountKind: PortfolioAccountKind,
+  accountName: string,
+  value: string,
+): DashboardAccountMetricBreakdownRow {
+  return {
+    accountId,
+    accountName,
+    secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
+    value,
+  };
+}
+
+/**
+ * Keeps zero-value accounts out of compact dashboard metric breakdowns.
+ *
+ * @param row Account row derived for a dashboard metric.
+ * @returns True when the row contributes a non-zero amount.
+ */
+function isNonZeroDashboardAccountMetricBreakdownRow(
+  row: DashboardAccountMetricBreakdownRow,
+) {
+  return Number(row.value) !== 0;
 }

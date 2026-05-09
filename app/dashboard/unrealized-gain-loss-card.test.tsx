@@ -7,6 +7,14 @@ describe('UnrealizedGainLossCard', () => {
   it('renders an unrealized gain with its cost basis rate', () => {
     render(
       <UnrealizedGainLossCard
+        breakdownRows={[
+          {
+            accountId: 'account-1',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '2500.00',
+          },
+        ]}
         currency="EUR"
         unrealizedGainLoss={{
           amount: '2500.00',
@@ -23,7 +31,7 @@ describe('UnrealizedGainLossCard', () => {
     );
 
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
-    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
+    expect(screen.getAllByText('2 500,00 €')).toHaveLength(2);
     expect(screen.getByText('+25 %')).toBeInTheDocument();
     expect(
       screen.getByText('Valeur retenue des positions et supports'),
@@ -36,11 +44,14 @@ describe('UnrealizedGainLossCard', () => {
         'Hors liquidités et soldes d’épargne bancaire. Compare uniquement les positions et supports valorisés dont l’historique permet de retrouver un prix de revient fiable.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Plus-value par compte')).toBeInTheDocument();
+    expect(screen.getAllByText('Assurance-vie')).toHaveLength(2);
   });
 
   it('warns when valued lines are excluded from the calculation', () => {
     render(
       <UnrealizedGainLossCard
+        breakdownRows={[]}
         currency="EUR"
         unrealizedGainLoss={{
           amount: '1101.00',
@@ -74,7 +85,13 @@ describe('UnrealizedGainLossCard', () => {
   });
 
   it('renders an unavailable state without measurable held positions', () => {
-    render(<UnrealizedGainLossCard currency="EUR" unrealizedGainLoss={null} />);
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[]}
+        currency="EUR"
+        unrealizedGainLoss={null}
+      />,
+    );
 
     expect(screen.getByText('Non disponible')).toBeInTheDocument();
     expect(
@@ -85,6 +102,7 @@ describe('UnrealizedGainLossCard', () => {
   it('renders a warning when every valued line is excluded', () => {
     render(
       <UnrealizedGainLossCard
+        breakdownRows={[]}
         currency="EUR"
         unrealizedGainLoss={{
           amount: null,
@@ -117,6 +135,7 @@ describe('UnrealizedGainLossCard', () => {
   it('summarizes excluded position locations when the list is long', () => {
     render(
       <UnrealizedGainLossCard
+        breakdownRows={[]}
         currency="EUR"
         unrealizedGainLoss={{
           amount: '1101.00',

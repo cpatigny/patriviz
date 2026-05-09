@@ -7,8 +7,13 @@ import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
+import {
+  AccountMetricBreakdown,
+  type DashboardAccountMetricBreakdownRow,
+} from './account-metric-breakdown';
 
 type UnrealizedGainLossCardProps = {
+  breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 };
@@ -18,11 +23,13 @@ const MAX_EXCLUDED_POSITION_DETAILS = 3;
 /**
  * Shows unrealized gain/loss for currently held valued positions.
  *
+ * @param breakdownRows Account-level gain/loss rows explaining the metric total.
  * @param currency Currency used by position valuations.
  * @param unrealizedGainLoss Current value minus cost basis summary.
  * @returns A dashboard metric card for unrealized gain/loss.
  */
 export function UnrealizedGainLossCard({
+  breakdownRows,
   currency,
   unrealizedGainLoss,
 }: UnrealizedGainLossCardProps) {
@@ -84,6 +91,11 @@ export function UnrealizedGainLossCard({
           positions et supports valorisés dont l’historique permet de retrouver
           un prix de revient fiable.
         </CardDescription>
+        <AccountMetricBreakdown
+          currency={currency}
+          rows={breakdownRows}
+          title="Plus-value par compte"
+        />
         {exclusionWarning ? (
           <StatusAlert
             className="mt-4 rounded-xl"

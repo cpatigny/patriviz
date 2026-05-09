@@ -7,6 +7,14 @@ describe('IncomeAndFeesCard', () => {
   it('renders typed position income and fees paid', () => {
     render(
       <IncomeAndFeesCard
+        breakdownRows={[
+          {
+            accountId: 'account-1',
+            accountName: 'CTO',
+            secondaryLabel: 'CTO',
+            value: '195.50',
+          },
+        ]}
         currency="EUR"
         incomeAndFees={{
           couponsTotal: '30.00',
@@ -20,7 +28,7 @@ describe('IncomeAndFeesCard', () => {
     );
 
     expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
-    expect(screen.getByText('195,50 €')).toBeInTheDocument();
+    expect(screen.getAllByText('195,50 €')).toHaveLength(2);
     expect(screen.getByText('Dividendes')).toBeInTheDocument();
     expect(screen.getByText('Coupons')).toBeInTheDocument();
     expect(screen.getByText('Distributions')).toBeInTheDocument();
@@ -36,5 +44,7 @@ describe('IncomeAndFeesCard', () => {
         'Revenus saisis dans l’historique (dividendes, coupons, distributions, intérêts) et frais payés.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Revenus par compte')).toBeInTheDocument();
+    expect(screen.getAllByText('CTO')).toHaveLength(2);
   });
 });

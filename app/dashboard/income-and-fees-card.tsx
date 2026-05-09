@@ -6,8 +6,13 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioIncomeAndFeesSummary } from '@/lib/portfolio/portfolio-transactions';
+import {
+  AccountMetricBreakdown,
+  type DashboardAccountMetricBreakdownRow,
+} from './account-metric-breakdown';
 
 type IncomeAndFeesCardProps = {
+  breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
   incomeAndFees: PortfolioIncomeAndFeesSummary;
 };
@@ -15,11 +20,13 @@ type IncomeAndFeesCardProps = {
 /**
  * Shows position income and fees paid across the user's active accounts.
  *
+ * @param breakdownRows Account-level income rows explaining the metric total.
  * @param currency Currency used by portfolio transactions.
  * @param incomeAndFees Income and fee totals derived from transaction history.
  * @returns A dashboard metric card for income and fees.
  */
 export function IncomeAndFeesCard({
+  breakdownRows,
   currency,
   incomeAndFees,
 }: IncomeAndFeesCardProps) {
@@ -64,6 +71,11 @@ export function IncomeAndFeesCard({
           Revenus saisis dans l’historique (dividendes, coupons, distributions,
           intérêts) et frais payés.
         </CardDescription>
+        <AccountMetricBreakdown
+          currency={currency}
+          rows={breakdownRows}
+          title="Revenus par compte"
+        />
       </div>
     </Card>
   );

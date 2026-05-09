@@ -1,4 +1,5 @@
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { render } from '@testing-library/react';
 import type React from 'react';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
@@ -17,6 +18,13 @@ const calculateCurrentPortfolioWealthValueMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 const calculatePortfolioNetCashContributionsMock = jest.fn();
 const calculatePortfolioIncomeAndFeesMock = jest.fn();
+const mockIncomeAndFeesCard = jest.fn<(props: unknown) => null>(() => null);
+const mockNetCashContributionsCard = jest.fn<(props: unknown) => null>(
+  () => null,
+);
+const mockUnrealizedGainLossCard = jest.fn<(props: unknown) => null>(
+  () => null,
+);
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -111,15 +119,15 @@ jest.mock('./current-wealth-card', () => ({
 }));
 
 jest.mock('./income-and-fees-card', () => ({
-  IncomeAndFeesCard: () => null,
+  IncomeAndFeesCard: mockIncomeAndFeesCard,
 }));
 
 jest.mock('./net-cash-contributions-card', () => ({
-  NetCashContributionsCard: () => null,
+  NetCashContributionsCard: mockNetCashContributionsCard,
 }));
 
 jest.mock('./unrealized-gain-loss-card', () => ({
-  UnrealizedGainLossCard: () => null,
+  UnrealizedGainLossCard: mockUnrealizedGainLossCard,
 }));
 
 jest.mock('./wealth-evolution-chart', () => ({
@@ -198,10 +206,63 @@ describe('DashboardPage', () => {
       snapshot,
       archivedSnapshot,
     ]);
+    calculatePortfolioNetCashContributionsMock
+      .mockReturnValueOnce('1250.00')
+      .mockReturnValueOnce('0.00')
+      .mockReturnValueOnce('1250.00');
+    calculatePortfolioIncomeAndFeesMock
+      .mockReturnValueOnce({
+        couponsTotal: '0.00',
+        distributionsTotal: '0.00',
+        dividendsTotal: '30.00',
+        feesTotal: '0.00',
+        incomeTotal: '30.00',
+        otherIncomeTotal: '0.00',
+      })
+      .mockReturnValueOnce({
+        couponsTotal: '0.00',
+        distributionsTotal: '0.00',
+        dividendsTotal: '0.00',
+        feesTotal: '0.00',
+        incomeTotal: '0.00',
+        otherIncomeTotal: '0.00',
+      })
+      .mockReturnValueOnce({
+        couponsTotal: '0.00',
+        distributionsTotal: '0.00',
+        dividendsTotal: '30.00',
+        feesTotal: '0.00',
+        incomeTotal: '30.00',
+        otherIncomeTotal: '0.00',
+      });
+    calculatePortfolioUnrealizedGainLossMock
+      .mockReturnValueOnce({
+        amount: '200.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1200.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.2,
+      })
+      .mockReturnValueOnce(null)
+      .mockReturnValueOnce({
+        amount: '200.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1200.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.2,
+      });
 
     const { default: DashboardPage } = await import('./page');
 
-    await DashboardPage();
+    render(await DashboardPage());
 
     expect(
       listPrismaActivePortfolioAccountsByProfileIdMock,
@@ -233,5 +294,41 @@ describe('DashboardPage', () => {
         accountName: 'CTO',
       }),
     ]);
+    expect(mockNetCashContributionsCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        breakdownRows: [
+          {
+            accountId: 'account-2',
+            accountName: 'CTO',
+            secondaryLabel: 'CTO',
+            value: '1250.00',
+          },
+        ],
+      }),
+    );
+    expect(mockIncomeAndFeesCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        breakdownRows: [
+          {
+            accountId: 'account-2',
+            accountName: 'CTO',
+            secondaryLabel: 'CTO',
+            value: '30.00',
+          },
+        ],
+      }),
+    );
+    expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        breakdownRows: [
+          {
+            accountId: 'account-2',
+            accountName: 'CTO',
+            secondaryLabel: 'CTO',
+            value: '200.00',
+          },
+        ],
+      }),
+    );
   });
 });
