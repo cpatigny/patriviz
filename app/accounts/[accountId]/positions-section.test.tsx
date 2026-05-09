@@ -326,23 +326,72 @@ describe('PositionsSection', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Titres cotés' }),
+      screen.getByRole('region', { name: 'Titres cotés' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Fonds et supports' }),
+      screen.getByRole('region', { name: 'Fonds et supports' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Immobilier papier' }),
+      screen.getByRole('region', { name: 'Immobilier papier' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Obligations' }),
+      screen.getByRole('region', { name: 'Obligations' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Crypto-actifs' }),
+      screen.getByRole('region', { name: 'Crypto-actifs' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Autres et liquidités' }),
+      screen.getByRole('region', { name: 'Autres et liquidités' }),
     ).toBeInTheDocument();
+  });
+
+  it('places manual position creation in the positions section header', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+      />,
+    );
+
+    const chart = screen.getByTestId('account-position-valuation-chart');
+    const addButton = screen.getByRole('button', {
+      name: 'Ajouter une position',
+    });
+    const sectionHeading = screen.getByRole('heading', {
+      name: 'Positions suivies',
+    });
+    const positionCount = screen.getByText('1 position');
+    const categoryLabel = screen.getByText(/Titres cot/);
+    const table = screen.getByRole('table');
+
+    expect(
+      chart.compareDocumentPosition(addButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      chart.compareDocumentPosition(sectionHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      sectionHeading.compareDocumentPosition(addButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      positionCount.compareDocumentPosition(addButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      addButton.compareDocumentPosition(categoryLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      addButton.compareDocumentPosition(table) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('uses balance wording and hides manual position creation for bank savings', () => {
@@ -369,7 +418,7 @@ describe('PositionsSection', () => {
 
     expect(screen.getByRole('tab', { name: /Solde 1/i })).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'Solde du compte' }),
+      screen.getByRole('region', { name: 'Solde du compte' }),
     ).toBeInTheDocument();
     expect(document.body).toHaveTextContent('Mouvements nets');
     expect(document.body).toHaveTextContent('Solde valorisé');

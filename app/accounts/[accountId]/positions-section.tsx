@@ -160,17 +160,10 @@ export function PositionsSection({
               </span>
             </button>
           </div>
-          {readOnly || singleBalance ? null : (
-            <AddPortfolioPositionDialog
-              accountId={accountId}
-              accountKind={accountKind}
-              onPositionCreated={onPositionCreated}
-            />
-          )}
         </div>
 
         {positionStatus === 'active' ? (
-          <div className="space-y-4">
+          <div className="space-y-8">
             {singleBalance ? null : (
               <AccountPositionValuationChart
                 currency={currency}
@@ -178,30 +171,41 @@ export function PositionsSection({
                 timeline={accountValuationTimeline}
               />
             )}
-            <PositionList
-              accountId={accountId}
-              accountKind={accountKind}
-              currency={currency}
-              emptyDescription={
-                singleBalance
-                  ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
-                  : copy.emptyActiveDescription
-              }
-              emptyLabel={copy.emptyActiveLabel}
-              emptyTitle={
-                singleBalance ? 'Aucun solde configuré' : copy.emptyActiveTitle
-              }
-              latestPositionValuations={latestPositionValuations}
-              positions={activePositions}
-              readOnly={readOnly}
-              employeeSavings={employeeSavings}
-              singleBalance={singleBalance}
-              subjectColumnLabel={subjectCopy.positionColumnLabel}
-              onPositionCreated={onPositionCreated}
-              onPositionDeleted={onPositionDeleted}
-              onPositionUpdated={onPositionUpdated}
-              onTransactionCreated={onTransactionCreated}
-            />
+            <div className="space-y-4">
+              {singleBalance ? null : (
+                <div>
+                  <h3 className="text-lg font-semibold text-white">
+                    {copy.activeSectionTitle}
+                  </h3>
+                </div>
+              )}
+              <PositionList
+                accountId={accountId}
+                accountKind={accountKind}
+                currency={currency}
+                emptyDescription={
+                  singleBalance
+                    ? 'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.'
+                    : copy.emptyActiveDescription
+                }
+                emptyLabel={copy.emptyActiveLabel}
+                emptyTitle={
+                  singleBalance
+                    ? 'Aucun solde configuré'
+                    : copy.emptyActiveTitle
+                }
+                latestPositionValuations={latestPositionValuations}
+                positions={activePositions}
+                readOnly={readOnly}
+                employeeSavings={employeeSavings}
+                singleBalance={singleBalance}
+                subjectColumnLabel={subjectCopy.positionColumnLabel}
+                onPositionCreated={onPositionCreated}
+                onPositionDeleted={onPositionDeleted}
+                onPositionUpdated={onPositionUpdated}
+                onTransactionCreated={onTransactionCreated}
+              />
+            </div>
           </div>
         ) : (
           <PositionList
@@ -292,30 +296,36 @@ function PositionList({
   }
 
   const positionGroups = getVisiblePositionGroups(positions, singleBalance);
+  const canCreatePosition = !readOnly && !archived && !singleBalance;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {singleBalance ? null : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <p className="text-sm whitespace-nowrap text-muted-foreground">
+            {formatPositionCount(positions.length, singleBalance)}
+          </p>
+          {canCreatePosition ? (
+            <AddPortfolioPositionDialog
+              accountId={accountId}
+              accountKind={accountKind}
+              onPositionCreated={onPositionCreated}
+            />
+          ) : null}
+        </div>
+      )}
       {positionGroups.map((group) => (
-        <section
-          key={group.key}
-          aria-labelledby={`positions-${archived ? 'archived' : 'active'}-${group.key}`}
-          className="space-y-3"
-        >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section key={group.key} aria-label={group.title} className="space-y-0">
+          <div className="sr-only">
             <div className="space-y-1">
-              <h3
-                id={`positions-${archived ? 'archived' : 'active'}-${group.key}`}
-                className="text-sm font-semibold text-white"
-              >
+              <p className="text-sm font-semibold text-zinc-200">
                 {group.title}
-              </h3>
+              </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                {group.description}
+                {group.description} ·{' '}
+                {formatPositionCount(group.positions.length, singleBalance)}
               </p>
             </div>
-            <p className="text-xs font-medium text-muted-foreground">
-              {formatPositionCount(group.positions.length, singleBalance)}
-            </p>
           </div>
 
           <PositionGroupEntries
@@ -647,6 +657,7 @@ function getPositionsSectionCopy(
 ) {
   if (singleBalance) {
     return {
+      activeSectionTitle: 'Solde du compte',
       activeTabLabel: 'Solde',
       emptyActiveDescription:
         'Ce type de compte se suit avec un solde unique. Le solde doit être créé automatiquement ou importé avant de saisir des mouvements et valorisations.',
@@ -660,6 +671,7 @@ function getPositionsSectionCopy(
 
   if (employeeSavings) {
     return {
+      activeSectionTitle: 'Supports suivis',
       activeTabLabel: 'Supports',
       emptyActiveDescription:
         'Ajoutez un premier support pour commencer à suivre le contenu de ce plan.',
@@ -672,6 +684,7 @@ function getPositionsSectionCopy(
   }
 
   return {
+    activeSectionTitle: 'Positions suivies',
     activeTabLabel: 'Suivies',
     emptyActiveDescription:
       "Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement.",
