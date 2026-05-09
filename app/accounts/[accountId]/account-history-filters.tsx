@@ -328,7 +328,7 @@ export function AccountHistoryPaginationFooter({
 }: AccountHistoryPaginationFooterProps) {
   return (
     <div className="flex flex-col gap-3 pt-1 min-[36rem]:flex-row min-[36rem]:items-center min-[36rem]:justify-between">
-      <p className="whitespace-nowrap text-sm text-muted-foreground">
+      <p className="text-center text-sm whitespace-nowrap text-muted-foreground min-[36rem]:text-left">
         {totalCount.toLocaleString('fr-FR')}{' '}
         {totalCount > 1 ? itemLabelPlural : itemLabelSingular}
       </p>

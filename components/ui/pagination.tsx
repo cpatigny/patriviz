@@ -201,35 +201,19 @@ function getPaginationPages(
   currentPage: number,
   pageCount: number,
 ): Array<number | 'ellipsis'> {
-  if (pageCount <= 7) {
+  if (pageCount <= 5) {
     return Array.from({ length: pageCount }, (_, index) => index + 1);
   }
 
-  if (currentPage <= 4) {
-    return [1, 2, 3, 4, 5, 'ellipsis', pageCount];
+  if (currentPage <= 3) {
+    return [1, 2, 3, 'ellipsis', pageCount];
   }
 
-  if (currentPage >= pageCount - 3) {
-    return [
-      1,
-      'ellipsis',
-      pageCount - 4,
-      pageCount - 3,
-      pageCount - 2,
-      pageCount - 1,
-      pageCount,
-    ];
+  if (currentPage >= pageCount - 2) {
+    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
   }
 
-  return [
-    1,
-    'ellipsis',
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    'ellipsis',
-    pageCount,
-  ];
+  return [1, 'ellipsis', currentPage, 'ellipsis', pageCount];
 }
 
 export {
