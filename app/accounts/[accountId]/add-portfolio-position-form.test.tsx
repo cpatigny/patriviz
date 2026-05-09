@@ -165,6 +165,58 @@ describe('AddPortfolioPositionForm', () => {
     ).toBeVisible();
   });
 
+  it.each<
+    [
+      accountKind: PortfolioAccountKind,
+      assetType: PortfolioPositionAssetType,
+      fieldLabel: string,
+      placeholder: string,
+    ]
+  >([
+    [
+      PORTFOLIO_ACCOUNT_KINDS.pea,
+      PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      'Nom de la position',
+      'Amundi MSCI World',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.crypto,
+      PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+      'Nom de la position',
+      'Bitcoin',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Nom du support',
+      'Fonds euros Suravenir',
+    ],
+    [
+      PORTFOLIO_ACCOUNT_KINDS.pee,
+      PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+      'Nom du support',
+      'FCPE monétaire',
+    ],
+  ])(
+    'uses an account-specific label placeholder for %s',
+    (accountKind, assetType, fieldLabel, placeholder) => {
+      render(
+        <AddPortfolioPositionForm
+          action={noopAction}
+          initialValues={{
+            ...initialValues,
+            accountKind,
+            assetType,
+          }}
+        />,
+      );
+
+      expect(
+        screen.getByRole('textbox', { name: new RegExp(fieldLabel) }),
+      ).toHaveAttribute('placeholder', placeholder);
+    },
+  );
+
   it('explains SCPI-specific fields', () => {
     render(
       <AddPortfolioPositionForm

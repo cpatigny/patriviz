@@ -2,8 +2,26 @@
  * @fileoverview Account-detail presentation copy derived from account behavior.
  */
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+
+const PORTFOLIO_POSITION_LABEL_PLACEHOLDERS = {
+  [PORTFOLIO_ACCOUNT_KINDS.pea]: 'Amundi MSCI World',
+  [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: 'Fonds euros Suravenir',
+  [PORTFOLIO_ACCOUNT_KINDS.brokerage]: 'Air Liquide',
+  [PORTFOLIO_ACCOUNT_KINDS.crypto]: 'Bitcoin',
+  [PORTFOLIO_ACCOUNT_KINDS.per]: 'Fonds euros Suravenir',
+  [PORTFOLIO_ACCOUNT_KINDS.pee]: 'FCPE monétaire',
+  [PORTFOLIO_ACCOUNT_KINDS.perco]: 'FCPE monétaire',
+  [PORTFOLIO_ACCOUNT_KINDS.livretA]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.ldds]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.lep]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.pel]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.cel]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: 'Solde du compte',
+  [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Solde du compte',
+} as const satisfies Record<PortfolioAccountKind, string>;
 
 /**
  * Copy used when a transaction or valuation targets the tracked account unit.
@@ -148,6 +166,7 @@ export function getPortfolioPositionFormCopy(
       identificationDescription:
         'Nommez le support tel qu’il apparaît sur votre relevé du plan.',
       labelField: 'Nom du support',
+      labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
       trackingDescription:
         'Le type de support détermine les champs proposés pour les opérations, les valorisations et les calculs.',
       typeField: 'Type de support',
@@ -158,10 +177,17 @@ export function getPortfolioPositionFormCopy(
     identificationDescription:
       'Nommez la ligne telle que vous voulez la retrouver dans le compte.',
     labelField: 'Nom de la position',
+    labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
     trackingDescription:
       'Le type détermine les champs proposés pour les opérations, les valorisations et les calculs.',
     typeField: 'Type de position',
   };
+}
+
+function getPortfolioPositionLabelPlaceholder(
+  accountKind: PortfolioAccountKind,
+) {
+  return PORTFOLIO_POSITION_LABEL_PLACEHOLDERS[accountKind];
 }
 
 /**

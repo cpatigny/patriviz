@@ -36,6 +36,7 @@ describe('account detail copy policy', () => {
       getPortfolioPositionFormCopy(PORTFOLIO_ACCOUNT_KINDS.lifeInsurance),
     ).toMatchObject({
       labelField: 'Nom du support',
+      labelPlaceholder: 'Fonds euros Suravenir',
       typeField: 'Type de support',
     });
     expect(
@@ -57,6 +58,7 @@ describe('account detail copy policy', () => {
       getPortfolioPositionFormCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
     ).toMatchObject({
       labelField: 'Nom de la position',
+      labelPlaceholder: 'Bitcoin',
       typeField: 'Type de position',
     });
   });

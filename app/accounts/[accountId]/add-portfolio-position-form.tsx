@@ -372,7 +372,7 @@ function PortfolioPositionFormView({
             ref={labelInputRef}
             id="portfolio-position-label"
             name="label"
-            placeholder="Amundi MSCI World"
+            placeholder={copy.labelPlaceholder}
             maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
             required
             value={label}
