@@ -5,12 +5,15 @@
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { ResponsiveHelp } from '@/components/ui/help';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type {
   PortfolioAccountValuationFamily,
   PortfolioWealthValuationTimelinePoint,
 } from '@/lib/types/portfolio';
+import { MetricShareBar } from './metric-share-bar';
 
 type AccountAllocationCardProps = {
   currency: string;
@@ -24,6 +27,11 @@ type AccountAllocationRow = {
   percentage: number;
   totalValue: number;
 };
+
+const ACCOUNT_ALLOCATION_HELP =
+  'Chaque compte est classé selon la nature de sa valeur : titres et positions pour les actifs suivis en quantité, supports valorisés pour les enveloppes suivies en montant, solde bancaire pour l’épargne bancaire.';
+
+const ACCOUNT_ALLOCATION_LIST_MAX_HEIGHT_CLASS = 'max-h-[28rem]';
 
 /**
  * Shows where the latest consolidated wealth value is currently allocated.
@@ -47,7 +55,13 @@ export function AccountAllocationCard({
       <div className="space-y-5">
         <div className="space-y-2">
           <CardLabel>Répartition</CardLabel>
-          <CardTitle size="lg">Valeur par compte</CardTitle>
+          <div className="flex items-center gap-2">
+            <CardTitle size="lg">Valeur par compte</CardTitle>
+            <ResponsiveHelp
+              description={ACCOUNT_ALLOCATION_HELP}
+              label="Valeur par compte"
+            />
+          </div>
           <CardDescription>
             Dernière répartition connue de votre patrimoine par compte, avec le
             type de valeur suivi.
@@ -62,15 +76,25 @@ export function AccountAllocationCard({
                 {formatMoneyCurrency(latestPoint.totalValue, currency)}
               </p>
             </div>
-            <div className="space-y-4">
-              {allocationRows.map((row) => (
-                <AccountAllocationItem
-                  key={row.accountId}
-                  currency={currency}
-                  row={row}
-                />
-              ))}
-            </div>
+            <ScrollArea
+              className={`${ACCOUNT_ALLOCATION_LIST_MAX_HEIGHT_CLASS} after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100`}
+              viewportClassName="pr-5"
+            >
+              <div
+                aria-label="Comptes dans la répartition"
+                className="space-y-4"
+                role="list"
+              >
+                {allocationRows.map((row) => (
+                  <AccountAllocationItem
+                    key={row.accountId}
+                    currency={currency}
+                    row={row}
+                  />
+                ))}
+              </div>
+              <ScrollBar />
+            </ScrollArea>
           </div>
         ) : hasValuationData ? (
           <AccountAllocationUnavailableState />
@@ -116,7 +140,7 @@ function AccountAllocationItem({
   row: AccountAllocationRow;
 }) {
   return (
-    <article className="space-y-2">
+    <article className="space-y-2" role="listitem">
       <div className="flex items-start justify-between gap-4 text-sm">
         <div className="min-w-0">
           <p className="truncate font-medium text-white">{row.accountName}</p>
@@ -132,12 +156,10 @@ function AccountAllocationItem({
           {formatAllocationPercentage(row.percentage)}
         </p>
       </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className="h-full rounded-full bg-accent"
-          style={{ width: `${row.percentage}%` }}
-        />
-      </div>
+      <MetricShareBar
+        label={`Part de ${row.accountName} dans la répartition`}
+        percentage={row.percentage}
+      />
     </article>
   );
 }

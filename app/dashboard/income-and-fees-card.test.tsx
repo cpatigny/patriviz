@@ -28,12 +28,19 @@ describe('IncomeAndFeesCard', () => {
     );
 
     expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
-    expect(screen.getAllByText('195,50 €')).toHaveLength(2);
+    expect(screen.getByText('195,50 €')).toBeInTheDocument();
     expect(screen.getByText('Dividendes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Aide : Dividendes')).toBeInTheDocument();
     expect(screen.getByText('Coupons')).toBeInTheDocument();
+    expect(screen.getByLabelText('Aide : Coupons')).toBeInTheDocument();
     expect(screen.getByText('Distributions')).toBeInTheDocument();
+    expect(screen.getByLabelText('Aide : Distributions')).toBeInTheDocument();
     expect(screen.getByText('Intérêts et autres revenus')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Intérêts et autres revenus'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Frais')).toBeInTheDocument();
+    expect(screen.getByLabelText('Aide : Frais')).toBeInTheDocument();
     expect(screen.getByText('125,50 €')).toBeInTheDocument();
     expect(screen.getByText('30,00 €')).toBeInTheDocument();
     expect(screen.getByText('25,00 €')).toBeInTheDocument();
@@ -45,6 +52,11 @@ describe('IncomeAndFeesCard', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Revenus par compte')).toBeInTheDocument();
-    expect(screen.getAllByText('CTO')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', {
+        name: 'Voir le détail : Revenus par compte',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('CTO')).not.toBeInTheDocument();
   });
 });

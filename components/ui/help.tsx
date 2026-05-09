@@ -121,3 +121,45 @@ export function HelpPopover({
     </Popover>
   );
 }
+
+type ResponsiveHelpProps = HelpTriggerProps & {
+  popoverClassName?: string;
+  tooltipClassName?: string;
+};
+
+/**
+ * Renders tooltip help for wider pointer-friendly layouts and popover help for
+ * smaller tap-first layouts.
+ *
+ * @param props Shared label, description, and optional trigger styling.
+ * @returns Responsive help trigger backed by tooltip and popover variants.
+ */
+export function ResponsiveHelp({
+  className,
+  contentClassName,
+  description,
+  label,
+  popoverClassName,
+  tooltipClassName,
+}: ResponsiveHelpProps) {
+  return (
+    <>
+      <span className="hidden lg:inline-flex">
+        <HelpTooltip
+          className={cn(className, tooltipClassName)}
+          description={description}
+          label={label}
+          {...(contentClassName ? { contentClassName } : {})}
+        />
+      </span>
+      <span className="inline-flex lg:hidden">
+        <HelpPopover
+          className={cn(className, popoverClassName)}
+          description={description}
+          label={label}
+          {...(contentClassName ? { contentClassName } : {})}
+        />
+      </span>
+    </>
+  );
+}

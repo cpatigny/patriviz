@@ -12,8 +12,23 @@ describe('AccountAllocationCard', () => {
       <AccountAllocationCard currency="EUR" timeline={wealthTimelineFixture} />,
     );
 
-    const rows = screen.getAllByRole('article');
+    const allocationList = screen.getByRole('list', {
+      name: 'Comptes dans la répartition',
+    });
+    const rows = within(allocationList).getAllByRole('listitem');
 
+    expect(
+      screen.getByLabelText('Aide : Valeur par compte'),
+    ).toBeInTheDocument();
+    expect(allocationList.closest('[data-slot="scroll-area"]')).toHaveClass(
+      'max-h-[28rem]',
+      'data-[overflow-y-end]:after:opacity-100',
+    );
+    expect(
+      allocationList
+        .closest('[data-slot="scroll-area"]')
+        ?.querySelector('[data-slot="scroll-area-scrollbar"]'),
+    ).toBeInTheDocument();
     expect(within(rows[0]!).getByText('PEA')).toBeInTheDocument();
     expect(
       within(rows[0]!).getByText('Titres et positions'),
@@ -30,6 +45,7 @@ describe('AccountAllocationCard', () => {
     expect(within(rows[3]!).getByText('Solde bancaire')).toBeInTheDocument();
     expect(within(rows[3]!).getByText('9,1 %')).toBeInTheDocument();
     expect(screen.getByText('66 000,00 €')).toBeInTheDocument();
+    expect(screen.getAllByRole('meter')).toHaveLength(4);
   });
 
   it('renders an empty state without valuation data', () => {

@@ -23,12 +23,22 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
     expect(screen.getByText('Titres et positions')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Titres et positions'),
+    ).toBeInTheDocument();
     expect(screen.getByText('100 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('Supports valorisés')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Supports valorisés'),
+    ).toBeInTheDocument();
     expect(screen.getByText('20 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('Soldes bancaires')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Soldes bancaires'),
+    ).toBeInTheDocument();
     expect(screen.getByText('3 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('Liquidités')).toBeInTheDocument();
+    expect(screen.getByLabelText('Aide : Liquidités')).toBeInTheDocument();
     expect(screen.getByText('23 456,78 €')).toBeInTheDocument();
     expect(
       screen.getByText(

@@ -21,14 +21,19 @@ describe('NetCashContributionsCard', () => {
     );
 
     expect(screen.getByText('Apports nets')).toBeInTheDocument();
-    expect(screen.getAllByText('12 500,50 €')).toHaveLength(2);
+    expect(screen.getByText('12 500,50 €')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Versements moins retraits saisis sur vos comptes actifs, épargne bancaire incluse. Les revenus et frais restent affichés séparément.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Détail par compte')).toBeInTheDocument();
-    expect(screen.getAllByText('PEA')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', {
+        name: 'Voir le détail : Détail par compte',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('PEA')).not.toBeInTheDocument();
   });
 
   it('renders negative net contributions after withdrawals', () => {

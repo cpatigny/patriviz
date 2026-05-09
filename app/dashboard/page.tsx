@@ -114,7 +114,8 @@ export default async function DashboardPage() {
         calculatePortfolioNetCashContributions(account.transactions),
       ),
     )
-    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
   const incomeBreakdown = accountAnalytics
     .map((account) =>
@@ -125,7 +126,8 @@ export default async function DashboardPage() {
         calculatePortfolioIncomeAndFees(account.transactions).incomeTotal,
       ),
     )
-    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss(
     accountAnalytics.map((account) => ({
@@ -155,7 +157,8 @@ export default async function DashboardPage() {
         accountUnrealizedGainLoss?.amount ?? '0.00',
       );
     })
-    .filter(isNonZeroDashboardAccountMetricBreakdownRow);
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
 
   return (
     <AppShell user={user}>
@@ -177,7 +180,7 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid items-stretch gap-4 md:grid-cols-2">
+        <section className="grid items-stretch gap-4 lg:grid-cols-2">
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
@@ -320,4 +323,19 @@ function isNonZeroDashboardAccountMetricBreakdownRow(
   row: DashboardAccountMetricBreakdownRow,
 ) {
   return Number(row.value) !== 0;
+}
+
+/**
+ * Orders dashboard metric contributors from the largest absolute impact to
+ * the smallest so card breakdowns can be scanned quickly.
+ *
+ * @param left First account metric row.
+ * @param right Second account metric row.
+ * @returns Sort order for descending absolute contribution.
+ */
+function compareDashboardAccountMetricBreakdownRowsByAbsoluteValue(
+  left: DashboardAccountMetricBreakdownRow,
+  right: DashboardAccountMetricBreakdownRow,
+) {
+  return Math.abs(Number(right.value)) - Math.abs(Number(left.value));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
 
@@ -31,13 +31,19 @@ describe('UnrealizedGainLossCard', () => {
     );
 
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
-    expect(screen.getAllByText('2 500,00 €')).toHaveLength(2);
+    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
     expect(screen.getByText('+25 %')).toBeInTheDocument();
     expect(
       screen.getByText('Valeur retenue des positions et supports'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Valeur retenue des positions et supports'),
+    ).toBeInTheDocument();
     expect(screen.getByText('12 500,00 €')).toBeInTheDocument();
     expect(screen.getByText('Prix de revient retenu')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Prix de revient retenu'),
+    ).toBeInTheDocument();
     expect(screen.getByText('10 000,00 €')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -45,10 +51,15 @@ describe('UnrealizedGainLossCard', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Plus-value par compte')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Voir le détail : Plus-value par compte',
+      }),
+    );
     expect(screen.getAllByText('Assurance-vie')).toHaveLength(2);
   });
 
-  it('warns when valued lines are excluded from the calculation', () => {
+  it('warns only when valued lines have no usable cost basis', () => {
     render(
       <UnrealizedGainLossCard
         breakdownRows={[]}
@@ -79,9 +90,31 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'les liquidités (68 245,00 €) dans [Démo] CTO et 2 positions sans prix de revient exploitable (6 720,00 €) : FCP Europe Small Caps ([Démo+] PEA) et SCPI Corum Origin ([Démo] Assurance-vie) sont exclues du calcul.',
+        '2 positions sans prix de revient exploitable (6 720,00 €) : FCP Europe Small Caps ([Démo+] PEA) et SCPI Corum Origin ([Démo] Assurance-vie) sont exclues du calcul.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('does not warn when only cash is excluded from the calculation', () => {
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[]}
+        currency="EUR"
+        unrealizedGainLoss={{
+          amount: null,
+          costBasisTotal: '0.00',
+          currentValueTotal: '0.00',
+          excludedCashAccountNames: ['[Démo+] Types d’actifs'],
+          excludedCashValueTotal: '800.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: null,
+        }}
+      />,
+    );
+
+    expect(screen.queryByText('Calcul partiel')).not.toBeInTheDocument();
   });
 
   it('renders an unavailable state without measurable held positions', () => {
@@ -127,7 +160,7 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'les liquidités (-6 666 666 636 666,00 €) dans [Démo] CTO et 1 position sans prix de revient exploitable (4 100,00 €) : FCP Europe Small Caps ([Démo+] PEA) sont exclues du calcul.',
+        '1 position sans prix de revient exploitable (4 100,00 €) : FCP Europe Small Caps ([Démo+] PEA) est exclue du calcul.',
       ),
     ).toBeInTheDocument();
   });

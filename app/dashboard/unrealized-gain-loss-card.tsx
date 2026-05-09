@@ -4,6 +4,7 @@
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
@@ -19,6 +20,10 @@ type UnrealizedGainLossCardProps = {
 };
 
 const MAX_EXCLUDED_POSITION_DETAILS = 3;
+const CURRENT_VALUE_HELP =
+  'Somme des dernières valorisations retenues pour les positions et supports dont le prix de revient est exploitable. Les liquidités et soldes d’épargne bancaire sont exclus.';
+const COST_BASIS_HELP =
+  'Montant investi restant sur ces mêmes positions et supports, calculé depuis les achats, ouvertures et ventes. Il sert de base à la plus-value latente.';
 
 /**
  * Shows unrealized gain/loss for currently held valued positions.
@@ -72,6 +77,7 @@ export function UnrealizedGainLossCard({
         </div>
         <dl className="grid gap-2 text-sm">
           <UnrealizedGainLossRow
+            helpDescription={CURRENT_VALUE_HELP}
             label="Valeur retenue des positions et supports"
             value={formatMoneyCurrency(
               unrealizedGainLoss.currentValueTotal,
@@ -79,6 +85,7 @@ export function UnrealizedGainLossCard({
             )}
           />
           <UnrealizedGainLossRow
+            helpDescription={COST_BASIS_HELP}
             label="Prix de revient retenu"
             value={formatMoneyCurrency(
               unrealizedGainLoss.costBasisTotal,
@@ -110,15 +117,24 @@ export function UnrealizedGainLossCard({
 }
 
 function UnrealizedGainLossRow({
+  helpDescription,
   label,
   value,
 }: {
+  helpDescription: string;
   label: string;
   value: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>{label}</span>
+        <ResponsiveHelp
+          description={helpDescription}
+          label={label}
+          contentClassName="normal-case tracking-normal"
+        />
+      </dt>
       <dd className="font-mono text-xs font-medium tabular-nums text-white">
         {value}
       </dd>
@@ -130,29 +146,11 @@ function formatExclusionWarning(
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary,
   currency: string,
 ) {
-  const excludedCashValue = Number(unrealizedGainLoss.excludedCashValueTotal);
-
-  if (
-    excludedCashValue === 0 &&
-    unrealizedGainLoss.excludedUnmeasurablePositionsCount === 0
-  ) {
+  if (unrealizedGainLoss.excludedUnmeasurablePositionsCount === 0) {
     return null;
   }
 
   const excludedParts = [];
-
-  if (excludedCashValue !== 0) {
-    const accountDetails = formatAccountDetails(
-      unrealizedGainLoss.excludedCashAccountNames,
-    );
-
-    excludedParts.push(
-      `les liquidités (${formatMoneyCurrency(
-        unrealizedGainLoss.excludedCashValueTotal,
-        currency,
-      )})${accountDetails}`,
-    );
-  }
 
   if (unrealizedGainLoss.excludedUnmeasurablePositionsCount > 0) {
     const positionDetails = formatExcludedPositionDetails(
@@ -169,25 +167,15 @@ function formatExclusionWarning(
     );
   }
 
-  const usesPluralAgreement =
-    excludedCashValue !== 0 ||
-    unrealizedGainLoss.excludedUnmeasurablePositionsCount > 1;
-
   return `${formatList(excludedParts)} ${
-    usesPluralAgreement ? 'sont exclues' : 'est exclue'
+    unrealizedGainLoss.excludedUnmeasurablePositionsCount > 1
+      ? 'sont exclues'
+      : 'est exclue'
   } du calcul.`;
 }
 
 function formatPositionLabel(count: number) {
   return count > 1 ? 'positions' : 'position';
-}
-
-function formatAccountDetails(accountNames: string[]) {
-  if (accountNames.length === 0) {
-    return '';
-  }
-
-  return ` dans ${formatList(accountNames)}`;
 }
 
 function formatExcludedPositionDetails(

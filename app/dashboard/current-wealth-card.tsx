@@ -5,6 +5,7 @@
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
@@ -13,6 +14,16 @@ type CurrentWealthCardProps = {
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary | null;
 };
+
+const CURRENT_WEALTH_BREAKDOWN_HELP = {
+  balance:
+    'Soldes saisis sur les comptes d’épargne bancaire comme Livret A, LDDS, LEP, PEL, CEL ou compte à terme.',
+  cash: 'Liquidités disponibles dans les comptes d’investissement, hors positions valorisées et hors soldes d’épargne bancaire.',
+  position:
+    'Valeur des titres suivis en quantité, comme actions, ETF, obligations ou crypto-actifs.',
+  support:
+    'Valeur des supports suivis en montant, comme assurance-vie, PER, PEE, PERCO, fonds euros ou SCPI.',
+} as const;
 
 /**
  * Shows the latest consolidated wealth value as a standalone dashboard metric.
@@ -59,6 +70,7 @@ export function CurrentWealthCard({
             {getCurrentWealthBreakdownRows(currentWealth).map((row) => (
               <CurrentWealthRow
                 key={row.label}
+                helpDescription={row.helpDescription}
                 label={row.label}
                 value={formatMoneyCurrency(row.value, currency)}
               />
@@ -80,28 +92,43 @@ function getCurrentWealthBreakdownRows(
 ) {
   return [
     {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.position,
       label: 'Titres et positions',
       value: currentWealth.positionValueTotal,
     },
     {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.support,
       label: 'Supports valorisés',
       value: currentWealth.supportValueTotal,
     },
     {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.balance,
       label: 'Soldes bancaires',
       value: currentWealth.balanceValueTotal,
     },
     {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.cash,
       label: 'Liquidités',
       value: currentWealth.cashBalance,
     },
   ].filter((row) => Number(row.value) !== 0);
 }
 
-function CurrentWealthRow({ label, value }: { label: string; value: string }) {
+function CurrentWealthRow({
+  helpDescription,
+  label,
+  value,
+}: {
+  helpDescription: string;
+  label: string;
+  value: string;
+}) {
   return (
     <div className="flex items-center justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>{label}</span>
+        <ResponsiveHelp description={helpDescription} label={label} />
+      </dt>
       <dd className="font-mono text-xs font-medium tabular-nums text-white">
         {value}
       </dd>

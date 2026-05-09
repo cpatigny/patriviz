@@ -170,6 +170,11 @@ describe('DashboardPage', () => {
         kind: 'BROKERAGE',
         name: 'CTO',
       },
+      {
+        id: 'account-3',
+        kind: 'LIFE_INSURANCE',
+        name: 'Assurance-vie',
+      },
     ]);
     const position = {
       id: 'position-1',
@@ -201,6 +206,10 @@ describe('DashboardPage', () => {
     ]);
     listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
       transaction,
+      {
+        id: 'transaction-2',
+        portfolioAccountId: 'account-3',
+      },
     ]);
     listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
       snapshot,
@@ -209,14 +218,15 @@ describe('DashboardPage', () => {
     calculatePortfolioNetCashContributionsMock
       .mockReturnValueOnce('1250.00')
       .mockReturnValueOnce('0.00')
-      .mockReturnValueOnce('1250.00');
+      .mockReturnValueOnce('1250.00')
+      .mockReturnValueOnce('-300.00');
     calculatePortfolioIncomeAndFeesMock
       .mockReturnValueOnce({
         couponsTotal: '0.00',
         distributionsTotal: '0.00',
-        dividendsTotal: '30.00',
+        dividendsTotal: '105.00',
         feesTotal: '0.00',
-        incomeTotal: '30.00',
+        incomeTotal: '105.00',
         otherIncomeTotal: '0.00',
       })
       .mockReturnValueOnce({
@@ -234,6 +244,14 @@ describe('DashboardPage', () => {
         feesTotal: '0.00',
         incomeTotal: '30.00',
         otherIncomeTotal: '0.00',
+      })
+      .mockReturnValueOnce({
+        couponsTotal: '0.00',
+        distributionsTotal: '0.00',
+        dividendsTotal: '0.00',
+        feesTotal: '0.00',
+        incomeTotal: '75.00',
+        otherIncomeTotal: '75.00',
       });
     calculatePortfolioUnrealizedGainLossMock
       .mockReturnValueOnce({
@@ -258,6 +276,17 @@ describe('DashboardPage', () => {
         excludedUnmeasurablePositionsCount: 0,
         excludedUnmeasurableValueTotal: '0.00',
         rate: 0.2,
+      })
+      .mockReturnValueOnce({
+        amount: '-350.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '650.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: -0.35,
       });
 
     const { default: DashboardPage } = await import('./page');
@@ -293,6 +322,11 @@ describe('DashboardPage', () => {
         accountKind: 'BROKERAGE',
         accountName: 'CTO',
       }),
+      expect.objectContaining({
+        accountId: 'account-3',
+        accountKind: 'LIFE_INSURANCE',
+        accountName: 'Assurance-vie',
+      }),
     ]);
     expect(mockNetCashContributionsCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
@@ -303,12 +337,24 @@ describe('DashboardPage', () => {
             secondaryLabel: 'CTO',
             value: '1250.00',
           },
+          {
+            accountId: 'account-3',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '-300.00',
+          },
         ],
       }),
     );
     expect(mockIncomeAndFeesCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         breakdownRows: [
+          {
+            accountId: 'account-3',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '75.00',
+          },
           {
             accountId: 'account-2',
             accountName: 'CTO',
@@ -321,6 +367,12 @@ describe('DashboardPage', () => {
     expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         breakdownRows: [
+          {
+            accountId: 'account-3',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '-350.00',
+          },
           {
             accountId: 'account-2',
             accountName: 'CTO',
