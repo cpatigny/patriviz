@@ -71,8 +71,9 @@ export function useAccountDetailLocalData({
         transactions,
         valuationSnapshots,
         positionShells,
+        accountKind,
       ),
-    [positionShells, transactions, valuationSnapshots],
+    [accountKind, positionShells, transactions, valuationSnapshots],
   );
   const activePositionShells = useMemo(
     () => positionShells.filter((position) => !position.isArchived),

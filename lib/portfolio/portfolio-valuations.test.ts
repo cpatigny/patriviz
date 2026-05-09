@@ -6,6 +6,7 @@ import {
   calculatePortfolioWealthValuationTimeline,
   calculatePortfolioValuationDateCoverage,
   createPortfolioValuationSnapshots,
+  getExpectedPortfolioValuationPositionsAtDate,
   updatePortfolioValuationSnapshot,
 } from './portfolio-valuations';
 import {
@@ -196,6 +197,7 @@ describe('portfolio valuations', () => {
         positionValueTotal: '570.00',
         totalValue: '1070.00',
         valuationCoverage: {
+          expectedPositionIds: ['position-1', 'position-2'],
           isComplete: true,
           totalPositionsCount: 2,
           valuedPositionsCount: 2,
@@ -221,6 +223,7 @@ describe('portfolio valuations', () => {
         positionValueTotal: '420.00',
         totalValue: '1020.00',
         valuationCoverage: {
+          expectedPositionIds: ['position-1', 'position-2'],
           isComplete: false,
           totalPositionsCount: 2,
           valuedPositionsCount: 1,
@@ -288,6 +291,7 @@ describe('portfolio valuations', () => {
         positionValueTotal: '300.00',
         totalValue: '1075.00',
         valuationCoverage: {
+          expectedPositionIds: ['position-1'],
           isComplete: true,
           totalPositionsCount: 1,
           valuedPositionsCount: 1,
@@ -426,6 +430,393 @@ describe('portfolio valuations', () => {
       },
       valuedAt: new Date('2025-12-31T00:00:00.000Z'),
     });
+  });
+
+  it('keeps older valuation dates complete after a later position is added', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-later', label: 'New later position' }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '500.00',
+      }),
+      createSnapshot({
+        id: 'snapshot-later',
+        portfolioPositionId: 'position-later',
+        positionLabel: 'New later position',
+        valuedAt: new Date('2026-02-28T00:00:00.000Z'),
+        value: '200.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(
+        [],
+        snapshots,
+        positions,
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+      ).at(-1),
+    ).toMatchObject({
+      valuationCoverage: {
+        isComplete: true,
+        totalPositionsCount: 1,
+        valuedPositionsCount: 1,
+      },
+      valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+    });
+  });
+
+  it('expects a position on old valuation dates when an old buy exists', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-2', label: 'Air Liquide' }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '10.00000000',
+      }),
+      createTransaction({
+        amount: '200.00',
+        executedAt: new Date('2025-02-01T00:00:00.000Z'),
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-2',
+        quantity: '2.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '500.00',
+      }),
+    ];
+
+    const timeline = calculatePortfolioAccountValuationTimeline(
+      transactions,
+      snapshots,
+      positions,
+      PORTFOLIO_ACCOUNT_KINDS.pea,
+    );
+
+    expect(timeline[0]).toMatchObject({
+      valuationCoverage: {
+        isComplete: false,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 1,
+      },
+    });
+  });
+
+  it('excludes positions sold before the valuation date from expected coverage', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-held', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-sold', label: 'Sold position' }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-held-buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-held',
+        quantity: '10.00000000',
+      }),
+      createTransaction({
+        amount: '300.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-sold-buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-sold',
+        quantity: '3.00000000',
+      }),
+      createTransaction({
+        amount: '320.00',
+        executedAt: new Date('2025-06-01T00:00:00.000Z'),
+        id: 'transaction-sold-sell',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'position-sold',
+        quantity: '3.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-held',
+        portfolioPositionId: 'position-held',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '500.00',
+      }),
+    ];
+
+    expect(
+      getExpectedPortfolioValuationPositionsAtDate(
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+        positions,
+        transactions,
+        snapshots,
+        new Date('2025-12-31T00:00:00.000Z'),
+      ).map((position) => position.id),
+    ).toEqual(['position-held']);
+  });
+
+  it('expects same-day buys in valuation coverage', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-2', label: 'Air Liquide' }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-12-31T00:00:00.000Z'),
+        id: 'transaction-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '2.00000000',
+      }),
+      createTransaction({
+        amount: '200.00',
+        executedAt: new Date('2025-12-31T00:00:00.000Z'),
+        id: 'transaction-2',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-2',
+        quantity: '1.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-1',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '520.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(
+        transactions,
+        snapshots,
+        positions,
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+      )[0],
+    ).toMatchObject({
+      valuationCoverage: {
+        isComplete: false,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 1,
+      },
+    });
+  });
+
+  it('treats a same-day full sell as absent from end-of-day coverage', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-held', label: 'Amundi MSCI World ETF' }),
+      createPosition({ id: 'position-sold', label: 'Intraday sold' }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-12-30T00:00:00.000Z'),
+        id: 'transaction-held-buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-held',
+        quantity: '2.00000000',
+      }),
+      createTransaction({
+        amount: '200.00',
+        executedAt: new Date('2025-12-30T00:00:00.000Z'),
+        id: 'transaction-sold-buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-sold',
+        quantity: '1.00000000',
+      }),
+      createTransaction({
+        amount: '210.00',
+        executedAt: new Date('2025-12-31T00:00:00.000Z'),
+        id: 'transaction-sold-sell',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'position-sold',
+        quantity: '1.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-held',
+        portfolioPositionId: 'position-held',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '520.00',
+      }),
+    ];
+
+    expect(
+      getExpectedPortfolioValuationPositionsAtDate(
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+        positions,
+        transactions,
+        snapshots,
+        new Date('2025-12-31T00:00:00.000Z'),
+      ).map((position) => position.id),
+    ).toEqual(['position-held']);
+  });
+
+  it('supports amount-only account holdings when deriving expected coverage', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({
+        assetType: 'EURO_FUND',
+        id: 'euro-fund',
+        label: 'Fonds euros',
+      }),
+      createPosition({
+        assetType: 'OPCVM',
+        id: 'unit-linked',
+        label: 'OPCVM Monde',
+      }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-euro',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'euro-fund',
+      }),
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-opcvm-buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'unit-linked',
+      }),
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-06-01T00:00:00.000Z'),
+        id: 'transaction-opcvm-sell',
+        kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+        portfolioPositionId: 'unit-linked',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-euro',
+        portfolioPositionId: 'euro-fund',
+        positionAssetType: 'EURO_FUND',
+        positionLabel: 'Fonds euros',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '1020.00',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountValuationTimeline(
+        transactions,
+        snapshots,
+        positions,
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      )[0],
+    ).toMatchObject({
+      valuationCoverage: {
+        isComplete: true,
+        totalPositionsCount: 1,
+        valuedPositionsCount: 1,
+      },
+    });
+  });
+
+  it('uses first valuation as economic presence before later transactions', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'position-1', label: 'Amundi MSCI World ETF' }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2026-01-15T00:00:00.000Z'),
+        id: 'transaction-later',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '2.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-before-transaction',
+        portfolioPositionId: 'position-1',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '480.00',
+      }),
+    ];
+
+    expect(
+      getExpectedPortfolioValuationPositionsAtDate(
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+        positions,
+        transactions,
+        snapshots,
+        new Date('2025-12-31T00:00:00.000Z'),
+      ).map((position) => position.id),
+    ).toEqual(['position-1']);
+  });
+
+  it('keeps archived positions in expected coverage when they were held historically', () => {
+    const positions: PortfolioPositionSummary[] = [
+      createPosition({ id: 'active-position', label: 'Amundi MSCI World ETF' }),
+      createPosition({
+        id: 'archived-position',
+        isArchived: true,
+        label: 'Archived historical line',
+      }),
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-active',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'active-position',
+        quantity: '2.00000000',
+      }),
+      createTransaction({
+        amount: '300.00',
+        executedAt: new Date('2025-01-01T00:00:00.000Z'),
+        id: 'transaction-archived',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'archived-position',
+        quantity: '3.00000000',
+      }),
+    ];
+    const snapshots: PortfolioValuationSnapshotSummary[] = [
+      createSnapshot({
+        id: 'snapshot-active',
+        portfolioPositionId: 'active-position',
+        positionLabel: 'Amundi MSCI World ETF',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        value: '520.00',
+      }),
+    ];
+
+    expect(
+      getExpectedPortfolioValuationPositionsAtDate(
+        PORTFOLIO_ACCOUNT_KINDS.pea,
+        positions,
+        transactions,
+        snapshots,
+        new Date('2025-12-31T00:00:00.000Z'),
+      ).map((position) => position.id),
+    ).toEqual(['active-position', 'archived-position']);
   });
 
   it('keeps archived positions in historical valuation coverage when passed as tracked positions', () => {

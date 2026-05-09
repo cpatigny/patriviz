@@ -55,6 +55,7 @@ type AccountPositionValuationChartProps = {
 type PositionValuationChartPoint = {
   dateLabel: string;
   positionSeriesValues: PositionValuationSeriesValue[];
+  valuationCoverage: PortfolioAccountValuationTimelinePoint['valuationCoverage'];
   valuedAt: number;
 };
 
@@ -124,8 +125,8 @@ export function AccountPositionValuationChart({
     () => getPositionValuationChartConfig(positionSeries),
     [positionSeries],
   );
-  const hasSelectedPositionGaps = chartData.some((point) =>
-    point.positionSeriesValues.some((position) => position.value == null),
+  const hasSelectedPositionGaps = chartData.some(
+    hasExpectedSelectedPositionGap,
   );
 
   if (positionIds.length === 0) {
@@ -352,6 +353,7 @@ function getPositionValuationChartData(
       dateLabel: formatMoneyChartFullDate(point.valuedAt),
       positionSeriesValues,
       valuedAt: point.valuedAt.getTime(),
+      valuationCoverage: point.valuationCoverage,
       ...Object.fromEntries(
         positionSeriesValues.map((position) => [
           position.dataKey,
@@ -360,6 +362,24 @@ function getPositionValuationChartData(
       ),
     };
   });
+}
+
+function hasExpectedSelectedPositionGap(point: PositionValuationChartPoint) {
+  const expectedPositionIds = point.valuationCoverage.expectedPositionIds;
+
+  if (!expectedPositionIds) {
+    return point.positionSeriesValues.some(
+      (position) => position.value == null,
+    );
+  }
+
+  const expectedPositionIdSet = new Set(expectedPositionIds);
+
+  return point.positionSeriesValues.some(
+    (position) =>
+      expectedPositionIdSet.has(position.portfolioPositionId) &&
+      position.value == null,
+  );
 }
 
 function getPositionValuationSeries(

@@ -91,9 +91,11 @@ export function AccountDetailContent({
           accountId={accountId}
           accountKind={accountKind}
           accountValuationTimeline={accountData.accountValuationTimeline}
+          coveragePositions={accountData.positions}
           currency={currency}
           positions={accountData.activePositions}
           readOnly={readOnly}
+          transactions={accountData.transactions}
           valuationSnapshots={accountData.valuationSnapshots}
           onPositionCreated={accountData.handlePositionCreated}
           onValuationDeleted={accountData.handleValuationDeleted}

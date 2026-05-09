@@ -3,7 +3,10 @@
  * account value tracking.
  */
 
-import { PORTFOLIO_VALUATION_SOURCES } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_VALUATION_SOURCES,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountValuationTimelinePoint,
   PortfolioWealthValuationTimelinePoint,
@@ -18,6 +21,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
+import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
 import { calculatePortfolioAccountCashBalance } from './portfolio-transactions';
 
 export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
@@ -177,6 +181,7 @@ export type UpdatePortfolioValuationSnapshotResult =
  * Completeness summary for valuation snapshots entered on one calendar date.
  */
 export type PortfolioValuationDateCoverage = {
+  expectedPositionIds?: string[];
   isComplete: boolean;
   totalPositionsCount: number;
   valuedPositionsCount: number;
@@ -376,15 +381,12 @@ export function calculateLatestPortfolioPositionValuations(
 export function calculatePortfolioValuationDateCoverage(
   positions: readonly PortfolioPositionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
+  accountKind?: PortfolioAccountKind,
+  transactions: readonly PortfolioTransactionSummary[] = [],
 ) {
-  const trackedPositionIds = new Set(positions.map((position) => position.id));
   const groupedPositionIds = new Map<string, Set<string>>();
 
   for (const snapshot of snapshots) {
-    if (!trackedPositionIds.has(snapshot.portfolioPositionId)) {
-      continue;
-    }
-
     const dayKey = getDayKey(snapshot.valuedAt);
     const positionIds = groupedPositionIds.get(dayKey);
 
@@ -399,7 +401,16 @@ export function calculatePortfolioValuationDateCoverage(
   const coverageByDate = new Map<string, PortfolioValuationDateCoverage>();
 
   for (const [dayKey, positionIds] of groupedPositionIds) {
-    const valuedPositionsCount = positionIds.size;
+    const trackedPositionIds = getExpectedValuationPositionIdsForDay(
+      accountKind,
+      positions,
+      transactions,
+      snapshots,
+      dayKey,
+    );
+    const valuedPositionsCount = [...positionIds].filter((positionId) =>
+      trackedPositionIds.has(positionId),
+    ).length;
     const totalPositionsCount = trackedPositionIds.size;
 
     coverageByDate.set(dayKey, {
@@ -507,16 +518,13 @@ export async function updatePortfolioValuationSnapshot(
 export function calculatePortfolioAccountValuationTimeline(
   transactions: readonly PortfolioTransactionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
-  positions: readonly Pick<PortfolioPositionSummary, 'id'>[] = [],
+  positions: readonly PortfolioPositionSummary[] = [],
+  accountKind?: PortfolioAccountKind,
 ): PortfolioAccountValuationTimelinePoint[] {
   if (snapshots.length === 0) {
     return [];
   }
 
-  const trackedPositionIds = getTrackedValuationPositionIds(
-    positions,
-    snapshots,
-  );
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
@@ -560,7 +568,13 @@ export function calculatePortfolioAccountValuationTimeline(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
     const valuationCoverage = getTimelinePointValuationCoverage(
-      trackedPositionIds,
+      getExpectedValuationPositionIdsForDay(
+        accountKind,
+        positions,
+        sortedTransactions,
+        sortedSnapshots,
+        valuedAtKey,
+      ),
       datedSnapshots,
     );
 
@@ -580,6 +594,73 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+/**
+ * Returns positions that should be expected in a valuation snapshot set for one
+ * historical date.
+ *
+ * The position database creation date is intentionally ignored. A user can add
+ * an old investment to Patriviz today, so economic presence is inferred from
+ * dated transactions first, then from first known valuation when no transaction
+ * history exists.
+ *
+ * @param accountKind Account kind controlling amount or quantity holding
+ * semantics. When omitted, the helper falls back to the legacy "all tracked
+ * positions" denominator.
+ * @param positions Candidate positions attached to the account.
+ * @param transactions Account transactions used to infer dated holdings.
+ * @param snapshots Valuation snapshots used as fallback economic history.
+ * @param valuedAt Historical date being checked.
+ * @returns Positions that were economically present on the checked date.
+ */
+export function getExpectedPortfolioValuationPositionsAtDate<
+  TPosition extends PortfolioPositionSummary,
+>(
+  accountKind: PortfolioAccountKind | undefined,
+  positions: readonly TPosition[],
+  transactions: readonly PortfolioTransactionSummary[],
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+  valuedAt: Date,
+): TPosition[] {
+  if (!accountKind) {
+    return [...positions];
+  }
+
+  const dayKey = getDayKey(valuedAt);
+  const transactionsUpToDate = getTransactionsUpToDay(transactions, dayKey);
+  const holdingTransactionsUpToDate = transactionsUpToDate.filter(
+    isPositionHoldingTransaction,
+  );
+  const positionIdsWithHoldingHistory = new Set(
+    holdingTransactionsUpToDate.map(
+      (transaction) => transaction.portfolioPositionId,
+    ),
+  );
+  const snapshotsUpToDate = snapshots.filter(
+    (snapshot) => getDayKey(snapshot.valuedAt) <= dayKey,
+  );
+  const positionIdsWithSnapshotHistory = new Set(
+    snapshotsUpToDate.map((snapshot) => snapshot.portfolioPositionId),
+  );
+  const holdingsByPositionId = new Map(
+    calculatePortfolioPositionHoldings(
+      accountKind,
+      positions,
+      transactionsUpToDate,
+      snapshotsUpToDate,
+    ).map((position) => [position.id, position.holdingValue]),
+  );
+
+  return positions.filter((position) => {
+    const hasHoldingHistory = positionIdsWithHoldingHistory.has(position.id);
+
+    if (hasHoldingHistory) {
+      return Number(holdingsByPositionId.get(position.id) ?? '0') > 0;
+    }
+
+    return positionIdsWithSnapshotHistory.has(position.id);
+  });
 }
 
 type PortfolioWealthTimelineAccountInput = {
@@ -773,24 +854,26 @@ function compareWealthTimelineAccounts(
   );
 }
 
-/**
- * Builds the position set expected to receive valuation coverage.
- *
- * @param positions Explicit tracked positions when the account position list is
- * available.
- * @param snapshots Snapshot fallback used by pure callers that only pass
- * valuation data.
- * @returns Position ids used as the denominator for coverage summaries.
- */
-function getTrackedValuationPositionIds(
-  positions: readonly Pick<PortfolioPositionSummary, 'id'>[],
+function getExpectedValuationPositionIdsForDay(
+  accountKind: PortfolioAccountKind | undefined,
+  positions: readonly PortfolioPositionSummary[],
+  transactions: readonly PortfolioTransactionSummary[],
   snapshots: readonly PortfolioValuationSnapshotSummary[],
+  dayKey: string,
 ) {
-  if (positions.length > 0) {
-    return new Set(positions.map((position) => position.id));
+  if (positions.length === 0) {
+    return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
   }
 
-  return new Set(snapshots.map((snapshot) => snapshot.portfolioPositionId));
+  return new Set(
+    getExpectedPortfolioValuationPositionsAtDate(
+      accountKind,
+      positions,
+      transactions,
+      snapshots,
+      new Date(`${dayKey}T00:00:00.000Z`),
+    ).map((position) => position.id),
+  );
 }
 
 /**
@@ -818,11 +901,32 @@ function getTimelinePointValuationCoverage(
   const valuedPositionsCount = valuedPositionIds.size;
 
   return {
+    expectedPositionIds: [...trackedPositionIds],
     isComplete:
       totalPositionsCount > 0 && valuedPositionsCount === totalPositionsCount,
     totalPositionsCount,
     valuedPositionsCount,
   };
+}
+
+function getTransactionsUpToDay(
+  transactions: readonly PortfolioTransactionSummary[],
+  dayKey: string,
+) {
+  return transactions.filter(
+    (transaction) => getDayKey(transaction.executedAt) <= dayKey,
+  );
+}
+
+function isPositionHoldingTransaction(
+  transaction: PortfolioTransactionSummary,
+) {
+  return Boolean(
+    transaction.portfolioPositionId &&
+    (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell),
+  );
 }
 
 /**

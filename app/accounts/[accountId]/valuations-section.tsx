@@ -15,11 +15,13 @@ import {
 } from '@/components/ui/table';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import { getExpectedPortfolioValuationPositionsAtDate } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
@@ -72,7 +74,9 @@ type ValuationHistorySectionProps = {
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
+  coveragePositions?: PortfolioPositionHoldingSummary[];
   positions: PortfolioPositionHoldingSummary[];
+  transactions?: PortfolioTransactionSummary[];
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
@@ -100,8 +104,11 @@ export function ValuationHistorySection({
   onValuationsCreated,
   onPositionCreated,
   positions,
+  coveragePositions,
+  transactions = [],
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
+  const valuationCoveragePositions = coveragePositions ?? positions;
   const {
     filteredItems: filteredValuationSnapshots,
     filters,
@@ -117,10 +124,17 @@ export function ValuationHistorySection({
   const valuationGroups = useMemo(
     () =>
       getValuationGroups({
-        positions,
+        positions: valuationCoveragePositions,
         snapshots: filteredValuationSnapshots,
+        accountKind,
+        transactions,
       }),
-    [filteredValuationSnapshots, positions],
+    [
+      accountKind,
+      filteredValuationSnapshots,
+      transactions,
+      valuationCoveragePositions,
+    ],
   );
   const {
     currentPage,
@@ -608,21 +622,35 @@ function groupValuationSnapshotsByDate(
 }
 
 function getValuationGroups({
+  accountKind,
   positions,
   snapshots,
+  transactions,
 }: {
+  accountKind: PortfolioAccountKind;
   positions: readonly PortfolioPositionHoldingSummary[];
   snapshots: readonly PortfolioValuationSnapshotSummary[];
+  transactions: readonly PortfolioTransactionSummary[];
 }) {
   return groupValuationSnapshotsByDate(snapshots).map(
     ([dateKey, datedSnapshots]) => {
+      const firstSnapshot = datedSnapshots[0];
+      const expectedPositions = firstSnapshot
+        ? getExpectedPortfolioValuationPositionsAtDate(
+            accountKind,
+            positions,
+            transactions,
+            snapshots,
+            firstSnapshot.valuedAt,
+          )
+        : [];
       const valuedPositionIds = new Set(
         datedSnapshots.map((snapshot) => snapshot.portfolioPositionId),
       );
 
       return {
         dateKey,
-        missingPositions: positions.filter(
+        missingPositions: expectedPositions.filter(
           (position) => !valuedPositionIds.has(position.id),
         ),
         snapshots: datedSnapshots,

@@ -331,6 +331,136 @@ test('authenticated users can filter valuations by search, position and period',
   await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
 });
 
+test('historical valuations stay complete when another position starts later', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-later-position@example.com',
+    name: 'Valuation Later Position',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA valorisations historiques complètes',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const originalPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+  const laterPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide ajoutée plus tard',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: originalPosition.id,
+    value: '1200.00',
+    valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: originalPosition.id,
+    value: '1300.00',
+    valuedAt: new Date('2026-04-30T00:00:00.000Z'),
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: laterPosition.id,
+    value: '900.00',
+    valuedAt: new Date('2026-04-30T00:00:00.000Z'),
+  });
+
+  await page.goto(`${getAccountRoute(account.id)}#account-tab-valuations`);
+
+  await expect(page.getByText('Valorisation incomplète')).toHaveCount(0);
+  const valuationChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Évolution du compte', { exact: true }),
+  });
+  await expect(valuationChart).toContainText('Couverture complète');
+  await page.getByRole('tab', { name: 'Positions' }).click();
+  const positionChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valorisation par position', { exact: true }),
+  });
+  await expect(positionChart.getByText('Données incomplètes')).toHaveCount(0);
+});
+
+test('historical valuations become incomplete when old buy history exists', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-old-buy-incomplete@example.com',
+    name: 'Valuation Old Buy Incomplete',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA valorisations historiques incomplètes',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const originalPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+  const missingPosition = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Air Liquide attendue historiquement',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    symbol: 'AI',
+  });
+
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '1200.00',
+    executedAt: new Date('2025-01-05T00:00:00.000Z'),
+    portfolioPositionId: originalPosition.id,
+    assetLabel: originalPosition.label,
+    assetSymbol: 'CW8',
+    assetIsin: 'LU1681043599',
+    assetType: originalPosition.assetType,
+    quantity: '6.00000000',
+    unitPrice: '200.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: account.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    amount: '900.00',
+    executedAt: new Date('2025-01-05T00:00:00.000Z'),
+    portfolioPositionId: missingPosition.id,
+    assetLabel: missingPosition.label,
+    assetSymbol: 'AI',
+    assetType: missingPosition.assetType,
+    quantity: '5.00000000',
+    unitPrice: '180.00000000',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: originalPosition.id,
+    value: '1300.00',
+    valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+  });
+
+  await page.goto(`${getAccountRoute(account.id)}#account-tab-valuations`);
+
+  await expect(page.getByText('Valorisation incomplète').first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/sans valorisation sur cette date.*Air Liquide attendue/i)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Compléter cette date/i }).first(),
+  ).toBeVisible();
+});
+
 test('authenticated users can paginate valuation date groups', async ({
   context,
   page,

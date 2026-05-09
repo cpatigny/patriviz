@@ -143,6 +143,11 @@ export type PortfolioAccountValuationTimelinePoint = {
    * explicitly valued on the day.
    */
   valuationCoverage: {
+    /**
+     * Position ids expected to have a valuation on this date, based on dated
+     * economic presence rather than the database creation date.
+     */
+    expectedPositionIds?: string[];
     isComplete: boolean;
     totalPositionsCount: number;
     valuedPositionsCount: number;

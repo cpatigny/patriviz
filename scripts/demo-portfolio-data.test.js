@@ -228,6 +228,25 @@ describe('demo portfolio data', () => {
     expect(
       accountsByKey.get('qa-valuation-pagination')?.transactions.length,
     ).toBeGreaterThan(70);
+    expect(accountsByKey.get('qa-valuation-complete-later-position')).toEqual(
+      expect.objectContaining({
+        name: '[Démo+] Test valorisations complètes historique',
+      }),
+    );
+    expect(
+      accountsByKey.get('qa-valuation-complete-later-position')?.positions[1]
+        ?.valuationDates,
+    ).toEqual(['2026-04-30']);
+    expect(accountsByKey.get('qa-valuation-incomplete-old-buy')).toEqual(
+      expect.objectContaining({
+        name: '[Démo+] Test valorisations incomplètes historique',
+        transactions: expect.arrayContaining([
+          expect.objectContaining({
+            description: 'QA achat ancien Air Liquide',
+          }),
+        ]),
+      }),
+    );
     expect(accountsByKey.get('qa-empty-brokerage')).toEqual(
       expect.objectContaining({
         name: '[Démo+] Test compte vide CTO',
@@ -257,10 +276,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 21,
-      positions: 31,
-      transactions: 136,
-      valuationSnapshots: 204,
+      accounts: 23,
+      positions: 35,
+      transactions: 139,
+      valuationSnapshots: 210,
     });
   });
 });

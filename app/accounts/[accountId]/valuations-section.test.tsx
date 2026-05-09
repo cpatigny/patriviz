@@ -5,6 +5,7 @@ import type {
   PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
+  PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
@@ -52,6 +53,22 @@ describe('ValuationHistorySection', () => {
         accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            id: 'transaction-world',
+            portfolioPositionId: 'position-world',
+            quantity: '10.00000000',
+          }),
+          createTransaction({
+            amount: '500.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            id: 'transaction-small-cap',
+            portfolioPositionId: 'position-small-cap',
+            quantity: '5.00000000',
+          }),
+        ]}
         valuationSnapshots={[valuationSnapshotFixture]}
       />,
     );
@@ -69,6 +86,87 @@ describe('ValuationHistorySection', () => {
     expect(screen.getAllByTestId('completion-positions')[1]).toHaveTextContent(
       'Amundi Small Cap',
     );
+  });
+
+  it('does not mark older valuations incomplete for positions first valued later', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[
+          valuationSnapshotFixture,
+          createValuationSnapshot({
+            id: 'snapshot-world-later',
+            portfolioPositionId: 'position-world',
+            positionLabel: 'Amundi MSCI World',
+            valuedAt: new Date('2026-06-02T00:00:00.000Z'),
+            value: '1100.00',
+          }),
+          createValuationSnapshot({
+            id: 'snapshot-small-cap-later',
+            portfolioPositionId: 'position-small-cap',
+            positionLabel: 'Amundi Small Cap',
+            valuedAt: new Date('2026-06-02T00:00:00.000Z'),
+            value: '600.00',
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.queryByText('Valorisation incomplète'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Compléter cette date/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('can warn about archived positions that were expected historically', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        coveragePositions={[
+          positionsFixture[0]!,
+          {
+            ...positionsFixture[1]!,
+            id: 'archived-position',
+            isArchived: true,
+            label: 'Ancienne ligne archivée',
+          },
+        ]}
+        currency="EUR"
+        positions={[positionsFixture[0]!]}
+        transactions={[
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            id: 'transaction-world',
+            portfolioPositionId: 'position-world',
+            quantity: '10.00000000',
+          }),
+          createTransaction({
+            amount: '500.00',
+            executedAt: new Date('2026-01-01T00:00:00.000Z'),
+            id: 'transaction-archived',
+            portfolioPositionId: 'archived-position',
+            quantity: '5.00000000',
+          }),
+        ]}
+        valuationSnapshots={[valuationSnapshotFixture]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Valorisation incomplète').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Ancienne ligne archivée/i).length,
+    ).toBeGreaterThan(0);
   });
 
   it('does not show completion actions on read-only archived accounts', () => {
@@ -399,6 +497,34 @@ function createValuationSnapshot(
     valuedAt: new Date('2026-05-01T00:00:00.000Z'),
     value: '1000.00',
     ...overrides,
+  };
+}
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> &
+    Pick<
+      PortfolioTransactionSummary,
+      'amount' | 'executedAt' | 'id' | 'portfolioPositionId' | 'quantity'
+    >,
+): PortfolioTransactionSummary {
+  return {
+    ...overrides,
+    amount: overrides.amount,
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: 'ETF',
+    createdAt: overrides.executedAt,
+    currency: 'EUR',
+    description: null,
+    executedAt: overrides.executedAt,
+    feeAmount: null,
+    id: overrides.id,
+    kind: 'BUY',
+    portfolioPositionId: overrides.portfolioPositionId,
+    quantity: overrides.quantity,
+    unitPrice: null,
+    updatedAt: overrides.executedAt,
   };
 }
 

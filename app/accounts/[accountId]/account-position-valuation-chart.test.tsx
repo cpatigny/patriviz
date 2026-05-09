@@ -68,6 +68,20 @@ describe('AccountPositionValuationChart', () => {
     expect(screen.getByText('Données incomplètes')).toBeInTheDocument();
   });
 
+  it('does not warn when a selected position was not expected yet', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world', 'position-later']}
+        timeline={laterPositionAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.queryByText('Données incomplètes')).not.toBeInTheDocument();
+  });
+
   it('defaults to five positions and lets users choose another position', () => {
     mockResizeObserver();
 
@@ -246,3 +260,53 @@ const gappedAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
     valuedAt: new Date('2026-04-02T00:00:00.000Z'),
   },
 ];
+
+const laterPositionAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
+  [
+    {
+      cashBalance: '100.00',
+      positionValueTotal: '2100.00',
+      positions: [
+        {
+          portfolioPositionId: 'position-world',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
+          value: '1200.00',
+        },
+        {
+          portfolioPositionId: 'position-later',
+          positionLabel: 'Air Liquide',
+          positionSymbol: 'AI',
+          value: '900.00',
+        },
+      ],
+      totalValue: '2200.00',
+      valuationCoverage: {
+        expectedPositionIds: ['position-world', 'position-later'],
+        isComplete: true,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 2,
+      },
+      valuedAt: new Date('2026-04-30T00:00:00.000Z'),
+    },
+    {
+      cashBalance: '150.00',
+      positionValueTotal: '1200.00',
+      positions: [
+        {
+          portfolioPositionId: 'position-world',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
+          value: '1200.00',
+        },
+      ],
+      totalValue: '1350.00',
+      valuationCoverage: {
+        expectedPositionIds: ['position-world'],
+        isComplete: true,
+        totalPositionsCount: 1,
+        valuedPositionsCount: 1,
+      },
+      valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+    },
+  ];
