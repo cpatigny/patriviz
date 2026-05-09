@@ -190,11 +190,14 @@ async function insertDemoAccounts(client, profileId, accounts) {
       );
 
       for (const [index, value] of position.valuations.entries()) {
+        const valuedAt =
+          position.valuationDates?.[index] ?? valuationDates[index];
+
         await client.query(
           `INSERT INTO "PortfolioValuationSnapshot"
            ("id", "portfolioPositionId", "source", "value", "valuedAt", "createdAt", "updatedAt")
            VALUES ($1, $2, 'MANUAL', $3, $4::date, NOW(), NOW())`,
-          [randomUUID(), positionId, value, valuationDates[index]],
+          [randomUUID(), positionId, value, valuedAt],
         );
       }
     }

@@ -10,6 +10,10 @@ const valuationDates = [
   '2026-05-02',
 ];
 
+const longValuationDates = Array.from({ length: 24 }, (_, index) =>
+  new Date(Date.UTC(2024, 6 + index, 28)).toISOString().slice(0, 10),
+);
+
 const BASE_DEMO_ACCOUNTS = [
   {
     institution: 'Boursorama',
@@ -939,6 +943,179 @@ const EXTRA_DEMO_ACCOUNTS = [
         positionKey: 'extended-emerging',
         quantity: '37',
         unitPrice: '50',
+      },
+    ],
+  },
+  {
+    institution: 'Saxo Banque',
+    key: 'qa-operation-pagination',
+    kind: 'BROKERAGE',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test pagination opérations`,
+    positions: [
+      {
+        assetType: 'ETF',
+        isin: 'IE00B4L5Y983',
+        key: 'qa-op-pagination-msci-world',
+        label: 'iShares Core MSCI World',
+        symbol: 'IWDA',
+        valuations: ['3100', '3250', '3380', '3520', '3660', '3790'],
+      },
+    ],
+    transactions: [
+      {
+        amount: '10000',
+        description: 'QA versement initial pagination opérations',
+        executedAt: '2025-12-01',
+        kind: 'CASH_DEPOSIT',
+      },
+      {
+        amount: '3000',
+        description: 'QA achat initial IWDA',
+        executedAt: '2025-12-02',
+        kind: 'BUY',
+        positionKey: 'qa-op-pagination-msci-world',
+        quantity: '30',
+        unitPrice: '100',
+      },
+      ...Array.from({ length: 16 }, (_, index) => ({
+        amount: String(120 + index * 5),
+        description: `QA opération paginée ${index + 1}`,
+        executedAt: `2026-01-${String(index + 3).padStart(2, '0')}`,
+        kind: index % 4 === 0 ? 'DIVIDEND' : 'CASH_DEPOSIT',
+        ...(index % 4 === 0
+          ? { positionKey: 'qa-op-pagination-msci-world' }
+          : {}),
+      })),
+    ],
+  },
+  {
+    institution: 'Boursobank',
+    key: 'qa-valuation-pagination',
+    kind: 'PEA',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test pagination valorisations longues`,
+    positions: [
+      {
+        assetType: 'ETF',
+        isin: 'LU1681043599',
+        key: 'qa-val-pagination-world',
+        label: 'Amundi MSCI World - historique long',
+        symbol: 'CW8',
+        valuationDates: longValuationDates,
+        valuations: longValuationDates.map((_, index) =>
+          String(5000 + index * 120),
+        ),
+      },
+      {
+        assetType: 'STOCK',
+        isin: 'FR0000121014',
+        key: 'qa-val-pagination-lvmh',
+        label: 'LVMH - historique long',
+        symbol: 'MC',
+        valuationDates: longValuationDates,
+        valuations: longValuationDates.map((_, index) =>
+          String(2400 + index * 65),
+        ),
+      },
+    ],
+    transactions: [
+      {
+        amount: '9000',
+        description: 'QA versement valorisations longues',
+        executedAt: '2025-08-20',
+        kind: 'CASH_DEPOSIT',
+      },
+      {
+        amount: '4900',
+        description: 'QA achat historique long CW8',
+        executedAt: '2025-08-21',
+        kind: 'BUY',
+        positionKey: 'qa-val-pagination-world',
+        quantity: '24',
+        unitPrice: '204.16666667',
+      },
+      {
+        amount: '2350',
+        description: 'QA achat historique long LVMH',
+        executedAt: '2025-08-22',
+        kind: 'BUY',
+        positionKey: 'qa-val-pagination-lvmh',
+        quantity: '3',
+        unitPrice: '783.33333333',
+      },
+      ...Array.from({ length: 75 }, (_, index) => ({
+        amount: String(80 + index),
+        description: `Test opération longue valorisations ${index + 1}`,
+        executedAt: new Date(Date.UTC(2025, 8, index + 1))
+          .toISOString()
+          .slice(0, 10),
+        kind: index % 5 === 0 ? 'DIVIDEND' : 'CASH_DEPOSIT',
+        ...(index % 5 === 0 ? { positionKey: 'qa-val-pagination-world' } : {}),
+      })),
+    ],
+  },
+  {
+    institution: 'Bourse Direct',
+    key: 'qa-empty-brokerage',
+    kind: 'BROKERAGE',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test compte vide CTO`,
+    positions: [],
+    transactions: [],
+  },
+  {
+    institution: 'Boursobank',
+    key: 'qa-empty-livret-a',
+    kind: 'LIVRET_A',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test livret vide sans solde`,
+    positions: [],
+    transactions: [],
+  },
+  {
+    institution: 'Fortuneo',
+    key: 'qa-no-valuations',
+    kind: 'PEA',
+    name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test positions sans valorisations`,
+    positions: [
+      {
+        assetType: 'ETF',
+        isin: 'FR0013412020',
+        key: 'qa-no-valuations-etf',
+        label: 'ETF sans valorisation',
+        symbol: 'C6E',
+        valuations: [],
+      },
+      {
+        assetType: 'STOCK',
+        isin: 'FR0000125486',
+        key: 'qa-no-valuations-stock',
+        label: 'Vinci sans valorisation',
+        symbol: 'DG',
+        valuations: [],
+      },
+    ],
+    transactions: [
+      {
+        amount: '4000',
+        description: 'QA versement sans valorisations',
+        executedAt: '2026-01-05',
+        kind: 'CASH_DEPOSIT',
+      },
+      {
+        amount: '1800',
+        description: 'QA achat ETF sans valorisation',
+        executedAt: '2026-01-06',
+        kind: 'BUY',
+        positionKey: 'qa-no-valuations-etf',
+        quantity: '36',
+        unitPrice: '50',
+      },
+      {
+        amount: '1500',
+        description: 'QA achat Vinci sans valorisation',
+        executedAt: '2026-01-07',
+        kind: 'BUY',
+        positionKey: 'qa-no-valuations-stock',
+        quantity: '12',
+        unitPrice: '125',
       },
     ],
   },

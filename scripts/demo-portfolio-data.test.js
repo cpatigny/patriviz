@@ -33,7 +33,14 @@ describe('demo portfolio data', () => {
           continue;
         }
 
-        expect(position.valuations).toHaveLength(valuationDates.length);
+        expect(position.valuations).toHaveLength(
+          position.valuationDates?.length ?? valuationDates.length,
+        );
+        if (position.valuationDates) {
+          expect(position.valuationDates).toHaveLength(
+            position.valuations.length,
+          );
+        }
         expect(position.valuations.every((value) => Number(value) > 0)).toBe(
           true,
         );
@@ -190,6 +197,58 @@ describe('demo portfolio data', () => {
     expect(calculateSignedQuantity(soldEtf?.transactions ?? [])).toBe(0);
   });
 
+  it('includes named test accounts for pagination and empty-state coverage', () => {
+    const testAccounts = EXTRA_DEMO_ACCOUNTS.filter((account) =>
+      account.name.includes('Test '),
+    );
+    const accountsByKey = new Map(
+      testAccounts.map((account) => [account.key, account]),
+    );
+
+    expect(accountsByKey.get('qa-operation-pagination')).toEqual(
+      expect.objectContaining({
+        name: '[Démo+] Test pagination opérations',
+        transactions: expect.arrayContaining([
+          expect.objectContaining({ description: 'QA opération paginée 16' }),
+        ]),
+      }),
+    );
+    expect(
+      accountsByKey.get('qa-operation-pagination')?.transactions.length,
+    ).toBeGreaterThan(10);
+    expect(
+      accountsByKey.get('qa-valuation-pagination')?.positions[0]
+        ?.valuationDates,
+    ).toHaveLength(24);
+    expect(
+      accountsByKey
+        .get('qa-valuation-pagination')
+        ?.positions.every((position) => position.valuations.length > 21),
+    ).toBe(true);
+    expect(
+      accountsByKey.get('qa-valuation-pagination')?.transactions.length,
+    ).toBeGreaterThan(70);
+    expect(accountsByKey.get('qa-empty-brokerage')).toEqual(
+      expect.objectContaining({
+        name: '[Démo+] Test compte vide CTO',
+        positions: [],
+        transactions: [],
+      }),
+    );
+    expect(accountsByKey.get('qa-empty-livret-a')).toEqual(
+      expect.objectContaining({
+        name: '[Démo+] Test livret vide sans solde',
+        positions: [],
+        transactions: [],
+      }),
+    );
+    expect(
+      accountsByKey
+        .get('qa-no-valuations')
+        ?.positions.every((position) => position.valuations.length === 0),
+    ).toBe(true);
+  });
+
   it('summarizes inserted records for script output', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
@@ -198,10 +257,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 16,
-      positions: 26,
-      transactions: 37,
-      valuationSnapshots: 150,
+      accounts: 21,
+      positions: 31,
+      transactions: 136,
+      valuationSnapshots: 204,
     });
   });
 });
