@@ -284,6 +284,51 @@ describe('ValuationHistorySection', () => {
       screen.getByText('Aucune valorisation ne correspond à votre recherche'),
     ).toBeVisible();
   });
+
+  it('paginates valuation history by complete date groups', () => {
+    render(
+      <ValuationHistorySection
+        accountId="account-1"
+        accountKind="PEA"
+        accountValuationTimeline={accountValuationTimelineFixture}
+        currency="EUR"
+        positions={positionsFixture}
+        valuationSnapshots={[
+          createValuationSnapshot({
+            id: 'snapshot-world-page-1',
+            portfolioPositionId: 'position-world',
+            positionLabel: 'Amundi MSCI World',
+            valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+          }),
+          createValuationSnapshot({
+            id: 'snapshot-small-cap-page-1',
+            portfolioPositionId: 'position-small-cap',
+            positionLabel: 'Amundi Small Cap',
+            positionSymbol: null,
+            valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+          }),
+          ...Array.from({ length: 5 }, (_, index) =>
+            createValuationSnapshot({
+              id: `snapshot-page-${index + 2}`,
+              positionLabel: `Position page ${index + 2}`,
+              valuedAt: new Date(Date.UTC(2026, 4, Math.min(index + 2, 28))),
+            }),
+          ),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('7 valorisations')).toBeVisible();
+    expect(document.body).toHaveTextContent('Amundi MSCI World');
+    expect(document.body).toHaveTextContent('Amundi Small Cap');
+    expect(document.body).not.toHaveTextContent('Position page 4');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+
+    expect(document.body).toHaveTextContent('Position page 4');
+    expect(document.body).not.toHaveTextContent('Valorisation du 01/05/2026');
+    expect(document.body).not.toHaveTextContent('Amundi MSCI World');
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [
@@ -338,6 +383,24 @@ const valuationSnapshotFixture: PortfolioValuationSnapshotSummary = {
   valuedAt: new Date('2026-05-02T00:00:00.000Z'),
   value: '1000.00',
 };
+
+function createValuationSnapshot(
+  overrides: Partial<PortfolioValuationSnapshotSummary>,
+): PortfolioValuationSnapshotSummary {
+  return {
+    ...valuationSnapshotFixture,
+    createdAt: new Date('2026-05-01T00:00:00.000Z'),
+    id: 'snapshot-generated',
+    portfolioPositionId: 'position-world',
+    positionAssetType: 'ETF',
+    positionLabel: 'Amundi MSCI World',
+    positionSymbol: 'CW8',
+    updatedAt: new Date('2026-05-01T00:00:00.000Z'),
+    valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+    value: '1000.00',
+    ...overrides,
+  };
+}
 
 const accountValuationTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
   [

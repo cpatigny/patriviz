@@ -331,6 +331,55 @@ test('authenticated users can filter valuations by search, position and period',
   await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
 });
 
+test('authenticated users can paginate valuation date groups', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-pagination@example.com',
+    name: 'Valuation Pagination',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA valorisations paginées',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'Amundi MSCI World ETF',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    isin: 'LU1681043599',
+    symbol: 'CW8',
+  });
+
+  await Promise.all(
+    Array.from({ length: 6 }, (_, index) =>
+      seedPortfolioValuationSnapshot({
+        positionId: position.id,
+        value: String(1000 + index),
+        valuedAt: new Date(Date.UTC(2026, 4, index + 1)),
+      }),
+    ),
+  );
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+
+  await expect(page.getByText('6 valorisations')).toBeVisible();
+  await expect(
+    page.getByText('Valorisation du 06/05/2026').first(),
+  ).toBeVisible();
+  await expect(page.getByText('Valorisation du 03/05/2026')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Page 2' }).click();
+
+  await expect(
+    page.getByText('Valorisation du 03/05/2026').first(),
+  ).toBeVisible();
+  await expect(page.getByText('Valorisation du 06/05/2026')).toHaveCount(0);
+});
+
 test('account detail hash links hydrate directly on the requested tab', async ({
   context,
   page,

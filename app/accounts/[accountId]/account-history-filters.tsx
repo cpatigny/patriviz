@@ -12,6 +12,7 @@ import { type DateRange } from 'react-day-picker';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
+import { PaginationControl } from '@/components/ui/pagination';
 import {
   Popover,
   PopoverContent,
@@ -49,6 +50,12 @@ type UseAccountHistoryFiltersInput<TItem> = {
   getOptionValue?: ((item: TItem) => string | null) | undefined;
   getSearchText: (item: TItem) => string;
   items: readonly TItem[];
+};
+
+type UseAccountHistoryPaginationInput<TItem> = {
+  items: readonly TItem[];
+  pageSize: number;
+  resetKey: string;
 };
 
 /**
@@ -102,6 +109,47 @@ export function useAccountHistoryFilters<TItem>({
   };
 }
 
+/**
+ * Paginates already-filtered account history rows or groups.
+ *
+ * @param input Items to paginate and the number of items per page.
+ * @returns Current page metadata and the visible page items.
+ */
+export function useAccountHistoryPagination<TItem>({
+  items,
+  pageSize,
+  resetKey,
+}: UseAccountHistoryPaginationInput<TItem>) {
+  const [paginationState, setPaginationState] = useState({
+    currentPage: 1,
+    resetKey,
+  });
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(
+    paginationState.resetKey === resetKey ? paginationState.currentPage : 1,
+    pageCount,
+  );
+
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+
+    return items.slice(startIndex, startIndex + pageSize);
+  }, [currentPage, items, pageSize]);
+
+  const setCurrentPage = (page: number) =>
+    setPaginationState({
+      currentPage: Math.min(Math.max(1, page), pageCount),
+      resetKey,
+    });
+
+  return {
+    currentPage,
+    pageCount,
+    paginatedItems,
+    setCurrentPage,
+  };
+}
+
 type AccountHistoryFiltersBarProps = {
   action?: ReactNode;
   className?: string;
@@ -113,6 +161,15 @@ type AccountHistoryFiltersBarProps = {
   searchPlaceholder: string;
   onFiltersChange: (filters: AccountHistoryFilterState) => void;
   onReset: () => void;
+};
+
+type AccountHistoryPaginationFooterProps = {
+  currentPage: number;
+  itemLabelPlural?: string;
+  itemLabelSingular?: string;
+  onPageChange: (page: number) => void;
+  pageCount: number;
+  totalCount: number;
 };
 
 /**
@@ -253,6 +310,53 @@ export function AccountHistoryFiltersBar({
       </div>
     </div>
   );
+}
+
+/**
+ * Renders account-history result count and page navigation.
+ *
+ * @param props Pagination state and localized result labels.
+ * @returns Footer row for a paginated account history table.
+ */
+export function AccountHistoryPaginationFooter({
+  currentPage,
+  itemLabelPlural = 'résultats',
+  itemLabelSingular = 'résultat',
+  onPageChange,
+  pageCount,
+  totalCount,
+}: AccountHistoryPaginationFooterProps) {
+  return (
+    <div className="flex flex-col gap-3 pt-1 min-[36rem]:flex-row min-[36rem]:items-center min-[36rem]:justify-between">
+      <p className="whitespace-nowrap text-sm text-muted-foreground">
+        {totalCount.toLocaleString('fr-FR')}{' '}
+        {totalCount > 1 ? itemLabelPlural : itemLabelSingular}
+      </p>
+
+      <PaginationControl
+        currentPage={currentPage}
+        pageCount={pageCount}
+        onPageChange={onPageChange}
+      />
+    </div>
+  );
+}
+
+/**
+ * Builds a stable key that resets pagination only when filter values change.
+ *
+ * @param filters Account-history filter state.
+ * @returns Stable pagination reset key.
+ */
+export function getAccountHistoryPaginationResetKey(
+  filters: AccountHistoryFilterState,
+) {
+  return [
+    filters.query,
+    filters.startDate,
+    filters.endDate,
+    filters.optionValue,
+  ].join('|');
 }
 
 function HistoryFilterField({

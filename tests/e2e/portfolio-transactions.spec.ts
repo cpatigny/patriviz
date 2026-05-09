@@ -504,6 +504,58 @@ test('authenticated users can filter account operations by search, kind and peri
   ).toHaveCount(0);
 });
 
+test('authenticated users can paginate account operations', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'operation-pagination@example.com',
+    name: 'Operation Pagination',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA pagination',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+
+  await Promise.all(
+    Array.from({ length: 11 }, (_, index) =>
+      seedPortfolioTransaction({
+        accountId: account.id,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: String(100 + index),
+        description: `Versement pagination ${index + 1}`,
+        executedAt: new Date(Date.UTC(2026, 4, index + 1)),
+      }),
+    ),
+  );
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
+
+  await expect(page.getByText('11 opérations')).toBeVisible();
+  await expect(
+    page
+      .getByRole('cell', { name: 'Versement pagination 11', exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement pagination 1', exact: true }),
+  ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Page 2' }).click();
+
+  await expect(
+    page
+      .getByRole('cell', { name: 'Versement pagination 1', exact: true })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement pagination 11', exact: true }),
+  ).toHaveCount(0);
+});
+
 test('account detail pages list existing account movements', async ({
   context,
   page,

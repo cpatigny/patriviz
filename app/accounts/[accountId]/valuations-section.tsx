@@ -2,6 +2,8 @@
  * @fileoverview Valuation tab UI for the account detail route.
  */
 
+import { useMemo } from 'react';
+
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
   Table,
@@ -29,7 +31,10 @@ import {
 } from './account-detail-formatters';
 import {
   AccountHistoryFiltersBar,
+  AccountHistoryPaginationFooter,
+  getAccountHistoryPaginationResetKey,
   useAccountHistoryFilters,
+  useAccountHistoryPagination,
   type AccountHistoryFilterOption,
 } from './account-history-filters';
 import {
@@ -71,6 +76,8 @@ type ValuationHistorySectionProps = {
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
+const VALUATION_GROUPS_PAGE_SIZE = 3;
+
 /**
  * Renders grouped valuation snapshots for desktop and mobile layouts.
  *
@@ -107,9 +114,23 @@ export function ValuationHistorySection({
     getSearchText: getValuationSnapshotSearchText,
     items: valuationSnapshots,
   });
-  const valuationGroups = getValuationGroups({
-    positions,
-    snapshots: filteredValuationSnapshots,
+  const valuationGroups = useMemo(
+    () =>
+      getValuationGroups({
+        positions,
+        snapshots: filteredValuationSnapshots,
+      }),
+    [filteredValuationSnapshots, positions],
+  );
+  const {
+    currentPage,
+    pageCount,
+    paginatedItems: paginatedValuationGroups,
+    setCurrentPage,
+  } = useAccountHistoryPagination({
+    items: valuationGroups,
+    pageSize: VALUATION_GROUPS_PAGE_SIZE,
+    resetKey: getAccountHistoryPaginationResetKey(filters),
   });
   const valuationPositionOptions =
     getValuationPositionFilterOptions(valuationSnapshots);
@@ -165,7 +186,7 @@ export function ValuationHistorySection({
             {filteredValuationSnapshots.length > 0 ? (
               <>
                 <div className="hidden space-y-4 min-[56.25rem]:block">
-                  {valuationGroups.map((group) => (
+                  {paginatedValuationGroups.map((group) => (
                     <AccountHistoryGroupCard key={group.dateKey}>
                       <AccountHistoryGroupHeader
                         label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
@@ -292,7 +313,7 @@ export function ValuationHistorySection({
                 </div>
 
                 <div className="space-y-2 min-[56.25rem]:hidden">
-                  {valuationGroups.map((group) => (
+                  {paginatedValuationGroups.map((group) => (
                     <AccountHistoryGroupCard
                       key={group.dateKey}
                       className="rounded-xl"
@@ -389,6 +410,14 @@ export function ValuationHistorySection({
                     </AccountHistoryGroupCard>
                   ))}
                 </div>
+                <AccountHistoryPaginationFooter
+                  currentPage={currentPage}
+                  itemLabelPlural="valorisations"
+                  itemLabelSingular="valorisation"
+                  pageCount={pageCount}
+                  totalCount={filteredValuationSnapshots.length}
+                  onPageChange={setCurrentPage}
+                />
               </>
             ) : (
               <AccountTabEmptyState

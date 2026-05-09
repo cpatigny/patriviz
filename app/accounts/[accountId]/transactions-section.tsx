@@ -38,7 +38,10 @@ import {
 } from './account-detail-formatters';
 import {
   AccountHistoryFiltersBar,
+  AccountHistoryPaginationFooter,
+  getAccountHistoryPaginationResetKey,
   useAccountHistoryFilters,
+  useAccountHistoryPagination,
   type AccountHistoryFilterOption,
 } from './account-history-filters';
 import {
@@ -74,6 +77,8 @@ type TransactionsSectionProps = {
   transactions: PortfolioTransactionSummary[];
 };
 
+const ACCOUNT_TRANSACTIONS_PAGE_SIZE = 10;
+
 /**
  * Renders grouped account transactions for desktop and mobile layouts.
  *
@@ -106,7 +111,17 @@ export function TransactionsSection({
       getTransactionSearchText(accountKind, transaction),
     items: transactions,
   });
-  const transactionsByMonth = groupTransactionsByMonth(filteredTransactions);
+  const {
+    currentPage,
+    pageCount,
+    paginatedItems: paginatedTransactions,
+    setCurrentPage,
+  } = useAccountHistoryPagination({
+    items: filteredTransactions,
+    pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
+    resetKey: getAccountHistoryPaginationResetKey(filters),
+  });
+  const transactionsByMonth = groupTransactionsByMonth(paginatedTransactions);
   const transactionKindOptions = getTransactionKindFilterOptions(
     accountKind,
     transactions,
@@ -307,6 +322,14 @@ export function TransactionsSection({
                   )}
                 </div>
               </div>
+              <AccountHistoryPaginationFooter
+                currentPage={currentPage}
+                itemLabelPlural="opérations"
+                itemLabelSingular="opération"
+                pageCount={pageCount}
+                totalCount={filteredTransactions.length}
+                onPageChange={setCurrentPage}
+              />
             </>
           ) : (
             <AccountTabEmptyState

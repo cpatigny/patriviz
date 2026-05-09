@@ -231,6 +231,34 @@ describe('TransactionsSection', () => {
       screen.getByText('Aucune opération ne correspond à votre recherche'),
     ).toBeVisible();
   });
+
+  it('paginates filtered operations and shows the result count', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={Array.from({ length: 11 }, (_, index) =>
+          createTransaction({
+            amount: String(100 + index),
+            description: `Opération ${index + 1}`,
+            executedAt: new Date(Date.UTC(2026, 4, Math.min(index + 1, 28))),
+            id: `transaction-${index + 1}`,
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        )}
+      />,
+    );
+
+    expect(screen.getByText('11 opérations')).toBeVisible();
+    expect(document.body).toHaveTextContent('Opération 1');
+    expect(document.body).not.toHaveTextContent('Opération 11');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+
+    expect(document.body).toHaveTextContent('Opération 11');
+    expect(screen.queryByText('Opération 1', { exact: true })).toBeNull();
+  });
 });
 
 const positionsFixture: PortfolioPositionHoldingSummary[] = [
