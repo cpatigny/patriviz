@@ -379,6 +379,12 @@ describe('PositionsSection', () => {
     expect(
       screen.queryByRole('button', { name: 'Ajouter une position' }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Actions' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Archiver' }),
+    ).not.toBeInTheDocument();
   });
 });
 

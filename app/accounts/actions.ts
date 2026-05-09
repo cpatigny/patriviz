@@ -8,6 +8,7 @@ import {
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import {
   archivePrismaPortfolioAccount,
+  countPrismaPortfolioAccountDeletionBlockingData,
   countPrismaPortfolioAccountLinkedData,
   createPrismaPortfolioAccount,
   deletePrismaPortfolioAccount,
@@ -245,7 +246,7 @@ export async function deletePortfolioAccountAction(
 
   const result = await deletePortfolioAccount(
     findPrismaArchivedPortfolioAccountByIdForProfile,
-    countPrismaPortfolioAccountLinkedData,
+    countPrismaPortfolioAccountDeletionBlockingData,
     deletePrismaPortfolioAccount,
     {
       profileId: currentProfile.profile.id,

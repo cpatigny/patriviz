@@ -11,6 +11,7 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
 } from '@/lib/types/portfolio';
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
   invalidKind: 'INVALID_KIND',
@@ -123,10 +124,15 @@ export type FindRestorablePortfolioAccount = (
 export type FindDeletablePortfolioAccount = (
   profileId: string,
   accountId: string,
-) => Promise<{ id: string; name: string } | null>;
+) => Promise<{ id: string; kind: PortfolioAccountKind; name: string } | null>;
 
 export type CountPortfolioAccountLinkedData = (
   accountId: string,
+) => Promise<number>;
+
+export type CountPortfolioAccountDeletionBlockingData = (
+  accountId: string,
+  accountKind: PortfolioAccountKind,
 ) => Promise<number>;
 
 export type CreatePortfolioAccountResult =
@@ -354,7 +360,9 @@ export async function restorePortfolioAccount(
 
 /**
  * Permanently deletes one archived portfolio account only when it has no
- * positions, transactions, or valuation snapshots attached.
+ * user-managed positions, transactions, or valuation snapshots attached.
+ * Single-balance bank accounts may still contain their required internal
+ * balance line, which is deleted with the account.
  *
  * @param findDeletablePortfolioAccount Ownership-aware lookup restricted to
  * archived accounts.
@@ -366,7 +374,7 @@ export async function restorePortfolioAccount(
  */
 export async function deletePortfolioAccount(
   findDeletablePortfolioAccount: FindDeletablePortfolioAccount,
-  countLinkedData: CountPortfolioAccountLinkedData,
+  countDeletionBlockingData: CountPortfolioAccountDeletionBlockingData,
   persistPortfolioAccountDelete: DeletePersistPortfolioAccount,
   input: DeletePortfolioAccountInput,
 ): Promise<DeletePortfolioAccountResult> {
@@ -389,7 +397,10 @@ export async function deletePortfolioAccount(
     };
   }
 
-  const linkedDataCount = await countLinkedData(deletableAccount.id);
+  const linkedDataCount = await countDeletionBlockingData(
+    deletableAccount.id,
+    deletableAccount.kind,
+  );
 
   if (linkedDataCount > 0) {
     return {
@@ -412,6 +423,26 @@ export async function deletePortfolioAccount(
   }
 
   return { ok: true };
+}
+
+/**
+ * Counts position rows that should block account deletion. The required
+ * balance line of a single-balance bank account is not user-managed and can be
+ * deleted together with the account.
+ *
+ * @param accountKind Account wrapper policy.
+ * @param positionsCount Number of persisted position shells on the account.
+ * @returns Count of position rows that should block account deletion.
+ */
+export function countDeletableAccountBlockingPositions(
+  accountKind: PortfolioAccountKind,
+  positionsCount: number,
+) {
+  if (!isSingleBalancePortfolioAccountKind(accountKind)) {
+    return positionsCount;
+  }
+
+  return Math.max(positionsCount - 1, 0);
 }
 
 /**

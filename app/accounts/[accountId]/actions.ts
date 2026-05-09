@@ -202,7 +202,10 @@ export async function deletePortfolioPositionAction(
       message:
         result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists
           ? 'Supprimez d’abord l’historique lié à cette position'
-          : 'Cette position est introuvable',
+          : result.code ===
+              DELETE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked
+            ? 'Le solde de ce compte ne peut pas être supprimé séparément. Supprimez le compte archivé si vous ne voulez plus le suivre.'
+            : 'Cette position est introuvable',
     });
   }
 
@@ -555,8 +558,9 @@ function getPortfolioPositionArchiveActionState(
   if (!result.ok) {
     return actionErrorState({
       message:
-        result.code === ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound
-          ? 'Cette position est introuvable'
+        result.code ===
+        ARCHIVE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked
+          ? 'Le solde de ce compte ne peut pas être archivé séparément. Archivez le compte si vous ne voulez plus le suivre.'
           : 'Cette position est introuvable',
     });
   }

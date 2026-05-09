@@ -505,7 +505,7 @@ function PositionGroupEntries({
                       <span className="text-sm text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  {readOnly ? null : (
+                  {readOnly || singleBalance ? null : (
                     <TableCell
                       className={ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS}
                     >
@@ -748,7 +748,7 @@ function PositionMobileAccordionItem({
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
           {employeeSavings ? 'Détails du support' : 'Détails de la position'}
         </AccordionTrigger>
-        {readOnly ? null : (
+        {readOnly || singleBalance ? null : (
           <div className="shrink-0">
             {archived ? (
               <ArchivePortfolioPositionButton
@@ -806,7 +806,7 @@ function PositionMobileAccordionItem({
             />
           ) : null}
           <PositionTypeMetadataRows position={position} currency={currency} />
-          {readOnly || archived ? null : (
+          {readOnly || archived || singleBalance ? null : (
             <MobileDataRow
               label="Actions"
               value={

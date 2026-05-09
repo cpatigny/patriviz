@@ -5,6 +5,7 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountKind,
@@ -276,6 +277,9 @@ export async function archivePrismaPortfolioPosition(
       portfolioAccountId: input.accountId,
       portfolioAccount: {
         ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+        kind: {
+          notIn: getSingleBalancePortfolioAccountKinds(),
+        },
       },
     },
     data: {
@@ -291,6 +295,12 @@ export async function archivePrismaPortfolioPosition(
     input.profileId,
     input.accountId,
     input.positionId,
+  );
+}
+
+function getSingleBalancePortfolioAccountKinds() {
+  return Object.values(PORTFOLIO_ACCOUNT_KINDS).filter(
+    isSingleBalancePortfolioAccountKind,
   );
 }
 
@@ -396,11 +406,19 @@ export async function deletePrismaPortfolioPosition(
         },
       },
       select: {
+        portfolioAccount: {
+          select: {
+            kind: true,
+          },
+        },
         id: true,
       },
     });
 
-    if (!position) {
+    if (
+      !position ||
+      isSingleBalancePortfolioAccountKind(position.portfolioAccount.kind)
+    ) {
       return false;
     }
 

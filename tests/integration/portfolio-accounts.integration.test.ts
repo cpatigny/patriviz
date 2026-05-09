@@ -13,10 +13,12 @@ import {
 import {
   archivePortfolioAccount,
   createPortfolioAccount,
+  deletePortfolioAccount,
   updatePortfolioAccount,
 } from '@/lib/portfolio/portfolio-accounts';
 
 import {
+  countPortfolioPositionsForAccount,
   createPortfolioAccountDb,
   disconnectTestDb,
   resetTestAuthState,
@@ -145,6 +147,110 @@ describe('portfolio account integration', () => {
       ok: false,
       code: 'KIND_LOCKED',
     });
+  });
+
+  it('deletes an archived single-balance account with only its required balance position', async () => {
+    const user = await seedUser({
+      email: 'single-balance-delete@example.com',
+      name: 'Single Balance Delete',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'LDDS',
+        kind: PORTFOLIO_ACCOUNT_KINDS.ldds,
+        institution: 'Boursobank',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed single-balance account');
+    }
+
+    await seedPortfolioPosition({
+      accountId: createdAccount.account.id,
+      label: 'Solde LDDS',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+    });
+    await archivePortfolioAccount(
+      createPortfolioAccountDb().findAccessiblePortfolioAccount,
+      createPortfolioAccountDb().archivePortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        accountId: createdAccount.account.id,
+      },
+    );
+
+    await expect(
+      deletePortfolioAccount(
+        createPortfolioAccountDb().findDeletablePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountDeletionBlockingData,
+        createPortfolioAccountDb().deletePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          confirmationName: 'LDDS',
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      countPortfolioPositionsForAccount(createdAccount.account.id),
+    ).resolves.toBe(0);
+  });
+
+  it('rejects deleting an archived multi-position account that still has one position', async () => {
+    const user = await seedUser({
+      email: 'multi-position-delete@example.com',
+      name: 'Multi Position Delete',
+    });
+    const createdAccount = await createPortfolioAccount(
+      createPortfolioAccountDb().createPortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        name: 'CTO',
+        kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        institution: 'Boursobank',
+      },
+    );
+
+    if (!createdAccount.ok) {
+      throw new Error('Failed to seed multi-position account');
+    }
+
+    await seedPortfolioPosition({
+      accountId: createdAccount.account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
+    });
+    await archivePortfolioAccount(
+      createPortfolioAccountDb().findAccessiblePortfolioAccount,
+      createPortfolioAccountDb().archivePortfolioAccountRecord,
+      {
+        profileId: user.profileId,
+        accountId: createdAccount.account.id,
+      },
+    );
+
+    await expect(
+      deletePortfolioAccount(
+        createPortfolioAccountDb().findDeletablePortfolioAccount,
+        createPortfolioAccountDb().countPortfolioAccountDeletionBlockingData,
+        createPortfolioAccountDb().deletePortfolioAccountRecord,
+        {
+          profileId: user.profileId,
+          accountId: createdAccount.account.id,
+          confirmationName: 'CTO',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'LINKED_DATA_EXISTS',
+    });
+    await expect(
+      countPortfolioPositionsForAccount(createdAccount.account.id),
+    ).resolves.toBe(1);
   });
 
   it('archives one active portfolio account for a profile', async () => {

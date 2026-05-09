@@ -55,6 +55,10 @@ type DeletePrismaPortfolioAccountMock = (input: {
 type CountPrismaPortfolioAccountLinkedDataMock = (
   accountId: string,
 ) => Promise<number>;
+type CountPrismaPortfolioAccountDeletionBlockingDataMock = (
+  accountId: string,
+  accountKind: string,
+) => Promise<number>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -72,6 +76,8 @@ const restorePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<RestorePrismaPortfolioAccountMock>;
 const countPrismaPortfolioAccountLinkedDataMock =
   jest.fn() as jest.MockedFunction<CountPrismaPortfolioAccountLinkedDataMock>;
+const countPrismaPortfolioAccountDeletionBlockingDataMock =
+  jest.fn() as jest.MockedFunction<CountPrismaPortfolioAccountDeletionBlockingDataMock>;
 const deletePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioAccountMock>;
 
@@ -81,6 +87,8 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   archivePrismaPortfolioAccount: archivePrismaPortfolioAccountMock,
+  countPrismaPortfolioAccountDeletionBlockingData:
+    countPrismaPortfolioAccountDeletionBlockingDataMock,
   countPrismaPortfolioAccountLinkedData:
     countPrismaPortfolioAccountLinkedDataMock,
   createPrismaPortfolioAccount: createPrismaPortfolioAccountMock,
@@ -113,6 +121,7 @@ describe('portfolio account actions', () => {
     updatePrismaPortfolioAccountMock.mockReset();
     archivePrismaPortfolioAccountMock.mockReset();
     restorePrismaPortfolioAccountMock.mockReset();
+    countPrismaPortfolioAccountDeletionBlockingDataMock.mockReset();
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
     archivePrismaPortfolioAccountMock.mockResolvedValue(true);
@@ -671,7 +680,7 @@ describe('portfolio account actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    countPrismaPortfolioAccountLinkedDataMock.mockResolvedValue(0);
+    countPrismaPortfolioAccountDeletionBlockingDataMock.mockResolvedValue(0);
 
     const { deletePortfolioAccountAction } = await import('./actions');
     const formData = new FormData();
@@ -685,9 +694,9 @@ describe('portfolio account actions', () => {
       status: 'success',
     });
 
-    expect(countPrismaPortfolioAccountLinkedDataMock).toHaveBeenCalledWith(
-      'account-1',
-    );
+    expect(
+      countPrismaPortfolioAccountDeletionBlockingDataMock,
+    ).toHaveBeenCalledWith('account-1', PORTFOLIO_ACCOUNT_KINDS.brokerage);
     expect(deletePrismaPortfolioAccountMock).toHaveBeenCalledWith({
       accountId: 'account-1',
       confirmationName: 'Compte erreur',
@@ -720,7 +729,9 @@ describe('portfolio account actions', () => {
       status: 'error',
     });
 
-    expect(countPrismaPortfolioAccountLinkedDataMock).not.toHaveBeenCalled();
+    expect(
+      countPrismaPortfolioAccountDeletionBlockingDataMock,
+    ).not.toHaveBeenCalled();
     expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 
@@ -743,7 +754,7 @@ describe('portfolio account actions', () => {
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
-    countPrismaPortfolioAccountLinkedDataMock.mockResolvedValue(1);
+    countPrismaPortfolioAccountDeletionBlockingDataMock.mockResolvedValue(1);
 
     const { deletePortfolioAccountAction } = await import('./actions');
     const formData = new FormData();
@@ -792,7 +803,9 @@ describe('portfolio account actions', () => {
       status: 'error',
     });
 
-    expect(countPrismaPortfolioAccountLinkedDataMock).not.toHaveBeenCalled();
+    expect(
+      countPrismaPortfolioAccountDeletionBlockingDataMock,
+    ).not.toHaveBeenCalled();
     expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 });

@@ -13,6 +13,7 @@ import type {
 
 import {
   type ArchivePortfolioAccountInput,
+  countDeletableAccountBlockingPositions,
   type DeletePortfolioAccountInput,
   type PersistPortfolioAccountInput,
   PortfolioAccountPersistenceError as PortfolioAccountPersistenceFailure,
@@ -116,7 +117,11 @@ export async function findPrismaPortfolioAccountByIdForProfileIncludingArchived(
 export async function findPrismaArchivedPortfolioAccountByIdForProfile(
   profileId: string,
   accountId: string,
-): Promise<{ id: string; name: string } | null> {
+): Promise<{
+  id: string;
+  kind: PortfolioAccountSummary['kind'];
+  name: string;
+} | null> {
   return prisma.portfolioAccount.findFirst({
     where: {
       id: accountId,
@@ -125,6 +130,7 @@ export async function findPrismaArchivedPortfolioAccountByIdForProfile(
     },
     select: {
       id: true,
+      kind: true,
       name: true,
     },
   });
@@ -280,15 +286,58 @@ export async function countPrismaPortfolioAccountLinkedData(
 }
 
 /**
+ * Counts data that should block permanent deletion of one archived account.
+ * The required balance line of a single-balance account is not counted as
+ * user-managed data.
+ *
+ * @param accountId Candidate archived account identifier.
+ * @param accountKind Account wrapper policy.
+ * @returns Number of linked rows that block permanent deletion.
+ */
+export async function countPrismaPortfolioAccountDeletionBlockingData(
+  accountId: string,
+  accountKind: PortfolioAccountSummary['kind'],
+): Promise<number> {
+  const [positionsCount, transactionsCount, valuationSnapshotsCount] =
+    await prisma.$transaction([
+      prisma.portfolioPosition.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      prisma.portfolioTransaction.count({
+        where: {
+          portfolioAccountId: accountId,
+        },
+      }),
+      prisma.portfolioValuationSnapshot.count({
+        where: {
+          portfolioPosition: {
+            portfolioAccountId: accountId,
+          },
+        },
+      }),
+    ]);
+
+  return (
+    countDeletableAccountBlockingPositions(accountKind, positionsCount) +
+    transactionsCount +
+    valuationSnapshotsCount
+  );
+}
+
+/**
  * Counts persisted linked data for several portfolio accounts in bulk.
  *
  * @param accountIds Candidate archived account identifiers.
  * @returns Map keyed by account id with positions, transactions, and valuation
  * snapshot counts summed for each account.
  */
-export async function countPrismaPortfolioAccountsLinkedData(
-  accountIds: readonly string[],
+export async function countPrismaPortfolioAccountsDeletionBlockingData(
+  accounts: readonly Pick<PortfolioAccountSummary, 'id' | 'kind'>[],
 ): Promise<Map<string, number>> {
+  const accountIds = accounts.map((account) => account.id);
+
   if (accountIds.length === 0) {
     return new Map();
   }
@@ -332,15 +381,30 @@ export async function countPrismaPortfolioAccountsLinkedData(
         },
       }),
     ]);
+  const accountKindsById = new Map(
+    accounts.map((account) => [account.id, account.kind]),
+  );
+  const positionCounts = new Map(accountIds.map((accountId) => [accountId, 0]));
   const linkedDataCounts = new Map(
     accountIds.map((accountId) => [accountId, 0]),
   );
 
   for (const position of positions) {
-    linkedDataCounts.set(
+    positionCounts.set(
       position.portfolioAccountId,
-      (linkedDataCounts.get(position.portfolioAccountId) ?? 0) + 1,
+      (positionCounts.get(position.portfolioAccountId) ?? 0) + 1,
     );
+  }
+
+  for (const [accountId, positionsCount] of positionCounts) {
+    const accountKind = accountKindsById.get(accountId);
+
+    if (accountKind) {
+      linkedDataCounts.set(
+        accountId,
+        countDeletableAccountBlockingPositions(accountKind, positionsCount),
+      );
+    }
   }
 
   for (const transaction of transactions) {
@@ -375,6 +439,7 @@ export async function deletePrismaPortfolioAccount(
       },
       select: {
         id: true,
+        kind: true,
       },
     });
 
@@ -403,7 +468,12 @@ export async function deletePrismaPortfolioAccount(
         }),
       ]);
 
-    if (positionsCount + transactionsCount + valuationSnapshotsCount > 0) {
+    if (
+      countDeletableAccountBlockingPositions(account.kind, positionsCount) +
+        transactionsCount +
+        valuationSnapshotsCount >
+      0
+    ) {
       return false;
     }
 

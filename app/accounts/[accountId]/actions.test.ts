@@ -744,6 +744,35 @@ describe('portfolio position actions', () => {
     expect(deletePrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 
+  it('returns an error when deleting a single-balance account position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      id: 'position-balance',
+      portfolioAccountId: 'account-1',
+    });
+
+    const { deletePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-balance');
+
+    await expect(
+      deletePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message:
+        'Le solde de ce compte ne peut pas être supprimé séparément. Supprimez le compte archivé si vous ne voulez plus le suivre.',
+      status: 'error',
+    });
+
+    expect(deletePrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
   it('returns a success state after deleting an accessible position shell', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -878,6 +907,35 @@ describe('portfolio position actions', () => {
       positionId: 'position-1',
       profileId: 'profile-1',
     });
+  });
+
+  it('returns an error when archiving a single-balance account position', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      id: 'position-balance',
+      portfolioAccountId: 'account-1',
+    });
+
+    const { archivePortfolioPositionAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('positionId', 'position-balance');
+
+    await expect(
+      archivePortfolioPositionAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message:
+        'Le solde de ce compte ne peut pas être archivé séparément. Archivez le compte si vous ne voulez plus le suivre.',
+      status: 'error',
+    });
+
+    expect(archivePrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 
   it('returns a success state after restoring an archived position', async () => {

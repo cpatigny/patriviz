@@ -10,7 +10,10 @@ import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  countPrismaPortfolioAccountDeletionBlockingData,
+  findPrismaPortfolioAccountByIdForProfileIncludingArchived,
+} from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
@@ -18,7 +21,10 @@ import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/li
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
-import { DeletePortfolioAccountButton } from '../delete-portfolio-account-button';
+import {
+  DeletePortfolioAccountButton,
+  DeletePortfolioAccountLinkedDataWarning,
+} from '../delete-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
 import { AccountDetailContent } from './account-detail-content';
@@ -87,6 +93,13 @@ export default async function AccountDetailPage({
     positionShells.length > 0 ||
     transactions.length > 0 ||
     valuationSnapshots.length > 0;
+  const accountDeletionBlockingDataCount = account.isArchived
+    ? await countPrismaPortfolioAccountDeletionBlockingData(
+        account.id,
+        account.kind,
+      )
+    : 0;
+  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
     <AppShell user={user}>
@@ -122,14 +135,20 @@ export default async function AccountDetailPage({
           </div>
 
           {account.isArchived ? (
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              <RestorePortfolioAccountButton accountId={account.id} />
-              <DeletePortfolioAccountButton
-                accountId={account.id}
-                accountName={account.name}
-                hasLinkedData={accountHasLinkedData}
-                redirectToArchivedAccounts
-              />
+            <div className="flex flex-col items-start gap-3 sm:items-end">
+              <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                <RestorePortfolioAccountButton accountId={account.id} />
+                <DeletePortfolioAccountButton
+                  accountId={account.id}
+                  accountName={account.name}
+                  hasLinkedData={accountDeletionBlocked}
+                  redirectToArchivedAccounts
+                  showLinkedDataWarning={false}
+                />
+              </div>
+              {accountDeletionBlocked ? (
+                <DeletePortfolioAccountLinkedDataWarning className="max-w-md" />
+              ) : null}
             </div>
           ) : (
             <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">

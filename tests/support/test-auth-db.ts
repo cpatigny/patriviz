@@ -21,6 +21,7 @@ import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   PortfolioTransactionPersistenceError,
 } from '../../lib/portfolio/portfolio-transactions';
+import { countDeletableAccountBlockingPositions } from '../../lib/portfolio/portfolio-accounts';
 import type {
   AllowlistEntry,
   AllowlistEntryIdentifier,
@@ -209,6 +210,25 @@ export function createPortfolioAccountDb() {
         kind: result.rows[0].kind as PortfolioAccountKind,
       };
     },
+    async findDeletablePortfolioAccount(profileId: string, accountId: string) {
+      const result = await pool.query(
+        `SELECT "id", "kind", "name"
+         FROM "PortfolioAccount"
+         WHERE "id" = $1 AND "profileId" = $2 AND "isArchived" = TRUE
+         LIMIT 1`,
+        [accountId, profileId],
+      );
+
+      if (!result.rows[0]) {
+        return null;
+      }
+
+      return {
+        id: result.rows[0].id as string,
+        kind: result.rows[0].kind as PortfolioAccountKind,
+        name: result.rows[0].name as string,
+      };
+    },
     async listPortfolioAccountsByProfileId(profileId: string) {
       const result = await pool.query(
         `SELECT "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"
@@ -237,6 +257,51 @@ export function createPortfolioAccountDb() {
       );
 
       return Number(result.rows[0]?.count ?? 0);
+    },
+    async countPortfolioAccountDeletionBlockingData(
+      accountId: string,
+      accountKind: PortfolioAccountKind,
+    ) {
+      const result = await pool.query(
+        `SELECT (
+           SELECT COUNT(*)::int FROM "PortfolioPosition" WHERE "portfolioAccountId" = $1
+         ) AS "positionsCount", (
+           SELECT COUNT(*)::int FROM "PortfolioTransaction" WHERE "portfolioAccountId" = $1
+         ) AS "transactionsCount", (
+           SELECT COUNT(*)::int
+           FROM "PortfolioValuationSnapshot"
+           INNER JOIN "PortfolioPosition"
+             ON "PortfolioPosition"."id" = "PortfolioValuationSnapshot"."portfolioPositionId"
+           WHERE "PortfolioPosition"."portfolioAccountId" = $1
+         ) AS "valuationSnapshotsCount"`,
+        [accountId],
+      );
+      const row = result.rows[0] ?? {};
+
+      return (
+        countDeletableAccountBlockingPositions(
+          accountKind,
+          Number(row.positionsCount ?? 0),
+        ) +
+        Number(row.transactionsCount ?? 0) +
+        Number(row.valuationSnapshotsCount ?? 0)
+      );
+    },
+    async deletePortfolioAccountRecord(input: {
+      accountId: string;
+      confirmationName: string;
+      profileId: string;
+    }) {
+      const result = await pool.query(
+        `DELETE FROM "PortfolioAccount"
+         WHERE "id" = $1
+           AND "profileId" = $2
+           AND "isArchived" = TRUE
+           AND LOWER("name") = LOWER($3)`,
+        [input.accountId, input.profileId, input.confirmationName],
+      );
+
+      return (result.rowCount ?? 0) > 0;
     },
     async updatePortfolioAccountRecord(input: {
       accountId: string;
@@ -959,6 +1024,20 @@ export async function seedPortfolioPosition(input: {
   );
 
   return result.rows[0] as PortfolioPositionSummary;
+}
+
+/**
+ * Counts persisted positions still attached to one portfolio account.
+ */
+export async function countPortfolioPositionsForAccount(accountId: string) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS "count"
+     FROM "PortfolioPosition"
+     WHERE "portfolioAccountId" = $1`,
+    [accountId],
+  );
+
+  return Number(result.rows[0]?.count ?? 0);
 }
 
 /**

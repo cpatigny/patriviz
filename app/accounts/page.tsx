@@ -18,7 +18,7 @@ import {
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { getPortfolioAccountCategory } from '@/lib/portfolio/portfolio-account-behavior';
 import {
-  countPrismaPortfolioAccountsLinkedData,
+  countPrismaPortfolioAccountsDeletionBlockingData,
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
@@ -67,9 +67,7 @@ export default async function AccountsPage({
     listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
   ]);
   const archivedAccountLinkedDataCounts = showsArchivedAccounts
-    ? await countPrismaPortfolioAccountsLinkedData(
-        archivedAccounts.map((account) => account.id),
-      )
+    ? await countPrismaPortfolioAccountsDeletionBlockingData(archivedAccounts)
     : new Map<string, number>();
   const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
   const accountGroups = groupPortfolioAccountsByCategory(accounts);

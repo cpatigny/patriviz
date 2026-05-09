@@ -4,7 +4,10 @@
  */
 
 import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
-import { canCreateManualPortfolioPosition } from '@/lib/portfolio/portfolio-account-behavior';
+import {
+  canCreateManualPortfolioPosition,
+  isSingleBalancePortfolioAccountKind,
+} from '@/lib/portfolio/portfolio-account-behavior';
 import { isPortfolioPositionAssetTypeAllowedForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import { getRequiredPortfolioPositionMetadataFields } from '@/lib/portfolio/position-type-metadata';
 import type {
@@ -34,10 +37,12 @@ export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
 export const DELETE_PORTFOLIO_POSITION_ERRORS = {
   linkedHistoryExists: 'LINKED_HISTORY_EXISTS',
   positionNotFound: 'POSITION_NOT_FOUND',
+  singleBalancePositionLocked: 'SINGLE_BALANCE_POSITION_LOCKED',
 } as const;
 
 export const ARCHIVE_PORTFOLIO_POSITION_ERRORS = {
   positionNotFound: 'POSITION_NOT_FOUND',
+  singleBalancePositionLocked: 'SINGLE_BALANCE_POSITION_LOCKED',
 } as const;
 
 export type CreatePortfolioPositionErrorCode =
@@ -419,6 +424,13 @@ export async function deletePortfolioPosition(
     };
   }
 
+  if (isSingleBalancePortfolioAccountKind(accessiblePosition.accountKind)) {
+    return {
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked,
+    };
+  }
+
   if (
     (await countLinkedPortfolioTransactions(accessiblePosition.id)) > 0 ||
     (await countLinkedPortfolioValuationSnapshots(accessiblePosition.id)) > 0
@@ -464,6 +476,13 @@ export async function archivePortfolioPosition(
     return {
       ok: false,
       code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.positionNotFound,
+    };
+  }
+
+  if (isSingleBalancePortfolioAccountKind(accessiblePosition.accountKind)) {
+    return {
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked,
     };
   }
 

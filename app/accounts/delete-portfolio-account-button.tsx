@@ -42,6 +42,7 @@ type DeletePortfolioAccountButtonProps = {
   accountName: string;
   hasLinkedData: boolean;
   redirectToArchivedAccounts?: boolean;
+  showLinkedDataWarning?: boolean;
   size?: 'compact' | 'default';
 };
 
@@ -53,6 +54,8 @@ type DeletePortfolioAccountButtonProps = {
  * @param hasLinkedData Whether existing account data blocks permanent deletion.
  * @param redirectToArchivedAccounts Whether a successful deletion should leave
  * the current detail page.
+ * @param showLinkedDataWarning Whether the button should render its own linked
+ * data warning below the trigger.
  * @param size Button size variant.
  * @returns Permanent deletion confirmation trigger and dialog.
  */
@@ -61,6 +64,7 @@ export function DeletePortfolioAccountButton({
   accountName,
   hasLinkedData,
   redirectToArchivedAccounts = false,
+  showLinkedDataWarning = true,
   size = 'compact',
 }: DeletePortfolioAccountButtonProps) {
   const router = useRouter();
@@ -106,33 +110,14 @@ export function DeletePortfolioAccountButton({
   };
 
   return (
-    <div className="space-y-3">
-      {hasLinkedData ? (
-        <StatusAlert
-          variant="warning"
-          title="Suppression impossible"
-          description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l’historique consultable."
-          className="rounded-xl !px-4 !py-4"
-        />
-      ) : null}
-
+    <div className="flex flex-col items-start gap-3">
       <AlertDialog open={requestedOpen} onOpenChange={handleOpenChange}>
-        <ActionButton
-          type="button"
-          variant="destructive"
-          size={size}
+        <DeleteAccountTrigger
           disabled={hasLinkedData || refreshing}
           onClick={() => setRequestedOpen(true)}
-          iconStart={
-            refreshing ? (
-              <LoadingSpinner className="text-red-200" />
-            ) : (
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
-            )
-          }
-        >
-          {refreshing ? 'Mise à jour...' : 'Supprimer définitivement'}
-        </ActionButton>
+          refreshing={refreshing}
+          size={size}
+        />
         {refreshing ? (
           <p
             role="status"
@@ -195,7 +180,63 @@ export function DeletePortfolioAccountButton({
           </form>
         </AlertDialogContent>
       </AlertDialog>
+
+      {hasLinkedData && showLinkedDataWarning ? (
+        <DeletePortfolioAccountLinkedDataWarning className="max-w-sm" />
+      ) : null}
     </div>
+  );
+}
+
+function DeleteAccountTrigger({
+  disabled,
+  onClick,
+  refreshing,
+  size,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+  refreshing: boolean;
+  size: DeletePortfolioAccountButtonProps['size'];
+}) {
+  return (
+    <ActionButton
+      type="button"
+      variant="destructive"
+      size={size}
+      disabled={disabled}
+      onClick={onClick}
+      iconStart={
+        refreshing ? (
+          <LoadingSpinner className="text-red-200" />
+        ) : (
+          <Trash2 aria-hidden="true" className="h-4 w-4" />
+        )
+      }
+    >
+      {refreshing ? 'Mise à jour...' : 'Supprimer définitivement'}
+    </ActionButton>
+  );
+}
+
+/**
+ * Explains why permanent account deletion is blocked by retained history.
+ *
+ * @param className Optional layout constraints from the parent surface.
+ * @returns A warning alert for linked account data.
+ */
+export function DeletePortfolioAccountLinkedDataWarning({
+  className,
+}: {
+  className?: string | undefined;
+}) {
+  return (
+    <StatusAlert
+      variant="warning"
+      title="Suppression impossible"
+      description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l’historique consultable."
+      className={`rounded-xl !px-4 !py-4 ${className ?? ''}`}
+    />
   );
 }
 

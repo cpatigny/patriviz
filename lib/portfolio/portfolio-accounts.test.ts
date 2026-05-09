@@ -11,11 +11,13 @@ import {
   UPDATE_PORTFOLIO_ACCOUNT_ERRORS,
   PortfolioAccountPersistenceError,
   archivePortfolioAccount,
+  countDeletableAccountBlockingPositions,
   createPortfolioAccount,
   deletePortfolioAccount,
   restorePortfolioAccount,
   updatePortfolioAccount,
   type ArchivePersistPortfolioAccount,
+  type CountPortfolioAccountDeletionBlockingData,
   type CountPortfolioAccountLinkedData,
   type DeletePersistPortfolioAccount,
   type FindAccessiblePortfolioAccount,
@@ -527,12 +529,13 @@ describe('portfolio account services', () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindDeletablePortfolioAccount>;
     const countPortfolioAccountLinkedData =
-      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountDeletionBlockingData>;
     const deletePersistPortfolioAccount =
       jest.fn() as jest.MockedFunction<DeletePersistPortfolioAccount>;
 
     findAccessiblePortfolioAccount.mockResolvedValue({
       id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       name: 'Compte erreur',
     });
     countPortfolioAccountLinkedData.mockResolvedValue(0);
@@ -551,12 +554,36 @@ describe('portfolio account services', () => {
       ),
     ).resolves.toEqual({ ok: true });
 
-    expect(countPortfolioAccountLinkedData).toHaveBeenCalledWith('account-id');
+    expect(countPortfolioAccountLinkedData).toHaveBeenCalledWith(
+      'account-id',
+      PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    );
     expect(deletePersistPortfolioAccount).toHaveBeenCalledWith({
       accountId: 'account-id',
       confirmationName: 'Compte erreur',
       profileId: 'profile-id',
     });
+  });
+
+  it('does not treat the required single-balance line as blocking account deletion', () => {
+    expect(
+      countDeletableAccountBlockingPositions(
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+        1,
+      ),
+    ).toBe(0);
+    expect(
+      countDeletableAccountBlockingPositions(
+        PORTFOLIO_ACCOUNT_KINDS.livretA,
+        2,
+      ),
+    ).toBe(1);
+    expect(
+      countDeletableAccountBlockingPositions(
+        PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        1,
+      ),
+    ).toBe(1);
   });
 
   it('rejects delete when the archived account is not accessible', async () => {
@@ -599,6 +626,7 @@ describe('portfolio account services', () => {
 
     findAccessiblePortfolioAccount.mockResolvedValue({
       id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       name: 'Compte erreur',
     });
     countPortfolioAccountLinkedData.mockResolvedValue(1);
@@ -632,6 +660,7 @@ describe('portfolio account services', () => {
 
     findAccessiblePortfolioAccount.mockResolvedValue({
       id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       name: 'Compte erreur',
     });
 
@@ -665,6 +694,7 @@ describe('portfolio account services', () => {
 
     findAccessiblePortfolioAccount.mockResolvedValue({
       id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       name: 'Compte Erreur',
     });
     countPortfolioAccountLinkedData.mockResolvedValue(0);

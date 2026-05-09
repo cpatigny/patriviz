@@ -8,8 +8,8 @@ const listPrismaActivePortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaArchivedPortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
-const countPrismaPortfolioAccountsLinkedDataMock =
-  jest.fn<(accountIds: readonly string[]) => Promise<Map<string, number>>>();
+const countPrismaPortfolioAccountsDeletionBlockingDataMock =
+  jest.fn<(accounts: readonly unknown[]) => Promise<Map<string, number>>>();
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -63,8 +63,8 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
-  countPrismaPortfolioAccountsLinkedData:
-    countPrismaPortfolioAccountsLinkedDataMock,
+  countPrismaPortfolioAccountsDeletionBlockingData:
+    countPrismaPortfolioAccountsDeletionBlockingDataMock,
   listPrismaActivePortfolioAccountsByProfileId:
     listPrismaActivePortfolioAccountsByProfileIdMock,
   listPrismaArchivedPortfolioAccountsByProfileId:
@@ -102,7 +102,9 @@ describe('AccountsPage', () => {
     });
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([]);
     listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([]);
-    countPrismaPortfolioAccountsLinkedDataMock.mockResolvedValue(new Map());
+    countPrismaPortfolioAccountsDeletionBlockingDataMock.mockResolvedValue(
+      new Map(),
+    );
   });
 
   it('loads archived linked-data counts in one bulk repository call', async () => {
@@ -110,7 +112,7 @@ describe('AccountsPage', () => {
       createAccount('account-1', 'PEA archivé'),
       createAccount('account-2', 'CTO archivé'),
     ]);
-    countPrismaPortfolioAccountsLinkedDataMock.mockResolvedValue(
+    countPrismaPortfolioAccountsDeletionBlockingDataMock.mockResolvedValue(
       new Map([
         ['account-1', 2],
         ['account-2', 0],
@@ -123,9 +125,11 @@ describe('AccountsPage', () => {
       searchParams: Promise.resolve({ status: 'archived' }),
     });
 
-    expect(countPrismaPortfolioAccountsLinkedDataMock).toHaveBeenCalledWith([
-      'account-1',
-      'account-2',
+    expect(
+      countPrismaPortfolioAccountsDeletionBlockingDataMock,
+    ).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'account-1', kind: 'PEA' }),
+      expect.objectContaining({ id: 'account-2', kind: 'PEA' }),
     ]);
   });
 
@@ -140,7 +144,9 @@ describe('AccountsPage', () => {
       searchParams: Promise.resolve({}),
     });
 
-    expect(countPrismaPortfolioAccountsLinkedDataMock).not.toHaveBeenCalled();
+    expect(
+      countPrismaPortfolioAccountsDeletionBlockingDataMock,
+    ).not.toHaveBeenCalled();
   });
 
   it('groups active accounts by portfolio category', async () => {

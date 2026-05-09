@@ -846,6 +846,45 @@ describe('portfolio position services', () => {
     expect(deletePersistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects deleting the required position of a single-balance account', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const deletePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<DeletePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      id: 'position-balance',
+      portfolioAccountId: 'account-id',
+    });
+
+    await expect(
+      deletePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        deletePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-balance',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: DELETE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked,
+    });
+
+    expect(countLinkedPortfolioTransactions).not.toHaveBeenCalled();
+    expect(countLinkedPortfolioValuationSnapshots).not.toHaveBeenCalled();
+    expect(deletePersistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects deletion when the position is not accessible', async () => {
     const findAccessiblePortfolioPosition =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
@@ -954,6 +993,37 @@ describe('portfolio position services', () => {
       ok: true,
       position: restoredPosition,
     });
+  });
+
+  it('rejects archiving the required position of a single-balance account', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const archivePersistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<ArchivePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+      id: 'position-balance',
+      portfolioAccountId: 'account-id',
+    });
+
+    await expect(
+      archivePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        archivePersistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-balance',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: ARCHIVE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked,
+    });
+
+    expect(archivePersistPortfolioPosition).not.toHaveBeenCalled();
   });
 
   it('rejects archive when the position is not accessible', async () => {
