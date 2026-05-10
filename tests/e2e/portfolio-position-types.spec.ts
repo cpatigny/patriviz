@@ -491,7 +491,9 @@ async function selectTransactionPosition(
   dialog: Locator,
   optionName: RegExp,
 ) {
-  await dialog.getByRole('combobox', { name: 'Position concernée' }).click();
+  await dialog
+    .getByRole('combobox', { name: /Position concernée|Support concerné/ })
+    .click();
   await page.getByRole('option', { name: optionName }).click();
 }
 
