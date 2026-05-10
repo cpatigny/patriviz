@@ -1512,6 +1512,10 @@ function calculateTradeTransactionAmount(
   const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
   const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
 
+  if (isFeeAboveGrossTradeAmount(kind, feeInMinorUnits, grossInMinorUnits)) {
+    return null;
+  }
+
   const netMinorUnits = calculateNetTradeMinorUnits(
     kind,
     grossInMinorUnits,
@@ -1536,6 +1540,10 @@ function calculateTradeTransactionAmountFromGrossAmount(
 ) {
   const grossInMinorUnits = moneyAmountToMinorUnits(amount);
   const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
+
+  if (isFeeAboveGrossTradeAmount(kind, feeInMinorUnits, grossInMinorUnits)) {
+    return null;
+  }
 
   const netMinorUnits = calculateNetTradeMinorUnits(
     kind,
@@ -1572,6 +1580,18 @@ function calculateNetTradeMinorUnits(
   return kind === PORTFOLIO_TRANSACTION_KINDS.buy
     ? grossInMinorUnits + feeInMinorUnits
     : grossInMinorUnits - feeInMinorUnits;
+}
+
+function isFeeAboveGrossTradeAmount(
+  kind: PositionTradeTransactionKind,
+  feeInMinorUnits: number,
+  grossInMinorUnits: number,
+) {
+  if (kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn) {
+    return false;
+  }
+
+  return feeInMinorUnits > grossInMinorUnits;
 }
 
 function calculateArbitrageTargetAmount(

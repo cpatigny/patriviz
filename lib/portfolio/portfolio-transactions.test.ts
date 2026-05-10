@@ -278,6 +278,37 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('rejects a fee above the gross amount for an amount-based buy', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          amount: '10',
+          feeAmount: '10.01',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+  });
+
   it('rejects a dividend without a linked position', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -1091,6 +1122,51 @@ describe('portfolio transaction services', () => {
       quantity: '2.00000000',
       unitPrice: '512.30000000',
     });
+  });
+
+  it('rejects a fee above the gross amount for a quantity-based buy', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const persistPortfolioTransaction =
+      jest.fn() as jest.MockedFunction<PersistPortfolioTransaction>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      id: 'position-1',
+      assetType: 'ETF',
+      isin: 'LU1681043599',
+      label: 'Amundi MSCI World ETF',
+      symbol: 'CW8',
+    });
+
+    await expect(
+      createPortfolioTransaction(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioTransaction,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          executedAt: '2025-12-08',
+          positionId: 'position-1',
+          quantity: '2',
+          unitPrice: '10',
+          feeAmount: '20.01',
+        },
+        listNoPortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+    expect(persistPortfolioTransaction).not.toHaveBeenCalled();
   });
 
   it('normalizes and persists an assurance-vie buy as an amount-based trade', async () => {

@@ -127,6 +127,7 @@ export function AddPortfolioTransactionForm({
     positions,
     quantity,
     selectedPositionId,
+    unitPrice,
   });
 
   useActionStateFeedback(state, {
@@ -262,6 +263,7 @@ export function AddPortfolioTransactionForm({
           alertId={alertId}
           disabled={pending}
           feeAmount={feeAmount}
+          feeAmountMax={transactionFormState.feeAmountMax}
           feeAmountInputRef={feeAmountInputRef}
           showsUnitPriceInput={
             !transactionFormState.uiState.showsTradeAmountInput
@@ -303,6 +305,7 @@ function usePortfolioTransactionDerivedState({
   positions,
   quantity,
   selectedPositionId,
+  unitPrice,
 }: {
   accountKind: PortfolioAccountKind;
   amount: string;
@@ -311,6 +314,7 @@ function usePortfolioTransactionDerivedState({
   positions: PortfolioPositionHoldingSummary[];
   quantity: string;
   selectedPositionId: string;
+  unitPrice: string;
 }) {
   const selectedPosition =
     positions.find((position) => position.id === selectedPositionId) ?? null;
@@ -338,6 +342,13 @@ function usePortfolioTransactionDerivedState({
       kind,
       selectedPosition,
     ),
+    feeAmountMax: getTradeFeeAmountMax(
+      kind,
+      amount,
+      quantity,
+      unitPrice,
+      uiState.showsTradeAmountInput,
+    ),
     missingInitialPositionLabel: getMissingInitialPositionLabel(
       initialValues,
       selectedPosition,
@@ -353,6 +364,57 @@ function usePortfolioTransactionDerivedState({
     ),
     uiState,
   };
+}
+
+function getTradeFeeAmountMax(
+  kind: PortfolioTransactionKind,
+  amount: string,
+  quantity: string,
+  unitPrice: string,
+  showsTradeAmountInput: boolean,
+) {
+  if (!isBuyOrSellTransactionKind(kind)) {
+    return undefined;
+  }
+
+  if (showsTradeAmountInput) {
+    return normalizePositiveNumberInput(amount);
+  }
+
+  const normalizedQuantity = normalizePositiveNumberInput(quantity);
+  const normalizedUnitPrice = normalizePositiveNumberInput(unitPrice);
+
+  if (!normalizedQuantity || !normalizedUnitPrice) {
+    return undefined;
+  }
+
+  return roundMoneyInput(
+    Number(normalizedQuantity) * Number(normalizedUnitPrice),
+  );
+}
+
+function isBuyOrSellTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  );
+}
+
+function normalizePositiveNumberInput(value: string) {
+  const normalizedValue = value.trim().replace(',', '.');
+  const numericValue = Number(normalizedValue);
+
+  return Number.isFinite(numericValue) && numericValue > 0
+    ? normalizedValue
+    : undefined;
+}
+
+function roundMoneyInput(value: number) {
+  if (!Number.isFinite(value) || value <= 0) {
+    return undefined;
+  }
+
+  return (Math.round(value * 100) / 100).toFixed(2);
 }
 
 function PortfolioTransactionIdHiddenInput({

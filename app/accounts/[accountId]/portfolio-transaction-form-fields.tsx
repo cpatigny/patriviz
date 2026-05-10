@@ -358,6 +358,7 @@ export function PortfolioTransactionTradeFields({
   alertId,
   disabled,
   feeAmount,
+  feeAmountMax,
   feeAmountInputRef,
   showsUnitPriceInput,
   positionCapabilities,
@@ -370,6 +371,7 @@ export function PortfolioTransactionTradeFields({
   alertId: string;
   disabled: boolean;
   feeAmount: string;
+  feeAmountMax?: string | undefined;
   feeAmountInputRef: RefObject<HTMLInputElement | null>;
   showsUnitPriceInput: boolean;
   positionCapabilities: PortfolioPositionCapabilities;
@@ -412,6 +414,7 @@ export function PortfolioTransactionTradeFields({
           id="portfolio-transaction-fee-amount"
           name="feeAmount"
           min="0"
+          max={feeAmountMax}
           step="0.01"
           placeholder="1.99"
           value={feeAmount}
