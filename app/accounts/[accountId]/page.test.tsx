@@ -193,6 +193,7 @@ function createActiveAccount(kind: string) {
     isArchived: false,
     kind,
     name: 'LDDS',
+    openedAt: new Date('2021-04-12T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 }

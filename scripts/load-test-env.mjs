@@ -1,4 +1,6 @@
-import { loadEnvConfig } from '@next/env';
+import * as nextEnv from '@next/env';
+
+const { loadEnvConfig } = nextEnv.default ?? nextEnv;
 
 // Playwright and Prisma test config run outside the Next.js runtime.
 // Force test mode here so @next/env resolves .env.test consistently.

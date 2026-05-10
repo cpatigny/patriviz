@@ -191,6 +191,7 @@ function createAccount(id: string, name: string, kind = 'PEA') {
     isArchived: true,
     kind,
     name,
+    openedAt: new Date('2021-04-12T00:00:00.000Z'),
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
   };
 }

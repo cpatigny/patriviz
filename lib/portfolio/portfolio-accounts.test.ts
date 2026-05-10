@@ -28,6 +28,8 @@ import {
 } from './portfolio-accounts';
 
 describe('portfolio account services', () => {
+  const accountOpenedAt = new Date('2021-04-12T00:00:00.000Z');
+
   it('rejects a missing name on creation', async () => {
     const persistPortfolioAccount =
       jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
@@ -60,6 +62,48 @@ describe('portfolio account services', () => {
     });
   });
 
+  it('rejects a missing account opening date on creation', async () => {
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-id',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'PEA principal',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+    });
+  });
+
+  it('rejects a missing account opening date on update', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA principal',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+    });
+  });
+
   it.each([
     PORTFOLIO_ACCOUNT_KINDS.per,
     PORTFOLIO_ACCOUNT_KINDS.pee,
@@ -77,6 +121,7 @@ describe('portfolio account services', () => {
       name: 'Compte retraite',
       kind,
       institution: null,
+      openedAt: accountOpenedAt,
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -91,6 +136,7 @@ describe('portfolio account services', () => {
         profileId: 'profile-id',
         kind,
         name: 'Compte retraite',
+        openedAt: '2021-04-12',
       }),
     ).resolves.toEqual({
       ok: true,
@@ -104,6 +150,7 @@ describe('portfolio account services', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -119,6 +166,7 @@ describe('portfolio account services', () => {
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         name: '  PEA principal  ',
         institution: '  Boursobank  ',
+        openedAt: '2021-04-12',
       }),
     ).resolves.toEqual({
       ok: true,
@@ -130,6 +178,7 @@ describe('portfolio account services', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
     });
   });
@@ -154,6 +203,7 @@ describe('portfolio account services', () => {
           accountId: 'account-id',
           kind: PORTFOLIO_ACCOUNT_KINDS.pea,
           name: 'PEA principal',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -226,6 +276,7 @@ describe('portfolio account services', () => {
       name: 'PEA long terme',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -256,6 +307,7 @@ describe('portfolio account services', () => {
           kind: PORTFOLIO_ACCOUNT_KINDS.pea,
           name: '  PEA long terme  ',
           institution: '  Boursobank  ',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -269,6 +321,7 @@ describe('portfolio account services', () => {
       name: 'PEA long terme',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
     });
   });
 
@@ -296,6 +349,7 @@ describe('portfolio account services', () => {
           accountId: 'account-id',
           kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
           name: 'PEA long terme',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -335,6 +389,7 @@ describe('portfolio account services', () => {
           accountId: 'account-id',
           kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
           name: 'PEA long terme',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -349,6 +404,7 @@ describe('portfolio account services', () => {
       name: 'Compte crypto',
       kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       institution: null,
+      openedAt: accountOpenedAt,
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -380,6 +436,7 @@ describe('portfolio account services', () => {
         kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
         name: 'Compte crypto',
         institution: '   ',
+        openedAt: '2021-04-12',
       }),
     ).resolves.toEqual({
       ok: true,
@@ -391,6 +448,7 @@ describe('portfolio account services', () => {
       name: 'Compte crypto',
       kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       institution: null,
+      openedAt: accountOpenedAt,
       currency: 'EUR',
     });
 
@@ -405,6 +463,7 @@ describe('portfolio account services', () => {
           kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
           name: 'Compte crypto',
           institution: '   ',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -418,6 +477,7 @@ describe('portfolio account services', () => {
       name: 'Compte crypto',
       kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       institution: null,
+      openedAt: accountOpenedAt,
     });
   });
 

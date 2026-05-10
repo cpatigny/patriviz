@@ -51,6 +51,7 @@ const BASE_DEMO_ACCOUNTS = [
     key: 'pea-core',
     kind: 'PEA',
     name: `${BASE_DEMO_ACCOUNT_PREFIX} PEA Core`,
+    openedAt: '2021-04-12',
     positions: [
       {
         assetType: 'ETF',
@@ -114,6 +115,7 @@ const BASE_DEMO_ACCOUNTS = [
     key: 'life-insurance',
     kind: 'LIFE_INSURANCE',
     name: `${BASE_DEMO_ACCOUNT_PREFIX} Assurance-vie`,
+    openedAt: '2018-09-28',
     positions: [
       {
         assetType: 'EURO_FUND',
@@ -198,6 +200,7 @@ const BASE_DEMO_ACCOUNTS = [
     key: 'brokerage',
     kind: 'BROKERAGE',
     name: `${BASE_DEMO_ACCOUNT_PREFIX} CTO`,
+    openedAt: '2020-02-14',
     positions: [
       {
         assetType: 'ETF',
@@ -276,6 +279,7 @@ const BASE_DEMO_ACCOUNTS = [
     key: 'crypto',
     kind: 'CRYPTO',
     name: `${BASE_DEMO_ACCOUNT_PREFIX} Crypto`,
+    openedAt: '2022-11-08',
     positions: [
       {
         assetType: 'CRYPTO',
@@ -333,6 +337,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'pea-small-caps',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEA Small Caps`,
+    openedAt: '2019-06-03',
     positions: [
       {
         assetType: 'FCP',
@@ -366,6 +371,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'life-esg',
     kind: 'LIFE_INSURANCE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Assurance-vie Durable`,
+    openedAt: '2017-03-15',
     positions: [
       {
         assetType: 'SICAV',
@@ -399,6 +405,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'brokerage-dividends',
     kind: 'BROKERAGE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} CTO Dividendes`,
+    openedAt: '2021-09-10',
     positions: [
       {
         assetType: 'STOCK',
@@ -439,6 +446,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'type-coverage',
     kind: 'BROKERAGE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Types d'actifs`,
+    openedAt: '2020-05-20',
     positions: [
       {
         assetType: 'FUND',
@@ -521,6 +529,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'retirement-per',
     kind: 'PER',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PER Retraite`,
+    openedAt: '2021-01-04',
     positions: [
       {
         assetType: 'EURO_FUND',
@@ -548,6 +557,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'employee-pee',
     kind: 'PEE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEE Entreprise`,
+    openedAt: '2018-04-02',
     positions: [
       {
         assetType: 'FUND',
@@ -575,6 +585,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'employee-perco',
     kind: 'PERCO',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PERCO / PERECO`,
+    openedAt: '2016-09-01',
     positions: [
       {
         assetType: 'FCP',
@@ -602,6 +613,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-livret-a',
     kind: 'LIVRET_A',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Livret A`,
+    openedAt: '2015-01-12',
     positions: [
       {
         assetType: 'CASH',
@@ -627,6 +639,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-ldds',
     kind: 'LDDS',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} LDDS`,
+    openedAt: '2018-02-19',
     positions: [
       {
         assetType: 'CASH',
@@ -652,6 +665,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-lep',
     kind: 'LEP',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} LEP`,
+    openedAt: '2023-01-09',
     positions: [
       {
         assetType: 'CASH',
@@ -677,6 +691,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-pel',
     kind: 'PEL',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEL`,
+    openedAt: '2014-07-01',
     positions: [
       {
         assetType: 'CASH',
@@ -702,6 +717,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-cel',
     kind: 'CEL',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} CEL`,
+    openedAt: '2019-10-21',
     positions: [
       {
         assetType: 'CASH',
@@ -727,6 +743,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-term-deposit',
     kind: 'TERM_DEPOSIT',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Compte à terme`,
+    openedAt: '2023-05-02',
     positions: [
       {
         assetType: 'CASH',
@@ -752,6 +769,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'bank-other-savings',
     kind: 'BANK_SAVINGS_OTHER',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Autre épargne bancaire`,
+    openedAt: '2022-06-13',
     positions: [
       {
         assetType: 'OTHER',
@@ -777,6 +795,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'archived-history',
     kind: 'BROKERAGE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Historique archivé`,
+    openedAt: '2018-11-05',
     positions: [
       {
         assetType: 'STOCK',
@@ -881,6 +900,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'pea-extended',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEA Étendu`,
+    openedAt: '2016-05-18',
     positions: [
       {
         assetType: 'ETF',
@@ -999,6 +1019,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-operation-pagination',
     kind: 'BROKERAGE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test pagination opérations`,
+    openedAt: '2020-08-24',
     positions: [
       {
         assetType: 'ETF',
@@ -1050,6 +1071,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-valuation-pagination',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test pagination valorisations longues`,
+    openedAt: '2017-12-11',
     positions: [
       {
         assetType: 'ETF',
@@ -1125,6 +1147,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-empty-brokerage',
     kind: 'BROKERAGE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test compte vide CTO`,
+    openedAt: '2024-01-15',
     positions: [],
     transactions: [],
   },
@@ -1133,6 +1156,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-valuation-complete-later-position',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test valorisations complètes historique`,
+    openedAt: '2018-03-26',
     positions: [
       {
         assetType: 'ETF',
@@ -1185,6 +1209,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-valuation-incomplete-old-buy',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test valorisations incomplètes historique`,
+    openedAt: '2020-09-07',
     positions: [
       {
         assetType: 'ETF',
@@ -1237,6 +1262,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-empty-livret-a',
     kind: 'LIVRET_A',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test livret vide sans solde`,
+    openedAt: '2024-02-05',
     positions: [],
     transactions: [],
   },
@@ -1245,6 +1271,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     key: 'qa-no-valuations',
     kind: 'PEA',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} Test positions sans valorisations`,
+    openedAt: '2021-06-28',
     positions: [
       {
         assetType: 'ETF',

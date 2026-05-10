@@ -1,4 +1,4 @@
-import { Archive, Building2, CircleCheck } from 'lucide-react';
+import { Archive, Building2, CalendarDays, CircleCheck } from 'lucide-react';
 import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
@@ -238,6 +238,10 @@ function PortfolioAccountCard({
             <Building2 aria-hidden="true" className="h-4 w-4" />
             <span>{account.institution ?? 'Établissement non renseigné'}</span>
           </div>
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <CalendarDays aria-hidden="true" className="h-4 w-4" />
+            <span>Ouvert le {formatAccountDate(account.openedAt)}</span>
+          </div>
         </div>
 
         <ActionArrowLink href={getAccountRoute(account.id)}>
@@ -260,4 +264,10 @@ function PortfolioAccountCard({
       </div>
     </Card>
   );
+}
+
+function formatAccountDate(date: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+  }).format(date);
 }

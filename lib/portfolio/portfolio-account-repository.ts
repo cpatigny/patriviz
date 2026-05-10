@@ -151,6 +151,7 @@ export async function createPrismaPortfolioAccount(
       name: input.name,
       kind: input.kind,
       institution: input.institution,
+      openedAt: input.openedAt,
       currency: input.currency,
     },
     select: portfolioAccountSelect,
@@ -198,6 +199,7 @@ export async function updatePrismaPortfolioAccount(
         name: input.name,
         kind: input.kind,
         institution: input.institution,
+        openedAt: input.openedAt,
       },
     });
 
@@ -552,6 +554,7 @@ const portfolioAccountSelect = {
   name: true,
   kind: true,
   institution: true,
+  openedAt: true,
   currency: true,
   isArchived: true,
   createdAt: true,

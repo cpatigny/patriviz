@@ -37,6 +37,13 @@ function hasHelpFlag(argv) {
 }
 
 /**
+ * Checks whether a boolean command-line option is present.
+ *
+ * @param {readonly string[]} argv Process argument list.
+ * @param {string} name Option name without the leading dashes.
+ * @returns {boolean} Whether the option is present.
+ */
+/**
  * Reads a `--name=value` command-line option.
  *
  * @param {readonly string[]} argv Process argument list.
@@ -143,6 +150,18 @@ async function deletePortfolioDataForProfile(client, profileId) {
   };
 }
 
+/**
+ * Deletes all portfolio-domain records across every dev profile while
+ * preserving auth and profile records.
+ *
+ * @param {import('pg').PoolClient} client Active Postgres client.
+ * @returns {Promise<{
+ *   accounts: number;
+ *   positions: number;
+ *   transactions: number;
+ *   valuationSnapshots: number;
+ * }>} Deleted row counts.
+ */
 async function assertProfileExists(client, profileId) {
   const result = await client.query(
     'SELECT "id" FROM "Profile" WHERE "id" = $1 LIMIT 1',

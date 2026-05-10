@@ -26,8 +26,12 @@ type PortfolioDateFieldProps = {
   disabled?: boolean;
   hiddenInputName?: string;
   label: string;
+  placeholder?: string;
+  required?: boolean;
+  startYearOffset?: number;
   value: string;
   describedBy?: string | undefined;
+  invalid?: boolean | undefined;
   onChange: (nextValue: string) => void;
 };
 
@@ -41,7 +45,11 @@ export function PortfolioDateField({
   describedBy,
   disabled = false,
   hiddenInputName,
+  invalid,
   label,
+  placeholder = 'Sélectionnez une date',
+  required = true,
+  startYearOffset = 30,
   value,
   onChange,
 }: PortfolioDateFieldProps) {
@@ -51,12 +59,14 @@ export function PortfolioDateField({
     () => selectedDate ?? new Date(),
   );
   const today = new Date();
-  const startMonth = new Date(today.getFullYear() - 30, 0, 1);
+  const startMonth = new Date(today.getFullYear() - startYearOffset, 0, 1);
   const endMonth = new Date(today.getFullYear() + 1, 11, 1);
 
   return (
     <div className="space-y-2">
-      <FormFieldLabel required>{label}</FormFieldLabel>
+      <FormFieldLabel required={required} optional={!required}>
+        {label}
+      </FormFieldLabel>
       {hiddenInputName ? (
         <input type="hidden" name={hiddenInputName} value={value} />
       ) : null}
@@ -75,12 +85,14 @@ export function PortfolioDateField({
               )}
               aria-label={ariaLabel}
               aria-describedby={describedBy}
+              aria-invalid={invalid ? 'true' : undefined}
+              aria-required={required ? 'true' : undefined}
               disabled={disabled}
             >
               <span>
                 {selectedDate
                   ? format(selectedDate, 'dd/MM/yyyy')
-                  : 'Sélectionnez une date'}
+                  : placeholder}
               </span>
               <CalendarDays
                 aria-hidden="true"

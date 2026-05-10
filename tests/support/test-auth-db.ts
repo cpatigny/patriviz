@@ -38,6 +38,9 @@ import type {
   PortfolioValuationSource,
 } from '../../lib/types/portfolio';
 
+const DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT = new Date(
+  '2021-04-12T00:00:00.000Z',
+);
 const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
@@ -174,18 +177,20 @@ export function createPortfolioAccountDb() {
       name: string;
       kind: PortfolioAccountKind;
       institution: string | null;
+      openedAt?: Date;
       currency: string;
     }) {
       const result = await pool.query(
-        `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
-         RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+        `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, NOW(), NOW())
+         RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt"`,
         [
           randomUUID(),
           input.profileId,
           input.name,
           input.kind,
           input.institution,
+          input.openedAt ?? DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT,
           input.currency,
         ],
       );
@@ -231,7 +236,7 @@ export function createPortfolioAccountDb() {
     },
     async listPortfolioAccountsByProfileId(profileId: string) {
       const result = await pool.query(
-        `SELECT "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"
+        `SELECT "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt"
          FROM "PortfolioAccount"
          WHERE "profileId" = $1 AND "isArchived" = FALSE
          ORDER BY "createdAt" ASC`,
@@ -308,18 +313,20 @@ export function createPortfolioAccountDb() {
       institution: string | null;
       kind: PortfolioAccountKind;
       name: string;
+      openedAt: Date;
       profileId: string;
     }) {
       const result = await pool.query(
         `UPDATE "PortfolioAccount"
-         SET "name" = $2, "kind" = $3, "institution" = $4, "updatedAt" = NOW()
-         WHERE "id" = $1 AND "profileId" = $5 AND "isArchived" = FALSE
-         RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+         SET "name" = $2, "kind" = $3, "institution" = $4, "openedAt" = $5, "updatedAt" = NOW()
+         WHERE "id" = $1 AND "profileId" = $6 AND "isArchived" = FALSE
+         RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt"`,
         [
           input.accountId,
           input.name,
           input.kind,
           input.institution,
+          input.openedAt,
           input.profileId,
         ],
       );
@@ -1097,19 +1104,21 @@ export async function seedPortfolioAccount(input: {
   name: string;
   kind: PortfolioAccountKind;
   institution?: string;
+  openedAt?: Date;
   currency?: string;
   isArchived?: boolean;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW())
-     RETURNING "id", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+     RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.profileId,
       input.name,
       input.kind,
       input.institution ?? null,
+      input.openedAt ?? DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
       input.isArchived ?? false,
     ],

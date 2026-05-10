@@ -53,6 +53,7 @@ describe('portfolio transaction integration', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -146,6 +147,7 @@ describe('portfolio transaction integration', () => {
         name: 'CTO principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 

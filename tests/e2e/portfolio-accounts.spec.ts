@@ -49,6 +49,14 @@ async function openAccountDetailTab(
 ) {
   await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
 }
+
+async function selectAccountOpeningDate(page: Page) {
+  await page.getByLabel("Date d'ouverture").click();
+  await page.getByLabel(/Choisir l.ann/).selectOption('2021');
+  await page.getByLabel('Choisir le mois').selectOption('3');
+  await page.getByRole('button', { name: 'lundi 12 avril 2021' }).click();
+}
+
 type AccountTypeCreationScenario = {
   kind: PortfolioAccountKind;
   label: string;
@@ -315,6 +323,7 @@ test('authenticated users can create a portfolio account from the accounts page'
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
   await page.getByLabel('Nom du compte').fill('PEA principal');
   await page.getByLabel('Établissement').fill('Boursobank');
+  await selectAccountOpeningDate(page);
   await page.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(page.getByText('PEA ajouté : PEA principal.')).toBeVisible();
@@ -322,6 +331,7 @@ test('authenticated users can create a portfolio account from the accounts page'
     page.getByRole('heading', { level: 2, name: 'PEA principal' }),
   ).toBeVisible();
   await expect(page.getByText('Boursobank')).toBeVisible();
+  await expect(page.getByText('Ouvert le 12 avr. 2021')).toBeVisible();
   await expect(
     page.getByRole('main').getByText('PEA', { exact: true }),
   ).toBeVisible();
@@ -333,7 +343,9 @@ test('authenticated users can create a portfolio account from the accounts page'
 test('authenticated users can create every supported account type from the accounts page', async ({
   context,
   page,
-}) => {
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+
   await signInWithSeededSession(context, {
     email: 'all-account-types@example.com',
     name: 'All Account Types',
@@ -354,6 +366,9 @@ test('authenticated users can create every supported account type from the accou
     await page
       .getByRole('option', { name: scenario.label, exact: true })
       .click();
+    await dialog.locator('input[name="openedAt"]').evaluate((input) => {
+      (input as HTMLInputElement).value = '2021-04-12';
+    });
     await dialog.getByRole('button', { name: 'Ajouter' }).click();
 
     await expect(

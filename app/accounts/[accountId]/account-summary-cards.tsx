@@ -1,4 +1,4 @@
-import { BadgeEuro, Building2 } from 'lucide-react';
+import { BadgeEuro, Building2, CalendarDays } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
@@ -62,6 +62,10 @@ export function AccountSummaryCards({
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <BadgeEuro aria-hidden="true" className="h-4 w-4" />
               <span>{account.currency}</span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <CalendarDays aria-hidden="true" className="h-4 w-4" />
+              <span>Ouvert le {formatDate(account.openedAt)}</span>
             </div>
           </div>
         </div>

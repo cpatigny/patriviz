@@ -49,6 +49,7 @@ describe('portfolio account integration', () => {
           name: '  PEA principal  ',
           kind: PORTFOLIO_ACCOUNT_KINDS.pea,
           institution: '  Boursobank  ',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toMatchObject({
@@ -74,6 +75,7 @@ describe('portfolio account integration', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -92,6 +94,7 @@ describe('portfolio account integration', () => {
           name: '  PEA long terme  ',
           kind: PORTFOLIO_ACCOUNT_KINDS.pea,
           institution: '  Fortuneo  ',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toMatchObject({
@@ -115,6 +118,7 @@ describe('portfolio account integration', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -141,6 +145,7 @@ describe('portfolio account integration', () => {
           name: 'PEA principal',
           kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
           institution: 'Boursobank',
+          openedAt: '2021-04-12',
         },
       ),
     ).resolves.toEqual({
@@ -161,6 +166,7 @@ describe('portfolio account integration', () => {
         name: 'LDDS',
         kind: PORTFOLIO_ACCOUNT_KINDS.ldds,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -211,6 +217,7 @@ describe('portfolio account integration', () => {
         name: 'CTO',
         kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -265,6 +272,7 @@ describe('portfolio account integration', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
 
@@ -307,6 +315,7 @@ describe('portfolio account integration', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     );
     await createPortfolioAccount(
@@ -316,6 +325,7 @@ describe('portfolio account integration', () => {
         name: 'CTO secondaire',
         kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
         institution: 'Interactive Brokers',
+        openedAt: '2021-04-12',
       },
     );
 

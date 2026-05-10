@@ -62,4 +62,25 @@ describe('AddPortfolioAccountForm', () => {
       ),
     ).toBeVisible();
   });
+
+  it('renders and pre-fills the optional account opening date', () => {
+    const { container } = render(
+      <AddPortfolioAccountForm
+        action={noopAction}
+        initialValues={{
+          institution: 'Boursobank',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA principal',
+          openedAt: '2021-04-12',
+        }}
+      />,
+    );
+
+    expect(screen.getByLabelText("Date d'ouverture")).toHaveTextContent(
+      '12/04/2021',
+    );
+    expect(container.querySelector('input[name="openedAt"]')).toHaveValue(
+      '2021-04-12',
+    );
+  });
 });

@@ -23,6 +23,7 @@ type CreatePrismaPortfolioAccountMock = (input: {
   institution: string | null;
   kind: string;
   name: string;
+  openedAt: Date;
   profileId: string;
 }) => Promise<PortfolioAccountSummary>;
 
@@ -36,6 +37,7 @@ type UpdatePrismaPortfolioAccountMock = (input: {
   institution: string | null;
   kind: string;
   name: string;
+  openedAt: Date;
   profileId: string;
 }) => Promise<PortfolioAccountSummary | null>;
 
@@ -106,6 +108,7 @@ describe('portfolio account actions', () => {
     focusField: null,
     message: null,
     nameError: null,
+    openedAtError: null,
     status: 'idle',
   };
   const initialArchiveState: ArchivePortfolioAccountState = {
@@ -144,6 +147,7 @@ describe('portfolio account actions', () => {
     formData.set('name', 'PEA principal');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', 'a'.repeat(121));
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
@@ -151,6 +155,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'Le nom de l’établissement dépasse 120 caractères',
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -169,6 +174,7 @@ describe('portfolio account actions', () => {
     const formData = new FormData();
     formData.set('name', 'PEA principal');
     formData.set('kind', 'NOT_A_KIND');
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
@@ -176,6 +182,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'Le type de compte est invalide',
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -194,6 +201,7 @@ describe('portfolio account actions', () => {
     const formData = new FormData();
     formData.set('name', '   ');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
@@ -201,6 +209,7 @@ describe('portfolio account actions', () => {
       focusField: 'name',
       message: 'Le nom du compte est requis',
       nameError: 'Le nom du compte est requis',
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -219,6 +228,7 @@ describe('portfolio account actions', () => {
     const formData = new FormData();
     formData.set('name', 'a'.repeat(121));
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
@@ -226,6 +236,33 @@ describe('portfolio account actions', () => {
       focusField: 'name',
       message: 'Le nom du compte dépasse 120 caractères',
       nameError: 'Le nom du compte dépasse 120 caractères',
+      openedAtError: null,
+      status: 'error',
+    });
+  });
+
+  it('returns a schema validation error when the account opening date is missing on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'openedAt',
+      message: "La date d'ouverture est requise",
+      nameError: null,
+      openedAtError: "La date d'ouverture est requise",
       status: 'error',
     });
   });
@@ -244,6 +281,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -255,6 +293,7 @@ describe('portfolio account actions', () => {
     formData.set('name', 'PEA principal');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', 'Boursobank');
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
@@ -262,6 +301,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'PEA ajouté : PEA principal.',
       nameError: null,
+      openedAtError: null,
       status: 'success',
     });
 
@@ -270,6 +310,7 @@ describe('portfolio account actions', () => {
       institution: 'Boursobank',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       name: 'PEA principal',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       profileId: 'profile-1',
     });
   });
@@ -288,6 +329,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -298,6 +340,7 @@ describe('portfolio account actions', () => {
       name: 'PEA long terme',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Fortuneo',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -310,6 +353,7 @@ describe('portfolio account actions', () => {
     formData.set('name', 'PEA long terme');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', 'Fortuneo');
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -317,6 +361,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'Compte mis à jour : PEA long terme.',
       nameError: null,
+      openedAtError: null,
       status: 'success',
     });
 
@@ -325,6 +370,7 @@ describe('portfolio account actions', () => {
       institution: 'Fortuneo',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       name: 'PEA long terme',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       profileId: 'profile-1',
     });
   });
@@ -343,6 +389,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -355,6 +402,7 @@ describe('portfolio account actions', () => {
     formData.set('accountId', 'account-1');
     formData.set('name', 'PEA long terme');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.brokerage);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -363,6 +411,7 @@ describe('portfolio account actions', () => {
       message:
         'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
 
@@ -385,6 +434,7 @@ describe('portfolio account actions', () => {
     formData.set('accountId', 'account-1');
     formData.set('name', 'PEA long terme');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -392,6 +442,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: "Ce compte d'investissement est introuvable",
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -412,6 +463,7 @@ describe('portfolio account actions', () => {
     formData.set('name', 'PEA long terme');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', 'a'.repeat(121));
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -419,6 +471,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'Le nom de l’établissement dépasse 120 caractères',
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -438,6 +491,7 @@ describe('portfolio account actions', () => {
     formData.set('accountId', 'account-1');
     formData.set('name', '   ');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -445,6 +499,7 @@ describe('portfolio account actions', () => {
       focusField: 'name',
       message: 'Le nom du compte est requis',
       nameError: 'Le nom du compte est requis',
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -464,6 +519,7 @@ describe('portfolio account actions', () => {
     formData.set('accountId', '   ');
     formData.set('name', 'PEA long terme');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
 
     await expect(
       updatePortfolioAccountAction(initialFormState, formData),
@@ -471,6 +527,7 @@ describe('portfolio account actions', () => {
       focusField: null,
       message: 'Le compte ciblé est invalide',
       nameError: null,
+      openedAtError: null,
       status: 'error',
     });
   });
@@ -511,6 +568,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -592,6 +650,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -675,6 +734,7 @@ describe('portfolio account actions', () => {
       name: 'Compte erreur',
       kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
       institution: null,
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -749,6 +809,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
@@ -785,6 +846,7 @@ describe('portfolio account actions', () => {
       name: 'PEA principal',
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
       institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),

@@ -28,6 +28,7 @@ describe('portfolio account form validation', () => {
     const formData = new FormData();
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('name', '   ');
+    formData.set('openedAt', '2021-04-12');
 
     expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
@@ -39,6 +40,7 @@ describe('portfolio account form validation', () => {
     const formData = new FormData();
     formData.set('name', 'PEA principal');
     formData.set('kind', 'BANK_TERM_DEPOSIT');
+    formData.set('openedAt', '2021-04-12');
 
     expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
@@ -61,6 +63,7 @@ describe('portfolio account form validation', () => {
     const formData = new FormData();
     formData.set('name', name);
     formData.set('kind', kind);
+    formData.set('openedAt', '2021-04-12');
 
     expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
       ok: true,
@@ -68,6 +71,7 @@ describe('portfolio account form validation', () => {
         name,
         kind,
         institution: undefined,
+        openedAt: '2021-04-12',
       },
     });
   });
@@ -77,10 +81,34 @@ describe('portfolio account form validation', () => {
     formData.set('name', 'PEA principal');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', 'a'.repeat(121));
+    formData.set('openedAt', '2021-04-12');
 
     expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.institutionTooLong,
+    });
+  });
+
+  it('rejects an invalid account opening date', () => {
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2026-99-01');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
+    });
+  });
+
+  it('rejects a missing account opening date', () => {
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
     });
   });
 
@@ -90,6 +118,7 @@ describe('portfolio account form validation', () => {
     formData.set('name', '  PEA principal  ');
     formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
     formData.set('institution', '  Boursobank  ');
+    formData.set('openedAt', '2021-04-12');
 
     expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
       ok: true,
@@ -98,6 +127,7 @@ describe('portfolio account form validation', () => {
         name: 'PEA principal',
         kind: PORTFOLIO_ACCOUNT_KINDS.pea,
         institution: 'Boursobank',
+        openedAt: '2021-04-12',
       },
     });
   });
@@ -110,6 +140,18 @@ describe('portfolio account form validation', () => {
     expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidAccountId,
+    });
+  });
+
+  it('rejects a missing account opening date on update', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+
+    expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
     });
   });
 

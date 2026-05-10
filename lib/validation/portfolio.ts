@@ -33,6 +33,7 @@ const portfolioPositionAssetTypeValues = Object.values(
 
 export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   institutionTooLong: 'INSTITUTION_TOO_LONG',
+  invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   missingName: 'MISSING_NAME',
   nameTooLong: 'NAME_TOO_LONG',
@@ -41,6 +42,7 @@ export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
 export const UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
   institutionTooLong: 'INSTITUTION_TOO_LONG',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
+  invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   missingName: 'MISSING_NAME',
   nameTooLong: 'NAME_TOO_LONG',
@@ -101,6 +103,7 @@ type CreatePortfolioAccountFormData = {
   institution?: string | undefined;
   kind: PortfolioAccountKind;
   name: string;
+  openedAt: string;
 };
 
 type UpdatePortfolioAccountFormData = CreatePortfolioAccountFormData & {
@@ -143,6 +146,7 @@ const portfolioAccountFieldsSchema = z.object({
     .max(MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH)
     .optional()
     .transform((value) => value || undefined),
+  openedAt: requiredDateOnlySchema(),
 });
 
 const portfolioPositionFieldsSchema = z
@@ -222,9 +226,25 @@ function optionalDateOnlySchema() {
   return z
     .string()
     .trim()
-    .refine((value) => value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value))
+    .refine((value) => value === '' || isValidDateOnly(value))
     .optional()
     .transform((value) => value || undefined);
+}
+
+function requiredDateOnlySchema() {
+  return z.string().trim().refine(isValidDateOnly);
+}
+
+function isValidDateOnly(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 /**
@@ -239,6 +259,7 @@ export function parseCreatePortfolioAccountFormData(
     name: getOptionalFormDataString(formData, 'name'),
     kind: getOptionalFormDataString(formData, 'kind'),
     institution: getOptionalFormDataString(formData, 'institution'),
+    openedAt: getOptionalFormDataString(formData, 'openedAt'),
   });
 
   if (result.success) {
@@ -270,6 +291,7 @@ export function parseUpdatePortfolioAccountFormData(
     name: getOptionalFormDataString(formData, 'name'),
     kind: getOptionalFormDataString(formData, 'kind'),
     institution: getOptionalFormDataString(formData, 'institution'),
+    openedAt: getOptionalFormDataString(formData, 'openedAt'),
   });
 
   if (result.success) {
@@ -544,6 +566,13 @@ function mapCreatePortfolioAccountFormError(
     };
   }
 
+  if (issue?.path[0] === 'openedAt') {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
+    };
+  }
+
   if (issue?.path[0] === 'kind') {
     return {
       ok: false,
@@ -574,6 +603,13 @@ function mapUpdatePortfolioAccountFormError(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.nameTooLong,
+    };
+  }
+
+  if (issue?.path[0] === 'openedAt') {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
     };
   }
 

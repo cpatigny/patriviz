@@ -24,12 +24,14 @@ import {
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
+import { PortfolioDateField } from './[accountId]/portfolio-date-field';
 import type { PortfolioAccountFormState } from './actions';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
   focusField: null,
   message: null,
   nameError: null,
+  openedAtError: null,
   status: 'idle',
 };
 
@@ -56,6 +58,7 @@ export type PortfolioAccountFormValues = {
   institution: string;
   kind: string;
   name: string;
+  openedAt: string;
 };
 
 type PortfolioAccountFormProps = {
@@ -86,11 +89,13 @@ export function AddPortfolioAccountForm({
   const normalizedInitialValues =
     getPortfolioAccountInitialValues(initialValues);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const openedAtButtonRef = useRef<HTMLButtonElement>(null);
   const [name, setName] = useState(normalizedInitialValues.name);
   const [kind, setKind] = useState<string>(normalizedInitialValues.kind);
   const [institution, setInstitution] = useState(
     normalizedInitialValues.institution,
   );
+  const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE,
@@ -99,6 +104,7 @@ export function AddPortfolioAccountForm({
     setInstitution,
     setKind,
     setName,
+    setOpenedAt,
   });
 
   useActionStateFeedback(state, {
@@ -120,6 +126,14 @@ export function AddPortfolioAccountForm({
     nameInputRef.current?.focus();
   }, [state.focusField, state.status]);
 
+  useEffect(() => {
+    if (state.status === 'success' || state.focusField !== 'openedAt') {
+      return;
+    }
+
+    openedAtButtonRef.current?.focus();
+  }, [state.focusField, state.status]);
+
   const nameHelpId = 'portfolio-account-name-help';
   const nameAlertId = 'portfolio-account-form-alert';
   const nameDescribedBy = getPortfolioAccountNameDescribedBy(
@@ -139,12 +153,15 @@ export function AddPortfolioAccountForm({
       nameDescribedBy={nameDescribedBy}
       nameHelpId={nameHelpId}
       nameInputRef={nameInputRef}
+      openedAt={openedAt}
+      openedAtButtonRef={openedAtButtonRef}
       pending={pending}
       pendingLabel={pendingLabel}
       onCancel={onCancel}
       setInstitution={setInstitution}
       setKind={setKind}
       setName={setName}
+      setOpenedAt={setOpenedAt}
       state={state}
       submitLabel={submitLabel}
       accountId={normalizedInitialValues.accountId}
@@ -163,12 +180,15 @@ type PortfolioAccountFormViewProps = {
   nameDescribedBy: string;
   nameHelpId: string;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
+  openedAt: string;
+  openedAtButtonRef: React.RefObject<HTMLButtonElement | null>;
   pending: boolean;
   pendingLabel: string;
   onCancel?: (() => void) | undefined;
   setInstitution: React.Dispatch<React.SetStateAction<string>>;
   setKind: React.Dispatch<React.SetStateAction<string>>;
   setName: React.Dispatch<React.SetStateAction<string>>;
+  setOpenedAt: React.Dispatch<React.SetStateAction<string>>;
   state: PortfolioAccountFormState;
   submitLabel: string;
 };
@@ -179,6 +199,7 @@ function getPortfolioAccountResetFields(
     setInstitution: React.Dispatch<React.SetStateAction<string>>;
     setKind: React.Dispatch<React.SetStateAction<string>>;
     setName: React.Dispatch<React.SetStateAction<string>>;
+    setOpenedAt: React.Dispatch<React.SetStateAction<string>>;
   },
 ) {
   if (successMode !== 'reset') {
@@ -189,6 +210,7 @@ function getPortfolioAccountResetFields(
     setters.setName('');
     setters.setKind(PORTFOLIO_ACCOUNT_KINDS.pea);
     setters.setInstitution('');
+    setters.setOpenedAt('');
   };
 }
 
@@ -200,6 +222,7 @@ function getPortfolioAccountInitialValues(
   kind: string;
   kindLocked: boolean;
   name: string;
+  openedAt: string;
 } {
   return {
     accountId: initialValues?.accountId,
@@ -207,6 +230,7 @@ function getPortfolioAccountInitialValues(
     kind: initialValues?.kind ?? PORTFOLIO_ACCOUNT_KINDS.pea,
     kindLocked: initialValues?.kindLocked === true,
     name: initialValues?.name ?? '',
+    openedAt: initialValues?.openedAt ?? '',
   };
 }
 
@@ -231,12 +255,15 @@ function PortfolioAccountFormView({
   nameDescribedBy,
   nameHelpId,
   nameInputRef,
+  openedAt,
+  openedAtButtonRef,
   pending,
   pendingLabel,
   onCancel,
   setInstitution,
   setKind,
   setName,
+  setOpenedAt,
   state,
   submitLabel,
 }: PortfolioAccountFormViewProps) {
@@ -328,6 +355,25 @@ function PortfolioAccountFormView({
         />
         <p className="text-sm leading-6 text-muted-foreground">
           Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <PortfolioDateField
+          ariaLabel="Date d'ouverture"
+          buttonRef={openedAtButtonRef}
+          disabled={pending}
+          hiddenInputName="openedAt"
+          invalid={Boolean(state.openedAtError)}
+          label="Date d'ouverture"
+          placeholder="Sélectionnez une date"
+          startYearOffset={80}
+          value={openedAt}
+          onChange={setOpenedAt}
+        />
+        <p className="text-sm leading-6 text-muted-foreground">
+          Utile pour les règles fiscales propres au PEA, à l’assurance-vie et
+          aux enveloppes soumises à une durée de détention.
         </p>
       </div>
 

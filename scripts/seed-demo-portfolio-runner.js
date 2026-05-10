@@ -145,14 +145,15 @@ async function insertDemoAccounts(client, profileId, accounts) {
 
     await client.query(
       `INSERT INTO "PortfolioAccount"
-       ("id", "profileId", "name", "kind", "institution", "currency", "isArchived", "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())`,
+       ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6::date, $7, FALSE, NOW(), NOW())`,
       [
         accountId,
         profileId,
         account.name,
         account.kind,
         account.institution,
+        account.openedAt,
         DEMO_CURRENCY,
       ],
     );

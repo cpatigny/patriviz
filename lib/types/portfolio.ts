@@ -46,6 +46,7 @@ export type PortfolioAccountSummary = {
   isArchived: boolean;
   kind: PortfolioAccountKind;
   name: string;
+  openedAt: Date;
   updatedAt: Date;
 };
 

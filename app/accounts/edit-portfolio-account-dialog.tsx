@@ -56,6 +56,7 @@ export function EditPortfolioAccountDialog({
               institution: account.institution ?? '',
               kind: account.kind,
               name: account.name,
+              openedAt: formatDateInputValue(account.openedAt),
             }}
             onCancel={() => setOpen(false)}
             onSuccess={() => {
@@ -70,4 +71,8 @@ export function EditPortfolioAccountDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function formatDateInputValue(date: Date | null) {
+  return date ? date.toISOString().slice(0, 10) : '';
 }

@@ -14,12 +14,14 @@ import type {
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
+  invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   missingName: 'MISSING_NAME',
 } as const;
 
 export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
+  invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   kindLocked: 'KIND_LOCKED',
   missingName: 'MISSING_NAME',
@@ -58,6 +60,7 @@ export type CreatePortfolioAccountInput = {
   institution?: string | null | undefined;
   kind?: string | null | undefined;
   name?: string | null | undefined;
+  openedAt?: string | null | undefined;
   profileId: string;
 };
 
@@ -81,6 +84,7 @@ export type PersistPortfolioAccountInput = {
   institution: string | null;
   kind: PortfolioAccountKind;
   name: string;
+  openedAt: Date;
   profileId: string;
 };
 
@@ -178,6 +182,7 @@ export async function createPortfolioAccount(
   input: CreatePortfolioAccountInput,
 ): Promise<CreatePortfolioAccountResult> {
   const normalizedName = input.name?.trim() ?? '';
+  const openedAt = normalizeOptionalDateOnly(input.openedAt);
 
   if (!normalizedName) {
     return {
@@ -193,12 +198,20 @@ export async function createPortfolioAccount(
     };
   }
 
+  if (!openedAt) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+    };
+  }
+
   const account = await persistPortfolioAccount({
     profileId: input.profileId,
     currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
     institution: normalizeOptionalText(input.institution),
     kind: input.kind,
     name: normalizedName,
+    openedAt,
   });
 
   return {
@@ -217,6 +230,7 @@ export async function updatePortfolioAccount(
   input: UpdatePortfolioAccountInput,
 ): Promise<UpdatePortfolioAccountResult> {
   const normalizedName = input.name?.trim() ?? '';
+  const openedAt = normalizeOptionalDateOnly(input.openedAt);
 
   if (!normalizedName) {
     return {
@@ -229,6 +243,13 @@ export async function updatePortfolioAccount(
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
+    };
+  }
+
+  if (!openedAt) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
     };
   }
 
@@ -263,6 +284,7 @@ export async function updatePortfolioAccount(
       institution: normalizeOptionalText(input.institution),
       kind: input.kind,
       name: normalizedName,
+      openedAt,
     });
   } catch (error) {
     if (error instanceof PortfolioAccountPersistenceError) {
@@ -463,6 +485,27 @@ function normalizeOptionalText(value?: string | null) {
   const normalizedValue = value?.trim() ?? '';
 
   return normalizedValue ? normalizedValue : null;
+}
+
+/**
+ * Returns one optional date-only field as a UTC midnight date, `null` when
+ * empty, or `undefined` when malformed.
+ */
+function normalizeOptionalDateOnly(value?: string | null) {
+  const normalizedValue = value?.trim() ?? '';
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedValue)) {
+    return undefined;
+  }
+
+  const date = new Date(`${normalizedValue}T00:00:00.000Z`);
+  const roundTrippedDate = date.toISOString().slice(0, 10);
+
+  return roundTrippedDate === normalizedValue ? date : undefined;
 }
 
 /**

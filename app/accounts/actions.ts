@@ -40,9 +40,10 @@ import {
 } from '@/lib/validation/portfolio';
 
 export type PortfolioAccountFormState = {
-  focusField: 'name' | null;
+  focusField: 'name' | 'openedAt' | null;
   message: string | null;
   nameError: string | null;
+  openedAtError: string | null;
   status: 'error' | 'idle' | 'success';
 };
 
@@ -88,6 +89,7 @@ export async function createPortfolioAccountAction(
   return actionSuccessState({
     focusField: null,
     nameError: null,
+    openedAtError: null,
     message: `${PORTFOLIO_ACCOUNT_KIND_LABELS[result.account.kind]} ajouté : ${result.account.name}.`,
   });
 }
@@ -131,6 +133,7 @@ export async function updatePortfolioAccountAction(
   return actionSuccessState({
     focusField: null,
     nameError: null,
+    openedAtError: null,
     message: `Compte mis à jour : ${result.account.name}.`,
   });
 }
@@ -286,6 +289,7 @@ function getCreatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: `Le nom de l’établissement dépasse ${MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH} caractères`,
     });
   }
@@ -294,7 +298,17 @@ function getCreatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: 'Le type de compte est invalide',
+    });
+  }
+
+  if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: "La date d'ouverture est requise",
+      message: "La date d'ouverture est requise",
     });
   }
 
@@ -302,6 +316,7 @@ function getCreatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: 'name',
       nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+      openedAtError: null,
       message: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
     });
   }
@@ -309,6 +324,7 @@ function getCreatePortfolioAccountFormErrorState(
   return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
+    openedAtError: null,
     message: 'Le nom du compte est requis',
   });
 }
@@ -320,6 +336,7 @@ function getUpdatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: `Le nom de l’établissement dépasse ${MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH} caractères`,
     });
   }
@@ -328,7 +345,17 @@ function getUpdatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: 'Le type de compte est invalide',
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: "La date d'ouverture est requise",
+      message: "La date d'ouverture est requise",
     });
   }
 
@@ -336,6 +363,7 @@ function getUpdatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: 'name',
       nameError: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
+      openedAtError: null,
       message: `Le nom du compte dépasse ${MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH} caractères`,
     });
   }
@@ -344,6 +372,7 @@ function getUpdatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: 'Le compte ciblé est invalide',
     });
   }
@@ -351,6 +380,7 @@ function getUpdatePortfolioAccountFormErrorState(
   return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
+    openedAtError: null,
     message: 'Le nom du compte est requis',
   });
 }
@@ -362,13 +392,24 @@ function getCreatePortfolioAccountServiceErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: 'Le type de compte est invalide',
+    });
+  }
+
+  if (code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: "La date d'ouverture est requise",
+      message: "La date d'ouverture est requise",
     });
   }
 
   return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
+    openedAtError: null,
     message: 'Le nom du compte est requis',
   });
 }
@@ -380,6 +421,7 @@ function getUpdatePortfolioAccountServiceErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message: "Ce compte d'investissement est introuvable",
     });
   }
@@ -388,14 +430,25 @@ function getUpdatePortfolioAccountServiceErrorState(
     return actionErrorState({
       focusField: null,
       nameError: null,
+      openedAtError: null,
       message:
         'Le type du compte ne peut plus être modifié car des données y sont déjà enregistrées',
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: "La date d'ouverture est requise",
+      message: "La date d'ouverture est requise",
     });
   }
 
   return actionErrorState({
     focusField: 'name',
     nameError: 'Le nom du compte est requis',
+    openedAtError: null,
     message: 'Le nom du compte est requis',
   });
 }
