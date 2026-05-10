@@ -88,10 +88,16 @@ describe('UnrealizedGainLossCard', () => {
     );
 
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
+    expect(screen.getByText(/2 positions valoris.es/i)).toBeInTheDocument();
+    expect(screen.getByText(/6 720,00/)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        '2 positions sans prix de revient exploitable (6 720,00 €) : FCP Europe Small Caps ([Démo+] PEA) et SCPI Corum Origin ([Démo] Assurance-vie) sont exclues du calcul.',
-      ),
+      screen.getByText(/FCP Europe Small Caps dans .* PEA/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/SCPI Corum Origin dans .* Assurance-vie/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ajoutez ou corrigez les achats/i),
     ).toBeInTheDocument();
   });
 
@@ -158,10 +164,9 @@ describe('UnrealizedGainLossCard', () => {
 
     expect(screen.getByText('Non disponible')).toBeInTheDocument();
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
+    expect(screen.getByText(/1 position valoris.e/i)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        '1 position sans prix de revient exploitable (4 100,00 €) : FCP Europe Small Caps ([Démo+] PEA) est exclue du calcul.',
-      ),
+      screen.getByText(/FCP Europe Small Caps dans .* PEA/),
     ).toBeInTheDocument();
   });
 
@@ -190,9 +195,7 @@ describe('UnrealizedGainLossCard', () => {
     );
 
     expect(
-      screen.getByText(
-        '4 positions sans prix de revient exploitable (9 000,00 €) sur PEA, CTO et Assurance-vie sont exclues du calcul.',
-      ),
+      screen.getByText(/Comptes concern.s : PEA, CTO et Assurance-vie\./),
     ).toBeInTheDocument();
   });
 });

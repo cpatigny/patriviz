@@ -150,50 +150,59 @@ function formatExclusionWarning(
     return null;
   }
 
-  const excludedParts = [];
+  const excludedValue = formatMoneyCurrency(
+    unrealizedGainLoss.excludedUnmeasurableValueTotal,
+    currency,
+  );
+  const excludedPositions = unrealizedGainLoss.excludedUnmeasurablePositions;
+  const positionCount = unrealizedGainLoss.excludedUnmeasurablePositionsCount;
 
-  if (unrealizedGainLoss.excludedUnmeasurablePositionsCount > 0) {
-    const positionDetails = formatExcludedPositionDetails(
-      unrealizedGainLoss.excludedUnmeasurablePositions,
-    );
-
-    excludedParts.push(
-      `${unrealizedGainLoss.excludedUnmeasurablePositionsCount} ${formatPositionLabel(
-        unrealizedGainLoss.excludedUnmeasurablePositionsCount,
-      )} sans prix de revient exploitable (${formatMoneyCurrency(
-        unrealizedGainLoss.excludedUnmeasurableValueTotal,
-        currency,
-      )})${positionDetails}`,
-    );
-  }
-
-  return `${formatList(excludedParts)} ${
-    unrealizedGainLoss.excludedUnmeasurablePositionsCount > 1
-      ? 'sont exclues'
-      : 'est exclue'
-  } du calcul.`;
+  return (
+    <div className="space-y-2">
+      <p>
+        {positionCount} {formatPositionLabel(positionCount)} valorisée
+        {positionCount > 1 ? 's' : ''} ({excludedValue}){' '}
+        {positionCount > 1 ? 'ne sont pas incluses' : 'n’est pas incluse'} dans
+        la plus-value latente, car leur prix de revient ne peut pas être
+        retrouvé depuis les opérations.
+      </p>
+      <ExcludedPositionLocations positions={excludedPositions} />
+      <p>
+        Ajoutez ou corrigez les achats, ouvertures de position et ventes pour
+        les intégrer au calcul.
+      </p>
+    </div>
+  );
 }
 
 function formatPositionLabel(count: number) {
   return count > 1 ? 'positions' : 'position';
 }
 
-function formatExcludedPositionDetails(
-  positions: PortfolioUnrealizedGainLossSummary['excludedUnmeasurablePositions'],
-) {
+function ExcludedPositionLocations({
+  positions,
+}: {
+  positions: PortfolioUnrealizedGainLossSummary['excludedUnmeasurablePositions'];
+}) {
   if (positions.length === 0) {
-    return '';
+    return null;
   }
 
   if (positions.length <= MAX_EXCLUDED_POSITION_DETAILS) {
-    return ` : ${formatList(
-      positions.map(
-        (position) => `${position.positionLabel} (${position.accountName})`,
-      ),
-    )}`;
+    return (
+      <ul className="list-disc space-y-1 pl-4">
+        {positions.map((position) => (
+          <li key={`${position.accountName}-${position.positionLabel}`}>
+            {position.positionLabel} dans {position.accountName}
+          </li>
+        ))}
+      </ul>
+    );
   }
 
-  return ` sur ${formatList(getUniqueAccountNames(positions))}`;
+  return (
+    <p>Comptes concernés : {formatList(getUniqueAccountNames(positions))}.</p>
+  );
 }
 
 function getUniqueAccountNames(

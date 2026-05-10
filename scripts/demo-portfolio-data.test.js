@@ -231,6 +231,14 @@ describe('demo portfolio data', () => {
     expect(accountsByKey.get('qa-valuation-complete-later-position')).toEqual(
       expect.objectContaining({
         name: '[Démo+] Test valorisations complètes historique',
+        transactions: expect.arrayContaining([
+          expect.objectContaining({
+            description: 'QA achat historique MSCI World',
+          }),
+          expect.objectContaining({
+            description: 'QA achat Air Liquide plus tard',
+          }),
+        ]),
       }),
     );
     expect(
@@ -278,7 +286,7 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
       accounts: 23,
       positions: 35,
-      transactions: 139,
+      transactions: 142,
       valuationSnapshots: 210,
     });
   });

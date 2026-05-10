@@ -1086,7 +1086,32 @@ const EXTRA_DEMO_ACCOUNTS = [
         valuations: ['640'],
       },
     ],
-    transactions: [],
+    transactions: [
+      {
+        amount: '1900',
+        description: 'QA versement historique complet',
+        executedAt: '2025-12-20',
+        kind: 'CASH_DEPOSIT',
+      },
+      {
+        amount: '1100',
+        description: 'QA achat historique MSCI World',
+        executedAt: '2025-12-22',
+        kind: 'BUY',
+        positionKey: 'qa-complete-history-world',
+        quantity: '5',
+        unitPrice: '220',
+      },
+      {
+        amount: '600',
+        description: 'QA achat Air Liquide plus tard',
+        executedAt: '2026-04-15',
+        kind: 'BUY',
+        positionKey: 'qa-complete-history-later-stock',
+        quantity: '4',
+        unitPrice: '150',
+      },
+    ],
   },
   {
     institution: 'Boursobank',
