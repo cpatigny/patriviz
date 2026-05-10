@@ -39,6 +39,7 @@ import {
 
 import { AccountAllocationCard } from './account-allocation-card';
 import { AccountTypeAllocationCard } from './account-type-allocation-card';
+import { AssetTypeAllocationCard } from './asset-type-allocation-card';
 import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
 import { CurrentWealthCard } from './current-wealth-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
@@ -103,6 +104,10 @@ export default async function DashboardPage() {
   );
   const transactions = accountAnalytics.flatMap(
     (account) => account.transactions,
+  );
+  const positions = accountAnalytics.flatMap((account) => account.positions);
+  const valuationSnapshots = accountAnalytics.flatMap(
+    (account) => account.valuationSnapshots,
   );
   const netCashContributions =
     calculatePortfolioNetCashContributions(transactions);
@@ -216,6 +221,11 @@ export default async function DashboardPage() {
           <AccountTypeAllocationCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             timeline={wealthTimeline}
+          />
+          <AssetTypeAllocationCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            positions={positions}
+            valuationSnapshots={valuationSnapshots}
           />
           <Card className="px-6 py-6">
             <div className="space-y-4">

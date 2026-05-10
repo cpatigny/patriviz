@@ -118,6 +118,10 @@ jest.mock('./account-type-allocation-card', () => ({
   AccountTypeAllocationCard: () => null,
 }));
 
+jest.mock('./asset-type-allocation-card', () => ({
+  AssetTypeAllocationCard: () => null,
+}));
+
 jest.mock('./current-wealth-card', () => ({
   CurrentWealthCard: () => null,
 }));

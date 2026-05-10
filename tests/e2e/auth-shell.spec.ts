@@ -216,6 +216,12 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(accountTypeAllocationCard).toContainText('Bourse');
   await expect(accountTypeAllocationCard).toContainText('Assurance-vie');
   await expect(accountTypeAllocationCard).toContainText('Épargne bancaire');
+
+  const assetTypeAllocationCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur par type d’actif', { exact: true }),
+  });
+  await expect(assetTypeAllocationCard).toContainText('ETF');
+  await expect(assetTypeAllocationCard).toContainText('Fonds');
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({
