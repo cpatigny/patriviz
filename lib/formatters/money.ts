@@ -55,15 +55,16 @@ export function formatCompactMoneyCurrency(value: number, currency: string) {
 }
 
 /**
- * Formats a dated chart tick with the French short day/month display.
+ * Formats a dated chart tick with compact French day/month/year display.
  *
  * @param timestamp UTC timestamp in milliseconds.
- * @returns Localized day/month label.
+ * @returns Localized day/month/two-digit-year label.
  */
-export function formatUtcDayMonth(timestamp: number) {
+export function formatCompactUtcDate(timestamp: number) {
   return new Intl.DateTimeFormat('fr-FR', {
     day: '2-digit',
     month: '2-digit',
+    year: '2-digit',
     timeZone: 'UTC',
   }).format(new Date(timestamp));
 }

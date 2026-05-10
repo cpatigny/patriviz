@@ -13,9 +13,9 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
   formatCompactMoneyCurrency,
+  formatCompactUtcDate,
   formatFullUtcDate,
   formatMoneyCurrency,
-  formatUtcDayMonth,
 } from '@/lib/formatters/money';
 import { cn } from '@/lib/utils';
 
@@ -293,7 +293,7 @@ export function MoneyLineChartFrame<TData extends object>({
 /**
  * Shared date X axis for money line charts.
  *
- * @returns A numeric timestamp axis formatted as French day/month labels.
+ * @returns A numeric timestamp axis formatted as compact French dates.
  */
 export function MoneyLineChartXAxis() {
   return (
@@ -354,13 +354,13 @@ function isSameLocalDay(left: Date, right: Date) {
 }
 
 /**
- * Formats a dated chart tick with the French short day/month display.
+ * Formats a dated chart tick with compact French day/month/year display.
  *
  * @param timestamp UTC timestamp in milliseconds.
- * @returns Localized day/month label.
+ * @returns Localized day/month/two-digit-year label.
  */
 export function formatMoneyChartDate(timestamp: number) {
-  return formatUtcDayMonth(timestamp);
+  return formatCompactUtcDate(timestamp);
 }
 
 /**

@@ -1,4 +1,5 @@
 import {
+  formatCompactUtcDate,
   formatFullUtcDate,
   formatMoneyCurrency,
   formatPortfolioQuantity,
@@ -18,6 +19,7 @@ describe('money and portfolio formatters', () => {
     const date = new Date('2026-05-06T23:00:00.000Z');
 
     expect(formatFullUtcDate(date)).toBe('06/05/2026');
+    expect(formatCompactUtcDate(date.getTime())).toBe('06/05/26');
     expect(formatUtcMonthYear(date)).toBe('mai 2026');
   });
 });
