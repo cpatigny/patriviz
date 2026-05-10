@@ -5,6 +5,8 @@
  * tab.
  */
 
+import { useMemo, useState } from 'react';
+import type { DateRange } from 'react-day-picker';
 import {
   CartesianGrid,
   Line,
@@ -24,6 +26,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import {
+  filterMoneyChartTimelineByRange,
   formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
   formatMoneyChartDate,
@@ -33,6 +36,9 @@ import {
   MONEY_LINE_CHART_Y_AXIS_WIDTH,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MoneyChartNoDataInSelectedRange,
+  MoneyChartTimeRangeSelector,
+  type MoneyChartTimeRange,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
@@ -92,16 +98,37 @@ export function AccountValuationChart({
   timeline,
 }: AccountValuationChartProps) {
   const { getLineHoverProps } = useChartLineHover();
-  const chartData = getAccountValuationChartData(timeline);
+  const [selectedTimeRange, setSelectedTimeRange] =
+    useState<MoneyChartTimeRange>('ALL');
+  const [customTimeRange, setCustomTimeRange] = useState<
+    DateRange | undefined
+  >();
+  const filteredTimeline = useMemo(
+    () =>
+      filterMoneyChartTimelineByRange(
+        timeline,
+        selectedTimeRange,
+        customTimeRange,
+      ),
+    [customTimeRange, selectedTimeRange, timeline],
+  );
+  const chartData = useMemo(
+    () => getAccountValuationChartData(filteredTimeline),
+    [filteredTimeline],
+  );
   const latestPoint = chartData.at(-1);
+  const latestUnfilteredPoint = timeline.at(0);
   const chartCopy = getAccountValuationChartCopy(accountKind);
   const hasIncompleteCoverage = chartData.some(
     (point) => !point.valuationCoverage.isComplete,
   );
 
-  if (!latestPoint) {
+  if (!latestUnfilteredPoint) {
     return <AccountValuationEmptyState accountKind={accountKind} />;
   }
+  const headerPoint =
+    latestPoint ??
+    getAccountValuationChartData([latestUnfilteredPoint]).at(-1)!;
 
   return (
     <Card className="px-5 py-5 sm:px-6">
@@ -110,21 +137,29 @@ export function AccountValuationChart({
           <CardLabel size="md">{chartCopy.title}</CardLabel>
           <CardTitle size="xl">
             {formatMoneyChartCurrency(
-              latestPoint.totalValue.toFixed(2),
+              headerPoint.totalValue.toFixed(2),
               currency,
             )}
           </CardTitle>
           <CardDescription>
-            Dernier point : {latestPoint.dateLabel}
+            Dernier point : {headerPoint.dateLabel}
           </CardDescription>
         </div>
-        {chartCopy.showsBreakdown ? (
-          <ValuationCoverageBadge
-            accountKind={accountKind}
-            coverage={latestPoint.valuationCoverage}
-            className="sm:mt-1"
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <MoneyChartTimeRangeSelector
+            customRange={customTimeRange}
+            label="Période du graphique de valorisation"
+            onCustomRangeChange={setCustomTimeRange}
+            onRangeChange={setSelectedTimeRange}
+            range={selectedTimeRange}
           />
-        ) : null}
+          {chartCopy.showsBreakdown ? (
+            <ValuationCoverageBadge
+              accountKind={accountKind}
+              coverage={headerPoint.valuationCoverage}
+            />
+          ) : null}
+        </div>
       </div>
 
       {hasIncompleteCoverage && chartCopy.showsBreakdown ? (
@@ -136,93 +171,97 @@ export function AccountValuationChart({
         />
       ) : null}
 
-      <ChartContainer
-        config={accountValuationChartConfig}
-        className="mt-5 h-[16.25rem] w-full"
-      >
-        <LineChart
-          accessibilityLayer
-          data={chartData}
-          margin={MONEY_LINE_CHART_MARGIN}
+      {latestPoint ? (
+        <ChartContainer
+          config={accountValuationChartConfig}
+          className="mt-5 h-[16.25rem] w-full"
         >
-          <CartesianGrid vertical={false} strokeDasharray="4 6" />
-          <XAxis
-            axisLine={false}
-            dataKey="valuedAt"
-            minTickGap={28}
-            tickFormatter={(value) => formatMoneyChartDate(Number(value))}
-            tickLine={false}
-            type="number"
-            domain={['dataMin', 'dataMax']}
-          />
-          <YAxis
-            axisLine={false}
-            tickFormatter={(value) =>
-              formatMoneyChartCompactCurrency(Number(value), currency)
-            }
-            tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
-            tickLine={false}
-            width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
-          />
-          {chartData.length === 1 ? (
-            <ReferenceLine
-              y={latestPoint.totalValue}
-              stroke="var(--color-totalValue)"
-              strokeDasharray="4 6"
+          <LineChart
+            accessibilityLayer
+            data={chartData}
+            margin={MONEY_LINE_CHART_MARGIN}
+          >
+            <CartesianGrid vertical={false} strokeDasharray="4 6" />
+            <XAxis
+              axisLine={false}
+              dataKey="valuedAt"
+              minTickGap={28}
+              tickFormatter={(value) => formatMoneyChartDate(Number(value))}
+              tickLine={false}
+              type="number"
+              domain={['dataMin', 'dataMax']}
             />
-          ) : null}
-          <ChartTooltip
-            cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
-            content={(props) => (
-              <AccountValuationTooltip
-                {...props}
-                currency={currency}
-                accountKind={accountKind}
-              />
-            )}
-          />
-          {chartCopy.showsBreakdown ? (
-            <>
-              <Line
-                activeDot={{ r: 5 }}
-                dataKey="positionValueTotal"
-                dot={false}
-                {...getLineHoverProps('positionValueTotal')}
-                isAnimationActive={false}
-                name="Positions"
-                stroke="var(--color-positionValueTotal)"
+            <YAxis
+              axisLine={false}
+              tickFormatter={(value) =>
+                formatMoneyChartCompactCurrency(Number(value), currency)
+              }
+              tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
+              tickLine={false}
+              width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
+            />
+            {chartData.length === 1 ? (
+              <ReferenceLine
+                y={latestPoint.totalValue}
+                stroke="var(--color-totalValue)"
                 strokeDasharray="4 6"
-                type="linear"
               />
-              <Line
-                activeDot={{ r: 5 }}
-                dataKey="cashBalance"
-                dot={false}
-                {...getLineHoverProps('cashBalance')}
-                isAnimationActive={false}
-                name="Liquidités"
-                stroke="var(--color-cashBalance)"
-                strokeDasharray="2 6"
-                type="linear"
-              />
-            </>
-          ) : null}
-          <Line
-            activeDot={{
-              r: 6,
-            }}
-            dataKey="totalValue"
-            dot={{
-              fill: 'var(--color-totalValue)',
-            }}
-            isAnimationActive={false}
-            name={chartCopy.totalLabel}
-            stroke="var(--color-totalValue)"
-            strokeWidth={2}
-            type="linear"
-          />
-        </LineChart>
-      </ChartContainer>
+            ) : null}
+            <ChartTooltip
+              cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
+              content={(props) => (
+                <AccountValuationTooltip
+                  {...props}
+                  currency={currency}
+                  accountKind={accountKind}
+                />
+              )}
+            />
+            {chartCopy.showsBreakdown ? (
+              <>
+                <Line
+                  activeDot={{ r: 5 }}
+                  dataKey="positionValueTotal"
+                  dot={false}
+                  {...getLineHoverProps('positionValueTotal')}
+                  isAnimationActive={false}
+                  name="Positions"
+                  stroke="var(--color-positionValueTotal)"
+                  strokeDasharray="4 6"
+                  type="linear"
+                />
+                <Line
+                  activeDot={{ r: 5 }}
+                  dataKey="cashBalance"
+                  dot={false}
+                  {...getLineHoverProps('cashBalance')}
+                  isAnimationActive={false}
+                  name="Liquidités"
+                  stroke="var(--color-cashBalance)"
+                  strokeDasharray="2 6"
+                  type="linear"
+                />
+              </>
+            ) : null}
+            <Line
+              activeDot={{
+                r: 6,
+              }}
+              dataKey="totalValue"
+              dot={{
+                fill: 'var(--color-totalValue)',
+              }}
+              isAnimationActive={false}
+              name={chartCopy.totalLabel}
+              stroke="var(--color-totalValue)"
+              strokeWidth={2}
+              type="linear"
+            />
+          </LineChart>
+        </ChartContainer>
+      ) : (
+        <MoneyChartNoDataInSelectedRange />
+      )}
       <AccountValuationChartLegend accountKind={accountKind} />
     </Card>
   );

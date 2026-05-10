@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
@@ -35,6 +35,26 @@ describe('AccountValuationChart', () => {
 
     expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
     expect(screen.getByText('1/2 positions valorisées')).toBeInTheDocument();
+  });
+
+  it('applies the selected date range to valuation coverage warnings', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        currency="EUR"
+        timeline={mixedCoverageTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '1M' }));
+
+    expect(
+      screen.queryByText('Valorisations partielles'),
+    ).not.toBeInTheDocument();
   });
 
   it('uses balance-only copy for bank savings accounts', () => {
@@ -90,3 +110,50 @@ const incompleteAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[]
       valuedAt: new Date('2026-05-02T00:00:00.000Z'),
     },
   ];
+
+const mixedCoverageTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
+  {
+    cashBalance: '100.00',
+    positionValueTotal: '500.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '500.00',
+      },
+      {
+        portfolioPositionId: 'position-euro',
+        positionLabel: 'Fonds euro',
+        positionSymbol: null,
+        value: '100.00',
+      },
+    ],
+    totalValue: '600.00',
+    valuationCoverage: {
+      isComplete: true,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 2,
+    },
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  },
+  {
+    cashBalance: '100.00',
+    positionValueTotal: '400.00',
+    positions: [
+      {
+        portfolioPositionId: 'position-world',
+        positionLabel: 'Amundi MSCI World',
+        positionSymbol: 'CW8',
+        value: '400.00',
+      },
+    ],
+    totalValue: '500.00',
+    valuationCoverage: {
+      isComplete: false,
+      totalPositionsCount: 2,
+      valuedPositionsCount: 1,
+    },
+    valuedAt: new Date('2026-01-02T00:00:00.000Z'),
+  },
+];

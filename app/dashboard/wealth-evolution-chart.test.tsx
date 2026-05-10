@@ -29,6 +29,9 @@ describe('WealthEvolutionChart', () => {
     expect(screen.getAllByText('Compte 1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Compte 5').length).toBeGreaterThan(0);
     expect(screen.queryByText('Compte 6')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Période du graphique patrimoine' }),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Masquer Compte 5' }));
     fireEvent.click(screen.getByRole('button', { name: /Comptes affichés/i }));

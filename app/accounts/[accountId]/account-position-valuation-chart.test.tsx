@@ -68,6 +68,24 @@ describe('AccountPositionValuationChart', () => {
     expect(screen.getByText('Données incomplètes')).toBeInTheDocument();
   });
 
+  it('applies the selected date range to missing position warnings', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        currency="EUR"
+        positionIds={['position-world', 'position-euro']}
+        timeline={oldGappedAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText(/Donn.es incompl.tes/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '1M' }));
+
+    expect(screen.queryByText(/Donn.es incompl.tes/)).not.toBeInTheDocument();
+  });
+
   it('does not warn when a selected position was not expected yet', () => {
     mockResizeObserver();
 
@@ -260,6 +278,54 @@ const gappedAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
     valuedAt: new Date('2026-04-02T00:00:00.000Z'),
   },
 ];
+
+const oldGappedAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
+  [
+    {
+      cashBalance: '100.00',
+      positionValueTotal: '900.00',
+      positions: [
+        {
+          portfolioPositionId: 'position-world',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
+          value: '650.00',
+        },
+        {
+          portfolioPositionId: 'position-euro',
+          positionLabel: 'Fonds euro',
+          positionSymbol: null,
+          value: '250.00',
+        },
+      ],
+      totalValue: '1000.00',
+      valuationCoverage: {
+        isComplete: true,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 2,
+      },
+      valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+    },
+    {
+      cashBalance: '150.00',
+      positionValueTotal: '600.00',
+      positions: [
+        {
+          portfolioPositionId: 'position-world',
+          positionLabel: 'Amundi MSCI World',
+          positionSymbol: 'CW8',
+          value: '600.00',
+        },
+      ],
+      totalValue: '750.00',
+      valuationCoverage: {
+        isComplete: false,
+        totalPositionsCount: 2,
+        valuedPositionsCount: 1,
+      },
+      valuedAt: new Date('2026-01-02T00:00:00.000Z'),
+    },
+  ];
 
 const laterPositionAccountTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
   [

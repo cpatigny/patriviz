@@ -5,7 +5,10 @@
  */
 
 import type { ReactNode } from 'react';
+import type { DateRange } from 'react-day-picker';
 
+import { Button } from '@/components/ui/button';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
   formatCompactMoneyCurrency,
   formatFullUtcDate,
@@ -58,6 +61,211 @@ export const MONEY_LINE_CHART_MARGIN = {
  */
 export const MONEY_LINE_CHART_Y_AXIS_WIDTH = 58;
 export const MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN = 8;
+
+export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
+
+type MoneyChartTimelinePoint = {
+  valuedAt: Date;
+};
+
+const MONEY_CHART_TIME_RANGE_OPTIONS = [
+  {
+    label: '1M',
+    months: 1,
+    value: '1M',
+  },
+  {
+    label: '6M',
+    months: 6,
+    value: '6M',
+  },
+  {
+    label: '1A',
+    months: 12,
+    value: '1Y',
+  },
+  {
+    label: 'Tout',
+    months: null,
+    value: 'ALL',
+  },
+] as const satisfies readonly {
+  label: string;
+  months: number | null;
+  value: MoneyChartTimeRange;
+}[];
+
+/**
+ * Filters dated chart timelines by a range ending at the latest known point.
+ *
+ * @param timeline Timeline points with a valuation date.
+ * @param range Selected range to apply.
+ * @param customRange Optional custom range used when range is CUSTOM.
+ * @returns Timeline points within the selected range, preserving input order.
+ */
+export function filterMoneyChartTimelineByRange<
+  T extends MoneyChartTimelinePoint,
+>(
+  timeline: readonly T[],
+  range: MoneyChartTimeRange,
+  customRange?: DateRange | undefined,
+) {
+  if (range === 'CUSTOM') {
+    return filterMoneyChartTimelineByCustomRange(timeline, customRange);
+  }
+
+  const selectedRange = MONEY_CHART_TIME_RANGE_OPTIONS.find(
+    (option) => option.value === range,
+  );
+
+  if (!selectedRange?.months || timeline.length === 0) {
+    return [...timeline];
+  }
+
+  const latestTimestamp = Math.max(
+    ...timeline.map((point) => point.valuedAt.getTime()),
+  );
+  const cutoff = new Date(latestTimestamp);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - selectedRange.months);
+
+  return timeline.filter(
+    (point) => point.valuedAt.getTime() >= cutoff.getTime(),
+  );
+}
+
+function filterMoneyChartTimelineByCustomRange<
+  T extends MoneyChartTimelinePoint,
+>(timeline: readonly T[], range: DateRange | undefined) {
+  if (!range?.from || !range.to || isSameLocalDay(range.from, range.to)) {
+    return [...timeline];
+  }
+
+  const fromTimestamp = startOfLocalDay(range.from).getTime();
+  const toTimestamp = endOfLocalDay(range.to).getTime();
+
+  return timeline.filter((point) => {
+    const timestamp = point.valuedAt.getTime();
+
+    return timestamp >= fromTimestamp && timestamp <= toTimestamp;
+  });
+}
+
+/**
+ * Compact segmented selector used by money line charts.
+ *
+ * @param label Accessible label describing the filtered chart.
+ * @param customRange Custom date range applied when range is CUSTOM.
+ * @param onCustomRangeChange Callback fired when the custom range changes.
+ * @param onRangeChange Callback fired when the selected range changes.
+ * @param range Current selected range.
+ * @returns A compact button group for common chart date ranges.
+ */
+export function MoneyChartTimeRangeSelector({
+  customRange,
+  label,
+  onCustomRangeChange,
+  onRangeChange,
+  range,
+}: {
+  customRange?: DateRange | undefined;
+  label: string;
+  onCustomRangeChange?: (range: DateRange | undefined) => void;
+  onRangeChange: (range: MoneyChartTimeRange) => void;
+  range: MoneyChartTimeRange;
+}) {
+  return (
+    <div
+      aria-label={label}
+      className="flex max-w-full flex-wrap gap-1 min-[30rem]:w-fit min-[30rem]:flex-nowrap min-[30rem]:rounded-xl min-[30rem]:border min-[30rem]:border-app-divider-accent-soft min-[30rem]:bg-card/70 min-[30rem]:p-1"
+      role="group"
+    >
+      {MONEY_CHART_TIME_RANGE_OPTIONS.map((option) => (
+        <Button
+          key={option.value}
+          aria-pressed={range === option.value}
+          className={cn(
+            'border border-border bg-card/70 px-2.5 py-1 text-xs text-zinc-300 hover:!border-transparent hover:!bg-muted hover:!text-white min-[30rem]:border-0 min-[30rem]:bg-transparent min-[30rem]:text-zinc-200',
+            range === option.value &&
+              '!border-app-divider-accent-soft !bg-app-accent-muted !text-accent hover:!border-app-divider-accent-soft hover:!bg-app-accent-muted hover:!text-accent min-[30rem]:!border-transparent',
+          )}
+          onClick={() => onRangeChange(option.value)}
+          size="sm"
+          type="button"
+          variant="surfaceGhost"
+        >
+          {option.label}
+        </Button>
+      ))}
+      {onCustomRangeChange ? (
+        <DateRangePicker
+          align="end"
+          ariaLabel={`${label} personnalisée`}
+          buttonClassName={cn(
+            'max-w-full rounded-[min(var(--radius-md),0.75rem)] border border-border bg-card/70 px-2.5 py-1 text-xs leading-5 text-zinc-300 hover:!border-transparent hover:!bg-muted hover:!text-white min-[30rem]:border-0 min-[30rem]:bg-transparent min-[30rem]:text-zinc-200',
+            range === 'CUSTOM' &&
+              '!border-app-divider-accent-soft !bg-app-accent-muted !text-accent hover:!border-app-divider-accent-soft hover:!bg-app-accent-muted hover:!text-accent min-[30rem]:!border-transparent',
+          )}
+          clearLabel="Effacer la période personnalisée"
+          placeholder="Perso"
+          selected={customRange}
+          onSelect={(selectedRange) => {
+            onCustomRangeChange(selectedRange);
+            onRangeChange(
+              selectedRange?.from || selectedRange?.to ? 'CUSTOM' : 'ALL',
+            );
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Empty chart body shown when a selected range contains no timeline point.
+ *
+ * @param className Optional sizing classes for the chart placeholder.
+ * @returns A non-destructive empty range state that keeps chart controls mounted.
+ */
+export function MoneyChartNoDataInSelectedRange({
+  className,
+}: {
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground',
+        className,
+      )}
+    >
+      Aucune donnée sur la période sélectionnée.
+    </div>
+  );
+}
+
+function startOfLocalDay(value: Date) {
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+}
+
+function endOfLocalDay(value: Date) {
+  return new Date(
+    value.getFullYear(),
+    value.getMonth(),
+    value.getDate(),
+    23,
+    59,
+    59,
+    999,
+  );
+}
+
+function isSameLocalDay(left: Date, right: Date) {
+  return (
+    left.getFullYear() === right.getFullYear() &&
+    left.getMonth() === right.getMonth() &&
+    left.getDate() === right.getDate()
+  );
+}
 
 /**
  * Formats a dated chart tick with the French short day/month display.
