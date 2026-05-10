@@ -179,10 +179,8 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     expect(screen.getByText('Support')).toBeVisible();
-    expect(
-      screen.getAllByText('Versement / arbitrage entrant'),
-    ).not.toHaveLength(0);
-    expect(screen.getByText('Arbitrage sortant / déblocage')).toBeVisible();
+    expect(screen.getAllByText('Versement')).not.toHaveLength(0);
+    expect(screen.getByText('Déblocage')).toBeVisible();
   });
 
   it('uses balance wording and hides account-level choices for bank savings operations', () => {
@@ -592,6 +590,36 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByText('Dividende')).toBeNull();
     expect(screen.getAllByText('Achat')).not.toHaveLength(0);
     expect(screen.getByText('Vente')).toBeVisible();
+  });
+
+  it('hides raw arbitrage rows from the generic operation type list', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="LIFE_INSURANCE"
+        initialValues={{
+          ...initialValues,
+          kind: 'BUY',
+          positionId: 'position-1',
+        }}
+        positions={[
+          {
+            ...seededPosition,
+            assetType: 'FUND',
+            holdingMetric: 'AMOUNT',
+            holdingValue: '1000.00',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('combobox', { name: /Type d’opération/i }),
+    );
+
+    expect(screen.queryByText('Arbitrage entrant')).toBeNull();
+    expect(screen.queryByText('Arbitrage sortant')).toBeNull();
   });
 
   it('does not offer income for a selected crypto position in a PEA account', () => {

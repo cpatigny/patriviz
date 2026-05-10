@@ -428,13 +428,11 @@ function applyAmountOnlyCostBasisTransaction(
     quantity: null,
   };
   const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-  const nextCostBasisInMinorUnits =
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
-      ? Math.max(
-          0,
-          previousCostBasis.costBasisInMinorUnits - amountInMinorUnits,
-        )
-      : previousCostBasis.costBasisInMinorUnits + amountInMinorUnits;
+  const nextCostBasisInMinorUnits = isPositionDecreasingTransactionKind(
+    transaction.kind,
+  )
+    ? Math.max(0, previousCostBasis.costBasisInMinorUnits - amountInMinorUnits)
+    : previousCostBasis.costBasisInMinorUnits + amountInMinorUnits;
 
   costBasisByPositionId.set(transaction.portfolioPositionId, {
     costBasisInMinorUnits: nextCostBasisInMinorUnits,
@@ -467,10 +465,7 @@ function applyQuantityCostBasisTransaction(
   };
   const quantity = scaledDecimalToBigInt(transaction.quantity, 8);
 
-  if (
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy
-  ) {
+  if (isPositionIncreasingTransactionKind(transaction.kind)) {
     const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
 
     if (amountInMinorUnits <= 0) {
@@ -566,7 +561,28 @@ function isCostBasisTransactionKind(kind: PortfolioTransactionSummary['kind']) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+function isPositionIncreasingTransactionKind(
+  kind: PortfolioTransactionSummary['kind'],
+) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
+  );
+}
+
+function isPositionDecreasingTransactionKind(
+  kind: PortfolioTransactionSummary['kind'],
+) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 

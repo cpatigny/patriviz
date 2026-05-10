@@ -216,6 +216,126 @@ test('authenticated users can add a buy operation from an account detail page', 
   ).toBeVisible();
 });
 
+test('assurance-vie users can add a paired arbitrage while PEA users cannot', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'arbitrage@example.com',
+    name: 'Arbitrage User',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie arbitrage',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Suravenir',
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+    label: 'Fonds euros Suravenir',
+    isin: 'FR001400XYZ1',
+  });
+  await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+    label: 'OPCVM Monde',
+    isin: 'FR001400XYZ2',
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    amount: '1500.00',
+    description: 'Support deja detenu',
+    executedAt: new Date('2026-04-01T00:00:00.000Z'),
+    portfolioPositionId: lifeInsurancePosition.id,
+    assetLabel: lifeInsurancePosition.label,
+    assetIsin: 'FR001400XYZ1',
+    assetType: lifeInsurancePosition.assetType,
+  });
+  const peaAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA sans arbitrage',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  await seedPortfolioPosition({
+    accountId: peaAccount.id,
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    label: 'Amundi MSCI World ETF',
+    symbol: 'CW8',
+    isin: 'LU1681043599',
+  });
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await openAccountDetailTab(page, 'Opérations');
+  await page
+    .getByRole('button', { name: 'Ajouter un arbitrage' })
+    .first()
+    .click();
+  const lifeInsuranceDialog = page.getByRole('dialog', {
+    name: 'Ajouter un arbitrage',
+  });
+  await expect(
+    lifeInsuranceDialog.getByRole('button', {
+      name: /Date de l.op.ration/,
+    }),
+  ).toBeVisible();
+  await lifeInsuranceDialog
+    .getByRole('combobox', { name: 'Support source' })
+    .click();
+  await page.getByRole('option', { name: /Fonds euros Suravenir/ }).click();
+  const arbitrageAmountInput = lifeInsuranceDialog.getByRole('spinbutton', {
+    name: /Montant arbitr/,
+  });
+  await expect(arbitrageAmountInput).toHaveAttribute('max', '1500.00');
+  await arbitrageAmountInput.fill('1600');
+  await expect(
+    lifeInsuranceDialog.getByText(/Vous essayez de sortir plus que le montant/),
+  ).toBeVisible();
+  await lifeInsuranceDialog
+    .getByRole('combobox', { name: 'Support cible' })
+    .click();
+  await page.getByRole('option', { name: /OPCVM Monde/ }).click();
+  await arbitrageAmountInput.fill('300');
+  await expect(
+    lifeInsuranceDialog.getByRole('spinbutton', { name: /Frais/ }),
+  ).toHaveAttribute('max', '299.99');
+  await lifeInsuranceDialog
+    .getByRole('spinbutton', { name: /Frais/ })
+    .fill('5');
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+
+  await expect(page.getByText('Arbitrage ajouté')).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Arbitrage sortant', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Arbitrage entrant', exact: true }),
+  ).toBeVisible();
+
+  await page.goto(getAccountRoute(peaAccount.id));
+  await openAccountDetailTab(page, 'Opérations');
+  await expect(
+    page.getByRole('button', { name: 'Ajouter un arbitrage' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Ajouter une opération' })
+    .first()
+    .click();
+  const peaDialog = page.getByRole('dialog', {
+    name: 'Ajouter une opération',
+  });
+  await peaDialog.getByRole('combobox', { name: /Type d.op.ration/ }).click();
+
+  await expect(
+    page.getByRole('option', { name: 'Arbitrage entrant' }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('option', { name: 'Arbitrage sortant' }),
+  ).toHaveCount(0);
+});
+
 test('authenticated users cannot sell more than the current position quantity', async ({
   context,
   page,

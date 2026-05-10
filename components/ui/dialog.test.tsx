@@ -6,6 +6,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
+  SecondaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 
 describe('dialog primitives', () => {
@@ -119,5 +120,20 @@ describe('dialog primitives', () => {
     expect(screen.getByText('Description du formulaire').className).toContain(
       'text-muted-foreground',
     );
+  });
+
+  it('renders secondary form-dialog triggers without primary styling', () => {
+    render(
+      <Dialog open>
+        <SecondaryDialogTrigger>Ajouter un arbitrage</SecondaryDialogTrigger>
+      </Dialog>,
+    );
+
+    const trigger = document.querySelector('[data-base-ui-click-trigger]');
+
+    expect(trigger).not.toBeNull();
+    expect(trigger?.className).toContain('border-app-border');
+    expect(trigger?.className).toContain('bg-card/80');
+    expect(trigger?.className).not.toContain('bg-white');
   });
 });

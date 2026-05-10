@@ -4,6 +4,7 @@
  */
 
 import {
+  PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE,
   PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -91,5 +92,20 @@ export function isPortfolioTransactionKindAllowedForAccountKind(
   return (
     isPortfolioAccountLevelTransactionKind(accountKind, kind) ||
     isPortfolioPositionLinkedTransactionKind(accountKind, kind)
+  );
+}
+
+/**
+ * Checks whether one account wrapper supports support-to-support arbitrage.
+ *
+ * @param accountKind Account wrapper receiving the arbitrage.
+ * @returns True for French wrappers where moving value between supports is a
+ * first-class operation.
+ */
+export function isPortfolioArbitrageAllowedForAccountKind(
+  accountKind: PortfolioAccountKind,
+) {
+  return PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE.some(
+    (allowedKind) => allowedKind === accountKind,
   );
 }

@@ -537,7 +537,9 @@ function PortfolioTransactionDateField({
 function isTradePortfolioTransactionKind(kind: PortfolioTransactionKind) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -689,7 +691,7 @@ function getQuantityInputMax(
   selectedPosition: PortfolioPositionHoldingSummary | null,
 ) {
   if (
-    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTransactionKind(kind) ||
     selectedPosition?.holdingMetric !== 'QUANTITY'
   ) {
     return undefined;
@@ -703,7 +705,7 @@ function getAmountInputMax(
   selectedPosition: PortfolioPositionHoldingSummary | null,
 ) {
   if (
-    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTransactionKind(kind) ||
     selectedPosition?.holdingMetric !== 'AMOUNT'
   ) {
     return undefined;
@@ -728,7 +730,7 @@ export function getSellExceedsHoldingWarning(
   selectedPosition: PortfolioPositionHoldingSummary | null,
 ) {
   if (
-    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTransactionKind(kind) ||
     !selectedPosition ||
     !sellValue ||
     !isNumericInputGreaterThan(sellValue, selectedPosition.holdingValue)
@@ -760,7 +762,7 @@ export function getEmptySellHoldingWarning(
   selectedPosition: PortfolioPositionHoldingSummary | null,
 ) {
   if (
-    kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTransactionKind(kind) ||
     !selectedPosition ||
     Number(selectedPosition.holdingValue) !== 0
   ) {
@@ -848,7 +850,18 @@ function getPortfolioTransactionDescriptionPlaceholder(
       return getBuyPlaceholder(accountKind);
     case PORTFOLIO_TRANSACTION_KINDS.sell:
       return getSellPlaceholder(accountKind);
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:
+      return 'Arbitrage entrant depuis un autre support...';
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageOut:
+      return 'Arbitrage sortant vers un autre support...';
   }
+}
+
+function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
 }
 
 function getIncomePlaceholder(

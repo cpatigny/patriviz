@@ -4,6 +4,7 @@ import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 
 import {
   CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS,
+  parseCreatePortfolioArbitrageFormData,
   parseCreatePortfolioTransactionFormData,
 } from './portfolio-transactions';
 
@@ -262,6 +263,38 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('rejects raw arbitrage rows from the generic transaction form', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.arbitrageOut);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '1000');
+    formData.set('feeAmount', '5,00');
+    formData.set('description', '  Arbitrage vers UC  ');
+
+    expect(
+      parseCreatePortfolioTransactionFormData(formData, 'LIFE_INSURANCE'),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
+    });
+  });
+
+  it('rejects arbitrage movements for accounts that do not support them', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.arbitrageIn);
+    formData.set('executedAt', '2025-12-08');
+    formData.set('positionId', 'position-1');
+    formData.set('amount', '1000');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'PEA')).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
+    });
+  });
+
   it('rejects a dividend payload for a crypto account', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
@@ -276,5 +309,45 @@ describe('portfolio transaction form validation', () => {
         code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
       },
     );
+  });
+});
+
+describe('portfolio arbitrage form validation', () => {
+  it('parses and normalizes a valid support-to-support arbitrage payload', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'target-position');
+    formData.set('executedAt', '2025-12-08');
+    formData.set('amount', '1000');
+    formData.set('feeAmount', '5,00');
+    formData.set('description', '  Arbitrage vers UC  ');
+
+    expect(parseCreatePortfolioArbitrageFormData(formData)).toEqual({
+      ok: true,
+      data: {
+        accountId: 'account-1',
+        sourcePositionId: 'source-position',
+        targetPositionId: 'target-position',
+        executedAt: '2025-12-08',
+        amount: '1000',
+        feeAmount: '5.00',
+        description: 'Arbitrage vers UC',
+      },
+    });
+  });
+
+  it('rejects an arbitrage using the same source and target support', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'source-position');
+    formData.set('executedAt', '2025-12-08');
+    formData.set('amount', '1000');
+
+    expect(parseCreatePortfolioArbitrageFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
+    });
   });
 });

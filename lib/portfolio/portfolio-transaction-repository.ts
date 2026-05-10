@@ -14,6 +14,7 @@ import type {
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   PortfolioTransactionPersistenceError,
+  type PersistPortfolioArbitrageInput,
   type PersistPortfolioTransactionInput,
   validatePortfolioTransactionLedgerNeverNegative,
   validatePersistedSellDoesNotExceedHolding,
@@ -192,6 +193,61 @@ export async function createPrismaPortfolioTransaction(
 }
 
 /**
+ * Persists one support-to-support arbitrage as two transaction rows under the
+ * same locked account ledger.
+ *
+ * @param input Normalized source and target arbitrage rows.
+ * @returns The created source and target transaction summaries.
+ */
+export async function createPrismaPortfolioArbitrage(
+  input: PersistPortfolioArbitrageInput,
+): Promise<
+  readonly [PortfolioTransactionSummary, PortfolioTransactionSummary]
+> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockPortfolioTransactionAccount(
+      transaction,
+      input.source,
+    );
+    await validatePortfolioTransactionPositionScope(transaction, input.source);
+    await validatePortfolioTransactionPositionScope(transaction, input.target);
+    const transactions = await listPortfolioTransactionRecordsForLockedAccount(
+      transaction,
+      input.source.portfolioAccountId,
+    );
+    const holdingCheck = validatePersistedSellDoesNotExceedHolding(
+      input.source,
+      account.kind,
+      transactions,
+    );
+
+    if (!holdingCheck.ok) {
+      throw new PortfolioTransactionPersistenceError(holdingCheck.code);
+    }
+
+    assertPortfolioTransactionLedgerNeverNegative(account.kind, [
+      ...transactions,
+      createPortfolioTransactionSummaryFromInput(input.source),
+      createPortfolioTransactionSummaryFromInput(input.target),
+    ]);
+
+    const sourceTransaction = await transaction.portfolioTransaction.create({
+      data: getPortfolioTransactionPersistenceData(input.source),
+      select: portfolioTransactionSelect,
+    });
+    const targetTransaction = await transaction.portfolioTransaction.create({
+      data: getPortfolioTransactionPersistenceData(input.target),
+      select: portfolioTransactionSelect,
+    });
+
+    return [
+      mapPortfolioTransactionRecord(sourceTransaction),
+      mapPortfolioTransactionRecord(targetTransaction),
+    ];
+  });
+}
+
+/**
  * Updates one persisted transaction in place.
  *
  * @param transactionId Identifier of the transaction being updated.
@@ -329,16 +385,23 @@ export async function deletePrismaPortfolioTransaction(
       return false;
     }
 
+    const deletedTransactionIds = getPortfolioTransactionDeletionIds(
+      transactions,
+      existingTransaction,
+    );
+
     assertPortfolioTransactionLedgerNeverNegative(
       account[0].kind,
       transactions.filter(
-        (transaction) => transaction.id !== input.transactionId,
+        (transaction) => !deletedTransactionIds.includes(transaction.id),
       ),
     );
 
     const result = await transaction.portfolioTransaction.deleteMany({
       where: {
-        id: input.transactionId,
+        id: {
+          in: deletedTransactionIds,
+        },
         portfolioAccountId: input.accountId,
         portfolioAccount: {
           ...getActivePortfolioAccountOwnershipFilter(input.profileId),
@@ -365,6 +428,7 @@ const portfolioTransactionSelect = {
   unitPrice: true,
   feeAmount: true,
   executedAt: true,
+  transactionGroupId: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -387,6 +451,7 @@ function getPortfolioTransactionPersistenceData(
     unitPrice: input.unitPrice,
     feeAmount: input.feeAmount,
     executedAt: input.executedAt,
+    transactionGroupId: input.transactionGroupId ?? null,
   };
 }
 
@@ -443,6 +508,23 @@ function assertPortfolioTransactionLedgerNeverNegative(
   }
 }
 
+function getPortfolioTransactionDeletionIds(
+  transactions: readonly PortfolioTransactionSummary[],
+  deletedTransaction: PortfolioTransactionSummary,
+) {
+  if (!deletedTransaction.transactionGroupId) {
+    return [deletedTransaction.id];
+  }
+
+  return transactions
+    .filter(
+      (transaction) =>
+        transaction.transactionGroupId ===
+        deletedTransaction.transactionGroupId,
+    )
+    .map((transaction) => transaction.id);
+}
+
 function createPortfolioTransactionSummaryFromInput(
   input: PersistPortfolioTransactionInput,
   id = '',
@@ -466,6 +548,7 @@ function createPortfolioTransactionSummaryFromInput(
     kind: input.kind,
     portfolioPositionId: input.portfolioPositionId,
     quantity: input.quantity,
+    transactionGroupId: input.transactionGroupId ?? null,
     unitPrice: input.unitPrice,
     updatedAt: timestamps.updatedAt,
   };

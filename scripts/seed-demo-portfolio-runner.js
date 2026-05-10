@@ -212,12 +212,13 @@ async function insertDemoAccounts(client, profileId, accounts) {
 
       await client.query(
         `INSERT INTO "PortfolioTransaction"
-         ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, NOW(), NOW())`,
+         ("id", "portfolioAccountId", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::date, NOW(), NOW())`,
         [
           randomUUID(),
           accountId,
           positionId ?? null,
+          transaction.transactionGroupId ?? null,
           transaction.kind,
           transaction.amount,
           DEMO_CURRENCY,

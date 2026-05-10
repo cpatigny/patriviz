@@ -53,6 +53,8 @@ enum PortfolioTransactionKind {
   POSITION_OPENING
   BUY
   SELL
+  ARBITRAGE_IN
+  ARBITRAGE_OUT
   DIVIDEND
   FEE
 }
@@ -174,6 +176,7 @@ model PortfolioTransaction {
   id                 String                   @id @default(cuid())
   portfolioAccountId String
   portfolioPositionId String?
+  transactionGroupId String?
   kind               PortfolioTransactionKind
   amount             Decimal                  @db.Decimal(20, 2)
   currency           String                   @default("EUR")
@@ -193,6 +196,7 @@ model PortfolioTransaction {
 
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioPositionId, executedAt, createdAt])
+  @@index([transactionGroupId])
 }
 
 model PortfolioValuationSnapshot {

@@ -39,6 +39,7 @@ type PortfolioPositionComboboxFieldProps = {
   emptyDescription?: string | null;
   id: string;
   label: string;
+  name?: string;
   placeholder?: string;
   positions: PortfolioPositionSummary[];
   required?: boolean;
@@ -67,6 +68,7 @@ export const PortfolioPositionComboboxField = React.forwardRef<
     emptyDescription = null,
     id,
     label,
+    name = 'positionId',
     placeholder = 'Rechercher une position',
     positions,
     required = false,
@@ -106,7 +108,7 @@ export const PortfolioPositionComboboxField = React.forwardRef<
       </FormFieldLabel>
 
       <Combobox
-        name="positionId"
+        name={name}
         items={positionOptions}
         value={selectedPosition}
         onValueChange={(nextPosition) => onValueChange(nextPosition?.id ?? '')}

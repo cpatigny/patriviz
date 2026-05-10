@@ -16,6 +16,7 @@ import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portf
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import { isPortfolioPositionLinkedTransactionKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
 import {
+  createPrismaPortfolioArbitrage,
   createPrismaPortfolioTransaction,
   deletePrismaPortfolioTransaction,
   findPrismaEditablePortfolioTransactionByIdForProfileAndAccount,
@@ -25,6 +26,7 @@ import {
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
   PortfolioTransactionPersistenceError,
+  createPortfolioArbitrage,
   createPortfolioTransaction,
   type CreatePortfolioTransactionInput,
   type FindAccessiblePortfolioPosition,
@@ -33,7 +35,9 @@ import {
 import {
   CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS,
   MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH,
+  type CreatePortfolioArbitrageFormData,
   type CreatePortfolioTransactionFormData,
+  parseCreatePortfolioArbitrageFormData,
   parseCreatePortfolioTransactionFormData,
 } from '@/lib/validation/portfolio-transactions';
 import type {
@@ -72,6 +76,7 @@ const TRANSACTION_NOT_FOUND_MESSAGE = 'Cette opération est introuvable';
 const CREATED_TRANSACTION_MESSAGE_PREFIX = 'Opération ajoutée';
 const UPDATED_TRANSACTION_MESSAGE_PREFIX = 'Opération mise à jour';
 const DELETED_TRANSACTION_MESSAGE_PREFIX = 'Opération supprimée';
+const CREATED_ARBITRAGE_MESSAGE = 'Arbitrage ajouté';
 const LEDGER_INTEGRITY_MESSAGE =
   'Cette modification rendrait une détention négative';
 
@@ -128,6 +133,64 @@ export async function updatePortfolioTransactionAction(
 
   return submitPortfolioTransaction(formData, {
     mode: 'update',
+  });
+}
+
+/**
+ * Creates one support-to-support arbitrage in the current authenticated
+ * profile account.
+ *
+ * @param previousState Previous form state returned by the server action
+ * reducer contract.
+ * @param formData Raw browser form payload submitted by the arbitrage dialog.
+ * @returns The next form state containing both created transaction rows.
+ */
+export async function createPortfolioArbitrageAction(
+  previousState: PortfolioTransactionFormState,
+  formData: FormData,
+): Promise<PortfolioTransactionFormState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseCreatePortfolioArbitrageFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return getPortfolioTransactionFormErrorState(parsedFormData.code);
+  }
+
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
+
+  if (!account) {
+    return getPortfolioTransactionServiceErrorState(
+      CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
+    );
+  }
+
+  const result = await createPortfolioArbitrage(
+    findAccessiblePortfolioAccountForActions,
+    findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
+    createPrismaPortfolioArbitrage,
+    buildArbitrageServiceInput(
+      currentProfile.profile.id,
+      account.kind,
+      parsedFormData.data,
+    ),
+    listPrismaPortfolioTransactionsByAccountIdForProfile,
+  );
+
+  if (!result.ok) {
+    return getPortfolioTransactionServiceErrorState(result.code);
+  }
+
+  return actionSuccessState({
+    amountError: null,
+    focusField: null,
+    message: CREATED_ARBITRAGE_MESSAGE,
+    transaction: result.transactions[0],
+    transactions: result.transactions,
   });
 }
 
@@ -392,6 +455,24 @@ function buildTransactionServiceInput(
     quantity: 'quantity' in data ? data.quantity : undefined,
     unitPrice: 'unitPrice' in data ? data.unitPrice : undefined,
     feeAmount: 'feeAmount' in data ? data.feeAmount : undefined,
+  };
+}
+
+function buildArbitrageServiceInput(
+  profileId: string,
+  accountKind: PortfolioAccountDetail['kind'],
+  data: CreatePortfolioArbitrageFormData,
+) {
+  return {
+    profileId,
+    accountKind,
+    accountId: data.accountId,
+    amount: data.amount,
+    description: data.description,
+    executedAt: data.executedAt,
+    feeAmount: data.feeAmount,
+    sourcePositionId: data.sourcePositionId,
+    targetPositionId: data.targetPositionId,
   };
 }
 

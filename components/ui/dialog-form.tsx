@@ -73,3 +73,25 @@ export function PrimaryDialogTrigger({
     />
   );
 }
+
+/**
+ * Shared secondary trigger for form dialogs.
+ *
+ * @param props Base dialog trigger props plus optional className overrides.
+ * @returns A Base UI dialog trigger with the app's secondary CTA styling.
+ */
+export function SecondaryDialogTrigger({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogTrigger>) {
+  return (
+    <DialogTrigger
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'lg' }),
+        'rounded-xl border-app-border bg-card/80 py-[0.6875rem] text-white hover:border-app-border-hover hover:bg-card focus-visible:ring-white/20',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

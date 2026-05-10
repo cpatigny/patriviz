@@ -174,6 +174,23 @@ const BASE_DEMO_ACCOUNTS = [
         kind: 'POSITION_OPENING',
         positionKey: 'life-bond-fund',
       },
+      {
+        amount: '1200',
+        description: 'Arbitrage sortant du fonds euros',
+        executedAt: '2026-03-12',
+        feeAmount: '6',
+        kind: 'ARBITRAGE_OUT',
+        positionKey: 'life-euro-fund',
+        transactionGroupId: 'demo-life-arbitrage-2026-03',
+      },
+      {
+        amount: '1194',
+        description: 'Arbitrage entrant vers OPCVM obligataire',
+        executedAt: '2026-03-12',
+        kind: 'ARBITRAGE_IN',
+        positionKey: 'life-bond-fund',
+        transactionGroupId: 'demo-life-arbitrage-2026-03',
+      },
     ],
   },
   {

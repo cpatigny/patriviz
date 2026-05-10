@@ -469,7 +469,9 @@ function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -481,10 +483,9 @@ function applyAmountHoldingTransaction(
 ) {
   const previousValue =
     holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00';
-  const nextValue =
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
-      ? subtractMoneyAmounts(previousValue, transaction.amount)
-      : addMoneyAmounts(previousValue, transaction.amount);
+  const nextValue = isPositionDecreasingTransactionKind(transaction.kind)
+    ? subtractMoneyAmounts(previousValue, transaction.amount)
+    : addMoneyAmounts(previousValue, transaction.amount);
 
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
 }
@@ -501,12 +502,18 @@ function applyQuantityHoldingTransaction(
 
   const previousValue =
     holdingsByPositionId.get(transaction.portfolioPositionId) ?? '0.00000000';
-  const nextValue =
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
-      ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
-      : addScaledDecimals(previousValue, transaction.quantity, 8);
+  const nextValue = isPositionDecreasingTransactionKind(transaction.kind)
+    ? subtractScaledDecimals(previousValue, transaction.quantity, 8)
+    : addScaledDecimals(previousValue, transaction.quantity, 8);
 
   holdingsByPositionId.set(transaction.portfolioPositionId, nextValue);
+}
+
+function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
 }
 
 function scaledIntegerToDecimalString(value: bigint, scale: number) {

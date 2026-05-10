@@ -16,4 +16,5 @@ export type PortfolioTransactionFormState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
   transaction?: PortfolioTransactionSummary | undefined;
+  transactions?: readonly PortfolioTransactionSummary[] | undefined;
 };

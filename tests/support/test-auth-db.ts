@@ -784,6 +784,7 @@ export function createPortfolioTransactionDb() {
       portfolioPositionId: string | null;
       quantity: string | null;
       unitPrice: string | null;
+      transactionGroupId?: string | null;
     }) {
       const client = await pool.connect();
 
@@ -799,13 +800,14 @@ export function createPortfolioTransactionDb() {
         await assertTestTransactionLedgerCanAcceptInput(client, input);
 
         const result = await client.query(
-          `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
-           RETURNING "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
+          `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())
+           RETURNING "id", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
           [
             randomUUID(),
             input.portfolioAccountId,
             input.portfolioPositionId,
+            input.transactionGroupId ?? null,
             input.kind,
             input.amount,
             input.currency,
@@ -826,6 +828,78 @@ export function createPortfolioTransactionDb() {
         return mapPortfolioTransactionRow(
           result.rows[0] as Record<string, unknown>,
         ) as PortfolioTransactionSummary;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+    async createPortfolioArbitrageRecord(input: {
+      source: {
+        amount: string;
+        assetIsin: string | null;
+        assetLabel: string | null;
+        assetSymbol: string | null;
+        assetType: PortfolioPositionAssetType | null;
+        currency: string;
+        description: string | null;
+        executedAt: Date;
+        feeAmount: string | null;
+        kind: PortfolioTransactionKind;
+        portfolioAccountId: string;
+        portfolioPositionId: string | null;
+        profileId: string;
+        quantity: string | null;
+        unitPrice: string | null;
+        transactionGroupId?: string | null;
+      };
+      target: {
+        amount: string;
+        assetIsin: string | null;
+        assetLabel: string | null;
+        assetSymbol: string | null;
+        assetType: PortfolioPositionAssetType | null;
+        currency: string;
+        description: string | null;
+        executedAt: Date;
+        feeAmount: string | null;
+        kind: PortfolioTransactionKind;
+        portfolioAccountId: string;
+        portfolioPositionId: string | null;
+        profileId: string;
+        quantity: string | null;
+        unitPrice: string | null;
+        transactionGroupId?: string | null;
+      };
+    }) {
+      const client = await pool.connect();
+
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          `SELECT "id"
+           FROM "PortfolioAccount"
+           WHERE "id" = $1
+           FOR UPDATE`,
+          [input.source.portfolioAccountId],
+        );
+        await assertTestTransactionLedgerCanAcceptInput(client, input.source);
+        const sourceRow = await insertPortfolioTransactionRow(
+          client,
+          input.source,
+        );
+        const targetRow = await insertPortfolioTransactionRow(
+          client,
+          input.target,
+        );
+
+        await client.query('COMMIT');
+
+        return [
+          mapPortfolioTransactionRow(sourceRow) as PortfolioTransactionSummary,
+          mapPortfolioTransactionRow(targetRow) as PortfolioTransactionSummary,
+        ] as const;
       } catch (error) {
         await client.query('ROLLBACK');
         throw error;
@@ -884,7 +958,7 @@ export function createPortfolioTransactionDb() {
     },
     async listPortfolioTransactionsByAccountId(accountId: string) {
       const result = await pool.query(
-        `SELECT "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"
+        `SELECT "id", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"
          FROM "PortfolioTransaction"
          WHERE "portfolioAccountId" = $1
          ORDER BY "executedAt" DESC, "createdAt" DESC, "id" DESC`,
@@ -900,6 +974,53 @@ export function createPortfolioTransactionDb() {
       })) as PortfolioTransactionSummary[];
     },
   };
+}
+
+async function insertPortfolioTransactionRow(
+  client: PoolClient,
+  input: {
+    amount: string;
+    assetIsin: string | null;
+    assetLabel: string | null;
+    assetSymbol: string | null;
+    assetType: PortfolioPositionAssetType | null;
+    currency: string;
+    description: string | null;
+    executedAt: Date;
+    feeAmount: string | null;
+    kind: PortfolioTransactionKind;
+    portfolioAccountId: string;
+    portfolioPositionId: string | null;
+    quantity: string | null;
+    transactionGroupId?: string | null;
+    unitPrice: string | null;
+  },
+) {
+  const result = await client.query(
+    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())
+     RETURNING "id", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
+    [
+      randomUUID(),
+      input.portfolioAccountId,
+      input.portfolioPositionId,
+      input.transactionGroupId ?? null,
+      input.kind,
+      input.amount,
+      input.currency,
+      input.description,
+      input.assetType,
+      input.assetLabel,
+      input.assetSymbol,
+      input.assetIsin,
+      input.quantity,
+      input.unitPrice,
+      input.feeAmount,
+      input.executedAt,
+    ],
+  );
+
+  return result.rows[0] as Record<string, unknown>;
 }
 
 /**
@@ -1055,18 +1176,20 @@ export async function seedPortfolioTransaction(input: {
   feeAmount?: string;
   kind: PortfolioTransactionKind;
   portfolioPositionId?: string;
+  transactionGroupId?: string;
   currency?: string;
   quantity?: string;
   unitPrice?: string;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())
-     RETURNING "id", "portfolioPositionId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioTransaction" ("id", "portfolioAccountId", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())
+     RETURNING "id", "portfolioPositionId", "transactionGroupId", "kind", "amount", "currency", "description", "assetType", "assetLabel", "assetSymbol", "assetIsin", "quantity", "unitPrice", "feeAmount", "executedAt", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
       input.portfolioPositionId ?? null,
+      input.transactionGroupId ?? null,
       input.kind,
       input.amount,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
@@ -1275,7 +1398,7 @@ async function assertTestTransactionLedgerCanAcceptInput(
   },
 ) {
   if (
-    input.kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTestTransactionKind(input.kind) ||
     !input.portfolioPositionId
   ) {
     return;
@@ -1293,7 +1416,9 @@ async function assertTestTransactionLedgerCanAcceptInput(
     if (
       row.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening &&
       row.kind !== PORTFOLIO_TRANSACTION_KINDS.buy &&
-      row.kind !== PORTFOLIO_TRANSACTION_KINDS.sell
+      row.kind !== PORTFOLIO_TRANSACTION_KINDS.sell &&
+      row.kind !== PORTFOLIO_TRANSACTION_KINDS.arbitrageIn &&
+      row.kind !== PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
     ) {
       return total;
     }
@@ -1301,7 +1426,7 @@ async function assertTestTransactionLedgerCanAcceptInput(
     const rawValue = input.quantity ? row.quantity : row.amount;
     const movement = scaledDecimalToBigInt(String(rawValue ?? '0'), scale);
 
-    return row.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    return isPositionDecreasingTestTransactionKind(row.kind)
       ? total - movement
       : total + movement;
   }, BigInt(0));
@@ -1315,6 +1440,15 @@ async function assertTestTransactionLedgerCanAcceptInput(
       CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
     );
   }
+}
+
+function isPositionDecreasingTestTransactionKind(
+  kind: PortfolioTransactionKind,
+) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
 }
 
 function scaledDecimalToBigInt(value: string, scale: number) {

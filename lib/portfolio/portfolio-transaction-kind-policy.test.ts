@@ -9,6 +9,7 @@ import {
   getPortfolioAccountLevelTransactionKinds,
   getPortfolioPositionLinkedTransactionKinds,
   isPortfolioAccountLevelTransactionKind,
+  isPortfolioArbitrageAllowedForAccountKind,
   isPortfolioPositionLinkedTransactionKind,
   isPortfolioTransactionKindAllowedForAccountKind,
 } from './portfolio-transaction-kind-policy';
@@ -73,5 +74,46 @@ describe('portfolio transaction-kind policy', () => {
         PORTFOLIO_TRANSACTION_KINDS.dividend,
       ),
     ).toBe(false);
+  });
+
+  it('keeps raw arbitrage rows out of the generic transaction picker', () => {
+    expect(
+      getPortfolioPositionLinkedTransactionKinds(
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      ),
+    ).not.toEqual(
+      expect.arrayContaining([
+        PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+        PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+      ]),
+    );
+    expect(
+      isPortfolioTransactionKindAllowedForAccountKind(
+        PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+      ),
+    ).toBe(false);
+  });
+
+  it('allows paired arbitrage only for assurance-vie and retirement or employee savings wrappers', () => {
+    for (const accountKind of [
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      PORTFOLIO_ACCOUNT_KINDS.per,
+      PORTFOLIO_ACCOUNT_KINDS.pee,
+      PORTFOLIO_ACCOUNT_KINDS.perco,
+    ]) {
+      expect(isPortfolioArbitrageAllowedForAccountKind(accountKind)).toBe(true);
+    }
+
+    for (const accountKind of [
+      PORTFOLIO_ACCOUNT_KINDS.pea,
+      PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      PORTFOLIO_ACCOUNT_KINDS.crypto,
+      PORTFOLIO_ACCOUNT_KINDS.livretA,
+    ]) {
+      expect(isPortfolioArbitrageAllowedForAccountKind(accountKind)).toBe(
+        false,
+      );
+    }
   });
 });

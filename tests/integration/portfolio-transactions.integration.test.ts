@@ -13,6 +13,7 @@ import {
 import { createPortfolioAccount } from '@/lib/portfolio/portfolio-accounts';
 import {
   CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  createPortfolioArbitrage,
   createPortfolioTransaction,
 } from '@/lib/portfolio/portfolio-transactions';
 
@@ -255,6 +256,100 @@ describe('portfolio transaction integration', () => {
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
     });
+  });
+
+  it('creates a paired arbitrage atomically for an assurance-vie account', async () => {
+    const user = await seedUser({
+      email: 'paired-arbitrage@example.com',
+      name: 'Paired Arbitrage',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'Assurance-vie arbitrage',
+      kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    });
+    const sourcePosition = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'FUND',
+      label: 'Fonds euros Suravenir',
+      isin: 'FR001400XYZ1',
+    });
+    const targetPosition = await seedPortfolioPosition({
+      accountId: account.id,
+      assetType: 'OPCVM',
+      label: 'OPCVM Monde',
+      isin: 'FR001400XYZ2',
+    });
+    const transactionDb = createPortfolioTransactionDb();
+    const listTransactions = (_profileId: string, accountId: string) =>
+      transactionDb.listPortfolioTransactionsByAccountId(accountId);
+
+    await createPortfolioTransaction(
+      transactionDb.findAccessiblePortfolioAccount,
+      transactionDb.findAccessiblePortfolioPosition,
+      transactionDb.createPortfolioTransactionRecord,
+      {
+        profileId: user.profileId,
+        accountKind: account.kind,
+        accountId: account.id,
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        executedAt: '2026-05-01',
+        positionId: sourcePosition.id,
+        amount: '1500',
+      },
+      listTransactions,
+    );
+
+    await expect(
+      createPortfolioArbitrage(
+        transactionDb.findAccessiblePortfolioAccount,
+        transactionDb.findAccessiblePortfolioPosition,
+        transactionDb.createPortfolioArbitrageRecord,
+        {
+          profileId: user.profileId,
+          accountKind: account.kind,
+          accountId: account.id,
+          sourcePositionId: sourcePosition.id,
+          targetPositionId: targetPosition.id,
+          amount: '1000',
+          feeAmount: '5',
+          executedAt: '2026-05-02',
+          description: 'Arbitrage vers UC',
+        },
+        listTransactions,
+      ),
+    ).resolves.toMatchObject({
+      ok: true,
+      transactions: [
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          amount: '1000',
+          feeAmount: '5',
+          portfolioPositionId: sourcePosition.id,
+        },
+        {
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+          amount: '995',
+          feeAmount: null,
+          portfolioPositionId: targetPosition.id,
+        },
+      ],
+    });
+
+    await expect(
+      transactionDb.listPortfolioTransactionsByAccountId(account.id),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          amount: '1000',
+        }),
+        expect.objectContaining({
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+          amount: '995',
+        }),
+      ]),
+    );
   });
 
   it('serializes concurrent sells so one succeeds and one is rejected', async () => {

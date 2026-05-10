@@ -13,10 +13,12 @@ import {
   calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
   calculatePortfolioPositionHoldings,
+  createPortfolioArbitrage,
   createPortfolioTransaction,
   type FindAccessiblePortfolioAccount,
   type FindAccessiblePortfolioPosition,
   type ListAccessiblePortfolioTransactions,
+  type PersistPortfolioArbitrage,
   type PersistPortfolioTransaction,
   type PersistUpdatedPortfolioTransaction,
   updatePortfolioTransaction,
@@ -743,6 +745,86 @@ describe('portfolio transaction services', () => {
     });
   });
 
+  it('validates a normalized persisted arbitrage sortant against amount-based holding', () => {
+    expect(
+      validatePersistedSellDoesNotExceedHolding(
+        {
+          amount: '1250.00',
+          assetIsin: 'FR001400XYZ1',
+          assetLabel: 'Fonds euros Suravenir',
+          assetSymbol: null,
+          assetType: 'FUND',
+          currency: 'EUR',
+          description: null,
+          executedAt: new Date('2025-12-08T00:00:00.000Z'),
+          feeAmount: null,
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          portfolioAccountId: 'account-1',
+          portfolioPositionId: 'position-1',
+          profileId: 'profile-1',
+          quantity: null,
+          unitPrice: null,
+        },
+        'LIFE_INSURANCE',
+        [
+          createTransactionSummary({
+            id: 'opening-1',
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-1',
+          }),
+        ],
+      ),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+  });
+
+  it('rejects an arbitrage that is impossible on its submitted date even when current holding is enough', () => {
+    expect(
+      validatePersistedSellDoesNotExceedHolding(
+        {
+          amount: '1250.00',
+          assetIsin: 'FR001400XYZ1',
+          assetLabel: 'Fonds euros Suravenir',
+          assetSymbol: null,
+          assetType: 'FUND',
+          currency: 'EUR',
+          description: null,
+          executedAt: new Date('2025-02-01T00:00:00.000Z'),
+          feeAmount: null,
+          kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+          portfolioAccountId: 'account-1',
+          portfolioPositionId: 'position-1',
+          profileId: 'profile-1',
+          quantity: null,
+          unitPrice: null,
+        },
+        'LIFE_INSURANCE',
+        [
+          createTransactionSummary({
+            id: 'opening-1',
+            amount: '1000.00',
+            executedAt: new Date('2025-01-01T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-1',
+          }),
+          createTransactionSummary({
+            id: 'opening-2',
+            amount: '1000.00',
+            executedAt: new Date('2025-03-01T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-1',
+          }),
+        ],
+      ),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
+    });
+  });
+
   it('rejects a ledger where editing an old buy would make a later sell negative', () => {
     expect(
       validatePortfolioTransactionLedgerNeverNegative('PEA', [
@@ -1090,6 +1172,182 @@ describe('portfolio transaction services', () => {
       quantity: null,
       unitPrice: null,
     });
+  });
+
+  it('creates a paired assurance-vie arbitrage with one source and one target row', async () => {
+    const sourceTransaction = createTransactionSummary({
+      id: 'arbitrage-out-1',
+      amount: '1000.00',
+      feeAmount: '5.00',
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+      portfolioPositionId: 'source-position',
+    });
+    const targetTransaction = createTransactionSummary({
+      id: 'arbitrage-in-1',
+      amount: '995.00',
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+      portfolioPositionId: 'target-position',
+    });
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistPortfolioArbitrage =
+      jest.fn() as jest.MockedFunction<PersistPortfolioArbitrage>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'LIFE_INSURANCE',
+    });
+    findAccessiblePortfolioPosition.mockImplementation(
+      async (_profileId, _accountId, positionId) =>
+        positionId === 'source-position'
+          ? {
+              id: 'source-position',
+              assetType: 'FUND',
+              isin: 'FR001400XYZ1',
+              label: 'Fonds euros Suravenir',
+              symbol: null,
+            }
+          : {
+              id: 'target-position',
+              assetType: 'OPCVM',
+              isin: 'FR001400XYZ2',
+              label: 'OPCVM Monde',
+              symbol: null,
+            },
+    );
+    listAccessiblePortfolioTransactions.mockResolvedValue([
+      createTransactionSummary({
+        id: 'opening-1',
+        amount: '1500.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'source-position',
+      }),
+    ]);
+    persistPortfolioArbitrage.mockResolvedValue([
+      sourceTransaction,
+      targetTransaction,
+    ]);
+
+    await expect(
+      createPortfolioArbitrage(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioArbitrage,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          sourcePositionId: 'source-position',
+          targetPositionId: 'target-position',
+          amount: '1000',
+          feeAmount: '5',
+          executedAt: '2025-12-08',
+          description: '  Arbitrage vers UC  ',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: true,
+      transactions: [sourceTransaction, targetTransaction],
+    });
+
+    expect(persistPortfolioArbitrage).toHaveBeenCalledWith({
+      source: expect.objectContaining({
+        amount: '1000.00',
+        description: 'Arbitrage vers UC',
+        feeAmount: '5.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        portfolioPositionId: 'source-position',
+      }),
+      target: expect.objectContaining({
+        amount: '995.00',
+        description: 'Arbitrage vers UC',
+        feeAmount: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+        portfolioPositionId: 'target-position',
+      }),
+    });
+  });
+
+  it('rejects paired arbitrage when fees consume the full source amount', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistPortfolioArbitrage =
+      jest.fn() as jest.MockedFunction<PersistPortfolioArbitrage>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'LIFE_INSURANCE',
+    });
+
+    await expect(
+      createPortfolioArbitrage(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioArbitrage,
+        {
+          profileId: 'profile-1',
+          accountKind: 'LIFE_INSURANCE',
+          accountId: 'account-1',
+          sourcePositionId: 'source-position',
+          targetPositionId: 'target-position',
+          amount: '1000',
+          feeAmount: '1000',
+          executedAt: '2025-12-08',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    });
+    expect(persistPortfolioArbitrage).not.toHaveBeenCalled();
+  });
+
+  it('rejects paired arbitrage when the account wrapper does not support it', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const listAccessiblePortfolioTransactions =
+      jest.fn() as jest.MockedFunction<ListAccessiblePortfolioTransactions>;
+    const persistPortfolioArbitrage =
+      jest.fn() as jest.MockedFunction<PersistPortfolioArbitrage>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-1',
+      kind: 'PEA',
+    });
+
+    await expect(
+      createPortfolioArbitrage(
+        findAccessiblePortfolioAccount,
+        findAccessiblePortfolioPosition,
+        persistPortfolioArbitrage,
+        {
+          profileId: 'profile-1',
+          accountKind: 'PEA',
+          accountId: 'account-1',
+          sourcePositionId: 'source-position',
+          targetPositionId: 'target-position',
+          amount: '1000',
+          executedAt: '2025-12-08',
+        },
+        listAccessiblePortfolioTransactions,
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
+    });
+    expect(persistPortfolioArbitrage).not.toHaveBeenCalled();
   });
 
   it('normalizes a PEA fund buy as an amount-based trade from position capabilities', async () => {
@@ -1645,6 +1903,70 @@ describe('portfolio transaction services', () => {
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '1150.00',
+      }),
+    ]);
+  });
+
+  it('derives assurance-vie holdings from arbitrage in and out movements', () => {
+    const positions: PortfolioPositionSummary[] = [
+      {
+        id: 'source-position',
+        assetType: 'FUND',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'FR001400XYZ1',
+        label: 'Fonds euros Suravenir',
+        symbol: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+      {
+        id: 'target-position',
+        assetType: 'FUND',
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        isin: 'FR001400XYZ2',
+        label: 'UC Monde',
+        symbol: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ];
+    const transactions: PortfolioTransactionSummary[] = [
+      createTransactionSummary({
+        id: 'opening-1',
+        amount: '2000.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        portfolioPositionId: 'source-position',
+      }),
+      createTransactionSummary({
+        id: 'out-1',
+        amount: '700.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        portfolioPositionId: 'source-position',
+      }),
+      createTransactionSummary({
+        id: 'in-1',
+        amount: '700.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+        portfolioPositionId: 'target-position',
+      }),
+    ];
+
+    expect(
+      calculatePortfolioPositionHoldings(
+        'LIFE_INSURANCE',
+        positions,
+        transactions,
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'source-position',
+        hasLinkedHistory: true,
+        holdingMetric: 'AMOUNT',
+        holdingValue: '1300.00',
+      }),
+      expect.objectContaining({
+        id: 'target-position',
+        hasLinkedHistory: true,
+        holdingMetric: 'AMOUNT',
+        holdingValue: '700.00',
       }),
     ]);
   });

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 /**
  * @fileoverview Pure portfolio-transaction service helpers plus account and
  * position state derivation.
@@ -16,7 +18,6 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 import {
-  calculatePositionHoldingBeforeSubmittedTransaction,
   calculatePortfolioAccountCashBalance,
   calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
@@ -27,7 +28,10 @@ import {
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
 import { isPortfolioPositionTransactionKindAllowedForAssetType } from './portfolio-position-transaction-rules';
-import { isPortfolioTransactionKindAllowedForAccountKind } from './portfolio-transaction-kind-policy';
+import {
+  isPortfolioArbitrageAllowedForAccountKind,
+  isPortfolioTransactionKindAllowedForAccountKind,
+} from './portfolio-transaction-kind-policy';
 export type { PortfolioIncomeAndFeesSummary } from './portfolio-ledger';
 
 export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
@@ -77,6 +81,7 @@ export type PersistPortfolioTransactionInput = {
   portfolioPositionId: string | null;
   profileId: string;
   quantity: string | null;
+  transactionGroupId?: string | null;
   unitPrice: string | null;
 };
 
@@ -99,6 +104,12 @@ export type PersistPortfolioTransaction = (
   input: PersistPortfolioTransactionInput,
 ) => Promise<PortfolioTransactionSummary>;
 
+export type PersistPortfolioArbitrage = (
+  input: PersistPortfolioArbitrageInput,
+) => Promise<
+  readonly [PortfolioTransactionSummary, PortfolioTransactionSummary]
+>;
+
 export type UpdatePortfolioTransactionInput =
   CreatePortfolioTransactionInput & {
     transactionId: string;
@@ -106,7 +117,9 @@ export type UpdatePortfolioTransactionInput =
 
 type PositionTradeTransactionKind =
   | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'];
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['arbitrageIn']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['arbitrageOut'];
 
 export type PersistUpdatedPortfolioTransaction = (
   transactionId: string,
@@ -139,6 +152,33 @@ export type CreatePortfolioTransactionResult =
   | { ok: true; transaction: PortfolioTransactionSummary }
   | { code: CreatePortfolioTransactionErrorCode; ok: false };
 
+export type CreatePortfolioArbitrageInput = {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  amount?: string | null | undefined;
+  description?: string | null | undefined;
+  executedAt?: string | null | undefined;
+  feeAmount?: string | null | undefined;
+  profileId: string;
+  sourcePositionId?: string | null | undefined;
+  targetPositionId?: string | null | undefined;
+};
+
+export type PersistPortfolioArbitrageInput = {
+  source: PersistPortfolioTransactionInput;
+  target: PersistPortfolioTransactionInput;
+};
+
+export type CreatePortfolioArbitrageResult =
+  | {
+      ok: true;
+      transactions: readonly [
+        PortfolioTransactionSummary,
+        PortfolioTransactionSummary,
+      ];
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false };
+
 export {
   calculatePortfolioAccountCashBalance,
   calculatePortfolioIncomeAndFees,
@@ -152,6 +192,16 @@ type NormalizedTransactionPayload = {
   positionId: string | null;
   quantity: string | null;
   unitPrice: string | null;
+};
+
+type NormalizedArbitragePayload = {
+  amount: string;
+  description: string | null;
+  executedAt: Date;
+  feeAmount: string | null;
+  sourcePositionId: string;
+  targetAmount: string;
+  targetPositionId: string;
 };
 
 /**
@@ -230,6 +280,274 @@ export async function updatePortfolioTransaction(
   } catch (error) {
     return mapPortfolioTransactionPersistenceError(error);
   }
+}
+
+/**
+ * Creates one support-to-support arbitrage as two ledger rows in one
+ * persistence transaction.
+ */
+export async function createPortfolioArbitrage(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  persistPortfolioArbitrage: PersistPortfolioArbitrage,
+  input: CreatePortfolioArbitrageInput,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
+): Promise<CreatePortfolioArbitrageResult> {
+  const resolvedInput = await resolvePortfolioArbitragePersistenceInput(
+    findAccessiblePortfolioAccount,
+    findAccessiblePortfolioPosition,
+    listAccessiblePortfolioTransactions,
+    input,
+  );
+
+  if (!resolvedInput.ok) {
+    return resolvedInput;
+  }
+
+  try {
+    const transactions = await persistPortfolioArbitrage(resolvedInput.payload);
+
+    return {
+      ok: true,
+      transactions,
+    };
+  } catch (error) {
+    return mapPortfolioTransactionPersistenceError(error);
+  }
+}
+
+async function resolvePortfolioArbitragePersistenceInput(
+  findAccessiblePortfolioAccount: FindAccessiblePortfolioAccount,
+  findAccessiblePortfolioPosition: FindAccessiblePortfolioPosition,
+  listAccessiblePortfolioTransactions: ListAccessiblePortfolioTransactions,
+  input: CreatePortfolioArbitrageInput,
+): Promise<
+  | { ok: true; payload: PersistPortfolioArbitrageInput }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false }
+> {
+  const accessibleAccount = await findAccessiblePortfolioAccount(
+    input.profileId,
+    input.accountId,
+  );
+
+  if (!accessibleAccount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
+    };
+  }
+
+  if (!isPortfolioArbitrageAllowedForAccountKind(accessibleAccount.kind)) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidKind,
+    };
+  }
+
+  const normalizedInput = normalizePortfolioArbitrageInput(input);
+
+  if (!normalizedInput.ok) {
+    return normalizedInput;
+  }
+
+  const sourcePosition = await findAccessiblePortfolioPosition(
+    input.profileId,
+    input.accountId,
+    normalizedInput.payload.sourcePositionId,
+  );
+  const targetPosition = await findAccessiblePortfolioPosition(
+    input.profileId,
+    input.accountId,
+    normalizedInput.payload.targetPositionId,
+  );
+
+  if (!sourcePosition || !targetPosition) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound,
+    };
+  }
+
+  const commonInput = {
+    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+    description: normalizedInput.payload.description,
+    executedAt: normalizedInput.payload.executedAt,
+    portfolioAccountId: accessibleAccount.id,
+    profileId: input.profileId,
+    quantity: null,
+    transactionGroupId: randomUUID(),
+    unitPrice: null,
+  };
+  const sourcePayload: PersistPortfolioTransactionInput = {
+    ...commonInput,
+    amount: normalizedInput.payload.amount,
+    assetIsin: sourcePosition.isin,
+    assetLabel: sourcePosition.label,
+    assetSymbol: sourcePosition.symbol,
+    assetType: sourcePosition.assetType,
+    feeAmount: normalizedInput.payload.feeAmount,
+    kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+    portfolioPositionId: sourcePosition.id,
+  };
+  const targetPayload: PersistPortfolioTransactionInput = {
+    ...commonInput,
+    amount: normalizedInput.payload.targetAmount,
+    assetIsin: targetPosition.isin,
+    assetLabel: targetPosition.label,
+    assetSymbol: targetPosition.symbol,
+    assetType: targetPosition.assetType,
+    feeAmount: null,
+    kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+    portfolioPositionId: targetPosition.id,
+  };
+  const transactions = await listAccessiblePortfolioTransactions(
+    input.profileId,
+    accessibleAccount.id,
+  );
+  const holdingCheck = validatePersistedSellDoesNotExceedHolding(
+    sourcePayload,
+    accessibleAccount.kind,
+    transactions,
+  );
+
+  if (!holdingCheck.ok) {
+    return holdingCheck;
+  }
+
+  const ledgerCheck = validatePortfolioTransactionLedgerNeverNegative(
+    accessibleAccount.kind,
+    [
+      ...transactions,
+      createPortfolioTransactionSummaryFromInput(sourcePayload),
+      createPortfolioTransactionSummaryFromInput(targetPayload),
+    ],
+  );
+
+  if (!ledgerCheck.ok) {
+    return ledgerCheck;
+  }
+
+  return {
+    ok: true,
+    payload: {
+      source: sourcePayload,
+      target: targetPayload,
+    },
+  };
+}
+
+function normalizePortfolioArbitrageInput(
+  input: CreatePortfolioArbitrageInput,
+):
+  | { ok: true; payload: NormalizedArbitragePayload }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const positionIds = normalizePortfolioArbitragePositionIds(input);
+
+  if (!positionIds.ok) {
+    return positionIds;
+  }
+
+  const amounts = normalizePortfolioArbitrageAmounts(input);
+
+  if (!amounts.ok) {
+    return amounts;
+  }
+
+  const executedAt = normalizeDateOnly(input.executedAt);
+
+  if (!executedAt) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidExecutedAt,
+    };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      ...positionIds.payload,
+      ...amounts.payload,
+      description: normalizeOptionalText(input.description),
+      executedAt,
+    },
+  };
+}
+
+function normalizePortfolioArbitragePositionIds(
+  input: CreatePortfolioArbitrageInput,
+):
+  | {
+      ok: true;
+      payload: Pick<
+        NormalizedArbitragePayload,
+        'sourcePositionId' | 'targetPositionId'
+      >;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const sourcePositionId = normalizeRequiredText(input.sourcePositionId);
+  const targetPositionId = normalizeRequiredText(input.targetPositionId);
+
+  if (
+    !sourcePositionId ||
+    !targetPositionId ||
+    sourcePositionId === targetPositionId
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidPositionId,
+    };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      sourcePositionId,
+      targetPositionId,
+    },
+  };
+}
+
+function normalizePortfolioArbitrageAmounts(
+  input: CreatePortfolioArbitrageInput,
+):
+  | {
+      ok: true;
+      payload: Pick<
+        NormalizedArbitragePayload,
+        'amount' | 'feeAmount' | 'targetAmount'
+      >;
+    }
+  | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  const amount = normalizeMoneyAmount(input.amount);
+
+  if (!amount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidAmount,
+    };
+  }
+
+  const feeAmount = normalizeOptionalFeeAmount(input.feeAmount);
+  const targetAmount =
+    feeAmount === undefined
+      ? null
+      : calculateArbitrageTargetAmount(amount, feeAmount);
+
+  if (feeAmount === undefined || !targetAmount) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidFeeAmount,
+    };
+  }
+
+  return {
+    ok: true,
+    payload: {
+      amount,
+      feeAmount,
+      targetAmount,
+    },
+  };
 }
 
 /**
@@ -345,14 +663,14 @@ async function resolveSubmittedPositionAssetTypeForCapabilities(
 }
 
 /**
- * Validates a normalized sell transaction against the current persisted
- * account ledger.
+ * Validates a normalized decreasing transaction against the proposed
+ * chronological account ledger.
  *
  * @param input Normalized transaction payload being persisted.
  * @param accountKind Account model that controls holding semantics.
  * @param transactions Current account transaction ledger.
- * @param ignoredTransactionId Existing edited transaction to exclude from the
- * holding calculation.
+ * @param ignoredTransactionId Existing edited transaction to replace in the
+ * proposed ledger.
  * @returns A success marker or the stable sell-exceeds-holding error.
  */
 export function validatePersistedSellDoesNotExceedHolding(
@@ -362,45 +680,43 @@ export function validatePersistedSellDoesNotExceedHolding(
   ignoredTransactionId: string | null = null,
 ): { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false } {
   if (
-    input.kind !== PORTFOLIO_TRANSACTION_KINDS.sell ||
+    !isPositionDecreasingTransactionKind(input.kind) ||
     !input.portfolioPositionId
   ) {
     return { ok: true };
   }
 
-  const currentHolding = calculatePositionHoldingBeforeSubmittedTransaction(
+  return validatePortfolioTransactionLedgerNeverNegative(
     accountKind,
-    input.assetType,
-    input.portfolioPositionId,
-    transactions,
-    ignoredTransactionId,
+    getProposedPortfolioTransactionLedger(
+      input,
+      transactions,
+      ignoredTransactionId,
+    ),
   );
-  const sellValue =
-    getPortfolioPositionTradeInputMode(accountKind, input.assetType) ===
-    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-      ? input.amount
-      : input.quantity;
+}
 
-  if (!sellValue) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.invalidQuantity,
-    };
+function getProposedPortfolioTransactionLedger(
+  input: PersistPortfolioTransactionInput,
+  transactions: readonly PortfolioTransactionSummary[],
+  ignoredTransactionId: string | null,
+) {
+  if (!ignoredTransactionId) {
+    return [...transactions, createPortfolioTransactionSummaryFromInput(input)];
   }
 
-  const scale =
-    getPortfolioPositionTradeInputMode(accountKind, input.assetType) ===
-    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-      ? 2
-      : 8;
-
-  return scaledDecimalToBigInt(sellValue, scale) >
-    scaledDecimalToBigInt(currentHolding, scale)
-    ? {
-        ok: false,
-        code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
-      }
-    : { ok: true };
+  return transactions.map((transaction) =>
+    transaction.id === ignoredTransactionId
+      ? createPortfolioTransactionSummaryFromInput(
+          input,
+          ignoredTransactionId,
+          {
+            createdAt: transaction.createdAt,
+            updatedAt: transaction.updatedAt,
+          },
+        )
+      : transaction,
+  );
 }
 
 /**
@@ -468,6 +784,35 @@ function mapPortfolioTransactionPersistenceError(error: unknown) {
   throw error;
 }
 
+function createPortfolioTransactionSummaryFromInput(
+  input: PersistPortfolioTransactionInput,
+  id = '',
+  timestamps: { createdAt: Date; updatedAt: Date } = {
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+): PortfolioTransactionSummary {
+  return {
+    id,
+    amount: input.amount,
+    assetIsin: input.assetIsin,
+    assetLabel: input.assetLabel,
+    assetSymbol: input.assetSymbol,
+    assetType: input.assetType,
+    createdAt: timestamps.createdAt,
+    currency: input.currency,
+    description: input.description,
+    executedAt: input.executedAt,
+    feeAmount: input.feeAmount,
+    kind: input.kind,
+    portfolioPositionId: input.portfolioPositionId,
+    quantity: input.quantity,
+    transactionGroupId: input.transactionGroupId ?? null,
+    unitPrice: input.unitPrice,
+    updatedAt: timestamps.updatedAt,
+  };
+}
+
 function getIgnoredTransactionId(input: CreatePortfolioTransactionInput) {
   return 'transactionId' in input && typeof input.transactionId === 'string'
     ? input.transactionId
@@ -498,7 +843,7 @@ function getPortfolioTransactionHoldingMovement(
 
   const value = scaledDecimalToBigInt(rawValue, scale);
 
-  return transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell ? -value : value;
+  return isPositionDecreasingTransactionKind(transaction.kind) ? -value : value;
 }
 
 /**
@@ -666,10 +1011,14 @@ function isPositionTradeTransactionKind(
   value: PortfolioTransactionKind,
 ): value is
   | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'] {
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['arbitrageIn']
+  | (typeof PORTFOLIO_TRANSACTION_KINDS)['arbitrageOut'] {
   return (
     value === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    value === PORTFOLIO_TRANSACTION_KINDS.sell
+    value === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    value === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    value === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -723,7 +1072,9 @@ function isPositionHoldingTransactionKind(kind: PortfolioTransactionKind) {
   return (
     kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 
@@ -1147,13 +1498,11 @@ function normalizeDateOnly(value?: string | null) {
 }
 
 /**
- * Computes the net cash impact of one buy or sell expressed with quantity and
- * unit price.
+ * Computes the persisted account impact of one position trade expressed with
+ * quantity and unit price.
  */
 function calculateTradeTransactionAmount(
-  kind:
-    | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-    | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
+  kind: PositionTradeTransactionKind,
   quantity: string,
   unitPrice: string,
   feeAmount: string | null,
@@ -1163,10 +1512,11 @@ function calculateTradeTransactionAmount(
   const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
   const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
 
-  const netMinorUnits =
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy
-      ? grossInMinorUnits + feeInMinorUnits
-      : grossInMinorUnits - feeInMinorUnits;
+  const netMinorUnits = calculateNetTradeMinorUnits(
+    kind,
+    grossInMinorUnits,
+    feeInMinorUnits,
+  );
 
   if (netMinorUnits <= 0) {
     return null;
@@ -1176,29 +1526,65 @@ function calculateTradeTransactionAmount(
 }
 
 /**
- * Computes the net cash impact of one buy or sell already expressed as a gross
- * amount.
+ * Computes the persisted account impact of one position trade already
+ * expressed as a gross amount.
  */
 function calculateTradeTransactionAmountFromGrossAmount(
-  kind:
-    | (typeof PORTFOLIO_TRANSACTION_KINDS)['buy']
-    | (typeof PORTFOLIO_TRANSACTION_KINDS)['sell'],
+  kind: PositionTradeTransactionKind,
   amount: string,
   feeAmount: string | null,
 ) {
   const grossInMinorUnits = moneyAmountToMinorUnits(amount);
   const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
 
-  const netMinorUnits =
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy
-      ? grossInMinorUnits + feeInMinorUnits
-      : grossInMinorUnits - feeInMinorUnits;
+  const netMinorUnits = calculateNetTradeMinorUnits(
+    kind,
+    grossInMinorUnits,
+    feeInMinorUnits,
+  );
 
   if (netMinorUnits <= 0) {
     return null;
   }
 
   return minorUnitsToMoneyAmount(netMinorUnits);
+}
+
+function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  );
+}
+
+function calculateNetTradeMinorUnits(
+  kind: PositionTradeTransactionKind,
+  grossInMinorUnits: number,
+  feeInMinorUnits: number,
+) {
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
+  ) {
+    return grossInMinorUnits;
+  }
+
+  return kind === PORTFOLIO_TRANSACTION_KINDS.buy
+    ? grossInMinorUnits + feeInMinorUnits
+    : grossInMinorUnits - feeInMinorUnits;
+}
+
+function calculateArbitrageTargetAmount(
+  sourceAmount: string,
+  feeAmount: string | null,
+) {
+  const targetMinorUnits =
+    moneyAmountToMinorUnits(sourceAmount) -
+    (feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0);
+
+  return targetMinorUnits > 0
+    ? minorUnitsToMoneyAmount(targetMinorUnits)
+    : null;
 }
 
 /**

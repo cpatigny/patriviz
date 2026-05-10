@@ -63,6 +63,13 @@ type CreatePrismaPortfolioTransactionMock = (input: {
   unitPrice: string | null;
 }) => Promise<PortfolioTransactionSummary>;
 
+type CreatePrismaPortfolioArbitrageMock = (input: {
+  source: Parameters<CreatePrismaPortfolioTransactionMock>[0];
+  target: Parameters<CreatePrismaPortfolioTransactionMock>[0];
+}) => Promise<
+  readonly [PortfolioTransactionSummary, PortfolioTransactionSummary]
+>;
+
 type FindPrismaPortfolioTransactionByIdForProfileAndAccountMock = (
   profileId: string,
   accountId: string,
@@ -114,6 +121,8 @@ const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const createPrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTransactionMock>;
+const createPrismaPortfolioArbitrageMock =
+  jest.fn() as jest.MockedFunction<CreatePrismaPortfolioArbitrageMock>;
 const findPrismaPortfolioTransactionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioTransactionByIdForProfileAndAccountMock>;
 const findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock =
@@ -141,6 +150,7 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  createPrismaPortfolioArbitrage: createPrismaPortfolioArbitrageMock,
   createPrismaPortfolioTransaction: createPrismaPortfolioTransactionMock,
   deletePrismaPortfolioTransaction: deletePrismaPortfolioTransactionMock,
   findPrismaEditablePortfolioTransactionByIdForProfileAndAccount:
@@ -169,6 +179,7 @@ describe('portfolio transaction actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     createPrismaPortfolioTransactionMock.mockReset();
+    createPrismaPortfolioArbitrageMock.mockReset();
     findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockReset();
     findPrismaPortfolioTransactionByIdForProfileAndAccountMock.mockReset();
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockReset();
@@ -640,6 +651,135 @@ describe('portfolio transaction actions', () => {
       profileId: 'profile-1',
       quantity: '2.00000000',
       unitPrice: '512.30000000',
+    });
+  });
+
+  it('returns a success state after creating a paired arbitrage', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Assurance-vie',
+      kind: 'LIFE_INSURANCE',
+      institution: 'Suravenir',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockImplementation(
+      async (_profileId, _accountId, positionId) =>
+        positionId === 'source-position'
+          ? {
+              id: 'source-position',
+              label: 'Fonds euros Suravenir',
+              symbol: null,
+              isin: 'FR001400XYZ1',
+              assetType: 'FUND',
+            }
+          : {
+              id: 'target-position',
+              label: 'OPCVM Monde',
+              symbol: null,
+              isin: 'FR001400XYZ2',
+              assetType: 'FUND',
+            },
+    );
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue([
+      {
+        id: 'opening-1',
+        portfolioPositionId: 'source-position',
+        kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        amount: '1500.00',
+        assetIsin: 'FR001400XYZ1',
+        assetLabel: 'Fonds euros Suravenir',
+        assetSymbol: null,
+        assetType: 'FUND',
+        currency: 'EUR',
+        description: null,
+        executedAt: new Date('2026-01-01T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    ]);
+    const sourceTransaction = {
+      id: 'arbitrage-out-1',
+      portfolioPositionId: 'source-position',
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+      amount: '1000.00',
+      assetIsin: 'FR001400XYZ1',
+      assetLabel: 'Fonds euros Suravenir',
+      assetSymbol: null,
+      assetType: 'FUND',
+      currency: 'EUR',
+      description: 'Arbitrage vers UC',
+      executedAt: new Date('2026-05-02T00:00:00.000Z'),
+      feeAmount: '5.00',
+      createdAt: new Date('2026-05-02T10:00:00.000Z'),
+      quantity: null,
+      unitPrice: null,
+      updatedAt: new Date('2026-05-02T10:00:00.000Z'),
+    } satisfies PortfolioTransactionSummary;
+    const targetTransaction = {
+      ...sourceTransaction,
+      id: 'arbitrage-in-1',
+      portfolioPositionId: 'target-position',
+      kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+      amount: '995.00',
+      assetIsin: 'FR001400XYZ2',
+      assetLabel: 'OPCVM Monde',
+      feeAmount: null,
+    } satisfies PortfolioTransactionSummary;
+
+    createPrismaPortfolioArbitrageMock.mockResolvedValue([
+      sourceTransaction,
+      targetTransaction,
+    ]);
+
+    const { createPortfolioArbitrageAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'target-position');
+    formData.set('executedAt', '2026-05-02');
+    formData.set('amount', '1000');
+    formData.set('feeAmount', '5');
+    formData.set('description', 'Arbitrage vers UC');
+
+    await expect(
+      createPortfolioArbitrageAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Arbitrage ajouté',
+      status: 'success',
+      transaction: sourceTransaction,
+      transactions: [sourceTransaction, targetTransaction],
+    });
+
+    expect(createPrismaPortfolioArbitrageMock).toHaveBeenCalledWith({
+      source: expect.objectContaining({
+        amount: '1000.00',
+        feeAmount: '5.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        portfolioPositionId: 'source-position',
+      }),
+      target: expect.objectContaining({
+        amount: '995.00',
+        feeAmount: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+        portfolioPositionId: 'target-position',
+      }),
     });
   });
 

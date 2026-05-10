@@ -52,7 +52,14 @@ describe('portfolio position transaction rules', () => {
         PORTFOLIO_POSITION_ASSET_TYPES.fund,
         PORTFOLIO_ACCOUNT_KINDS.perco,
       ),
-    ).toBe('Arbitrage sortant / déblocage');
+    ).toBe('Déblocage');
+    expect(
+      getPortfolioTransactionKindDisplayLabel(
+        PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+        PORTFOLIO_POSITION_ASSET_TYPES.fund,
+        PORTFOLIO_ACCOUNT_KINDS.perco,
+      ),
+    ).toBe('Arbitrage sortant');
   });
 
   it('allows income transactions for cash-like bank savings positions', () => {

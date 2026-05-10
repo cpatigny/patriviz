@@ -125,6 +125,30 @@ describe('demo portfolio data', () => {
     );
   });
 
+  it('includes assurance-vie arbitrage movements for operation QA', () => {
+    const lifeInsuranceAccount = BASE_DEMO_ACCOUNTS.find(
+      (account) => account.key === 'life-insurance',
+    );
+
+    expect(lifeInsuranceAccount?.transactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          amount: '1200',
+          feeAmount: '6',
+          kind: 'ARBITRAGE_OUT',
+          positionKey: 'life-euro-fund',
+          transactionGroupId: 'demo-life-arbitrage-2026-03',
+        }),
+        expect.objectContaining({
+          amount: '1194',
+          kind: 'ARBITRAGE_IN',
+          positionKey: 'life-bond-fund',
+          transactionGroupId: 'demo-life-arbitrage-2026-03',
+        }),
+      ]),
+    );
+  });
+
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));
@@ -306,7 +330,7 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
       positions: 10,
-      transactions: 17,
+      transactions: 19,
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({

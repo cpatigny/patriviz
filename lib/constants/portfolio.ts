@@ -37,6 +37,13 @@ export const PORTFOLIO_ACCOUNT_KIND_LABELS = {
   [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Autre épargne bancaire',
 } as const;
 
+export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
+  PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+  PORTFOLIO_ACCOUNT_KINDS.per,
+  PORTFOLIO_ACCOUNT_KINDS.pee,
+  PORTFOLIO_ACCOUNT_KINDS.perco,
+] as const;
+
 export const PORTFOLIO_ACCOUNT_CATEGORIES = {
   investment: 'INVESTMENT',
   employeeSavings: 'EMPLOYEE_SAVINGS',
@@ -104,6 +111,8 @@ export const PORTFOLIO_TRANSACTION_KINDS = {
   positionOpening: 'POSITION_OPENING',
   buy: 'BUY',
   sell: 'SELL',
+  arbitrageIn: 'ARBITRAGE_IN',
+  arbitrageOut: 'ARBITRAGE_OUT',
   dividend: 'DIVIDEND',
   fee: 'FEE',
 } as const;
@@ -114,6 +123,8 @@ export const PORTFOLIO_TRANSACTION_KIND_LABELS = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]: 'Ouverture',
   [PORTFOLIO_TRANSACTION_KINDS.buy]: 'Achat',
   [PORTFOLIO_TRANSACTION_KINDS.sell]: 'Vente',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]: 'Arbitrage entrant',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]: 'Arbitrage sortant',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]: 'Dividende',
   [PORTFOLIO_TRANSACTION_KINDS.fee]: 'Frais',
 } as const;
@@ -124,6 +135,8 @@ export const PORTFOLIO_TRANSACTION_KIND_DIRECTIONS = {
   [PORTFOLIO_TRANSACTION_KINDS.positionOpening]: 'neutral',
   [PORTFOLIO_TRANSACTION_KINDS.buy]: 'debit',
   [PORTFOLIO_TRANSACTION_KINDS.sell]: 'credit',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageIn]: 'credit',
+  [PORTFOLIO_TRANSACTION_KINDS.arbitrageOut]: 'debit',
   [PORTFOLIO_TRANSACTION_KINDS.dividend]: 'credit',
   [PORTFOLIO_TRANSACTION_KINDS.fee]: 'debit',
 } as const;

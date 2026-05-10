@@ -95,6 +95,7 @@ export type PortfolioTransactionSummary = {
   kind: PortfolioTransactionKind;
   portfolioPositionId: string | null;
   quantity: string | null;
+  transactionGroupId?: string | null;
   unitPrice: string | null;
   updatedAt: Date;
 };

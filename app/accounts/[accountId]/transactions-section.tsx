@@ -54,6 +54,7 @@ import {
   AccountTabEmptyState,
   groupAccountDetailItems,
 } from './account-detail-section-primitives';
+import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import {
   getAccountDetailSubjectCopy,
@@ -137,12 +138,24 @@ export function TransactionsSection({
           <AccountHistoryFiltersBar
             action={
               readOnly ? null : (
-                <AddPortfolioTransactionDialog
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positions}
-                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <AddPortfolioTransactionDialog
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onTransactionCreated={onTransactionCreated}
+                    positions={positions}
+                  />
+                  <AddPortfolioArbitrageDialog
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onTransactionsCreated={(createdTransactions) => {
+                      for (const transaction of createdTransactions) {
+                        onTransactionCreated?.(transaction);
+                      }
+                    }}
+                    positions={positions}
+                  />
+                </div>
               )
             }
             filters={filters}
@@ -347,12 +360,24 @@ export function TransactionsSection({
           description={emptyDescription}
           action={
             readOnly ? null : (
-              <AddPortfolioTransactionDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-              />
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <AddPortfolioTransactionDialog
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  onTransactionCreated={onTransactionCreated}
+                  positions={positions}
+                />
+                <AddPortfolioArbitrageDialog
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  onTransactionsCreated={(createdTransactions) => {
+                    for (const transaction of createdTransactions) {
+                      onTransactionCreated?.(transaction);
+                    }
+                  }}
+                  positions={positions}
+                />
+              </div>
             )
           }
         />
@@ -800,7 +825,9 @@ function isPositionValuationTransaction(
   return (
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
     transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
+    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
   );
 }
 

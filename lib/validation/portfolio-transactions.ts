@@ -93,6 +93,16 @@ export type CreatePortfolioTransactionFormData =
   | CreatePositionOpeningPortfolioTransactionFormData
   | CreatePositionTradePortfolioTransactionFormData;
 
+export type CreatePortfolioArbitrageFormData = {
+  accountId: string;
+  amount: string;
+  description?: string | undefined;
+  executedAt: string;
+  feeAmount?: string | undefined;
+  sourcePositionId: string;
+  targetPositionId: string;
+};
+
 const optionalDescriptionSchema = z
   .string()
   .trim()
@@ -288,6 +298,64 @@ export function parseCreatePortfolioTransactionFormData(
 }
 
 /**
+ * Parses and validates the support-to-support arbitrage creation payload.
+ *
+ * @param formData Raw browser form payload.
+ * @returns Normalized arbitrage form data or one stable form error code.
+ */
+export function parseCreatePortfolioArbitrageFormData(
+  formData: FormData,
+):
+  | { ok: true; data: CreatePortfolioArbitrageFormData }
+  | { code: CreatePortfolioTransactionFormErrorCode; ok: false } {
+  const accountId =
+    getOptionalFormDataString(formData, 'accountId')?.trim() ?? '';
+
+  if (!accountId) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidAccountId,
+    };
+  }
+
+  const result = z
+    .object({
+      amount: positiveMoneyAmountSchema,
+      description: optionalDescriptionSchema,
+      executedAt: z
+        .string()
+        .trim()
+        .regex(/^\d{4}-\d{2}-\d{2}$/),
+      feeAmount: optionalFeeAmountSchema,
+      sourcePositionId: requiredPositionIdSchema,
+      targetPositionId: requiredPositionIdSchema,
+    })
+    .refine((data) => data.sourcePositionId !== data.targetPositionId, {
+      path: ['targetPositionId'],
+    })
+    .safeParse({
+      amount: getOptionalFormDataString(formData, 'amount'),
+      description: getOptionalFormDataString(formData, 'description'),
+      executedAt: getOptionalFormDataString(formData, 'executedAt'),
+      feeAmount: getOptionalFormDataString(formData, 'feeAmount'),
+      sourcePositionId: getOptionalFormDataString(formData, 'sourcePositionId'),
+      targetPositionId: getOptionalFormDataString(formData, 'targetPositionId'),
+    });
+
+  if (!result.success) {
+    return mapCreatePortfolioTransactionFormError(result.error.issues[0]);
+  }
+
+  return {
+    ok: true,
+    data: {
+      accountId,
+      ...result.data,
+    },
+  };
+}
+
+/**
  * Parses position-linked transaction fields using the account-kind-specific
  * schema required by the selected operation kind.
  */
@@ -396,6 +464,10 @@ function mapCreatePortfolioTransactionFormError(
     kind: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidKind,
     positionId: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
     quantity: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidQuantity,
+    sourcePositionId:
+      CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
+    targetPositionId:
+      CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidPositionId,
     unitPrice: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidUnitPrice,
   };
 

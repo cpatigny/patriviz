@@ -135,6 +135,62 @@ describe('portfolio performance', () => {
     });
   });
 
+  it('includes assurance-vie arbitrage movements in amount-tracked cost basis', () => {
+    expect(
+      calculatePortfolioUnrealizedGainLoss([
+        {
+          accountKind: 'LIFE_INSURANCE',
+          positions: [
+            createPosition({ id: 'source-position' }),
+            createPosition({ id: 'target-position' }),
+          ],
+          transactions: [
+            createTransaction({
+              id: 'opening-1',
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+              amount: '2000.00',
+              portfolioPositionId: 'source-position',
+            }),
+            createTransaction({
+              id: 'out-1',
+              kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
+              amount: '700.00',
+              portfolioPositionId: 'source-position',
+            }),
+            createTransaction({
+              id: 'in-1',
+              kind: PORTFOLIO_TRANSACTION_KINDS.arbitrageIn,
+              amount: '700.00',
+              portfolioPositionId: 'target-position',
+            }),
+          ],
+          valuationSnapshots: [
+            createSnapshot({
+              id: 'snapshot-1',
+              portfolioPositionId: 'source-position',
+              value: '1350.00',
+            }),
+            createSnapshot({
+              id: 'snapshot-2',
+              portfolioPositionId: 'target-position',
+              value: '760.00',
+            }),
+          ],
+        },
+      ]),
+    ).toEqual({
+      amount: '110.00',
+      costBasisTotal: '2000.00',
+      currentValueTotal: '2110.00',
+      excludedCashAccountNames: [],
+      excludedCashValueTotal: '0.00',
+      excludedUnmeasurablePositions: [],
+      excludedUnmeasurablePositionsCount: 0,
+      excludedUnmeasurableValueTotal: '0.00',
+      rate: 11000 / 200000,
+    });
+  });
+
   it('ignores sold-out and unvalued positions for unrealized gain/loss', () => {
     expect(
       calculatePortfolioUnrealizedGainLoss([

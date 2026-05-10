@@ -114,9 +114,11 @@ function getSingleBalanceTransactionKindDisplayLabel(
       return 'Solde initial';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
     case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:
       return 'Versement';
     case PORTFOLIO_TRANSACTION_KINDS.sell:
     case PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal:
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageOut:
       return 'Retrait';
     case PORTFOLIO_TRANSACTION_KINDS.dividend:
       return 'Intérêt';
@@ -133,9 +135,13 @@ function getEmployeeSavingsTransactionKindDisplayLabel(
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
       return 'Support déjà détenu';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
-      return 'Versement / arbitrage entrant';
+      return 'Versement';
     case PORTFOLIO_TRANSACTION_KINDS.sell:
-      return 'Arbitrage sortant / déblocage';
+      return 'Déblocage';
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageIn:
+      return 'Arbitrage entrant';
+    case PORTFOLIO_TRANSACTION_KINDS.arbitrageOut:
+      return 'Arbitrage sortant';
     case PORTFOLIO_TRANSACTION_KINDS.cashDeposit:
       return 'Versement sur le plan';
     case PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal:
