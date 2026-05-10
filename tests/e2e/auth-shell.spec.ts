@@ -9,6 +9,7 @@ import {
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
@@ -17,6 +18,7 @@ import {
   seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   sessionCookieName,
   testBaseUrl,
@@ -170,6 +172,28 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
   });
 
+  await seedPortfolioTransaction({
+    accountId: peaAccount.id,
+    amount: '1000',
+    executedAt: new Date('2026-01-01T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: peaAccount.id,
+    amount: '1000',
+    executedAt: new Date('2026-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: peaPosition.id,
+    quantity: '10',
+    unitPrice: '100',
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '500',
+    executedAt: new Date('2026-01-01T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
   await seedPortfolioValuationSnapshot({
     positionId: peaPosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
@@ -195,6 +219,15 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(wealthChart).toContainText('4 700,00 €');
   await expect(wealthChart).toContainText('3 comptes valorisés');
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();
+
+  const investmentValueChart = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Investi vs valeur', { exact: true }),
+  });
+  await expect(investmentValueChart).toContainText('200,00');
+  await expect(investmentValueChart).toContainText('Capital investi');
+  await expect(investmentValueChart).toContainText(
+    'Valeur des investissements',
+  );
 
   const currentWealthCard = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Valeur du patrimoine', { exact: true }),

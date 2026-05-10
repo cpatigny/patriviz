@@ -15,6 +15,7 @@ const listPrismaPortfolioValuationSnapshotsByProfileIdMock =
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioWealthValuationTimelineMock = jest.fn();
 const calculateCurrentPortfolioWealthValueMock = jest.fn();
+const calculatePortfolioInvestmentValueTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 const calculatePortfolioNetCashContributionsMock = jest.fn();
 const calculatePortfolioIncomeAndFeesMock = jest.fn();
@@ -91,6 +92,8 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-performance', () => ({
+  calculatePortfolioInvestmentValueTimeline:
+    calculatePortfolioInvestmentValueTimelineMock,
   calculatePortfolioUnrealizedGainLoss:
     calculatePortfolioUnrealizedGainLossMock,
 }));
@@ -130,6 +133,10 @@ jest.mock('./income-and-fees-card', () => ({
   IncomeAndFeesCard: mockIncomeAndFeesCard,
 }));
 
+jest.mock('./investment-value-chart', () => ({
+  InvestmentValueChart: () => null,
+}));
+
 jest.mock('./net-cash-contributions-card', () => ({
   NetCashContributionsCard: mockNetCashContributionsCard,
 }));
@@ -154,6 +161,7 @@ describe('DashboardPage', () => {
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
     calculatePortfolioWealthValuationTimelineMock.mockReturnValue([]);
     calculateCurrentPortfolioWealthValueMock.mockReturnValue(null);
+    calculatePortfolioInvestmentValueTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
     calculatePortfolioNetCashContributionsMock.mockReturnValue('0.00');
     calculatePortfolioIncomeAndFeesMock.mockReturnValue({
@@ -335,6 +343,34 @@ describe('DashboardPage', () => {
         accountKind: 'LIFE_INSURANCE',
         accountName: 'Assurance-vie',
       }),
+    ]);
+    expect(calculatePortfolioInvestmentValueTimelineMock).toHaveBeenCalledWith([
+      {
+        accountName: 'PEA',
+        accountKind: 'PEA',
+        positions: [position],
+        transactions: [],
+        valuationSnapshots: [snapshot],
+      },
+      {
+        accountName: 'CTO',
+        accountKind: 'BROKERAGE',
+        positions: [],
+        transactions: [transaction],
+        valuationSnapshots: [],
+      },
+      {
+        accountName: 'Assurance-vie',
+        accountKind: 'LIFE_INSURANCE',
+        positions: [],
+        transactions: [
+          {
+            id: 'transaction-2',
+            portfolioAccountId: 'account-3',
+          },
+        ],
+        valuationSnapshots: [],
+      },
     ]);
     expect(mockNetCashContributionsCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({

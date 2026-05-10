@@ -48,6 +48,15 @@ export type PortfolioUnrealizedGainLossExcludedPosition = {
   positionLabel: string;
 };
 
+/**
+ * One dated point comparing invested capital with valued investments.
+ */
+export type PortfolioInvestmentValueTimelinePoint = {
+  investedValue: string;
+  totalValue: string;
+  valuedAt: Date;
+};
+
 type PortfolioUnrealizedGainLossAccountInput = {
   accountName?: string | undefined;
   accountKind: PortfolioAccountKind;
@@ -104,6 +113,46 @@ export function calculatePortfolioEstimatedGainLoss(
         ? amountInMinorUnits / netContributionsInMinorUnits
         : null,
   };
+}
+
+/**
+ * Calculates a historical invested-capital vs valued-investments timeline.
+ *
+ * The calculation uses measurable investable positions held on each timeline
+ * point: bank savings accounts and cash positions are excluded, and positions
+ * with an unusable cost basis are skipped so the two lines remain comparable.
+ *
+ * @param accounts Account histories used to derive dated values and cost basis.
+ * @returns Timeline sorted newest first.
+ */
+export function calculatePortfolioInvestmentValueTimeline(
+  accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+): PortfolioInvestmentValueTimelinePoint[] {
+  const investableAccounts = accounts.filter(
+    (account) => !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
+  );
+  const dayKeys = getSortedValuationDayKeys(investableAccounts);
+
+  return dayKeys
+    .map((dayKey) => {
+      const totals = calculateInvestmentValueTimelinePointTotals(
+        investableAccounts,
+        dayKey,
+      );
+
+      return {
+        investedValue: minorUnitsToMoneyAmount(
+          totals.investedValueInMinorUnits,
+        ),
+        totalValue: minorUnitsToMoneyAmount(totals.totalValueInMinorUnits),
+        valuedAt: new Date(`${dayKey}T00:00:00.000Z`),
+      };
+    })
+    .filter(
+      (point) =>
+        Number(point.investedValue) > 0 || Number(point.totalValue) > 0,
+    )
+    .reverse();
 }
 
 /**
@@ -235,6 +284,76 @@ type PositionCostBasis = {
   isMeasurable: boolean;
   quantity: bigint | null;
 };
+
+function getSortedValuationDayKeys(
+  accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+) {
+  return [
+    ...new Set(
+      accounts.flatMap((account) =>
+        account.valuationSnapshots.map((snapshot) =>
+          snapshot.valuedAt.toISOString().slice(0, 10),
+        ),
+      ),
+    ),
+  ].sort();
+}
+
+function calculateInvestmentValueTimelinePointTotals(
+  accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+  dayKey: string,
+) {
+  let investedValueInMinorUnits = 0;
+  let totalValueInMinorUnits = 0;
+
+  for (const account of accounts) {
+    const snapshotsUpToDay = account.valuationSnapshots.filter(
+      (snapshot) => snapshot.valuedAt.toISOString().slice(0, 10) <= dayKey,
+    );
+    const transactionsUpToDay = account.transactions.filter(
+      (transaction) =>
+        transaction.executedAt.toISOString().slice(0, 10) <= dayKey,
+    );
+    const latestValuationsByPositionId = getLatestValuationsByPositionId(
+      account.positions,
+      snapshotsUpToDay,
+    );
+    const costBasisByPositionId = calculateAccountPositionCostBasis(
+      account.accountKind,
+      account.positions,
+      transactionsUpToDay,
+    );
+
+    for (const position of account.positions) {
+      if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
+        continue;
+      }
+
+      const latestValuation = latestValuationsByPositionId.get(position.id);
+      const costBasis = costBasisByPositionId.get(position.id);
+
+      if (!latestValuation || !costBasis || !isHeldCostBasis(costBasis)) {
+        continue;
+      }
+
+      const latestValueInMinorUnits = moneyAmountToMinorUnits(
+        latestValuation.value,
+      );
+
+      if (!isCoherentValuedCostBasis(costBasis, latestValueInMinorUnits)) {
+        continue;
+      }
+
+      investedValueInMinorUnits += costBasis.costBasisInMinorUnits;
+      totalValueInMinorUnits += latestValueInMinorUnits;
+    }
+  }
+
+  return {
+    investedValueInMinorUnits,
+    totalValueInMinorUnits,
+  };
+}
 
 function isAccountExcludedFromUnrealizedGainLoss(
   accountKind: PortfolioAccountKind,

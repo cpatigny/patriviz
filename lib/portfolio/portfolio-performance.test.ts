@@ -9,6 +9,7 @@ import type {
 
 import {
   calculatePortfolioEstimatedGainLoss,
+  calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
 } from './portfolio-performance';
 
@@ -848,6 +849,139 @@ describe('portfolio performance', () => {
         },
       ]),
     ).toBeNull();
+  });
+
+  it('builds invested capital and valued investments over time', () => {
+    expect(
+      calculatePortfolioInvestmentValueTimeline([
+        {
+          accountName: 'PEA',
+          accountKind: 'PEA',
+          positions: [createPosition({ id: 'position-1' })],
+          transactions: [
+            createTransaction({
+              id: 'transaction-1',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              amount: '1000.00',
+              portfolioPositionId: 'position-1',
+              quantity: '10.00000000',
+              executedAt: new Date('2025-01-05T00:00:00.000Z'),
+            }),
+            createTransaction({
+              id: 'transaction-2',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              amount: '500.00',
+              portfolioPositionId: 'position-1',
+              quantity: '5.00000000',
+              executedAt: new Date('2025-03-05T00:00:00.000Z'),
+            }),
+            createTransaction({
+              id: 'transaction-3',
+              kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+              amount: '400.00',
+              portfolioPositionId: 'position-1',
+              quantity: '4.00000000',
+              executedAt: new Date('2025-04-05T00:00:00.000Z'),
+            }),
+          ],
+          valuationSnapshots: [
+            createSnapshot({
+              id: 'snapshot-1',
+              portfolioPositionId: 'position-1',
+              value: '1100.00',
+              valuedAt: new Date('2025-02-01T00:00:00.000Z'),
+            }),
+            createSnapshot({
+              id: 'snapshot-2',
+              portfolioPositionId: 'position-1',
+              value: '1800.00',
+              valuedAt: new Date('2025-03-31T00:00:00.000Z'),
+            }),
+            createSnapshot({
+              id: 'snapshot-3',
+              portfolioPositionId: 'position-1',
+              value: '990.00',
+              valuedAt: new Date('2025-04-30T00:00:00.000Z'),
+            }),
+          ],
+        },
+      ]),
+    ).toEqual([
+      {
+        investedValue: '1100.00',
+        totalValue: '990.00',
+        valuedAt: new Date('2025-04-30T00:00:00.000Z'),
+      },
+      {
+        investedValue: '1500.00',
+        totalValue: '1800.00',
+        valuedAt: new Date('2025-03-31T00:00:00.000Z'),
+      },
+      {
+        investedValue: '1000.00',
+        totalValue: '1100.00',
+        valuedAt: new Date('2025-02-01T00:00:00.000Z'),
+      },
+    ]);
+  });
+
+  it('excludes bank savings, cash positions, and unmeasurable cost basis from investment timeline', () => {
+    expect(
+      calculatePortfolioInvestmentValueTimeline([
+        {
+          accountName: 'Livret A',
+          accountKind: 'LIVRET_A',
+          positions: [createPosition({ id: 'bank', assetType: 'CASH' })],
+          transactions: [
+            createTransaction({
+              id: 'transaction-bank',
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+              amount: '1000.00',
+              portfolioPositionId: 'bank',
+              executedAt: new Date('2025-01-01T00:00:00.000Z'),
+            }),
+          ],
+          valuationSnapshots: [
+            createSnapshot({
+              id: 'snapshot-bank',
+              portfolioPositionId: 'bank',
+              positionAssetType: 'CASH',
+              value: '1000.00',
+            }),
+          ],
+        },
+        {
+          accountName: 'PEA',
+          accountKind: 'PEA',
+          positions: [
+            createPosition({ id: 'cash', assetType: 'CASH' }),
+            createPosition({ id: 'unmeasurable' }),
+          ],
+          transactions: [
+            createTransaction({
+              id: 'transaction-unmeasurable',
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              amount: '1000.00',
+              portfolioPositionId: 'unmeasurable',
+              quantity: null,
+            }),
+          ],
+          valuationSnapshots: [
+            createSnapshot({
+              id: 'snapshot-cash',
+              portfolioPositionId: 'cash',
+              positionAssetType: 'CASH',
+              value: '500.00',
+            }),
+            createSnapshot({
+              id: 'snapshot-unmeasurable',
+              portfolioPositionId: 'unmeasurable',
+              value: '1200.00',
+            }),
+          ],
+        },
+      ]),
+    ).toEqual([]);
   });
 });
 

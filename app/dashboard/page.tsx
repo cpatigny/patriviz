@@ -13,7 +13,10 @@ import {
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
-import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import {
+  calculatePortfolioInvestmentValueTimeline,
+  calculatePortfolioUnrealizedGainLoss,
+} from '@/lib/portfolio/portfolio-performance';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 import {
   listPrismaPortfolioPositionsByProfileId,
@@ -43,6 +46,7 @@ import { AssetTypeAllocationCard } from './asset-type-allocation-card';
 import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
 import { CurrentWealthCard } from './current-wealth-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
+import { InvestmentValueChart } from './investment-value-chart';
 import { NetCashContributionsCard } from './net-cash-contributions-card';
 import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
 import { WealthEvolutionChart } from './wealth-evolution-chart';
@@ -135,6 +139,15 @@ export default async function DashboardPage() {
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
+  const investmentValueTimeline = calculatePortfolioInvestmentValueTimeline(
+    accountAnalytics.map((account) => ({
+      accountName: account.accountName,
+      accountKind: account.accountKind,
+      positions: account.positions,
+      transactions: account.transactions,
+      valuationSnapshots: account.valuationSnapshots,
+    })),
+  );
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss(
     accountAnalytics.map((account) => ({
       accountName: account.accountName,
@@ -211,6 +224,10 @@ export default async function DashboardPage() {
         <WealthEvolutionChart
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           timeline={wealthTimeline}
+        />
+        <InvestmentValueChart
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          timeline={investmentValueTimeline}
         />
 
         <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
