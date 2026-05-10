@@ -27,6 +27,7 @@ describe('AccountSummaryCards', () => {
           confidence: 'high',
           estimatedTaxCents: 0,
           grossValueCents: 120000,
+          missingInputs: [],
           notEstimableReason: null,
           ruleId: null,
           ruleLabel: 'Épargne réglementée exonérée',
@@ -65,6 +66,7 @@ describe('AccountSummaryCards', () => {
           confidence: 'medium',
           estimatedTaxCents: 10000,
           grossValueCents: 120000,
+          missingInputs: [],
           notEstimableReason: null,
           ruleId: 'PFU_2026_CAPITAL_INCOME',
           ruleLabel: 'PEA',
@@ -92,9 +94,15 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('+71,4 %')).toBeInTheDocument();
     expect(screen.getByText('400,00 €')).toBeInTheDocument();
     expect(screen.queryByText(/règle appliquée/i)).not.toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
-    );
+    expect(
+      screen.queryByText('Estimation hors cas particuliers.'),
+    ).not.toBeInTheDocument();
+    const taxDetailsButtons = screen.getAllByRole('button', {
+      name: 'Voir le détail fiscal',
+    });
+
+    expect(taxDetailsButtons).toHaveLength(2);
+    fireEvent.click(taxDetailsButtons[0]!);
     expect(
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
     ).toBeInTheDocument();
@@ -125,6 +133,7 @@ describe('AccountSummaryCards', () => {
           confidence: 'low',
           estimatedTaxCents: null,
           grossValueCents: 120000,
+          missingInputs: ['missing_exit_mode', 'missing_tax_profile'],
           notEstimableReason: 'requires_tax_profile',
           ruleId: null,
           ruleLabel: 'Fiscalité dépendante du mode de sortie',
@@ -143,6 +152,10 @@ describe('AccountSummaryCards', () => {
     );
 
     expect(screen.getAllByText('Non estimable').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Non estimable en v1.')).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
+    );
     expect(screen.getByText('Non estimable en v1.')).toBeInTheDocument();
   });
 });
@@ -190,6 +203,7 @@ const accountUnrealizedGainTaxEstimateFixture: PortfolioUnrealizedGainTaxEstimat
     confidence: 'medium',
     estimatedTaxCents: 10000,
     grossGainCents: 50000,
+    missingInputs: [],
     notEstimableReason: null,
     ruleId: 'PFU_2026_CAPITAL_INCOME',
     ruleLabel: 'PEA',

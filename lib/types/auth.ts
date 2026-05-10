@@ -10,6 +10,7 @@ export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 export type ProfileSummary = {
   displayName: string | null;
   id: string;
+  taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
 };
 
 export type AllowlistEntry = {

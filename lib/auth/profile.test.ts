@@ -35,6 +35,7 @@ describe('resolveCurrentProfile', () => {
       profile: {
         displayName: 'Owner',
         id: 'profile-id',
+        taxHouseholdStatus: null,
       },
     };
     const findCurrentProfileByEmail =

@@ -381,7 +381,7 @@ const EXTRA_DEMO_ACCOUNTS = [
         key: 'life-esg-sicav',
         label: 'SICAV Monde Durable',
         symbol: null,
-        valuations: ['5200', '5350', '5480', '5620', '5790', '5900'],
+        valuations: ['5200', '6800', '9100', '11800', '14500', '17000'],
       },
     ],
     transactions: [

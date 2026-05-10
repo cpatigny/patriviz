@@ -23,6 +23,7 @@ describe('UnrealizedGainLossCard', () => {
               confidence: 'medium',
               estimatedTaxCents: 50000,
               grossGainCents: 250000,
+              missingInputs: [],
               notEstimableReason: null,
               ruleId: 'PFU_2026_CAPITAL_INCOME',
               ruleLabel: 'PFU',
@@ -125,6 +126,39 @@ describe('UnrealizedGainLossCard', () => {
     expect(
       screen.getByText(/Ajoutez ou corrigez les achats/i),
     ).toBeInTheDocument();
+  });
+
+  it('clarifies when the after-tax latent gain estimate keeps non-estimable gains gross', () => {
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[]}
+        currency="EUR"
+        taxEstimateSummary={{
+          accountEstimates: [],
+          afterTaxGainForEstimableAccountsCents: 200000,
+          grossGainForNotEstimableAccountsCents: 50000,
+          grossGainTotalCents: 300000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+        unrealizedGainLoss={{
+          amount: '3000.00',
+          costBasisTotal: '10000.00',
+          currentValueTotal: '13000.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: 0.3,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
+    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
+    expect(screen.getByText('500,00 €')).toBeInTheDocument();
+    expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
   });
 
   it('does not warn when only cash is excluded from the calculation', () => {

@@ -179,6 +179,32 @@ describe('demo portfolio data', () => {
     );
   });
 
+  it('keeps an extra mature assurance-vie account above both allowance thresholds', () => {
+    const lifeInsuranceAccount = EXTRA_DEMO_ACCOUNTS.find(
+      (account) => account.key === 'life-esg',
+    );
+    const lifeInsurancePosition = lifeInsuranceAccount?.positions.find(
+      (position) => position.key === 'life-esg-sicav',
+    );
+
+    expect(lifeInsuranceAccount).toEqual(
+      expect.objectContaining({
+        kind: 'LIFE_INSURANCE',
+        openedAt: '2017-03-15',
+      }),
+    );
+    expect(lifeInsurancePosition?.valuations.at(-1)).toBe('17000');
+    expect(lifeInsuranceAccount?.transactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          amount: '5100',
+          kind: 'POSITION_OPENING',
+          positionKey: 'life-esg-sicav',
+        }),
+      ]),
+    );
+  });
+
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));

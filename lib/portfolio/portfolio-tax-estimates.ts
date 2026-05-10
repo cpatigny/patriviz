@@ -5,6 +5,7 @@
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -43,6 +44,32 @@ export type TaxEstimateConfidence = 'high' | 'medium' | 'low';
 export type TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 
 /**
+ * Minimal tax household status used by estimates that depend on family
+ * allowance thresholds.
+ */
+export type TaxHouseholdStatus = 'single' | 'couple';
+
+/**
+ * Minimal user tax profile available to the pure tax engine.
+ */
+export type PortfolioTaxProfile = {
+  capitalIncomeTaxRegime: 'flat_tax';
+  frenchTaxResident: true;
+  householdStatus: TaxHouseholdStatus | null;
+};
+
+/**
+ * Structured missing input explaining which data limits an estimate.
+ */
+export type TaxEstimateMissingInput =
+  | 'missing_cost_basis'
+  | 'missing_crypto_disposal_history'
+  | 'missing_exit_mode'
+  | 'missing_life_insurance_premium_history'
+  | 'missing_pel_cel_opening_regime'
+  | 'missing_tax_profile';
+
+/**
  * Structured reason explaining why an estimate cannot be produced.
  */
 export type TaxEstimateNotEstimableReason =
@@ -67,6 +94,7 @@ export type PortfolioAccountTaxEstimate = {
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossValueCents: number;
+  missingInputs: TaxEstimateMissingInput[];
   notEstimableReason: TaxEstimateNotEstimableReason | null;
   ruleId: string | null;
   ruleLabel: string;
@@ -97,6 +125,7 @@ export type PortfolioUnrealizedGainTaxEstimate = {
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossGainCents: number;
+  missingInputs: TaxEstimateMissingInput[];
   notEstimableReason: TaxEstimateNotEstimableReason | null;
   ruleId: string | null;
   ruleLabel: string;
@@ -124,6 +153,7 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
   accountKind: PortfolioAccountKind;
   estimatedAt?: Date | undefined;
   openedAt: Date;
+  taxProfile?: PortfolioTaxProfile | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 };
 
@@ -131,6 +161,7 @@ type TaxOnGainEstimate = {
   afterTaxGainCents: number;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number;
+  missingInputs: TaxEstimateMissingInput[];
   notEstimableReason: null;
   ruleId: string | null;
   ruleLabel: string;
@@ -145,6 +176,7 @@ type TaxOnGainEstimateInput = {
   estimatedAt?: Date | undefined;
   openedAt: Date;
   taxableGainCents: number;
+  taxProfile: PortfolioTaxProfile;
   warnings?: string[];
 };
 
@@ -158,23 +190,56 @@ export type PortfolioAccountTaxEstimateInput = {
   grossValue: string;
   openedAt: Date;
   positions: readonly PortfolioPositionSummary[];
+  taxProfile?: PortfolioTaxProfile | undefined;
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 };
 
 const TAX_ESTIMATE_SCENARIO: TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 
+export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
+  capitalIncomeTaxRegime: 'flat_tax',
+  frenchTaxResident: true,
+  householdStatus: null,
+} as const satisfies PortfolioTaxProfile;
+
+/**
+ * Builds the pure tax-engine profile from persisted profile settings.
+ *
+ * @param input Persisted tax settings for a profile, when available.
+ * @returns Minimal tax profile used by portfolio tax estimates.
+ */
+export function createPortfolioTaxProfile(input?: {
+  taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
+}): PortfolioTaxProfile {
+  if (input?.taxHouseholdStatus === 'COUPLE') {
+    return {
+      ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+      householdStatus: 'couple',
+    };
+  }
+
+  if (input?.taxHouseholdStatus === 'SINGLE') {
+    return {
+      ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+      householdStatus: 'single',
+    };
+  }
+
+  return DEFAULT_PORTFOLIO_TAX_PROFILE;
+}
+
 export const TAX_ESTIMATE_HELP_TEXT =
-  'Estimation en cas de retrait total aujourd’hui, selon les règles fiscales françaises utilisées pour cette estimation.';
+  'Simulation indicative en cas de retrait total aujourd’hui.';
 
 const PEA_STANDARD_WARNING =
-  'Estimation hors cas particuliers de retrait anticipé et hors règles historiques fines de prélèvements sociaux.';
+  'Hors cas particuliers de retrait anticipé et hors règles historiques fines de prélèvements sociaux.';
 const ASSURANCE_VIE_STANDARD_WARNING =
-  'Estimation simplifiée en cas de retrait total aujourd’hui : le taux exact des prélèvements sociaux peut dépendre de la nature du contrat et de la date d’acquisition des produits.';
+  'Le taux exact des prélèvements sociaux peut dépendre de la nature du contrat et de la date d’acquisition des produits.';
 const CTO_PARTIAL_WARNING =
-  'Estimation partielle : certaines positions ne disposent pas d’un prix de revient fiable.';
+  'Certaines positions ne disposent pas d’un prix de revient fiable.';
 const CRYPTO_PARTIAL_WARNING =
-  'Estimation simplifiée sur la plus-value latente. La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
+  'La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
 
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
@@ -182,7 +247,7 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'PEA',
   },
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: {
-    description: `Estimation simplifiée en cas de retrait total aujourd’hui. Avant 8 ans, l’estimation applique une taxation forfaitaire de ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate)} sur les gains. Après 8 ans, les gains sont soumis à l’impôt sur le revenu après un abattement annuel de ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.single)} pour une personne seule ou ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.couple)} pour un couple soumis à imposition commune ; cette estimation applique ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.single)} par défaut, puis ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.incomeTaxRate)} d’impôt sur le revenu sur la part taxable et ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.socialContributionRate)} de prélèvements sociaux sur les gains.`,
+    description: `Le calcul porte uniquement sur les gains estimés, pas sur le capital versé. Avant 8 ans, les gains sont taxés forfaitairement à ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate)}. Après 8 ans, l’impôt sur le revenu est estimé après abattement annuel de ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.single)} pour une personne seule ou ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.couple)} pour un couple soumis à imposition commune ; la part taxable restante est estimée à ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.incomeTaxRate)}. Les prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.socialContributionRate)} restent estimés sur les gains.`,
     title: 'Assurance-vie',
   },
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]: {
@@ -190,7 +255,7 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'CTO',
   },
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: {
-    description: `Estimation simplifiée sur la plus-value latente mesurable avec un taux forfaitaire de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.totalFlatTaxRate)}. La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet.`,
+    description: `L’estimation applique un taux forfaitaire de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.totalFlatTaxRate)} à la plus-value latente mesurable.`,
     title: 'Crypto',
   },
   [PORTFOLIO_ACCOUNT_KINDS.per]: {
@@ -254,6 +319,7 @@ export function calculatePortfolioAccountTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
 ): PortfolioAccountTaxEstimate {
   const grossValueCents = moneyAmountToCents(input.grossValue);
+  const taxProfile = input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE;
 
   if (grossValueCents <= 0) {
     return createZeroTaxEstimate({
@@ -284,6 +350,7 @@ export function calculatePortfolioAccountTaxEstimate(
       confidence: 'low',
       estimatedTaxCents: null,
       grossValueCents,
+      missingInputs: getNotEstimableMissingInputs(input.accountKind),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
       ruleLabel: getNotEstimableRuleLabel(input.accountKind),
@@ -296,11 +363,15 @@ export function calculatePortfolioAccountTaxEstimate(
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.pea) {
-    return calculatePeaTaxEstimate(input, grossValueCents);
+    return calculatePeaTaxEstimate(input, grossValueCents, taxProfile);
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
-    return calculateLifeInsuranceTaxEstimate(input, grossValueCents);
+    return calculateLifeInsuranceTaxEstimate(
+      input,
+      grossValueCents,
+      taxProfile,
+    );
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage) {
@@ -308,6 +379,7 @@ export function calculatePortfolioAccountTaxEstimate(
       input,
       grossValueCents,
       partialWarning: CTO_PARTIAL_WARNING,
+      partialMissingInputs: ['missing_cost_basis'],
       partialRuleLabel:
         'CTO : estimation partielle faute de prix de revient complet',
       statusWhenMeasurable: 'estimated',
@@ -319,12 +391,13 @@ export function calculatePortfolioAccountTaxEstimate(
       input,
       grossValueCents,
       partialWarning: CRYPTO_PARTIAL_WARNING,
+      partialMissingInputs: ['missing_crypto_disposal_history'],
       partialRuleLabel: 'Crypto : estimation simplifiée',
       statusWhenMeasurable: 'partial',
     });
   }
 
-  return calculateGenericSavingsTaxEstimate(input, grossValueCents);
+  return calculateGenericSavingsTaxEstimate(input, grossValueCents, taxProfile);
 }
 
 /**
@@ -388,6 +461,7 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
       confidence: 'high',
       estimatedTaxCents: 0,
       grossGainCents,
+      missingInputs: [],
       ruleId: null,
       ruleLabel:
         'Aucune fiscalité estimée en l’absence de plus-value latente positive',
@@ -409,6 +483,7 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
       confidence: 'low',
       estimatedTaxCents: null,
       grossGainCents,
+      missingInputs: getNotEstimableMissingInputs(input.accountKind),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
       ruleLabel: getNotEstimableRuleLabel(input.accountKind),
@@ -500,6 +575,7 @@ export function centsToMoneyAmount(cents: number) {
 function calculatePeaTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
   grossValueCents: number,
+  taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
   const taxableGainCents = calculatePositiveContributionGainCents(
     grossValueCents,
@@ -509,6 +585,7 @@ function calculatePeaTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile,
     taxableGainCents,
   });
 
@@ -518,6 +595,7 @@ function calculatePeaTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
+    missingInputs: taxOnGain.missingInputs,
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -532,6 +610,7 @@ function calculatePeaTaxEstimate(
 function calculateLifeInsuranceTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
   grossValueCents: number,
+  taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
   const taxableGainCents = calculatePositiveContributionGainCents(
     grossValueCents,
@@ -541,6 +620,7 @@ function calculateLifeInsuranceTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile,
     taxableGainCents,
   });
 
@@ -550,6 +630,7 @@ function calculateLifeInsuranceTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
+    missingInputs: taxOnGain.missingInputs,
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -564,12 +645,14 @@ function calculateLifeInsuranceTaxEstimate(
 function calculateInvestmentCostBasisTaxEstimate({
   grossValueCents,
   input,
+  partialMissingInputs,
   partialRuleLabel,
   partialWarning,
   statusWhenMeasurable,
 }: {
   grossValueCents: number;
   input: PortfolioAccountTaxEstimateInput;
+  partialMissingInputs: TaxEstimateMissingInput[];
   partialRuleLabel: string;
   partialWarning: string;
   statusWhenMeasurable: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
@@ -595,6 +678,7 @@ function calculateInvestmentCostBasisTaxEstimate({
       confidence: 'low',
       estimatedTaxCents: null,
       grossValueCents,
+      missingInputs: partialMissingInputs,
       notEstimableReason: 'insufficient_history',
       ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
       ruleLabel: partialRuleLabel,
@@ -614,6 +698,7 @@ function calculateInvestmentCostBasisTaxEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents,
     warnings:
       input.accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
@@ -628,6 +713,10 @@ function calculateInvestmentCostBasisTaxEstimate({
       statusWhenMeasurable === 'partial' ? 'low' : taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
+    missingInputs:
+      statusWhenMeasurable === 'partial'
+        ? mergeMissingInputs(taxOnGain.missingInputs, partialMissingInputs)
+        : taxOnGain.missingInputs,
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -642,6 +731,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 function calculateGenericSavingsTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
   grossValueCents: number,
+  taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
   const taxableGainCents = calculatePositiveContributionGainCents(
     grossValueCents,
@@ -651,6 +741,7 @@ function calculateGenericSavingsTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile,
     taxableGainCents,
     warnings:
       taxableGainCents > 0
@@ -666,6 +757,7 @@ function calculateGenericSavingsTaxEstimate(
     confidence: 'low',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
+    missingInputs: taxOnGain.missingInputs,
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -681,6 +773,7 @@ function calculateTaxOnGainEstimate({
   accountKind,
   estimatedAt,
   openedAt,
+  taxProfile,
   taxableGainCents,
   warnings = [],
 }: TaxOnGainEstimateInput): TaxOnGainEstimate {
@@ -689,6 +782,7 @@ function calculateTaxOnGainEstimate({
       afterTaxGainCents: taxableGainCents,
       confidence: 'high',
       estimatedTaxCents: 0,
+      missingInputs: [],
       notEstimableReason: null,
       ruleId: null,
       ruleLabel: 'Aucune fiscalité estimée en l’absence de gain positif',
@@ -703,6 +797,7 @@ function calculateTaxOnGainEstimate({
     return calculatePeaTaxOnGain({
       estimatedAt,
       openedAt,
+      taxProfile,
       taxableGainCents,
       warnings,
     });
@@ -712,6 +807,7 @@ function calculateTaxOnGainEstimate({
     return calculateLifeInsuranceTaxOnGain({
       estimatedAt,
       openedAt,
+      taxProfile,
       taxableGainCents,
       warnings,
     });
@@ -719,6 +815,7 @@ function calculateTaxOnGainEstimate({
 
   return calculateFlatTaxOnGain({
     accountKind,
+    taxProfile,
     taxableGainCents,
     warnings,
   });
@@ -742,6 +839,7 @@ function calculatePeaTaxOnGain({
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
     confidence: 'medium',
     estimatedTaxCents,
+    missingInputs: [],
     notEstimableReason: null,
     ruleId: rule.id,
     ruleLabel: isMature
@@ -757,6 +855,7 @@ function calculatePeaTaxOnGain({
 function calculateLifeInsuranceTaxOnGain({
   estimatedAt,
   openedAt,
+  taxProfile,
   taxableGainCents,
   warnings,
 }: Omit<TaxOnGainEstimateInput, 'accountKind'> & {
@@ -767,29 +866,36 @@ function calculateLifeInsuranceTaxOnGain({
     ? PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years
     : PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years;
   const estimatedTaxCents = isMature
-    ? calculateMatureLifeInsuranceTax(taxableGainCents, rule)
+    ? calculateMatureLifeInsuranceTax(taxableGainCents, rule, taxProfile)
     : applyRate(
         taxableGainCents,
         PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate,
       );
 
+  const missingInputs = getLifeInsuranceMissingInputs(taxProfile);
+  const taxProfileWarnings = getLifeInsuranceTaxProfileWarnings(taxProfile);
+
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
     confidence: 'medium',
     estimatedTaxCents,
+    missingInputs,
     notEstimableReason: null,
     ruleId: rule.id,
     ruleLabel: isMature
-      ? 'Assurance-vie de plus de 8 ans : abattement personne seule puis taxation estimée des gains'
+      ? 'Assurance-vie de plus de 8 ans : abattement annuel puis taxation estimée des gains'
       : 'Assurance-vie de moins de 8 ans : taxation forfaitaire simplifiée des gains',
-    status: warnings.length > 0 ? 'partial' : 'estimated',
+    status:
+      warnings.length > 0 || missingInputs.includes('missing_tax_profile')
+        ? 'partial'
+        : 'estimated',
     taxExplanation: getAccountTaxExplanation(
       PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
     ),
     taxableGainCents,
     warnings: [
       ASSURANCE_VIE_STANDARD_WARNING,
-      `Dans cette estimation, l’abattement annuel retenu est de ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.single)}, correspondant à une personne seule. Le foyer fiscal et les régimes historiques du contrat ne sont pas encore pris en compte.`,
+      ...taxProfileWarnings,
       ...warnings,
     ],
   };
@@ -799,7 +905,10 @@ function calculateFlatTaxOnGain({
   accountKind,
   taxableGainCents,
   warnings,
-}: Pick<TaxOnGainEstimateInput, 'accountKind' | 'taxableGainCents'> & {
+}: Pick<
+  TaxOnGainEstimateInput,
+  'accountKind' | 'taxProfile' | 'taxableGainCents'
+> & {
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
@@ -810,6 +919,10 @@ function calculateFlatTaxOnGain({
     confidence:
       accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage ? 'medium' : 'low',
     estimatedTaxCents,
+    missingInputs:
+      accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
+        ? ['missing_crypto_disposal_history']
+        : [],
     notEstimableReason: null,
     ruleId: rule.id,
     ruleLabel: getFlatTaxRuleLabel(accountKind),
@@ -840,6 +953,7 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
     warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
   });
@@ -849,6 +963,7 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: taxOnGain.status,
@@ -864,6 +979,7 @@ function calculatePeaUnrealizedGainTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
     warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
   });
@@ -873,6 +989,7 @@ function calculatePeaUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: taxOnGain.status,
@@ -888,6 +1005,7 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
     warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
   });
@@ -897,6 +1015,7 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: taxOnGain.status,
@@ -912,6 +1031,7 @@ function calculateCryptoUnrealizedGainTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
     warnings: [
       CRYPTO_PARTIAL_WARNING,
@@ -924,6 +1044,9 @@ function calculateCryptoUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    missingInputs: mergeMissingInputs(taxOnGain.missingInputs, [
+      'missing_crypto_disposal_history',
+    ]),
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: 'partial',
@@ -939,6 +1062,7 @@ function calculateGenericUnrealizedGainTaxEstimate(
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     openedAt: input.openedAt,
+    taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
     warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
   });
@@ -948,6 +1072,7 @@ function calculateGenericUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: 'partial',
@@ -960,6 +1085,7 @@ function createUnrealizedGainTaxEstimate({
   confidence,
   estimatedTaxCents,
   grossGainCents,
+  missingInputs,
   ruleId,
   ruleLabel,
   status,
@@ -969,6 +1095,7 @@ function createUnrealizedGainTaxEstimate({
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number;
   grossGainCents: number;
+  missingInputs: TaxEstimateMissingInput[];
   ruleId: string | null;
   ruleLabel: string;
   status: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
@@ -979,6 +1106,7 @@ function createUnrealizedGainTaxEstimate({
     confidence,
     estimatedTaxCents,
     grossGainCents,
+    missingInputs,
     notEstimableReason: null,
     ruleId,
     ruleLabel,
@@ -998,6 +1126,7 @@ function createNotEstimableUnrealizedGainEstimate(
     confidence: 'low',
     estimatedTaxCents: null,
     grossGainCents,
+    missingInputs: ['missing_cost_basis'],
     notEstimableReason: 'insufficient_history',
     ruleId: null,
     ruleLabel: 'Plus-value latente non disponible',
@@ -1029,8 +1158,9 @@ function getUnrealizedGainReliabilityWarnings(
 function calculateMatureLifeInsuranceTax(
   taxableGainCents: number,
   rule: PortfolioTaxRuleConfig,
+  taxProfile: PortfolioTaxProfile,
 ) {
-  const allowanceCents = rule.allowanceCents?.single ?? 0;
+  const allowanceCents = getLifeInsuranceAllowanceCents(rule, taxProfile);
   const incomeTaxableGainCents = Math.max(0, taxableGainCents - allowanceCents);
 
   return (
@@ -1060,6 +1190,7 @@ function createZeroTaxEstimate({
     confidence,
     estimatedTaxCents: 0,
     grossValueCents,
+    missingInputs: [],
     notEstimableReason: null,
     ruleId: null,
     ruleLabel,
@@ -1075,11 +1206,30 @@ function calculatePositiveContributionGainCents(
   grossValueCents: number,
   transactions: readonly PortfolioTransactionSummary[],
 ) {
-  const netContributionsCents = moneyAmountToCents(
-    calculatePortfolioNetCashContributions(transactions),
-  );
+  const netContributionsCents =
+    calculatePortfolioTaxContributionBasisCents(transactions);
 
   return Math.max(0, grossValueCents - netContributionsCents);
+}
+
+function calculatePortfolioTaxContributionBasisCents(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const netCashContributionsCents = moneyAmountToCents(
+    calculatePortfolioNetCashContributions(transactions),
+  );
+  const initialPositionBasisCents = transactions.reduce(
+    (total, transaction) => {
+      if (transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
+        return total;
+      }
+
+      return total + moneyAmountToCents(transaction.amount);
+    },
+    0,
+  );
+
+  return netCashContributionsCents + initialPositionBasisCents;
 }
 
 function isTaxExemptSavingsAccount(accountKind: PortfolioAccountKind) {
@@ -1141,6 +1291,75 @@ function getNotEstimableWarning(accountKind: PortfolioAccountKind) {
   }
 
   return 'Non estimable pour l’instant : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
+}
+
+function getNotEstimableMissingInputs(
+  accountKind: PortfolioAccountKind,
+): TaxEstimateMissingInput[] {
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
+  ) {
+    return ['missing_pel_cel_opening_regime'];
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  ) {
+    return ['missing_exit_mode', 'missing_tax_profile'];
+  }
+
+  return [];
+}
+
+function getLifeInsuranceMissingInputs(
+  taxProfile: PortfolioTaxProfile,
+): TaxEstimateMissingInput[] {
+  const missingInputs: TaxEstimateMissingInput[] = [
+    'missing_life_insurance_premium_history',
+  ];
+
+  if (!taxProfile.householdStatus) {
+    missingInputs.push('missing_tax_profile');
+  }
+
+  return missingInputs;
+}
+
+function getLifeInsuranceTaxProfileWarnings(taxProfile: PortfolioTaxProfile) {
+  const allowanceCents = getLifeInsuranceAllowanceCents(
+    PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years,
+    taxProfile,
+  );
+  const householdLabel =
+    taxProfile.householdStatus === 'couple'
+      ? 'un couple soumis à imposition commune'
+      : 'une personne seule';
+  const missingProfileSuffix = taxProfile.householdStatus
+    ? ''
+    : ' Le foyer fiscal n’est pas encore renseigné.';
+
+  return [
+    `Abattement annuel retenu : ${formatTaxAllowance(allowanceCents)} (${householdLabel}).${missingProfileSuffix} Les régimes historiques du contrat ne sont pas encore pris en compte.`,
+  ];
+}
+
+function getLifeInsuranceAllowanceCents(
+  rule: PortfolioTaxRuleConfig,
+  taxProfile: PortfolioTaxProfile,
+) {
+  return taxProfile.householdStatus === 'couple'
+    ? (rule.allowanceCents?.couple ?? 0)
+    : (rule.allowanceCents?.single ?? 0);
+}
+
+function mergeMissingInputs(
+  base: readonly TaxEstimateMissingInput[],
+  extra: readonly TaxEstimateMissingInput[],
+) {
+  return Array.from(new Set([...base, ...extra]));
 }
 
 function getAccountTaxExplanation(

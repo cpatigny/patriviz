@@ -22,6 +22,7 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
         select: {
           displayName: true,
           id: true,
+          taxHouseholdStatus: true,
         },
       },
     },

@@ -131,6 +131,10 @@ test('authenticated users can open settings from the user menu', async ({
     page.getByRole('heading', { level: 1, name: 'Compte' }),
   ).toBeVisible();
   await expect(page.getByText('settings@example.com')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Paramètres fiscaux' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Foyer fiscal')).toBeVisible();
 });
 
 test('dashboard shows the consolidated wealth chart from account valuations', async ({

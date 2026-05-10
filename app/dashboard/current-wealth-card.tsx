@@ -171,15 +171,15 @@ function CurrentWealthTaxValue({
     <div className="space-y-1">
       <p>Estimation partielle</p>
       <p>
-        <MoneyValue>{mixedTotalValue}</MoneyValue>
+        <MoneyValue>{mixedTotalValue}</MoneyValue>{' '}
         <span className="ml-1">
           au total, dont fiscalité estimée seulement sur les comptes estimables.
         </span>
       </p>
       <p>
-        Détail : <MoneyValue>{estimatedValue}</MoneyValue>
+        Détail : <MoneyValue>{estimatedValue}</MoneyValue>{' '}
         <span className="ml-1">après fiscalité estimée</span> +{' '}
-        <MoneyValue>{nonEstimableValue}</MoneyValue>
+        <MoneyValue>{nonEstimableValue}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
       <p className="mt-1">
@@ -252,9 +252,42 @@ function getNonEstimableAccountDetails(
     .map((estimate) => ({
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
+        getMissingInputText(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         getNonEstimableReasonText(estimate.notEstimableReason),
     }));
+}
+
+function getMissingInputText(
+  missingInput:
+    | PortfolioTaxEstimateSummary['accountEstimates'][number]['missingInputs'][number]
+    | undefined,
+) {
+  if (missingInput === 'missing_cost_basis') {
+    return 'prix de revient incomplet.';
+  }
+
+  if (missingInput === 'missing_crypto_disposal_history') {
+    return 'historique des cessions crypto incomplet.';
+  }
+
+  if (missingInput === 'missing_exit_mode') {
+    return 'mode de sortie inconnu.';
+  }
+
+  if (missingInput === 'missing_life_insurance_premium_history') {
+    return 'historique fiscal du contrat incomplet.';
+  }
+
+  if (missingInput === 'missing_pel_cel_opening_regime') {
+    return 'régime du plan dépendant de la date d’ouverture et de son âge.';
+  }
+
+  if (missingInput === 'missing_tax_profile') {
+    return 'foyer fiscal non renseigné.';
+  }
+
+  return null;
 }
 
 function getNonEstimableReasonText(

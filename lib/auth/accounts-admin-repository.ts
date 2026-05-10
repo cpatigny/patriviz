@@ -44,6 +44,7 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
           select: {
             id: true,
             displayName: true,
+            taxHouseholdStatus: true,
           },
         },
       },

@@ -22,6 +22,7 @@ import {
   calculatePortfolioTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
+  createPortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 import {
@@ -154,6 +155,9 @@ export default async function DashboardPage() {
       account,
     ]) ?? [],
   );
+  const taxProfile = createPortfolioTaxProfile({
+    taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
+  });
   const taxEstimateSummary =
     latestWealthPoint && latestWealthPoint.accounts.length > 0
       ? calculatePortfolioTaxEstimate(
@@ -173,6 +177,7 @@ export default async function DashboardPage() {
                 grossValue: latestAccountValue.totalValue,
                 openedAt: account.openedAt,
                 positions: account.positions,
+                taxProfile,
                 transactions: account.transactions,
                 valuationSnapshots: account.valuationSnapshots,
               }),
@@ -216,6 +221,7 @@ export default async function DashboardPage() {
       estimate: calculatePortfolioUnrealizedGainTaxEstimate({
         accountKind: account.accountKind,
         openedAt: account.openedAt,
+        taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),
       unrealizedGainLoss: accountUnrealizedGainLoss,

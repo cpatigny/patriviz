@@ -78,6 +78,7 @@ describe('CurrentWealthCard', () => {
               confidence: 'low',
               estimatedTaxCents: null,
               grossValueCents: 50000,
+              missingInputs: ['missing_exit_mode', 'missing_tax_profile'],
               notEstimableReason: 'requires_tax_profile',
               ruleId: null,
               ruleLabel: 'Fiscalité dépendante du mode de sortie',
@@ -114,11 +115,7 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /fiscalité dépendante du mode de sortie et du profil fiscal/i,
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
   });
 
   it('renders an empty state without a current wealth value', () => {

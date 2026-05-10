@@ -12,8 +12,11 @@ import {
 import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+
+import { ProfileTaxSettingsForm } from './profile-tax-settings-form';
 
 type SettingsIdentityCard = {
   description: string;
@@ -26,7 +29,10 @@ type SettingsIdentityCard = {
  * Renders user-facing account and session settings for the authenticated user.
  */
 export default async function SettingsPage() {
-  const user = await getAuthenticatedAppUser();
+  const [user, currentProfile] = await Promise.all([
+    getAuthenticatedAppUser(),
+    requireCurrentProfile(),
+  ]);
   const identityCards: SettingsIdentityCard[] = [
     {
       description: 'Nom affiché dans l’application.',
@@ -125,6 +131,30 @@ export default async function SettingsPage() {
                   </article>
                 ),
               )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              layout="split"
+              className="border-b border-border px-6 py-6"
+            >
+              <div className="space-y-3">
+                <CardLabel>Fiscalité</CardLabel>
+                <div className="space-y-2">
+                  <CardTitle size="xl">Paramètres fiscaux</CardTitle>
+                  <CardDescription className="max-w-2xl">
+                    Ces paramètres améliorent les estimations fiscales affichées
+                    dans le patrimoine et les comptes.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+
+            <div className="px-6 py-6">
+              <ProfileTaxSettingsForm
+                taxHouseholdStatus={currentProfile.profile.taxHouseholdStatus}
+              />
             </div>
           </Card>
 

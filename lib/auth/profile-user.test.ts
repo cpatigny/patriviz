@@ -21,6 +21,7 @@ describe('buildProfiledUserCreateData', () => {
       profile: {
         create: {
           displayName: 'Owner',
+          taxHouseholdStatus: null,
         },
       },
     });
@@ -39,6 +40,7 @@ describe('buildProfiledUserCreateData', () => {
       profile: {
         create: {
           displayName: null,
+          taxHouseholdStatus: null,
         },
       },
     });

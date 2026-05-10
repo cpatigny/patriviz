@@ -17,9 +17,20 @@ import {
   calculatePortfolioTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
+  type PortfolioTaxProfile,
 } from './portfolio-tax-estimates';
 
 const estimateDate = new Date('2026-05-10T00:00:00.000Z');
+const singleTaxProfile = {
+  capitalIncomeTaxRegime: 'flat_tax',
+  frenchTaxResident: true,
+  householdStatus: 'single',
+} as const satisfies PortfolioTaxProfile;
+const coupleTaxProfile = {
+  capitalIncomeTaxRegime: 'flat_tax',
+  frenchTaxResident: true,
+  householdStatus: 'couple',
+} as const satisfies PortfolioTaxProfile;
 const taxExplanationFixture = {
   description: 'Fiscalité de test.',
   title: 'Test',
@@ -82,6 +93,7 @@ describe('portfolio tax estimates', () => {
       grossValue: '11000.00',
       openedAt: new Date('2018-05-10T00:00:00.000Z'),
       positions: [],
+      taxProfile: singleTaxProfile,
       transactions: [
         createTransaction({
           amount: '5000.00',
@@ -98,21 +110,115 @@ describe('portfolio tax estimates', () => {
       status: 'estimated',
       taxableGainCents: 600000,
     });
+    expect(estimate.missingInputs).toEqual([
+      'missing_life_insurance_premium_history',
+    ]);
     expect(estimate.taxExplanation.description).toMatch(
       /abattement annuel de 4.?600.?€/,
     );
     expect(estimate.taxExplanation.description).toMatch(
       /9.?200.?€ pour un couple/,
     );
-    expect(estimate.taxExplanation.description).toMatch(
-      /7,5.?% d’impôt sur le revenu/,
-    );
-    expect(estimate.taxExplanation.description).toMatch(
-      /18,6.?% de prélèvements sociaux/,
-    );
+    expect(estimate.taxExplanation.description).toMatch(/7,5.?%/);
+    expect(estimate.taxExplanation.description).toMatch(/18,6.?%/);
     expect(estimate.warnings.join(' ')).toContain(
-      'Le foyer fiscal et les régimes historiques du contrat ne sont pas encore pris en compte',
+      'Les régimes historiques du contrat ne sont pas encore pris en compte',
     );
+  });
+
+  it('uses the couple allowance for assurance-vie after eight years', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        estimatedAt: estimateDate,
+        grossValue: '11000.00',
+        openedAt: new Date('2018-05-10T00:00:00.000Z'),
+        positions: [],
+        taxProfile: coupleTaxProfile,
+        transactions: [
+          createTransaction({
+            amount: '5000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 988400,
+      estimatedTaxCents: 111600,
+      missingInputs: ['missing_life_insurance_premium_history'],
+      ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+      status: 'estimated',
+      taxableGainCents: 600000,
+    });
+  });
+
+  it('uses initial position openings as contribution basis for assurance-vie account estimates', () => {
+    const commonInput = {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      grossValue: '11900.00',
+      openedAt: new Date('2017-03-15T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '6000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+        createTransaction({
+          amount: '5100.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    };
+
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        taxProfile: singleTaxProfile,
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 1175120,
+      estimatedTaxCents: 14880,
+      taxableGainCents: 80000,
+    });
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        taxProfile: coupleTaxProfile,
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 1175120,
+      estimatedTaxCents: 14880,
+      taxableGainCents: 80000,
+    });
+  });
+
+  it('marks assurance-vie estimates partial when the household status is missing', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        estimatedAt: estimateDate,
+        grossValue: '11000.00',
+        openedAt: new Date('2018-05-10T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '5000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 122100,
+      missingInputs: [
+        'missing_life_insurance_premium_history',
+        'missing_tax_profile',
+      ],
+      status: 'partial',
+    });
   });
 
   it('uses the pre-eight-year assurance-vie rule before maturity', () => {
@@ -123,6 +229,7 @@ describe('portfolio tax estimates', () => {
         grossValue: '1200.00',
         openedAt: new Date('2020-05-11T00:00:00.000Z'),
         positions: [],
+        taxProfile: singleTaxProfile,
         transactions: [
           createTransaction({
             amount: '1000.00',
@@ -293,6 +400,7 @@ describe('portfolio tax estimates', () => {
           confidence: 'medium',
           estimatedTaxCents: 10000,
           grossValueCents: 100000,
+          missingInputs: [],
           notEstimableReason: null,
           ruleId: 'RULE',
           ruleLabel: 'Rule',
@@ -307,6 +415,7 @@ describe('portfolio tax estimates', () => {
           confidence: 'low',
           estimatedTaxCents: null,
           grossValueCents: 50000,
+          missingInputs: ['missing_cost_basis'],
           notEstimableReason: 'insufficient_history',
           ruleId: null,
           ruleLabel: 'Not estimable',
@@ -366,6 +475,7 @@ describe('portfolio tax estimates', () => {
         accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
         estimatedAt: estimateDate,
         openedAt: new Date('2018-05-10T00:00:00.000Z'),
+        taxProfile: singleTaxProfile,
         unrealizedGainLoss: createUnrealizedGainLoss({ amount: '6000.00' }),
       }),
     ).toMatchObject({
@@ -377,12 +487,77 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('keeps assurance-vie displayed unrealized gain unchanged across household statuses when the gain is below both allowances', () => {
+    const singleEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2018-05-10T00:00:00.000Z'),
+      taxProfile: singleTaxProfile,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '800.00' }),
+    });
+    const coupleEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2018-05-10T00:00:00.000Z'),
+      taxProfile: coupleTaxProfile,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '800.00' }),
+    });
+
+    expect(singleEstimate).toMatchObject({
+      afterTaxGainCents: 65120,
+      estimatedTaxCents: 14880,
+      grossGainCents: 80000,
+      ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+      status: 'estimated',
+    });
+    expect(coupleEstimate).toMatchObject({
+      afterTaxGainCents: 65120,
+      estimatedTaxCents: 14880,
+      grossGainCents: 80000,
+      ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+      status: 'estimated',
+    });
+  });
+
+  it('uses the couple allowance for displayed assurance-vie unrealized gain after eight years when the gain exceeds both allowances', () => {
+    const singleEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2018-05-10T00:00:00.000Z'),
+      taxProfile: singleTaxProfile,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '10000.00' }),
+    });
+    const coupleEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2018-05-10T00:00:00.000Z'),
+      taxProfile: coupleTaxProfile,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '10000.00' }),
+    });
+
+    expect(singleEstimate).toMatchObject({
+      afterTaxGainCents: 773500,
+      estimatedTaxCents: 226500,
+      grossGainCents: 1000000,
+      ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+      status: 'estimated',
+    });
+    expect(coupleEstimate).toMatchObject({
+      afterTaxGainCents: 808000,
+      estimatedTaxCents: 192000,
+      grossGainCents: 1000000,
+      ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+      status: 'estimated',
+    });
+  });
+
   it('uses the pre-eight-year assurance-vie rule for displayed unrealized gain before maturity', () => {
     expect(
       calculatePortfolioUnrealizedGainTaxEstimate({
         accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
         estimatedAt: estimateDate,
         openedAt: new Date('2018-05-11T00:00:00.000Z'),
+        taxProfile: singleTaxProfile,
         unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
       }),
     ).toMatchObject({
@@ -509,6 +684,7 @@ describe('portfolio tax estimates', () => {
           confidence: 'medium',
           estimatedTaxCents: 10000,
           grossGainCents: 100000,
+          missingInputs: [],
           notEstimableReason: null,
           ruleId: 'RULE',
           ruleLabel: 'Rule',
@@ -522,6 +698,7 @@ describe('portfolio tax estimates', () => {
           confidence: 'low',
           estimatedTaxCents: null,
           grossGainCents: 50000,
+          missingInputs: ['missing_cost_basis'],
           notEstimableReason: 'insufficient_history',
           ruleId: null,
           ruleLabel: 'Not estimable',

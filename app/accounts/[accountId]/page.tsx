@@ -21,6 +21,7 @@ import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-
 import {
   calculatePortfolioAccountTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
+  createPortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
@@ -95,6 +96,9 @@ export default async function AccountDetailPage({
     account.kind,
   );
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
+  const taxProfile = createPortfolioTaxProfile({
+    taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
+  });
   const accountTaxEstimate = latestAccountValuation
     ? calculatePortfolioAccountTaxEstimate({
         accountKind: account.kind,
@@ -102,6 +106,7 @@ export default async function AccountDetailPage({
         grossValue: latestAccountValuation.totalValue,
         openedAt: account.openedAt,
         positions: positionShells,
+        taxProfile,
         transactions,
         valuationSnapshots,
       })
@@ -119,6 +124,7 @@ export default async function AccountDetailPage({
     calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: account.kind,
       openedAt: account.openedAt,
+      taxProfile,
       unrealizedGainLoss: accountUnrealizedGainLoss,
     });
   const accountHasLinkedData =

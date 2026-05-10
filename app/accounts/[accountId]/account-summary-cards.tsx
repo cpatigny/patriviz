@@ -210,13 +210,9 @@ function AccountTaxEstimateSummary({
         <TaxDetailsPopover
           description={taxEstimate.taxExplanation.description}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
+          warnings={taxEstimate.warnings}
         />
       </div>
-      {taxEstimate.warnings.length > 0 ? (
-        <p className="text-xs leading-5 text-muted-foreground">
-          {taxEstimate.warnings.join(' ')}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -224,10 +220,15 @@ function AccountTaxEstimateSummary({
 function TaxDetailsPopover({
   description,
   title,
+  warnings = [],
 }: {
   description: string;
   title: string;
+  warnings?: readonly string[];
 }) {
+  const sectionTitleClassName =
+    'block text-xs font-medium uppercase tracking-[0.14em] text-zinc-300';
+
   return (
     <Popover>
       <PopoverTrigger
@@ -248,8 +249,22 @@ function TaxDetailsPopover({
         <PopoverHeader>
           <PopoverTitle>{title}</PopoverTitle>
           <PopoverDescription className="space-y-2 leading-5">
-            <span className="block">{TAX_ESTIMATE_HELP_TEXT}</span>
-            <span className="block">{description}</span>
+            <span className="block">
+              <span className={sectionTitleClassName}>Scénario</span>
+              <span className="block">{TAX_ESTIMATE_HELP_TEXT}</span>
+            </span>
+            <span className="block">
+              <span className={sectionTitleClassName}>Règle appliquée</span>
+              <span className="block">{description}</span>
+            </span>
+            {warnings.length > 0 ? (
+              <span className="block">
+                <span className={sectionTitleClassName}>
+                  Points d’attention
+                </span>
+                <span className="block">{warnings.join(' ')}</span>
+              </span>
+            ) : null}
           </PopoverDescription>
         </PopoverHeader>
       </PopoverContent>
@@ -295,9 +310,17 @@ function AccountGainLossSummaryCard({
                 {afterTaxGainLabel}
               </span>
             </div>
-            <p className="text-xs leading-5 text-muted-foreground">
-              {TAX_ESTIMATE_HELP_TEXT}
-            </p>
+            {accountUnrealizedGainTaxEstimate ? (
+              <div className="flex items-start justify-start text-xs">
+                <TaxDetailsPopover
+                  description={
+                    accountUnrealizedGainTaxEstimate.taxExplanation.description
+                  }
+                  title={`Fiscalité ${accountUnrealizedGainTaxEstimate.taxExplanation.title}`}
+                  warnings={accountUnrealizedGainTaxEstimate.warnings}
+                />
+              </div>
+            ) : null}
           </div>
         </>
       ) : (
