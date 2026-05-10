@@ -78,6 +78,7 @@ export function AccountAllocationCard({
             </div>
             <ScrollArea
               className={`${ACCOUNT_ALLOCATION_LIST_MAX_HEIGHT_CLASS} after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100`}
+              contentClassName="min-w-0"
               viewportClassName="pr-5"
             >
               <div
@@ -140,19 +141,23 @@ function AccountAllocationItem({
   row: AccountAllocationRow;
 }) {
   return (
-    <article className="space-y-2" role="listitem">
-      <div className="flex items-start justify-between gap-4 text-sm">
-        <div className="min-w-0">
-          <p className="truncate font-medium text-white">{row.accountName}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span>{row.familyLabel}</span>
+    <article className="min-w-0 space-y-2" role="listitem">
+      <div className="flex min-w-0 items-start justify-between gap-3 text-sm">
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <p className="break-words font-medium text-white">
+            {row.accountName}
+          </p>
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            <span className="max-w-full min-w-0 truncate">
+              {row.familyLabel}
+            </span>
             <span aria-hidden="true">·</span>
-            <span>
+            <span className="shrink-0 font-mono tabular-nums">
               {formatMoneyCurrency(row.totalValue.toFixed(2), currency)}
             </span>
           </div>
         </div>
-        <p className="shrink-0 text-sm font-medium tabular-nums text-zinc-300">
+        <p className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-zinc-300">
           {formatAllocationPercentage(row.percentage)}
         </p>
       </div>

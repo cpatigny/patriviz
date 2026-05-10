@@ -38,6 +38,7 @@ import {
 } from '@/lib/portfolio/portfolio-valuations';
 
 import { AccountAllocationCard } from './account-allocation-card';
+import { AccountTypeAllocationCard } from './account-type-allocation-card';
 import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
 import { CurrentWealthCard } from './current-wealth-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
@@ -209,6 +210,10 @@ export default async function DashboardPage() {
 
         <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <AccountAllocationCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            timeline={wealthTimeline}
+          />
+          <AccountTypeAllocationCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             timeline={wealthTimeline}
           />

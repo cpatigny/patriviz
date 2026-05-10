@@ -204,11 +204,18 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(currentWealthCard).toContainText('Soldes bancaires');
 
   const allocationCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Répartition', { exact: true }),
+    has: page.getByText('Valeur par compte', { exact: true }),
   });
   await expect(allocationCard).toContainText('Titres et positions');
   await expect(allocationCard).toContainText('Supports valorisés');
   await expect(allocationCard).toContainText('Solde bancaire');
+
+  const accountTypeAllocationCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur par type de compte', { exact: true }),
+  });
+  await expect(accountTypeAllocationCard).toContainText('Bourse');
+  await expect(accountTypeAllocationCard).toContainText('Assurance-vie');
+  await expect(accountTypeAllocationCard).toContainText('Épargne bancaire');
 });
 
 test('protected pages expose shared desktop navigation and hide admin links from regular users', async ({

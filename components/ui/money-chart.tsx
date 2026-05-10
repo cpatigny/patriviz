@@ -29,6 +29,21 @@ export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
 ] as const;
 
 /**
+ * Shared palette for fixed allocation charts where more than five categories
+ * can be visible at once.
+ */
+export const MONEY_ALLOCATION_CHART_COLORS = [
+  '#2dd4bf',
+  '#f97316',
+  '#38bdf8',
+  '#a78bfa',
+  '#facc15',
+  '#fb7185',
+  '#84cc16',
+  '#f472b6',
+] as const;
+
+/**
  * Shared inner spacing for money line charts.
  */
 export const MONEY_LINE_CHART_MARGIN = {
