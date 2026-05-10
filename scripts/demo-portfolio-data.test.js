@@ -219,7 +219,7 @@ describe('demo portfolio data', () => {
     expect(
       accountsByKey.get('qa-valuation-pagination')?.positions[0]
         ?.valuationDates,
-    ).toHaveLength(24);
+    ).toHaveLength(40);
     expect(
       accountsByKey
         .get('qa-valuation-pagination')
@@ -276,6 +276,32 @@ describe('demo portfolio data', () => {
     ).toBe(true);
   });
 
+  it('includes multi-year volatile histories for chart range QA', () => {
+    const accountsByKey = new Map(
+      EXTRA_DEMO_ACCOUNTS.map((account) => [account.key, account]),
+    );
+    const operationPaginationAccount = accountsByKey.get(
+      'qa-operation-pagination',
+    );
+    const longValuationAccount = accountsByKey.get('qa-valuation-pagination');
+    const longPositions = longValuationAccount?.positions ?? [];
+    const gainSeries = longPositions[0]?.valuations.map(Number) ?? [];
+    const lossSeries = longPositions[1]?.valuations.map(Number) ?? [];
+    const operationYears = new Set(
+      operationPaginationAccount?.transactions.map((transaction) =>
+        transaction.executedAt.slice(0, 4),
+      ),
+    );
+
+    expect(longPositions[0]?.valuationDates?.at(0)).toBe('2023-02-28');
+    expect(longPositions[0]?.valuationDates?.at(-1)).toBe('2026-05-28');
+    expect(operationYears).toEqual(new Set(['2023', '2024', '2025', '2026']));
+    expect(hasAtLeastOneDrawdown(gainSeries)).toBe(true);
+    expect(hasAtLeastOneDrawdown(lossSeries)).toBe(true);
+    expect(gainSeries.at(-1)).toBeGreaterThan(gainSeries[0]);
+    expect(lossSeries.at(-1)).toBeLessThan(lossSeries[0]);
+  });
+
   it('summarizes inserted records for script output', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
@@ -286,11 +312,15 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
       accounts: 23,
       positions: 35,
-      transactions: 142,
-      valuationSnapshots: 210,
+      transactions: 201,
+      valuationSnapshots: 276,
     });
   });
 });
+
+function hasAtLeastOneDrawdown(values) {
+  return values.some((value, index) => index > 0 && value < values[index - 1]);
+}
 
 function findPositionWithTransactions(accounts, positionKey) {
   for (const account of accounts) {

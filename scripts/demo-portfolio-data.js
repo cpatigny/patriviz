@@ -10,9 +10,40 @@ const valuationDates = [
   '2026-05-02',
 ];
 
-const longValuationDates = Array.from({ length: 24 }, (_, index) =>
-  new Date(Date.UTC(2024, 6 + index, 28)).toISOString().slice(0, 10),
+const longValuationDates = Array.from({ length: 40 }, (_, index) =>
+  new Date(Date.UTC(2023, 1 + index, 28)).toISOString().slice(0, 10),
 );
+
+function buildLongValuationSeries({
+  drawdowns = [],
+  monthlyTrend,
+  start,
+  wave,
+}) {
+  return longValuationDates.map((_, index) => {
+    const shock = drawdowns.reduce(
+      (total, item) => (index >= item.fromIndex ? total + item.amount : total),
+      0,
+    );
+    const value =
+      start +
+      index * monthlyTrend +
+      Math.sin(index / 2.4) * wave +
+      Math.cos(index / 5) * (wave / 2) +
+      shock;
+
+    return String(Math.max(100, Math.round(value)));
+  });
+}
+
+function getLongOperationDate(index) {
+  const monthOffset = Math.floor(index / 2);
+  const day = index % 2 === 0 ? 5 : 18;
+
+  return new Date(Date.UTC(2023, 1 + monthOffset, day))
+    .toISOString()
+    .slice(0, 10);
+}
 
 const BASE_DEMO_ACCOUNTS = [
   {
@@ -958,29 +989,38 @@ const EXTRA_DEMO_ACCOUNTS = [
         key: 'qa-op-pagination-msci-world',
         label: 'iShares Core MSCI World',
         symbol: 'IWDA',
-        valuations: ['3100', '3250', '3380', '3520', '3660', '3790'],
+        valuationDates: longValuationDates,
+        valuations: buildLongValuationSeries({
+          drawdowns: [
+            { amount: -820, fromIndex: 10 },
+            { amount: 760, fromIndex: 18 },
+          ],
+          monthlyTrend: 78,
+          start: 2850,
+          wave: 310,
+        }),
       },
     ],
     transactions: [
       {
         amount: '10000',
         description: 'QA versement initial pagination opérations',
-        executedAt: '2025-12-01',
+        executedAt: '2023-02-01',
         kind: 'CASH_DEPOSIT',
       },
       {
         amount: '3000',
         description: 'QA achat initial IWDA',
-        executedAt: '2025-12-02',
+        executedAt: '2023-02-02',
         kind: 'BUY',
         positionKey: 'qa-op-pagination-msci-world',
         quantity: '30',
         unitPrice: '100',
       },
-      ...Array.from({ length: 16 }, (_, index) => ({
+      ...Array.from({ length: 75 }, (_, index) => ({
         amount: String(120 + index * 5),
         description: `QA opération paginée ${index + 1}`,
-        executedAt: `2026-01-${String(index + 3).padStart(2, '0')}`,
+        executedAt: getLongOperationDate(index),
         kind: index % 4 === 0 ? 'DIVIDEND' : 'CASH_DEPOSIT',
         ...(index % 4 === 0
           ? { positionKey: 'qa-op-pagination-msci-world' }
@@ -1001,9 +1041,15 @@ const EXTRA_DEMO_ACCOUNTS = [
         label: 'Amundi MSCI World - historique long',
         symbol: 'CW8',
         valuationDates: longValuationDates,
-        valuations: longValuationDates.map((_, index) =>
-          String(5000 + index * 120),
-        ),
+        valuations: buildLongValuationSeries({
+          drawdowns: [
+            { amount: -1400, fromIndex: 9 },
+            { amount: 1250, fromIndex: 20 },
+          ],
+          monthlyTrend: 132,
+          start: 5200,
+          wave: 520,
+        }),
       },
       {
         assetType: 'STOCK',
@@ -1012,22 +1058,28 @@ const EXTRA_DEMO_ACCOUNTS = [
         label: 'LVMH - historique long',
         symbol: 'MC',
         valuationDates: longValuationDates,
-        valuations: longValuationDates.map((_, index) =>
-          String(2400 + index * 65),
-        ),
+        valuations: buildLongValuationSeries({
+          drawdowns: [
+            { amount: -650, fromIndex: 8 },
+            { amount: 420, fromIndex: 24 },
+          ],
+          monthlyTrend: -18,
+          start: 3300,
+          wave: 360,
+        }),
       },
     ],
     transactions: [
       {
         amount: '9000',
         description: 'QA versement valorisations longues',
-        executedAt: '2025-08-20',
+        executedAt: '2023-02-15',
         kind: 'CASH_DEPOSIT',
       },
       {
         amount: '4900',
         description: 'QA achat historique long CW8',
-        executedAt: '2025-08-21',
+        executedAt: '2023-02-16',
         kind: 'BUY',
         positionKey: 'qa-val-pagination-world',
         quantity: '24',
@@ -1036,7 +1088,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       {
         amount: '2350',
         description: 'QA achat historique long LVMH',
-        executedAt: '2025-08-22',
+        executedAt: '2023-02-17',
         kind: 'BUY',
         positionKey: 'qa-val-pagination-lvmh',
         quantity: '3',
@@ -1045,9 +1097,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       ...Array.from({ length: 75 }, (_, index) => ({
         amount: String(80 + index),
         description: `Test opération longue valorisations ${index + 1}`,
-        executedAt: new Date(Date.UTC(2025, 8, index + 1))
-          .toISOString()
-          .slice(0, 10),
+        executedAt: getLongOperationDate(index),
         kind: index % 5 === 0 ? 'DIVIDEND' : 'CASH_DEPOSIT',
         ...(index % 5 === 0 ? { positionKey: 'qa-val-pagination-world' } : {}),
       })),
