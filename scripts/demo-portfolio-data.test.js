@@ -149,6 +149,36 @@ describe('demo portfolio data', () => {
     );
   });
 
+  it('allocates the base assurance-vie deposit through buys', () => {
+    const lifeInsuranceAccount = BASE_DEMO_ACCOUNTS.find(
+      (account) => account.key === 'life-insurance',
+    );
+
+    expect(lifeInsuranceAccount?.transactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          amount: '30000',
+          kind: 'CASH_DEPOSIT',
+        }),
+        expect.objectContaining({
+          amount: '18000',
+          kind: 'BUY',
+          positionKey: 'life-euro-fund',
+        }),
+        expect.objectContaining({
+          amount: '7000',
+          kind: 'BUY',
+          positionKey: 'life-scpi',
+        }),
+        expect.objectContaining({
+          amount: '4200',
+          kind: 'BUY',
+          positionKey: 'life-bond-fund',
+        }),
+      ]),
+    );
+  });
+
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));

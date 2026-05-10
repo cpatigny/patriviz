@@ -893,14 +893,14 @@ function getIncomePlaceholder(
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
   if (accountKind === 'LIFE_INSURANCE') {
-    return 'Support déjà détenu avant le début du suivi...';
+    return 'Solde initial du support avant le début du suivi...';
   }
 
   if (accountKind === 'CRYPTO') {
-    return 'Position déjà détenue avant le début du suivi...';
+    return 'Solde initial de la position avant le début du suivi...';
   }
 
-  return 'Ligne déjà détenue avant le début du suivi...';
+  return 'Solde initial de la ligne avant le début du suivi...';
 }
 
 function getBuyPlaceholder(accountKind: PortfolioAccountKind) {

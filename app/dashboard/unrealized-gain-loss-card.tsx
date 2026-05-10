@@ -23,7 +23,7 @@ const MAX_EXCLUDED_POSITION_DETAILS = 3;
 const CURRENT_VALUE_HELP =
   'Somme des dernières valorisations retenues pour les positions et supports dont le prix de revient est exploitable. Les liquidités et soldes d’épargne bancaire sont exclus.';
 const COST_BASIS_HELP =
-  'Montant investi restant sur ces mêmes positions et supports, calculé depuis les achats, ouvertures et ventes. Il sert de base à la plus-value latente.';
+  'Montant investi restant sur ces mêmes positions et supports, calculé depuis les achats, soldes initiaux et ventes. Il sert de base à la plus-value latente.';
 
 /**
  * Shows unrealized gain/loss for currently held valued positions.
@@ -168,8 +168,8 @@ function formatExclusionWarning(
       </p>
       <ExcludedPositionLocations positions={excludedPositions} />
       <p>
-        Ajoutez ou corrigez les achats, ouvertures de position et ventes pour
-        les intégrer au calcul.
+        Ajoutez ou corrigez les achats, soldes initiaux et ventes pour les
+        intégrer au calcul.
       </p>
     </div>
   );

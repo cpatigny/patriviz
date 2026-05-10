@@ -119,7 +119,7 @@ export function getMissingTransactionSubjectDescription(
     return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
   }
 
-  return 'Créez d’abord une position dans ce compte pour enregistrer une ouverture, un achat, une vente ou un revenu.';
+  return 'Créez d’abord une position dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.';
 }
 
 /**
@@ -144,7 +144,7 @@ export function getAddPortfolioPositionDialogCopy(
 
   return {
     description:
-      "Créez une ligne d'actif pour pouvoir y rattacher ensuite vos opérations d'ouverture, d'achat, de vente ou de revenu.",
+      "Créez une ligne d'actif pour pouvoir y rattacher ensuite vos opérations de solde initial, d'achat, de vente ou de revenu.",
     title: 'Ajouter une position',
     triggerLabel: 'Ajouter une position',
   };

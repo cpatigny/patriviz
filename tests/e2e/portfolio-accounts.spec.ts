@@ -749,7 +749,7 @@ test('authenticated users can archive and restore a position from an account det
     accountId: account.id,
     kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     amount: '0.00',
-    description: 'Position déjà détenue',
+    description: 'Solde initial position',
     executedAt: new Date('2026-04-01T00:00:00.000Z'),
     portfolioPositionId: position.id,
     assetLabel: position.label,
@@ -779,9 +779,11 @@ test('authenticated users can archive and restore a position from an account det
 
   await openAccountDetailTab(page, 'Opérations');
   const operationsPanel = page.getByRole('tabpanel', { name: 'Opérations' });
-  await expect(page.getByText('Position déjà détenue')).toBeVisible();
+  await expect(page.getByText('Solde initial position')).toBeVisible();
   await expect(
-    page.getByRole('button', { name: /Ouvrir les actions pour ouverture/i }),
+    page.getByRole('button', {
+      name: /Ouvrir les actions pour solde initial/i,
+    }),
   ).toHaveCount(0);
   await expect(
     operationsPanel
@@ -1073,7 +1075,7 @@ test('archived account detail pages are read-only until restored', async ({
     accountId: account.id,
     kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     amount: '0.00',
-    description: 'Position déjà détenue',
+    description: 'Solde initial position',
     executedAt: new Date('2025-12-01T00:00:00.000Z'),
     portfolioPositionId: position.id,
     assetLabel: position.label,
@@ -1169,7 +1171,7 @@ test('account detail pages list existing manual positions', async ({
     accountId: account.id,
     kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
     amount: '0.00',
-    description: 'Position déjà détenue',
+    description: 'Solde initial position',
     executedAt: new Date('2025-12-01T00:00:00.000Z'),
     portfolioPositionId: position.id,
     assetLabel: position.label,

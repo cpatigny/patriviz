@@ -157,21 +157,21 @@ const BASE_DEMO_ACCOUNTS = [
         amount: '18000',
         description: 'Allocation fonds euros',
         executedAt: '2025-12-20',
-        kind: 'POSITION_OPENING',
+        kind: 'BUY',
         positionKey: 'life-euro-fund',
       },
       {
         amount: '7000',
         description: 'Allocation SCPI',
         executedAt: '2025-12-20',
-        kind: 'POSITION_OPENING',
+        kind: 'BUY',
         positionKey: 'life-scpi',
       },
       {
         amount: '4200',
         description: 'Allocation OPCVM obligataire',
         executedAt: '2025-12-20',
-        kind: 'POSITION_OPENING',
+        kind: 'BUY',
         positionKey: 'life-bond-fund',
       },
       {
@@ -354,7 +354,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       },
       {
         amount: '3400',
-        description: 'Ouverture FCP small caps',
+        description: 'Solde initial FCP small caps',
         executedAt: '2025-12-22',
         kind: 'BUY',
         positionKey: 'small-caps-fcp',
@@ -387,7 +387,7 @@ const EXTRA_DEMO_ACCOUNTS = [
       },
       {
         amount: '5100',
-        description: 'Ouverture SICAV durable',
+        description: 'Solde initial SICAV durable',
         executedAt: '2025-12-20',
         kind: 'POSITION_OPENING',
         positionKey: 'life-esg-sicav',
@@ -536,7 +536,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '6100',
-        description: 'Ouverture PER fonds euros',
+        description: 'Solde initial PER fonds euros',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'per-euro-fund',
@@ -590,7 +590,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '4700',
-        description: 'Ouverture PERCO équilibré',
+        description: 'Solde initial PERCO équilibré',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'perco-balanced',
@@ -740,7 +740,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     transactions: [
       {
         amount: '10000',
-        description: 'Ouverture compte à terme',
+        description: 'Solde initial compte à terme',
         executedAt: '2025-12-18',
         kind: 'POSITION_OPENING',
         positionKey: 'term-deposit-balance',

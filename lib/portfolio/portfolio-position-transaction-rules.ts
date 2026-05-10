@@ -133,7 +133,7 @@ function getEmployeeSavingsTransactionKindDisplayLabel(
 ): string {
   switch (kind) {
     case PORTFOLIO_TRANSACTION_KINDS.positionOpening:
-      return 'Support déjà détenu';
+      return 'Solde initial';
     case PORTFOLIO_TRANSACTION_KINDS.buy:
       return 'Versement';
     case PORTFOLIO_TRANSACTION_KINDS.sell:

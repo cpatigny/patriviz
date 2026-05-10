@@ -45,7 +45,7 @@ describe('portfolio position transaction rules', () => {
         PORTFOLIO_POSITION_ASSET_TYPES.fund,
         PORTFOLIO_ACCOUNT_KINDS.pee,
       ),
-    ).toBe('Support déjà détenu');
+    ).toBe('Solde initial');
     expect(
       getPortfolioTransactionKindDisplayLabel(
         PORTFOLIO_TRANSACTION_KINDS.sell,
