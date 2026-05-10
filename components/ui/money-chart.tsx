@@ -6,8 +6,10 @@
 
 import type { ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
+import { CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
 
 import { Button } from '@/components/ui/button';
+import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { DateRangePicker } from '@/components/ui/date-range-picker';
 import {
   formatCompactMoneyCurrency,
@@ -61,11 +63,23 @@ export const MONEY_LINE_CHART_MARGIN = {
  */
 export const MONEY_LINE_CHART_Y_AXIS_WIDTH = 58;
 export const MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN = 8;
+export const MONEY_LINE_CHART_TOOLTIP_CURSOR = {
+  stroke: 'var(--border)',
+  strokeDasharray: '4 6',
+} as const;
 
 export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
 
 type MoneyChartTimelinePoint = {
   valuedAt: Date;
+};
+
+type MoneyLineChartFrameProps<TData extends object> = {
+  children: ReactNode;
+  className?: string;
+  config: ChartConfig;
+  currency: string;
+  data: TData[];
 };
 
 const MONEY_CHART_TIME_RANGE_OPTIONS = [
@@ -240,6 +254,78 @@ export function MoneyChartNoDataInSelectedRange({
     >
       Aucune donnée sur la période sélectionnée.
     </div>
+  );
+}
+
+/**
+ * Shared Recharts frame for money-based line charts.
+ *
+ * @param children Chart-specific lines, tooltip, and reference markers.
+ * @param className Optional sizing classes applied to the chart container.
+ * @param config shadcn chart config used to expose CSS variables for series.
+ * @param currency ISO currency code used by the Y axis formatter.
+ * @param data Already-shaped Recharts data points.
+ * @returns A chart container with the common grid, X axis, and money Y axis.
+ */
+export function MoneyLineChartFrame<TData extends object>({
+  children,
+  className = 'mt-5 h-[16.25rem] w-full',
+  config,
+  currency,
+  data,
+}: MoneyLineChartFrameProps<TData>) {
+  return (
+    <ChartContainer config={config} className={className}>
+      <LineChart
+        accessibilityLayer
+        data={data}
+        margin={MONEY_LINE_CHART_MARGIN}
+      >
+        <CartesianGrid vertical={false} strokeDasharray="4 6" />
+        <MoneyLineChartXAxis />
+        <MoneyLineChartYAxis currency={currency} />
+        {children}
+      </LineChart>
+    </ChartContainer>
+  );
+}
+
+/**
+ * Shared date X axis for money line charts.
+ *
+ * @returns A numeric timestamp axis formatted as French day/month labels.
+ */
+export function MoneyLineChartXAxis() {
+  return (
+    <XAxis
+      axisLine={false}
+      dataKey="valuedAt"
+      domain={['dataMin', 'dataMax']}
+      minTickGap={28}
+      tickFormatter={(value) => formatMoneyChartDate(Number(value))}
+      tickLine={false}
+      type="number"
+    />
+  );
+}
+
+/**
+ * Shared compact money Y axis for line charts.
+ *
+ * @param currency ISO currency code used to format compact tick values.
+ * @returns A right-sized Y axis with compact French money labels.
+ */
+export function MoneyLineChartYAxis({ currency }: { currency: string }) {
+  return (
+    <YAxis
+      axisLine={false}
+      tickFormatter={(value) =>
+        formatMoneyChartCompactCurrency(Number(value), currency)
+      }
+      tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
+      tickLine={false}
+      width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
+    />
   );
 }
 

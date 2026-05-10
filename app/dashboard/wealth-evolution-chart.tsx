@@ -7,11 +7,7 @@
 import { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import {
-  CartesianGrid,
   Line,
-  LineChart,
-  XAxis,
-  YAxis,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
@@ -19,11 +15,7 @@ import {
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from '@/components/ui/chart';
+import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
   ChartSeriesSelector,
   getDefaultChartSeriesSelection,
@@ -32,17 +24,14 @@ import {
 } from '@/components/ui/chart-series-selector';
 import {
   filterMoneyChartTimelineByRange,
-  formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
-  formatMoneyChartDate,
   formatMoneyChartFullDate,
-  MONEY_LINE_CHART_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_WIDTH,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MoneyLineChartFrame,
+  MONEY_LINE_CHART_TOOLTIP_CURSOR,
   type MoneyChartTimeRange,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
@@ -202,66 +191,43 @@ export function WealthEvolutionChart({
       ) : null}
 
       {visibleLatestPoint ? (
-        <ChartContainer
+        <MoneyLineChartFrame
           config={chartConfig}
+          currency={currency}
+          data={chartData}
           className="mt-5 h-[17.5rem] w-full"
         >
-          <LineChart
-            accessibilityLayer
-            data={chartData}
-            margin={MONEY_LINE_CHART_MARGIN}
-          >
-            <CartesianGrid vertical={false} strokeDasharray="4 6" />
-            <XAxis
-              axisLine={false}
-              dataKey="valuedAt"
-              domain={['dataMin', 'dataMax']}
-              minTickGap={28}
-              tickFormatter={(value) => formatMoneyChartDate(Number(value))}
-              tickLine={false}
-              type="number"
-            />
-            <YAxis
-              axisLine={false}
-              tickFormatter={(value) =>
-                formatMoneyChartCompactCurrency(Number(value), currency)
-              }
-              tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
-              tickLine={false}
-              width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
-            />
-            <ChartTooltip
-              cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
-              content={(props) => (
-                <WealthEvolutionTooltip {...props} currency={currency} />
-              )}
-            />
+          <ChartTooltip
+            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+            content={(props) => (
+              <WealthEvolutionTooltip {...props} currency={currency} />
+            )}
+          />
+          <Line
+            activeDot={{ r: 6 }}
+            dataKey="totalValue"
+            dot={{ fill: 'var(--color-totalValue)' }}
+            isAnimationActive={false}
+            name="Patrimoine total"
+            stroke="var(--color-totalValue)"
+            strokeWidth={2}
+            type="linear"
+          />
+          {accountSeries.map((series) => (
             <Line
-              activeDot={{ r: 6 }}
-              dataKey="totalValue"
-              dot={{ fill: 'var(--color-totalValue)' }}
+              key={series.dataKey}
+              activeDot={{ r: 5 }}
+              dataKey={series.dataKey}
+              dot={false}
+              {...getLineHoverProps(series.dataKey)}
               isAnimationActive={false}
-              name="Patrimoine total"
-              stroke="var(--color-totalValue)"
-              strokeWidth={2}
+              name={series.label}
+              stroke={`var(--color-${series.dataKey})`}
+              strokeDasharray="4 6"
               type="linear"
             />
-            {accountSeries.map((series) => (
-              <Line
-                key={series.dataKey}
-                activeDot={{ r: 5 }}
-                dataKey={series.dataKey}
-                dot={false}
-                {...getLineHoverProps(series.dataKey)}
-                isAnimationActive={false}
-                name={series.label}
-                stroke={`var(--color-${series.dataKey})`}
-                strokeDasharray="4 6"
-                type="linear"
-              />
-            ))}
-          </LineChart>
-        </ChartContainer>
+          ))}
+        </MoneyLineChartFrame>
       ) : (
         <MoneyChartNoDataInSelectedRange className="min-h-[17.5rem]" />
       )}

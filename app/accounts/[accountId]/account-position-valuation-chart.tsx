@@ -7,22 +7,14 @@
 import { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import {
-  CartesianGrid,
   Line,
-  LineChart,
-  XAxis,
-  YAxis,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from '@/components/ui/chart';
+import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
   ChartSeriesSelector,
   getDefaultChartSeriesSelection,
@@ -31,15 +23,12 @@ import {
 } from '@/components/ui/chart-series-selector';
 import {
   filterMoneyChartTimelineByRange,
-  formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
-  formatMoneyChartDate,
   formatMoneyChartFullDate,
-  MONEY_LINE_CHART_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_WIDTH,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MoneyLineChartFrame,
+  MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
@@ -204,55 +193,31 @@ export function AccountPositionValuationChart({
       ) : null}
 
       {chartData.length > 0 ? (
-        <ChartContainer
+        <MoneyLineChartFrame
           config={chartConfig}
-          className="mt-5 h-[16.25rem] w-full"
+          currency={currency}
+          data={chartData}
         >
-          <LineChart
-            accessibilityLayer
-            data={chartData}
-            margin={MONEY_LINE_CHART_MARGIN}
-          >
-            <CartesianGrid vertical={false} strokeDasharray="4 6" />
-            <XAxis
-              axisLine={false}
-              dataKey="valuedAt"
-              domain={['dataMin', 'dataMax']}
-              minTickGap={28}
-              tickFormatter={(value) => formatMoneyChartDate(Number(value))}
-              tickLine={false}
-              type="number"
+          <ChartTooltip
+            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+            content={(props) => (
+              <PositionValuationTooltip {...props} currency={currency} />
+            )}
+          />
+          {positionSeries.map((series) => (
+            <Line
+              key={series.dataKey}
+              activeDot={{ r: 5 }}
+              dataKey={series.dataKey}
+              dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
+              isAnimationActive={false}
+              name={series.label}
+              stroke={`var(--color-${series.dataKey})`}
+              strokeWidth={1.5}
+              type="linear"
             />
-            <YAxis
-              axisLine={false}
-              tickFormatter={(value) =>
-                formatMoneyChartCompactCurrency(Number(value), currency)
-              }
-              tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
-              tickLine={false}
-              width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
-            />
-            <ChartTooltip
-              cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
-              content={(props) => (
-                <PositionValuationTooltip {...props} currency={currency} />
-              )}
-            />
-            {positionSeries.map((series) => (
-              <Line
-                key={series.dataKey}
-                activeDot={{ r: 5 }}
-                dataKey={series.dataKey}
-                dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
-                isAnimationActive={false}
-                name={series.label}
-                stroke={`var(--color-${series.dataKey})`}
-                strokeWidth={1.5}
-                type="linear"
-              />
-            ))}
-          </LineChart>
-        </ChartContainer>
+          ))}
+        </MoneyLineChartFrame>
       ) : (
         <MoneyChartNoDataInSelectedRange />
       )}

@@ -8,34 +8,23 @@
 import { useMemo, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import {
-  CartesianGrid,
   Line,
-  LineChart,
   ReferenceLine,
-  XAxis,
-  YAxis,
   type TooltipContentProps,
   type TooltipValueType,
 } from 'recharts';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from '@/components/ui/chart';
+import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
   filterMoneyChartTimelineByRange,
-  formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
-  formatMoneyChartDate,
   formatMoneyChartFullDate,
-  MONEY_LINE_CHART_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN,
-  MONEY_LINE_CHART_Y_AXIS_WIDTH,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MoneyLineChartFrame,
+  MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
@@ -172,93 +161,69 @@ export function AccountValuationChart({
       ) : null}
 
       {latestPoint ? (
-        <ChartContainer
+        <MoneyLineChartFrame
           config={accountValuationChartConfig}
-          className="mt-5 h-[16.25rem] w-full"
+          currency={currency}
+          data={chartData}
         >
-          <LineChart
-            accessibilityLayer
-            data={chartData}
-            margin={MONEY_LINE_CHART_MARGIN}
-          >
-            <CartesianGrid vertical={false} strokeDasharray="4 6" />
-            <XAxis
-              axisLine={false}
-              dataKey="valuedAt"
-              minTickGap={28}
-              tickFormatter={(value) => formatMoneyChartDate(Number(value))}
-              tickLine={false}
-              type="number"
-              domain={['dataMin', 'dataMax']}
-            />
-            <YAxis
-              axisLine={false}
-              tickFormatter={(value) =>
-                formatMoneyChartCompactCurrency(Number(value), currency)
-              }
-              tickMargin={MONEY_LINE_CHART_Y_AXIS_TICK_MARGIN}
-              tickLine={false}
-              width={MONEY_LINE_CHART_Y_AXIS_WIDTH}
-            />
-            {chartData.length === 1 ? (
-              <ReferenceLine
-                y={latestPoint.totalValue}
-                stroke="var(--color-totalValue)"
-                strokeDasharray="4 6"
-              />
-            ) : null}
-            <ChartTooltip
-              cursor={{ stroke: 'var(--border)', strokeDasharray: '4 6' }}
-              content={(props) => (
-                <AccountValuationTooltip
-                  {...props}
-                  currency={currency}
-                  accountKind={accountKind}
-                />
-              )}
-            />
-            {chartCopy.showsBreakdown ? (
-              <>
-                <Line
-                  activeDot={{ r: 5 }}
-                  dataKey="positionValueTotal"
-                  dot={false}
-                  {...getLineHoverProps('positionValueTotal')}
-                  isAnimationActive={false}
-                  name="Positions"
-                  stroke="var(--color-positionValueTotal)"
-                  strokeDasharray="4 6"
-                  type="linear"
-                />
-                <Line
-                  activeDot={{ r: 5 }}
-                  dataKey="cashBalance"
-                  dot={false}
-                  {...getLineHoverProps('cashBalance')}
-                  isAnimationActive={false}
-                  name="Liquidités"
-                  stroke="var(--color-cashBalance)"
-                  strokeDasharray="2 6"
-                  type="linear"
-                />
-              </>
-            ) : null}
-            <Line
-              activeDot={{
-                r: 6,
-              }}
-              dataKey="totalValue"
-              dot={{
-                fill: 'var(--color-totalValue)',
-              }}
-              isAnimationActive={false}
-              name={chartCopy.totalLabel}
+          {chartData.length === 1 ? (
+            <ReferenceLine
+              y={latestPoint.totalValue}
               stroke="var(--color-totalValue)"
-              strokeWidth={2}
-              type="linear"
+              strokeDasharray="4 6"
             />
-          </LineChart>
-        </ChartContainer>
+          ) : null}
+          <ChartTooltip
+            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+            content={(props) => (
+              <AccountValuationTooltip
+                {...props}
+                currency={currency}
+                accountKind={accountKind}
+              />
+            )}
+          />
+          {chartCopy.showsBreakdown ? (
+            <>
+              <Line
+                activeDot={{ r: 5 }}
+                dataKey="positionValueTotal"
+                dot={false}
+                {...getLineHoverProps('positionValueTotal')}
+                isAnimationActive={false}
+                name="Positions"
+                stroke="var(--color-positionValueTotal)"
+                strokeDasharray="4 6"
+                type="linear"
+              />
+              <Line
+                activeDot={{ r: 5 }}
+                dataKey="cashBalance"
+                dot={false}
+                {...getLineHoverProps('cashBalance')}
+                isAnimationActive={false}
+                name="Liquidités"
+                stroke="var(--color-cashBalance)"
+                strokeDasharray="2 6"
+                type="linear"
+              />
+            </>
+          ) : null}
+          <Line
+            activeDot={{
+              r: 6,
+            }}
+            dataKey="totalValue"
+            dot={{
+              fill: 'var(--color-totalValue)',
+            }}
+            isAnimationActive={false}
+            name={chartCopy.totalLabel}
+            stroke="var(--color-totalValue)"
+            strokeWidth={2}
+            type="linear"
+          />
+        </MoneyLineChartFrame>
       ) : (
         <MoneyChartNoDataInSelectedRange />
       )}

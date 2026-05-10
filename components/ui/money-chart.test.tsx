@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { Line } from 'recharts';
 
 import {
   filterMoneyChartTimelineByRange,
+  MoneyLineChartFrame,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
 } from './money-chart';
@@ -128,6 +130,44 @@ describe('MoneyChartTimeRangeSelector', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('MoneyLineChartFrame', () => {
+  it('renders the shared money chart container with chart-specific lines', () => {
+    mockResizeObserver();
+
+    const { container } = render(
+      <MoneyLineChartFrame
+        config={{
+          value: {
+            color: 'var(--accent)',
+            label: 'Valeur',
+          },
+        }}
+        currency="EUR"
+        data={[
+          {
+            value: 1200,
+            valuedAt: new Date('2026-05-10T00:00:00.000Z').getTime(),
+          },
+        ]}
+      >
+        <Line dataKey="value" stroke="var(--color-value)" />
+      </MoneyLineChartFrame>,
+    );
+
+    expect(container.querySelector('[data-slot="chart"]')).toBeInTheDocument();
+  });
+});
+
+function mockResizeObserver() {
+  class TestResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  global.ResizeObserver = TestResizeObserver;
+}
 
 const timelineFixture = [
   {
