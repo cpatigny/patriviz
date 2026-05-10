@@ -323,10 +323,10 @@ describe('DashboardPage', () => {
     ).toHaveBeenCalledWith('profile-1');
     expect(
       calculatePortfolioAccountValuationTimelineMock,
-    ).toHaveBeenNthCalledWith(1, [], [snapshot], [position]);
+    ).toHaveBeenNthCalledWith(1, [], [snapshot], [position], 'PEA');
     expect(
       calculatePortfolioAccountValuationTimelineMock,
-    ).toHaveBeenNthCalledWith(2, [transaction], [], []);
+    ).toHaveBeenNthCalledWith(2, [transaction], [], [], 'BROKERAGE');
     expect(calculatePortfolioWealthValuationTimelineMock).toHaveBeenCalledWith([
       expect.objectContaining({
         accountId: 'account-1',

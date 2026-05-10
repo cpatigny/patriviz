@@ -16,6 +16,30 @@ describe('UnrealizedGainLossCard', () => {
           },
         ]}
         currency="EUR"
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              afterTaxGainCents: 200000,
+              confidence: 'medium',
+              estimatedTaxCents: 50000,
+              grossGainCents: 250000,
+              notEstimableReason: null,
+              ruleId: 'PFU_2026_CAPITAL_INCOME',
+              ruleLabel: 'PFU',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'estimated',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Test',
+              },
+              warnings: [],
+            },
+          ],
+          afterTaxGainForEstimableAccountsCents: 200000,
+          grossGainForNotEstimableAccountsCents: 0,
+          grossGainTotalCents: 250000,
+          hasPartialOrNonEstimableAccounts: false,
+        }}
         unrealizedGainLoss={{
           amount: '2500.00',
           costBasisTotal: '10000.00',
@@ -45,6 +69,8 @@ describe('UnrealizedGainLossCard', () => {
       screen.getByLabelText('Aide : Prix de revient retenu'),
     ).toBeInTheDocument();
     expect(screen.getByText('10 000,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Hors liquidités et soldes d’épargne bancaire. Compare uniquement les positions et supports valorisés dont l’historique permet de retrouver un prix de revient fiable.',

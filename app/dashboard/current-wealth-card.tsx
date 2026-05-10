@@ -6,13 +6,27 @@ import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
+import {
+  centsToMoneyAmount,
+  TAX_ESTIMATE_HELP_TEXT,
+  type PortfolioTaxEstimateSummary,
+} from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
 
 type CurrentWealthCardProps = {
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary | null;
+  taxEstimateSummary?: PortfolioTaxEstimateSummary | null;
 };
 
 const CURRENT_WEALTH_BREAKDOWN_HELP = {
@@ -35,6 +49,7 @@ const CURRENT_WEALTH_BREAKDOWN_HELP = {
 export function CurrentWealthCard({
   currency,
   currentWealth,
+  taxEstimateSummary,
 }: CurrentWealthCardProps) {
   if (!currentWealth) {
     return (
@@ -65,8 +80,15 @@ export function CurrentWealthCard({
             <CardTitle size="xl">
               {formatMoneyCurrency(currentWealth.totalValue, currency)}
             </CardTitle>
+            <CardDescription>Montant brut, avant fiscalité.</CardDescription>
           </div>
           <dl className="grid gap-2 text-sm">
+            {taxEstimateSummary ? (
+              <CurrentWealthTaxRow
+                currency={currency}
+                taxEstimateSummary={taxEstimateSummary}
+              />
+            ) : null}
             {getCurrentWealthBreakdownRows(currentWealth).map((row) => (
               <CurrentWealthRow
                 key={row.label}
@@ -85,6 +107,168 @@ export function CurrentWealthCard({
       </div>
     </Card>
   );
+}
+
+function CurrentWealthTaxRow({
+  currency,
+  taxEstimateSummary,
+}: {
+  currency: string;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+}) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-muted px-3 py-2.5">
+      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>Après fiscalité estimée</span>
+        <ResponsiveHelp
+          description={TAX_ESTIMATE_HELP_TEXT}
+          label="Après fiscalité estimée"
+        />
+      </dt>
+      <dd className="mt-1.5 max-w-full text-xs leading-5 text-muted-foreground">
+        <CurrentWealthTaxValue
+          currency={currency}
+          taxEstimateSummary={taxEstimateSummary}
+        />
+      </dd>
+    </div>
+  );
+}
+
+function CurrentWealthTaxValue({
+  currency,
+  taxEstimateSummary,
+}: {
+  currency: string;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+}) {
+  const estimatedValue = formatMoneyCurrency(
+    centsToMoneyAmount(
+      taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents,
+    ),
+    currency,
+  );
+
+  if (!taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
+    return <MoneyValue>{estimatedValue}</MoneyValue>;
+  }
+
+  const nonEstimableValue = formatMoneyCurrency(
+    centsToMoneyAmount(
+      taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+    ),
+    currency,
+  );
+  const mixedTotalValue = formatMoneyCurrency(
+    centsToMoneyAmount(
+      taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents +
+        taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+    ),
+    currency,
+  );
+
+  return (
+    <div className="space-y-1">
+      <p>Estimation partielle</p>
+      <p>
+        <MoneyValue>{mixedTotalValue}</MoneyValue>
+        <span className="ml-1">
+          au total, dont fiscalité estimée seulement sur les comptes estimables.
+        </span>
+      </p>
+      <p>
+        Détail : <MoneyValue>{estimatedValue}</MoneyValue>
+        <span className="ml-1">après fiscalité estimée</span> +{' '}
+        <MoneyValue>{nonEstimableValue}</MoneyValue>
+        <span className="ml-1">bruts non estimables.</span>
+      </p>
+      <p className="mt-1">
+        <NonEstimableDetailsPopover taxEstimateSummary={taxEstimateSummary} />
+      </p>
+    </div>
+  );
+}
+
+function MoneyValue({ children }: { children: string }) {
+  return (
+    <span className="font-mono font-medium text-white tabular-nums">
+      {children}
+    </span>
+  );
+}
+
+function NonEstimableDetailsPopover({
+  taxEstimateSummary,
+}: {
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+}) {
+  const details = getNonEstimableAccountDetails(taxEstimateSummary);
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir pourquoi
+          </button>
+        }
+      />
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
+      >
+        <PopoverHeader>
+          <PopoverTitle>Comptes non estimables</PopoverTitle>
+          <PopoverDescription className="leading-5">
+            Ces comptes restent affichés en brut dans l’estimation fiscale.
+          </PopoverDescription>
+        </PopoverHeader>
+        <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
+          {details.map((detail) => (
+            <li key={detail.label}>
+              <span className="font-medium text-white">{detail.label}</span>
+              <span className="ml-1">{detail.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function getNonEstimableAccountDetails(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+) {
+  return taxEstimateSummary.accountEstimates
+    .filter((estimate) => estimate.afterTaxValueCents === null)
+    .map((estimate) => ({
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        estimate.warnings[0] ??
+        getNonEstimableReasonText(estimate.notEstimableReason),
+    }));
+}
+
+function getNonEstimableReasonText(
+  reason: PortfolioTaxEstimateSummary['accountEstimates'][number]['notEstimableReason'],
+) {
+  if (reason === 'requires_tax_profile') {
+    return 'Fiscalité dépendante du profil fiscal ou du mode de sortie.';
+  }
+
+  if (reason === 'unsupported_tax_case') {
+    return 'Fiscalité non modélisée dans cette version.';
+  }
+
+  return 'Historique insuffisant pour estimer la fiscalité.';
 }
 
 function getCurrentWealthBreakdownRows(

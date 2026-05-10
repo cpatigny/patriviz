@@ -14,9 +14,14 @@ import {
   countPrismaPortfolioAccountDeletionBlockingData,
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
+import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
+import {
+  calculatePortfolioAccountTaxEstimate,
+  calculatePortfolioUnrealizedGainTaxEstimate,
+} from '@/lib/portfolio/portfolio-tax-estimates';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
@@ -87,8 +92,35 @@ export default async function AccountDetailPage({
     transactions,
     valuationSnapshots,
     positionShells,
+    account.kind,
   );
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
+  const accountTaxEstimate = latestAccountValuation
+    ? calculatePortfolioAccountTaxEstimate({
+        accountKind: account.kind,
+        accountName: account.name,
+        grossValue: latestAccountValuation.totalValue,
+        openedAt: account.openedAt,
+        positions: positionShells,
+        transactions,
+        valuationSnapshots,
+      })
+    : null;
+  const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+    {
+      accountKind: account.kind,
+      accountName: account.name,
+      positions: positionShells,
+      transactions,
+      valuationSnapshots,
+    },
+  ]);
+  const accountUnrealizedGainTaxEstimate =
+    calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: account.kind,
+      openedAt: account.openedAt,
+      unrealizedGainLoss: accountUnrealizedGainLoss,
+    });
   const accountHasLinkedData =
     positionShells.length > 0 ||
     transactions.length > 0 ||
@@ -173,6 +205,9 @@ export default async function AccountDetailPage({
         <AccountSummaryCards
           account={account}
           accountCashBalance={accountCashBalance}
+          accountTaxEstimate={accountTaxEstimate}
+          accountUnrealizedGainLoss={accountUnrealizedGainLoss}
+          accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
           latestAccountValuation={latestAccountValuation}
         />
 

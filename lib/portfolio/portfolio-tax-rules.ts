@@ -1,0 +1,129 @@
+/**
+ * @fileoverview Versioned French tax-rule configuration used by portfolio
+ * after-tax estimates.
+ */
+
+/**
+ * Official reference attached to a versioned tax rule.
+ */
+export type PortfolioTaxRuleSourceNote = {
+  accessedAt: string;
+  label: string;
+  url: string;
+};
+
+/**
+ * Versioned fiscal configuration used by the pure portfolio tax engine.
+ */
+export type PortfolioTaxRuleConfig = {
+  allowanceCents?: {
+    couple?: number;
+    single?: number;
+  };
+  effectiveFrom: string;
+  effectiveTo?: string;
+  id: string;
+  incomeTaxRate?: number;
+  label: string;
+  socialContributionRate?: number;
+  sourceNotes: PortfolioTaxRuleSourceNote[];
+  totalFlatTaxRate?: number;
+};
+
+const TAX_RULES_ACCESSED_AT = '2026-05-10';
+
+const VALUES_MOBILIERES_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - valeurs mobilières, PFU 2026',
+  url: 'https://www.impots.gouv.fr/particulier/questions/jai-des-valeurs-mobilieres-comment-sont-elles-imposees',
+} as const;
+
+const CAPITAL_GAINS_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - plus-values mobilières',
+  url: 'https://www.impots.gouv.fr/particulier/questions/jai-realise-une-plus-value-mobiliere-comment-est-elle-imposee',
+} as const;
+
+const ASSURANCE_VIE_PEA_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - assurance-vie et PEA',
+  url: 'https://www.impots.gouv.fr/particulier/lassurance-vie-et-le-pea-0',
+} as const;
+
+const ASSURANCE_VIE_POST_2018_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - assurance-vie depuis 2018',
+  url: 'https://www.impots.gouv.fr/particulier/questions/jai-effectue-des-retraits-sur-mon-contrat-dassurance-vie-quelles-sont-les',
+} as const;
+
+const PEA_WITHDRAWALS_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - retraits PEA',
+  url: 'https://www.impots.gouv.fr/particulier/questions/jai-un-plan-depargne-en-actions-pea-les-retraits-sont-ils-imposables',
+} as const;
+
+const PEL_CEL_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'BOFiP - PEL et CEL',
+  url: 'https://bofip.impots.gouv.fr/bofip/857-PGP.html/identifiant%3DBOI-RPPM-RCM-10-10-50-20191220',
+} as const;
+
+const CRYPTO_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - cessions d’actifs numériques',
+  url: 'https://www.impots.gouv.fr/particulier/questions/comment-declarer-les-plus-ou-moins-values-sur-cessions-dactifs-numeriques',
+} as const;
+
+/**
+ * All official references considered by the v1 after-tax estimate model.
+ */
+export const PORTFOLIO_TAX_SOURCE_NOTES = [
+  VALUES_MOBILIERES_SOURCE,
+  CAPITAL_GAINS_SOURCE,
+  ASSURANCE_VIE_PEA_SOURCE,
+  ASSURANCE_VIE_POST_2018_SOURCE,
+  PEA_WITHDRAWALS_SOURCE,
+  PEL_CEL_SOURCE,
+  CRYPTO_SOURCE,
+] as const satisfies readonly PortfolioTaxRuleSourceNote[];
+
+/**
+ * Versioned 2026 French tax rules used for informational full-liquidation
+ * estimates.
+ */
+export const PORTFOLIO_TAX_RULES = {
+  pfu2026CapitalIncome: {
+    effectiveFrom: '2026-01-01',
+    id: 'PFU_2026_CAPITAL_INCOME',
+    incomeTaxRate: 0.128,
+    label: 'PFU 2026 sur revenus et plus-values mobilières',
+    socialContributionRate: 0.186,
+    sourceNotes: [
+      VALUES_MOBILIERES_SOURCE,
+      CAPITAL_GAINS_SOURCE,
+      PEA_WITHDRAWALS_SOURCE,
+    ],
+    totalFlatTaxRate: 0.314,
+  },
+  assuranceVieDefault2026Pre8Years: {
+    effectiveFrom: '2026-01-01',
+    id: 'ASSURANCE_VIE_DEFAULT_2026_PRE_8_YEARS',
+    incomeTaxRate: 0.128,
+    label: 'Assurance-vie de moins de 8 ans, hypothèse post-2017',
+    socialContributionRate: 0.186,
+    sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
+    totalFlatTaxRate: 0.314,
+  },
+  assuranceVieDefault2026After8Years: {
+    allowanceCents: {
+      couple: 920000,
+      single: 460000,
+    },
+    effectiveFrom: '2026-01-01',
+    id: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+    incomeTaxRate: 0.075,
+    label: 'Assurance-vie de plus de 8 ans, abattement personne seule',
+    socialContributionRate: 0.186,
+    sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
+  },
+} as const satisfies Record<string, PortfolioTaxRuleConfig>;

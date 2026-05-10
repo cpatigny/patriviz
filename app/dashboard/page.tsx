@@ -17,6 +17,12 @@ import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
 } from '@/lib/portfolio/portfolio-performance';
+import {
+  calculatePortfolioAccountTaxEstimate,
+  calculatePortfolioTaxEstimate,
+  calculatePortfolioUnrealizedGainTaxEstimate,
+  calculatePortfolioUnrealizedGainTaxEstimateSummary,
+} from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 import {
   listPrismaPortfolioPositionsByProfileId,
@@ -88,11 +94,13 @@ export default async function DashboardPage() {
       accountId: account.id,
       accountKind: account.kind,
       accountName: account.name,
+      openedAt: account.openedAt,
       positions,
       timeline: calculatePortfolioAccountValuationTimeline(
         transactions,
         valuationSnapshots,
         positions,
+        account.kind,
       ),
       transactions,
       valuationSnapshots,
@@ -139,6 +147,39 @@ export default async function DashboardPage() {
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
+  const latestWealthPoint = wealthTimeline.at(0);
+  const latestWealthAccountsById = new Map(
+    latestWealthPoint?.accounts.map((account) => [
+      account.accountId,
+      account,
+    ]) ?? [],
+  );
+  const taxEstimateSummary =
+    latestWealthPoint && latestWealthPoint.accounts.length > 0
+      ? calculatePortfolioTaxEstimate(
+          accountAnalytics.flatMap((account) => {
+            const latestAccountValue = latestWealthAccountsById.get(
+              account.accountId,
+            );
+
+            if (!latestAccountValue) {
+              return [];
+            }
+
+            return [
+              calculatePortfolioAccountTaxEstimate({
+                accountKind: account.accountKind,
+                accountName: account.accountName,
+                grossValue: latestAccountValue.totalValue,
+                openedAt: account.openedAt,
+                positions: account.positions,
+                transactions: account.transactions,
+                valuationSnapshots: account.valuationSnapshots,
+              }),
+            ];
+          }),
+        )
+      : null;
   const investmentValueTimeline = calculatePortfolioInvestmentValueTimeline(
     accountAnalytics.map((account) => ({
       accountName: account.accountName,
@@ -157,23 +198,45 @@ export default async function DashboardPage() {
       valuationSnapshots: account.valuationSnapshots,
     })),
   );
+  const accountUnrealizedGainTaxEstimates = accountAnalytics.map((account) => {
+    const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+      {
+        accountName: account.accountName,
+        accountKind: account.accountKind,
+        positions: account.positions,
+        transactions: account.transactions,
+        valuationSnapshots: account.valuationSnapshots,
+      },
+    ]);
+
+    return {
+      accountId: account.accountId,
+      accountKind: account.accountKind,
+      accountName: account.accountName,
+      estimate: calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: account.accountKind,
+        openedAt: account.openedAt,
+        unrealizedGainLoss: accountUnrealizedGainLoss,
+      }),
+      unrealizedGainLoss: accountUnrealizedGainLoss,
+    };
+  });
+  const unrealizedGainTaxEstimateSummary =
+    calculatePortfolioUnrealizedGainTaxEstimateSummary(
+      accountUnrealizedGainTaxEstimates.map((account) => account.estimate),
+    );
   const unrealizedGainLossBreakdown = accountAnalytics
     .map((account) => {
-      const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
-        {
-          accountName: account.accountName,
-          accountKind: account.accountKind,
-          positions: account.positions,
-          transactions: account.transactions,
-          valuationSnapshots: account.valuationSnapshots,
-        },
-      ]);
+      const accountUnrealizedGainTaxEstimate =
+        accountUnrealizedGainTaxEstimates.find(
+          (estimate) => estimate.accountId === account.accountId,
+        );
 
       return createDashboardAccountMetricBreakdownRow(
         account.accountId,
         account.accountKind,
         account.accountName,
-        accountUnrealizedGainLoss?.amount ?? '0.00',
+        accountUnrealizedGainTaxEstimate?.unrealizedGainLoss?.amount ?? '0.00',
       );
     })
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
@@ -203,21 +266,23 @@ export default async function DashboardPage() {
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
+            taxEstimateSummary={taxEstimateSummary}
           />
-          <NetCashContributionsCard
-            breakdownRows={netCashContributionBreakdown}
+          <UnrealizedGainLossCard
+            breakdownRows={unrealizedGainLossBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            netCashContributions={netCashContributions}
+            taxEstimateSummary={unrealizedGainTaxEstimateSummary}
+            unrealizedGainLoss={unrealizedGainLoss}
           />
           <IncomeAndFeesCard
             breakdownRows={incomeBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             incomeAndFees={incomeAndFees}
           />
-          <UnrealizedGainLossCard
-            breakdownRows={unrealizedGainLossBreakdown}
+          <NetCashContributionsCard
+            breakdownRows={netCashContributionBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            unrealizedGainLoss={unrealizedGainLoss}
+            netCashContributions={netCashContributions}
           />
         </section>
 

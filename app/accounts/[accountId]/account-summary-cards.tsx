@@ -2,8 +2,23 @@ import { BadgeEuro, Building2, CalendarDays } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
+import {
+  centsToMoneyAmount,
+  TAX_ESTIMATE_HELP_TEXT,
+  type PortfolioAccountTaxEstimate,
+  type PortfolioUnrealizedGainTaxEstimate,
+} from '@/lib/portfolio/portfolio-tax-estimates';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -15,6 +30,9 @@ import { formatCurrency, formatDate } from './account-detail-formatters';
 type AccountSummaryCardsProps = {
   account: PortfolioAccountDetail;
   accountCashBalance: string;
+  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
+  accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
+  accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 };
 
@@ -23,19 +41,25 @@ type AccountSummaryCardsProps = {
  *
  * @param account Account being viewed.
  * @param accountCashBalance Calculated cash balance for the account.
+ * @param accountUnrealizedGainLoss Calculated latent gain/loss for positions.
+ * @param accountUnrealizedGainTaxEstimate Tax estimate for the displayed
+ * latent gain/loss.
  * @param latestAccountValuation Latest valuation timeline point, when present.
  * @returns Equal-height summary card grid.
  */
 export function AccountSummaryCards({
   account,
   accountCashBalance,
+  accountTaxEstimate,
+  accountUnrealizedGainLoss,
+  accountUnrealizedGainTaxEstimate,
   latestAccountValuation,
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
   return (
-    <section className="grid items-stretch gap-4 xl:grid-cols-3">
+    <section className="grid items-stretch gap-4 lg:grid-cols-2">
       <Card className="h-full px-6 py-6">
         <div className="space-y-5">
           <div className="flex items-start justify-between gap-4">
@@ -93,8 +117,15 @@ export function AccountSummaryCards({
 
       <AccountValuationSummaryCard
         account={account}
+        accountTaxEstimate={accountTaxEstimate}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
+      />
+
+      <AccountGainLossSummaryCard
+        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+        currency={account.currency}
+        unrealizedGainLoss={accountUnrealizedGainLoss}
       />
     </section>
   );
@@ -102,10 +133,12 @@ export function AccountSummaryCards({
 
 function AccountValuationSummaryCard({
   account,
+  accountTaxEstimate,
   currency,
   latestAccountValuation,
 }: {
   account: PortfolioAccountDetail;
+  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
@@ -128,6 +161,12 @@ function AccountValuationSummaryCard({
               singleBalance,
             })}
           </CardDescription>
+          {accountTaxEstimate ? (
+            <AccountTaxEstimateSummary
+              currency={currency}
+              taxEstimate={accountTaxEstimate}
+            />
+          ) : null}
         </>
       ) : (
         <>
@@ -142,6 +181,164 @@ function AccountValuationSummaryCard({
       )}
     </Card>
   );
+}
+
+function AccountTaxEstimateSummary({
+  currency,
+  taxEstimate,
+}: {
+  currency: string;
+  taxEstimate: PortfolioAccountTaxEstimate;
+}) {
+  const estimateLabel =
+    taxEstimate.afterTaxValueCents === null
+      ? 'Non estimable'
+      : formatCurrency(
+          centsToMoneyAmount(taxEstimate.afterTaxValueCents),
+          currency,
+        );
+
+  return (
+    <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
+      <div className="flex items-start justify-between gap-4 text-sm">
+        <span className="text-muted-foreground">Après fiscalité estimée</span>
+        <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
+          {estimateLabel}
+        </span>
+      </div>
+      <div className="flex items-start justify-start text-xs">
+        <TaxDetailsPopover
+          description={taxEstimate.taxExplanation.description}
+          title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
+        />
+      </div>
+      {taxEstimate.warnings.length > 0 ? (
+        <p className="text-xs leading-5 text-muted-foreground">
+          {taxEstimate.warnings.join(' ')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function TaxDetailsPopover({
+  description,
+  title,
+}: {
+  description: string;
+  title: string;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir le détail fiscal
+          </button>
+        }
+      />
+      <PopoverContent
+        align="end"
+        side="top"
+        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4 text-left"
+      >
+        <PopoverHeader>
+          <PopoverTitle>{title}</PopoverTitle>
+          <PopoverDescription className="space-y-2 leading-5">
+            <span className="block">{TAX_ESTIMATE_HELP_TEXT}</span>
+            <span className="block">{description}</span>
+          </PopoverDescription>
+        </PopoverHeader>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function AccountGainLossSummaryCard({
+  accountUnrealizedGainTaxEstimate,
+  currency,
+  unrealizedGainLoss,
+}: {
+  accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
+  currency: string;
+  unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
+}) {
+  const afterTaxGainLabel = formatAccountAfterTaxGain(
+    accountUnrealizedGainTaxEstimate,
+    currency,
+  );
+
+  return (
+    <Card className="h-full px-6 py-6">
+      <CardLabel>Plus-value latente</CardLabel>
+      {unrealizedGainLoss?.amount ? (
+        <>
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <CardTitle size="xl">
+              {formatCurrency(unrealizedGainLoss.amount, currency)}
+            </CardTitle>
+            {unrealizedGainLoss.rate === null ? null : (
+              <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
+                {formatGainLossRate(unrealizedGainLoss.rate)}
+              </span>
+            )}
+          </div>
+          <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
+            <div className="flex items-start justify-between gap-4 text-sm">
+              <span className="text-muted-foreground">
+                Après fiscalité estimée
+              </span>
+              <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
+                {afterTaxGainLabel}
+              </span>
+            </div>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {TAX_ESTIMATE_HELP_TEXT}
+            </p>
+          </div>
+        </>
+      ) : (
+        <>
+          <CardTitle size="lg" className="mt-3">
+            Non disponible
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Ajoutez un prix de revient exploitable et une valorisation pour
+            calculer la plus-value latente.
+          </CardDescription>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function formatAccountAfterTaxGain(
+  accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null,
+  currency: string,
+) {
+  if (
+    !accountUnrealizedGainTaxEstimate ||
+    accountUnrealizedGainTaxEstimate.afterTaxGainCents === null
+  ) {
+    return 'Non estimable';
+  }
+
+  return formatCurrency(
+    centsToMoneyAmount(accountUnrealizedGainTaxEstimate.afterTaxGainCents),
+    currency,
+  );
+}
+
+function formatGainLossRate(rate: number) {
+  return new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+    signDisplay: 'exceptZero',
+    style: 'percent',
+  }).format(rate);
 }
 
 function getLatestValuationDescription({

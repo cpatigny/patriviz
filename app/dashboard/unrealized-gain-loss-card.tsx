@@ -9,6 +9,11 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
+  centsToMoneyAmount,
+  TAX_ESTIMATE_HELP_TEXT,
+  type PortfolioUnrealizedGainTaxEstimateSummary,
+} from '@/lib/portfolio/portfolio-tax-estimates';
+import {
   AccountMetricBreakdown,
   type DashboardAccountMetricBreakdownRow,
 } from './account-metric-breakdown';
@@ -16,6 +21,7 @@ import {
 type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
+  taxEstimateSummary?: PortfolioUnrealizedGainTaxEstimateSummary | null;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 };
 
@@ -36,6 +42,7 @@ const COST_BASIS_HELP =
 export function UnrealizedGainLossCard({
   breakdownRows,
   currency,
+  taxEstimateSummary,
   unrealizedGainLoss,
 }: UnrealizedGainLossCardProps) {
   if (!unrealizedGainLoss) {
@@ -92,6 +99,13 @@ export function UnrealizedGainLossCard({
               currency,
             )}
           />
+          {taxEstimateSummary ? (
+            <UnrealizedGainLossRow
+              helpDescription={TAX_ESTIMATE_HELP_TEXT}
+              label="Après fiscalité estimée"
+              value={formatAfterTaxLatentGain(taxEstimateSummary, currency)}
+            />
+          ) : null}
         </dl>
         <CardDescription>
           Hors liquidités et soldes d’épargne bancaire. Compare uniquement les
@@ -114,6 +128,20 @@ export function UnrealizedGainLossCard({
       </div>
     </Card>
   );
+}
+
+function formatAfterTaxLatentGain(
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+  currency: string,
+) {
+  const formattedGain = formatMoneyCurrency(
+    centsToMoneyAmount(
+      taxEstimateSummary.afterTaxGainForEstimableAccountsCents,
+    ),
+    currency,
+  );
+
+  return formattedGain;
 }
 
 function UnrealizedGainLossRow({

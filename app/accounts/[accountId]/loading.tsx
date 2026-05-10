@@ -27,17 +27,44 @@ export default function AccountDetailLoading() {
         </div>
       </header>
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(17rem,0.7fr)_minmax(17rem,0.7fr)]">
-        {Array.from({ length: 3 }, (_, index) => (
+      <section className="grid items-stretch gap-4 lg:grid-cols-2">
+        {Array.from({ length: 4 }, (_, index) => (
           <Card key={index} className="px-6 py-6">
-            <div className="space-y-4">
-              <Skeleton className="h-4 w-28 rounded-full" />
-              <Skeleton className="h-8 w-40 rounded-full" />
-              <Skeleton className="h-4 w-3/4 rounded-full" />
-              {index === 0 ? (
-                <Skeleton className="h-4 w-1/2 rounded-full" />
-              ) : null}
-            </div>
+            {index === 0 ? (
+              <div className="space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-24 rounded-full" />
+                    <Skeleton className="h-7 w-44 rounded-full" />
+                  </div>
+                  <Skeleton className="h-11 w-11 rounded-full" />
+                </div>
+                <div className="space-y-3">
+                  <Skeleton className="h-4 w-52 max-w-full rounded-full" />
+                  <Skeleton className="h-4 w-20 rounded-full" />
+                  <Skeleton className="h-4 w-40 rounded-full" />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Skeleton className="h-4 w-28 rounded-full" />
+                <Skeleton className="h-8 w-40 rounded-full" />
+                <Skeleton className="h-4 w-3/4 rounded-full" />
+                {index >= 2 ? (
+                  <div className="space-y-2 border-t border-border/70 pt-3">
+                    <div className="flex items-start justify-between gap-4">
+                      <Skeleton className="h-4 w-36 rounded-full" />
+                      <Skeleton className="h-4 w-24 rounded-full" />
+                    </div>
+                    <Skeleton className="h-4 w-full rounded-full" />
+                    <Skeleton className="h-4 w-4/5 rounded-full" />
+                    {index === 2 ? (
+                      <Skeleton className="h-4 w-2/3 rounded-full" />
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            )}
           </Card>
         ))}
       </section>

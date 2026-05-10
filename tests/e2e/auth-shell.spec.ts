@@ -232,6 +232,7 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   const currentWealthCard = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Valeur du patrimoine', { exact: true }),
   });
+  await expect(currentWealthCard).toContainText('Après fiscalité estimée');
   await expect(currentWealthCard).toContainText('Titres et positions');
   await expect(currentWealthCard).toContainText('Supports valorisés');
   await expect(currentWealthCard).toContainText('Soldes bancaires');

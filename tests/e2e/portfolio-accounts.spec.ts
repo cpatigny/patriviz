@@ -1213,3 +1213,114 @@ test('account detail pages list existing manual positions', async ({
   await expect(row).toContainText('1 200,00 €');
   await expect(row).toContainText('15/12/2025');
 });
+
+test('account detail pages show after-tax estimates when applicable', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'account-tax-estimates@example.com',
+    name: 'Account Tax Estimates',
+  });
+  const peaAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA fiscalité',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+    openedAt: new Date('2020-01-01T00:00:00.000Z'),
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie fiscalité',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2017-01-01T00:00:00.000Z'),
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER fiscalité',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+  });
+  const peaPosition = await seedPortfolioPosition({
+    accountId: peaAccount.id,
+    label: 'CW8',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds euro',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: peaAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2020-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: peaAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2020-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: peaPosition.id,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2017-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2017-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: peaPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '6000.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1000.00',
+  });
+
+  await page.goto(getAccountRoute(peaAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText('1 162,80 €')).toBeVisible();
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText('5 814,00 €')).toBeVisible();
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(
+    page.getByText('Non estimable', { exact: true }).first(),
+  ).toBeVisible();
+});

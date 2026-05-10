@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { CurrentWealthCard } from './current-wealth-card';
 
@@ -17,11 +17,20 @@ describe('CurrentWealthCard', () => {
           valuedAccountsCount: 3,
           valuedAt: new Date('2026-05-02T00:00:00.000Z'),
         }}
+        taxEstimateSummary={{
+          accountEstimates: [],
+          estimatedAfterTaxValueForEstimableAccountsCents: 12000000,
+          grossTotalValueCents: 12345678,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: false,
+        }}
       />,
     );
 
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
+    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText('120 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('Titres et positions')).toBeInTheDocument();
     expect(
       screen.getByLabelText('Aide : Titres et positions'),
@@ -46,6 +55,70 @@ describe('CurrentWealthCard', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('3 comptes valorisés')).not.toBeInTheDocument();
+  });
+
+  it('renders partial tax estimate wording when some accounts are not estimable', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '0.00',
+          cashBalance: '0.00',
+          positionValueTotal: '1000.00',
+          supportValueTotal: '500.00',
+          totalValue: '1500.00',
+          valuedAccountsCount: 2,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountName: 'PER retraite',
+              afterTaxValueCents: null,
+              confidence: 'low',
+              estimatedTaxCents: null,
+              grossValueCents: 50000,
+              notEstimableReason: 'requires_tax_profile',
+              ruleId: null,
+              ruleLabel: 'Fiscalité dépendante du mode de sortie',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'not_estimable',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Test',
+              },
+              taxableGainCents: null,
+              warnings: [
+                'Fiscalité dépendante du mode de sortie et du profil fiscal.',
+              ],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 90000,
+          grossTotalValueCents: 150000,
+          grossValueForNotEstimableAccountsCents: 50000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
+    expect(screen.getByText('1 400,00 €')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /au total, dont fiscalité estimée seulement sur les comptes estimables/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('900,00 €')).toBeInTheDocument();
+    expect(screen.getAllByText('500,00 €').length).toBeGreaterThan(0);
+    expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+    expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
+    expect(screen.getByText('PER retraite')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /fiscalité dépendante du mode de sortie et du profil fiscal/i,
+      ),
+    ).toBeInTheDocument();
   });
 
   it('renders an empty state without a current wealth value', () => {

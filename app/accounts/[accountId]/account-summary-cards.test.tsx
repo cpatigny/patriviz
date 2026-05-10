@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import type { PortfolioUnrealizedGainTaxEstimate } from '@/lib/portfolio/portfolio-tax-estimates';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -19,6 +20,26 @@ describe('AccountSummaryCards', () => {
           name: 'Livret A',
         }}
         accountCashBalance="1200.00"
+        accountUnrealizedGainLoss={null}
+        accountUnrealizedGainTaxEstimate={null}
+        accountTaxEstimate={{
+          afterTaxValueCents: 120000,
+          confidence: 'high',
+          estimatedTaxCents: 0,
+          grossValueCents: 120000,
+          notEstimableReason: null,
+          ruleId: null,
+          ruleLabel: 'Épargne réglementée exonérée',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'exempt',
+          taxExplanation: {
+            description:
+              'Les intérêts du Livret A sont estimés exonérés d’impôt sur le revenu et de prélèvements sociaux.',
+            title: 'Livret A',
+          },
+          taxableGainCents: 0,
+          warnings: [],
+        }}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -35,6 +56,28 @@ describe('AccountSummaryCards', () => {
       <AccountSummaryCards
         account={accountFixture}
         accountCashBalance="200.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={
+          accountUnrealizedGainTaxEstimateFixture
+        }
+        accountTaxEstimate={{
+          afterTaxValueCents: 110000,
+          confidence: 'medium',
+          estimatedTaxCents: 10000,
+          grossValueCents: 120000,
+          notEstimableReason: null,
+          ruleId: 'PFU_2026_CAPITAL_INCOME',
+          ruleLabel: 'PEA',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'estimated',
+          taxExplanation: {
+            description:
+              'Après 5 ans, les gains du PEA sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux.',
+            title: 'PEA',
+          },
+          taxableGainCents: 50000,
+          warnings: ['Estimation hors cas particuliers.'],
+        }}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -42,6 +85,65 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Liquidités')).toBeInTheDocument();
     expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
     expect(screen.getByText(/1 000,00 € en positions/i)).toBeInTheDocument();
+    expect(screen.getAllByText('Après fiscalité estimée')).toHaveLength(2);
+    expect(screen.getByText('1 100,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
+    expect(screen.getByText('500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('+71,4 %')).toBeInTheDocument();
+    expect(screen.getByText('400,00 €')).toBeInTheDocument();
+    expect(screen.queryByText(/règle appliquée/i)).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
+    );
+    expect(
+      screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Estimation hors cas particuliers.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows non-estimable tax status when the estimate has no after-tax value', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.per,
+          name: 'PER',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={{
+          ...accountUnrealizedGainTaxEstimateFixture,
+          afterTaxGainCents: null,
+          estimatedTaxCents: null,
+          notEstimableReason: 'requires_tax_profile',
+          status: 'not_estimable',
+        }}
+        accountTaxEstimate={{
+          afterTaxValueCents: null,
+          confidence: 'low',
+          estimatedTaxCents: null,
+          grossValueCents: 120000,
+          notEstimableReason: 'requires_tax_profile',
+          ruleId: null,
+          ruleLabel: 'Fiscalité dépendante du mode de sortie',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'not_estimable',
+          taxExplanation: {
+            description:
+              'La fiscalité dépend du profil fiscal, du choix de déduction des versements et du mode de sortie.',
+            title: 'PER',
+          },
+          taxableGainCents: null,
+          warnings: ['Non estimable en v1.'],
+        }}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getAllByText('Non estimable').length).toBeGreaterThan(0);
+    expect(screen.getByText('Non estimable en v1.')).toBeInTheDocument();
   });
 });
 
@@ -69,3 +171,34 @@ const accountValuationFixture: PortfolioAccountValuationTimelinePoint = {
   },
   valuedAt: new Date('2026-05-02T00:00:00.000Z'),
 };
+
+const accountUnrealizedGainLossFixture = {
+  amount: '500.00',
+  costBasisTotal: '700.00',
+  currentValueTotal: '1200.00',
+  excludedCashAccountNames: [],
+  excludedCashValueTotal: '0.00',
+  excludedUnmeasurablePositions: [],
+  excludedUnmeasurablePositionsCount: 0,
+  excludedUnmeasurableValueTotal: '0.00',
+  rate: 500 / 700,
+};
+
+const accountUnrealizedGainTaxEstimateFixture: PortfolioUnrealizedGainTaxEstimate =
+  {
+    afterTaxGainCents: 40000,
+    confidence: 'medium',
+    estimatedTaxCents: 10000,
+    grossGainCents: 50000,
+    notEstimableReason: null,
+    ruleId: 'PFU_2026_CAPITAL_INCOME',
+    ruleLabel: 'PEA',
+    scenario: 'FULL_LIQUIDATION_TODAY',
+    status: 'estimated',
+    taxExplanation: {
+      description:
+        'Après 5 ans, les gains du PEA sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux.',
+      title: 'PEA',
+    },
+    warnings: [],
+  };
