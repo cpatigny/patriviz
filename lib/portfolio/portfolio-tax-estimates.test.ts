@@ -1476,6 +1476,7 @@ describe('portfolio tax estimates', () => {
       ruleLabel: 'PEA de moins de 5 ans : PFU estimé sur les gains',
       scenario: 'FULL_LIQUIDATION_TODAY',
       status: 'estimated',
+      taxDataCompleteness: 'complete',
       taxableGainCents: 20000,
       warnings: expect.any(Array),
     });
@@ -1519,6 +1520,7 @@ describe('portfolio tax estimates', () => {
           'PEA de plus de 5 ans : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains',
         scenario: 'FULL_LIQUIDATION_TODAY',
         status: 'estimated',
+        taxDataCompleteness: 'complete',
         taxableGainCents: 50000,
         warnings: expect.any(Array),
       },

@@ -396,6 +396,10 @@ function TaxCalculationMethodSection({
         Statut : {formatTaxEstimateStatus(calculationMethod.status)} · Fiabilité
         : {formatTaxEstimateConfidence(calculationMethod.confidence)}
       </span>
+      <span className="mt-1 block text-xs leading-5">
+        Complétude des données fiscales :{' '}
+        {formatTaxDataCompleteness(calculationMethod.taxDataCompleteness)}
+      </span>
       {calculationMethod.ruleId ? (
         <span className="mt-1 block text-xs leading-5">
           Règle fiscale : {calculationMethod.ruleDisplayLabel}
@@ -679,6 +683,19 @@ function formatTaxEstimateConfidence(
       return 'moyenne';
     case 'low':
       return 'basse';
+  }
+}
+
+function formatTaxDataCompleteness(
+  completeness: PortfolioTaxCalculationMethod['taxDataCompleteness'],
+) {
+  switch (completeness) {
+    case 'complete':
+      return 'complète';
+    case 'partial':
+      return 'partielle';
+    case 'insufficient':
+      return 'insuffisante';
   }
 }
 

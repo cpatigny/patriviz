@@ -51,6 +51,11 @@ export type TaxEstimateStatus =
 export type TaxEstimateConfidence = 'high' | 'medium' | 'low';
 
 /**
+ * Completeness of the fiscal data supporting a displayed estimate.
+ */
+export type TaxDataCompleteness = 'complete' | 'partial' | 'insufficient';
+
+/**
  * Explicit tax scenario modeled by v1 estimates.
  */
 export type TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
@@ -176,6 +181,7 @@ export type PortfolioTaxCalculationMethod = {
   grossAmountCents: number;
   missingInputs: TaxEstimateMissingInput[];
   ruleInputs: PortfolioTaxCalculationRuleInput[];
+  taxDataCompleteness: TaxDataCompleteness;
   ruleEffectiveFrom: string | null;
   ruleEffectiveTo: string | null;
   ruleDisplayLabel: string;
@@ -759,9 +765,34 @@ function createTaxCalculationMethod({
     ruleLabel,
     scenario,
     status,
+    taxDataCompleteness: getTaxDataCompleteness({
+      afterTaxAmountCents,
+      missingInputs,
+      status,
+    }),
     taxableGainCents,
     warnings,
   };
+}
+
+function getTaxDataCompleteness({
+  afterTaxAmountCents,
+  missingInputs,
+  status,
+}: {
+  afterTaxAmountCents: number | null;
+  missingInputs: TaxEstimateMissingInput[];
+  status: TaxEstimateStatus;
+}): TaxDataCompleteness {
+  if (status === 'not_estimable' || afterTaxAmountCents === null) {
+    return 'insufficient';
+  }
+
+  if (status === 'partial' || missingInputs.length > 0) {
+    return 'partial';
+  }
+
+  return 'complete';
 }
 
 function getTaxRuleCalculationInputs(

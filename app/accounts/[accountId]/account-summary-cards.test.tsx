@@ -131,6 +131,9 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Taux forfaitaire total')).toBeInTheDocument();
     expect(screen.getByText('31,4 %')).toBeInTheDocument();
     expect(
+      screen.getByText(/Complétude des données fiscales/i),
+    ).toHaveTextContent(/complète/i);
+    expect(
       screen.getByText(/PFU 2026 sur revenus et plus-values mobilières/i),
     ).toBeInTheDocument();
     expect(
