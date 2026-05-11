@@ -17,6 +17,7 @@ import {
   seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTaxLot,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   seedUser,
@@ -1815,4 +1816,153 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(
     partialGainsPopover.getByText(/historique complet du portefeuille/i),
   ).toBeVisible();
+});
+
+test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypto', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'fiscal-history-e2e@example.com',
+    name: 'Fiscal History E2E',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO historique fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2020-01-01T00:00:00.000Z'),
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie historique fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2016-01-01T00:00:00.000Z'),
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto historique fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+  const brokeragePosition = await seedPortfolioPosition({
+    accountId: brokerageAccount.id,
+    label: 'Action avec historique fiscal',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Support assurance-vie historique fiscal',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const cryptoPosition = await seedPortfolioPosition({
+    accountId: cryptoAccount.id,
+    label: 'Bitcoin historique fiscal',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+  });
+
+  await updateProfileTaxHouseholdStatus({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'COUPLE',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: brokeragePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: brokerageAccount.id,
+    acquiredAt: new Date('2021-01-03T00:00:00.000Z'),
+    amount: '1000.00',
+    costBasisAmount: '1000.00',
+    feeAmount: '20.00',
+    kind: 'SECURITY_ACQUISITION',
+    positionId: brokeragePosition.id,
+    productType: 'SECURITY',
+    taxRegime: 'CAPITAL_GAINS',
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '20000.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: lifeInsuranceAccount.id,
+    acquiredAt: new Date('2017-01-03T00:00:00.000Z'),
+    amount: '6000.00',
+    kind: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+    positionId: lifeInsurancePosition.id,
+    productType: 'UNIT_LINKED',
+    taxRegime: 'LIFE_INSURANCE_POST_2017',
+  });
+  await seedPortfolioTaxLot({
+    accountId: lifeInsuranceAccount.id,
+    acquiredAt: new Date('2026-02-01T00:00:00.000Z'),
+    amount: '11900.00',
+    kind: 'LIFE_INSURANCE_PRODUCT',
+    positionId: lifeInsurancePosition.id,
+    productType: 'UNIT_LINKED',
+    taxableProductAmount: '11900.00',
+    taxRegime: 'LIFE_INSURANCE_POST_2017',
+  });
+  await seedPortfolioTaxLot({
+    accountId: lifeInsuranceAccount.id,
+    acquiredAt: new Date('2026-02-01T00:00:00.000Z'),
+    amount: '100.00',
+    kind: 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+    positionId: lifeInsurancePosition.id,
+    productType: 'EURO_FUND',
+    socialContributionsPaidAmount: '100.00',
+    taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: cryptoPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: cryptoAccount.id,
+    acquiredAt: new Date('2022-01-03T00:00:00.000Z'),
+    amount: '1000.00',
+    costBasisAmount: '1000.00',
+    feeAmount: '20.00',
+    kind: 'CRYPTO_ACQUISITION',
+    positionId: cryptoPosition.id,
+    productType: 'CRYPTO_ASSET',
+    taxRegime: 'CAPITAL_GAINS',
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await expect(page.getByText('1 349,28 €')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/Complétude des données fiscales/i),
+  ).toContainText('complète');
+  await expect(page.getByText(/Prix de revient issu/i)).toBeVisible();
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await expect(page.getByText('17 584,10 €')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(page.getByText('Abattement couple')).toBeVisible();
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await expect(page.getByText('1 349,28 €')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/historique complet des cessions crypto/i),
+  ).toBeHidden();
+  await expect(page.getByText(/fiscalité crypto réelle/i)).toBeVisible();
 });
