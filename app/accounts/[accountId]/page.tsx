@@ -131,7 +131,9 @@ export default async function AccountDetailPage({
   ]);
   const accountUnrealizedGainTaxEstimate =
     calculatePortfolioUnrealizedGainTaxEstimate({
+      accountId: account.id,
       accountKind: account.kind,
+      accountName: account.name,
       openedAt: account.openedAt,
       perAnnuityStartAge: account.perAnnuityStartAge,
       perAnnuityType: account.perAnnuityType,

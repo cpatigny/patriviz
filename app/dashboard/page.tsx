@@ -233,7 +233,9 @@ export default async function DashboardPage() {
       accountKind: account.accountKind,
       accountName: account.accountName,
       estimate: calculatePortfolioUnrealizedGainTaxEstimate({
+        accountId: account.accountId,
         accountKind: account.accountKind,
+        accountName: account.accountName,
         openedAt: account.openedAt,
         perAnnuityStartAge: account.perAnnuityStartAge,
         perAnnuityType: account.perAnnuityType,

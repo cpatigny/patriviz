@@ -134,7 +134,27 @@ describe('UnrealizedGainLossCard', () => {
         breakdownRows={[]}
         currency="EUR"
         taxEstimateSummary={{
-          accountEstimates: [],
+          accountEstimates: [
+            {
+              accountId: 'account-crypto',
+              accountName: 'Crypto',
+              afterTaxGainCents: null,
+              confidence: 'low',
+              estimatedTaxCents: null,
+              grossGainCents: 50000,
+              missingInputs: ['missing_crypto_disposal_history'],
+              notEstimableReason: 'insufficient_history',
+              ruleId: null,
+              ruleLabel: 'Crypto',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'not_estimable',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Crypto',
+              },
+              warnings: ['Historique crypto incomplet.'],
+            },
+          ],
           afterTaxGainForEstimableAccountsCents: 200000,
           grossGainForNotEstimableAccountsCents: 50000,
           grossGainTotalCents: 300000,
@@ -159,6 +179,68 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+    expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
+    expect(screen.getByText('Crypto')).toBeInTheDocument();
+    expect(
+      screen.getByText(/historique des cessions crypto incomplet/i),
+    ).toBeInTheDocument();
+  });
+
+  it('shows partial latent gain details when all gains remain estimable', () => {
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[]}
+        currency="EUR"
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-av',
+              accountName: 'Assurance-vie',
+              afterTaxGainCents: 200000,
+              confidence: 'medium',
+              estimatedTaxCents: 50000,
+              grossGainCents: 250000,
+              missingInputs: ['missing_life_insurance_premium_history'],
+              notEstimableReason: null,
+              ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
+              ruleLabel: 'Assurance-vie',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'partial',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Assurance-vie',
+              },
+              warnings: ['Historique des versements assurance-vie incomplet.'],
+            },
+          ],
+          afterTaxGainForEstimableAccountsCents: 200000,
+          grossGainForNotEstimableAccountsCents: 0,
+          grossGainTotalCents: 250000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+        unrealizedGainLoss={{
+          amount: '2500.00',
+          costBasisTotal: '10000.00',
+          currentValueTotal: '12500.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: 0.25,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
+    expect(screen.getByText(/2.?000,00/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
+    expect(screen.getByText('Assurance-vie')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Historique des versements assurance-vie incomplet/i),
+    ).toBeInTheDocument();
   });
 
   it('does not warn when only cash is excluded from the calculation', () => {

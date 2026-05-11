@@ -7,7 +7,16 @@ import type { ReactNode } from 'react';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
@@ -205,6 +214,11 @@ function AfterTaxLatentGainPanelValue({
             après fiscalité estimée sur les gains estimables.
           </span>
         </p>
+        <p className="mt-1">
+          <PartialLatentGainDetailsPopover
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        </p>
       </div>
     );
   }
@@ -224,6 +238,11 @@ function AfterTaxLatentGainPanelValue({
         <MoneyValue>{nonEstimableGain}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
+      <p className="mt-1">
+        <NonEstimableLatentGainDetailsPopover
+          taxEstimateSummary={taxEstimateSummary}
+        />
+      </p>
     </div>
   );
 }
@@ -234,6 +253,213 @@ function MoneyValue({ children }: { children: string }) {
       {children}
     </span>
   );
+}
+
+function PartialLatentGainDetailsPopover({
+  taxEstimateSummary,
+}: {
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
+}) {
+  const details = getPartialLatentGainDetails(taxEstimateSummary);
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir le détail
+          </button>
+        }
+      />
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
+      >
+        <PopoverHeader>
+          <PopoverTitle>Estimations partielles</PopoverTitle>
+          <PopoverDescription className="leading-5">
+            Ces plus-values sont calculées avec des hypothèses simplifiées.
+          </PopoverDescription>
+        </PopoverHeader>
+        <LatentGainDetailsList details={details} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function NonEstimableLatentGainDetailsPopover({
+  taxEstimateSummary,
+}: {
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
+}) {
+  const details = getNonEstimableLatentGainDetails(taxEstimateSummary);
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir pourquoi
+          </button>
+        }
+      />
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
+      >
+        <PopoverHeader>
+          <PopoverTitle>Gains non estimables</PopoverTitle>
+          <PopoverDescription className="leading-5">
+            Ces gains restent affichés en brut dans l’estimation fiscale.
+          </PopoverDescription>
+        </PopoverHeader>
+        <LatentGainDetailsList details={details} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+type LatentGainDetail = {
+  href: string | null;
+  label: string;
+  reason: string;
+};
+
+function LatentGainDetailsList({ details }: { details: LatentGainDetail[] }) {
+  return (
+    <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
+      {details.map((detail) => (
+        <li key={detail.label}>
+          <span className="font-medium text-white">{detail.label}</span>
+          <span className="ml-1">{detail.reason}</span>
+          {detail.href ? (
+            <a
+              href={detail.href}
+              className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              Modifier
+            </a>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function getPartialLatentGainDetails(
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+): LatentGainDetail[] {
+  return taxEstimateSummary.accountEstimates
+    .filter(
+      (estimate) =>
+        estimate.status === 'partial' && estimate.afterTaxGainCents !== null,
+    )
+    .map((estimate) => ({
+      href: getTaxAssumptionsHref(estimate),
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        estimate.warnings[0] ??
+        'Estimation calculée avec des hypothèses simplifiées.',
+    }));
+}
+
+function getNonEstimableLatentGainDetails(
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+): LatentGainDetail[] {
+  return taxEstimateSummary.accountEstimates
+    .filter((estimate) => estimate.afterTaxGainCents === null)
+    .map((estimate) => ({
+      href: getTaxAssumptionsHref(estimate),
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        getMissingInputText(estimate.missingInputs[0]) ??
+        estimate.warnings[0] ??
+        'Fiscalité non estimable pour l’instant.',
+    }));
+}
+
+function getTaxAssumptionsHref(
+  estimate: PortfolioUnrealizedGainTaxEstimateSummary['accountEstimates'][number],
+) {
+  if (!estimate.accountId || estimate.missingInputs.length === 0) {
+    return null;
+  }
+
+  if (estimate.missingInputs.includes('missing_marginal_income_tax_rate')) {
+    return APP_ROUTES.settings;
+  }
+
+  if (
+    estimate.missingInputs.includes('missing_exit_mode') ||
+    estimate.missingInputs.includes('missing_per_annuity_start_age') ||
+    estimate.missingInputs.includes('missing_per_annuity_type') ||
+    estimate.missingInputs.includes('missing_per_contribution_split') ||
+    estimate.missingInputs.includes('missing_tax_profile')
+  ) {
+    return `${getAccountRoute(estimate.accountId)}#tax-assumptions`;
+  }
+
+  return null;
+}
+
+function getMissingInputText(
+  missingInput:
+    | PortfolioUnrealizedGainTaxEstimateSummary['accountEstimates'][number]['missingInputs'][number]
+    | undefined,
+) {
+  if (missingInput === 'missing_cost_basis') {
+    return 'prix de revient incomplet.';
+  }
+
+  if (missingInput === 'missing_crypto_disposal_history') {
+    return 'historique des cessions crypto incomplet.';
+  }
+
+  if (missingInput === 'missing_exit_mode') {
+    return 'mode de sortie inconnu.';
+  }
+
+  if (missingInput === 'missing_life_insurance_premium_history') {
+    return 'historique fiscal du contrat incomplet.';
+  }
+
+  if (missingInput === 'missing_marginal_income_tax_rate') {
+    return 'taux marginal d’imposition non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_annuity_start_age') {
+    return 'âge au premier versement de la rente PER non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_annuity_type') {
+    return 'type de rente PER non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_contribution_split') {
+    return 'répartition des versements PER inconnue.';
+  }
+
+  if (missingInput === 'missing_tax_profile') {
+    return 'foyer fiscal non renseigné.';
+  }
+
+  return null;
 }
 
 function UnrealizedGainLossRow({

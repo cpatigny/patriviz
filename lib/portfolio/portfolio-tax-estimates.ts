@@ -136,6 +136,8 @@ export type PortfolioTaxEstimateSummary = {
  * Cautious tax estimate for a displayed unrealized gain/loss amount.
  */
 export type PortfolioUnrealizedGainTaxEstimate = {
+  accountId?: string | undefined;
+  accountName?: string | undefined;
   afterTaxGainCents: number | null;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
@@ -165,7 +167,9 @@ export type PortfolioUnrealizedGainTaxEstimateSummary = {
  * Account data required to tax the displayed unrealized gain/loss.
  */
 export type PortfolioUnrealizedGainTaxEstimateInput = {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
   estimatedAt?: Date | undefined;
   openedAt: Date;
   perContributionDeductibility?:
@@ -510,7 +514,9 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
 
   if (grossGainCents <= 0) {
     return createUnrealizedGainTaxEstimate({
+      accountId: input.accountId,
       accountKind: input.accountKind,
+      accountName: input.accountName,
       confidence: 'high',
       estimatedTaxCents: 0,
       grossGainCents,
@@ -525,7 +531,9 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
 
   if (!input.unrealizedGainLoss) {
     return createNotEstimableUnrealizedGainEstimate(
+      input.accountId,
       input.accountKind,
+      input.accountName,
       grossGainCents,
     );
   }
@@ -1534,7 +1542,9 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1560,7 +1570,9 @@ function calculatePeaUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1586,7 +1598,9 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1615,7 +1629,9 @@ function calculateCryptoUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1643,7 +1659,9 @@ function calculateGenericUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1668,7 +1686,9 @@ function calculateHousingSavingsUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1688,6 +1708,8 @@ function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
     !isEstimableEmployeeSavingsExitMode(input.accountKind, input.taxExitMode)
   ) {
     return {
+      accountId: input.accountId,
+      accountName: input.accountName,
       afterTaxGainCents: null,
       confidence: 'low',
       estimatedTaxCents: null,
@@ -1712,7 +1734,9 @@ function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1732,6 +1756,8 @@ function calculatePerUnrealizedGainTaxEstimate(
     const taxProfile = input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE;
 
     return {
+      accountId: input.accountId,
+      accountName: input.accountName,
       afterTaxGainCents: null,
       confidence: 'low',
       estimatedTaxCents: null,
@@ -1753,7 +1779,9 @@ function calculatePerUnrealizedGainTaxEstimate(
   });
 
   return createUnrealizedGainTaxEstimate({
+    accountId: input.accountId,
     accountKind: input.accountKind,
+    accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
@@ -1766,7 +1794,9 @@ function calculatePerUnrealizedGainTaxEstimate(
 }
 
 function createUnrealizedGainTaxEstimate({
+  accountId,
   accountKind,
+  accountName,
   confidence,
   estimatedTaxCents,
   grossGainCents,
@@ -1776,7 +1806,9 @@ function createUnrealizedGainTaxEstimate({
   status,
   warnings,
 }: {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number;
   grossGainCents: number;
@@ -1787,6 +1819,8 @@ function createUnrealizedGainTaxEstimate({
   warnings: string[];
 }): PortfolioUnrealizedGainTaxEstimate {
   return {
+    accountId,
+    accountName,
     afterTaxGainCents: grossGainCents - estimatedTaxCents,
     confidence,
     estimatedTaxCents,
@@ -1803,10 +1837,14 @@ function createUnrealizedGainTaxEstimate({
 }
 
 function createNotEstimableUnrealizedGainEstimate(
+  accountId: string | undefined,
   accountKind: PortfolioAccountKind,
+  accountName: string | undefined,
   grossGainCents: number,
 ): PortfolioUnrealizedGainTaxEstimate {
   return {
+    accountId,
+    accountName,
     afterTaxGainCents: null,
     confidence: 'low',
     estimatedTaxCents: null,
