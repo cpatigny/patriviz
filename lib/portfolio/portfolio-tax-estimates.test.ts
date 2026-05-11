@@ -1464,6 +1464,11 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 6280,
       grossAmountCents: 120000,
       missingInputs: [],
+      ruleInputs: [
+        { label: 'Taux forfaitaire total', value: '31,4 %' },
+        { label: 'Impôt sur le revenu', value: '12,8 %' },
+        { label: 'Prélèvements sociaux', value: '18,6 %' },
+      ],
       ruleEffectiveFrom: '2026-01-01',
       ruleEffectiveTo: null,
       ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
@@ -1501,6 +1506,11 @@ describe('portfolio tax estimates', () => {
         estimatedTaxCents: 9300,
         grossAmountCents: 50000,
         missingInputs: [],
+        ruleInputs: [
+          { label: 'Taux forfaitaire total', value: '31,4 %' },
+          { label: 'Impôt sur le revenu', value: '12,8 %' },
+          { label: 'Prélèvements sociaux', value: '18,6 %' },
+        ],
         ruleEffectiveFrom: '2026-01-01',
         ruleEffectiveTo: null,
         ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',

@@ -175,6 +175,7 @@ export type PortfolioTaxCalculationMethod = {
   estimatedTaxCents: number | null;
   grossAmountCents: number;
   missingInputs: TaxEstimateMissingInput[];
+  ruleInputs: PortfolioTaxCalculationRuleInput[];
   ruleEffectiveFrom: string | null;
   ruleEffectiveTo: string | null;
   ruleDisplayLabel: string;
@@ -184,6 +185,14 @@ export type PortfolioTaxCalculationMethod = {
   status: TaxEstimateStatus;
   taxableGainCents: number | null;
   warnings: string[];
+};
+
+/**
+ * Human-readable tax-rule parameter used to make a calculation auditable in UI.
+ */
+export type PortfolioTaxCalculationRuleInput = {
+  label: string;
+  value: string;
 };
 
 /**
@@ -742,6 +751,7 @@ function createTaxCalculationMethod({
     estimatedTaxCents,
     grossAmountCents,
     missingInputs,
+    ruleInputs: rule ? getTaxRuleCalculationInputs(rule) : [],
     ruleEffectiveFrom: rule?.effectiveFrom ?? null,
     ruleEffectiveTo: rule?.effectiveTo ?? null,
     ruleDisplayLabel: rule?.label ?? ruleLabel,
@@ -751,6 +761,48 @@ function createTaxCalculationMethod({
     status,
     taxableGainCents,
     warnings,
+  };
+}
+
+function getTaxRuleCalculationInputs(
+  rule: PortfolioTaxRuleConfig,
+): PortfolioTaxCalculationRuleInput[] {
+  return [
+    createRateRuleInput('Taux forfaitaire total', rule.totalFlatTaxRate),
+    createRateRuleInput('Impôt sur le revenu', rule.incomeTaxRate),
+    createRateRuleInput('Prélèvements sociaux', rule.socialContributionRate),
+    createAllowanceRuleInput(
+      'Abattement personne seule',
+      rule.allowanceCents?.single,
+    ),
+    createAllowanceRuleInput('Abattement couple', rule.allowanceCents?.couple),
+  ].filter(
+    (input): input is PortfolioTaxCalculationRuleInput => input !== null,
+  );
+}
+
+function createRateRuleInput(label: string, rate: number | undefined) {
+  if (typeof rate !== 'number') {
+    return null;
+  }
+
+  return {
+    label,
+    value: formatTaxRate(rate),
+  };
+}
+
+function createAllowanceRuleInput(
+  label: string,
+  allowanceCents: number | undefined,
+) {
+  if (typeof allowanceCents !== 'number') {
+    return null;
+  }
+
+  return {
+    label,
+    value: formatTaxAllowance(allowanceCents),
   };
 }
 

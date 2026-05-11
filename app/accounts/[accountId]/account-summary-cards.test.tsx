@@ -127,6 +127,9 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Montant brut retenu')).toBeInTheDocument();
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText('Paramètres fiscaux')).toBeInTheDocument();
+    expect(screen.getByText('Taux forfaitaire total')).toBeInTheDocument();
+    expect(screen.getByText('31,4 %')).toBeInTheDocument();
     expect(
       screen.getByText(/PFU 2026 sur revenus et plus-values mobilières/i),
     ).toBeInTheDocument();
