@@ -121,6 +121,7 @@ export default async function AccountDetailPage({
           account.perDeductedContributionShareBps,
         positions: positionShells,
         taxExitMode: account.taxExitMode,
+        taxLots,
         taxProfile,
         transactions,
         valuationSnapshots,

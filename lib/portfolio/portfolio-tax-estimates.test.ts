@@ -11,6 +11,7 @@ import {
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioPositionSummary,
+  PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -328,6 +329,66 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: null,
       confidence: 'low',
+      status: 'partial',
+      taxableGainCents: null,
+    });
+  });
+
+  it('uses CTO fiscal history when transaction cost basis is not reliable', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1800.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+          }),
+        ],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: null,
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 164928,
+      estimatedTaxCents: 15072,
+      status: 'estimated',
+      taxableGainCents: 48000,
+    });
+  });
+
+  it('keeps CTO partial when fiscal history has an incoming transfer without cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1500.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1200.00',
+            costBasisAmount: null,
+            kind: 'TRANSFER_IN',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      missingInputs: ['missing_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -1955,6 +2016,35 @@ function createSnapshot(
     updatedAt: new Date('2026-05-10T00:00:00.000Z'),
     valuedAt: new Date('2026-05-10T00:00:00.000Z'),
     value: '0.00',
+    ...overrides,
+  };
+}
+
+function createTaxLot(
+  overrides: Partial<PortfolioTaxLotSummary> = {},
+): PortfolioTaxLotSummary {
+  return {
+    acquiredAt: new Date('2026-01-01T00:00:00.000Z'),
+    amount: null,
+    availableAt: null,
+    costBasisAmount: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: null,
+    id: 'tax-lot-1',
+    kind: 'SECURITY_ACQUISITION',
+    notes: null,
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-1',
+    productType: 'SECURITY',
+    quantity: null,
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: null,
+    taxRegime: 'CAPITAL_GAINS',
+    unitPrice: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     ...overrides,
   };
 }

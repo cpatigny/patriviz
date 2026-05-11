@@ -64,6 +64,30 @@ export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
 }
 
 /**
+ * Lists all tax lots attached to active accounts owned by a profile.
+ *
+ * @param profileId Profile whose active account tax lots should be loaded.
+ * @returns Tax lots sorted by account and acquisition date.
+ */
+export async function listPrismaPortfolioTaxLotsByProfileId(
+  profileId: string,
+): Promise<PortfolioTaxLotSummary[]> {
+  return prisma.portfolioTaxLot
+    .findMany({
+      orderBy: [
+        { portfolioAccountId: 'asc' },
+        { acquiredAt: 'asc' },
+        { createdAt: 'asc' },
+      ],
+      select: portfolioTaxLotSelect,
+      where: {
+        portfolioAccount: getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    })
+    .then((taxLots) => taxLots.map(mapPortfolioTaxLot));
+}
+
+/**
  * Creates one tax lot for an active account owned by a profile.
  *
  * @param input Normalized tax-lot payload.

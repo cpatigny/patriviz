@@ -24,7 +24,11 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
-import type { PortfolioAccountKind } from '@/lib/types/portfolio';
+import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/portfolio-tax-lot-repository';
+import type {
+  PortfolioAccountKind,
+  PortfolioTaxLotSummary,
+} from '@/lib/types/portfolio';
 import {
   listPrismaPortfolioPositionsByProfileId,
   type PortfolioPositionSummaryWithAccountId,
@@ -68,18 +72,23 @@ export default async function DashboardPage() {
     redirect(APP_ROUTES.home);
   }
 
-  const [accounts, allPositions, allTransactions, allValuationSnapshots] =
-    await Promise.all([
-      listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
-      listPrismaPortfolioPositionsByProfileId(currentProfile.profile.id),
-      listPrismaPortfolioTransactionsByProfileId(currentProfile.profile.id),
-      listPrismaPortfolioValuationSnapshotsByProfileId(
-        currentProfile.profile.id,
-      ),
-    ]);
+  const [
+    accounts,
+    allPositions,
+    allTransactions,
+    allValuationSnapshots,
+    allTaxLots,
+  ] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
+    listPrismaPortfolioPositionsByProfileId(currentProfile.profile.id),
+    listPrismaPortfolioTransactionsByProfileId(currentProfile.profile.id),
+    listPrismaPortfolioValuationSnapshotsByProfileId(currentProfile.profile.id),
+    listPrismaPortfolioTaxLotsByProfileId(currentProfile.profile.id),
+  ]);
   const positionsByAccountId = groupByAccountId(allPositions);
   const transactionsByAccountId = groupByAccountId(allTransactions);
   const valuationSnapshotsByAccountId = groupByAccountId(allValuationSnapshots);
+  const taxLotsByAccountId = groupByAccountId(allTaxLots);
   const accountAnalytics = accounts.map((account) => {
     const positions = filterActivePortfolioPositions(
       positionsByAccountId.get(account.id) ?? [],
@@ -101,6 +110,7 @@ export default async function DashboardPage() {
       perContributionDeductibility: account.perContributionDeductibility,
       perDeductedContributionShareBps: account.perDeductedContributionShareBps,
       positions,
+      taxLots: taxLotsByAccountId.get(account.id) ?? [],
       taxExitMode: account.taxExitMode,
       timeline: calculatePortfolioAccountValuationTimeline(
         transactions,
@@ -191,6 +201,7 @@ export default async function DashboardPage() {
                   account.perDeductedContributionShareBps,
                 positions: account.positions,
                 taxExitMode: account.taxExitMode,
+                taxLots: account.taxLots,
                 taxProfile,
                 transactions: account.transactions,
                 valuationSnapshots: account.valuationSnapshots,
@@ -362,7 +373,8 @@ export default async function DashboardPage() {
 type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
   | PortfolioTransactionSummaryWithAccountId
-  | PortfolioValuationSnapshotSummaryWithAccountId;
+  | PortfolioValuationSnapshotSummaryWithAccountId
+  | PortfolioTaxLotSummary;
 
 /**
  * Groups account-scoped dashboard rows by their parent account identifier.

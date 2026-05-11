@@ -12,6 +12,8 @@ const listPrismaPortfolioTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioTaxLotsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioWealthValuationTimelineMock = jest.fn();
 const calculateCurrentPortfolioWealthValueMock = jest.fn();
@@ -89,6 +91,11 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   listPrismaPortfolioValuationSnapshotsByProfileId:
     listPrismaPortfolioValuationSnapshotsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
+  listPrismaPortfolioTaxLotsByProfileId:
+    listPrismaPortfolioTaxLotsByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-performance', () => ({
@@ -172,6 +179,7 @@ describe('DashboardPage', () => {
       incomeTotal: '0.00',
       otherIncomeTotal: '0.00',
     });
+    listPrismaPortfolioTaxLotsByProfileIdMock.mockResolvedValue([]);
   });
 
   it('loads dashboard portfolio data with profile-wide repository calls', async () => {
@@ -321,6 +329,9 @@ describe('DashboardPage', () => {
     expect(
       listPrismaPortfolioValuationSnapshotsByProfileIdMock,
     ).toHaveBeenCalledWith('profile-1');
+    expect(listPrismaPortfolioTaxLotsByProfileIdMock).toHaveBeenCalledWith(
+      'profile-1',
+    );
     expect(
       calculatePortfolioAccountValuationTimelineMock,
     ).toHaveBeenNthCalledWith(1, [], [snapshot], [position], 'PEA');
