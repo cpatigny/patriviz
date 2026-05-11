@@ -12,9 +12,12 @@ import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 
 import { normalizeEmail } from '../../lib/auth/email';
+import type { TaxHouseholdStatus } from '../../lib/auth/profile-tax-settings';
 import { USER_ROLES } from '../../lib/constants/auth';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import {
@@ -29,8 +32,10 @@ import type {
 } from '../../lib/types/auth';
 import type {
   PortfolioAccountKind,
+  PortfolioPerContributionDeductibility,
   PortfolioPositionAssetType,
   PortfolioAccountSummary,
+  PortfolioTaxExitMode,
   PortfolioPositionSummary,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
@@ -1107,11 +1112,20 @@ export async function seedPortfolioAccount(input: {
   openedAt?: Date;
   currency?: string;
   isArchived?: boolean;
+  perContributionDeductibility?: PortfolioPerContributionDeductibility | null;
+  taxExitMode?: PortfolioTaxExitMode | null;
 }) {
+  const taxExitMode =
+    input.taxExitMode === undefined ? null : input.taxExitMode;
+  const perContributionDeductibility =
+    input.perContributionDeductibility === undefined
+      ? null
+      : input.perContributionDeductibility;
+
   const result = await pool.query(
-    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
-     RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
+     RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.profileId,
@@ -1121,10 +1135,55 @@ export async function seedPortfolioAccount(input: {
       input.openedAt ?? DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
       input.isArchived ?? false,
+      taxExitMode &&
+      Object.values(PORTFOLIO_TAX_EXIT_MODES).includes(taxExitMode)
+        ? taxExitMode
+        : null,
+      perContributionDeductibility &&
+      Object.values(PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES).includes(
+        perContributionDeductibility,
+      )
+        ? perContributionDeductibility
+        : null,
     ],
   );
 
   return result.rows[0] as PortfolioAccountSummary;
+}
+
+/**
+ * Updates persisted fiscal assumptions for one portfolio account in E2E tests.
+ */
+export async function updatePortfolioAccountTaxAssumptions(input: {
+  accountId: string;
+  perContributionDeductibility?: PortfolioPerContributionDeductibility | null;
+  taxExitMode?: PortfolioTaxExitMode | null;
+}) {
+  await pool.query(
+    `UPDATE "PortfolioAccount"
+     SET "taxExitMode" = $2, "perContributionDeductibility" = $3, "updatedAt" = NOW()
+     WHERE "id" = $1`,
+    [
+      input.accountId,
+      input.taxExitMode ?? null,
+      input.perContributionDeductibility ?? null,
+    ],
+  );
+}
+
+/**
+ * Updates persisted profile tax settings for E2E tests.
+ */
+export async function updateProfileTaxHouseholdStatus(input: {
+  profileId: string;
+  taxHouseholdStatus: TaxHouseholdStatus | null;
+}) {
+  await pool.query(
+    `UPDATE "Profile"
+     SET "taxHouseholdStatus" = $2, "updatedAt" = NOW()
+     WHERE "id" = $1`,
+    [input.profileId, input.taxHouseholdStatus],
+  );
 }
 
 /**

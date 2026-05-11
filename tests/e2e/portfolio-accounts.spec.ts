@@ -1,9 +1,11 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import {
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '../../lib/constants/routes';
@@ -19,6 +21,8 @@ import {
   seedUser,
   sessionCookieName,
   testBaseUrl,
+  updatePortfolioAccountTaxAssumptions,
+  updateProfileTaxHouseholdStatus,
 } from '../support/test-auth-db';
 test.beforeEach(async () => {
   await resetTestAuthState();
@@ -55,6 +59,23 @@ async function selectAccountOpeningDate(page: Page) {
   await page.getByLabel(/Choisir l.ann/).selectOption('2021');
   await page.getByLabel('Choisir le mois').selectOption('3');
   await page.getByRole('button', { name: 'lundi 12 avril 2021' }).click();
+}
+
+async function openCurrentWealthNonEstimableDetails(page: Page) {
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  const trigger = currentWealthCard.getByRole('button', {
+    name: 'Voir pourquoi',
+  });
+
+  await trigger.click();
+
+  if (!(await page.getByText('Comptes non estimables').isVisible())) {
+    await trigger.press('Enter');
+  }
+
+  await expect(page.getByText('Comptes non estimables')).toBeVisible();
 }
 
 type AccountTypeCreationScenario = {
@@ -1323,4 +1344,150 @@ test('account detail pages show after-tax estimates when applicable', async ({
   await expect(
     page.getByText('Non estimable', { exact: true }).first(),
   ).toBeVisible();
+});
+
+test('after-tax estimate links missing fiscal assumptions to the account form', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'tax-assumptions-flow@example.com',
+    name: 'Tax assumptions flow',
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER hypothèses E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1000.00',
+  });
+
+  await page.goto(APP_ROUTES.dashboard);
+
+  await openCurrentWealthNonEstimableDetails(page);
+  await expect(page.getByText('mode de sortie inconnu.')).toBeVisible();
+  await page.getByRole('link', { name: 'Modifier' }).click();
+  await page.waitForURL(
+    `${testBaseUrl}${getAccountRoute(perAccount.id)}#tax-assumptions`,
+  );
+
+  await expect(
+    page.getByRole('heading', { name: 'Hypothèses fiscales' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Mode de sortie')).toContainText(
+    'Non renseigné',
+  );
+  await expect(page.getByLabel('Versements PER')).toContainText(
+    'Non renseigné',
+  );
+
+  await updatePortfolioAccountTaxAssumptions({
+    accountId: perAccount.id,
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+  });
+  await page.reload();
+
+  await expect(
+    page.getByText(/la sortie PER n’est pas encore modélisée/i).first(),
+  ).toBeVisible();
+  await expect(page.getByLabel('Mode de sortie')).toContainText(
+    'Sortie en capital',
+  );
+  await expect(page.getByLabel('Versements PER')).toContainText(
+    'Versements déduits du revenu imposable',
+  );
+  await expect(page.getByRole('link', { name: 'Modifier' })).toBeHidden();
+
+  await page.goto(APP_ROUTES.dashboard);
+  await openCurrentWealthNonEstimableDetails(page);
+  await expect(page.getByText('mode de sortie inconnu.')).toBeHidden();
+  await expect(
+    page.getByText(/la sortie PER n’est pas encore modélisée/i),
+  ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Modifier' })).toBeHidden();
+});
+
+test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'tax-household-flow@example.com',
+    name: 'Tax household flow',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie foyer fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2017-01-01T00:00:00.000Z'),
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds euro',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2017-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2017-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '15000.00',
+  });
+
+  await updateProfileTaxHouseholdStatus({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+  });
+  await page.goto(APP_ROUTES.settings);
+  await expect(page.getByLabel('Foyer fiscal')).toContainText('Personne seule');
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await expect(page.getByText(/12.?735,00/)).toBeVisible();
+  await expect(page.getByText(/7.?735,00/)).toBeVisible();
+
+  await updateProfileTaxHouseholdStatus({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'COUPLE',
+  });
+  await page.goto(APP_ROUTES.settings);
+  await expect(page.getByLabel('Foyer fiscal')).toContainText(
+    'Couple marié ou pacsé',
+  );
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await expect(page.getByText(/13.?080,00/)).toBeVisible();
+  await expect(page.getByText(/8.?080,00/)).toBeVisible();
 });
