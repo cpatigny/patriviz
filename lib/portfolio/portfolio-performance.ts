@@ -2,11 +2,7 @@
  * @fileoverview Pure portfolio performance helpers for dashboard analytics.
  */
 
-import {
-  PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
-  PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_TRANSACTION_KINDS,
-} from '@/lib/constants/portfolio';
+import { PORTFOLIO_POSITION_ASSET_TYPES } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
@@ -14,7 +10,12 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
-import { getPortfolioPositionCapabilities } from './portfolio-position-capabilities';
+import {
+  calculatePortfolioAccountPositionCostBasis,
+  isCoherentValuedCostBasis,
+  isHeldCostBasis,
+} from './portfolio-cost-basis';
+import { centsToMoneyAmount, moneyAmountToCents } from './portfolio-tax-money';
 
 /**
  * Estimated gain or loss derived from current value and net contributions.
@@ -68,8 +69,6 @@ type PortfolioUnrealizedGainLossAccountInput = {
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 };
 
-const MAX_COST_BASIS_TO_CURRENT_VALUE_RATIO = 100;
-
 type PortfolioUnrealizedGainLossTotals = {
   costBasisInMinorUnits: number;
   currentValueInMinorUnits: number;
@@ -100,14 +99,13 @@ export function calculatePortfolioEstimatedGainLoss(
     return null;
   }
 
-  const currentValueInMinorUnits = moneyAmountToMinorUnits(currentValue);
-  const netContributionsInMinorUnits =
-    moneyAmountToMinorUnits(netCashContributions);
+  const currentValueInMinorUnits = moneyAmountToCents(currentValue);
+  const netContributionsInMinorUnits = moneyAmountToCents(netCashContributions);
   const amountInMinorUnits =
     currentValueInMinorUnits - netContributionsInMinorUnits;
 
   return {
-    amount: minorUnitsToMoneyAmount(amountInMinorUnits),
+    amount: centsToMoneyAmount(amountInMinorUnits),
     rate:
       netContributionsInMinorUnits > 0
         ? amountInMinorUnits / netContributionsInMinorUnits
@@ -141,10 +139,8 @@ export function calculatePortfolioInvestmentValueTimeline(
       );
 
       return {
-        investedValue: minorUnitsToMoneyAmount(
-          totals.investedValueInMinorUnits,
-        ),
-        totalValue: minorUnitsToMoneyAmount(totals.totalValueInMinorUnits),
+        investedValue: centsToMoneyAmount(totals.investedValueInMinorUnits),
+        totalValue: centsToMoneyAmount(totals.totalValueInMinorUnits),
         valuedAt: new Date(`${dayKey}T00:00:00.000Z`),
       };
     })
@@ -180,7 +176,7 @@ export function calculatePortfolioUnrealizedGainLoss(
         account.positions,
         account.valuationSnapshots,
       );
-      const costBasisByPositionId = calculateAccountPositionCostBasis(
+      const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
         account.accountKind,
         account.positions,
         account.transactions,
@@ -193,7 +189,7 @@ export function calculatePortfolioUnrealizedGainLoss(
           continue;
         }
 
-        const latestValueInMinorUnits = moneyAmountToMinorUnits(
+        const latestValueInMinorUnits = moneyAmountToCents(
           latestValuation.value,
         );
 
@@ -226,7 +222,7 @@ export function calculatePortfolioUnrealizedGainLoss(
         }
 
         currentTotals.currentValueInMinorUnits += latestValueInMinorUnits;
-        currentTotals.costBasisInMinorUnits += costBasis.costBasisInMinorUnits;
+        currentTotals.costBasisInMinorUnits += costBasis.costBasisCents;
       }
 
       return currentTotals;
@@ -259,17 +255,17 @@ export function calculatePortfolioUnrealizedGainLoss(
       totals.currentValueInMinorUnits === 0 &&
       totals.costBasisInMinorUnits === 0
         ? null
-        : minorUnitsToMoneyAmount(amountInMinorUnits),
-    costBasisTotal: minorUnitsToMoneyAmount(totals.costBasisInMinorUnits),
-    currentValueTotal: minorUnitsToMoneyAmount(totals.currentValueInMinorUnits),
+        : centsToMoneyAmount(amountInMinorUnits),
+    costBasisTotal: centsToMoneyAmount(totals.costBasisInMinorUnits),
+    currentValueTotal: centsToMoneyAmount(totals.currentValueInMinorUnits),
     excludedCashAccountNames: [...totals.excludedCashAccountNames],
-    excludedCashValueTotal: minorUnitsToMoneyAmount(
+    excludedCashValueTotal: centsToMoneyAmount(
       totals.excludedCashValueInMinorUnits,
     ),
     excludedUnmeasurablePositions: totals.excludedUnmeasurablePositions,
     excludedUnmeasurablePositionsCount:
       totals.excludedUnmeasurablePositionsCount,
-    excludedUnmeasurableValueTotal: minorUnitsToMoneyAmount(
+    excludedUnmeasurableValueTotal: centsToMoneyAmount(
       totals.excludedUnmeasurableValueInMinorUnits,
     ),
     rate:
@@ -278,12 +274,6 @@ export function calculatePortfolioUnrealizedGainLoss(
         : null,
   };
 }
-
-type PositionCostBasis = {
-  costBasisInMinorUnits: number;
-  isMeasurable: boolean;
-  quantity: bigint | null;
-};
 
 function getSortedValuationDayKeys(
   accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
@@ -318,7 +308,7 @@ function calculateInvestmentValueTimelinePointTotals(
       account.positions,
       snapshotsUpToDay,
     );
-    const costBasisByPositionId = calculateAccountPositionCostBasis(
+    const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
       account.accountKind,
       account.positions,
       transactionsUpToDay,
@@ -336,15 +326,13 @@ function calculateInvestmentValueTimelinePointTotals(
         continue;
       }
 
-      const latestValueInMinorUnits = moneyAmountToMinorUnits(
-        latestValuation.value,
-      );
+      const latestValueInMinorUnits = moneyAmountToCents(latestValuation.value);
 
       if (!isCoherentValuedCostBasis(costBasis, latestValueInMinorUnits)) {
         continue;
       }
 
-      investedValueInMinorUnits += costBasis.costBasisInMinorUnits;
+      investedValueInMinorUnits += costBasis.costBasisCents;
       totalValueInMinorUnits += latestValueInMinorUnits;
     }
   }
@@ -359,231 +347,6 @@ function isAccountExcludedFromUnrealizedGainLoss(
   accountKind: PortfolioAccountKind,
 ) {
   return getPortfolioAccountBehavior(accountKind).valuationFamily === 'BALANCE';
-}
-
-function calculateAccountPositionCostBasis(
-  accountKind: PortfolioAccountKind,
-  positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
-  transactions: readonly PortfolioTransactionSummary[],
-) {
-  const positionsById = new Map(
-    positions.map((position) => [position.id, position]),
-  );
-  const positionIds = getInvestablePositionIds(positions);
-  const costBasisByPositionId = new Map<string, PositionCostBasis>();
-
-  for (const transaction of [...transactions].sort(compareTransactions)) {
-    const portfolioPositionId = transaction.portfolioPositionId;
-
-    if (!portfolioPositionId || !positionIds.has(portfolioPositionId)) {
-      continue;
-    }
-
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId,
-    };
-    const position = positionsById.get(portfolioPositionId);
-
-    if (!position) {
-      continue;
-    }
-
-    const capabilities = getPortfolioPositionCapabilities(
-      accountKind,
-      position.assetType,
-    );
-
-    if (
-      capabilities.costBasisMethod === 'NONE' ||
-      capabilities.tradeInputMode ===
-        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-    ) {
-      applyAmountOnlyCostBasisTransaction(
-        costBasisByPositionId,
-        linkedTransaction,
-      );
-      continue;
-    }
-
-    applyQuantityCostBasisTransaction(costBasisByPositionId, linkedTransaction);
-  }
-
-  return costBasisByPositionId;
-}
-
-function applyAmountOnlyCostBasisTransaction(
-  costBasisByPositionId: Map<string, PositionCostBasis>,
-  transaction: PortfolioTransactionSummary & { portfolioPositionId: string },
-) {
-  if (!isCostBasisTransactionKind(transaction.kind)) {
-    return;
-  }
-
-  const previousCostBasis = costBasisByPositionId.get(
-    transaction.portfolioPositionId,
-  ) ?? {
-    costBasisInMinorUnits: 0,
-    isMeasurable: true,
-    quantity: null,
-  };
-  const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-  const nextCostBasisInMinorUnits = isPositionDecreasingTransactionKind(
-    transaction.kind,
-  )
-    ? Math.max(0, previousCostBasis.costBasisInMinorUnits - amountInMinorUnits)
-    : previousCostBasis.costBasisInMinorUnits + amountInMinorUnits;
-
-  costBasisByPositionId.set(transaction.portfolioPositionId, {
-    costBasisInMinorUnits: nextCostBasisInMinorUnits,
-    isMeasurable: previousCostBasis.isMeasurable,
-    quantity: null,
-  });
-}
-
-function applyQuantityCostBasisTransaction(
-  costBasisByPositionId: Map<string, PositionCostBasis>,
-  transaction: PortfolioTransactionSummary & { portfolioPositionId: string },
-) {
-  if (!isCostBasisTransactionKind(transaction.kind) || !transaction.quantity) {
-    if (isCostBasisTransactionKind(transaction.kind)) {
-      markPositionCostBasisUnmeasurable(
-        costBasisByPositionId,
-        transaction.portfolioPositionId,
-      );
-    }
-
-    return;
-  }
-
-  const previousCostBasis = costBasisByPositionId.get(
-    transaction.portfolioPositionId,
-  ) ?? {
-    costBasisInMinorUnits: 0,
-    isMeasurable: true,
-    quantity: BigInt(0),
-  };
-  const quantity = scaledDecimalToBigInt(transaction.quantity, 8);
-
-  if (isPositionIncreasingTransactionKind(transaction.kind)) {
-    const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
-
-    if (amountInMinorUnits <= 0) {
-      markPositionCostBasisUnmeasurable(
-        costBasisByPositionId,
-        transaction.portfolioPositionId,
-      );
-      return;
-    }
-
-    costBasisByPositionId.set(transaction.portfolioPositionId, {
-      costBasisInMinorUnits:
-        previousCostBasis.costBasisInMinorUnits + amountInMinorUnits,
-      isMeasurable: previousCostBasis.isMeasurable,
-      quantity: (previousCostBasis.quantity ?? BigInt(0)) + quantity,
-    });
-    return;
-  }
-
-  const previousQuantity = previousCostBasis.quantity ?? BigInt(0);
-
-  if (previousQuantity <= BigInt(0)) {
-    return;
-  }
-
-  if (quantity >= previousQuantity) {
-    costBasisByPositionId.set(transaction.portfolioPositionId, {
-      costBasisInMinorUnits: 0,
-      isMeasurable: previousCostBasis.isMeasurable,
-      quantity: BigInt(0),
-    });
-    return;
-  }
-
-  const removedCostBasisInMinorUnits = Number(
-    (BigInt(previousCostBasis.costBasisInMinorUnits) * quantity) /
-      previousQuantity,
-  );
-
-  costBasisByPositionId.set(transaction.portfolioPositionId, {
-    costBasisInMinorUnits:
-      previousCostBasis.costBasisInMinorUnits - removedCostBasisInMinorUnits,
-    isMeasurable: previousCostBasis.isMeasurable,
-    quantity: previousQuantity - quantity,
-  });
-}
-
-function isHeldCostBasis(costBasis: PositionCostBasis) {
-  if (!costBasis.isMeasurable) {
-    return false;
-  }
-
-  return costBasis.quantity === null
-    ? costBasis.costBasisInMinorUnits > 0
-    : costBasis.quantity > BigInt(0);
-}
-
-function isCoherentValuedCostBasis(
-  costBasis: PositionCostBasis,
-  currentValueInMinorUnits: number,
-) {
-  if (currentValueInMinorUnits < 0 || costBasis.costBasisInMinorUnits < 0) {
-    return false;
-  }
-
-  if (currentValueInMinorUnits === 0) {
-    return costBasis.costBasisInMinorUnits === 0;
-  }
-
-  return (
-    costBasis.costBasisInMinorUnits / currentValueInMinorUnits <=
-    MAX_COST_BASIS_TO_CURRENT_VALUE_RATIO
-  );
-}
-
-function markPositionCostBasisUnmeasurable(
-  costBasisByPositionId: Map<string, PositionCostBasis>,
-  positionId: string,
-) {
-  const previousCostBasis = costBasisByPositionId.get(positionId) ?? {
-    costBasisInMinorUnits: 0,
-    isMeasurable: true,
-    quantity: BigInt(0),
-  };
-
-  costBasisByPositionId.set(positionId, {
-    ...previousCostBasis,
-    isMeasurable: false,
-  });
-}
-
-function isCostBasisTransactionKind(kind: PortfolioTransactionSummary['kind']) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isPositionIncreasingTransactionKind(
-  kind: PortfolioTransactionSummary['kind'],
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
-  );
-}
-
-function isPositionDecreasingTransactionKind(
-  kind: PortfolioTransactionSummary['kind'],
-) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
 }
 
 function getLatestValuationsByPositionId(
@@ -614,62 +377,6 @@ function getPositionIds(
   positions: readonly Pick<PortfolioPositionSummary, 'id'>[],
 ) {
   return new Set(positions.map((position) => position.id));
-}
-
-function getInvestablePositionIds(
-  positions: readonly Pick<PortfolioPositionSummary, 'assetType' | 'id'>[],
-) {
-  return new Set(
-    positions
-      .filter(
-        (position) =>
-          position.assetType !== PORTFOLIO_POSITION_ASSET_TYPES.cash,
-      )
-      .map((position) => position.id),
-  );
-}
-
-function moneyAmountToMinorUnits(amount: string) {
-  const normalizedAmount = amount.trim();
-  const isNegative = normalizedAmount.startsWith('-');
-  const absoluteAmount = isNegative
-    ? normalizedAmount.slice(1)
-    : normalizedAmount;
-  const [wholePart = '0', decimalPart = ''] = absoluteAmount.split('.');
-  const minorUnits =
-    Number(wholePart) * 100 + Number((decimalPart + '00').slice(0, 2));
-
-  return isNegative ? -minorUnits : minorUnits;
-}
-
-function minorUnitsToMoneyAmount(value: number) {
-  const sign = value < 0 ? '-' : '';
-  const absoluteValue = Math.abs(value);
-  const wholePart = Math.floor(absoluteValue / 100);
-  const decimalPart = String(absoluteValue % 100).padStart(2, '0');
-
-  return `${sign}${wholePart}.${decimalPart}`;
-}
-
-function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart = '0', decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return (
-    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
-    BigInt(normalizedDecimalPart || '0')
-  );
-}
-
-function compareTransactions(
-  left: PortfolioTransactionSummary,
-  right: PortfolioTransactionSummary,
-) {
-  return (
-    left.executedAt.getTime() - right.executedAt.getTime() ||
-    left.createdAt.getTime() - right.createdAt.getTime() ||
-    left.id.localeCompare(right.id)
-  );
 }
 
 function compareSnapshotsDescending(
