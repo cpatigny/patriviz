@@ -6,8 +6,13 @@ import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
-import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
+import {
+  getPortfolioTaxMissingInputHref,
+  getPortfolioTaxMissingInputReason,
+  getPortfolioTaxNotEstimableReasonText,
+} from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
   centsToMoneyAmount,
   TAX_ESTIMATE_HELP_TEXT,
@@ -257,12 +262,15 @@ function getNonEstimableAccountDetails(
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxValueCents === null)
     .map((estimate) => ({
-      href: getTaxAssumptionsHref(estimate),
+      href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
-        getMissingInputText(estimate.missingInputs[0]) ??
+        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
-        getNonEstimableReasonText(estimate.notEstimableReason),
+        getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
     }));
 }
 
@@ -280,88 +288,6 @@ function getPartialAccountDetails(
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
     }));
-}
-
-function getTaxAssumptionsHref(
-  estimate: PortfolioTaxEstimateSummary['accountEstimates'][number],
-) {
-  if (!estimate.accountId || estimate.missingInputs.length === 0) {
-    return null;
-  }
-
-  if (
-    estimate.missingInputs.includes('missing_exit_mode') ||
-    estimate.missingInputs.includes('missing_per_annuity_start_age') ||
-    estimate.missingInputs.includes('missing_per_annuity_type') ||
-    estimate.missingInputs.includes('missing_per_contribution_split') ||
-    estimate.missingInputs.includes('missing_tax_profile')
-  ) {
-    return `${getAccountRoute(estimate.accountId)}#tax-assumptions`;
-  }
-
-  if (estimate.missingInputs.includes('missing_marginal_income_tax_rate')) {
-    return APP_ROUTES.settings;
-  }
-
-  return null;
-}
-
-function getMissingInputText(
-  missingInput:
-    | PortfolioTaxEstimateSummary['accountEstimates'][number]['missingInputs'][number]
-    | undefined,
-) {
-  if (missingInput === 'missing_cost_basis') {
-    return 'prix de revient incomplet.';
-  }
-
-  if (missingInput === 'missing_crypto_disposal_history') {
-    return 'historique des cessions crypto incomplet.';
-  }
-
-  if (missingInput === 'missing_exit_mode') {
-    return 'mode de sortie inconnu.';
-  }
-
-  if (missingInput === 'missing_life_insurance_premium_history') {
-    return 'historique fiscal du contrat incomplet.';
-  }
-
-  if (missingInput === 'missing_marginal_income_tax_rate') {
-    return 'taux marginal d’imposition non renseigné.';
-  }
-
-  if (missingInput === 'missing_per_annuity_start_age') {
-    return 'âge au premier versement de la rente PER non renseigné.';
-  }
-
-  if (missingInput === 'missing_per_annuity_type') {
-    return 'type de rente PER non renseigné.';
-  }
-
-  if (missingInput === 'missing_per_contribution_split') {
-    return 'répartition des versements PER inconnue.';
-  }
-
-  if (missingInput === 'missing_tax_profile') {
-    return 'foyer fiscal non renseigné.';
-  }
-
-  return null;
-}
-
-function getNonEstimableReasonText(
-  reason: PortfolioTaxEstimateSummary['accountEstimates'][number]['notEstimableReason'],
-) {
-  if (reason === 'requires_tax_profile') {
-    return 'Fiscalité dépendante du profil fiscal ou du mode de sortie.';
-  }
-
-  if (reason === 'unsupported_tax_case') {
-    return 'Fiscalité non modélisée dans cette version.';
-  }
-
-  return 'Historique insuffisant pour estimer la fiscalité.';
 }
 
 function getCurrentWealthBreakdownRows(

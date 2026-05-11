@@ -15,6 +15,10 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
+  formatPortfolioTaxMissingInputRequirement,
+  getPortfolioTaxMissingInputHref,
+} from '@/lib/portfolio/portfolio-tax-diagnostics';
+import {
   centsToMoneyAmount,
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
@@ -427,7 +431,10 @@ function TaxCalculationMethodSection({
       {calculationMethod.missingInputs.length > 0 ? (
         <span className="mt-1 block text-xs leading-5">
           Données manquantes :{' '}
-          {calculationMethod.missingInputs.map(formatMissingInput).join(', ')}.
+          {calculationMethod.missingInputs
+            .map(formatPortfolioTaxMissingInputRequirement)
+            .join(', ')}
+          .
         </span>
       ) : null}
       <span className="mt-1 block text-xs leading-5">
@@ -529,21 +536,19 @@ function NotEstimableReason({
   reason: string;
   taxEstimate: PortfolioAccountTaxEstimate | PortfolioUnrealizedGainTaxEstimate;
 }) {
-  const shouldLinkToTaxAssumptions =
-    taxEstimate.missingInputs.includes('missing_exit_mode') ||
-    taxEstimate.missingInputs.includes('missing_per_annuity_start_age') ||
-    taxEstimate.missingInputs.includes('missing_per_annuity_type') ||
-    taxEstimate.missingInputs.includes('missing_per_contribution_split') ||
-    taxEstimate.missingInputs.includes('missing_tax_profile');
+  const completionHref = getPortfolioTaxMissingInputHref({
+    accountTaxAssumptionsHref: '#tax-assumptions',
+    missingInputs: taxEstimate.missingInputs,
+  });
 
   return (
     <p className="text-xs leading-5 text-muted-foreground">
       {reason}
-      {shouldLinkToTaxAssumptions ? (
+      {completionHref ? (
         <>
           {' '}
           <a
-            href="#tax-assumptions"
+            href={completionHref}
             className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             Modifier
@@ -696,30 +701,5 @@ function formatTaxDataCompleteness(
       return 'partielle';
     case 'insufficient':
       return 'insuffisante';
-  }
-}
-
-function formatMissingInput(
-  missingInput: PortfolioTaxCalculationMethod['missingInputs'][number],
-) {
-  switch (missingInput) {
-    case 'missing_cost_basis':
-      return 'prix de revient complet';
-    case 'missing_crypto_disposal_history':
-      return 'historique complet des cessions crypto';
-    case 'missing_exit_mode':
-      return 'mode de sortie';
-    case 'missing_life_insurance_premium_history':
-      return 'historique fiscal des versements assurance-vie';
-    case 'missing_marginal_income_tax_rate':
-      return 'taux marginal d’imposition';
-    case 'missing_per_annuity_start_age':
-      return 'âge au premier versement de rente PER';
-    case 'missing_per_annuity_type':
-      return 'type de rente PER';
-    case 'missing_per_contribution_split':
-      return 'part des versements PER déduits';
-    case 'missing_tax_profile':
-      return 'profil fiscal du foyer';
   }
 }
