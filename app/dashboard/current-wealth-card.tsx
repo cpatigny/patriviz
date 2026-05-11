@@ -6,14 +6,6 @@ import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import {
@@ -22,6 +14,7 @@ import {
   type PortfolioTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
+import { DashboardTaxDetailsDrawer } from './dashboard-tax-details-drawer';
 
 type CurrentWealthCardProps = {
   currency: string;
@@ -164,7 +157,7 @@ function CurrentWealthTaxValue({
           </span>
         </p>
         <p className="mt-1">
-          <PartialEstimateDetailsPopover
+          <PartialEstimateDetailsDrawer
             taxEstimateSummary={taxEstimateSummary}
           />
         </p>
@@ -202,7 +195,7 @@ function CurrentWealthTaxValue({
         <span className="ml-1">bruts non estimables.</span>
       </p>
       <p className="mt-1">
-        <NonEstimableDetailsPopover taxEstimateSummary={taxEstimateSummary} />
+        <NonEstimableDetailsDrawer taxEstimateSummary={taxEstimateSummary} />
       </p>
     </div>
   );
@@ -216,7 +209,7 @@ function MoneyValue({ children }: { children: string }) {
   );
 }
 
-function NonEstimableDetailsPopover({
+function NonEstimableDetailsDrawer({
   taxEstimateSummary,
 }: {
   taxEstimateSummary: PortfolioTaxEstimateSummary;
@@ -228,50 +221,16 @@ function NonEstimableDetailsPopover({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Voir pourquoi
-          </button>
-        }
-      />
-      <PopoverContent
-        align="start"
-        side="bottom"
-        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
-      >
-        <PopoverHeader>
-          <PopoverTitle>Comptes non estimables</PopoverTitle>
-          <PopoverDescription className="leading-5">
-            Ces comptes restent affichés en brut dans l’estimation fiscale.
-          </PopoverDescription>
-        </PopoverHeader>
-        <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
-          {details.map((detail) => (
-            <li key={detail.label}>
-              <span className="font-medium text-white">{detail.label}</span>
-              <span className="ml-1">{detail.reason}</span>
-              {detail.href ? (
-                <a
-                  href={detail.href}
-                  className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                >
-                  Modifier
-                </a>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
+    <DashboardTaxDetailsDrawer
+      description="Ces comptes restent affichés en brut dans l’estimation fiscale."
+      details={details}
+      title="Comptes non estimables"
+      triggerLabel="Voir pourquoi"
+    />
   );
 }
 
-function PartialEstimateDetailsPopover({
+function PartialEstimateDetailsDrawer({
   taxEstimateSummary,
 }: {
   taxEstimateSummary: PortfolioTaxEstimateSummary;
@@ -283,38 +242,12 @@ function PartialEstimateDetailsPopover({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Voir le détail
-          </button>
-        }
-      />
-      <PopoverContent
-        align="start"
-        side="bottom"
-        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
-      >
-        <PopoverHeader>
-          <PopoverTitle>Estimations partielles</PopoverTitle>
-          <PopoverDescription className="leading-5">
-            Ces comptes sont calculés avec des hypothèses simplifiées.
-          </PopoverDescription>
-        </PopoverHeader>
-        <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
-          {details.map((detail) => (
-            <li key={detail.label}>
-              <span className="font-medium text-white">{detail.label}</span>
-              <span className="ml-1">{detail.reason}</span>
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
+    <DashboardTaxDetailsDrawer
+      description="Ces comptes sont calculés avec des hypothèses simplifiées."
+      details={details}
+      title="Estimations partielles"
+      triggerLabel="Voir le détail"
+    />
   );
 }
 

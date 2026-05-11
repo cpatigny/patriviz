@@ -270,13 +270,8 @@ function TaxDetailsDrawer({
 
   return (
     <Drawer direction="right">
-      <DrawerTrigger asChild>
-        <button
-          type="button"
-          className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-        >
-          Voir le détail fiscal
-        </button>
+      <DrawerTrigger className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
+        Voir le détail fiscal
       </DrawerTrigger>
       <DrawerContent className="w-full max-w-[min(100vw,34rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[34rem]">
         <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
@@ -289,14 +284,11 @@ function TaxDetailsDrawer({
                 Détail de l’estimation fiscale affichée sur ce compte.
               </DrawerDescription>
             </div>
-            <DrawerClose asChild>
-              <button
-                type="button"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                aria-label="Fermer le détail fiscal"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
+            <DrawerClose
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              aria-label="Fermer le détail fiscal"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
             </DrawerClose>
           </div>
         </DrawerHeader>

@@ -7,14 +7,6 @@ import type { ReactNode } from 'react';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
@@ -28,6 +20,7 @@ import {
   AccountMetricBreakdown,
   type DashboardAccountMetricBreakdownRow,
 } from './account-metric-breakdown';
+import { DashboardTaxDetailsDrawer } from './dashboard-tax-details-drawer';
 
 type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
@@ -215,7 +208,7 @@ function AfterTaxLatentGainPanelValue({
           </span>
         </p>
         <p className="mt-1">
-          <PartialLatentGainDetailsPopover
+          <PartialLatentGainDetailsDrawer
             taxEstimateSummary={taxEstimateSummary}
           />
         </p>
@@ -239,7 +232,7 @@ function AfterTaxLatentGainPanelValue({
         <span className="ml-1">bruts non estimables.</span>
       </p>
       <p className="mt-1">
-        <NonEstimableLatentGainDetailsPopover
+        <NonEstimableLatentGainDetailsDrawer
           taxEstimateSummary={taxEstimateSummary}
         />
       </p>
@@ -255,7 +248,7 @@ function MoneyValue({ children }: { children: string }) {
   );
 }
 
-function PartialLatentGainDetailsPopover({
+function PartialLatentGainDetailsDrawer({
   taxEstimateSummary,
 }: {
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
@@ -267,35 +260,16 @@ function PartialLatentGainDetailsPopover({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Voir le détail
-          </button>
-        }
-      />
-      <PopoverContent
-        align="start"
-        side="bottom"
-        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
-      >
-        <PopoverHeader>
-          <PopoverTitle>Estimations partielles</PopoverTitle>
-          <PopoverDescription className="leading-5">
-            Ces plus-values sont calculées avec des hypothèses simplifiées.
-          </PopoverDescription>
-        </PopoverHeader>
-        <LatentGainDetailsList details={details} />
-      </PopoverContent>
-    </Popover>
+    <LatentGainDetailsDrawer
+      description="Ces plus-values sont calculées avec des hypothèses simplifiées."
+      details={details}
+      title="Estimations partielles"
+      triggerLabel="Voir le détail"
+    />
   );
 }
 
-function NonEstimableLatentGainDetailsPopover({
+function NonEstimableLatentGainDetailsDrawer({
   taxEstimateSummary,
 }: {
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
@@ -307,31 +281,12 @@ function NonEstimableLatentGainDetailsPopover({
   }
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Voir pourquoi
-          </button>
-        }
-      />
-      <PopoverContent
-        align="start"
-        side="bottom"
-        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
-      >
-        <PopoverHeader>
-          <PopoverTitle>Gains non estimables</PopoverTitle>
-          <PopoverDescription className="leading-5">
-            Ces gains restent affichés en brut dans l’estimation fiscale.
-          </PopoverDescription>
-        </PopoverHeader>
-        <LatentGainDetailsList details={details} />
-      </PopoverContent>
-    </Popover>
+    <LatentGainDetailsDrawer
+      description="Ces gains restent affichés en brut dans l’estimation fiscale."
+      details={details}
+      title="Gains non estimables"
+      triggerLabel="Voir pourquoi"
+    />
   );
 }
 
@@ -341,24 +296,24 @@ type LatentGainDetail = {
   reason: string;
 };
 
-function LatentGainDetailsList({ details }: { details: LatentGainDetail[] }) {
+function LatentGainDetailsDrawer({
+  description,
+  details,
+  title,
+  triggerLabel,
+}: {
+  description: string;
+  details: readonly LatentGainDetail[];
+  title: string;
+  triggerLabel: string;
+}) {
   return (
-    <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
-      {details.map((detail) => (
-        <li key={detail.label}>
-          <span className="font-medium text-white">{detail.label}</span>
-          <span className="ml-1">{detail.reason}</span>
-          {detail.href ? (
-            <a
-              href={detail.href}
-              className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-            >
-              Modifier
-            </a>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+    <DashboardTaxDetailsDrawer
+      description={description}
+      details={details}
+      title={title}
+      triggerLabel={triggerLabel}
+    />
   );
 }
 
