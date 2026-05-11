@@ -3,19 +3,29 @@ import { describe, expect, it } from '@jest/globals';
 import {
   getPortfolioTaxRuleConfig,
   getPortfolioTaxRuleSourceNotes,
-  PORTFOLIO_TAX_SOURCE_NOTES,
   PORTFOLIO_TAX_RULES,
+  PORTFOLIO_TAX_SOURCE_NOTES,
+  type PortfolioTaxRuleConfig,
 } from './portfolio-tax-rules';
 
 describe('portfolio tax rules', () => {
   it('keeps every configured rule traceable to official sources and dates', () => {
     const ruleIds = new Set<string>();
 
-    for (const rule of Object.values(PORTFOLIO_TAX_RULES)) {
+    for (const rule of Object.values(
+      PORTFOLIO_TAX_RULES,
+    ) as PortfolioTaxRuleConfig[]) {
       expect(rule.id).toMatch(/^[A-Z0-9_]+$/);
       expect(ruleIds.has(rule.id)).toBe(false);
       expect(rule.effectiveFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(rule.label.trim().length).toBeGreaterThan(0);
+      expect(rule.label).not.toBe(rule.id);
+
+      if (rule.effectiveTo) {
+        expect(rule.effectiveTo).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(rule.effectiveTo >= rule.effectiveFrom).toBe(true);
+      }
+
       expect(rule.sourceNotes.length).toBeGreaterThan(0);
 
       for (const sourceNote of rule.sourceNotes) {
@@ -41,6 +51,16 @@ describe('portfolio tax rules', () => {
       expect(sourceKeys.has(sourceKey)).toBe(false);
       sourceKeys.add(sourceKey);
     }
+  });
+
+  it('keeps PFU 2026 rate components consistent', () => {
+    const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
+
+    expect(rule.incomeTaxRate).toBe(0.128);
+    expect(rule.socialContributionRate).toBe(0.186);
+    expect(rule.totalFlatTaxRate).toBe(
+      (rule.incomeTaxRate ?? 0) + (rule.socialContributionRate ?? 0),
+    );
   });
 
   it('returns official source notes for a known tax rule id', () => {

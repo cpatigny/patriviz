@@ -34,6 +34,13 @@ import {
   PORTFOLIO_TAX_RULES,
   type PortfolioTaxRuleConfig,
 } from './portfolio-tax-rules';
+import {
+  applyTaxRate,
+  centsToMoneyAmount,
+  clampPositiveTaxableGain,
+  moneyAmountToCents,
+  subtractAlreadyPaidTax,
+} from './portfolio-tax-money';
 import { calculatePortfolioNetCashContributions } from './portfolio-transactions';
 
 /**
@@ -660,20 +667,7 @@ export function calculatePortfolioUnrealizedGainTaxEstimateSummary(
   );
 }
 
-/**
- * Formats internal cents as the decimal money string used by UI formatters.
- *
- * @param cents Internal cent amount.
- * @returns Decimal money string with two decimals.
- */
-export function centsToMoneyAmount(cents: number) {
-  const sign = cents < 0 ? '-' : '';
-  const absoluteValue = Math.abs(cents);
-  const wholePart = Math.floor(absoluteValue / 100);
-  const decimalPart = String(absoluteValue % 100).padStart(2, '0');
-
-  return `${sign}${wholePart}.${decimalPart}`;
-}
+export { centsToMoneyAmount };
 
 /**
  * Builds the calculation-method payload for an account value estimate.
@@ -1639,7 +1633,7 @@ function calculatePerCapitalTax({
     grossValueCents,
     Math.max(0, contributionBasisCents),
   );
-  const gainTaxCents = applyRate(taxableGainCents, rule.totalFlatTaxRate);
+  const gainTaxCents = applyTaxRate(taxableGainCents, rule.totalFlatTaxRate);
   const warnings = [PER_CAPITAL_EXIT_STANDARD_WARNING];
   const missingInputs: TaxEstimateMissingInput[] = [];
   let capitalTaxCents = 0;
@@ -1660,7 +1654,7 @@ function calculatePerCapitalTax({
       missingInputs.push('missing_marginal_income_tax_rate');
       warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
     } else {
-      capitalTaxCents = applyRate(
+      capitalTaxCents = applyTaxRate(
         capitalPartCents,
         taxProfile.marginalIncomeTaxRate,
       );
@@ -1696,7 +1690,7 @@ function calculatePerCapitalTax({
       missingInputs.push('missing_marginal_income_tax_rate');
       warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
     } else {
-      capitalTaxCents = applyRate(
+      capitalTaxCents = applyTaxRate(
         capitalPartCents,
         deductedShare * (taxProfile.marginalIncomeTaxRate ?? 0),
       );
@@ -1760,12 +1754,12 @@ function calculatePerAnnuityTax({
     perContributionDeductibility ===
     PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted
   ) {
-    taxableGainCents = applyRate(
+    taxableGainCents = applyTaxRate(
       grossValueCents,
       1 - (rule.pensionIncomeAllowanceRate ?? 0),
     );
-    incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
-    socialContributionCents = applyRate(
+    incomeTaxCents = applyTaxRate(taxableGainCents, marginalIncomeTaxRate);
+    socialContributionCents = applyTaxRate(
       grossValueCents,
       (rule.socialContributionRate ?? 0) * taxableFraction,
     );
@@ -1778,9 +1772,9 @@ function calculatePerAnnuityTax({
     perContributionDeductibility ===
     PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted
   ) {
-    taxableGainCents = applyRate(grossValueCents, taxableFraction);
-    incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
-    socialContributionCents = applyRate(
+    taxableGainCents = applyTaxRate(grossValueCents, taxableFraction);
+    incomeTaxCents = applyTaxRate(taxableGainCents, marginalIncomeTaxRate);
+    socialContributionCents = applyTaxRate(
       taxableGainCents,
       rule.socialContributionRate,
     );
@@ -1798,25 +1792,29 @@ function calculatePerAnnuityTax({
     );
 
     if (deductedShare !== null) {
-      const deductedGrossValueCents = applyRate(grossValueCents, deductedShare);
+      const deductedGrossValueCents = applyTaxRate(
+        grossValueCents,
+        deductedShare,
+      );
       const notDeductedGrossValueCents =
         grossValueCents - deductedGrossValueCents;
-      const deductedTaxableBaseCents = applyRate(
+      const deductedTaxableBaseCents = applyTaxRate(
         deductedGrossValueCents,
         1 - (rule.pensionIncomeAllowanceRate ?? 0),
       );
-      const notDeductedTaxableBaseCents = applyRate(
+      const notDeductedTaxableBaseCents = applyTaxRate(
         notDeductedGrossValueCents,
         taxableFraction,
       );
 
       taxableGainCents = deductedTaxableBaseCents + notDeductedTaxableBaseCents;
-      incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
+      incomeTaxCents = applyTaxRate(taxableGainCents, marginalIncomeTaxRate);
       socialContributionCents =
-        applyRate(
+        applyTaxRate(
           deductedGrossValueCents,
           (rule.socialContributionRate ?? 0) * taxableFraction,
-        ) + applyRate(notDeductedTaxableBaseCents, rule.socialContributionRate);
+        ) +
+        applyTaxRate(notDeductedTaxableBaseCents, rule.socialContributionRate);
       warnings.push(
         `Versements mixtes : ${formatTaxRate(deductedShare)} de la rente est estimée issue de versements déduits. Cette part est estimée comme une pension après abattement de ${formatTaxRate(rule.pensionIncomeAllowanceRate)} ; le reste suit la fraction imposable selon l’âge au premier versement.`,
       );
@@ -1921,8 +1919,8 @@ function calculateHousingSavingsTaxOnGain({
 }): TaxOnGainEstimate {
   const rule = getHousingSavingsTaxRule(accountKind, openedAt, estimatedAt);
   const estimatedTaxCents =
-    applyRate(taxableGainCents, rule.incomeTaxRate ?? 0) +
-    applyRate(taxableGainCents, rule.socialContributionRate ?? 0);
+    applyTaxRate(taxableGainCents, rule.incomeTaxRate ?? 0) +
+    applyTaxRate(taxableGainCents, rule.socialContributionRate ?? 0);
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -1947,7 +1945,7 @@ function calculateEmployeeSavingsTaxOnGain({
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.employeeSavingsCapitalGain2026;
-  const estimatedTaxCents = applyRate(
+  const estimatedTaxCents = applyTaxRate(
     taxableGainCents,
     rule.socialContributionRate,
   );
@@ -1974,7 +1972,10 @@ function calculatePerCapitalGainTaxOnGain({
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.perCapitalGain2026;
-  const estimatedTaxCents = applyRate(taxableGainCents, rule.totalFlatTaxRate);
+  const estimatedTaxCents = applyTaxRate(
+    taxableGainCents,
+    rule.totalFlatTaxRate,
+  );
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -2003,8 +2004,8 @@ function calculatePeaTaxOnGain({
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
   const isMature = isAccountAtLeastYears(openedAt, 5, estimatedAt);
   const estimatedTaxCents = isMature
-    ? applyRate(taxableGainCents, rule.socialContributionRate)
-    : applyRate(taxableGainCents, rule.totalFlatTaxRate);
+    ? applyTaxRate(taxableGainCents, rule.socialContributionRate)
+    : applyTaxRate(taxableGainCents, rule.totalFlatTaxRate);
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -2040,13 +2041,13 @@ function calculateLifeInsuranceTaxOnGain({
     : PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years;
   const grossEstimatedTaxCents = isMature
     ? calculateMatureLifeInsuranceTax(taxableGainCents, rule, taxProfile)
-    : applyRate(
+    : applyTaxRate(
         taxableGainCents,
         PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate,
       );
-  const estimatedTaxCents = Math.max(
-    0,
-    grossEstimatedTaxCents - socialContributionsAlreadyPaidCents,
+  const estimatedTaxCents = subtractAlreadyPaidTax(
+    grossEstimatedTaxCents,
+    socialContributionsAlreadyPaidCents,
   );
 
   const missingInputs = getLifeInsuranceMissingInputs(
@@ -2093,7 +2094,10 @@ function calculateFlatTaxOnGain({
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
-  const estimatedTaxCents = applyRate(taxableGainCents, rule.totalFlatTaxRate);
+  const estimatedTaxCents = applyTaxRate(
+    taxableGainCents,
+    rule.totalFlatTaxRate,
+  );
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -2499,8 +2503,8 @@ function calculateMatureLifeInsuranceTax(
   const incomeTaxableGainCents = Math.max(0, taxableGainCents - allowanceCents);
 
   return (
-    applyRate(incomeTaxableGainCents, rule.incomeTaxRate) +
-    applyRate(taxableGainCents, rule.socialContributionRate)
+    applyTaxRate(incomeTaxableGainCents, rule.incomeTaxRate) +
+    applyTaxRate(taxableGainCents, rule.socialContributionRate)
   );
 }
 
@@ -2585,7 +2589,7 @@ function calculatePositiveContributionGainCents(
   const netContributionsCents =
     calculatePortfolioTaxContributionBasisCents(transactions);
 
-  return Math.max(0, grossValueCents - netContributionsCents);
+  return clampPositiveTaxableGain(grossValueCents - netContributionsCents);
 }
 
 function calculatePortfolioTaxContributionBasisCents(
@@ -3125,21 +3129,4 @@ function isAccountAtLeastYears(
 
 function isDateOnOrBefore(date: Date, comparedTo = new Date()) {
   return date.getTime() <= comparedTo.getTime();
-}
-
-function applyRate(valueCents: number, rate?: number) {
-  return Math.round(valueCents * (rate ?? 0));
-}
-
-function moneyAmountToCents(amount: string) {
-  const normalizedAmount = amount.trim();
-  const isNegative = normalizedAmount.startsWith('-');
-  const absoluteAmount = isNegative
-    ? normalizedAmount.slice(1)
-    : normalizedAmount;
-  const [wholePart = '0', decimalPart = ''] = absoluteAmount.split('.');
-  const cents =
-    Number(wholePart) * 100 + Number((decimalPart + '00').slice(0, 2));
-
-  return isNegative ? -cents : cents;
 }
