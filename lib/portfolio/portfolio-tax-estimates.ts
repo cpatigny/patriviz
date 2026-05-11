@@ -197,6 +197,10 @@ type TaxOnGainEstimate = {
 type TaxOnGainEstimateInput = {
   accountKind: PortfolioAccountKind;
   estimatedAt?: Date | undefined;
+  lifeInsurancePremiumHistory?:
+    | 'known_post_2017_premiums'
+    | 'unknown_or_historical_premiums'
+    | undefined;
   openedAt: Date;
   taxableGainCents: number;
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
@@ -280,6 +284,8 @@ const PEA_STANDARD_WARNING =
   'Hors cas particuliers de retrait anticipé et hors règles historiques fines de prélèvements sociaux.';
 const ASSURANCE_VIE_STANDARD_WARNING =
   'Le taux exact des prélèvements sociaux peut dépendre de la nature du contrat et de la date d’acquisition des produits.';
+const ASSURANCE_VIE_PREMIUM_HISTORY_WARNING =
+  'Historique des versements assurance-vie incomplet pour cette estimation : le calcul conserve l’hypothèse simplifiée des versements postérieurs à 2017.';
 const CTO_PARTIAL_WARNING =
   'Certaines positions ne disposent pas d’un prix de revient fiable.';
 const CRYPTO_PARTIAL_WARNING =
@@ -668,6 +674,9 @@ function calculateLifeInsuranceTaxEstimate(
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
+    lifeInsurancePremiumHistory: getLifeInsurancePremiumHistoryStatus(
+      input.transactions,
+    ),
     openedAt: input.openedAt,
     taxProfile,
     taxableGainCents,
@@ -1228,6 +1237,7 @@ function calculatePerAnnuityTax({
 function calculateTaxOnGainEstimate({
   accountKind,
   estimatedAt,
+  lifeInsurancePremiumHistory,
   openedAt,
   taxProfile,
   taxableGainCents,
@@ -1262,6 +1272,7 @@ function calculateTaxOnGainEstimate({
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
     return calculateLifeInsuranceTaxOnGain({
       estimatedAt,
+      lifeInsurancePremiumHistory,
       openedAt,
       taxProfile,
       taxableGainCents,
@@ -1413,6 +1424,7 @@ function calculatePeaTaxOnGain({
 
 function calculateLifeInsuranceTaxOnGain({
   estimatedAt,
+  lifeInsurancePremiumHistory,
   openedAt,
   taxProfile,
   taxableGainCents,
@@ -1431,8 +1443,14 @@ function calculateLifeInsuranceTaxOnGain({
         PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate,
       );
 
-  const missingInputs = getLifeInsuranceMissingInputs(taxProfile);
-  const taxProfileWarnings = getLifeInsuranceTaxProfileWarnings(taxProfile);
+  const missingInputs = getLifeInsuranceMissingInputs(
+    taxProfile,
+    lifeInsurancePremiumHistory,
+  );
+  const taxProfileWarnings = getLifeInsuranceTaxProfileWarnings(
+    taxProfile,
+    lifeInsurancePremiumHistory,
+  );
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -1445,9 +1463,7 @@ function calculateLifeInsuranceTaxOnGain({
       ? 'Assurance-vie de plus de 8 ans : abattement annuel puis taxation estimée des gains'
       : 'Assurance-vie de moins de 8 ans : taxation forfaitaire simplifiée des gains',
     status:
-      warnings.length > 0 || missingInputs.includes('missing_tax_profile')
-        ? 'partial'
-        : 'estimated',
+      warnings.length > 0 || missingInputs.length > 0 ? 'partial' : 'estimated',
     taxExplanation: getAccountTaxExplanation(
       PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
     ),
@@ -1942,6 +1958,29 @@ function calculatePortfolioTaxContributionBasisCents(
   return netCashContributionsCents + initialPositionBasisCents;
 }
 
+function getLifeInsurancePremiumHistoryStatus(
+  transactions: readonly PortfolioTransactionSummary[],
+): NonNullable<TaxOnGainEstimateInput['lifeInsurancePremiumHistory']> {
+  const premiumTransactions = transactions.filter(
+    (transaction) =>
+      (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
+        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening) &&
+      moneyAmountToCents(transaction.amount) > 0,
+  );
+
+  if (premiumTransactions.length === 0) {
+    return 'unknown_or_historical_premiums';
+  }
+
+  const post2017PremiumCutoff = new Date('2017-09-27T00:00:00.000Z');
+
+  return premiumTransactions.every(
+    (transaction) => transaction.executedAt >= post2017PremiumCutoff,
+  )
+    ? 'known_post_2017_premiums'
+    : 'unknown_or_historical_premiums';
+}
+
 function isTaxExemptSavingsAccount(accountKind: PortfolioAccountKind) {
   return (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.livretA ||
@@ -2288,10 +2327,13 @@ function getEmployeeSavingsRuleLabel(accountKind: PortfolioAccountKind) {
 
 function getLifeInsuranceMissingInputs(
   taxProfile: PortfolioTaxProfile,
+  lifeInsurancePremiumHistory: TaxOnGainEstimateInput['lifeInsurancePremiumHistory'],
 ): TaxEstimateMissingInput[] {
-  const missingInputs: TaxEstimateMissingInput[] = [
-    'missing_life_insurance_premium_history',
-  ];
+  const missingInputs: TaxEstimateMissingInput[] = [];
+
+  if (lifeInsurancePremiumHistory !== 'known_post_2017_premiums') {
+    missingInputs.push('missing_life_insurance_premium_history');
+  }
 
   if (!taxProfile.householdStatus) {
     missingInputs.push('missing_tax_profile');
@@ -2300,7 +2342,10 @@ function getLifeInsuranceMissingInputs(
   return missingInputs;
 }
 
-function getLifeInsuranceTaxProfileWarnings(taxProfile: PortfolioTaxProfile) {
+function getLifeInsuranceTaxProfileWarnings(
+  taxProfile: PortfolioTaxProfile,
+  lifeInsurancePremiumHistory: TaxOnGainEstimateInput['lifeInsurancePremiumHistory'],
+) {
   const allowanceCents = getLifeInsuranceAllowanceCents(
     PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years,
     taxProfile,
@@ -2313,8 +2358,14 @@ function getLifeInsuranceTaxProfileWarnings(taxProfile: PortfolioTaxProfile) {
     ? ''
     : ' Le foyer fiscal n’est pas encore renseigné.';
 
+  const premiumHistoryWarnings =
+    lifeInsurancePremiumHistory === 'known_post_2017_premiums'
+      ? []
+      : [ASSURANCE_VIE_PREMIUM_HISTORY_WARNING];
+
   return [
     `Abattement annuel retenu : ${formatTaxAllowance(allowanceCents)} (${householdLabel}).${missingProfileSuffix} Les régimes historiques du contrat ne sont pas encore pris en compte.`,
+    ...premiumHistoryWarnings,
   ];
 }
 

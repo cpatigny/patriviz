@@ -121,9 +121,7 @@ describe('portfolio tax estimates', () => {
       status: 'estimated',
       taxableGainCents: 600000,
     });
-    expect(estimate.missingInputs).toEqual([
-      'missing_life_insurance_premium_history',
-    ]);
+    expect(estimate.missingInputs).toEqual([]);
     expect(estimate.taxExplanation.description).toMatch(
       /abattement annuel de 4.?600.?€/,
     );
@@ -157,11 +155,39 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: 988400,
       estimatedTaxCents: 111600,
-      missingInputs: ['missing_life_insurance_premium_history'],
+      missingInputs: [],
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
       status: 'estimated',
       taxableGainCents: 600000,
     });
+  });
+
+  it('marks assurance-vie estimates partial when premiums predate the post-2017 simplification', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      grossValue: '11000.00',
+      openedAt: new Date('2016-05-10T00:00:00.000Z'),
+      positions: [],
+      taxProfile: singleTaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '5000.00',
+          executedAt: new Date('2017-01-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      estimatedTaxCents: 122100,
+      missingInputs: ['missing_life_insurance_premium_history'],
+      status: 'partial',
+    });
+    expect(estimate.warnings.join(' ')).toContain(
+      'Historique des versements assurance-vie incomplet',
+    );
   });
 
   it('uses initial position openings as contribution basis for assurance-vie account estimates', () => {
@@ -224,10 +250,7 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       estimatedTaxCents: 122100,
-      missingInputs: [
-        'missing_life_insurance_premium_history',
-        'missing_tax_profile',
-      ],
+      missingInputs: ['missing_tax_profile'],
       status: 'partial',
     });
   });
@@ -1356,7 +1379,7 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 122100,
       grossGainCents: 600000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
   });
 
@@ -1381,14 +1404,14 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 14880,
       grossGainCents: 80000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
     expect(coupleEstimate).toMatchObject({
       afterTaxGainCents: 65120,
       estimatedTaxCents: 14880,
       grossGainCents: 80000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
   });
 
@@ -1413,14 +1436,14 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 226500,
       grossGainCents: 1000000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
     expect(coupleEstimate).toMatchObject({
       afterTaxGainCents: 808000,
       estimatedTaxCents: 192000,
       grossGainCents: 1000000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
   });
 
@@ -1438,7 +1461,7 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 15700,
       grossGainCents: 50000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_PRE_8_YEARS',
-      status: 'estimated',
+      status: 'partial',
     });
   });
 
