@@ -1654,3 +1654,165 @@ test('dashboard explains latent gain tax estimate gaps', async ({
     nonEstimableGainsPopover.getByText(/sortie en rente PER/i),
   ).toBeVisible();
 });
+
+test('dashboard and account details expose partial tax scenarios for mixed PER, incomplete CTO and crypto', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'partial-tax-scenarios@example.com',
+    name: 'Partial Tax Scenarios',
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER mixte E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+    perDeductedContributionShareBps: 5000,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO incomplet E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto partielle E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER mixte',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const brokeragePosition = await seedPortfolioPosition({
+    accountId: brokerageAccount.id,
+    label: 'Action sans PRU',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+  const cryptoPosition = await seedPortfolioPosition({
+    accountId: cryptoAccount.id,
+    label: 'Bitcoin E2E',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+  });
+
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+    taxMarginalIncomeRate: 'RATE_30',
+  });
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioTransaction({
+    accountId: cryptoAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2022-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: cryptoAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2022-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: cryptoPosition.id,
+    quantity: '1.00000000',
+    unitPrice: '1000.00000000',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: brokeragePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: cryptoPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText(/987,20/)).toBeVisible();
+  await page
+    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .first()
+    .click();
+  await expect(page.getByText(/PER_CAPITAL_GAIN_2026/i)).toBeVisible();
+  await expect(page.getByText(/Fiabilit. : moyenne/i)).toBeVisible();
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await expect(
+    page.getByText(/Apr.s fiscalit. estim.e/i).first(),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .first()
+    .click();
+  await expect(page.getByText(/prix de revient complet/i)).toBeVisible();
+  await expect(page.getByText(/Statut : partiel/i)).toBeVisible();
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await expect(page.getByText(/1.?343,00/)).toBeVisible();
+  await page
+    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/historique complet des cessions crypto/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/historique complet du portefeuille/i),
+  ).toBeVisible();
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('Estimation partielle');
+  await currentWealthCard
+    .getByRole('button', { name: 'Voir pourquoi' })
+    .click();
+  const nonEstimableAccountsPopover = page.getByLabel('Comptes non estimables');
+
+  await expect(nonEstimableAccountsPopover).toBeVisible();
+  await expect(
+    nonEstimableAccountsPopover.getByText('CTO incomplet E2E'),
+  ).toBeVisible();
+  await expect(
+    nonEstimableAccountsPopover.getByText(/prix de revient incomplet/i),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const latentGainCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Plus-value latente', { exact: true }),
+  });
+  await expect(latentGainCard).toContainText('Estimation partielle');
+  await latentGainCard
+    .getByRole('button', { name: /^Voir le d.tail$/i })
+    .click();
+  const partialGainsPopover = page.getByLabel('Estimations partielles');
+
+  await expect(partialGainsPopover).toBeVisible();
+  await expect(
+    partialGainsPopover.getByText('Crypto partielle E2E'),
+  ).toBeVisible();
+  await expect(
+    partialGainsPopover.getByText(/historique complet du portefeuille/i),
+  ).toBeVisible();
+});
