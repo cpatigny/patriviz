@@ -14,7 +14,7 @@ if (hasSeedHelpFlag(process.argv)) {
 seedDemoPortfolio('extra')
   .then((summary) => {
     console.log(
-      `Seeded extra demo accounts for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations.`,
+      `Seeded extra demo accounts for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.taxLots} tax lots, ${summary.valuationSnapshots} valuations.`,
     );
   })
   .catch((error) => {

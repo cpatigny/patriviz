@@ -64,6 +64,7 @@ If the database contains exactly one signed-in profile, the profile selector can
  *   profileId: string;
  *   accounts: number;
  *   positions: number;
+ *   taxLots: number;
  *   transactions: number;
  *   valuationSnapshots: number;
  * }>} Seed summary.
@@ -116,6 +117,10 @@ async function deleteDemoAccounts(client, profileId, prefixes) {
     return;
   }
 
+  await client.query(
+    'DELETE FROM "PortfolioTaxLot" WHERE "portfolioAccountId" = ANY($1::text[])',
+    [accountIds],
+  );
   await client.query(
     `DELETE FROM "PortfolioValuationSnapshot"
      WHERE "portfolioPositionId" IN (
@@ -237,6 +242,43 @@ async function insertDemoAccounts(client, profileId, accounts) {
           transaction.unitPrice ?? null,
           transaction.feeAmount ?? null,
           transaction.executedAt,
+        ],
+      );
+    }
+
+    for (const taxLot of account.taxLots ?? []) {
+      const positionId = taxLot.positionKey
+        ? positionIdsByKey.get(taxLot.positionKey)
+        : null;
+
+      await client.query(
+        `INSERT INTO "PortfolioTaxLot"
+         ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime",
+          "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount",
+          "quantity", "unitPrice", "feeAmount", "currency", "acquiredAt", "availableAt", "disposedAt",
+          "notes", "metadata", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::date, $16::date, $17::date,
+          $18, $19::jsonb, NOW(), NOW())`,
+        [
+          randomUUID(),
+          accountId,
+          positionId ?? null,
+          taxLot.kind,
+          taxLot.productType ?? null,
+          taxLot.taxRegime ?? 'UNKNOWN',
+          taxLot.amount ?? null,
+          taxLot.taxableProductAmount ?? null,
+          taxLot.costBasisAmount ?? null,
+          taxLot.socialContributionsPaidAmount ?? null,
+          taxLot.quantity ?? null,
+          taxLot.unitPrice ?? null,
+          taxLot.feeAmount ?? null,
+          DEMO_CURRENCY,
+          taxLot.acquiredAt,
+          taxLot.availableAt ?? null,
+          taxLot.disposedAt ?? null,
+          taxLot.notes ?? null,
+          taxLot.metadata ? JSON.stringify(taxLot.metadata) : null,
         ],
       );
     }

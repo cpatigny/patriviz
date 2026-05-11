@@ -59,6 +59,12 @@ describe('demo portfolio data', () => {
           expect(positionKeys.has(transaction.positionKey)).toBe(true);
         }
       }
+
+      for (const taxLot of account.taxLots ?? []) {
+        if (taxLot.positionKey) {
+          expect(positionKeys.has(taxLot.positionKey)).toBe(true);
+        }
+      }
     }
   });
 
@@ -237,6 +243,58 @@ describe('demo portfolio data', () => {
         perDeductedContributionShareBps: 6000,
         taxExitMode: 'CAPITAL',
       }),
+    );
+  });
+
+  it('includes fiscal lots for future detailed tax calculation QA', () => {
+    const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
+    const taxLots = accounts.flatMap((account) => account.taxLots ?? []);
+    const kinds = new Set(taxLots.map((taxLot) => taxLot.kind));
+
+    expect(kinds).toEqual(
+      new Set([
+        'CRYPTO_ACQUISITION',
+        'CRYPTO_CONVERSION',
+        'EMPLOYEE_SAVINGS_PAYMENT',
+        'EMPLOYEE_SAVINGS_PRODUCT',
+        'LIFE_INSURANCE_POST_2017_PREMIUM',
+        'LIFE_INSURANCE_PRE_2017_PREMIUM',
+        'LIFE_INSURANCE_PRODUCT',
+        'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+        'PER_DEDUCTED_PAYMENT',
+        'PER_NON_DEDUCTED_PAYMENT',
+        'SECURITY_ACQUISITION',
+        'TRANSFER_IN',
+      ]),
+    );
+    expect(
+      taxLots.some(
+        (taxLot) =>
+          taxLot.kind === 'LIFE_INSURANCE_PRE_2017_PREMIUM' &&
+          taxLot.taxRegime === 'LIFE_INSURANCE_PRE_2017',
+      ),
+    ).toBe(true);
+    expect(
+      taxLots.some(
+        (taxLot) =>
+          taxLot.kind === 'EMPLOYEE_SAVINGS_PAYMENT' && taxLot.availableAt,
+      ),
+    ).toBe(true);
+    expect(
+      taxLots.some(
+        (taxLot) => taxLot.kind === 'TRANSFER_IN' && !taxLot.costBasisAmount,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps every demo tax lot dated and documented', () => {
+    const taxLots = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS].flatMap(
+      (account) => account.taxLots ?? [],
+    );
+
+    expect(taxLots.length).toBeGreaterThan(0);
+    expect(taxLots.every((taxLot) => taxLot.acquiredAt && taxLot.notes)).toBe(
+      true,
     );
   });
 
@@ -421,12 +479,14 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
       positions: 10,
+      taxLots: 9,
       transactions: 19,
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
       accounts: 25,
       positions: 37,
+      taxLots: 15,
       transactions: 204,
       valuationSnapshots: 288,
     });
