@@ -109,6 +109,12 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getByText('Estimation hors cas particuliers.'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /valeurs mobili/i }),
+    ).toHaveAttribute(
+      'href',
+      'https://www.impots.gouv.fr/particulier/questions/jai-des-valeurs-mobilieres-comment-sont-elles-imposees',
+    );
   });
 
   it('shows non-estimable tax status when the estimate has no after-tax value', () => {

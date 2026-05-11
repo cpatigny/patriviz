@@ -19,6 +19,10 @@ import {
   type PortfolioAccountTaxEstimate,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/portfolio-tax-estimates';
+import {
+  getPortfolioTaxRuleSourceNotes,
+  type PortfolioTaxRuleSourceNote,
+} from '@/lib/portfolio/portfolio-tax-rules';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -216,6 +220,7 @@ function AccountTaxEstimateSummary({
       <div className="flex items-start justify-start text-xs">
         <TaxDetailsPopover
           description={taxEstimate.taxExplanation.description}
+          sourceNotes={getPortfolioTaxRuleSourceNotes(taxEstimate.ruleId)}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
           warnings={taxEstimate.warnings}
         />
@@ -226,10 +231,12 @@ function AccountTaxEstimateSummary({
 
 function TaxDetailsPopover({
   description,
+  sourceNotes = [],
   title,
   warnings = [],
 }: {
   description: string;
+  sourceNotes?: readonly PortfolioTaxRuleSourceNote[];
   title: string;
   warnings?: readonly string[];
 }) {
@@ -270,6 +277,24 @@ function TaxDetailsPopover({
                   Points d’attention
                 </span>
                 <span className="block">{warnings.join(' ')}</span>
+              </span>
+            ) : null}
+            {sourceNotes.length > 0 ? (
+              <span className="block">
+                <span className={sectionTitleClassName}>Sources</span>
+                <span className="mt-1 block space-y-1">
+                  {sourceNotes.map((sourceNote) => (
+                    <a
+                      key={`${sourceNote.label}-${sourceNote.url}`}
+                      className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                      href={sourceNote.url}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {sourceNote.label}
+                    </a>
+                  ))}
+                </span>
               </span>
             ) : null}
           </PopoverDescription>
@@ -332,6 +357,9 @@ function AccountGainLossSummaryCard({
                   description={
                     accountUnrealizedGainTaxEstimate.taxExplanation.description
                   }
+                  sourceNotes={getPortfolioTaxRuleSourceNotes(
+                    accountUnrealizedGainTaxEstimate.ruleId,
+                  )}
                   title={`Fiscalité ${accountUnrealizedGainTaxEstimate.taxExplanation.title}`}
                   warnings={accountUnrealizedGainTaxEstimate.warnings}
                 />

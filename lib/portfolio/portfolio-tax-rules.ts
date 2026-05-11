@@ -206,3 +206,23 @@ export const PORTFOLIO_TAX_RULES = {
     sourceNotes: [PER_INDIVIDUAL_SOURCE, PER_BOFIP_SOURCE],
   },
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;
+
+/**
+ * Finds the official source notes attached to a tax rule id.
+ *
+ * @param ruleId Versioned rule id returned by a portfolio tax estimate.
+ * @returns Official source notes for that rule, or an empty list.
+ */
+export function getPortfolioTaxRuleSourceNotes(
+  ruleId: string | null | undefined,
+): readonly PortfolioTaxRuleSourceNote[] {
+  if (!ruleId) {
+    return [];
+  }
+
+  const rule = Object.values(PORTFOLIO_TAX_RULES).find(
+    (candidate) => candidate.id === ruleId,
+  );
+
+  return rule?.sourceNotes ?? [];
+}
