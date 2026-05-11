@@ -20,10 +20,16 @@ export const PORTFOLIO_PER_ANNUITY_START_AGE_LIMITS = {
   min: 18,
 } as const;
 
+export const PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS = {
+  max: 10000,
+  min: 0,
+} as const;
+
 export type PortfolioAccountTaxAssumptions = {
   perAnnuityStartAge: number | null;
   perAnnuityType: PortfolioPerAnnuityType | null;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  perDeductedContributionShareBps: number | null;
   taxExitMode: PortfolioTaxExitMode | null;
 };
 
@@ -123,12 +129,31 @@ export function normalizePortfolioAccountTaxAssumptions(
       )
         ? assumptions.perContributionDeductibility
         : null,
+    perDeductedContributionShareBps: normalizePerDeductedContributionShareBps(
+      accountKind,
+      assumptions,
+    ),
     taxExitMode:
       assumptions.taxExitMode &&
       support.taxExitModes.includes(assumptions.taxExitMode)
         ? assumptions.taxExitMode
         : null,
   };
+}
+
+function normalizePerDeductedContributionShareBps(
+  accountKind: PortfolioAccountKind,
+  assumptions: PortfolioAccountTaxAssumptions,
+) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.per ||
+    assumptions.perContributionDeductibility !==
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+  ) {
+    return null;
+  }
+
+  return assumptions.perDeductedContributionShareBps;
 }
 
 /**

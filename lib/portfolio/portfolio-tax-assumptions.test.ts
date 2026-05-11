@@ -65,12 +65,14 @@ describe('portfolio tax assumptions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: null,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       }),
     ).toEqual({
       perAnnuityStartAge: null,
       perAnnuityType: null,
       perContributionDeductibility: null,
+      perDeductedContributionShareBps: null,
       taxExitMode: null,
     });
   });
@@ -82,6 +84,7 @@ describe('portfolio tax assumptions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        perDeductedContributionShareBps: null,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
       }),
     ).toEqual({
@@ -89,6 +92,7 @@ describe('portfolio tax assumptions', () => {
       perAnnuityType: null,
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+      perDeductedContributionShareBps: null,
       taxExitMode: null,
     });
 
@@ -98,12 +102,14 @@ describe('portfolio tax assumptions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: null,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       }),
     ).toEqual({
       perAnnuityStartAge: null,
       perAnnuityType: null,
       perContributionDeductibility: null,
+      perDeductedContributionShareBps: null,
       taxExitMode: null,
     });
 
@@ -113,12 +119,14 @@ describe('portfolio tax assumptions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+        perDeductedContributionShareBps: null,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       }),
     ).toEqual({
       perAnnuityStartAge: null,
       perAnnuityType: null,
       perContributionDeductibility: null,
+      perDeductedContributionShareBps: null,
       taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
     });
   });
@@ -130,6 +138,7 @@ describe('portfolio tax assumptions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: null,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       }),
     ).toEqual({
@@ -137,7 +146,40 @@ describe('portfolio tax assumptions', () => {
       perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      perDeductedContributionShareBps: null,
       taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+    });
+  });
+
+  it('keeps PER deducted contribution share only for mixed contributions', () => {
+    expect(
+      normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.per, {
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+        perDeductedContributionShareBps: 6250,
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      }),
+    ).toMatchObject({
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      perDeductedContributionShareBps: 6250,
+    });
+
+    expect(
+      normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.per, {
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: 6250,
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      }),
+    ).toMatchObject({
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      perDeductedContributionShareBps: null,
     });
   });
 });

@@ -76,6 +76,26 @@ describe('AccountTaxAssumptionsCard', () => {
     ).toHaveValue('64');
   });
 
+  it('renders deducted contribution split only for mixed PER contributions', () => {
+    render(
+      <AccountTaxAssumptionsCard
+        account={{
+          ...createAccount(PORTFOLIO_ACCOUNT_KINDS.per),
+          perContributionDeductibility:
+            PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+          perDeductedContributionShareBps: 6250,
+          taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+        }}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Part des versements déduits')).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: /Part des versements déduits/i }),
+    ).toHaveValue('62,5');
+  });
+
   it('renders only exit mode assumptions for PEE and disables archived accounts', () => {
     render(
       <AccountTaxAssumptionsCard
@@ -119,6 +139,7 @@ function createAccount(kind: PortfolioAccountSummary['kind']) {
     name: 'Compte retraite',
     openedAt: new Date('2021-04-12T00:00:00.000Z'),
     perContributionDeductibility: null,
+    perDeductedContributionShareBps: null,
     taxExitMode: null,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   } satisfies PortfolioAccountSummary;

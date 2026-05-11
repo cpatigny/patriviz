@@ -67,6 +67,7 @@ export type PortfolioAccountTaxAssumptionsFormState = {
   perAnnuityStartAgeError?: string | null;
   perAnnuityTypeError?: string | null;
   perContributionDeductibilityError: string | null;
+  perDeductedContributionShareError?: string | null;
   status: 'error' | 'idle' | 'success';
   taxExitModeError: string | null;
 };
@@ -182,6 +183,7 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       taxExitModeError: null,
     });
   }
@@ -206,6 +208,7 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
     perAnnuityStartAgeError: null,
     perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
+    perDeductedContributionShareError: null,
     taxExitModeError: null,
   });
 }
@@ -463,6 +466,7 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
     | 'INVALID_PER_ANNUITY_START_AGE'
     | 'INVALID_PER_ANNUITY_TYPE'
     | 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY'
+    | 'INVALID_PER_DEDUCTED_CONTRIBUTION_SHARE'
     | 'INVALID_TAX_EXIT_MODE',
 ): PortfolioAccountTaxAssumptionsFormState {
   if (code === 'INVALID_TAX_EXIT_MODE') {
@@ -471,6 +475,7 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       taxExitModeError: 'Sélectionnez une option valide.',
     });
   }
@@ -481,6 +486,7 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: 'Sélectionnez une option valide.',
+      perDeductedContributionShareError: null,
       taxExitModeError: null,
     });
   }
@@ -491,6 +497,7 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: 'Sélectionnez une option valide.',
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       taxExitModeError: null,
     });
   }
@@ -501,6 +508,19 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
       perAnnuityStartAgeError: 'Saisissez un âge valide.',
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
+      taxExitModeError: null,
+    });
+  }
+
+  if (code === 'INVALID_PER_DEDUCTED_CONTRIBUTION_SHARE') {
+    return actionErrorState({
+      message: 'La part des versements PER déduits est invalide.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
+      perContributionDeductibilityError: null,
+      perDeductedContributionShareError:
+        'Saisissez un pourcentage entre 0 et 100.',
       taxExitModeError: null,
     });
   }
@@ -510,6 +530,7 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
     perAnnuityStartAgeError: null,
     perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
+    perDeductedContributionShareError: null,
     taxExitModeError: null,
   });
 }

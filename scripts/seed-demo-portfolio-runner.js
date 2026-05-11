@@ -145,8 +145,8 @@ async function insertDemoAccounts(client, profileId, accounts) {
 
     await client.query(
       `INSERT INTO "PortfolioAccount"
-       ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "perAnnuityType", "perAnnuityStartAge", "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, $5, $6::date, $7, FALSE, $8, $9, $10, $11, NOW(), NOW())`,
+       ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "perDeductedContributionShareBps", "perAnnuityType", "perAnnuityStartAge", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6::date, $7, FALSE, $8, $9, $10, $11, $12, NOW(), NOW())`,
       [
         accountId,
         profileId,
@@ -157,6 +157,7 @@ async function insertDemoAccounts(client, profileId, accounts) {
         DEMO_CURRENCY,
         account.taxExitMode ?? null,
         account.perContributionDeductibility ?? null,
+        account.perDeductedContributionShareBps ?? null,
         account.perAnnuityType ?? null,
         account.perAnnuityStartAge ?? null,
       ],

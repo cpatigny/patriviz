@@ -169,6 +169,7 @@ model PortfolioAccount {
   openedAt                     DateTime                             @db.Date
   taxExitMode                  PortfolioTaxExitMode?
   perContributionDeductibility PortfolioPerContributionDeductibility?
+  perDeductedContributionShareBps Int?
   perAnnuityType               PortfolioPerAnnuityType?
   perAnnuityStartAge           Int?
   currency                     String                               @default("EUR")

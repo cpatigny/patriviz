@@ -20,6 +20,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_PER_ANNUITY_TYPE_LABELS,
   PORTFOLIO_PER_ANNUITY_TYPES,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITY_LABELS,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TAX_EXIT_MODE_LABELS,
@@ -47,6 +48,7 @@ const INITIAL_TAX_ASSUMPTIONS_FORM_STATE: PortfolioAccountTaxAssumptionsFormStat
     perAnnuityStartAgeError: null,
     perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
+    perDeductedContributionShareError: null,
     status: 'idle',
     taxExitModeError: null,
   };
@@ -59,6 +61,7 @@ type AccountTaxAssumptionsCardProps = {
     | 'perAnnuityStartAge'
     | 'perAnnuityType'
     | 'perContributionDeductibility'
+    | 'perDeductedContributionShareBps'
     | 'taxExitMode'
   >;
   readOnly: boolean;
@@ -106,6 +109,7 @@ function AccountTaxAssumptionsForm({
 }: AccountTaxAssumptionsFormProps) {
   const taxExitModeId = useId();
   const perContributionDeductibilityId = useId();
+  const perDeductedContributionShareId = useId();
   const perAnnuityTypeId = useId();
   const perAnnuityStartAgeId = useId();
   const [selectedTaxExitMode, setSelectedTaxExitMode] = useState(
@@ -121,6 +125,8 @@ function AccountTaxAssumptionsForm({
     selectedPerContributionDeductibility,
     setSelectedPerContributionDeductibility,
   ] = useState(account.perContributionDeductibility ?? '');
+  const [perDeductedContributionShare, setPerDeductedContributionShare] =
+    useState(getInitialPerDeductedContributionShare(account));
   const [state, formAction, pending] = useActionState(
     updatePortfolioAccountTaxAssumptionsAction,
     INITIAL_TAX_ASSUMPTIONS_FORM_STATE,
@@ -159,6 +165,11 @@ function AccountTaxAssumptionsForm({
             name="perContributionDeductibility"
             value={selectedPerContributionDeductibility}
           />
+          <input
+            type="hidden"
+            name="perDeductedContributionShare"
+            value={perDeductedContributionShare}
+          />
 
           <TaxExitModeField
             disabled={disabled}
@@ -176,6 +187,17 @@ function AccountTaxAssumptionsForm({
             modes={perContributionDeductibilityModes}
             onValueChange={setSelectedPerContributionDeductibility}
             value={selectedPerContributionDeductibility}
+          />
+
+          <PerDeductedContributionShareField
+            disabled={disabled}
+            error={state.perDeductedContributionShareError ?? null}
+            id={perDeductedContributionShareId}
+            onValueChange={setPerDeductedContributionShare}
+            selectedPerContributionDeductibility={
+              selectedPerContributionDeductibility
+            }
+            value={perDeductedContributionShare}
           />
 
           <PerAnnuityAssumptionFields
@@ -264,6 +286,58 @@ function PerAnnuityAssumptionFields({
         value={perAnnuityStartAge}
       />
     </>
+  );
+}
+
+function PerDeductedContributionShareField({
+  disabled,
+  error,
+  id,
+  onValueChange,
+  selectedPerContributionDeductibility,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  id: string;
+  onValueChange: (value: string) => void;
+  selectedPerContributionDeductibility: string;
+  value: string;
+}) {
+  if (
+    selectedPerContributionDeductibility !==
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+  ) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Part des versements déduits
+      </FormFieldLabel>
+      <Input
+        id={id}
+        name="perDeductedContributionShareInput"
+        inputMode="decimal"
+        min={0}
+        max={100}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={error ? `${id}-error` : `${id}-help`}
+        aria-invalid={Boolean(error)}
+        disabled={disabled}
+        placeholder="Ex. 60"
+      />
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        Pourcentage des versements PER qui ont été déduits du revenu imposable.
+      </p>
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -525,6 +599,25 @@ function getPerAnnuityTypeLabel(value: string) {
   }
 
   return 'Non renseigné';
+}
+
+function formatBasisPointsAsPercent(value: number) {
+  return Number.isInteger(value / 100)
+    ? String(value / 100)
+    : String(value / 100).replace('.', ',');
+}
+
+function getInitialPerDeductedContributionShare(
+  account: Pick<PortfolioAccountSummary, 'perDeductedContributionShareBps'>,
+) {
+  if (
+    account.perDeductedContributionShareBps === null ||
+    account.perDeductedContributionShareBps === undefined
+  ) {
+    return '';
+  }
+
+  return formatBasisPointsAsPercent(account.perDeductedContributionShareBps);
 }
 
 function isPerAnnuityTypeLabelKey(

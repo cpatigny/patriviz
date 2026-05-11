@@ -60,6 +60,7 @@ export type PortfolioAccountSummary = {
   name: string;
   openedAt: Date;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  perDeductedContributionShareBps?: number | null;
   perAnnuityStartAge?: number | null;
   perAnnuityType?: PortfolioPerAnnuityType | null;
   taxExitMode: PortfolioTaxExitMode | null;

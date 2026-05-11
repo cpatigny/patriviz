@@ -219,6 +219,7 @@ export type UpdatePortfolioAccountTaxAssumptionsInput = {
   perAnnuityStartAge: number | null;
   perAnnuityType: PortfolioPerAnnuityType | null;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  perDeductedContributionShareBps: number | null;
   profileId: string;
   taxExitMode: PortfolioTaxExitMode | null;
 };
@@ -250,6 +251,7 @@ export async function updatePrismaPortfolioAccountTaxAssumptions(
         perAnnuityStartAge: input.perAnnuityStartAge,
         perAnnuityType: input.perAnnuityType,
         perContributionDeductibility: input.perContributionDeductibility,
+        perDeductedContributionShareBps: input.perDeductedContributionShareBps,
         taxExitMode: input.taxExitMode,
       },
     });
@@ -609,6 +611,7 @@ const portfolioAccountSelect = {
   perAnnuityStartAge: true,
   perAnnuityType: true,
   perContributionDeductibility: true,
+  perDeductedContributionShareBps: true,
   taxExitMode: true,
   currency: true,
   isArchived: true,

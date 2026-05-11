@@ -7,6 +7,7 @@ import {
   isPortfolioPerContributionDeductibility,
   isPortfolioTaxExitMode,
   PORTFOLIO_PER_ANNUITY_START_AGE_LIMITS,
+  PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS,
 } from '@/lib/portfolio/portfolio-tax-assumptions';
 import type {
   PortfolioPerAnnuityType,
@@ -21,6 +22,7 @@ export type ParsePortfolioAccountTaxAssumptionsFormDataResult =
         perAnnuityStartAge: number | null;
         perAnnuityType: PortfolioPerAnnuityType | null;
         perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+        perDeductedContributionShareBps: number | null;
         taxExitMode: PortfolioTaxExitMode | null;
       };
       ok: true;
@@ -31,6 +33,7 @@ export type ParsePortfolioAccountTaxAssumptionsFormDataResult =
         | 'INVALID_PER_ANNUITY_START_AGE'
         | 'INVALID_PER_ANNUITY_TYPE'
         | 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY'
+        | 'INVALID_PER_DEDUCTED_CONTRIBUTION_SHARE'
         | 'INVALID_TAX_EXIT_MODE';
       ok: false;
     };
@@ -51,6 +54,9 @@ export function parsePortfolioAccountTaxAssumptionsFormData(
   );
   const rawPerAnnuityStartAge = formData.get('perAnnuityStartAge');
   const rawPerAnnuityType = formData.get('perAnnuityType');
+  const rawPerDeductedContributionShare = formData.get(
+    'perDeductedContributionShare',
+  );
 
   if (typeof rawAccountId !== 'string' || rawAccountId.trim().length === 0) {
     return {
@@ -98,16 +104,54 @@ export function parsePortfolioAccountTaxAssumptionsFormData(
     };
   }
 
+  const parsedPerDeductedContributionShareBps =
+    parseOptionalPerDeductedContributionShareBps(
+      rawPerDeductedContributionShare,
+    );
+
+  if (parsedPerDeductedContributionShareBps === undefined) {
+    return {
+      code: 'INVALID_PER_DEDUCTED_CONTRIBUTION_SHARE',
+      ok: false,
+    };
+  }
+
   return {
     data: {
       accountId: rawAccountId,
       perAnnuityStartAge: parsedPerAnnuityStartAge,
       perAnnuityType: parsedPerAnnuityType,
       perContributionDeductibility: parsedPerContributionDeductibility,
+      perDeductedContributionShareBps: parsedPerDeductedContributionShareBps,
       taxExitMode: parsedTaxExitMode,
     },
     ok: true,
   };
+}
+
+function parseOptionalPerDeductedContributionShareBps(
+  value: FormDataEntryValue | null,
+) {
+  if (value === null || value === '') {
+    return null;
+  }
+
+  if (typeof value !== 'string' || !/^\d{1,3}([,.]\d{1,2})?$/.test(value)) {
+    return undefined;
+  }
+
+  const parsedValue = Number(value.replace(',', '.'));
+
+  if (
+    !Number.isFinite(parsedValue) ||
+    parsedValue <
+      PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS.min / 100 ||
+    parsedValue > PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS.max / 100
+  ) {
+    return undefined;
+  }
+
+  return Math.round(parsedValue * 100);
 }
 
 function parseOptionalPerAnnuityType(value: FormDataEntryValue | null) {

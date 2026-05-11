@@ -19,6 +19,7 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
       'perContributionDeductibility',
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
     );
+    formData.set('perDeductedContributionShare', '62.5');
 
     expect(parsePortfolioAccountTaxAssumptionsFormData(formData)).toEqual({
       data: {
@@ -27,6 +28,7 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: 6250,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       },
       ok: true,
@@ -40,6 +42,7 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
     formData.set('perAnnuityStartAge', '');
     formData.set('perAnnuityType', '');
     formData.set('perContributionDeductibility', '');
+    formData.set('perDeductedContributionShare', '');
 
     expect(parsePortfolioAccountTaxAssumptionsFormData(formData)).toEqual({
       data: {
@@ -47,6 +50,7 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
         perAnnuityStartAge: null,
         perAnnuityType: null,
         perContributionDeductibility: null,
+        perDeductedContributionShareBps: null,
         taxExitMode: null,
       },
       ok: true,
@@ -112,6 +116,17 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
       parsePortfolioAccountTaxAssumptionsFormData(invalidAnnuityAgeFormData),
     ).toEqual({
       code: 'INVALID_PER_ANNUITY_START_AGE',
+      ok: false,
+    });
+
+    const invalidDeductedShareFormData = new FormData();
+    invalidDeductedShareFormData.set('accountId', 'account-1');
+    invalidDeductedShareFormData.set('perDeductedContributionShare', '101');
+
+    expect(
+      parsePortfolioAccountTaxAssumptionsFormData(invalidDeductedShareFormData),
+    ).toEqual({
+      code: 'INVALID_PER_DEDUCTED_CONTRIBUTION_SHARE',
       ok: false,
     });
   });

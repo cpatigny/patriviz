@@ -51,6 +51,7 @@ type UpdatePrismaPortfolioAccountTaxAssumptionsMock = (input: {
   perAnnuityStartAge: number | null;
   perAnnuityType: string | null;
   perContributionDeductibility: string | null;
+  perDeductedContributionShareBps: number | null;
   profileId: string;
   taxExitMode: string | null;
 }) => Promise<PortfolioAccountSummary | null>;
@@ -470,6 +471,7 @@ describe('portfolio account actions', () => {
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       status: 'success',
       taxExitModeError: null,
     });
@@ -481,6 +483,7 @@ describe('portfolio account actions', () => {
         perAnnuityType: null,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        perDeductedContributionShareBps: null,
         profileId: 'profile-1',
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       },
@@ -521,6 +524,7 @@ describe('portfolio account actions', () => {
       'perContributionDeductibility',
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
     );
+    formData.set('perDeductedContributionShare', '60');
 
     await expect(
       updatePortfolioAccountTaxAssumptionsAction(
@@ -544,6 +548,7 @@ describe('portfolio account actions', () => {
         perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        perDeductedContributionShareBps: null,
         profileId: 'profile-1',
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       },
@@ -598,6 +603,7 @@ describe('portfolio account actions', () => {
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       status: 'success',
       taxExitModeError: null,
     });
@@ -608,6 +614,7 @@ describe('portfolio account actions', () => {
         perAnnuityStartAge: null,
         perAnnuityType: null,
         perContributionDeductibility: null,
+        perDeductedContributionShareBps: null,
         profileId: 'profile-1',
         taxExitMode: null,
       },
@@ -645,6 +652,7 @@ describe('portfolio account actions', () => {
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
+      perDeductedContributionShareError: null,
       status: 'error',
       taxExitModeError: 'Sélectionnez une option valide.',
     });
