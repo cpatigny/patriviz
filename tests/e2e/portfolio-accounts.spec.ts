@@ -1,9 +1,10 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import {
-  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
@@ -1558,4 +1559,98 @@ test('changing household tax settings updates mature assurance-vie after-tax est
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/13.?080,00/)).toBeVisible();
   await expect(page.getByText(/8.?080,00/)).toBeVisible();
+});
+
+test('dashboard explains latent gain tax estimate gaps', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'latent-tax-gap-flow@example.com',
+    name: 'Latent tax gap flow',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie historique E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2014-01-01T00:00:00.000Z'),
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER rente E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+    perAnnuityStartAge: 64,
+    perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds historique',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER rente',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2016-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '5000.00',
+    executedAt: new Date('2025-12-18T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '6000.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+    taxMarginalIncomeRate: 'RATE_30',
+  });
+
+  await page.goto(APP_ROUTES.dashboard);
+  const latentGainCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Plus-value latente', { exact: true }),
+  });
+
+  await expect(latentGainCard).toContainText('Après fiscalité estimée');
+  await expect(latentGainCard).toContainText('Estimation partielle');
+  await latentGainCard.getByRole('button', { name: 'Voir pourquoi' }).click();
+  const nonEstimableGainsPopover = page.getByLabel('Gains non estimables');
+
+  await expect(nonEstimableGainsPopover).toBeVisible();
+  await expect(
+    nonEstimableGainsPopover.getByText('PER rente E2E'),
+  ).toBeVisible();
+  await expect(
+    nonEstimableGainsPopover.getByText(/sortie en rente PER/i),
+  ).toBeVisible();
 });
