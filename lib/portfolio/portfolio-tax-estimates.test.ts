@@ -508,6 +508,80 @@ describe('portfolio tax estimates', () => {
     expect(estimate.warnings.join(' ')).toContain('fiscalité crypto réelle');
   });
 
+  it('uses complete crypto acquisition history without a missing-disposal input', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      estimatedAt: estimateDate,
+      grossValue: '1700.00',
+      openedAt: new Date('2022-01-01T00:00:00.000Z'),
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto }),
+      ],
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1000.00',
+          feeAmount: '20.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+        }),
+      ],
+      transactions: [],
+      valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 154928,
+      confidence: 'low',
+      estimatedTaxCents: 15072,
+      missingInputs: [],
+      status: 'partial',
+      taxableGainCents: 48000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('fiscalité crypto réelle');
+  });
+
+  it('keeps crypto partial with a missing-disposal input when conversions exist', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      estimatedAt: estimateDate,
+      grossValue: '1500.00',
+      openedAt: new Date('2022-01-01T00:00:00.000Z'),
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto }),
+      ],
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1000.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '200.00',
+          costBasisAmount: null,
+          kind: 'CRYPTO_CONVERSION',
+          productType: 'CRYPTO_ASSET',
+        }),
+      ],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '0.10000000',
+        }),
+      ],
+      valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: ['missing_crypto_disposal_history'],
+      status: 'partial',
+      taxableGainCents: 50000,
+    });
+  });
+
   it('marks regulated savings as exempt', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({

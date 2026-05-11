@@ -947,7 +947,8 @@ function calculateInvestmentCostBasisTaxEstimate({
   partialWarning: string;
   statusWhenMeasurable: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
 }): PortfolioAccountTaxEstimate {
-  const taxLotGain = calculateSecurityTaxLotGainCents({
+  const taxLotGain = calculatePositionTaxLotGainCents({
+    accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
     positions: input.positions,
     taxLots: input.taxLots ?? [],
@@ -962,6 +963,7 @@ function calculateInvestmentCostBasisTaxEstimate({
       partialWarning,
       statusWhenMeasurable,
       taxableGainCents: Math.max(0, taxLotGain.gainCents),
+      measurableMissingInputs: [],
       warnings: ['Prix de revient issu de l’historique fiscal disponible.'],
     });
   }
@@ -1011,12 +1013,14 @@ function calculateInvestmentCostBasisTaxEstimate({
     partialWarning,
     statusWhenMeasurable,
     taxableGainCents,
+    measurableMissingInputs: partialMissingInputs,
   });
 }
 
 function createInvestmentMeasurableTaxEstimate({
   grossValueCents,
   input,
+  measurableMissingInputs,
   partialMissingInputs,
   partialWarning,
   statusWhenMeasurable,
@@ -1025,6 +1029,7 @@ function createInvestmentMeasurableTaxEstimate({
 }: {
   grossValueCents: number;
   input: PortfolioAccountTaxEstimateInput;
+  measurableMissingInputs?: TaxEstimateMissingInput[];
   partialMissingInputs: TaxEstimateMissingInput[];
   partialWarning: string;
   statusWhenMeasurable: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
@@ -1042,6 +1047,12 @@ function createInvestmentMeasurableTaxEstimate({
         ? [partialWarning, ...warnings]
         : warnings,
   });
+  const taxOnGainMissingInputs =
+    measurableMissingInputs?.length === 0
+      ? taxOnGain.missingInputs.filter(
+          (missingInput) => missingInput !== 'missing_crypto_disposal_history',
+        )
+      : taxOnGain.missingInputs;
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
@@ -1053,8 +1064,11 @@ function createInvestmentMeasurableTaxEstimate({
     grossValueCents,
     missingInputs:
       statusWhenMeasurable === 'partial'
-        ? mergeMissingInputs(taxOnGain.missingInputs, partialMissingInputs)
-        : taxOnGain.missingInputs,
+        ? mergeMissingInputs(
+            taxOnGainMissingInputs,
+            measurableMissingInputs ?? partialMissingInputs,
+          )
+        : taxOnGainMissingInputs,
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -1075,12 +1089,14 @@ type TaxLotGainResult =
       status: 'incomplete';
     };
 
-function calculateSecurityTaxLotGainCents({
+function calculatePositionTaxLotGainCents({
+  accountKind,
   estimatedAt,
   positions,
   taxLots,
   valuationSnapshots,
 }: {
+  accountKind: PortfolioAccountKind;
   estimatedAt?: Date | undefined;
   positions: readonly PortfolioPositionSummary[];
   taxLots: readonly PortfolioTaxLotSummary[];
@@ -1102,7 +1118,15 @@ function calculateSecurityTaxLotGainCents({
     return { status: 'incomplete' };
   }
 
-  const costBasis = buildSecurityTaxLotCostBasis(taxLots, estimatedAt);
+  if (hasUnsupportedTaxLotEvents(accountKind, taxLots)) {
+    return { status: 'incomplete' };
+  }
+
+  const costBasis = buildPositionTaxLotCostBasis({
+    accountKind,
+    estimatedAt,
+    taxLots,
+  });
 
   if (costBasis.hasIncompleteIncomingTransfer) {
     return { status: 'incomplete' };
@@ -1132,10 +1156,15 @@ type SecurityTaxLotCostBasis = {
   positionIds: Set<string>;
 };
 
-function buildSecurityTaxLotCostBasis(
-  taxLots: readonly PortfolioTaxLotSummary[],
-  estimatedAt?: Date | undefined,
-): SecurityTaxLotCostBasis {
+function buildPositionTaxLotCostBasis({
+  accountKind,
+  estimatedAt,
+  taxLots,
+}: {
+  accountKind: PortfolioAccountKind;
+  estimatedAt?: Date | undefined;
+  taxLots: readonly PortfolioTaxLotSummary[];
+}): SecurityTaxLotCostBasis {
   const costBasis: SecurityTaxLotCostBasis = {
     byPositionId: new Map<string, number>(),
     hasIncompleteIncomingTransfer: false,
@@ -1143,22 +1172,39 @@ function buildSecurityTaxLotCostBasis(
   };
 
   for (const taxLot of taxLots) {
-    addSecurityTaxLotCostBasis(costBasis, taxLot, estimatedAt);
+    addPositionTaxLotCostBasis({
+      accountKind,
+      costBasis,
+      estimatedAt,
+      taxLot,
+    });
   }
 
   return costBasis;
 }
 
-function addSecurityTaxLotCostBasis(
-  costBasis: SecurityTaxLotCostBasis,
-  taxLot: PortfolioTaxLotSummary,
-  estimatedAt?: Date | undefined,
-) {
-  if (!isActiveSecurityTaxLot(taxLot, estimatedAt)) {
+function addPositionTaxLotCostBasis({
+  accountKind,
+  costBasis,
+  estimatedAt,
+  taxLot,
+}: {
+  accountKind: PortfolioAccountKind;
+  costBasis: SecurityTaxLotCostBasis;
+  estimatedAt?: Date | undefined;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (!isActiveCostBasisTaxLot({ accountKind, estimatedAt, taxLot })) {
     return;
   }
 
-  costBasis.positionIds.add(taxLot.portfolioPositionId);
+  const positionId = taxLot.portfolioPositionId;
+
+  if (!positionId) {
+    return;
+  }
+
+  costBasis.positionIds.add(positionId);
 
   if (taxLot.kind === 'TRANSFER_IN' && !taxLot.costBasisAmount) {
     costBasis.hasIncompleteIncomingTransfer = true;
@@ -1170,18 +1216,26 @@ function addSecurityTaxLotCostBasis(
   }
 
   costBasis.byPositionId.set(
-    taxLot.portfolioPositionId,
-    (costBasis.byPositionId.get(taxLot.portfolioPositionId) ?? 0) +
+    positionId,
+    (costBasis.byPositionId.get(positionId) ?? 0) +
       moneyAmountToCents(taxLot.costBasisAmount) +
       moneyAmountToCents(taxLot.feeAmount ?? '0.00'),
   );
 }
 
-function isActiveSecurityTaxLot(
-  taxLot: PortfolioTaxLotSummary,
-  estimatedAt?: Date | undefined,
-): taxLot is PortfolioTaxLotSummary & { portfolioPositionId: string } {
-  if (!taxLot.portfolioPositionId || !isSecurityCostBasisTaxLot(taxLot)) {
+function isActiveCostBasisTaxLot({
+  accountKind,
+  estimatedAt,
+  taxLot,
+}: {
+  accountKind: PortfolioAccountKind;
+  estimatedAt?: Date | undefined;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (
+    !taxLot.portfolioPositionId ||
+    !isCostBasisTaxLotKind(accountKind, taxLot.kind)
+  ) {
     return false;
   }
 
@@ -1200,10 +1254,33 @@ function hasCompleteCostBasisForPosition(
   );
 }
 
-function isSecurityCostBasisTaxLot(taxLot: PortfolioTaxLotSummary) {
+function hasUnsupportedTaxLotEvents(
+  accountKind: PortfolioAccountKind,
+  taxLots: readonly PortfolioTaxLotSummary[],
+) {
   return (
-    taxLot.kind === 'SECURITY_ACQUISITION' || taxLot.kind === 'TRANSFER_IN'
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto &&
+    taxLots.some(
+      (taxLot) =>
+        taxLot.kind === 'CRYPTO_CONVERSION' ||
+        taxLot.kind === 'CRYPTO_DISPOSAL',
+    )
   );
+}
+
+function isCostBasisTaxLotKind(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTaxLotSummary['kind'],
+) {
+  if (kind === 'TRANSFER_IN') {
+    return true;
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return kind === 'CRYPTO_ACQUISITION';
+  }
+
+  return kind === 'SECURITY_ACQUISITION';
 }
 
 function getLatestValuationCentsByPositionId(
