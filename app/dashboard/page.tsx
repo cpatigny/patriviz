@@ -254,6 +254,7 @@ export default async function DashboardPage() {
         perDeductedContributionShareBps:
           account.perDeductedContributionShareBps,
         taxExitMode: account.taxExitMode,
+        taxLots: account.taxLots,
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),

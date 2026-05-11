@@ -147,6 +147,7 @@ export default async function AccountDetailPage({
       perContributionDeductibility: account.perContributionDeductibility,
       perDeductedContributionShareBps: account.perDeductedContributionShareBps,
       taxExitMode: account.taxExitMode,
+      taxLots,
       taxProfile,
       unrealizedGainLoss: accountUnrealizedGainLoss,
     });

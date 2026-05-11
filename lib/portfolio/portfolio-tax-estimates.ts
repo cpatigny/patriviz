@@ -202,6 +202,7 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
   perDeductedContributionShareBps?: number | null | undefined;
   perAnnuityStartAge?: number | null | undefined;
   perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+  taxLots?: readonly PortfolioTaxLotSummary[];
   taxProfile?: PortfolioTaxProfile | undefined;
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
@@ -229,6 +230,7 @@ type TaxOnGainEstimateInput = {
     | 'unknown_or_historical_premiums'
     | undefined;
   openedAt: Date;
+  socialContributionsAlreadyPaidCents?: number | undefined;
   taxableGainCents: number;
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxProfile: PortfolioTaxProfile;
@@ -793,19 +795,32 @@ function calculateLifeInsuranceTaxEstimate(
   grossValueCents: number,
   taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
-  const taxableGainCents = calculatePositiveContributionGainCents(
-    grossValueCents,
-    input.transactions,
+  const taxLotProducts = calculateLifeInsuranceTaxLotProducts(
+    input.taxLots ?? [],
   );
+  const taxableGainCents =
+    taxLotProducts.status === 'available'
+      ? taxLotProducts.taxableProductCents
+      : calculatePositiveContributionGainCents(
+          grossValueCents,
+          input.transactions,
+        );
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
-    lifeInsurancePremiumHistory: getLifeInsurancePremiumHistoryStatus(
-      input.transactions,
-    ),
+    lifeInsurancePremiumHistory:
+      taxLotProducts.status === 'available'
+        ? taxLotProducts.premiumHistory
+        : getLifeInsurancePremiumHistoryStatus(input.transactions),
     openedAt: input.openedAt,
+    socialContributionsAlreadyPaidCents:
+      taxLotProducts.status === 'available'
+        ? taxLotProducts.socialContributionsPaidCents
+        : 0,
     taxProfile,
     taxableGainCents,
+    warnings:
+      taxLotProducts.status === 'available' ? taxLotProducts.warnings : [],
   });
 
   return {
@@ -825,6 +840,96 @@ function calculateLifeInsuranceTaxEstimate(
     taxableGainCents: taxOnGain.taxableGainCents,
     warnings: taxOnGain.warnings,
   };
+}
+
+type LifeInsuranceTaxLotProducts =
+  | {
+      premiumHistory: NonNullable<
+        TaxOnGainEstimateInput['lifeInsurancePremiumHistory']
+      >;
+      socialContributionsPaidCents: number;
+      status: 'available';
+      taxableProductCents: number;
+      warnings: string[];
+    }
+  | {
+      status: 'unavailable';
+    };
+
+function calculateLifeInsuranceTaxLotProducts(
+  taxLots: readonly PortfolioTaxLotSummary[],
+): LifeInsuranceTaxLotProducts {
+  const productLots = taxLots.filter(
+    (taxLot) => taxLot.kind === 'LIFE_INSURANCE_PRODUCT',
+  );
+
+  if (productLots.length === 0) {
+    return { status: 'unavailable' };
+  }
+
+  const premiumHistory =
+    getLifeInsurancePremiumHistoryStatusFromTaxLots(taxLots);
+  const socialContributionsPaidCents = taxLots
+    .filter(
+      (taxLot) => taxLot.kind === 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+    )
+    .reduce(
+      (total, taxLot) =>
+        total +
+        moneyAmountToCents(taxLot.socialContributionsPaidAmount ?? '0.00'),
+      0,
+    );
+  const taxableProductCents = productLots.reduce(
+    (total, taxLot) =>
+      total +
+      moneyAmountToCents(
+        taxLot.taxableProductAmount ?? taxLot.amount ?? '0.00',
+      ),
+    0,
+  );
+
+  return {
+    premiumHistory,
+    socialContributionsPaidCents,
+    status: 'available',
+    taxableProductCents: Math.max(0, taxableProductCents),
+    warnings: getLifeInsuranceTaxLotWarnings(premiumHistory),
+  };
+}
+
+function getLifeInsurancePremiumHistoryStatusFromTaxLots(
+  taxLots: readonly PortfolioTaxLotSummary[],
+): NonNullable<TaxOnGainEstimateInput['lifeInsurancePremiumHistory']> {
+  const premiumLots = taxLots.filter(
+    (taxLot) =>
+      taxLot.kind === 'LIFE_INSURANCE_POST_2017_PREMIUM' ||
+      taxLot.kind === 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+  );
+
+  if (
+    premiumLots.length > 0 &&
+    premiumLots.every(
+      (taxLot) => taxLot.kind === 'LIFE_INSURANCE_POST_2017_PREMIUM',
+    )
+  ) {
+    return 'known_post_2017_premiums';
+  }
+
+  return 'unknown_or_historical_premiums';
+}
+
+function getLifeInsuranceTaxLotWarnings(
+  premiumHistory: NonNullable<
+    TaxOnGainEstimateInput['lifeInsurancePremiumHistory']
+  >,
+) {
+  if (premiumHistory !== 'known_post_2017_premiums') {
+    return [
+      'L’historique contient des primes ou produits soumis à un régime ancien : le calcul reste simplifié.',
+    ];
+  }
+
+  return [];
 }
 
 function calculateInvestmentCostBasisTaxEstimate({
@@ -1762,6 +1867,7 @@ function calculateLifeInsuranceTaxOnGain({
   estimatedAt,
   lifeInsurancePremiumHistory,
   openedAt,
+  socialContributionsAlreadyPaidCents = 0,
   taxProfile,
   taxableGainCents,
   warnings,
@@ -1772,12 +1878,16 @@ function calculateLifeInsuranceTaxOnGain({
   const rule = isMature
     ? PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years
     : PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years;
-  const estimatedTaxCents = isMature
+  const grossEstimatedTaxCents = isMature
     ? calculateMatureLifeInsuranceTax(taxableGainCents, rule, taxProfile)
     : applyRate(
         taxableGainCents,
         PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate,
       );
+  const estimatedTaxCents = Math.max(
+    0,
+    grossEstimatedTaxCents - socialContributionsAlreadyPaidCents,
+  );
 
   const missingInputs = getLifeInsuranceMissingInputs(
     taxProfile,
@@ -1860,13 +1970,27 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
   input: PortfolioUnrealizedGainTaxEstimateInput,
   grossGainCents: number,
 ): PortfolioUnrealizedGainTaxEstimate {
+  const taxLotProducts = calculateLifeInsuranceTaxLotProducts(
+    input.taxLots ?? [],
+  );
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
+    lifeInsurancePremiumHistory:
+      taxLotProducts.status === 'available'
+        ? taxLotProducts.premiumHistory
+        : undefined,
     openedAt: input.openedAt,
+    socialContributionsAlreadyPaidCents:
+      taxLotProducts.status === 'available'
+        ? taxLotProducts.socialContributionsPaidCents
+        : 0,
     taxProfile: input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE,
     taxableGainCents: grossGainCents,
-    warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+    warnings: [
+      ...(taxLotProducts.status === 'available' ? taxLotProducts.warnings : []),
+      ...getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+    ],
   });
 
   return createUnrealizedGainTaxEstimate({

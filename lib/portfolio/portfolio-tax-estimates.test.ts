@@ -235,6 +235,90 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('uses assurance-vie fiscal history products and paid social contributions', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      grossValue: '20000.00',
+      openedAt: new Date('2016-01-01T00:00:00.000Z'),
+      positions: [],
+      taxLots: [
+        createTaxLot({
+          amount: '6000.00',
+          kind: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+          productType: 'UNIT_LINKED',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        createTaxLot({
+          amount: '11900.00',
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'UNIT_LINKED',
+          taxableProductAmount: '11900.00',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        createTaxLot({
+          amount: '100.00',
+          kind: 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+          productType: 'EURO_FUND',
+          socialContributionsPaidAmount: '100.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+      ],
+      taxProfile: coupleTaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '18000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 1758410,
+      estimatedTaxCents: 241590,
+      missingInputs: [],
+      status: 'estimated',
+      taxableGainCents: 1190000,
+    });
+  });
+
+  it('keeps assurance-vie with pre-2017 fiscal history partial', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      grossValue: '11000.00',
+      openedAt: new Date('2014-01-01T00:00:00.000Z'),
+      positions: [],
+      taxLots: [
+        createTaxLot({
+          amount: '7000.00',
+          kind: 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+          productType: 'EURO_FUND',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        createTaxLot({
+          amount: '3100.00',
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'EURO_FUND',
+          taxableProductAmount: '3100.00',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+      ],
+      taxProfile: singleTaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      estimatedTaxCents: 57660,
+      missingInputs: ['missing_life_insurance_premium_history'],
+      status: 'partial',
+      taxableGainCents: 310000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('régime ancien');
+  });
+
   it('marks assurance-vie estimates partial when the household status is missing', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
@@ -1516,6 +1600,44 @@ describe('portfolio tax estimates', () => {
       grossGainCents: 600000,
       ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
       status: 'partial',
+    });
+  });
+
+  it('deducts paid social contributions from displayed assurance-vie unrealized gain tax', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2016-01-01T00:00:00.000Z'),
+        taxLots: [
+          createTaxLot({
+            amount: '6000.00',
+            kind: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+            productType: 'UNIT_LINKED',
+            taxRegime: 'LIFE_INSURANCE_POST_2017',
+          }),
+          createTaxLot({
+            amount: '100.00',
+            kind: 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+            productType: 'EURO_FUND',
+            socialContributionsPaidAmount: '100.00',
+            taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+          }),
+          createTaxLot({
+            amount: '11900.00',
+            kind: 'LIFE_INSURANCE_PRODUCT',
+            productType: 'UNIT_LINKED',
+            taxableProductAmount: '11900.00',
+            taxRegime: 'LIFE_INSURANCE_POST_2017',
+          }),
+        ],
+        taxProfile: coupleTaxProfile,
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '11900.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 948410,
+      estimatedTaxCents: 241590,
+      status: 'estimated',
     });
   });
 
