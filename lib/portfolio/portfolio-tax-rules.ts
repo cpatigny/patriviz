@@ -30,7 +30,7 @@ export type PortfolioTaxRuleConfig = {
   totalFlatTaxRate?: number;
 };
 
-const TAX_RULES_ACCESSED_AT = '2026-05-10';
+const TAX_RULES_ACCESSED_AT = '2026-05-11';
 
 const VALUES_MOBILIERES_SOURCE = {
   accessedAt: TAX_RULES_ACCESSED_AT,
@@ -68,6 +68,12 @@ const PEL_CEL_SOURCE = {
   url: 'https://bofip.impots.gouv.fr/bofip/857-PGP.html/identifiant%3DBOI-RPPM-RCM-10-10-50-20191220',
 } as const;
 
+const PEL_IMPOTS_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Impots.gouv - imposition des intérêts PEL',
+  url: 'https://www.impots.gouv.fr/particulier/questions/dans-quels-cas-les-interets-de-mon-plan-depargne-logement-pel-sont-ils',
+} as const;
+
 const CRYPTO_SOURCE = {
   accessedAt: TAX_RULES_ACCESSED_AT,
   label: 'Impots.gouv - cessions d’actifs numériques',
@@ -84,6 +90,7 @@ export const PORTFOLIO_TAX_SOURCE_NOTES = [
   ASSURANCE_VIE_POST_2018_SOURCE,
   PEA_WITHDRAWALS_SOURCE,
   PEL_CEL_SOURCE,
+  PEL_IMPOTS_SOURCE,
   CRYPTO_SOURCE,
 ] as const satisfies readonly PortfolioTaxRuleSourceNote[];
 
@@ -125,5 +132,23 @@ export const PORTFOLIO_TAX_RULES = {
     label: 'Assurance-vie de plus de 8 ans, abattement personne seule',
     socialContributionRate: 0.186,
     sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
+  },
+  housingSavingsIncomeTaxExempt2026: {
+    effectiveFrom: '2026-01-01',
+    id: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+    incomeTaxRate: 0,
+    label:
+      'PEL/CEL exonéré d’impôt sur le revenu, prélèvements sociaux estimés',
+    socialContributionRate: 0.186,
+    sourceNotes: [PEL_CEL_SOURCE, PEL_IMPOTS_SOURCE],
+  },
+  housingSavingsTaxable2026: {
+    effectiveFrom: '2026-01-01',
+    id: 'HOUSING_SAVINGS_TAXABLE_2026',
+    incomeTaxRate: 0.128,
+    label: 'PEL/CEL imposable, PFU 2026 estimé',
+    socialContributionRate: 0.186,
+    sourceNotes: [VALUES_MOBILIERES_SOURCE, PEL_CEL_SOURCE, PEL_IMPOTS_SOURCE],
+    totalFlatTaxRate: 0.314,
   },
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;

@@ -279,10 +279,6 @@ function getMissingInputText(
     return 'historique fiscal du contrat incomplet.';
   }
 
-  if (missingInput === 'missing_pel_cel_opening_regime') {
-    return 'régime du plan dépendant de la date d’ouverture et de son âge.';
-  }
-
   if (missingInput === 'missing_tax_profile') {
     return 'foyer fiscal non renseigné.';
   }

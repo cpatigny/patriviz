@@ -345,9 +345,202 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('estimates a pre-2018 PEL before twelve years with income tax exempt and social contributions', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-05-11T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 116280,
+      estimatedTaxCents: 3720,
+      ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('estimates a pre-2018 PEL after twelve years with PFU-style taxation', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2014-05-10T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 113720,
+      estimatedTaxCents: 6280,
+      ruleId: 'HOUSING_SAVINGS_TAXABLE_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('uses the exact PEL twelve-year threshold', () => {
+    const commonInput = {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+      grossValue: '1200.00',
+      openedAt: new Date('2014-05-10T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    };
+
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        estimatedAt: new Date('2026-05-09T00:00:00.000Z'),
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 3720,
+      ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+    });
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        estimatedAt: new Date('2026-05-10T00:00:00.000Z'),
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 6280,
+      ruleId: 'HOUSING_SAVINGS_TAXABLE_2026',
+    });
+  });
+
+  it('uses the exact 2018 opening threshold for PEL', () => {
+    const commonInput = {
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    };
+
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        openedAt: new Date('2017-12-31T00:00:00.000Z'),
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 3720,
+      ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+    });
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        ...commonInput,
+        openedAt: new Date('2018-01-01T00:00:00.000Z'),
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 6280,
+      ruleId: 'HOUSING_SAVINGS_TAXABLE_2026',
+    });
+  });
+
+  it('estimates CEL tax from the 2018 opening-date regime', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.cel,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2017-12-31T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 116280,
+      estimatedTaxCents: 3720,
+      ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.cel,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2018-01-01T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 113720,
+      estimatedTaxCents: 6280,
+      ruleId: 'HOUSING_SAVINGS_TAXABLE_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('does not tax PEL or CEL without positive gain', () => {
+    for (const accountKind of [
+      PORTFOLIO_ACCOUNT_KINDS.pel,
+      PORTFOLIO_ACCOUNT_KINDS.cel,
+    ]) {
+      expect(
+        calculatePortfolioAccountTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          grossValue: '900.00',
+          openedAt: new Date('2018-01-01T00:00:00.000Z'),
+          positions: [],
+          transactions: [
+            createTransaction({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            }),
+          ],
+          valuationSnapshots: [],
+        }),
+      ).toMatchObject({
+        afterTaxValueCents: 90000,
+        estimatedTaxCents: 0,
+        taxableGainCents: 0,
+      });
+    }
+  });
+
   it.each([
-    PORTFOLIO_ACCOUNT_KINDS.pel,
-    PORTFOLIO_ACCOUNT_KINDS.cel,
     PORTFOLIO_ACCOUNT_KINDS.per,
     PORTFOLIO_ACCOUNT_KINDS.pee,
     PORTFOLIO_ACCOUNT_KINDS.perco,
@@ -432,6 +625,45 @@ describe('portfolio tax estimates', () => {
       grossTotalValueCents: 150000,
       grossValueForNotEstimableAccountsCents: 50000,
       hasPartialOrNonEstimableAccounts: true,
+    });
+  });
+
+  it('keeps PEL and CEL out of non-estimable portfolio summary buckets', () => {
+    const pelEstimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+    const celEstimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.cel,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2018-01-01T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(calculatePortfolioTaxEstimate([pelEstimate, celEstimate])).toEqual({
+      accountEstimates: expect.any(Array),
+      estimatedAfterTaxValueForEstimableAccountsCents: 230000,
+      grossTotalValueCents: 240000,
+      grossValueForNotEstimableAccountsCents: 0,
+      hasPartialOrNonEstimableAccounts: false,
     });
   });
 
@@ -654,9 +886,38 @@ describe('portfolio tax estimates', () => {
     expect(estimate.warnings.join(' ')).toContain('fiscalité crypto réelle');
   });
 
+  it('estimates PEL and CEL unrealized gain tax from their opening-date regimes', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pel,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2015-05-11T00:00:00.000Z'),
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 40700,
+      estimatedTaxCents: 9300,
+      grossGainCents: 50000,
+      ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+      status: 'estimated',
+    });
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.cel,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2018-01-01T00:00:00.000Z'),
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 34300,
+      estimatedTaxCents: 15700,
+      grossGainCents: 50000,
+      ruleId: 'HOUSING_SAVINGS_TAXABLE_2026',
+      status: 'estimated',
+    });
+  });
+
   it.each([
-    PORTFOLIO_ACCOUNT_KINDS.pel,
-    PORTFOLIO_ACCOUNT_KINDS.cel,
     PORTFOLIO_ACCOUNT_KINDS.per,
     PORTFOLIO_ACCOUNT_KINDS.pee,
     PORTFOLIO_ACCOUNT_KINDS.perco,

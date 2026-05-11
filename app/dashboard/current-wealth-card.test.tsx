@@ -118,6 +118,55 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
   });
 
+  it('does not list PEL or CEL opening-regime reasons as non-estimable', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '1200.00',
+          cashBalance: '0.00',
+          positionValueTotal: '0.00',
+          supportValueTotal: '0.00',
+          totalValue: '1200.00',
+          valuedAccountsCount: 1,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountName: 'PEL',
+              afterTaxValueCents: 116280,
+              confidence: 'medium',
+              estimatedTaxCents: 3720,
+              grossValueCents: 120000,
+              missingInputs: [],
+              notEstimableReason: null,
+              ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
+              ruleLabel: 'PEL',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'estimated',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PEL',
+              },
+              taxableGainCents: 20000,
+              warnings: [],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 116280,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: false,
+        }}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
+    expect(
+      screen.queryByText(/régime du plan dépendant/i),
+    ).not.toBeInTheDocument();
+  });
+
   it('renders an empty state without a current wealth value', () => {
     render(<CurrentWealthCard currency="EUR" currentWealth={null} />);
 

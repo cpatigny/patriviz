@@ -66,7 +66,6 @@ export type TaxEstimateMissingInput =
   | 'missing_crypto_disposal_history'
   | 'missing_exit_mode'
   | 'missing_life_insurance_premium_history'
-  | 'missing_pel_cel_opening_regime'
   | 'missing_tax_profile';
 
 /**
@@ -240,6 +239,8 @@ const CTO_PARTIAL_WARNING =
   'Certaines positions ne disposent pas d’un prix de revient fiable.';
 const CRYPTO_PARTIAL_WARNING =
   'La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
+const HOUSING_SAVINGS_STANDARD_WARNING =
+  'Les prélèvements sociaux peuvent avoir déjà été prélevés annuellement par l’établissement ; l’historique de ces prélèvements n’est pas encore modélisé.';
 
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
@@ -289,13 +290,11 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'LEP',
   },
   [PORTFOLIO_ACCOUNT_KINDS.pel]: {
-    description:
-      'La fiscalité du PEL dépend de sa date d’ouverture, de son âge et des règles applicables à ses intérêts.',
+    description: `Le calcul estime la fiscalité des intérêts selon la date d’ouverture du plan. Pour un PEL ouvert avant 2018, l’impôt sur le revenu est estimé à 0 % pendant les 12 premières années ; après 12 ans, ou pour un PEL ouvert depuis 2018, les intérêts sont estimés imposables à ${formatTaxRate(PORTFOLIO_TAX_RULES.housingSavingsTaxable2026.incomeTaxRate)} d’impôt sur le revenu et ${formatTaxRate(PORTFOLIO_TAX_RULES.housingSavingsTaxable2026.socialContributionRate)} de prélèvements sociaux.`,
     title: 'PEL',
   },
   [PORTFOLIO_ACCOUNT_KINDS.cel]: {
-    description:
-      'La fiscalité du CEL dépend de sa date d’ouverture et des règles applicables à ses intérêts.',
+    description: `Le calcul estime la fiscalité des intérêts selon la date d’ouverture du compte. Pour un CEL ouvert avant 2018, l’impôt sur le revenu est estimé à 0 %. Pour un CEL ouvert depuis 2018, les intérêts sont estimés imposables à ${formatTaxRate(PORTFOLIO_TAX_RULES.housingSavingsTaxable2026.incomeTaxRate)} d’impôt sur le revenu et ${formatTaxRate(PORTFOLIO_TAX_RULES.housingSavingsTaxable2026.socialContributionRate)} de prélèvements sociaux.`,
     title: 'CEL',
   },
   [PORTFOLIO_ACCOUNT_KINDS.termDeposit]: {
@@ -353,12 +352,12 @@ export function calculatePortfolioAccountTaxEstimate(
       missingInputs: getNotEstimableMissingInputs(input.accountKind),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
-      ruleLabel: getNotEstimableRuleLabel(input.accountKind),
+      ruleLabel: getNotEstimableRuleLabel(),
       scenario: TAX_ESTIMATE_SCENARIO,
       status: 'not_estimable',
       taxExplanation: getAccountTaxExplanation(input.accountKind),
       taxableGainCents: null,
-      warnings: [getNotEstimableWarning(input.accountKind)],
+      warnings: [getNotEstimableWarning()],
     };
   }
 
@@ -372,6 +371,10 @@ export function calculatePortfolioAccountTaxEstimate(
       grossValueCents,
       taxProfile,
     );
+  }
+
+  if (isHousingSavingsAccount(input.accountKind)) {
+    return calculateHousingSavingsTaxEstimate(input, grossValueCents);
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage) {
@@ -486,11 +489,11 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
       missingInputs: getNotEstimableMissingInputs(input.accountKind),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
-      ruleLabel: getNotEstimableRuleLabel(input.accountKind),
+      ruleLabel: getNotEstimableRuleLabel(),
       scenario: TAX_ESTIMATE_SCENARIO,
       status: 'not_estimable',
       taxExplanation: getAccountTaxExplanation(input.accountKind),
-      warnings: [getNotEstimableWarning(input.accountKind)],
+      warnings: [getNotEstimableWarning()],
     };
   }
 
@@ -511,6 +514,13 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
     return calculateCryptoUnrealizedGainTaxEstimate(input, grossGainCents);
+  }
+
+  if (isHousingSavingsAccount(input.accountKind)) {
+    return calculateHousingSavingsUnrealizedGainTaxEstimate(
+      input,
+      grossGainCents,
+    );
   }
 
   return calculateGenericUnrealizedGainTaxEstimate(input, grossGainCents);
@@ -769,6 +779,45 @@ function calculateGenericSavingsTaxEstimate(
   };
 }
 
+function calculateHousingSavingsTaxEstimate(
+  input: PortfolioAccountTaxEstimateInput,
+  grossValueCents: number,
+): PortfolioAccountTaxEstimate {
+  const taxableGainCents = calculatePositiveContributionGainCents(
+    grossValueCents,
+    input.transactions,
+  );
+  const taxOnGain = calculateHousingSavingsTaxOnGain({
+    accountKind: input.accountKind,
+    estimatedAt: input.estimatedAt,
+    openedAt: input.openedAt,
+    taxableGainCents,
+    warnings:
+      taxableGainCents > 0
+        ? []
+        : [
+            'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
+          ],
+  });
+
+  return {
+    afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountName: input.accountName,
+    confidence: 'medium',
+    estimatedTaxCents: taxOnGain.estimatedTaxCents,
+    grossValueCents,
+    missingInputs: taxOnGain.missingInputs,
+    notEstimableReason: taxOnGain.notEstimableReason,
+    ruleId: taxOnGain.ruleId,
+    ruleLabel: taxOnGain.ruleLabel,
+    scenario: TAX_ESTIMATE_SCENARIO,
+    status: taxableGainCents > 0 ? taxOnGain.status : 'partial',
+    taxExplanation: taxOnGain.taxExplanation,
+    taxableGainCents: taxOnGain.taxableGainCents,
+    warnings: taxOnGain.warnings,
+  };
+}
+
 function calculateTaxOnGainEstimate({
   accountKind,
   estimatedAt,
@@ -813,12 +862,54 @@ function calculateTaxOnGainEstimate({
     });
   }
 
+  if (isHousingSavingsAccount(accountKind)) {
+    return calculateHousingSavingsTaxOnGain({
+      accountKind,
+      estimatedAt,
+      openedAt,
+      taxableGainCents,
+      warnings,
+    });
+  }
+
   return calculateFlatTaxOnGain({
     accountKind,
     taxProfile,
     taxableGainCents,
     warnings,
   });
+}
+
+function calculateHousingSavingsTaxOnGain({
+  accountKind,
+  estimatedAt,
+  openedAt,
+  taxableGainCents,
+  warnings,
+}: Pick<
+  TaxOnGainEstimateInput,
+  'accountKind' | 'estimatedAt' | 'openedAt' | 'taxableGainCents'
+> & {
+  warnings: string[];
+}): TaxOnGainEstimate {
+  const rule = getHousingSavingsTaxRule(accountKind, openedAt, estimatedAt);
+  const estimatedTaxCents =
+    applyRate(taxableGainCents, rule.incomeTaxRate ?? 0) +
+    applyRate(taxableGainCents, rule.socialContributionRate ?? 0);
+
+  return {
+    afterTaxGainCents: taxableGainCents - estimatedTaxCents,
+    confidence: 'medium',
+    estimatedTaxCents,
+    missingInputs: [],
+    notEstimableReason: null,
+    ruleId: rule.id,
+    ruleLabel: getHousingSavingsRuleLabel(accountKind, rule),
+    status: warnings.length > 0 ? 'partial' : 'estimated',
+    taxExplanation: getAccountTaxExplanation(accountKind),
+    taxableGainCents,
+    warnings: [HOUSING_SAVINGS_STANDARD_WARNING, ...warnings],
+  };
 }
 
 function calculatePeaTaxOnGain({
@@ -1080,6 +1171,31 @@ function calculateGenericUnrealizedGainTaxEstimate(
   });
 }
 
+function calculateHousingSavingsUnrealizedGainTaxEstimate(
+  input: PortfolioUnrealizedGainTaxEstimateInput,
+  grossGainCents: number,
+): PortfolioUnrealizedGainTaxEstimate {
+  const taxOnGain = calculateHousingSavingsTaxOnGain({
+    accountKind: input.accountKind,
+    estimatedAt: input.estimatedAt,
+    openedAt: input.openedAt,
+    taxableGainCents: grossGainCents,
+    warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+  });
+
+  return createUnrealizedGainTaxEstimate({
+    accountKind: input.accountKind,
+    confidence: taxOnGain.confidence,
+    estimatedTaxCents: taxOnGain.estimatedTaxCents,
+    grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
+    ruleId: taxOnGain.ruleId,
+    ruleLabel: taxOnGain.ruleLabel,
+    status: taxOnGain.status,
+    warnings: taxOnGain.warnings,
+  });
+}
+
 function createUnrealizedGainTaxEstimate({
   accountKind,
   confidence,
@@ -1244,33 +1360,17 @@ function isNotEstimableAccount(accountKind: PortfolioAccountKind) {
   return (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
   );
 }
 
-function getNotEstimableRuleLabel(accountKind: PortfolioAccountKind) {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
-  ) {
-    return 'PEL/CEL : fiscalité dépendante de la date d’ouverture et de l’âge du plan';
-  }
-
+function getNotEstimableRuleLabel() {
   return 'Fiscalité dépendante du mode de sortie';
 }
 
 function getNotEstimableReason(
   accountKind: PortfolioAccountKind,
 ): TaxEstimateNotEstimableReason {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
-  ) {
-    return 'insufficient_history';
-  }
-
   if (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
@@ -1282,27 +1382,13 @@ function getNotEstimableReason(
   return 'unsupported_tax_case';
 }
 
-function getNotEstimableWarning(accountKind: PortfolioAccountKind) {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
-  ) {
-    return 'Non estimable pour l’instant : la fiscalité dépend de la date d’ouverture et de l’âge du plan.';
-  }
-
+function getNotEstimableWarning() {
   return 'Non estimable pour l’instant : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
 }
 
 function getNotEstimableMissingInputs(
   accountKind: PortfolioAccountKind,
 ): TaxEstimateMissingInput[] {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
-  ) {
-    return ['missing_pel_cel_opening_regime'];
-  }
-
   if (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
@@ -1360,6 +1446,46 @@ function mergeMissingInputs(
   extra: readonly TaxEstimateMissingInput[],
 ) {
   return Array.from(new Set([...base, ...extra]));
+}
+
+function isHousingSavingsAccount(accountKind: PortfolioAccountKind) {
+  return (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pel ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.cel
+  );
+}
+
+function getHousingSavingsTaxRule(
+  accountKind: PortfolioAccountKind,
+  openedAt: Date,
+  estimatedAt: Date | undefined,
+) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.cel) {
+    return openedAt < new Date('2018-01-01T00:00:00.000Z')
+      ? PORTFOLIO_TAX_RULES.housingSavingsIncomeTaxExempt2026
+      : PORTFOLIO_TAX_RULES.housingSavingsTaxable2026;
+  }
+
+  if (openedAt >= new Date('2018-01-01T00:00:00.000Z')) {
+    return PORTFOLIO_TAX_RULES.housingSavingsTaxable2026;
+  }
+
+  return isAccountAtLeastYears(openedAt, 12, estimatedAt)
+    ? PORTFOLIO_TAX_RULES.housingSavingsTaxable2026
+    : PORTFOLIO_TAX_RULES.housingSavingsIncomeTaxExempt2026;
+}
+
+function getHousingSavingsRuleLabel(
+  accountKind: PortfolioAccountKind,
+  rule: PortfolioTaxRuleConfig,
+) {
+  const accountLabel = PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind];
+
+  if (rule.id === PORTFOLIO_TAX_RULES.housingSavingsTaxable2026.id) {
+    return `${accountLabel} : intérêts estimés imposables au PFU`;
+  }
+
+  return `${accountLabel} : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains`;
 }
 
 function getAccountTaxExplanation(
