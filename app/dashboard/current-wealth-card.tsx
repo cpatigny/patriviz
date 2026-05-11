@@ -153,6 +153,25 @@ function CurrentWealthTaxValue({
     return <MoneyValue>{estimatedValue}</MoneyValue>;
   }
 
+  if (taxEstimateSummary.grossValueForNotEstimableAccountsCents === 0) {
+    return (
+      <div className="space-y-1">
+        <p>Estimation partielle</p>
+        <p>
+          <MoneyValue>{estimatedValue}</MoneyValue>{' '}
+          <span className="ml-1">
+            en tenant compte des estimations partielles disponibles.
+          </span>
+        </p>
+        <p className="mt-1">
+          <PartialEstimateDetailsPopover
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        </p>
+      </div>
+    );
+  }
+
   const nonEstimableValue = formatMoneyCurrency(
     centsToMoneyAmount(
       taxEstimateSummary.grossValueForNotEstimableAccountsCents,
@@ -252,6 +271,53 @@ function NonEstimableDetailsPopover({
   );
 }
 
+function PartialEstimateDetailsPopover({
+  taxEstimateSummary,
+}: {
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+}) {
+  const details = getPartialAccountDetails(taxEstimateSummary);
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir le détail
+          </button>
+        }
+      />
+      <PopoverContent
+        align="start"
+        side="bottom"
+        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4"
+      >
+        <PopoverHeader>
+          <PopoverTitle>Estimations partielles</PopoverTitle>
+          <PopoverDescription className="leading-5">
+            Ces comptes sont calculés avec des hypothèses simplifiées.
+          </PopoverDescription>
+        </PopoverHeader>
+        <ul className="space-y-2 text-xs leading-5 text-muted-foreground">
+          {details.map((detail) => (
+            <li key={detail.label}>
+              <span className="font-medium text-white">{detail.label}</span>
+              <span className="ml-1">{detail.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function getNonEstimableAccountDetails(
   taxEstimateSummary: PortfolioTaxEstimateSummary,
 ) {
@@ -264,6 +330,22 @@ function getNonEstimableAccountDetails(
         getMissingInputText(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         getNonEstimableReasonText(estimate.notEstimableReason),
+    }));
+}
+
+function getPartialAccountDetails(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+) {
+  return taxEstimateSummary.accountEstimates
+    .filter(
+      (estimate) =>
+        estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
+    )
+    .map((estimate) => ({
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        estimate.warnings[0] ??
+        'Estimation calculée avec des hypothèses simplifiées.',
     }));
 }
 

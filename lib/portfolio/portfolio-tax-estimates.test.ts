@@ -560,17 +560,61 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('does not report PER exit mode as missing when fiscal assumptions are set', () => {
+  it.each([
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+  ])(
+    'estimates PER capital account tax partially for %s contributions',
+    (perContributionDeductibility) => {
+      const estimate = calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        perContributionDeductibility,
+        positions: [],
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      });
+
+      expect(estimate).toMatchObject({
+        afterTaxValueCents: 113720,
+        confidence: 'low',
+        estimatedTaxCents: 6280,
+        missingInputs: [],
+        ruleId: 'PER_CAPITAL_GAIN_2026',
+        status: 'partial',
+        taxableGainCents: 20000,
+      });
+      expect(estimate.warnings.join(' ')).toContain(
+        'seule la fiscalité des gains mesurables est estimée',
+      );
+    },
+  );
+
+  it('keeps PER annuity account tax not estimable even when fiscal assumptions are set', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
       estimatedAt: estimateDate,
-      grossValue: '5000.00',
+      grossValue: '1200.00',
       openedAt: new Date('2015-01-01T00:00:00.000Z'),
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
       positions: [],
-      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
-      transactions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
       valuationSnapshots: [],
     });
 
@@ -584,6 +628,34 @@ describe('portfolio tax estimates', () => {
       'la sortie PER n’est pas encore modélisée',
     );
     expect(estimate.warnings.join(' ')).not.toContain('mode de sortie inconnu');
+  });
+
+  it('does not tax PER capital accounts without a positive measurable gain', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+        estimatedAt: estimateDate,
+        grossValue: '900.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        positions: [],
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 90000,
+      estimatedTaxCents: 0,
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'partial',
+      taxableGainCents: 0,
+    });
   });
 
   it('requires a PEE exit mode before estimating account tax', () => {
@@ -901,6 +973,34 @@ describe('portfolio tax estimates', () => {
     );
   });
 
+  it('keeps PER capital estimates out of non-estimable portfolio summary buckets', () => {
+    const perEstimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(calculatePortfolioTaxEstimate([perEstimate])).toEqual({
+      accountEstimates: expect.any(Array),
+      estimatedAfterTaxValueForEstimableAccountsCents: 113720,
+      grossTotalValueCents: 120000,
+      grossValueForNotEstimableAccountsCents: 0,
+      hasPartialOrNonEstimableAccounts: true,
+    });
+  });
+
   it('estimates PEA unrealized gain tax from the displayed latent gain', () => {
     expect(
       calculatePortfolioUnrealizedGainTaxEstimate({
@@ -1167,14 +1267,44 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('does not report PER unrealized gain exit mode as missing when fiscal assumptions are set', () => {
+  it.each([
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+  ])(
+    'estimates PER capital unrealized gain tax partially for %s contributions',
+    (perContributionDeductibility) => {
+      const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        perContributionDeductibility,
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      });
+
+      expect(estimate).toMatchObject({
+        afterTaxGainCents: 34300,
+        estimatedTaxCents: 15700,
+        grossGainCents: 50000,
+        missingInputs: [],
+        ruleId: 'PER_CAPITAL_GAIN_2026',
+        status: 'partial',
+      });
+      expect(estimate.warnings.join(' ')).toContain(
+        'seule la fiscalité des gains mesurables est estimée',
+      );
+    },
+  );
+
+  it('keeps PER annuity unrealized gain tax not estimable even when fiscal assumptions are set', () => {
     const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
       estimatedAt: estimateDate,
       openedAt: new Date('2021-01-01T00:00:00.000Z'),
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
-      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
     });
 
@@ -1297,6 +1427,28 @@ describe('portfolio tax estimates', () => {
       grossGainForNotEstimableAccountsCents: 0,
       grossGainTotalCents: 100000,
       hasPartialOrNonEstimableAccounts: false,
+    });
+  });
+
+  it('keeps PER capital unrealized gain out of non-estimable summary buckets', () => {
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimateSummary([estimate]),
+    ).toEqual({
+      accountEstimates: expect.any(Array),
+      afterTaxGainForEstimableAccountsCents: 34300,
+      grossGainForNotEstimableAccountsCents: 0,
+      grossGainTotalCents: 50000,
+      hasPartialOrNonEstimableAccounts: true,
     });
   });
 

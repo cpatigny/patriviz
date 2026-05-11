@@ -92,6 +92,18 @@ const PERCO_SOURCE = {
   url: 'https://www.service-public.fr/particuliers/vosdroits/F10260',
 } as const;
 
+const PER_INDIVIDUAL_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Service-Public - fiscalité du PER individuel',
+  url: 'https://www.service-public.fr/particuliers/vosdroits/F36526/0',
+} as const;
+
+const PER_BOFIP_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'BOFiP - synthèse du régime d’imposition des PER',
+  url: 'https://bofip.impots.gouv.fr/bofip/14911-PGP.html/identifiant%3DBOI-ANNX-000513-20260217',
+} as const;
+
 /**
  * All official references considered by the v1 after-tax estimate model.
  */
@@ -106,6 +118,8 @@ export const PORTFOLIO_TAX_SOURCE_NOTES = [
   CRYPTO_SOURCE,
   PEE_SOURCE,
   PERCO_SOURCE,
+  PER_INDIVIDUAL_SOURCE,
+  PER_BOFIP_SOURCE,
 ] as const satisfies readonly PortfolioTaxRuleSourceNote[];
 
 /**
@@ -172,5 +186,14 @@ export const PORTFOLIO_TAX_RULES = {
     label: 'PEE/PERCO en capital : impôt sur le revenu estimé à 0 €',
     socialContributionRate: 0.172,
     sourceNotes: [PEE_SOURCE, PERCO_SOURCE],
+  },
+  perCapitalGain2026: {
+    effectiveFrom: '2026-01-01',
+    id: 'PER_CAPITAL_GAIN_2026',
+    incomeTaxRate: 0.128,
+    label: 'PER en capital : PFU 2026 estimé sur les gains',
+    socialContributionRate: 0.186,
+    sourceNotes: [PER_INDIVIDUAL_SOURCE, PER_BOFIP_SOURCE],
+    totalFlatTaxRate: 0.314,
   },
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type React from 'react';
 
 import { CurrentWealthCard } from './current-wealth-card';
 
@@ -178,6 +179,157 @@ describe('CurrentWealthCard', () => {
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
 
+  it('does not render zero non-estimable gross detail for partial estimates', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '0.00',
+          cashBalance: '0.00',
+          positionValueTotal: '0.00',
+          supportValueTotal: '1200.00',
+          totalValue: '1200.00',
+          valuedAccountsCount: 1,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-per',
+              accountName: 'PER retraite',
+              afterTaxValueCents: 113720,
+              confidence: 'low',
+              estimatedTaxCents: 6280,
+              grossValueCents: 120000,
+              missingInputs: [],
+              notEstimableReason: null,
+              ruleId: 'PER_CAPITAL_GAIN_2026',
+              ruleLabel: 'PER',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'partial',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PER',
+              },
+              taxableGainCents: 20000,
+              warnings: ['Estimation partielle.'],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 113720,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
+    expect(screen.getByText('1 137,20 €')).toBeInTheDocument();
+    expect(
+      screen.getByText(/en tenant compte des estimations partielles/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/bruts non estimables/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
+    expect(screen.getByText('PER retraite')).toBeInTheDocument();
+    expect(screen.getByText('Estimation partielle.')).toBeInTheDocument();
+  });
+
+  it('distinguishes missing, capital, and annuity PER tax states in dashboard wording', () => {
+    const { rerender } = render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={createCurrentWealthFixture()}
+        taxEstimateSummary={{
+          accountEstimates: [
+            createTaxEstimateFixture({
+              afterTaxValueCents: null,
+              missingInputs: ['missing_exit_mode', 'missing_tax_profile'],
+              warnings: ['Renseignez le mode de sortie prévu du PER.'],
+            }),
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 0,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 120000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+    expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/accounts/account-per#tax-assumptions',
+    );
+
+    rerender(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={createCurrentWealthFixture()}
+        taxEstimateSummary={{
+          accountEstimates: [
+            createTaxEstimateFixture({
+              afterTaxValueCents: 113720,
+              confidence: 'low',
+              estimatedTaxCents: 6280,
+              grossValueCents: 120000,
+              missingInputs: [],
+              notEstimableReason: null,
+              ruleId: 'PER_CAPITAL_GAIN_2026',
+              status: 'partial',
+              taxableGainCents: 20000,
+              warnings: [
+                'Estimation partielle : seule la fiscalité des gains mesurables est estimée.',
+              ],
+            }),
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 113720,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('1 137,20 €')).toBeInTheDocument();
+    expect(screen.queryByText(/bruts non estimables/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    expect(
+      screen.getByText(/seule la fiscalité des gains mesurables est estimée/i),
+    ).toBeInTheDocument();
+
+    rerender(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={createCurrentWealthFixture()}
+        taxEstimateSummary={{
+          accountEstimates: [
+            createTaxEstimateFixture({
+              afterTaxValueCents: null,
+              missingInputs: [],
+              warnings: [
+                'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée.',
+              ],
+            }),
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 0,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 120000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+    expect(
+      screen.getByText(/la sortie PER n’est pas encore modélisée/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
+  });
+
   it('does not list PEL or CEL opening-regime reasons as non-estimable', () => {
     render(
       <CurrentWealthCard
@@ -234,3 +386,47 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Valoriser un compte')).toBeInTheDocument();
   });
 });
+
+function createCurrentWealthFixture() {
+  return {
+    balanceValueTotal: '0.00',
+    cashBalance: '0.00',
+    positionValueTotal: '0.00',
+    supportValueTotal: '1200.00',
+    totalValue: '1200.00',
+    valuedAccountsCount: 1,
+    valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+  };
+}
+
+function createTaxEstimateFixture(
+  overrides: Partial<
+    NonNullable<
+      React.ComponentProps<typeof CurrentWealthCard>['taxEstimateSummary']
+    >['accountEstimates'][number]
+  > = {},
+) {
+  return {
+    accountId: 'account-per',
+    accountName: 'PER retraite',
+    afterTaxValueCents: null,
+    confidence: 'low',
+    estimatedTaxCents: null,
+    grossValueCents: 120000,
+    missingInputs: [],
+    notEstimableReason: 'requires_tax_profile',
+    ruleId: null,
+    ruleLabel: 'PER',
+    scenario: 'FULL_LIQUIDATION_TODAY',
+    status: 'not_estimable',
+    taxExplanation: {
+      description: 'Fiscalité de test.',
+      title: 'PER',
+    },
+    taxableGainCents: null,
+    warnings: ['Non estimable.'],
+    ...overrides,
+  } satisfies NonNullable<
+    React.ComponentProps<typeof CurrentWealthCard>['taxEstimateSummary']
+  >['accountEstimates'][number];
+}

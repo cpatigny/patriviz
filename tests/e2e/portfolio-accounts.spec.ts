@@ -1328,7 +1328,7 @@ test('account detail pages show after-tax estimates when applicable', async ({
   await seedPortfolioValuationSnapshot({
     positionId: perPosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
-    value: '1000.00',
+    value: '1200.00',
   });
 
   await page.goto(getAccountRoute(peaAccount.id));
@@ -1377,7 +1377,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   await seedPortfolioValuationSnapshot({
     positionId: perPosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
-    value: '1000.00',
+    value: '1200.00',
   });
 
   await page.goto(APP_ROUTES.dashboard);
@@ -1407,8 +1407,16 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   });
   await page.reload();
 
+  await expect(page.getByText('1 137,20 €')).toBeVisible();
+  await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
   await expect(
-    page.getByText(/la sortie PER n’est pas encore modélisée/i).first(),
+    page
+      .getByText(/seule la fiscalité des gains mesurables est estimée/i)
+      .first(),
   ).toBeVisible();
   await expect(page.getByLabel('Mode de sortie')).toContainText(
     'Sortie en capital',
@@ -1419,12 +1427,18 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   await expect(page.getByRole('link', { name: 'Modifier' })).toBeHidden();
 
   await page.goto(APP_ROUTES.dashboard);
-  await openCurrentWealthNonEstimableDetails(page);
-  await expect(page.getByText('mode de sortie inconnu.')).toBeHidden();
+  const currentWealthCardAfterAssumptions = page
+    .locator('[data-slot="card"]')
+    .filter({
+      has: page.getByText('Valeur du patrimoine', { exact: true }),
+    });
+  await expect(currentWealthCardAfterAssumptions).toContainText('1 137,20 €');
   await expect(
-    page.getByText(/la sortie PER n’est pas encore modélisée/i),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Modifier' })).toBeHidden();
+    currentWealthCardAfterAssumptions.getByRole('button', {
+      name: 'Voir pourquoi',
+    }),
+  ).toBeHidden();
+  await expect(page.getByText('mode de sortie inconnu.')).toBeHidden();
 });
 
 test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({
