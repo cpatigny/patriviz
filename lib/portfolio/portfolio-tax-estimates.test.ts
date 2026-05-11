@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
@@ -540,14 +541,10 @@ describe('portfolio tax estimates', () => {
     }
   });
 
-  it.each([
-    PORTFOLIO_ACCOUNT_KINDS.per,
-    PORTFOLIO_ACCOUNT_KINDS.pee,
-    PORTFOLIO_ACCOUNT_KINDS.perco,
-  ])('marks %s as not estimable', (accountKind) => {
+  it('keeps PER account tax not estimable', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
-        accountKind,
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
         estimatedAt: estimateDate,
         grossValue: '5000.00',
         openedAt: new Date('2015-01-01T00:00:00.000Z'),
@@ -560,6 +557,173 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: null,
       status: 'not_estimable',
     });
+  });
+
+  it('requires a PEE exit mode before estimating account tax', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: ['missing_exit_mode'],
+      notEstimableReason: 'requires_tax_profile',
+      status: 'not_estimable',
+    });
+  });
+
+  it.each([
+    PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+    PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
+  ])('estimates PEE account tax for %s', (taxExitMode) => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        positions: [],
+        taxExitMode,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 116560,
+      estimatedTaxCents: 3440,
+      ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('does not estimate PEE account tax for a capital exit mode', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        positions: [],
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: [],
+      notEstimableReason: 'unsupported_tax_case',
+      status: 'not_estimable',
+    });
+  });
+
+  it.each([
+    PORTFOLIO_TAX_EXIT_MODES.capital,
+    PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
+  ])('estimates PERCO account tax for %s', (taxExitMode) => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        positions: [],
+        taxExitMode,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 116560,
+      estimatedTaxCents: 3440,
+      ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('keeps PERCO annuity account tax not estimable', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        positions: [],
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: ['missing_tax_profile'],
+      notEstimableReason: 'unsupported_tax_case',
+      ruleLabel: 'Sortie en rente non estimée',
+      status: 'not_estimable',
+    });
+  });
+
+  it('does not tax PEE or PERCO accounts without a positive gain', () => {
+    for (const [accountKind, taxExitMode] of [
+      [PORTFOLIO_ACCOUNT_KINDS.pee, PORTFOLIO_TAX_EXIT_MODES.standardUnlocking],
+      [PORTFOLIO_ACCOUNT_KINDS.perco, PORTFOLIO_TAX_EXIT_MODES.capital],
+    ] as const) {
+      expect(
+        calculatePortfolioAccountTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          grossValue: '900.00',
+          openedAt: new Date('2015-01-01T00:00:00.000Z'),
+          positions: [],
+          taxExitMode,
+          transactions: [
+            createTransaction({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            }),
+          ],
+          valuationSnapshots: [],
+        }),
+      ).toMatchObject({
+        afterTaxValueCents: 90000,
+        estimatedTaxCents: 0,
+        ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+        status: 'partial',
+        taxableGainCents: 0,
+      });
+    }
   });
 
   it('does not tax accounts without a positive gain', () => {
@@ -665,6 +829,49 @@ describe('portfolio tax estimates', () => {
       grossValueForNotEstimableAccountsCents: 0,
       hasPartialOrNonEstimableAccounts: false,
     });
+  });
+
+  it('keeps PEE and capital PERCO out of non-estimable portfolio summary buckets', () => {
+    const peeEstimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+    const percoEstimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(calculatePortfolioTaxEstimate([peeEstimate, percoEstimate])).toEqual(
+      {
+        accountEstimates: expect.any(Array),
+        estimatedAfterTaxValueForEstimableAccountsCents: 233120,
+        grossTotalValueCents: 240000,
+        grossValueForNotEstimableAccountsCents: 0,
+        hasPartialOrNonEstimableAccounts: false,
+      },
+    );
   });
 
   it('estimates PEA unrealized gain tax from the displayed latent gain', () => {
@@ -917,14 +1124,10 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it.each([
-    PORTFOLIO_ACCOUNT_KINDS.per,
-    PORTFOLIO_ACCOUNT_KINDS.pee,
-    PORTFOLIO_ACCOUNT_KINDS.perco,
-  ])('marks %s unrealized gain tax as not estimable', (accountKind) => {
+  it('marks PER unrealized gain tax as not estimable', () => {
     expect(
       calculatePortfolioUnrealizedGainTaxEstimate({
-        accountKind,
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
         estimatedAt: estimateDate,
         openedAt: new Date('2021-01-01T00:00:00.000Z'),
         unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
@@ -934,6 +1137,116 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: null,
       grossGainCents: 50000,
       status: 'not_estimable',
+    });
+  });
+
+  it('requires a PEE exit mode before estimating unrealized gain tax', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: null,
+      estimatedTaxCents: null,
+      grossGainCents: 50000,
+      missingInputs: ['missing_exit_mode'],
+      notEstimableReason: 'requires_tax_profile',
+      status: 'not_estimable',
+    });
+  });
+
+  it.each([
+    PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+    PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
+  ])('estimates PEE unrealized gain tax for %s', (taxExitMode) => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        taxExitMode,
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 41400,
+      estimatedTaxCents: 8600,
+      grossGainCents: 50000,
+      ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+      status: 'estimated',
+    });
+  });
+
+  it.each([
+    PORTFOLIO_TAX_EXIT_MODES.capital,
+    PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
+  ])('estimates PERCO unrealized gain tax for %s', (taxExitMode) => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        taxExitMode,
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 41400,
+      estimatedTaxCents: 8600,
+      grossGainCents: 50000,
+      ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+      status: 'estimated',
+    });
+  });
+
+  it('keeps PERCO annuity unrealized gain tax not estimable', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: null,
+      estimatedTaxCents: null,
+      grossGainCents: 50000,
+      missingInputs: ['missing_tax_profile'],
+      notEstimableReason: 'unsupported_tax_case',
+      ruleLabel: 'Sortie en rente non estimée',
+      status: 'not_estimable',
+    });
+  });
+
+  it('keeps PEE and capital PERCO out of non-estimable unrealized gain summary buckets', () => {
+    const peeEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+    const percoEstimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.perco,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimateSummary([
+        peeEstimate,
+        percoEstimate,
+      ]),
+    ).toEqual({
+      accountEstimates: expect.any(Array),
+      afterTaxGainForEstimableAccountsCents: 82800,
+      grossGainForNotEstimableAccountsCents: 0,
+      grossGainTotalCents: 100000,
+      hasPartialOrNonEstimableAccounts: false,
     });
   });
 

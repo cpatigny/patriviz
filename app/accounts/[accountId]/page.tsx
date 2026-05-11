@@ -107,6 +107,7 @@ export default async function AccountDetailPage({
         grossValue: latestAccountValuation.totalValue,
         openedAt: account.openedAt,
         positions: positionShells,
+        taxExitMode: account.taxExitMode,
         taxProfile,
         transactions,
         valuationSnapshots,
@@ -125,6 +126,7 @@ export default async function AccountDetailPage({
     calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: account.kind,
       openedAt: account.openedAt,
+      taxExitMode: account.taxExitMode,
       taxProfile,
       unrealizedGainLoss: accountUnrealizedGainLoss,
     });

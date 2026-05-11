@@ -5,11 +5,13 @@
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
+  PortfolioTaxExitMode,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -153,6 +155,7 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
   estimatedAt?: Date | undefined;
   openedAt: Date;
   taxProfile?: PortfolioTaxProfile | undefined;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 };
 
@@ -175,6 +178,7 @@ type TaxOnGainEstimateInput = {
   estimatedAt?: Date | undefined;
   openedAt: Date;
   taxableGainCents: number;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxProfile: PortfolioTaxProfile;
   warnings?: string[];
 };
@@ -189,6 +193,7 @@ export type PortfolioAccountTaxEstimateInput = {
   grossValue: string;
   openedAt: Date;
   positions: readonly PortfolioPositionSummary[];
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
@@ -241,6 +246,8 @@ const CRYPTO_PARTIAL_WARNING =
   'La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
 const HOUSING_SAVINGS_STANDARD_WARNING =
   'Les prélèvements sociaux peuvent avoir déjà été prélevés annuellement par l’établissement ; l’historique de ces prélèvements n’est pas encore modélisé.';
+const EMPLOYEE_SAVINGS_STANDARD_WARNING =
+  'Estimation simplifiée : les taux historiques de prélèvements sociaux et le détail gestionnaire des revenus du plan ne sont pas encore modélisés.';
 
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
@@ -265,13 +272,11 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'PER',
   },
   [PORTFOLIO_ACCOUNT_KINDS.pee]: {
-    description:
-      'La fiscalité dépend des conditions de blocage, du motif de déblocage et de l’historique des gains.',
+    description: `En cas de déblocage en capital, les sommes retirées sont estimées exonérées d’impôt sur le revenu. La part correspondant aux revenus et plus-values du plan est estimée soumise aux prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.employeeSavingsCapitalGain2026.socialContributionRate)}.`,
     title: 'PEE',
   },
   [PORTFOLIO_ACCOUNT_KINDS.perco]: {
-    description:
-      'La fiscalité dépend des conditions de blocage, du motif de déblocage et du mode de sortie.',
+    description: `En cas de sortie en capital, la part correspondant aux gains réalisés dans le PERCO est estimée exonérée d’impôt sur le revenu et soumise aux prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.employeeSavingsCapitalGain2026.socialContributionRate)}. La sortie en rente reste non estimée.`,
     title: 'PERCO / PERECO',
   },
   [PORTFOLIO_ACCOUNT_KINDS.livretA]: {
@@ -340,6 +345,10 @@ export function calculatePortfolioAccountTaxEstimate(
       ruleLabel: 'Épargne réglementée exonérée',
       status: 'exempt',
     });
+  }
+
+  if (isEmployeeSavingsAccount(input.accountKind)) {
+    return calculateEmployeeSavingsTaxEstimate(input, grossValueCents);
   }
 
   if (isNotEstimableAccount(input.accountKind)) {
@@ -476,6 +485,13 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
   if (!input.unrealizedGainLoss) {
     return createNotEstimableUnrealizedGainEstimate(
       input.accountKind,
+      grossGainCents,
+    );
+  }
+
+  if (isEmployeeSavingsAccount(input.accountKind)) {
+    return calculateEmployeeSavingsUnrealizedGainTaxEstimate(
+      input,
       grossGainCents,
     );
   }
@@ -818,6 +834,59 @@ function calculateHousingSavingsTaxEstimate(
   };
 }
 
+function calculateEmployeeSavingsTaxEstimate(
+  input: PortfolioAccountTaxEstimateInput,
+  grossValueCents: number,
+): PortfolioAccountTaxEstimate {
+  if (
+    !isEstimableEmployeeSavingsExitMode(input.accountKind, input.taxExitMode)
+  ) {
+    return createNotEstimableAccountTaxEstimate({
+      accountKind: input.accountKind,
+      accountName: input.accountName,
+      grossValueCents,
+      missingInputs: getEmployeeSavingsMissingInputs(input.taxExitMode),
+      notEstimableReason: input.taxExitMode
+        ? 'unsupported_tax_case'
+        : 'requires_tax_profile',
+      ruleLabel: getEmployeeSavingsNotEstimableRuleLabel(input.taxExitMode),
+      warning: getEmployeeSavingsNotEstimableWarning(input.taxExitMode),
+    });
+  }
+
+  const taxableGainCents = calculatePositiveContributionGainCents(
+    grossValueCents,
+    input.transactions,
+  );
+  const taxOnGain = calculateEmployeeSavingsTaxOnGain({
+    accountKind: input.accountKind,
+    taxableGainCents,
+    warnings:
+      taxableGainCents > 0
+        ? []
+        : [
+            'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
+          ],
+  });
+
+  return {
+    afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountName: input.accountName,
+    confidence: 'medium',
+    estimatedTaxCents: taxOnGain.estimatedTaxCents,
+    grossValueCents,
+    missingInputs: taxOnGain.missingInputs,
+    notEstimableReason: taxOnGain.notEstimableReason,
+    ruleId: taxOnGain.ruleId,
+    ruleLabel: taxOnGain.ruleLabel,
+    scenario: TAX_ESTIMATE_SCENARIO,
+    status: taxableGainCents > 0 ? taxOnGain.status : 'partial',
+    taxExplanation: taxOnGain.taxExplanation,
+    taxableGainCents: taxOnGain.taxableGainCents,
+    warnings: taxOnGain.warnings,
+  };
+}
+
 function calculateTaxOnGainEstimate({
   accountKind,
   estimatedAt,
@@ -872,6 +941,14 @@ function calculateTaxOnGainEstimate({
     });
   }
 
+  if (isEmployeeSavingsAccount(accountKind)) {
+    return calculateEmployeeSavingsTaxOnGain({
+      accountKind,
+      taxableGainCents,
+      warnings,
+    });
+  }
+
   return calculateFlatTaxOnGain({
     accountKind,
     taxProfile,
@@ -909,6 +986,34 @@ function calculateHousingSavingsTaxOnGain({
     taxExplanation: getAccountTaxExplanation(accountKind),
     taxableGainCents,
     warnings: [HOUSING_SAVINGS_STANDARD_WARNING, ...warnings],
+  };
+}
+
+function calculateEmployeeSavingsTaxOnGain({
+  accountKind,
+  taxableGainCents,
+  warnings,
+}: Pick<TaxOnGainEstimateInput, 'accountKind' | 'taxableGainCents'> & {
+  warnings: string[];
+}): TaxOnGainEstimate {
+  const rule = PORTFOLIO_TAX_RULES.employeeSavingsCapitalGain2026;
+  const estimatedTaxCents = applyRate(
+    taxableGainCents,
+    rule.socialContributionRate,
+  );
+
+  return {
+    afterTaxGainCents: taxableGainCents - estimatedTaxCents,
+    confidence: 'medium',
+    estimatedTaxCents,
+    missingInputs: [],
+    notEstimableReason: null,
+    ruleId: rule.id,
+    ruleLabel: getEmployeeSavingsRuleLabel(accountKind),
+    status: warnings.length > 0 ? 'partial' : 'estimated',
+    taxExplanation: getAccountTaxExplanation(accountKind),
+    taxableGainCents,
+    warnings: [EMPLOYEE_SAVINGS_STANDARD_WARNING, ...warnings],
   };
 }
 
@@ -1196,6 +1301,50 @@ function calculateHousingSavingsUnrealizedGainTaxEstimate(
   });
 }
 
+function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
+  input: PortfolioUnrealizedGainTaxEstimateInput,
+  grossGainCents: number,
+): PortfolioUnrealizedGainTaxEstimate {
+  if (
+    !isEstimableEmployeeSavingsExitMode(input.accountKind, input.taxExitMode)
+  ) {
+    return {
+      afterTaxGainCents: null,
+      confidence: 'low',
+      estimatedTaxCents: null,
+      grossGainCents,
+      missingInputs: getEmployeeSavingsMissingInputs(input.taxExitMode),
+      notEstimableReason: input.taxExitMode
+        ? 'unsupported_tax_case'
+        : 'requires_tax_profile',
+      ruleId: null,
+      ruleLabel: getEmployeeSavingsNotEstimableRuleLabel(input.taxExitMode),
+      scenario: TAX_ESTIMATE_SCENARIO,
+      status: 'not_estimable',
+      taxExplanation: getAccountTaxExplanation(input.accountKind),
+      warnings: [getEmployeeSavingsNotEstimableWarning(input.taxExitMode)],
+    };
+  }
+
+  const taxOnGain = calculateEmployeeSavingsTaxOnGain({
+    accountKind: input.accountKind,
+    taxableGainCents: grossGainCents,
+    warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+  });
+
+  return createUnrealizedGainTaxEstimate({
+    accountKind: input.accountKind,
+    confidence: taxOnGain.confidence,
+    estimatedTaxCents: taxOnGain.estimatedTaxCents,
+    grossGainCents,
+    missingInputs: taxOnGain.missingInputs,
+    ruleId: taxOnGain.ruleId,
+    ruleLabel: taxOnGain.ruleLabel,
+    status: taxOnGain.status,
+    warnings: taxOnGain.warnings,
+  });
+}
+
 function createUnrealizedGainTaxEstimate({
   accountKind,
   confidence,
@@ -1318,6 +1467,41 @@ function createZeroTaxEstimate({
   };
 }
 
+function createNotEstimableAccountTaxEstimate({
+  accountKind,
+  accountName,
+  grossValueCents,
+  missingInputs,
+  notEstimableReason,
+  ruleLabel,
+  warning,
+}: {
+  accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
+  grossValueCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  notEstimableReason: TaxEstimateNotEstimableReason;
+  ruleLabel: string;
+  warning: string;
+}): PortfolioAccountTaxEstimate {
+  return {
+    afterTaxValueCents: null,
+    accountName,
+    confidence: 'low',
+    estimatedTaxCents: null,
+    grossValueCents,
+    missingInputs,
+    notEstimableReason,
+    ruleId: null,
+    ruleLabel,
+    scenario: TAX_ESTIMATE_SCENARIO,
+    status: 'not_estimable',
+    taxExplanation: getAccountTaxExplanation(accountKind),
+    taxableGainCents: null,
+    warnings: [warning],
+  };
+}
+
 function calculatePositiveContributionGainCents(
   grossValueCents: number,
   transactions: readonly PortfolioTransactionSummary[],
@@ -1357,11 +1541,7 @@ function isTaxExemptSavingsAccount(accountKind: PortfolioAccountKind) {
 }
 
 function isNotEstimableAccount(accountKind: PortfolioAccountKind) {
-  return (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
-  );
+  return accountKind === PORTFOLIO_ACCOUNT_KINDS.per;
 }
 
 function getNotEstimableRuleLabel() {
@@ -1398,6 +1578,72 @@ function getNotEstimableMissingInputs(
   }
 
   return [];
+}
+
+function isEmployeeSavingsAccount(accountKind: PortfolioAccountKind) {
+  return (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  );
+}
+
+function isEstimableEmployeeSavingsExitMode(
+  accountKind: PortfolioAccountKind,
+  taxExitMode: PortfolioTaxExitMode | null | undefined,
+) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.pee) {
+    return (
+      taxExitMode === PORTFOLIO_TAX_EXIT_MODES.standardUnlocking ||
+      taxExitMode === PORTFOLIO_TAX_EXIT_MODES.earlyRelease
+    );
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.perco) {
+    return (
+      taxExitMode === PORTFOLIO_TAX_EXIT_MODES.capital ||
+      taxExitMode === PORTFOLIO_TAX_EXIT_MODES.earlyRelease
+    );
+  }
+
+  return false;
+}
+
+function getEmployeeSavingsMissingInputs(
+  taxExitMode: PortfolioTaxExitMode | null | undefined,
+): TaxEstimateMissingInput[] {
+  if (!taxExitMode) {
+    return ['missing_exit_mode'];
+  }
+
+  if (taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity) {
+    return ['missing_tax_profile'];
+  }
+
+  return [];
+}
+
+function getEmployeeSavingsNotEstimableRuleLabel(
+  taxExitMode: PortfolioTaxExitMode | null | undefined,
+) {
+  return taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity
+    ? 'Sortie en rente non estimée'
+    : 'Mode de sortie requis';
+}
+
+function getEmployeeSavingsNotEstimableWarning(
+  taxExitMode: PortfolioTaxExitMode | null | undefined,
+) {
+  return taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity
+    ? 'Non estimable pour l’instant : la sortie en rente nécessite un modèle de rente viagère.'
+    : 'Non estimable pour l’instant : renseignez le mode de sortie prévu du compte.';
+}
+
+function getEmployeeSavingsRuleLabel(accountKind: PortfolioAccountKind) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.pee) {
+    return 'PEE : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains';
+  }
+
+  return 'PERCO / PERECO en capital : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains';
 }
 
 function getLifeInsuranceMissingInputs(

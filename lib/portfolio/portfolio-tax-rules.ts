@@ -80,6 +80,18 @@ const CRYPTO_SOURCE = {
   url: 'https://www.impots.gouv.fr/particulier/questions/comment-declarer-les-plus-ou-moins-values-sur-cessions-dactifs-numeriques',
 } as const;
 
+const PEE_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Service-Public - fiscalité du PEE',
+  url: 'https://www.service-public.fr/particuliers/vosdroits/F2142',
+} as const;
+
+const PERCO_SOURCE = {
+  accessedAt: TAX_RULES_ACCESSED_AT,
+  label: 'Service-Public - fiscalité du PERCO',
+  url: 'https://www.service-public.fr/particuliers/vosdroits/F10260',
+} as const;
+
 /**
  * All official references considered by the v1 after-tax estimate model.
  */
@@ -92,6 +104,8 @@ export const PORTFOLIO_TAX_SOURCE_NOTES = [
   PEL_CEL_SOURCE,
   PEL_IMPOTS_SOURCE,
   CRYPTO_SOURCE,
+  PEE_SOURCE,
+  PERCO_SOURCE,
 ] as const satisfies readonly PortfolioTaxRuleSourceNote[];
 
 /**
@@ -150,5 +164,13 @@ export const PORTFOLIO_TAX_RULES = {
     socialContributionRate: 0.186,
     sourceNotes: [VALUES_MOBILIERES_SOURCE, PEL_CEL_SOURCE, PEL_IMPOTS_SOURCE],
     totalFlatTaxRate: 0.314,
+  },
+  employeeSavingsCapitalGain2026: {
+    effectiveFrom: '2026-01-01',
+    id: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+    incomeTaxRate: 0,
+    label: 'PEE/PERCO en capital : impôt sur le revenu estimé à 0 €',
+    socialContributionRate: 0.172,
+    sourceNotes: [PEE_SOURCE, PERCO_SOURCE],
   },
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;

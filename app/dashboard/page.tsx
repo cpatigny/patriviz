@@ -97,6 +97,7 @@ export default async function DashboardPage() {
       accountName: account.name,
       openedAt: account.openedAt,
       positions,
+      taxExitMode: account.taxExitMode,
       timeline: calculatePortfolioAccountValuationTimeline(
         transactions,
         valuationSnapshots,
@@ -177,6 +178,7 @@ export default async function DashboardPage() {
                 grossValue: latestAccountValue.totalValue,
                 openedAt: account.openedAt,
                 positions: account.positions,
+                taxExitMode: account.taxExitMode,
                 taxProfile,
                 transactions: account.transactions,
                 valuationSnapshots: account.valuationSnapshots,
@@ -221,6 +223,7 @@ export default async function DashboardPage() {
       estimate: calculatePortfolioUnrealizedGainTaxEstimate({
         accountKind: account.accountKind,
         openedAt: account.openedAt,
+        taxExitMode: account.taxExitMode,
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),
