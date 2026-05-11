@@ -530,6 +530,8 @@ const EXTRA_DEMO_ACCOUNTS = [
     kind: 'PER',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PER Retraite`,
     openedAt: '2021-01-04',
+    perContributionDeductibility: 'DEDUCTED',
+    taxExitMode: 'CAPITAL',
     positions: [
       {
         assetType: 'EURO_FUND',
@@ -558,6 +560,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     kind: 'PEE',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PEE Entreprise`,
     openedAt: '2018-04-02',
+    taxExitMode: 'STANDARD_UNLOCKING',
     positions: [
       {
         assetType: 'FUND',
@@ -586,6 +589,7 @@ const EXTRA_DEMO_ACCOUNTS = [
     kind: 'PERCO',
     name: `${EXTRA_DEMO_ACCOUNT_PREFIX} PERCO / PERECO`,
     openedAt: '2016-09-01',
+    taxExitMode: 'CAPITAL',
     positions: [
       {
         assetType: 'FCP',

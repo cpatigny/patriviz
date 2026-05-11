@@ -363,6 +363,8 @@ describe('portfolio position actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -397,6 +399,8 @@ describe('portfolio position actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });

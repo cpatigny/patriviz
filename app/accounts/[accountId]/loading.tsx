@@ -69,6 +69,27 @@ export default function AccountDetailLoading() {
         ))}
       </section>
 
+      <Card className="px-6 py-6">
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20 rounded-full" />
+            <Skeleton className="h-7 w-44 rounded-full" />
+            <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-28 rounded-full" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-28 rounded-full" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+            <Skeleton className="h-10 w-28 rounded-xl lg:col-span-2" />
+          </div>
+        </div>
+      </Card>
+
       <section className="flex flex-col gap-6">
         <div
           aria-hidden="true"

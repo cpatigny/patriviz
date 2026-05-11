@@ -1,11 +1,14 @@
 'use server';
 
-import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { revalidatePath } from 'next/cache';
+
 import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   archivePrismaPortfolioAccount,
   countPrismaPortfolioAccountDeletionBlockingData,
@@ -16,7 +19,9 @@ import {
   findPrismaPortfolioAccountByIdForProfile,
   restorePrismaPortfolioAccount,
   updatePrismaPortfolioAccount,
+  updatePrismaPortfolioAccountTaxAssumptions,
 } from '@/lib/portfolio/portfolio-account-repository';
+import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/portfolio-tax-assumptions';
 import {
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
   DELETE_PORTFOLIO_ACCOUNT_ERRORS,
@@ -38,6 +43,7 @@ import {
   parseRestorePortfolioAccountFormData,
   parseUpdatePortfolioAccountFormData,
 } from '@/lib/validation/portfolio';
+import { parsePortfolioAccountTaxAssumptionsFormData } from '@/lib/validation/portfolio-tax-assumptions';
 
 export type PortfolioAccountFormState = {
   focusField: 'name' | 'openedAt' | null;
@@ -55,6 +61,13 @@ export type ArchivePortfolioAccountState = {
 export type RestorePortfolioAccountState = ArchivePortfolioAccountState;
 
 export type DeletePortfolioAccountState = ArchivePortfolioAccountState;
+
+export type PortfolioAccountTaxAssumptionsFormState = {
+  message: string | null;
+  perContributionDeductibilityError: string | null;
+  status: 'error' | 'idle' | 'success';
+  taxExitModeError: string | null;
+};
 
 /**
  * Creates one investment account for the current authenticated profile.
@@ -135,6 +148,59 @@ export async function updatePortfolioAccountAction(
     nameError: null,
     openedAtError: null,
     message: `Compte mis à jour : ${result.account.name}.`,
+  });
+}
+
+/**
+ * Updates optional fiscal assumptions used by account tax estimates.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload submitted by the account detail page.
+ * @returns The next form state with a user-facing outcome.
+ */
+export async function updatePortfolioAccountTaxAssumptionsAction(
+  _previousState: PortfolioAccountTaxAssumptionsFormState,
+  formData: FormData,
+): Promise<PortfolioAccountTaxAssumptionsFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parsePortfolioAccountTaxAssumptionsFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return getPortfolioAccountTaxAssumptionsFormErrorState(parsedFormData.code);
+  }
+
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
+
+  if (!account) {
+    return actionErrorState({
+      message: 'Ce compte est introuvable.',
+      perContributionDeductibilityError: null,
+      taxExitModeError: null,
+    });
+  }
+
+  const normalizedAssumptions = normalizePortfolioAccountTaxAssumptions(
+    account.kind,
+    parsedFormData.data,
+  );
+
+  await updatePrismaPortfolioAccountTaxAssumptions({
+    accountId: account.id,
+    profileId: currentProfile.profile.id,
+    ...normalizedAssumptions,
+  });
+
+  revalidatePath(getAccountRoute(account.id));
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(APP_ROUTES.accounts);
+
+  return actionSuccessState({
+    message: 'Hypothèses fiscales mises à jour.',
+    perContributionDeductibilityError: null,
+    taxExitModeError: null,
   });
 }
 
@@ -382,6 +448,35 @@ function getUpdatePortfolioAccountFormErrorState(
     nameError: 'Le nom du compte est requis',
     openedAtError: null,
     message: 'Le nom du compte est requis',
+  });
+}
+
+function getPortfolioAccountTaxAssumptionsFormErrorState(
+  code:
+    | 'INVALID_ACCOUNT_ID'
+    | 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY'
+    | 'INVALID_TAX_EXIT_MODE',
+): PortfolioAccountTaxAssumptionsFormState {
+  if (code === 'INVALID_TAX_EXIT_MODE') {
+    return actionErrorState({
+      message: 'Le mode de sortie sélectionné est invalide.',
+      perContributionDeductibilityError: null,
+      taxExitModeError: 'Sélectionnez une option valide.',
+    });
+  }
+
+  if (code === 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY') {
+    return actionErrorState({
+      message: 'Le traitement des versements PER est invalide.',
+      perContributionDeductibilityError: 'Sélectionnez une option valide.',
+      taxExitModeError: null,
+    });
+  }
+
+  return actionErrorState({
+    message: 'Le compte ciblé est invalide.',
+    perContributionDeductibilityError: null,
+    taxExitModeError: null,
   });
 }
 

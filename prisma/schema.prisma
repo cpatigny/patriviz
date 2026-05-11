@@ -68,6 +68,19 @@ enum TaxHouseholdStatus {
   COUPLE
 }
 
+enum PortfolioTaxExitMode {
+  CAPITAL
+  ANNUITY
+  STANDARD_UNLOCKING
+  EARLY_RELEASE
+}
+
+enum PortfolioPerContributionDeductibility {
+  DEDUCTED
+  NOT_DEDUCTED
+  MIXED_OR_UNKNOWN
+}
+
 model Profile {
   id                 String              @id @default(cuid())
   displayName        String?
@@ -135,19 +148,21 @@ model VerificationToken {
 }
 
 model PortfolioAccount {
-  id           String                 @id @default(cuid())
-  profileId    String
-  name         String
-  kind         PortfolioAccountKind
-  institution  String?
-  openedAt     DateTime               @db.Date
-  currency     String                 @default("EUR")
-  isArchived   Boolean                @default(false)
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
-  profile      Profile                @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  positions    PortfolioPosition[]
-  transactions PortfolioTransaction[]
+  id                           String                               @id @default(cuid())
+  profileId                    String
+  name                         String
+  kind                         PortfolioAccountKind
+  institution                  String?
+  openedAt                     DateTime                             @db.Date
+  taxExitMode                  PortfolioTaxExitMode?
+  perContributionDeductibility PortfolioPerContributionDeductibility?
+  currency                     String                               @default("EUR")
+  isArchived                   Boolean                              @default(false)
+  createdAt                    DateTime                             @default(now())
+  updatedAt                    DateTime                             @updatedAt
+  profile                      Profile                              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  positions                    PortfolioPosition[]
+  transactions                 PortfolioTransaction[]
 
   @@index([profileId, kind])
 }

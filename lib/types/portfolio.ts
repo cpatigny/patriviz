@@ -5,8 +5,10 @@
 import type {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_CATEGORIES,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
@@ -25,6 +27,12 @@ export type PortfolioTransactionKind =
 
 export type PortfolioAccountTradeInputMode =
   (typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES)[keyof typeof PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES];
+
+export type PortfolioTaxExitMode =
+  (typeof PORTFOLIO_TAX_EXIT_MODES)[keyof typeof PORTFOLIO_TAX_EXIT_MODES];
+
+export type PortfolioPerContributionDeductibility =
+  (typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES)[keyof typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES];
 
 export type PortfolioValuationSource =
   (typeof PORTFOLIO_VALUATION_SOURCES)[keyof typeof PORTFOLIO_VALUATION_SOURCES];
@@ -47,6 +55,8 @@ export type PortfolioAccountSummary = {
   kind: PortfolioAccountKind;
   name: string;
   openedAt: Date;
+  perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  taxExitMode: PortfolioTaxExitMode | null;
   updatedAt: Date;
 };
 

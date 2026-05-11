@@ -36,6 +36,7 @@ import { RestorePortfolioAccountButton } from '../restore-portfolio-account-butt
 import { AccountDetailContent } from './account-detail-content';
 import { getAccountDetailDescription } from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
+import { AccountTaxAssumptionsCard } from './account-tax-assumptions-card';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -215,6 +216,11 @@ export default async function AccountDetailPage({
           accountUnrealizedGainLoss={accountUnrealizedGainLoss}
           accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
           latestAccountValuation={latestAccountValuation}
+        />
+
+        <AccountTaxAssumptionsCard
+          account={account}
+          readOnly={account.isArchived}
         />
 
         <AccountDetailContent

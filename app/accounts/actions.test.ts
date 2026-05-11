@@ -4,7 +4,11 @@
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
+  PORTFOLIO_TAX_EXIT_MODES,
+} from '@/lib/constants/portfolio';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import type {
@@ -41,6 +45,13 @@ type UpdatePrismaPortfolioAccountMock = (input: {
   profileId: string;
 }) => Promise<PortfolioAccountSummary | null>;
 
+type UpdatePrismaPortfolioAccountTaxAssumptionsMock = (input: {
+  accountId: string;
+  perContributionDeductibility: string | null;
+  profileId: string;
+  taxExitMode: string | null;
+}) => Promise<PortfolioAccountSummary | null>;
+
 type ArchivePrismaPortfolioAccountMock = (input: {
   accountId: string;
   profileId: string;
@@ -70,6 +81,8 @@ const findPrismaPortfolioAccountByIdForProfileMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const updatePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioAccountMock>;
+const updatePrismaPortfolioAccountTaxAssumptionsMock =
+  jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioAccountTaxAssumptionsMock>;
 const archivePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<ArchivePrismaPortfolioAccountMock>;
 const findPrismaArchivedPortfolioAccountByIdForProfileMock =
@@ -82,9 +95,14 @@ const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn() as jest.MockedFunction<CountPrismaPortfolioAccountDeletionBlockingDataMock>;
 const deletePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioAccountMock>;
+const revalidatePathMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('next/cache', () => ({
+  revalidatePath: revalidatePathMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -101,6 +119,8 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     findPrismaPortfolioAccountByIdForProfileMock,
   restorePrismaPortfolioAccount: restorePrismaPortfolioAccountMock,
   updatePrismaPortfolioAccount: updatePrismaPortfolioAccountMock,
+  updatePrismaPortfolioAccountTaxAssumptions:
+    updatePrismaPortfolioAccountTaxAssumptionsMock,
 }));
 
 describe('portfolio account actions', () => {
@@ -122,11 +142,13 @@ describe('portfolio account actions', () => {
     findPrismaPortfolioAccountByIdForProfileMock.mockReset();
     findPrismaArchivedPortfolioAccountByIdForProfileMock.mockReset();
     updatePrismaPortfolioAccountMock.mockReset();
+    updatePrismaPortfolioAccountTaxAssumptionsMock.mockReset();
     archivePrismaPortfolioAccountMock.mockReset();
     restorePrismaPortfolioAccountMock.mockReset();
     countPrismaPortfolioAccountDeletionBlockingDataMock.mockReset();
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
+    revalidatePathMock.mockReset();
     archivePrismaPortfolioAccountMock.mockResolvedValue(true);
     restorePrismaPortfolioAccountMock.mockResolvedValue(true);
     deletePrismaPortfolioAccountMock.mockResolvedValue(true);
@@ -284,6 +306,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -332,6 +356,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -343,6 +369,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-02T10:00:00.000Z'),
     });
@@ -375,6 +403,179 @@ describe('portfolio account actions', () => {
     });
   });
 
+  it('normalizes and persists valid fiscal assumptions for a PER account', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PER retraite',
+      kind: PORTFOLIO_ACCOUNT_KINDS.per,
+      institution: 'Linxea',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    updatePrismaPortfolioAccountTaxAssumptionsMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PER retraite',
+      kind: PORTFOLIO_ACCOUNT_KINDS.per,
+      institution: 'Linxea',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-02T10:00:00.000Z'),
+    });
+
+    const { updatePortfolioAccountTaxAssumptionsAction } =
+      await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.capital);
+    formData.set(
+      'perContributionDeductibility',
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    );
+
+    await expect(
+      updatePortfolioAccountTaxAssumptionsAction(
+        {
+          message: null,
+          perContributionDeductibilityError: null,
+          status: 'idle',
+          taxExitModeError: null,
+        },
+        formData,
+      ),
+    ).resolves.toEqual({
+      message: 'Hypothèses fiscales mises à jour.',
+      perContributionDeductibilityError: null,
+      status: 'success',
+      taxExitModeError: null,
+    });
+
+    expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
+      {
+        accountId: 'account-1',
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        profileId: 'profile-1',
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      },
+    );
+  });
+
+  it('clears fiscal assumptions unsupported by the account kind', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEE entreprise',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      institution: 'Natixis',
+      openedAt: new Date('2018-04-02T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { updatePortfolioAccountTaxAssumptionsAction } =
+      await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.capital);
+    formData.set(
+      'perContributionDeductibility',
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    );
+
+    await expect(
+      updatePortfolioAccountTaxAssumptionsAction(
+        {
+          message: null,
+          perContributionDeductibilityError: null,
+          status: 'idle',
+          taxExitModeError: null,
+        },
+        formData,
+      ),
+    ).resolves.toEqual({
+      message: 'Hypothèses fiscales mises à jour.',
+      perContributionDeductibilityError: null,
+      status: 'success',
+      taxExitModeError: null,
+    });
+
+    expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
+      {
+        accountId: 'account-1',
+        perContributionDeductibility: null,
+        profileId: 'profile-1',
+        taxExitMode: null,
+      },
+    );
+  });
+
+  it('returns field errors for invalid fiscal assumption payloads', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioAccountTaxAssumptionsAction } =
+      await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('taxExitMode', 'UNKNOWN');
+
+    await expect(
+      updatePortfolioAccountTaxAssumptionsAction(
+        {
+          message: null,
+          perContributionDeductibilityError: null,
+          status: 'idle',
+          taxExitModeError: null,
+        },
+        formData,
+      ),
+    ).resolves.toEqual({
+      message: 'Le mode de sortie sélectionné est invalide.',
+      perContributionDeductibilityError: null,
+      status: 'error',
+      taxExitModeError: 'Sélectionnez une option valide.',
+    });
+
+    expect(
+      updatePrismaPortfolioAccountTaxAssumptionsMock,
+    ).not.toHaveBeenCalled();
+  });
+
   it('blocks changing the account kind once the account has linked data', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -392,6 +593,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -571,6 +774,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -653,6 +858,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -737,6 +944,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -812,6 +1021,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
@@ -849,6 +1060,8 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       currency: 'EUR',
       isArchived: true,
+      perContributionDeductibility: null,
+      taxExitMode: null,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });

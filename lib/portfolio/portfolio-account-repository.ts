@@ -9,6 +9,8 @@ import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountSummary,
+  PortfolioPerContributionDeductibility,
+  PortfolioTaxExitMode,
 } from '@/lib/types/portfolio';
 
 import {
@@ -200,6 +202,50 @@ export async function updatePrismaPortfolioAccount(
         kind: input.kind,
         institution: input.institution,
         openedAt: input.openedAt,
+      },
+    });
+
+    return findPortfolioAccountByIdForProfileInTransaction(
+      transaction,
+      input.profileId,
+      input.accountId,
+    );
+  });
+}
+
+export type UpdatePortfolioAccountTaxAssumptionsInput = {
+  accountId: string;
+  perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  profileId: string;
+  taxExitMode: PortfolioTaxExitMode | null;
+};
+
+/**
+ * Updates fiscal assumptions for one active portfolio account.
+ *
+ * @param input Scoped account id and normalized assumption values.
+ * @returns The updated account summary, or `null` when inaccessible.
+ */
+export async function updatePrismaPortfolioAccountTaxAssumptions(
+  input: UpdatePortfolioAccountTaxAssumptionsInput,
+): Promise<PortfolioAccountSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await lockActivePortfolioAccountForMutation(transaction, {
+      accountId: input.accountId,
+      profileId: input.profileId,
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    await transaction.portfolioAccount.update({
+      where: {
+        id: account.id,
+      },
+      data: {
+        perContributionDeductibility: input.perContributionDeductibility,
+        taxExitMode: input.taxExitMode,
       },
     });
 
@@ -555,6 +601,8 @@ const portfolioAccountSelect = {
   kind: true,
   institution: true,
   openedAt: true,
+  perContributionDeductibility: true,
+  taxExitMode: true,
   currency: true,
   isArchived: true,
   createdAt: true,

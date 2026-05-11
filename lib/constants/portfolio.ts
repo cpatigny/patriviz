@@ -37,6 +37,35 @@ export const PORTFOLIO_ACCOUNT_KIND_LABELS = {
   [PORTFOLIO_ACCOUNT_KINDS.bankSavingsOther]: 'Autre épargne bancaire',
 } as const;
 
+export const PORTFOLIO_TAX_EXIT_MODES = {
+  capital: 'CAPITAL',
+  annuity: 'ANNUITY',
+  standardUnlocking: 'STANDARD_UNLOCKING',
+  earlyRelease: 'EARLY_RELEASE',
+} as const;
+
+export const PORTFOLIO_TAX_EXIT_MODE_LABELS = {
+  [PORTFOLIO_TAX_EXIT_MODES.capital]: 'Sortie en capital',
+  [PORTFOLIO_TAX_EXIT_MODES.annuity]: 'Sortie en rente',
+  [PORTFOLIO_TAX_EXIT_MODES.standardUnlocking]: 'Déblocage standard',
+  [PORTFOLIO_TAX_EXIT_MODES.earlyRelease]: 'Déblocage anticipé',
+} as const;
+
+export const PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES = {
+  deducted: 'DEDUCTED',
+  notDeducted: 'NOT_DEDUCTED',
+  mixedOrUnknown: 'MIXED_OR_UNKNOWN',
+} as const;
+
+export const PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITY_LABELS = {
+  [PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted]:
+    'Versements déduits du revenu imposable',
+  [PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted]:
+    'Versements non déduits',
+  [PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown]:
+    'Versements mixtes ou inconnus',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

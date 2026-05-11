@@ -166,6 +166,8 @@ const accountFixture: PortfolioAccountDetail = {
   id: 'account-1',
   institution: 'Banque',
   isArchived: false,
+  perContributionDeductibility: null,
+  taxExitMode: null,
   kind: PORTFOLIO_ACCOUNT_KINDS.pea,
   name: 'PEA',
   openedAt: new Date('2021-04-12T00:00:00.000Z'),

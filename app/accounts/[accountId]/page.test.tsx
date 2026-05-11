@@ -105,6 +105,12 @@ jest.mock('./account-summary-cards', () => ({
   AccountSummaryCards: () => <section>Résumé du compte</section>,
 }));
 
+jest.mock('./account-tax-assumptions-card', () => ({
+  AccountTaxAssumptionsCard: () => (
+    <section>Hypothèses fiscales du compte</section>
+  ),
+}));
+
 describe('AccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -194,6 +200,8 @@ function createActiveAccount(kind: string) {
     kind,
     name: 'LDDS',
     openedAt: new Date('2021-04-12T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    taxExitMode: null,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 }
