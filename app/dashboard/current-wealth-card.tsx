@@ -358,6 +358,9 @@ function getTaxAssumptionsHref(
 
   if (
     estimate.missingInputs.includes('missing_exit_mode') ||
+    estimate.missingInputs.includes('missing_per_annuity_start_age') ||
+    estimate.missingInputs.includes('missing_per_annuity_type') ||
+    estimate.missingInputs.includes('missing_per_contribution_split') ||
     estimate.missingInputs.includes('missing_tax_profile')
   ) {
     return `${getAccountRoute(estimate.accountId)}#tax-assumptions`;
@@ -393,6 +396,14 @@ function getMissingInputText(
 
   if (missingInput === 'missing_marginal_income_tax_rate') {
     return 'taux marginal d’imposition non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_annuity_start_age') {
+    return 'âge au premier versement de la rente PER non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_annuity_type') {
+    return 'type de rente PER non renseigné.';
   }
 
   if (missingInput === 'missing_per_contribution_split') {

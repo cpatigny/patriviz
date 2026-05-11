@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
@@ -692,7 +693,7 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('keeps PER annuity account tax not estimable even when fiscal assumptions are set', () => {
+  it('requires complete PER life annuity assumptions before estimating annuity tax', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
       estimatedAt: estimateDate,
@@ -714,13 +715,132 @@ describe('portfolio tax estimates', () => {
     expect(estimate).toMatchObject({
       afterTaxValueCents: null,
       estimatedTaxCents: null,
-      missingInputs: [],
+      missingInputs: [
+        'missing_marginal_income_tax_rate',
+        'missing_per_annuity_type',
+        'missing_per_annuity_start_age',
+      ],
       status: 'not_estimable',
     });
-    expect(estimate.warnings.join(' ')).toContain(
-      'la sortie en rente PER n’est pas encore modélisée',
-    );
-    expect(estimate.warnings.join(' ')).not.toContain('mode de sortie inconnu');
+    expect(estimate.warnings.join(' ')).toContain('type de rente PER');
+  });
+
+  it('partially estimates PER deducted life annuity tax with pension allowance and social taxable fraction', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      taxProfile: tmi30TaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 79344,
+      confidence: 'low',
+      estimatedTaxCents: 40656,
+      missingInputs: [],
+      ruleId: 'PER_LIFE_ANNUITY_2026',
+      status: 'partial',
+      taxableGainCents: 108000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('Versements déduits');
+  });
+
+  it('partially estimates PER non-deducted life annuity tax on the age-based taxable fraction', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      taxProfile: tmi30TaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 97344,
+      confidence: 'low',
+      estimatedTaxCents: 22656,
+      missingInputs: [],
+      ruleId: 'PER_LIFE_ANNUITY_2026',
+      status: 'partial',
+      taxableGainCents: 48000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('Versements non déduits');
+  });
+
+  it.each([
+    [49, 12040],
+    [50, 8600],
+    [60, 6880],
+    [70, 5160],
+  ])(
+    'uses the PER life annuity taxable fraction threshold at age %s',
+    (perAnnuityStartAge, expectedTaxCents) => {
+      const estimate = calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+        estimatedAt: estimateDate,
+        grossValue: '1000.00',
+        openedAt: new Date('2015-01-01T00:00:00.000Z'),
+        perAnnuityStartAge,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        positions: [],
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+        taxProfile: {
+          ...tmi30TaxProfile,
+          marginalIncomeTaxRate: 0,
+        },
+        transactions: [],
+        valuationSnapshots: [],
+      });
+
+      expect(estimate).toMatchObject({
+        estimatedTaxCents: expectedTaxCents,
+        status: 'partial',
+      });
+    },
+  );
+
+  it('keeps PER mixed life annuity tax not estimable until contribution split is known', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      taxProfile: tmi30TaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: ['missing_per_contribution_split'],
+      status: 'not_estimable',
+    });
+    expect(estimate.warnings.join(' ')).toContain('répartition');
   });
 
   it('does not tax PER capital accounts without a positive measurable gain', () => {
@@ -1397,7 +1517,10 @@ describe('portfolio tax estimates', () => {
       openedAt: new Date('2021-01-01T00:00:00.000Z'),
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
       taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      taxProfile: tmi30TaxProfile,
       unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
     });
 
@@ -1409,7 +1532,7 @@ describe('portfolio tax estimates', () => {
       status: 'not_estimable',
     });
     expect(estimate.warnings.join(' ')).toContain(
-      'la sortie en rente PER n’est pas encore modélisée',
+      'ce type de sortie en rente PER n’est pas encore modélisé',
     );
   });
 

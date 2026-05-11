@@ -9,12 +9,14 @@ import {
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
   PortfolioTaxExitMode,
@@ -76,6 +78,8 @@ export type TaxEstimateMissingInput =
   | 'missing_exit_mode'
   | 'missing_life_insurance_premium_history'
   | 'missing_marginal_income_tax_rate'
+  | 'missing_per_annuity_start_age'
+  | 'missing_per_annuity_type'
   | 'missing_per_contribution_split'
   | 'missing_tax_profile';
 
@@ -168,6 +172,8 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
@@ -211,6 +217,8 @@ export type PortfolioAccountTaxEstimateInput = {
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
   positions: readonly PortfolioPositionSummary[];
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
@@ -285,6 +293,9 @@ const PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING =
 const PER_MIXED_CONTRIBUTIONS_WARNING =
   'Estimation partielle : la répartition entre versements déduits et non déduits n’est pas connue.';
 
+const PER_ANNUITY_STANDARD_WARNING =
+  'Estimation simplifiée : la conversion du capital PER en montant de rente réel n’est pas encore modélisée.';
+
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
     description: `Avant 5 ans, l’estimation applique une fiscalité de type PFU de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.totalFlatTaxRate)} sur les gains, dont ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.incomeTaxRate)} d’impôt sur le revenu et ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)} de prélèvements sociaux. Après 5 ans, les gains sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)}.`,
@@ -303,7 +314,7 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'Crypto',
   },
   [PORTFOLIO_ACCOUNT_KINDS.per]: {
-    description: `En cas de sortie en capital, les gains mesurables du PER sont estimés taxés à ${formatTaxRate(PORTFOLIO_TAX_RULES.perCapitalGain2026.totalFlatTaxRate)}. Pour les versements déduits, la part correspondant au capital est estimée avec le taux marginal d’imposition renseigné dans le foyer fiscal. Pour les versements non déduits, cette part est estimée non imposable.`,
+    description: `En cas de sortie en capital, les gains mesurables du PER sont estimés taxés à ${formatTaxRate(PORTFOLIO_TAX_RULES.perCapitalGain2026.totalFlatTaxRate)}. Pour les versements déduits, la part correspondant au capital est estimée avec le taux marginal d’imposition renseigné dans le foyer fiscal. Pour les versements non déduits, cette part est estimée non imposable. En sortie en rente viagère, l’estimation utilise le taux marginal d’imposition et l’âge au premier versement renseignés, avec une assiette différente selon que les versements ont été déduits ou non.`,
     title: 'PER',
   },
   [PORTFOLIO_ACCOUNT_KINDS.pee]: {
@@ -909,24 +920,44 @@ function calculatePerTaxEstimate(
   grossValueCents: number,
   taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
-  if (!isEstimablePerCapitalExit(input)) {
+  if (isEstimablePerAnnuityExit(input, taxProfile)) {
+    const perAnnuityTax = calculatePerAnnuityTax({
+      grossValueCents,
+      perAnnuityStartAge: input.perAnnuityStartAge,
+      perContributionDeductibility: input.perContributionDeductibility,
+      taxProfile,
+    });
+
     return {
-      afterTaxValueCents: null,
+      afterTaxValueCents: grossValueCents - perAnnuityTax.estimatedTaxCents,
       accountId: input.accountId,
       accountName: input.accountName,
-      confidence: 'low',
-      estimatedTaxCents: null,
+      confidence: perAnnuityTax.confidence,
+      estimatedTaxCents: perAnnuityTax.estimatedTaxCents,
       grossValueCents,
-      missingInputs: getNotEstimableMissingInputs(input),
-      notEstimableReason: getNotEstimableReason(input.accountKind),
-      ruleId: null,
-      ruleLabel: getNotEstimableRuleLabel(),
+      missingInputs: perAnnuityTax.missingInputs,
+      notEstimableReason: null,
+      ruleId: perAnnuityTax.ruleId,
+      ruleLabel: perAnnuityTax.ruleLabel,
       scenario: TAX_ESTIMATE_SCENARIO,
-      status: 'not_estimable',
+      status: perAnnuityTax.status,
       taxExplanation: getAccountTaxExplanation(input.accountKind),
-      taxableGainCents: null,
-      warnings: [getNotEstimableWarning(input)],
+      taxableGainCents: perAnnuityTax.taxableGainCents,
+      warnings: perAnnuityTax.warnings,
     };
+  }
+
+  if (!isEstimablePerCapitalExit(input)) {
+    return createNotEstimableAccountTaxEstimate({
+      accountId: input.accountId,
+      accountKind: input.accountKind,
+      accountName: input.accountName,
+      grossValueCents,
+      missingInputs: getNotEstimableMissingInputs(input, taxProfile),
+      notEstimableReason: getNotEstimableReason(input.accountKind),
+      ruleLabel: getNotEstimableRuleLabel(),
+      warning: getNotEstimableWarning(input, taxProfile),
+    });
   }
 
   const taxableGainCents = calculatePositiveContributionGainCents(
@@ -1051,6 +1082,84 @@ function calculatePerCapitalTax({
         ? 'PER en capital : fiscalité estimée des gains et des versements'
         : 'PER en capital : estimation partielle',
     status,
+    taxableGainCents,
+    warnings,
+  };
+}
+
+function calculatePerAnnuityTax({
+  grossValueCents,
+  perAnnuityStartAge,
+  perContributionDeductibility,
+  taxProfile,
+}: {
+  grossValueCents: number;
+  perAnnuityStartAge: number | null | undefined;
+  perContributionDeductibility:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  taxProfile: PortfolioTaxProfile;
+}): {
+  confidence: TaxEstimateConfidence;
+  estimatedTaxCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  ruleId: string;
+  ruleLabel: string;
+  status: Extract<TaxEstimateStatus, 'partial'>;
+  taxableGainCents: number;
+  warnings: string[];
+} {
+  const rule = PORTFOLIO_TAX_RULES.perLifeAnnuity2026;
+  const marginalIncomeTaxRate = taxProfile.marginalIncomeTaxRate ?? 0;
+  const taxableFraction = getPerLifeAnnuityTaxableFraction(
+    perAnnuityStartAge ?? 0,
+  );
+  const warnings = [PER_ANNUITY_STANDARD_WARNING];
+  let incomeTaxCents = 0;
+  let socialContributionCents = 0;
+  let taxableGainCents = grossValueCents;
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted
+  ) {
+    taxableGainCents = applyRate(
+      grossValueCents,
+      1 - (rule.pensionIncomeAllowanceRate ?? 0),
+    );
+    incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
+    socialContributionCents = applyRate(
+      grossValueCents,
+      (rule.socialContributionRate ?? 0) * taxableFraction,
+    );
+    warnings.push(
+      `Versements déduits : la rente estimée est imposée comme une pension après abattement de ${formatTaxRate(rule.pensionIncomeAllowanceRate)}, avec un taux marginal d’imposition de ${formatTaxRate(marginalIncomeTaxRate)}. Les prélèvements sociaux sont estimés sur ${formatTaxRate(taxableFraction)} de la rente.`,
+    );
+  }
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted
+  ) {
+    taxableGainCents = applyRate(grossValueCents, taxableFraction);
+    incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
+    socialContributionCents = applyRate(
+      taxableGainCents,
+      rule.socialContributionRate,
+    );
+    warnings.push(
+      `Versements non déduits : ${formatTaxRate(taxableFraction)} de la rente est estimé imposable selon l’âge au premier versement, avec un taux marginal d’imposition de ${formatTaxRate(marginalIncomeTaxRate)} et des prélèvements sociaux de ${formatTaxRate(rule.socialContributionRate)}.`,
+    );
+  }
+
+  return {
+    confidence: 'low',
+    estimatedTaxCents: incomeTaxCents + socialContributionCents,
+    missingInputs: [],
+    ruleId: rule.id,
+    ruleLabel: 'PER en rente viagère : estimation partielle',
+    status: 'partial',
     taxableGainCents,
     warnings,
   };
@@ -1544,19 +1653,21 @@ function calculatePerUnrealizedGainTaxEstimate(
   grossGainCents: number,
 ): PortfolioUnrealizedGainTaxEstimate {
   if (!isEstimablePerCapitalExit(input)) {
+    const taxProfile = input.taxProfile ?? DEFAULT_PORTFOLIO_TAX_PROFILE;
+
     return {
       afterTaxGainCents: null,
       confidence: 'low',
       estimatedTaxCents: null,
       grossGainCents,
-      missingInputs: getNotEstimableMissingInputs(input),
+      missingInputs: getNotEstimableMissingInputs(input, taxProfile),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
       ruleLabel: getNotEstimableRuleLabel(),
       scenario: TAX_ESTIMATE_SCENARIO,
       status: 'not_estimable',
       taxExplanation: getAccountTaxExplanation(input.accountKind),
-      warnings: [getNotEstimableWarning(input)],
+      warnings: [getNotEstimableWarning(input, taxProfile)],
     };
   }
 
@@ -1802,6 +1913,53 @@ function isEstimablePerCapitalExit(input: {
   );
 }
 
+function isEstimablePerAnnuityExit(
+  input: {
+    accountKind: PortfolioAccountKind;
+    perAnnuityStartAge?: number | null | undefined;
+    perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+    perContributionDeductibility?:
+      | PortfolioPerContributionDeductibility
+      | null
+      | undefined;
+    taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  },
+  taxProfile: PortfolioTaxProfile,
+) {
+  if (
+    input.accountKind !== PORTFOLIO_ACCOUNT_KINDS.per ||
+    input.taxExitMode !== PORTFOLIO_TAX_EXIT_MODES.annuity
+  ) {
+    return false;
+  }
+
+  return (
+    input.perAnnuityType === PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity &&
+    typeof input.perAnnuityStartAge === 'number' &&
+    taxProfile.marginalIncomeTaxRate !== null &&
+    (input.perContributionDeductibility ===
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted ||
+      input.perContributionDeductibility ===
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted)
+  );
+}
+
+function getPerLifeAnnuityTaxableFraction(ageAtFirstPayment: number) {
+  if (ageAtFirstPayment < 50) {
+    return 0.7;
+  }
+
+  if (ageAtFirstPayment < 60) {
+    return 0.5;
+  }
+
+  if (ageAtFirstPayment < 70) {
+    return 0.4;
+  }
+
+  return 0.3;
+}
+
 function getNotEstimableRuleLabel() {
   return 'Fiscalité dépendante du mode de sortie';
 }
@@ -1820,20 +1978,25 @@ function getNotEstimableReason(
   return 'unsupported_tax_case';
 }
 
-function getNotEstimableWarning(input: {
-  accountKind: PortfolioAccountKind;
-  perContributionDeductibility?:
-    | PortfolioPerContributionDeductibility
-    | null
-    | undefined;
-  taxExitMode?: PortfolioTaxExitMode | null | undefined;
-}) {
+function getNotEstimableWarning(
+  input: {
+    accountKind: PortfolioAccountKind;
+    perContributionDeductibility?:
+      | PortfolioPerContributionDeductibility
+      | null
+      | undefined;
+    perAnnuityStartAge?: number | null | undefined;
+    perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+    taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  },
+  taxProfile: PortfolioTaxProfile = DEFAULT_PORTFOLIO_TAX_PROFILE,
+) {
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
-    const missingInputs = getNotEstimableMissingInputs(input);
+    const missingInputs = getNotEstimableMissingInputs(input, taxProfile);
 
     if (missingInputs.length === 0) {
       if (input.taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity) {
-        return 'Non estimable pour l’instant : la sortie en rente PER n’est pas encore modélisée. Le calcul dépend notamment du type de rente, de l’âge au moment de la sortie et du régime fiscal des versements.';
+        return 'Non estimable pour l’instant : ce type de sortie en rente PER n’est pas encore modélisé.';
       }
 
       return 'Non estimable pour l’instant : ce mode de sortie PER n’est pas encore modélisé.';
@@ -1850,35 +2013,117 @@ function getNotEstimableWarning(input: {
       return 'Non estimable pour l’instant : renseignez le mode de sortie prévu du PER.';
     }
 
+    if (missingInputs.includes('missing_per_contribution_split')) {
+      return 'Non estimable pour l’instant : indiquez la répartition entre versements PER déduits et non déduits.';
+    }
+
+    if (
+      missingInputs.includes('missing_per_annuity_type') ||
+      missingInputs.includes('missing_per_annuity_start_age')
+    ) {
+      return 'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.';
+    }
+
+    if (missingInputs.includes('missing_marginal_income_tax_rate')) {
+      return 'Non estimable pour l’instant : renseignez le taux marginal d’imposition du foyer.';
+    }
+
     return 'Non estimable pour l’instant : renseignez le traitement fiscal des versements PER.';
   }
 
   return 'Non estimable pour l’instant : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
 }
 
-function getNotEstimableMissingInputs(input: {
-  accountKind: PortfolioAccountKind;
-  perContributionDeductibility?:
-    | PortfolioPerContributionDeductibility
-    | null
-    | undefined;
-  taxExitMode?: PortfolioTaxExitMode | null | undefined;
-}): TaxEstimateMissingInput[] {
-  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
-    const missingInputs: TaxEstimateMissingInput[] = [];
+function getNotEstimableMissingInputs(
+  input: {
+    accountKind: PortfolioAccountKind;
+    perAnnuityStartAge?: number | null | undefined;
+    perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+    perContributionDeductibility?:
+      | PortfolioPerContributionDeductibility
+      | null
+      | undefined;
+    taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  },
+  taxProfile: PortfolioTaxProfile = DEFAULT_PORTFOLIO_TAX_PROFILE,
+): TaxEstimateMissingInput[] {
+  if (input.accountKind !== PORTFOLIO_ACCOUNT_KINDS.per) {
+    return [];
+  }
 
-    if (!input.taxExitMode) {
-      missingInputs.push('missing_exit_mode');
-    }
+  return getPerMissingInputs(input, taxProfile);
+}
 
-    if (!input.perContributionDeductibility) {
-      missingInputs.push('missing_tax_profile');
-    }
+function getPerMissingInputs(
+  input: {
+    perAnnuityStartAge?: number | null | undefined;
+    perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+    perContributionDeductibility?:
+      | PortfolioPerContributionDeductibility
+      | null
+      | undefined;
+    taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  },
+  taxProfile: PortfolioTaxProfile,
+): TaxEstimateMissingInput[] {
+  const missingInputs: TaxEstimateMissingInput[] = [];
 
+  if (!input.taxExitMode) {
+    missingInputs.push('missing_exit_mode');
+  }
+
+  if (!input.perContributionDeductibility) {
+    missingInputs.push('missing_tax_profile');
+  }
+
+  if (input.taxExitMode !== PORTFOLIO_TAX_EXIT_MODES.annuity) {
     return missingInputs;
   }
 
-  return [];
+  return mergeMissingInputs(
+    missingInputs,
+    getPerAnnuityMissingInputs(input, taxProfile),
+  );
+}
+
+function getPerAnnuityMissingInputs(
+  input: {
+    perAnnuityStartAge?: number | null | undefined;
+    perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+    perContributionDeductibility?:
+      | PortfolioPerContributionDeductibility
+      | null
+      | undefined;
+  },
+  taxProfile: PortfolioTaxProfile,
+): TaxEstimateMissingInput[] {
+  const missingInputs: TaxEstimateMissingInput[] = [];
+
+  if (
+    input.perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+  ) {
+    missingInputs.push('missing_per_contribution_split');
+  }
+
+  if (
+    input.perContributionDeductibility &&
+    input.perContributionDeductibility !==
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown &&
+    taxProfile.marginalIncomeTaxRate === null
+  ) {
+    missingInputs.push('missing_marginal_income_tax_rate');
+  }
+
+  if (input.perAnnuityType !== PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity) {
+    missingInputs.push('missing_per_annuity_type');
+  }
+
+  if (typeof input.perAnnuityStartAge !== 'number') {
+    missingInputs.push('missing_per_annuity_start_age');
+  }
+
+  return missingInputs;
 }
 
 function isEmployeeSavingsAccount(accountKind: PortfolioAccountKind) {

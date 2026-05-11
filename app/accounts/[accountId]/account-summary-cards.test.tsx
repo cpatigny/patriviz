@@ -167,6 +167,51 @@ describe('AccountSummaryCards', () => {
       0,
     );
   });
+
+  it('links PER annuity missing assumptions to the tax assumptions section', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.per,
+          name: 'PER',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={null}
+        accountUnrealizedGainTaxEstimate={null}
+        accountTaxEstimate={{
+          afterTaxValueCents: null,
+          confidence: 'low',
+          estimatedTaxCents: null,
+          grossValueCents: 120000,
+          missingInputs: [
+            'missing_per_annuity_type',
+            'missing_per_annuity_start_age',
+          ],
+          notEstimableReason: 'requires_tax_profile',
+          ruleId: null,
+          ruleLabel: 'Fiscalité dépendante du mode de sortie',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'not_estimable',
+          taxExplanation: {
+            description: 'Fiscalité de test.',
+            title: 'PER',
+          },
+          taxableGainCents: null,
+          warnings: [
+            'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.',
+          ],
+        }}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText(/type de rente PER/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '#tax-assumptions',
+    );
+  });
 });
 
 const accountFixture: PortfolioAccountDetail = {

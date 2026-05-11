@@ -108,6 +108,8 @@ export default async function AccountDetailPage({
         accountName: account.name,
         grossValue: latestAccountValuation.totalValue,
         openedAt: account.openedAt,
+        perAnnuityStartAge: account.perAnnuityStartAge,
+        perAnnuityType: account.perAnnuityType,
         perContributionDeductibility: account.perContributionDeductibility,
         positions: positionShells,
         taxExitMode: account.taxExitMode,
@@ -129,6 +131,8 @@ export default async function AccountDetailPage({
     calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: account.kind,
       openedAt: account.openedAt,
+      perAnnuityStartAge: account.perAnnuityStartAge,
+      perAnnuityType: account.perAnnuityType,
       perContributionDeductibility: account.perContributionDeductibility,
       taxExitMode: account.taxExitMode,
       taxProfile,

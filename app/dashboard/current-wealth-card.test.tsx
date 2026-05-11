@@ -179,6 +179,66 @@ describe('CurrentWealthCard', () => {
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
 
+  it('links PER annuity missing assumptions to the account tax assumptions section', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '0.00',
+          cashBalance: '0.00',
+          positionValueTotal: '0.00',
+          supportValueTotal: '500.00',
+          totalValue: '500.00',
+          valuedAccountsCount: 1,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-per',
+              accountName: 'PER retraite',
+              afterTaxValueCents: null,
+              confidence: 'low',
+              estimatedTaxCents: null,
+              grossValueCents: 50000,
+              missingInputs: [
+                'missing_per_annuity_type',
+                'missing_per_annuity_start_age',
+              ],
+              notEstimableReason: 'requires_tax_profile',
+              ruleId: null,
+              ruleLabel: 'Fiscalité dépendante du mode de sortie',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'not_estimable',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Test',
+              },
+              taxableGainCents: null,
+              warnings: [
+                'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.',
+              ],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 0,
+          grossTotalValueCents: 50000,
+          grossValueForNotEstimableAccountsCents: 50000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+
+    expect(
+      screen.getByText(/type de rente PER non renseigné/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/accounts/account-per#tax-assumptions',
+    );
+  });
+
   it('does not render zero non-estimable gross detail for partial estimates', () => {
     render(
       <CurrentWealthCard

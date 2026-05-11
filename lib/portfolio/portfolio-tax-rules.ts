@@ -25,6 +25,7 @@ export type PortfolioTaxRuleConfig = {
   id: string;
   incomeTaxRate?: number;
   label: string;
+  pensionIncomeAllowanceRate?: number;
   socialContributionRate?: number;
   sourceNotes: PortfolioTaxRuleSourceNote[];
   totalFlatTaxRate?: number;
@@ -195,5 +196,13 @@ export const PORTFOLIO_TAX_RULES = {
     socialContributionRate: 0.186,
     sourceNotes: [PER_INDIVIDUAL_SOURCE, PER_BOFIP_SOURCE],
     totalFlatTaxRate: 0.314,
+  },
+  perLifeAnnuity2026: {
+    effectiveFrom: '2026-01-01',
+    id: 'PER_LIFE_ANNUITY_2026',
+    label: 'PER en rente viagère : estimation simplifiée',
+    pensionIncomeAllowanceRate: 0.1,
+    socialContributionRate: 0.172,
+    sourceNotes: [PER_INDIVIDUAL_SOURCE, PER_BOFIP_SOURCE],
   },
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;

@@ -363,6 +363,9 @@ function NotEstimableReason({
 }) {
   const shouldLinkToTaxAssumptions =
     taxEstimate.missingInputs.includes('missing_exit_mode') ||
+    taxEstimate.missingInputs.includes('missing_per_annuity_start_age') ||
+    taxEstimate.missingInputs.includes('missing_per_annuity_type') ||
+    taxEstimate.missingInputs.includes('missing_per_contribution_split') ||
     taxEstimate.missingInputs.includes('missing_tax_profile');
 
   return (
