@@ -73,6 +73,7 @@ describe('CurrentWealthCard', () => {
         taxEstimateSummary={{
           accountEstimates: [
             {
+              accountId: 'account-per',
               accountName: 'PER retraite',
               afterTaxValueCents: null,
               confidence: 'low',
@@ -116,6 +117,65 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/accounts/account-per#tax-assumptions',
+    );
+  });
+
+  it('does not show missing exit mode when a PER still is not estimable after assumptions are set', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '0.00',
+          cashBalance: '0.00',
+          positionValueTotal: '0.00',
+          supportValueTotal: '500.00',
+          totalValue: '500.00',
+          valuedAccountsCount: 1,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-per',
+              accountName: 'PER retraite',
+              afterTaxValueCents: null,
+              confidence: 'low',
+              estimatedTaxCents: null,
+              grossValueCents: 50000,
+              missingInputs: [],
+              notEstimableReason: 'requires_tax_profile',
+              ruleId: null,
+              ruleLabel: 'Fiscalité dépendante du mode de sortie',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'not_estimable',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'Test',
+              },
+              taxableGainCents: null,
+              warnings: [
+                'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée, même avec les hypothèses renseignées. Le calcul dépend aussi de l’historique des versements et du traitement fiscal à la sortie.',
+              ],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 0,
+          grossTotalValueCents: 50000,
+          grossValueForNotEstimableAccountsCents: 50000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+
+    expect(screen.queryByText(/mode de sortie inconnu/i)).toBeNull();
+    expect(
+      screen.getByText(/la sortie PER n’est pas encore modélisée/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
 
   it('does not list PEL or CEL opening-regime reasons as non-estimable', () => {

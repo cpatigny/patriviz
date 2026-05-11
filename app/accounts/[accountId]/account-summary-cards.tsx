@@ -197,6 +197,7 @@ function AccountTaxEstimateSummary({
           centsToMoneyAmount(taxEstimate.afterTaxValueCents),
           currency,
         );
+  const notEstimableReason = getNotEstimableSummary(taxEstimate);
 
   return (
     <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
@@ -206,6 +207,12 @@ function AccountTaxEstimateSummary({
           {estimateLabel}
         </span>
       </div>
+      {notEstimableReason ? (
+        <NotEstimableReason
+          reason={notEstimableReason}
+          taxEstimate={taxEstimate}
+        />
+      ) : null}
       <div className="flex items-start justify-start text-xs">
         <TaxDetailsPopover
           description={taxEstimate.taxExplanation.description}
@@ -285,6 +292,9 @@ function AccountGainLossSummaryCard({
     accountUnrealizedGainTaxEstimate,
     currency,
   );
+  const notEstimableReason = getNotEstimableSummary(
+    accountUnrealizedGainTaxEstimate,
+  );
 
   return (
     <Card className="h-full px-6 py-6">
@@ -310,6 +320,12 @@ function AccountGainLossSummaryCard({
                 {afterTaxGainLabel}
               </span>
             </div>
+            {notEstimableReason && accountUnrealizedGainTaxEstimate ? (
+              <NotEstimableReason
+                reason={notEstimableReason}
+                taxEstimate={accountUnrealizedGainTaxEstimate}
+              />
+            ) : null}
             {accountUnrealizedGainTaxEstimate ? (
               <div className="flex items-start justify-start text-xs">
                 <TaxDetailsPopover
@@ -336,6 +352,48 @@ function AccountGainLossSummaryCard({
       )}
     </Card>
   );
+}
+
+function NotEstimableReason({
+  reason,
+  taxEstimate,
+}: {
+  reason: string;
+  taxEstimate: PortfolioAccountTaxEstimate | PortfolioUnrealizedGainTaxEstimate;
+}) {
+  const shouldLinkToTaxAssumptions =
+    taxEstimate.missingInputs.includes('missing_exit_mode') ||
+    taxEstimate.missingInputs.includes('missing_tax_profile');
+
+  return (
+    <p className="text-xs leading-5 text-muted-foreground">
+      {reason}
+      {shouldLinkToTaxAssumptions ? (
+        <>
+          {' '}
+          <a
+            href="#tax-assumptions"
+            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Modifier
+          </a>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function getNotEstimableSummary(
+  taxEstimate:
+    | PortfolioAccountTaxEstimate
+    | PortfolioUnrealizedGainTaxEstimate
+    | null,
+) {
+  if (!taxEstimate || taxEstimate.status !== 'not_estimable') {
+    return null;
+  }
+
+  return taxEstimate.warnings[0] ?? 'Fiscalité non estimable pour l’instant.';
 }
 
 function formatAccountAfterTaxGain(

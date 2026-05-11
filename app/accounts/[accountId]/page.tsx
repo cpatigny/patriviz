@@ -103,9 +103,11 @@ export default async function AccountDetailPage({
   const accountTaxEstimate = latestAccountValuation
     ? calculatePortfolioAccountTaxEstimate({
         accountKind: account.kind,
+        accountId: account.id,
         accountName: account.name,
         grossValue: latestAccountValuation.totalValue,
         openedAt: account.openedAt,
+        perContributionDeductibility: account.perContributionDeductibility,
         positions: positionShells,
         taxExitMode: account.taxExitMode,
         taxProfile,
@@ -126,6 +128,7 @@ export default async function AccountDetailPage({
     calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: account.kind,
       openedAt: account.openedAt,
+      perContributionDeductibility: account.perContributionDeductibility,
       taxExitMode: account.taxExitMode,
       taxProfile,
       unrealizedGainLoss: accountUnrealizedGainLoss,

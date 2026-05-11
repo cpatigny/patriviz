@@ -107,7 +107,7 @@ function AccountTaxAssumptionsForm({
   useActionStateFeedback(state);
 
   return (
-    <Card className="px-6 py-6">
+    <Card id="tax-assumptions" className="scroll-mt-24 px-6 py-6">
       <div className="space-y-5">
         <div className="space-y-2">
           <CardLabel>Fiscalité</CardLabel>

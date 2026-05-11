@@ -10,6 +10,7 @@ import {
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
   PortfolioTaxExitMode,
   PortfolioTransactionSummary,
@@ -90,6 +91,7 @@ export type PortfolioTaxExplanation = {
  * Cautious tax estimate for one account, expressed in internal cents.
  */
 export type PortfolioAccountTaxEstimate = {
+  accountId?: string | undefined;
   accountName?: string | undefined;
   afterTaxValueCents: number | null;
   confidence: TaxEstimateConfidence;
@@ -154,6 +156,10 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
   accountKind: PortfolioAccountKind;
   estimatedAt?: Date | undefined;
   openedAt: Date;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
@@ -187,11 +193,16 @@ type TaxOnGainEstimateInput = {
  * Account data required by the pure tax engine.
  */
 export type PortfolioAccountTaxEstimateInput = {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
   estimatedAt?: Date | undefined;
   grossValue: string;
   openedAt: Date;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
   positions: readonly PortfolioPositionSummary[];
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
@@ -327,6 +338,7 @@ export function calculatePortfolioAccountTaxEstimate(
 
   if (grossValueCents <= 0) {
     return createZeroTaxEstimate({
+      accountId: input.accountId,
       confidence: 'high',
       grossValueCents,
       accountKind: input.accountKind,
@@ -338,6 +350,7 @@ export function calculatePortfolioAccountTaxEstimate(
 
   if (isTaxExemptSavingsAccount(input.accountKind)) {
     return createZeroTaxEstimate({
+      accountId: input.accountId,
       confidence: 'high',
       grossValueCents,
       accountKind: input.accountKind,
@@ -354,11 +367,12 @@ export function calculatePortfolioAccountTaxEstimate(
   if (isNotEstimableAccount(input.accountKind)) {
     return {
       afterTaxValueCents: null,
+      accountId: input.accountId,
       accountName: input.accountName,
       confidence: 'low',
       estimatedTaxCents: null,
       grossValueCents,
-      missingInputs: getNotEstimableMissingInputs(input.accountKind),
+      missingInputs: getNotEstimableMissingInputs(input),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
       ruleLabel: getNotEstimableRuleLabel(),
@@ -366,7 +380,7 @@ export function calculatePortfolioAccountTaxEstimate(
       status: 'not_estimable',
       taxExplanation: getAccountTaxExplanation(input.accountKind),
       taxableGainCents: null,
-      warnings: [getNotEstimableWarning()],
+      warnings: [getNotEstimableWarning(input)],
     };
   }
 
@@ -502,14 +516,14 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
       confidence: 'low',
       estimatedTaxCents: null,
       grossGainCents,
-      missingInputs: getNotEstimableMissingInputs(input.accountKind),
+      missingInputs: getNotEstimableMissingInputs(input),
       notEstimableReason: getNotEstimableReason(input.accountKind),
       ruleId: null,
       ruleLabel: getNotEstimableRuleLabel(),
       scenario: TAX_ESTIMATE_SCENARIO,
       status: 'not_estimable',
       taxExplanation: getAccountTaxExplanation(input.accountKind),
-      warnings: [getNotEstimableWarning()],
+      warnings: [getNotEstimableWarning(input)],
     };
   }
 
@@ -617,6 +631,7 @@ function calculatePeaTaxEstimate(
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -652,6 +667,7 @@ function calculateLifeInsuranceTaxEstimate(
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -700,6 +716,7 @@ function calculateInvestmentCostBasisTaxEstimate({
   ) {
     return {
       afterTaxValueCents: null,
+      accountId: input.accountId,
       accountName: input.accountName,
       confidence: 'low',
       estimatedTaxCents: null,
@@ -734,6 +751,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence:
       statusWhenMeasurable === 'partial' ? 'low' : taxOnGain.confidence,
@@ -779,6 +797,7 @@ function calculateGenericSavingsTaxEstimate(
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence: 'low',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -818,6 +837,7 @@ function calculateHousingSavingsTaxEstimate(
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence: 'medium',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -842,6 +862,7 @@ function calculateEmployeeSavingsTaxEstimate(
     !isEstimableEmployeeSavingsExitMode(input.accountKind, input.taxExitMode)
   ) {
     return createNotEstimableAccountTaxEstimate({
+      accountId: input.accountId,
       accountKind: input.accountKind,
       accountName: input.accountName,
       grossValueCents,
@@ -871,6 +892,7 @@ function calculateEmployeeSavingsTaxEstimate(
 
   return {
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    accountId: input.accountId,
     accountName: input.accountName,
     confidence: 'medium',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -1435,6 +1457,7 @@ function calculateMatureLifeInsuranceTax(
 }
 
 function createZeroTaxEstimate({
+  accountId,
   accountKind,
   accountName,
   confidence,
@@ -1442,6 +1465,7 @@ function createZeroTaxEstimate({
   ruleLabel,
   status,
 }: {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
   confidence: TaxEstimateConfidence;
@@ -1451,6 +1475,7 @@ function createZeroTaxEstimate({
 }): PortfolioAccountTaxEstimate {
   return {
     afterTaxValueCents: grossValueCents,
+    accountId,
     accountName,
     confidence,
     estimatedTaxCents: 0,
@@ -1468,6 +1493,7 @@ function createZeroTaxEstimate({
 }
 
 function createNotEstimableAccountTaxEstimate({
+  accountId,
   accountKind,
   accountName,
   grossValueCents,
@@ -1476,6 +1502,7 @@ function createNotEstimableAccountTaxEstimate({
   ruleLabel,
   warning,
 }: {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
   grossValueCents: number;
@@ -1486,6 +1513,7 @@ function createNotEstimableAccountTaxEstimate({
 }): PortfolioAccountTaxEstimate {
   return {
     afterTaxValueCents: null,
+    accountId,
     accountName,
     confidence: 'low',
     estimatedTaxCents: null,
@@ -1562,19 +1590,58 @@ function getNotEstimableReason(
   return 'unsupported_tax_case';
 }
 
-function getNotEstimableWarning() {
+function getNotEstimableWarning(input: {
+  accountKind: PortfolioAccountKind;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+}) {
+  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
+    const missingInputs = getNotEstimableMissingInputs(input);
+
+    if (missingInputs.length === 0) {
+      return 'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée, même avec les hypothèses renseignées. Le calcul dépend aussi de l’historique des versements et du traitement fiscal à la sortie.';
+    }
+
+    if (
+      missingInputs.includes('missing_exit_mode') &&
+      missingInputs.includes('missing_tax_profile')
+    ) {
+      return 'Non estimable pour l’instant : renseignez le mode de sortie prévu et le traitement fiscal des versements PER.';
+    }
+
+    if (missingInputs.includes('missing_exit_mode')) {
+      return 'Non estimable pour l’instant : renseignez le mode de sortie prévu du PER.';
+    }
+
+    return 'Non estimable pour l’instant : renseignez le traitement fiscal des versements PER.';
+  }
+
   return 'Non estimable pour l’instant : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
 }
 
-function getNotEstimableMissingInputs(
-  accountKind: PortfolioAccountKind,
-): TaxEstimateMissingInput[] {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.per ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
-  ) {
-    return ['missing_exit_mode', 'missing_tax_profile'];
+function getNotEstimableMissingInputs(input: {
+  accountKind: PortfolioAccountKind;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+}): TaxEstimateMissingInput[] {
+  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
+    const missingInputs: TaxEstimateMissingInput[] = [];
+
+    if (!input.taxExitMode) {
+      missingInputs.push('missing_exit_mode');
+    }
+
+    if (!input.perContributionDeductibility) {
+      missingInputs.push('missing_tax_profile');
+    }
+
+    return missingInputs;
   }
 
   return [];

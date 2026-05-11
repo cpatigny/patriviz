@@ -14,7 +14,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import {
   centsToMoneyAmount,
@@ -236,6 +236,14 @@ function NonEstimableDetailsPopover({
             <li key={detail.label}>
               <span className="font-medium text-white">{detail.label}</span>
               <span className="ml-1">{detail.reason}</span>
+              {detail.href ? (
+                <a
+                  href={detail.href}
+                  className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                >
+                  Modifier
+                </a>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -250,12 +258,30 @@ function getNonEstimableAccountDetails(
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxValueCents === null)
     .map((estimate) => ({
+      href: getTaxAssumptionsHref(estimate),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getMissingInputText(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         getNonEstimableReasonText(estimate.notEstimableReason),
     }));
+}
+
+function getTaxAssumptionsHref(
+  estimate: PortfolioTaxEstimateSummary['accountEstimates'][number],
+) {
+  if (!estimate.accountId || estimate.missingInputs.length === 0) {
+    return null;
+  }
+
+  if (
+    estimate.missingInputs.includes('missing_exit_mode') ||
+    estimate.missingInputs.includes('missing_tax_profile')
+  ) {
+    return `${getAccountRoute(estimate.accountId)}#tax-assumptions`;
+  }
+
+  return null;
 }
 
 function getMissingInputText(

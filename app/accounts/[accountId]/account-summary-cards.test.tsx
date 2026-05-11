@@ -125,6 +125,7 @@ describe('AccountSummaryCards', () => {
           ...accountUnrealizedGainTaxEstimateFixture,
           afterTaxGainCents: null,
           estimatedTaxCents: null,
+          missingInputs: ['missing_exit_mode'],
           notEstimableReason: 'requires_tax_profile',
           status: 'not_estimable',
         }}
@@ -152,11 +153,19 @@ describe('AccountSummaryCards', () => {
     );
 
     expect(screen.getAllByText('Non estimable').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Non estimable en v1.')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(2);
+    expect(
+      screen.getAllByRole('link', { name: 'Modifier' })[0],
+    ).toHaveAttribute('href', '#tax-assumptions');
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
     );
-    expect(screen.getByText('Non estimable en v1.')).toBeInTheDocument();
+    expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
+      0,
+    );
   });
 });
 

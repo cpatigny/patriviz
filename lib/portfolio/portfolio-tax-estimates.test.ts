@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
@@ -557,6 +558,32 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: null,
       status: 'not_estimable',
     });
+  });
+
+  it('does not report PER exit mode as missing when fiscal assumptions are set', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '5000.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: [],
+      status: 'not_estimable',
+    });
+    expect(estimate.warnings.join(' ')).toContain(
+      'la sortie PER n’est pas encore modélisée',
+    );
+    expect(estimate.warnings.join(' ')).not.toContain('mode de sortie inconnu');
   });
 
   it('requires a PEE exit mode before estimating account tax', () => {
@@ -1138,6 +1165,29 @@ describe('portfolio tax estimates', () => {
       grossGainCents: 50000,
       status: 'not_estimable',
     });
+  });
+
+  it('does not report PER unrealized gain exit mode as missing when fiscal assumptions are set', () => {
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxGainCents: null,
+      estimatedTaxCents: null,
+      grossGainCents: 50000,
+      missingInputs: [],
+      status: 'not_estimable',
+    });
+    expect(estimate.warnings.join(' ')).toContain(
+      'la sortie PER n’est pas encore modélisée',
+    );
   });
 
   it('requires a PEE exit mode before estimating unrealized gain tax', () => {
