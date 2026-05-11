@@ -1753,7 +1753,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     .getByRole('button', { name: /Voir le d.tail fiscal/i })
     .first()
     .click();
-  await expect(page.getByText(/PER_CAPITAL_GAIN_2026/i)).toBeVisible();
+  await expect(page.getByText(/PER en capital/i)).toBeVisible();
   await expect(page.getByText(/Fiabilit. : moyenne/i)).toBeVisible();
 
   await page.goto(getAccountRoute(brokerageAccount.id));

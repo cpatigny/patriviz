@@ -1,15 +1,16 @@
-import { BadgeEuro, Building2, CalendarDays } from 'lucide-react';
+import { BadgeEuro, Building2, CalendarDays, X } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@/components/ui/drawer';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
@@ -231,7 +232,7 @@ function AccountTaxEstimateSummary({
         />
       ) : null}
       <div className="flex items-start justify-start text-xs">
-        <TaxDetailsPopover
+        <TaxDetailsDrawer
           calculationMethod={createPortfolioAccountTaxCalculationMethod(
             taxEstimate,
           )}
@@ -247,7 +248,7 @@ function AccountTaxEstimateSummary({
   );
 }
 
-function TaxDetailsPopover({
+function TaxDetailsDrawer({
   calculationMethod,
   currency,
   description,
@@ -268,68 +269,80 @@ function TaxDetailsPopover({
     'block text-xs font-medium uppercase tracking-[0.14em] text-zinc-300';
 
   return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Voir le détail fiscal
-          </button>
-        }
-      />
-      <PopoverContent
-        align="end"
-        side="top"
-        className="w-[22rem] max-w-[calc(100vw-2rem)] p-4 text-left"
-      >
-        <PopoverHeader>
-          <PopoverTitle>{title}</PopoverTitle>
-          <PopoverDescription className="space-y-2 leading-5">
-            <span className="block">
-              <span className={sectionTitleClassName}>Scénario</span>
-              <span className="block">{TAX_ESTIMATE_HELP_TEXT}</span>
-            </span>
-            <span className="block">
-              <span className={sectionTitleClassName}>Règle appliquée</span>
-              <span className="block">{description}</span>
-            </span>
+    <Drawer direction="right">
+      <DrawerTrigger asChild>
+        <button
+          type="button"
+          className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
+          Voir le détail fiscal
+        </button>
+      </DrawerTrigger>
+      <DrawerContent className="w-full max-w-[min(100vw,34rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[34rem]">
+        <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2">
+              <DrawerTitle className="text-lg font-semibold text-zinc-100">
+                {title}
+              </DrawerTitle>
+              <DrawerDescription className="leading-6 text-muted-foreground">
+                Détail de l’estimation fiscale affichée sur ce compte.
+              </DrawerDescription>
+            </div>
+            <DrawerClose asChild>
+              <button
+                type="button"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                aria-label="Fermer le détail fiscal"
+              >
+                <X aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </DrawerClose>
+          </div>
+        </DrawerHeader>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm leading-6 text-muted-foreground">
+          <section className="space-y-2">
+            <span className={sectionTitleClassName}>Scénario</span>
+            <p>{TAX_ESTIMATE_HELP_TEXT}</p>
+          </section>
+          <section className="space-y-2">
+            <span className={sectionTitleClassName}>Règle appliquée</span>
+            <p>{description}</p>
+          </section>
+          <section className="space-y-2">
             <TaxCalculationMethodSection
               calculationMethod={calculationMethod}
               currency={currency}
               taxLots={taxLots}
             />
-            {warnings.length > 0 ? (
-              <span className="block">
-                <span className={sectionTitleClassName}>
-                  Points d’attention
-                </span>
-                <span className="block">{warnings.join(' ')}</span>
-              </span>
-            ) : null}
-            {sourceNotes.length > 0 ? (
-              <span className="block">
-                <span className={sectionTitleClassName}>Sources</span>
-                <span className="mt-1 block space-y-1">
-                  {sourceNotes.map((sourceNote) => (
-                    <a
-                      key={`${sourceNote.label}-${sourceNote.url}`}
-                      className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                      href={sourceNote.url}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      {sourceNote.label}
-                    </a>
-                  ))}
-                </span>
-              </span>
-            ) : null}
-          </PopoverDescription>
-        </PopoverHeader>
-      </PopoverContent>
-    </Popover>
+          </section>
+          {warnings.length > 0 ? (
+            <section className="space-y-2">
+              <span className={sectionTitleClassName}>Points d’attention</span>
+              <p>{warnings.join(' ')}</p>
+            </section>
+          ) : null}
+          {sourceNotes.length > 0 ? (
+            <section className="space-y-2">
+              <span className={sectionTitleClassName}>Sources</span>
+              <div className="space-y-2">
+                {sourceNotes.map((sourceNote) => (
+                  <a
+                    key={`${sourceNote.label}-${sourceNote.url}`}
+                    className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                    href={sourceNote.url}
+                    rel="noreferrer"
+                    target="_blank"
+                  >
+                    {sourceNote.label}
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
@@ -466,7 +479,7 @@ function AccountGainLossSummaryCard({
             ) : null}
             {accountUnrealizedGainTaxEstimate ? (
               <div className="flex items-start justify-start text-xs">
-                <TaxDetailsPopover
+                <TaxDetailsDrawer
                   calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
                     accountUnrealizedGainTaxEstimate,
                   )}
