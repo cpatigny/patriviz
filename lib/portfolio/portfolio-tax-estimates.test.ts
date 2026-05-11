@@ -392,6 +392,44 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('estimates CTO tax from remaining cost basis after a partial sell', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '900.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            createdAt: new Date('2024-01-01T00:00:00.000Z'),
+            executedAt: new Date('2024-01-01T00:00:00.000Z'),
+            id: 'buy-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+          createTransaction({
+            amount: '600.00',
+            createdAt: new Date('2025-01-01T00:00:00.000Z'),
+            executedAt: new Date('2025-01-01T00:00:00.000Z'),
+            id: 'sell-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+            portfolioPositionId: 'position-1',
+            quantity: '4.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 80580,
+      estimatedTaxCents: 9420,
+      status: 'estimated',
+      taxableGainCents: 30000,
+    });
+  });
+
   it('returns a partial CTO estimate when cost basis is not reliable', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({

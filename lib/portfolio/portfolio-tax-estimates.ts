@@ -11,6 +11,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
+  PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -29,6 +30,11 @@ import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
 } from './portfolio-performance';
+import {
+  calculatePortfolioAccountPositionCostBasis,
+  isCoherentValuedCostBasis,
+  isHeldCostBasis,
+} from './portfolio-cost-basis';
 import {
   getPortfolioTaxRuleConfig,
   PORTFOLIO_TAX_RULES,
@@ -1045,21 +1051,15 @@ function calculateInvestmentCostBasisTaxEstimate({
     });
   }
 
-  const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
-    {
-      accountName: input.accountName,
-      accountKind: input.accountKind,
-      positions: input.positions,
-      transactions: input.transactions,
-      valuationSnapshots: input.valuationSnapshots,
-    },
-  ]);
+  const transactionCostBasisGain = calculateTransactionCostBasisGainCents({
+    accountKind: input.accountKind,
+    estimatedAt: input.estimatedAt,
+    positions: input.positions,
+    transactions: input.transactions,
+    valuationSnapshots: input.valuationSnapshots,
+  });
 
-  if (
-    !unrealizedGainLoss ||
-    unrealizedGainLoss.excludedUnmeasurablePositionsCount > 0 ||
-    Number(unrealizedGainLoss.excludedUnmeasurableValueTotal) > 0
-  ) {
+  if (transactionCostBasisGain.status === 'incomplete') {
     return {
       afterTaxValueCents: null,
       accountId: input.accountId,
@@ -1079,18 +1079,17 @@ function calculateInvestmentCostBasisTaxEstimate({
     };
   }
 
-  const taxableGainCents = Math.max(
-    0,
-    moneyAmountToCents(unrealizedGainLoss.amount ?? '0.00'),
-  );
   return createInvestmentMeasurableTaxEstimate({
     grossValueCents,
     input,
     partialMissingInputs,
     partialWarning,
     statusWhenMeasurable,
-    taxableGainCents,
+    taxableGainCents: clampPositiveTaxableGain(
+      transactionCostBasisGain.gainCents,
+    ),
     measurableMissingInputs: partialMissingInputs,
+    warnings: ['Prix de revient calculé depuis l’historique des opérations.'],
   });
 }
 
@@ -1219,6 +1218,67 @@ function calculatePositionTaxLotGainCents({
 
     currentValueCents += latestValuations.get(positionId) ?? 0;
     costBasisCents += costBasis.byPositionId.get(positionId) ?? 0;
+  }
+
+  return {
+    gainCents: currentValueCents - costBasisCents,
+    status: 'complete',
+  };
+}
+
+function calculateTransactionCostBasisGainCents({
+  accountKind,
+  estimatedAt,
+  positions,
+  transactions,
+  valuationSnapshots,
+}: {
+  accountKind: PortfolioAccountKind;
+  estimatedAt?: Date | undefined;
+  positions: readonly PortfolioPositionSummary[];
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+}): TaxLotGainResult {
+  if (positions.length === 0 || transactions.length === 0) {
+    return { status: 'incomplete' };
+  }
+
+  const latestValuations = getLatestValuationCentsByPositionId(
+    valuationSnapshots,
+    estimatedAt,
+  );
+  const valuedInvestablePositions = positions.filter(
+    (position) =>
+      position.assetType !== PORTFOLIO_POSITION_ASSET_TYPES.cash &&
+      (latestValuations.get(position.id) ?? 0) > 0,
+  );
+
+  if (valuedInvestablePositions.length === 0) {
+    return { status: 'incomplete' };
+  }
+
+  const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
+    accountKind,
+    positions,
+    transactions,
+  );
+  let currentValueCents = 0;
+  let costBasisCents = 0;
+
+  for (const position of valuedInvestablePositions) {
+    const latestValueCents = latestValuations.get(position.id) ?? 0;
+    const costBasis = costBasisByPositionId.get(position.id);
+
+    if (
+      !costBasis ||
+      !isHeldCostBasis(costBasis) ||
+      !isCoherentValuedCostBasis(costBasis, latestValueCents)
+    ) {
+      return { status: 'incomplete' };
+    }
+
+    currentValueCents += latestValueCents;
+    costBasisCents += costBasis.costBasisCents;
   }
 
   return {
