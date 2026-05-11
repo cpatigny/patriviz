@@ -466,7 +466,7 @@ describe('portfolio account actions', () => {
         formData,
       ),
     ).resolves.toEqual({
-      message: 'Hypothèses fiscales mises à jour.',
+      message: 'Paramètres fiscaux mis à jour.',
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
@@ -533,7 +533,7 @@ describe('portfolio account actions', () => {
         formData,
       ),
     ).resolves.toMatchObject({
-      message: 'Hypothèses fiscales mises à jour.',
+      message: 'Paramètres fiscaux mis à jour.',
       status: 'success',
     });
 
@@ -594,7 +594,7 @@ describe('portfolio account actions', () => {
         formData,
       ),
     ).resolves.toEqual({
-      message: 'Hypothèses fiscales mises à jour.',
+      message: 'Paramètres fiscaux mis à jour.',
       perAnnuityStartAgeError: null,
       perAnnuityTypeError: null,
       perContributionDeductibilityError: null,

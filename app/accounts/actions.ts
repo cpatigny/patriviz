@@ -202,7 +202,7 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
   revalidatePath(APP_ROUTES.accounts);
 
   return actionSuccessState({
-    message: 'Hypothèses fiscales mises à jour.',
+    message: 'Paramètres fiscaux mis à jour.',
     perAnnuityStartAgeError: null,
     perAnnuityTypeError: null,
     perContributionDeductibilityError: null,

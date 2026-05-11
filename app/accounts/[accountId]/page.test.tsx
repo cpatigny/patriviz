@@ -107,7 +107,7 @@ jest.mock('./account-summary-cards', () => ({
 
 jest.mock('./account-tax-assumptions-card', () => ({
   AccountTaxAssumptionsCard: () => (
-    <section>Hypothèses fiscales du compte</section>
+    <section>Paramètres fiscaux du compte</section>
   ),
 }));
 

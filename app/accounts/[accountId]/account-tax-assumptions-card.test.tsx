@@ -37,7 +37,7 @@ describe('AccountTaxAssumptionsCard', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Hypothèses fiscales' }),
+      screen.getByRole('heading', { name: 'Paramètres fiscaux du compte' }),
     ).toBeVisible();
     expect(screen.getByText('Mode de sortie')).toBeVisible();
     expect(screen.getByText('Versements PER')).toBeVisible();
@@ -45,6 +45,12 @@ describe('AccountTaxAssumptionsCard', () => {
     expect(
       screen.getByText('Versements déduits du revenu imposable'),
     ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveClass(
+      'bg-white',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Enregistrer' }).querySelector('svg'),
+    ).not.toBeNull();
   });
 
   it('renders PER annuity assumptions only for annuity exits', () => {

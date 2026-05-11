@@ -1391,7 +1391,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   );
 
   await expect(
-    page.getByRole('heading', { name: 'Hypothèses fiscales' }),
+    page.getByRole('heading', { name: 'Paramètres fiscaux du compte' }),
   ).toBeVisible();
   await expect(page.getByLabel('Mode de sortie')).toContainText(
     'Non renseigné',

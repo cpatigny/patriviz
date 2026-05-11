@@ -1,8 +1,9 @@
 'use client';
 
 import { useActionState, useId, useState } from 'react';
+import { Save } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
@@ -133,7 +134,7 @@ function AccountTaxAssumptionsForm({
       <div className="space-y-5">
         <div className="space-y-2">
           <CardLabel>Fiscalité</CardLabel>
-          <CardTitle size="lg">Hypothèses fiscales</CardTitle>
+          <CardTitle size="lg">Paramètres fiscaux du compte</CardTitle>
           <CardDescription>
             Ces paramètres décrivent le mode de sortie prévu pour les
             estimations fiscales du compte.
@@ -192,10 +193,20 @@ function AccountTaxAssumptionsForm({
           />
 
           <div className="flex items-end lg:col-span-2">
-            <Button type="submit" size="lg" disabled={pending || readOnly}>
-              {pending ? <LoadingSpinner /> : null}
+            <ActionButton
+              type="submit"
+              variant="primary"
+              disabled={pending || readOnly}
+              iconStart={
+                pending ? (
+                  <LoadingSpinner />
+                ) : (
+                  <Save aria-hidden="true" className="h-4 w-4" />
+                )
+              }
+            >
               Enregistrer
-            </Button>
+            </ActionButton>
           </div>
         </form>
       </div>
