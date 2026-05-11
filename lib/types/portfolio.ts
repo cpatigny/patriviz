@@ -9,6 +9,9 @@ import type {
   PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+  PORTFOLIO_TAX_LOT_REGIMES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_VALUATION_SOURCES,
@@ -37,6 +40,15 @@ export type PortfolioPerContributionDeductibility =
 
 export type PortfolioPerAnnuityType =
   (typeof PORTFOLIO_PER_ANNUITY_TYPES)[keyof typeof PORTFOLIO_PER_ANNUITY_TYPES];
+
+export type PortfolioTaxLotKind =
+  (typeof PORTFOLIO_TAX_LOT_KINDS)[keyof typeof PORTFOLIO_TAX_LOT_KINDS];
+
+export type PortfolioTaxLotProductType =
+  (typeof PORTFOLIO_TAX_LOT_PRODUCT_TYPES)[keyof typeof PORTFOLIO_TAX_LOT_PRODUCT_TYPES];
+
+export type PortfolioTaxLotRegime =
+  (typeof PORTFOLIO_TAX_LOT_REGIMES)[keyof typeof PORTFOLIO_TAX_LOT_REGIMES];
 
 export type PortfolioValuationSource =
   (typeof PORTFOLIO_VALUATION_SOURCES)[keyof typeof PORTFOLIO_VALUATION_SOURCES];
@@ -129,6 +141,30 @@ export type PortfolioValuationSnapshotSummary = {
   updatedAt: Date;
   valuedAt: Date;
   value: string;
+};
+
+export type PortfolioTaxLotSummary = {
+  acquiredAt: Date;
+  amount: string | null;
+  availableAt: Date | null;
+  costBasisAmount: string | null;
+  createdAt: Date;
+  currency: string;
+  disposedAt: Date | null;
+  feeAmount: string | null;
+  id: string;
+  kind: PortfolioTaxLotKind;
+  notes: string | null;
+  portfolioAccountId: string;
+  portfolioPositionId: string | null;
+  productType: PortfolioTaxLotProductType | null;
+  quantity: string | null;
+  socialContributionsPaidAmount: string | null;
+  sourceTransactionId: string | null;
+  taxableProductAmount: string | null;
+  taxRegime: PortfolioTaxLotRegime;
+  unitPrice: string | null;
+  updatedAt: Date;
 };
 
 export type PortfolioPositionLatestValuationSummary = {

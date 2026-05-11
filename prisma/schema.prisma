@@ -93,6 +93,52 @@ enum PortfolioPerAnnuityType {
   LIFE_ANNUITY
 }
 
+enum PortfolioTaxLotKind {
+  CASH_CONTRIBUTION
+  CASH_WITHDRAWAL
+  SECURITY_ACQUISITION
+  SECURITY_DISPOSAL
+  CRYPTO_ACQUISITION
+  CRYPTO_DISPOSAL
+  CRYPTO_CONVERSION
+  LIFE_INSURANCE_PRE_2017_PREMIUM
+  LIFE_INSURANCE_POST_2017_PREMIUM
+  LIFE_INSURANCE_PRODUCT
+  LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID
+  PER_DEDUCTED_PAYMENT
+  PER_NON_DEDUCTED_PAYMENT
+  PER_EMPLOYER_PAYMENT
+  EMPLOYEE_SAVINGS_PAYMENT
+  EMPLOYEE_SAVINGS_PRODUCT
+  TRANSFER_IN
+  TRANSFER_OUT
+}
+
+enum PortfolioTaxLotProductType {
+  CASH
+  SECURITY
+  CRYPTO_ASSET
+  EURO_FUND
+  UNIT_LINKED
+  FUND
+  EMPLOYEE_SAVINGS_UNIT
+  RETIREMENT_COMPARTMENT
+  OTHER
+}
+
+enum PortfolioTaxLotRegime {
+  UNKNOWN
+  EXEMPT
+  PFU
+  CAPITAL_GAINS
+  SOCIAL_CONTRIBUTIONS_ONLY
+  LIFE_INSURANCE_PRE_2017
+  LIFE_INSURANCE_POST_2017
+  DEDUCTED_CONTRIBUTION
+  NON_DEDUCTED_CONTRIBUTION
+  EMPLOYEE_SAVINGS_LOCKED
+}
+
 model Profile {
   id                    String                 @id @default(cuid())
   displayName           String?
@@ -161,24 +207,25 @@ model VerificationToken {
 }
 
 model PortfolioAccount {
-  id                           String                               @id @default(cuid())
-  profileId                    String
-  name                         String
-  kind                         PortfolioAccountKind
-  institution                  String?
-  openedAt                     DateTime                             @db.Date
-  taxExitMode                  PortfolioTaxExitMode?
-  perContributionDeductibility PortfolioPerContributionDeductibility?
+  id                              String                                 @id @default(cuid())
+  profileId                       String
+  name                            String
+  kind                            PortfolioAccountKind
+  institution                     String?
+  openedAt                        DateTime                               @db.Date
+  taxExitMode                     PortfolioTaxExitMode?
+  perContributionDeductibility    PortfolioPerContributionDeductibility?
   perDeductedContributionShareBps Int?
-  perAnnuityType               PortfolioPerAnnuityType?
-  perAnnuityStartAge           Int?
-  currency                     String                               @default("EUR")
-  isArchived                   Boolean                              @default(false)
-  createdAt                    DateTime                             @default(now())
-  updatedAt                    DateTime                             @updatedAt
-  profile                      Profile                              @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  positions                    PortfolioPosition[]
-  transactions                 PortfolioTransaction[]
+  perAnnuityType                  PortfolioPerAnnuityType?
+  perAnnuityStartAge              Int?
+  currency                        String                                 @default("EUR")
+  isArchived                      Boolean                                @default(false)
+  createdAt                       DateTime                               @default(now())
+  updatedAt                       DateTime                               @updatedAt
+  profile                         Profile                                @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  positions                       PortfolioPosition[]
+  transactions                    PortfolioTransaction[]
+  taxLots                         PortfolioTaxLot[]
 
   @@index([profileId, kind])
 }
@@ -206,6 +253,7 @@ model PortfolioPosition {
   portfolioAccount    PortfolioAccount             @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   transactions        PortfolioTransaction[]
   valuationSnapshots  PortfolioValuationSnapshot[]
+  taxLots             PortfolioTaxLot[]
 
   @@index([portfolioAccountId, isArchived, createdAt])
 }
@@ -231,6 +279,7 @@ model PortfolioTransaction {
   updatedAt           DateTime                    @updatedAt
   portfolioAccount    PortfolioAccount            @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   portfolioPosition   PortfolioPosition?          @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
+  taxLots             PortfolioTaxLot[]
 
   @@index([portfolioAccountId, executedAt, createdAt])
   @@index([portfolioPositionId, executedAt, createdAt])
@@ -248,4 +297,37 @@ model PortfolioValuationSnapshot {
   portfolioPosition   PortfolioPosition        @relation(fields: [portfolioPositionId], references: [id], onDelete: Restrict)
 
   @@unique([portfolioPositionId, valuedAt])
+}
+
+model PortfolioTaxLot {
+  id                            String                      @id @default(cuid())
+  portfolioAccountId            String
+  portfolioPositionId           String?
+  sourceTransactionId           String?
+  kind                          PortfolioTaxLotKind
+  productType                   PortfolioTaxLotProductType?
+  taxRegime                     PortfolioTaxLotRegime       @default(UNKNOWN)
+  amount                        Decimal?                    @db.Decimal(20, 2)
+  taxableProductAmount          Decimal?                    @db.Decimal(20, 2)
+  costBasisAmount               Decimal?                    @db.Decimal(20, 2)
+  socialContributionsPaidAmount Decimal?                    @db.Decimal(20, 2)
+  quantity                      Decimal?                    @db.Decimal(20, 8)
+  unitPrice                     Decimal?                    @db.Decimal(20, 8)
+  feeAmount                     Decimal?                    @db.Decimal(20, 2)
+  currency                      String                      @default("EUR")
+  acquiredAt                    DateTime                    @db.Date
+  availableAt                   DateTime?                   @db.Date
+  disposedAt                    DateTime?                   @db.Date
+  notes                         String?
+  metadata                      Json?
+  createdAt                     DateTime                    @default(now())
+  updatedAt                     DateTime                    @updatedAt
+  portfolioAccount              PortfolioAccount            @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  portfolioPosition             PortfolioPosition?          @relation(fields: [portfolioPositionId], references: [id], onDelete: SetNull)
+  sourceTransaction             PortfolioTransaction?       @relation(fields: [sourceTransactionId], references: [id], onDelete: SetNull)
+
+  @@index([portfolioAccountId, acquiredAt, createdAt])
+  @@index([portfolioPositionId, acquiredAt])
+  @@index([sourceTransactionId])
+  @@index([kind, taxRegime])
 }

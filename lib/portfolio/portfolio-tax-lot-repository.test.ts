@@ -1,0 +1,199 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import {
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+  PORTFOLIO_TAX_LOT_REGIMES,
+} from '@/lib/constants/portfolio';
+import type * as PortfolioTaxLotRepositoryModule from './portfolio-tax-lot-repository';
+
+jest.mock('server-only', () => ({}));
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    $transaction: jest.fn(),
+    portfolioTaxLot: {
+      findMany: jest.fn(),
+    },
+  },
+}));
+
+const { prisma } = jest.requireMock('@/lib/prisma') as {
+  prisma: {
+    $transaction: jest.MockedFunction<TransactionMock>;
+    portfolioTaxLot: {
+      findMany: jest.MockedFunction<FindManyMock>;
+    };
+  };
+};
+const {
+  createPrismaPortfolioTaxLot,
+  listPrismaPortfolioTaxLotsByAccountIdForProfile,
+} = jest.requireActual<typeof PortfolioTaxLotRepositoryModule>(
+  './portfolio-tax-lot-repository',
+);
+const prismaMock = prisma as {
+  $transaction: jest.MockedFunction<TransactionMock>;
+  portfolioTaxLot: {
+    findMany: jest.MockedFunction<FindManyMock>;
+  };
+};
+
+type FindManyMock = (args: unknown) => Promise<unknown[]>;
+type TransactionMock = (
+  callback: (client: unknown) => unknown,
+) => Promise<unknown>;
+type FindFirstMock = (args: unknown) => Promise<{ id: string } | null>;
+type CreateTaxLotMock = (args: unknown) => Promise<unknown>;
+
+describe('portfolio tax lot repository', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('lists owned active account tax lots and maps decimal fields to strings', async () => {
+    prismaMock.portfolioTaxLot.findMany.mockResolvedValueOnce([
+      createTaxLotRow({
+        amount: createDecimal('1000'),
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+      }),
+    ]);
+
+    await expect(
+      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject([
+      {
+        amount: '1000',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+      },
+    ]);
+    expect(prismaMock.portfolioTaxLot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          portfolioAccountId: 'account-1',
+          portfolioAccount: expect.objectContaining({
+            isArchived: false,
+            profileId: 'profile-1',
+          }),
+        }),
+      }),
+    );
+  });
+
+  it('creates a tax lot only after confirming account ownership', async () => {
+    const transaction = {
+      portfolioAccount: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce({ id: 'account-1' }),
+      },
+      portfolioTaxLot: {
+        create: (
+          jest.fn() as jest.MockedFunction<CreateTaxLotMock>
+        ).mockResolvedValueOnce(
+          createTaxLotRow({
+            amount: createDecimal('1000'),
+            kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+            productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund,
+            taxRegime: PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017,
+          }),
+        ),
+      },
+    };
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      createPrismaPortfolioTaxLot({
+        acquiredAt: new Date('2016-01-02T00:00:00.000Z'),
+        amount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+        portfolioAccountId: 'account-1',
+        productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund,
+        profileId: 'profile-1',
+        taxRegime: PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017,
+      }),
+    ).resolves.toMatchObject({
+      amount: '1000',
+      kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+      productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund,
+      taxRegime: PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017,
+    });
+    expect(transaction.portfolioAccount.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'account-1',
+          isArchived: false,
+          profileId: 'profile-1',
+        }),
+      }),
+    );
+  });
+
+  it('does not create a tax lot when the account is inaccessible', async () => {
+    const transaction = {
+      portfolioAccount: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce(null),
+      },
+      portfolioTaxLot: {
+        create: jest.fn() as jest.MockedFunction<CreateTaxLotMock>,
+      },
+    };
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      createPrismaPortfolioTaxLot({
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        amount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toBeNull();
+    expect(transaction.portfolioTaxLot.create).not.toHaveBeenCalled();
+  });
+});
+
+function createDecimal(value: string) {
+  return {
+    toString: () => value,
+  };
+}
+
+function createTaxLotRow(input: {
+  amount: { toString: () => string } | null;
+  kind: string;
+  productType?: string | null;
+  taxRegime?: string;
+}) {
+  return {
+    acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+    amount: input.amount,
+    availableAt: null,
+    costBasisAmount: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: null,
+    id: 'tax-lot-1',
+    kind: input.kind,
+    notes: null,
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: null,
+    productType: input.productType ?? null,
+    quantity: null,
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: null,
+    taxRegime: input.taxRegime ?? PORTFOLIO_TAX_LOT_REGIMES.unknown,
+    unitPrice: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}

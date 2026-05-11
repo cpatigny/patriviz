@@ -43,6 +43,13 @@ const protectedPortfolioMutationRules = [
     ),
   },
   {
+    allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-tax-lot-repository.ts'),
+    ]),
+    label: 'tax lot writes',
+    pattern: new RegExp(`portfolioTaxLot\\.(${prismaWriteMethods})\\s*\\(`),
+  },
+  {
     allowedFiles: devOnlyPortfolioSqlFiles,
     label: 'raw portfolio account SQL writes',
     pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioAccount"/,

@@ -74,6 +74,53 @@ export const PORTFOLIO_PER_ANNUITY_TYPE_LABELS = {
   [PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity]: 'Rente viagère',
 } as const;
 
+export const PORTFOLIO_TAX_LOT_KINDS = {
+  cashContribution: 'CASH_CONTRIBUTION',
+  cashWithdrawal: 'CASH_WITHDRAWAL',
+  securityAcquisition: 'SECURITY_ACQUISITION',
+  securityDisposal: 'SECURITY_DISPOSAL',
+  cryptoAcquisition: 'CRYPTO_ACQUISITION',
+  cryptoDisposal: 'CRYPTO_DISPOSAL',
+  cryptoConversion: 'CRYPTO_CONVERSION',
+  lifeInsurancePre2017Premium: 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+  lifeInsurancePost2017Premium: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+  lifeInsuranceProduct: 'LIFE_INSURANCE_PRODUCT',
+  lifeInsuranceSocialContributionsPaid:
+    'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+  perDeductedPayment: 'PER_DEDUCTED_PAYMENT',
+  perNonDeductedPayment: 'PER_NON_DEDUCTED_PAYMENT',
+  perEmployerPayment: 'PER_EMPLOYER_PAYMENT',
+  employeeSavingsPayment: 'EMPLOYEE_SAVINGS_PAYMENT',
+  employeeSavingsProduct: 'EMPLOYEE_SAVINGS_PRODUCT',
+  transferIn: 'TRANSFER_IN',
+  transferOut: 'TRANSFER_OUT',
+} as const;
+
+export const PORTFOLIO_TAX_LOT_PRODUCT_TYPES = {
+  cash: 'CASH',
+  security: 'SECURITY',
+  cryptoAsset: 'CRYPTO_ASSET',
+  euroFund: 'EURO_FUND',
+  unitLinked: 'UNIT_LINKED',
+  fund: 'FUND',
+  employeeSavingsUnit: 'EMPLOYEE_SAVINGS_UNIT',
+  retirementCompartment: 'RETIREMENT_COMPARTMENT',
+  other: 'OTHER',
+} as const;
+
+export const PORTFOLIO_TAX_LOT_REGIMES = {
+  unknown: 'UNKNOWN',
+  exempt: 'EXEMPT',
+  pfu: 'PFU',
+  capitalGains: 'CAPITAL_GAINS',
+  socialContributionsOnly: 'SOCIAL_CONTRIBUTIONS_ONLY',
+  lifeInsurancePre2017: 'LIFE_INSURANCE_PRE_2017',
+  lifeInsurancePost2017: 'LIFE_INSURANCE_POST_2017',
+  deductedContribution: 'DEDUCTED_CONTRIBUTION',
+  nonDeductedContribution: 'NON_DEDUCTED_CONTRIBUTION',
+  employeeSavingsLocked: 'EMPLOYEE_SAVINGS_LOCKED',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

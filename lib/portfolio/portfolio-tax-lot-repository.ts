@@ -1,0 +1,168 @@
+/**
+ * @fileoverview Prisma-backed portfolio tax-lot repository helpers.
+ */
+
+import 'server-only';
+
+import type { Prisma } from '@/lib/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
+import type {
+  PortfolioTaxLotKind,
+  PortfolioTaxLotProductType,
+  PortfolioTaxLotRegime,
+  PortfolioTaxLotSummary,
+} from '@/lib/types/portfolio';
+
+import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
+
+export type PersistPortfolioTaxLotInput = {
+  acquiredAt: Date;
+  amount?: string | null;
+  availableAt?: Date | null;
+  costBasisAmount?: string | null;
+  currency?: string;
+  disposedAt?: Date | null;
+  feeAmount?: string | null;
+  kind: PortfolioTaxLotKind;
+  metadata?: Prisma.InputJsonValue;
+  notes?: string | null;
+  portfolioAccountId: string;
+  portfolioPositionId?: string | null;
+  productType?: PortfolioTaxLotProductType | null;
+  profileId: string;
+  quantity?: string | null;
+  socialContributionsPaidAmount?: string | null;
+  sourceTransactionId?: string | null;
+  taxableProductAmount?: string | null;
+  taxRegime?: PortfolioTaxLotRegime;
+  unitPrice?: string | null;
+};
+
+/**
+ * Lists tax lots for one active account owned by a profile.
+ *
+ * @param input Scoped profile and account identifiers.
+ * @returns Tax lots sorted by acquisition date, or an empty list when the
+ * account is inaccessible.
+ */
+export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
+  accountId: string;
+  profileId: string;
+}): Promise<PortfolioTaxLotSummary[]> {
+  return prisma.portfolioTaxLot
+    .findMany({
+      orderBy: [{ acquiredAt: 'asc' }, { createdAt: 'asc' }],
+      select: portfolioTaxLotSelect,
+      where: {
+        portfolioAccountId: input.accountId,
+        portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+          input.profileId,
+        ),
+      },
+    })
+    .then((taxLots) => taxLots.map(mapPortfolioTaxLot));
+}
+
+/**
+ * Creates one tax lot for an active account owned by a profile.
+ *
+ * @param input Normalized tax-lot payload.
+ * @returns Created tax lot, or `null` when the account is inaccessible.
+ */
+export async function createPrismaPortfolioTaxLot(
+  input: PersistPortfolioTaxLotInput,
+): Promise<PortfolioTaxLotSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.findFirst({
+      select: { id: true },
+      where: {
+        id: input.portfolioAccountId,
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    const taxLot = await transaction.portfolioTaxLot.create({
+      data: {
+        acquiredAt: input.acquiredAt,
+        amount: nullable(input.amount),
+        availableAt: nullable(input.availableAt),
+        costBasisAmount: nullable(input.costBasisAmount),
+        currency: input.currency ?? 'EUR',
+        disposedAt: nullable(input.disposedAt),
+        feeAmount: nullable(input.feeAmount),
+        kind: input.kind,
+        ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+        notes: nullable(input.notes),
+        portfolioAccountId: account.id,
+        portfolioPositionId: nullable(input.portfolioPositionId),
+        productType: nullable(input.productType),
+        quantity: nullable(input.quantity),
+        socialContributionsPaidAmount: nullable(
+          input.socialContributionsPaidAmount,
+        ),
+        sourceTransactionId: nullable(input.sourceTransactionId),
+        taxableProductAmount: nullable(input.taxableProductAmount),
+        taxRegime: input.taxRegime ?? 'UNKNOWN',
+        unitPrice: nullable(input.unitPrice),
+      },
+      select: portfolioTaxLotSelect,
+    });
+
+    return mapPortfolioTaxLot(taxLot);
+  });
+}
+
+const portfolioTaxLotSelect = {
+  acquiredAt: true,
+  amount: true,
+  availableAt: true,
+  costBasisAmount: true,
+  createdAt: true,
+  currency: true,
+  disposedAt: true,
+  feeAmount: true,
+  id: true,
+  kind: true,
+  notes: true,
+  portfolioAccountId: true,
+  portfolioPositionId: true,
+  productType: true,
+  quantity: true,
+  socialContributionsPaidAmount: true,
+  sourceTransactionId: true,
+  taxableProductAmount: true,
+  taxRegime: true,
+  unitPrice: true,
+  updatedAt: true,
+} as const;
+
+function mapPortfolioTaxLot(
+  taxLot: Prisma.PortfolioTaxLotGetPayload<{
+    select: typeof portfolioTaxLotSelect;
+  }>,
+): PortfolioTaxLotSummary {
+  return {
+    ...taxLot,
+    amount: decimalToString(taxLot.amount),
+    costBasisAmount: decimalToString(taxLot.costBasisAmount),
+    feeAmount: decimalToString(taxLot.feeAmount),
+    quantity: decimalToString(taxLot.quantity),
+    socialContributionsPaidAmount: decimalToString(
+      taxLot.socialContributionsPaidAmount,
+    ),
+    taxableProductAmount: decimalToString(taxLot.taxableProductAmount),
+    unitPrice: decimalToString(taxLot.unitPrice),
+  };
+}
+
+function decimalToString(value: { toString: () => string } | null) {
+  return value?.toString() ?? null;
+}
+
+function nullable<T>(value: T | null | undefined) {
+  return value ?? null;
+}

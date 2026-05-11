@@ -19,7 +19,7 @@ if (hasHelpFlag(process.argv)) {
 cleanPortfolioData()
   .then((summary) => {
     console.log(
-      `Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations.`,
+      `Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} tax lots.`,
     );
   })
   .catch((error) => {
@@ -34,6 +34,7 @@ cleanPortfolioData()
  *   profileId: string;
  *   accounts: number;
  *   positions: number;
+ *   taxLots: number;
  *   transactions: number;
  *   valuationSnapshots: number;
  * }>} Deleted row counts with target profile id.

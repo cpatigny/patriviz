@@ -40,6 +40,9 @@ import type {
   PortfolioAccountSummary,
   PortfolioTaxExitMode,
   PortfolioPositionSummary,
+  PortfolioTaxLotKind,
+  PortfolioTaxLotProductType,
+  PortfolioTaxLotRegime,
   PortfolioTransactionKind,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
@@ -79,6 +82,7 @@ export async function disconnectTestDb() {
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
+  await pool.query('DELETE FROM "PortfolioTaxLot"');
   await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
   await pool.query('DELETE FROM "PortfolioPosition"');
@@ -1268,6 +1272,41 @@ export async function seedPortfolioPosition(input: {
   );
 
   return result.rows[0] as PortfolioPositionSummary;
+}
+
+/**
+ * Inserts one tax lot for fiscal-history integration and E2E fixtures.
+ */
+export async function seedPortfolioTaxLot(input: {
+  accountId: string;
+  acquiredAt: Date;
+  amount?: string | null;
+  costBasisAmount?: string | null;
+  kind: PortfolioTaxLotKind;
+  positionId?: string | null;
+  productType?: PortfolioTaxLotProductType | null;
+  socialContributionsPaidAmount?: string | null;
+  taxRegime?: PortfolioTaxLotRegime | null;
+}) {
+  const result = await pool.query(
+    `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "costBasisAmount", "socialContributionsPaidAmount", "acquiredAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, NOW(), NOW())
+     RETURNING "id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "costBasisAmount", "socialContributionsPaidAmount", "acquiredAt", "createdAt", "updatedAt"`,
+    [
+      randomUUID(),
+      input.accountId,
+      input.positionId ?? null,
+      input.kind,
+      input.productType ?? null,
+      input.taxRegime ?? null,
+      input.amount ?? null,
+      input.costBasisAmount ?? null,
+      input.socialContributionsPaidAmount ?? null,
+      input.acquiredAt,
+    ],
+  );
+
+  return result.rows[0] as Record<string, unknown>;
 }
 
 /**

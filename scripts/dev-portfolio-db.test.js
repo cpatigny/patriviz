@@ -27,6 +27,7 @@ describe('dev portfolio database helpers', () => {
     ).resolves.toEqual({
       accounts: 0,
       positions: 0,
+      taxLots: 0,
       transactions: 0,
       valuationSnapshots: 0,
     });
@@ -43,19 +44,22 @@ describe('dev portfolio database helpers', () => {
       { rowCount: 4, rows: [] },
       { rowCount: 3, rows: [] },
       { rowCount: 2, rows: [] },
+      { rowCount: 2, rows: [] },
     ]);
 
     await expect(
       deletePortfolioDataForProfile(client, 'profile-1'),
     ).resolves.toEqual({
       accounts: 2,
-      positions: 3,
-      transactions: 4,
-      valuationSnapshots: 5,
+      positions: 2,
+      taxLots: 5,
+      transactions: 3,
+      valuationSnapshots: 4,
     });
 
     expect(client.query.mock.calls.map(([sql]) => normalizeSql(sql))).toEqual([
       'SELECT "id" FROM "PortfolioAccount" WHERE "profileId" = $1',
+      'DELETE FROM "PortfolioTaxLot" WHERE "portfolioAccountId" = ANY($1::text[])',
       'DELETE FROM "PortfolioValuationSnapshot" WHERE "portfolioPositionId" IN ( SELECT "id" FROM "PortfolioPosition" WHERE "portfolioAccountId" = ANY($1::text[]) )',
       'DELETE FROM "PortfolioTransaction" WHERE "portfolioAccountId" = ANY($1::text[])',
       'DELETE FROM "PortfolioPosition" WHERE "portfolioAccountId" = ANY($1::text[])',

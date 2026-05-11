@@ -101,6 +101,7 @@ async function resolveTargetProfileId(client, argv) {
  * @returns {Promise<{
  *   accounts: number;
  *   positions: number;
+ *   taxLots: number;
  *   transactions: number;
  *   valuationSnapshots: number;
  * }>} Deleted row counts.
@@ -116,11 +117,16 @@ async function deletePortfolioDataForProfile(client, profileId) {
     return {
       accounts: 0,
       positions: 0,
+      taxLots: 0,
       transactions: 0,
       valuationSnapshots: 0,
     };
   }
 
+  const taxLots = await client.query(
+    'DELETE FROM "PortfolioTaxLot" WHERE "portfolioAccountId" = ANY($1::text[])',
+    [accountIds],
+  );
   const valuationSnapshots = await client.query(
     `DELETE FROM "PortfolioValuationSnapshot"
      WHERE "portfolioPositionId" IN (
@@ -145,6 +151,7 @@ async function deletePortfolioDataForProfile(client, profileId) {
   return {
     accounts: accounts.rowCount,
     positions: positions.rowCount,
+    taxLots: taxLots.rowCount,
     transactions: transactions.rowCount,
     valuationSnapshots: valuationSnapshots.rowCount,
   };
