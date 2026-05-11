@@ -1247,6 +1247,7 @@ describe('portfolio tax estimates', () => {
       missingInputs: [],
       ruleEffectiveFrom: '2026-01-01',
       ruleEffectiveTo: null,
+      ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
       ruleId: 'PFU_2026_CAPITAL_INCOME',
       ruleLabel: 'PEA de moins de 5 ans : PFU estimé sur les gains',
       scenario: 'FULL_LIQUIDATION_TODAY',
@@ -1283,6 +1284,7 @@ describe('portfolio tax estimates', () => {
         missingInputs: [],
         ruleEffectiveFrom: '2026-01-01',
         ruleEffectiveTo: null,
+        ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
         ruleId: 'PFU_2026_CAPITAL_INCOME',
         ruleLabel:
           'PEA de plus de 5 ans : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains',

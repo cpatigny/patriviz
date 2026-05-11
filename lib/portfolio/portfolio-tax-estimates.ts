@@ -176,6 +176,7 @@ export type PortfolioTaxCalculationMethod = {
   missingInputs: TaxEstimateMissingInput[];
   ruleEffectiveFrom: string | null;
   ruleEffectiveTo: string | null;
+  ruleDisplayLabel: string;
   ruleId: string | null;
   ruleLabel: string;
   scenario: TaxEstimateScenario;
@@ -739,6 +740,7 @@ function createTaxCalculationMethod({
     missingInputs,
     ruleEffectiveFrom: rule?.effectiveFrom ?? null,
     ruleEffectiveTo: rule?.effectiveTo ?? null,
+    ruleDisplayLabel: rule?.label ?? ruleLabel,
     ruleId,
     ruleLabel,
     scenario,

@@ -393,7 +393,7 @@ function TaxCalculationMethodSection({
       </span>
       {calculationMethod.ruleId ? (
         <span className="mt-1 block text-xs leading-5">
-          Règle fiscale : {calculationMethod.ruleId}
+          Règle fiscale : {calculationMethod.ruleDisplayLabel}
           {calculationMethod.ruleEffectiveFrom
             ? ` depuis le ${formatRuleDate(calculationMethod.ruleEffectiveFrom)}`
             : ''}
