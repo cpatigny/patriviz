@@ -172,6 +172,7 @@ export type PortfolioUnrealizedGainTaxEstimateInput = {
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
   perAnnuityStartAge?: number | null | undefined;
   perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
@@ -217,6 +218,7 @@ export type PortfolioAccountTaxEstimateInput = {
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
   perAnnuityStartAge?: number | null | undefined;
   perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
   positions: readonly PortfolioPositionSummary[];
@@ -925,6 +927,7 @@ function calculatePerTaxEstimate(
       grossValueCents,
       perAnnuityStartAge: input.perAnnuityStartAge,
       perContributionDeductibility: input.perContributionDeductibility,
+      perDeductedContributionShareBps: input.perDeductedContributionShareBps,
       taxProfile,
     });
 
@@ -967,6 +970,7 @@ function calculatePerTaxEstimate(
   const perCapitalTax = calculatePerCapitalTax({
     grossValueCents,
     perContributionDeductibility: input.perContributionDeductibility,
+    perDeductedContributionShareBps: input.perDeductedContributionShareBps,
     taxProfile,
     taxableGainCents,
     transactions: input.transactions,
@@ -994,6 +998,7 @@ function calculatePerTaxEstimate(
 function calculatePerCapitalTax({
   grossValueCents,
   perContributionDeductibility,
+  perDeductedContributionShareBps,
   taxProfile,
   taxableGainCents,
   transactions,
@@ -1003,6 +1008,7 @@ function calculatePerCapitalTax({
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perDeductedContributionShareBps: number | null | undefined;
   taxProfile: PortfolioTaxProfile;
   taxableGainCents: number;
   transactions: readonly PortfolioTransactionSummary[];
@@ -1067,9 +1073,27 @@ function calculatePerCapitalTax({
     perContributionDeductibility ===
     PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
   ) {
-    status = 'partial';
-    missingInputs.push('missing_per_contribution_split');
-    warnings.push(PER_MIXED_CONTRIBUTIONS_WARNING);
+    const deductedShare = getDeductedContributionShare(
+      perDeductedContributionShareBps,
+    );
+
+    if (deductedShare === null) {
+      status = 'partial';
+      missingInputs.push('missing_per_contribution_split');
+      warnings.push(PER_MIXED_CONTRIBUTIONS_WARNING);
+    } else if (deductedShare > 0 && taxProfile.marginalIncomeTaxRate === null) {
+      status = 'partial';
+      missingInputs.push('missing_marginal_income_tax_rate');
+      warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
+    } else {
+      capitalTaxCents = applyRate(
+        capitalPartCents,
+        deductedShare * (taxProfile.marginalIncomeTaxRate ?? 0),
+      );
+      warnings.push(
+        `Versements mixtes : ${formatTaxRate(deductedShare)} de la part correspondant aux versements est estimée déduite et imposée avec le taux marginal d’imposition renseigné.`,
+      );
+    }
   }
 
   return {
@@ -1091,6 +1115,7 @@ function calculatePerAnnuityTax({
   grossValueCents,
   perAnnuityStartAge,
   perContributionDeductibility,
+  perDeductedContributionShareBps,
   taxProfile,
 }: {
   grossValueCents: number;
@@ -1099,6 +1124,7 @@ function calculatePerAnnuityTax({
     | PortfolioPerContributionDeductibility
     | null
     | undefined;
+  perDeductedContributionShareBps: number | null | undefined;
   taxProfile: PortfolioTaxProfile;
 }): {
   confidence: TaxEstimateConfidence;
@@ -1151,6 +1177,40 @@ function calculatePerAnnuityTax({
     warnings.push(
       `Versements non déduits : ${formatTaxRate(taxableFraction)} de la rente est estimé imposable selon l’âge au premier versement, avec un taux marginal d’imposition de ${formatTaxRate(marginalIncomeTaxRate)} et des prélèvements sociaux de ${formatTaxRate(rule.socialContributionRate)}.`,
     );
+  }
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+  ) {
+    const deductedShare = getDeductedContributionShare(
+      perDeductedContributionShareBps,
+    );
+
+    if (deductedShare !== null) {
+      const deductedGrossValueCents = applyRate(grossValueCents, deductedShare);
+      const notDeductedGrossValueCents =
+        grossValueCents - deductedGrossValueCents;
+      const deductedTaxableBaseCents = applyRate(
+        deductedGrossValueCents,
+        1 - (rule.pensionIncomeAllowanceRate ?? 0),
+      );
+      const notDeductedTaxableBaseCents = applyRate(
+        notDeductedGrossValueCents,
+        taxableFraction,
+      );
+
+      taxableGainCents = deductedTaxableBaseCents + notDeductedTaxableBaseCents;
+      incomeTaxCents = applyRate(taxableGainCents, marginalIncomeTaxRate);
+      socialContributionCents =
+        applyRate(
+          deductedGrossValueCents,
+          (rule.socialContributionRate ?? 0) * taxableFraction,
+        ) + applyRate(notDeductedTaxableBaseCents, rule.socialContributionRate);
+      warnings.push(
+        `Versements mixtes : ${formatTaxRate(deductedShare)} de la rente est estimée issue de versements déduits. Cette part est estimée comme une pension après abattement de ${formatTaxRate(rule.pensionIncomeAllowanceRate)} ; le reste suit la fraction imposable selon l’âge au premier versement.`,
+      );
+    }
   }
 
   return {
@@ -1922,6 +1982,7 @@ function isEstimablePerAnnuityExit(
       | PortfolioPerContributionDeductibility
       | null
       | undefined;
+    perDeductedContributionShareBps?: number | null | undefined;
     taxExitMode?: PortfolioTaxExitMode | null | undefined;
   },
   taxProfile: PortfolioTaxProfile,
@@ -1940,8 +2001,26 @@ function isEstimablePerAnnuityExit(
     (input.perContributionDeductibility ===
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted ||
       input.perContributionDeductibility ===
-        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted)
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted ||
+      (input.perContributionDeductibility ===
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown &&
+        getDeductedContributionShare(input.perDeductedContributionShareBps) !==
+          null))
   );
+}
+
+function getDeductedContributionShare(
+  perDeductedContributionShareBps: number | null | undefined,
+) {
+  if (
+    typeof perDeductedContributionShareBps !== 'number' ||
+    perDeductedContributionShareBps < 0 ||
+    perDeductedContributionShareBps > 10000
+  ) {
+    return null;
+  }
+
+  return perDeductedContributionShareBps / 10000;
 }
 
 function getPerLifeAnnuityTaxableFraction(ageAtFirstPayment: number) {
@@ -1985,6 +2064,7 @@ function getNotEstimableWarning(
       | PortfolioPerContributionDeductibility
       | null
       | undefined;
+    perDeductedContributionShareBps?: number | null | undefined;
     perAnnuityStartAge?: number | null | undefined;
     perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
     taxExitMode?: PortfolioTaxExitMode | null | undefined;
@@ -2043,6 +2123,7 @@ function getNotEstimableMissingInputs(
       | PortfolioPerContributionDeductibility
       | null
       | undefined;
+    perDeductedContributionShareBps?: number | null | undefined;
     taxExitMode?: PortfolioTaxExitMode | null | undefined;
   },
   taxProfile: PortfolioTaxProfile = DEFAULT_PORTFOLIO_TAX_PROFILE,
@@ -2062,6 +2143,7 @@ function getPerMissingInputs(
       | PortfolioPerContributionDeductibility
       | null
       | undefined;
+    perDeductedContributionShareBps?: number | null | undefined;
     taxExitMode?: PortfolioTaxExitMode | null | undefined;
   },
   taxProfile: PortfolioTaxProfile,
@@ -2094,6 +2176,7 @@ function getPerAnnuityMissingInputs(
       | PortfolioPerContributionDeductibility
       | null
       | undefined;
+    perDeductedContributionShareBps?: number | null | undefined;
   },
   taxProfile: PortfolioTaxProfile,
 ): TaxEstimateMissingInput[] {
@@ -2101,15 +2184,26 @@ function getPerAnnuityMissingInputs(
 
   if (
     input.perContributionDeductibility ===
-    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown &&
+    getDeductedContributionShare(input.perDeductedContributionShareBps) === null
   ) {
     missingInputs.push('missing_per_contribution_split');
   }
 
-  if (
-    input.perContributionDeductibility &&
-    input.perContributionDeductibility !==
+  const deductedShare = getDeductedContributionShare(
+    input.perDeductedContributionShareBps,
+  );
+  const requiresMarginalIncomeTaxRate =
+    input.perContributionDeductibility ===
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted ||
+    input.perContributionDeductibility ===
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted ||
+    (input.perContributionDeductibility ===
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown &&
+      deductedShare !== null);
+
+  if (
+    requiresMarginalIncomeTaxRate &&
     taxProfile.marginalIncomeTaxRate === null
   ) {
     missingInputs.push('missing_marginal_income_tax_rate');

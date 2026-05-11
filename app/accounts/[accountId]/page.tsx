@@ -111,6 +111,8 @@ export default async function AccountDetailPage({
         perAnnuityStartAge: account.perAnnuityStartAge,
         perAnnuityType: account.perAnnuityType,
         perContributionDeductibility: account.perContributionDeductibility,
+        perDeductedContributionShareBps:
+          account.perDeductedContributionShareBps,
         positions: positionShells,
         taxExitMode: account.taxExitMode,
         taxProfile,
@@ -134,6 +136,7 @@ export default async function AccountDetailPage({
       perAnnuityStartAge: account.perAnnuityStartAge,
       perAnnuityType: account.perAnnuityType,
       perContributionDeductibility: account.perContributionDeductibility,
+      perDeductedContributionShareBps: account.perDeductedContributionShareBps,
       taxExitMode: account.taxExitMode,
       taxProfile,
       unrealizedGainLoss: accountUnrealizedGainLoss,

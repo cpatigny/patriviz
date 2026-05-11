@@ -662,7 +662,7 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('keeps PER mixed contribution treatment partial even when TMI is set', () => {
+  it('keeps PER mixed capital contribution treatment partial until contribution split is known', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
       estimatedAt: estimateDate,
@@ -687,6 +687,70 @@ describe('portfolio tax estimates', () => {
       confidence: 'low',
       estimatedTaxCents: 6280,
       missingInputs: ['missing_per_contribution_split'],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'partial',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('uses the deducted contribution split for PER mixed capital contributions', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      perDeductedContributionShareBps: 6000,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxProfile: tmi30TaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 95720,
+      confidence: 'medium',
+      estimatedTaxCents: 24280,
+      missingInputs: [],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('60');
+  });
+
+  it('keeps PER mixed capital tax partial when the split is known but TMI is missing', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      perDeductedContributionShareBps: 6000,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 113720,
+      confidence: 'low',
+      estimatedTaxCents: 6280,
+      missingInputs: ['missing_marginal_income_tax_rate'],
       ruleId: 'PER_CAPITAL_GAIN_2026',
       status: 'partial',
       taxableGainCents: 20000,
@@ -841,6 +905,36 @@ describe('portfolio tax estimates', () => {
       status: 'not_estimable',
     });
     expect(estimate.warnings.join(' ')).toContain('répartition');
+  });
+
+  it('uses the deducted contribution split for PER mixed life annuity tax', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      perDeductedContributionShareBps: 6000,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      taxProfile: tmi30TaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 86544,
+      confidence: 'low',
+      estimatedTaxCents: 33456,
+      missingInputs: [],
+      ruleId: 'PER_LIFE_ANNUITY_2026',
+      status: 'partial',
+      taxableGainCents: 84000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('60');
   });
 
   it('does not tax PER capital accounts without a positive measurable gain', () => {

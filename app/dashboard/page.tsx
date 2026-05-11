@@ -99,6 +99,7 @@ export default async function DashboardPage() {
       perAnnuityStartAge: account.perAnnuityStartAge,
       perAnnuityType: account.perAnnuityType,
       perContributionDeductibility: account.perContributionDeductibility,
+      perDeductedContributionShareBps: account.perDeductedContributionShareBps,
       positions,
       taxExitMode: account.taxExitMode,
       timeline: calculatePortfolioAccountValuationTimeline(
@@ -186,6 +187,8 @@ export default async function DashboardPage() {
                 perAnnuityType: account.perAnnuityType,
                 perContributionDeductibility:
                   account.perContributionDeductibility,
+                perDeductedContributionShareBps:
+                  account.perDeductedContributionShareBps,
                 positions: account.positions,
                 taxExitMode: account.taxExitMode,
                 taxProfile,
@@ -235,6 +238,8 @@ export default async function DashboardPage() {
         perAnnuityStartAge: account.perAnnuityStartAge,
         perAnnuityType: account.perAnnuityType,
         perContributionDeductibility: account.perContributionDeductibility,
+        perDeductedContributionShareBps:
+          account.perDeductedContributionShareBps,
         taxExitMode: account.taxExitMode,
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,

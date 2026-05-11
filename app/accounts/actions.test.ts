@@ -555,6 +555,69 @@ describe('portfolio account actions', () => {
     );
   });
 
+  it('persists the deducted contribution share for mixed PER contributions', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PER retraite',
+      kind: PORTFOLIO_ACCOUNT_KINDS.per,
+      institution: 'Linxea',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { updatePortfolioAccountTaxAssumptionsAction } =
+      await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.capital);
+    formData.set(
+      'perContributionDeductibility',
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+    );
+    formData.set('perDeductedContributionShare', '60');
+
+    await expect(
+      updatePortfolioAccountTaxAssumptionsAction(
+        {
+          message: null,
+          perContributionDeductibilityError: null,
+          status: 'idle',
+          taxExitModeError: null,
+        },
+        formData,
+      ),
+    ).resolves.toMatchObject({
+      message: 'Paramètres fiscaux mis à jour.',
+      status: 'success',
+    });
+
+    expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
+      {
+        accountId: 'account-1',
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+        perDeductedContributionShareBps: 6000,
+        profileId: 'profile-1',
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      },
+    );
+  });
+
   it('clears fiscal assumptions unsupported by the account kind', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
