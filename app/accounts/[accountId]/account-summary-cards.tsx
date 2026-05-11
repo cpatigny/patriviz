@@ -409,7 +409,7 @@ function TaxCalculationMethodSection({
         </span>
       ) : null}
       <span className="mt-1 block text-xs leading-5">
-        Donnees fiscales detaillees : {formatTaxLotAvailability(taxLots)}
+        Données fiscales disponibles : {formatTaxHistoryAvailability(taxLots)}
       </span>
     </span>
   );
@@ -600,9 +600,11 @@ function formatNullableMethodAmount(cents: number | null, currency: string) {
   return cents === null ? 'Non estimable' : formatMethodAmount(cents, currency);
 }
 
-function formatTaxLotAvailability(taxLots: readonly PortfolioTaxLotSummary[]) {
+function formatTaxHistoryAvailability(
+  taxLots: readonly PortfolioTaxLotSummary[],
+) {
   if (taxLots.length === 0) {
-    return 'aucun lot fiscal detaille rattache a ce compte.';
+    return 'aucun historique fiscal détaillé n’est encore disponible pour ce compte.';
   }
 
   const availableLots = taxLots.filter(
@@ -616,7 +618,7 @@ function formatTaxLotAvailability(taxLots: readonly PortfolioTaxLotSummary[]) {
   ).length;
 
   return [
-    `${taxLots.length} lot${taxLots.length > 1 ? 's' : ''} ${taxLots.length > 1 ? 'fiscaux' : 'fiscal'}`,
+    `${taxLots.length} élément${taxLots.length > 1 ? 's' : ''} d’historique fiscal disponible${taxLots.length > 1 ? 's' : ''}`,
     withCostBasis > 0 ? `${withCostBasis} avec prix de revient` : null,
     withTaxableProducts > 0
       ? `${withTaxableProducts} avec produits taxables`

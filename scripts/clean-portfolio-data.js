@@ -19,7 +19,7 @@ if (hasHelpFlag(process.argv)) {
 cleanPortfolioData()
   .then((summary) => {
     console.log(
-      `Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} tax lots.`,
+      `Deleted portfolio data for profile ${summary.profileId}: ${summary.accounts} accounts, ${summary.positions} positions, ${summary.transactions} transactions, ${summary.valuationSnapshots} valuations, ${summary.taxLots} fiscal history items.`,
     );
   })
   .catch((error) => {

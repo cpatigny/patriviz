@@ -112,12 +112,12 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
     expect(screen.getByText(/PFU_2026_CAPITAL_INCOME/i)).toBeInTheDocument();
-    expect(screen.getByText(/2 lots fiscaux/i)).toHaveTextContent(
-      /prix de revient/i,
-    );
-    expect(screen.getByText(/2 lots fiscaux/i)).toHaveTextContent(
-      /produits taxables/i,
-    );
+    expect(
+      screen.getByText(/2 éléments d’historique fiscal disponibles/i),
+    ).toHaveTextContent(/prix de revient/i);
+    expect(
+      screen.getByText(/2 éléments d’historique fiscal disponibles/i),
+    ).toHaveTextContent(/produits taxables/i);
     expect(screen.getByText(/depuis le 01\/01\/2026/i)).toBeInTheDocument();
     expect(
       screen.getByText('Estimation hors cas particuliers.'),
