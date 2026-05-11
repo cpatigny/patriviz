@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
@@ -12,6 +13,8 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.capital);
+    formData.set('perAnnuityStartAge', '64');
+    formData.set('perAnnuityType', PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity);
     formData.set(
       'perContributionDeductibility',
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
@@ -20,6 +23,8 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
     expect(parsePortfolioAccountTaxAssumptionsFormData(formData)).toEqual({
       data: {
         accountId: 'account-1',
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
@@ -32,11 +37,15 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('taxExitMode', '');
+    formData.set('perAnnuityStartAge', '');
+    formData.set('perAnnuityType', '');
     formData.set('perContributionDeductibility', '');
 
     expect(parsePortfolioAccountTaxAssumptionsFormData(formData)).toEqual({
       data: {
         accountId: 'account-1',
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
         perContributionDeductibility: null,
         taxExitMode: null,
       },
@@ -81,6 +90,28 @@ describe('parsePortfolioAccountTaxAssumptionsFormData', () => {
       parsePortfolioAccountTaxAssumptionsFormData(invalidDeductibilityFormData),
     ).toEqual({
       code: 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY',
+      ok: false,
+    });
+
+    const invalidAnnuityTypeFormData = new FormData();
+    invalidAnnuityTypeFormData.set('accountId', 'account-1');
+    invalidAnnuityTypeFormData.set('perAnnuityType', 'FIXED_TERM');
+
+    expect(
+      parsePortfolioAccountTaxAssumptionsFormData(invalidAnnuityTypeFormData),
+    ).toEqual({
+      code: 'INVALID_PER_ANNUITY_TYPE',
+      ok: false,
+    });
+
+    const invalidAnnuityAgeFormData = new FormData();
+    invalidAnnuityAgeFormData.set('accountId', 'account-1');
+    invalidAnnuityAgeFormData.set('perAnnuityStartAge', '17');
+
+    expect(
+      parsePortfolioAccountTaxAssumptionsFormData(invalidAnnuityAgeFormData),
+    ).toEqual({
+      code: 'INVALID_PER_ANNUITY_START_AGE',
       ok: false,
     });
   });

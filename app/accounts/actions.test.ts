@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
@@ -47,6 +48,8 @@ type UpdatePrismaPortfolioAccountMock = (input: {
 
 type UpdatePrismaPortfolioAccountTaxAssumptionsMock = (input: {
   accountId: string;
+  perAnnuityStartAge: number | null;
+  perAnnuityType: string | null;
   perContributionDeductibility: string | null;
   profileId: string;
   taxExitMode: string | null;
@@ -445,6 +448,8 @@ describe('portfolio account actions', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
     formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.capital);
+    formData.set('perAnnuityStartAge', '64');
+    formData.set('perAnnuityType', PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity);
     formData.set(
       'perContributionDeductibility',
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
@@ -462,6 +467,8 @@ describe('portfolio account actions', () => {
       ),
     ).resolves.toEqual({
       message: 'Hypothèses fiscales mises à jour.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
       status: 'success',
       taxExitModeError: null,
@@ -470,10 +477,75 @@ describe('portfolio account actions', () => {
     expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
       {
         accountId: 'account-1',
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
         profileId: 'profile-1',
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      },
+    );
+  });
+
+  it('persists structured PER annuity assumptions when annuity exit is selected', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PER retraite',
+      kind: PORTFOLIO_ACCOUNT_KINDS.per,
+      institution: 'Linxea',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { updatePortfolioAccountTaxAssumptionsAction } =
+      await import('./actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('taxExitMode', PORTFOLIO_TAX_EXIT_MODES.annuity);
+    formData.set('perAnnuityStartAge', '64');
+    formData.set('perAnnuityType', PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity);
+    formData.set(
+      'perContributionDeductibility',
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+    );
+
+    await expect(
+      updatePortfolioAccountTaxAssumptionsAction(
+        {
+          message: null,
+          perContributionDeductibilityError: null,
+          status: 'idle',
+          taxExitModeError: null,
+        },
+        formData,
+      ),
+    ).resolves.toMatchObject({
+      message: 'Hypothèses fiscales mises à jour.',
+      status: 'success',
+    });
+
+    expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
+      {
+        accountId: 'account-1',
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        profileId: 'profile-1',
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       },
     );
   });
@@ -523,6 +595,8 @@ describe('portfolio account actions', () => {
       ),
     ).resolves.toEqual({
       message: 'Hypothèses fiscales mises à jour.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
       status: 'success',
       taxExitModeError: null,
@@ -531,6 +605,8 @@ describe('portfolio account actions', () => {
     expect(updatePrismaPortfolioAccountTaxAssumptionsMock).toHaveBeenCalledWith(
       {
         accountId: 'account-1',
+        perAnnuityStartAge: null,
+        perAnnuityType: null,
         perContributionDeductibility: null,
         profileId: 'profile-1',
         taxExitMode: null,
@@ -566,6 +642,8 @@ describe('portfolio account actions', () => {
       ),
     ).resolves.toEqual({
       message: 'Le mode de sortie sélectionné est invalide.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
       status: 'error',
       taxExitModeError: 'Sélectionnez une option valide.',

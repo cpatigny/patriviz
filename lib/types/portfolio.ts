@@ -6,6 +6,7 @@ import type {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_CATEGORIES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
@@ -34,6 +35,9 @@ export type PortfolioTaxExitMode =
 export type PortfolioPerContributionDeductibility =
   (typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES)[keyof typeof PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES];
 
+export type PortfolioPerAnnuityType =
+  (typeof PORTFOLIO_PER_ANNUITY_TYPES)[keyof typeof PORTFOLIO_PER_ANNUITY_TYPES];
+
 export type PortfolioValuationSource =
   (typeof PORTFOLIO_VALUATION_SOURCES)[keyof typeof PORTFOLIO_VALUATION_SOURCES];
 
@@ -56,6 +60,8 @@ export type PortfolioAccountSummary = {
   name: string;
   openedAt: Date;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
+  perAnnuityStartAge?: number | null;
+  perAnnuityType?: PortfolioPerAnnuityType | null;
   taxExitMode: PortfolioTaxExitMode | null;
   updatedAt: Date;
 };

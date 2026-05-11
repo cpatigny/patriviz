@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountSummary,
+  PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioTaxExitMode,
 } from '@/lib/types/portfolio';
@@ -215,6 +216,8 @@ export async function updatePrismaPortfolioAccount(
 
 export type UpdatePortfolioAccountTaxAssumptionsInput = {
   accountId: string;
+  perAnnuityStartAge: number | null;
+  perAnnuityType: PortfolioPerAnnuityType | null;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
   profileId: string;
   taxExitMode: PortfolioTaxExitMode | null;
@@ -244,6 +247,8 @@ export async function updatePrismaPortfolioAccountTaxAssumptions(
         id: account.id,
       },
       data: {
+        perAnnuityStartAge: input.perAnnuityStartAge,
+        perAnnuityType: input.perAnnuityType,
         perContributionDeductibility: input.perContributionDeductibility,
         taxExitMode: input.taxExitMode,
       },
@@ -601,6 +606,8 @@ const portfolioAccountSelect = {
   kind: true,
   institution: true,
   openedAt: true,
+  perAnnuityStartAge: true,
+  perAnnuityType: true,
   perContributionDeductibility: true,
   taxExitMode: true,
   currency: true,

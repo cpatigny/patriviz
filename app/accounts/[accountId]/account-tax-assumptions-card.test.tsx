@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
@@ -44,6 +45,29 @@ describe('AccountTaxAssumptionsCard', () => {
     expect(
       screen.getByText('Versements déduits du revenu imposable'),
     ).toBeVisible();
+  });
+
+  it('renders PER annuity assumptions only for annuity exits', () => {
+    render(
+      <AccountTaxAssumptionsCard
+        account={{
+          ...createAccount(PORTFOLIO_ACCOUNT_KINDS.per),
+          perAnnuityStartAge: 64,
+          perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+          perContributionDeductibility:
+            PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+          taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+        }}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Type de rente PER')).toBeVisible();
+    expect(screen.getByText('Rente viagère')).toBeVisible();
+    expect(screen.getByText('Age au premier versement')).toBeVisible();
+    expect(
+      screen.getByRole('textbox', { name: /Age au premier versement/i }),
+    ).toHaveValue('64');
   });
 
   it('renders only exit mode assumptions for PEE and disables archived accounts', () => {

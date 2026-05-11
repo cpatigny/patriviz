@@ -1115,6 +1115,8 @@ export async function seedPortfolioAccount(input: {
   openedAt?: Date;
   currency?: string;
   isArchived?: boolean;
+  perAnnuityStartAge?: number | null;
+  perAnnuityType?: string | null;
   perContributionDeductibility?: PortfolioPerContributionDeductibility | null;
   taxExitMode?: PortfolioTaxExitMode | null;
 }) {
@@ -1124,11 +1126,14 @@ export async function seedPortfolioAccount(input: {
     input.perContributionDeductibility === undefined
       ? null
       : input.perContributionDeductibility;
+  const persistedTaxExitMode = normalizeTestTaxExitMode(taxExitMode);
+  const persistedPerContributionDeductibility =
+    normalizeTestPerContributionDeductibility(perContributionDeductibility);
 
   const result = await pool.query(
-    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), NOW())
-     RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioAccount" ("id", "profileId", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "perAnnuityType", "perAnnuityStartAge", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), NOW())
+     RETURNING "id", "name", "kind", "institution", "openedAt", "currency", "isArchived", "taxExitMode", "perContributionDeductibility", "perAnnuityType", "perAnnuityStartAge", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.profileId,
@@ -1138,20 +1143,32 @@ export async function seedPortfolioAccount(input: {
       input.openedAt ?? DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT,
       input.currency ?? DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
       input.isArchived ?? false,
-      taxExitMode &&
-      Object.values(PORTFOLIO_TAX_EXIT_MODES).includes(taxExitMode)
-        ? taxExitMode
-        : null,
-      perContributionDeductibility &&
-      Object.values(PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES).includes(
-        perContributionDeductibility,
-      )
-        ? perContributionDeductibility
-        : null,
+      persistedTaxExitMode,
+      persistedPerContributionDeductibility,
+      input.perAnnuityType ?? null,
+      input.perAnnuityStartAge ?? null,
     ],
   );
 
   return result.rows[0] as PortfolioAccountSummary;
+}
+
+function normalizeTestTaxExitMode(taxExitMode: PortfolioTaxExitMode | null) {
+  return taxExitMode &&
+    Object.values(PORTFOLIO_TAX_EXIT_MODES).includes(taxExitMode)
+    ? taxExitMode
+    : null;
+}
+
+function normalizeTestPerContributionDeductibility(
+  perContributionDeductibility: PortfolioPerContributionDeductibility | null,
+) {
+  return perContributionDeductibility &&
+    Object.values(PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES).includes(
+      perContributionDeductibility,
+    )
+    ? perContributionDeductibility
+    : null;
 }
 
 /**
@@ -1159,17 +1176,25 @@ export async function seedPortfolioAccount(input: {
  */
 export async function updatePortfolioAccountTaxAssumptions(input: {
   accountId: string;
+  perAnnuityStartAge?: number | null;
+  perAnnuityType?: string | null;
   perContributionDeductibility?: PortfolioPerContributionDeductibility | null;
   taxExitMode?: PortfolioTaxExitMode | null;
 }) {
   await pool.query(
     `UPDATE "PortfolioAccount"
-     SET "taxExitMode" = $2, "perContributionDeductibility" = $3, "updatedAt" = NOW()
+     SET "taxExitMode" = $2,
+         "perContributionDeductibility" = $3,
+         "perAnnuityType" = $4,
+         "perAnnuityStartAge" = $5,
+         "updatedAt" = NOW()
      WHERE "id" = $1`,
     [
       input.accountId,
       input.taxExitMode ?? null,
       input.perContributionDeductibility ?? null,
+      input.perAnnuityType ?? null,
+      input.perAnnuityStartAge ?? null,
     ],
   );
 }

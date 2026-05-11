@@ -64,6 +64,8 @@ export type DeletePortfolioAccountState = ArchivePortfolioAccountState;
 
 export type PortfolioAccountTaxAssumptionsFormState = {
   message: string | null;
+  perAnnuityStartAgeError?: string | null;
+  perAnnuityTypeError?: string | null;
   perContributionDeductibilityError: string | null;
   status: 'error' | 'idle' | 'success';
   taxExitModeError: string | null;
@@ -177,6 +179,8 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
   if (!account) {
     return actionErrorState({
       message: 'Ce compte est introuvable.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
       taxExitModeError: null,
     });
@@ -199,6 +203,8 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
 
   return actionSuccessState({
     message: 'Hypothèses fiscales mises à jour.',
+    perAnnuityStartAgeError: null,
+    perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
     taxExitModeError: null,
   });
@@ -454,12 +460,16 @@ function getUpdatePortfolioAccountFormErrorState(
 function getPortfolioAccountTaxAssumptionsFormErrorState(
   code:
     | 'INVALID_ACCOUNT_ID'
+    | 'INVALID_PER_ANNUITY_START_AGE'
+    | 'INVALID_PER_ANNUITY_TYPE'
     | 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY'
     | 'INVALID_TAX_EXIT_MODE',
 ): PortfolioAccountTaxAssumptionsFormState {
   if (code === 'INVALID_TAX_EXIT_MODE') {
     return actionErrorState({
       message: 'Le mode de sortie sélectionné est invalide.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: null,
       taxExitModeError: 'Sélectionnez une option valide.',
     });
@@ -468,13 +478,37 @@ function getPortfolioAccountTaxAssumptionsFormErrorState(
   if (code === 'INVALID_PER_CONTRIBUTION_DEDUCTIBILITY') {
     return actionErrorState({
       message: 'Le traitement des versements PER est invalide.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: null,
       perContributionDeductibilityError: 'Sélectionnez une option valide.',
+      taxExitModeError: null,
+    });
+  }
+
+  if (code === 'INVALID_PER_ANNUITY_TYPE') {
+    return actionErrorState({
+      message: 'Le type de rente PER est invalide.',
+      perAnnuityStartAgeError: null,
+      perAnnuityTypeError: 'Sélectionnez une option valide.',
+      perContributionDeductibilityError: null,
+      taxExitModeError: null,
+    });
+  }
+
+  if (code === 'INVALID_PER_ANNUITY_START_AGE') {
+    return actionErrorState({
+      message: 'L’âge au premier versement de la rente PER est invalide.',
+      perAnnuityStartAgeError: 'Saisissez un âge valide.',
+      perAnnuityTypeError: null,
+      perContributionDeductibilityError: null,
       taxExitModeError: null,
     });
   }
 
   return actionErrorState({
     message: 'Le compte ciblé est invalide.',
+    perAnnuityStartAgeError: null,
+    perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
     taxExitModeError: null,
   });

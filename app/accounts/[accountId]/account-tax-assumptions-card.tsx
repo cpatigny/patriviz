@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
+import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   Select,
@@ -15,7 +16,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPE_LABELS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITY_LABELS,
+  PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TAX_EXIT_MODE_LABELS,
 } from '@/lib/constants/portfolio';
 import {
@@ -24,6 +29,7 @@ import {
 } from '@/lib/portfolio/portfolio-tax-assumptions';
 import type {
   PortfolioAccountSummary,
+  PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioTaxExitMode,
 } from '@/lib/types/portfolio';
@@ -37,6 +43,8 @@ import {
 const INITIAL_TAX_ASSUMPTIONS_FORM_STATE: PortfolioAccountTaxAssumptionsFormState =
   {
     message: null,
+    perAnnuityStartAgeError: null,
+    perAnnuityTypeError: null,
     perContributionDeductibilityError: null,
     status: 'idle',
     taxExitModeError: null,
@@ -45,7 +53,12 @@ const INITIAL_TAX_ASSUMPTIONS_FORM_STATE: PortfolioAccountTaxAssumptionsFormStat
 type AccountTaxAssumptionsCardProps = {
   account: Pick<
     PortfolioAccountSummary,
-    'id' | 'kind' | 'perContributionDeductibility' | 'taxExitMode'
+    | 'id'
+    | 'kind'
+    | 'perAnnuityStartAge'
+    | 'perAnnuityType'
+    | 'perContributionDeductibility'
+    | 'taxExitMode'
   >;
   readOnly: boolean;
 };
@@ -92,8 +105,16 @@ function AccountTaxAssumptionsForm({
 }: AccountTaxAssumptionsFormProps) {
   const taxExitModeId = useId();
   const perContributionDeductibilityId = useId();
+  const perAnnuityTypeId = useId();
+  const perAnnuityStartAgeId = useId();
   const [selectedTaxExitMode, setSelectedTaxExitMode] = useState(
     account.taxExitMode ?? '',
+  );
+  const [selectedPerAnnuityType, setSelectedPerAnnuityType] = useState(
+    account.perAnnuityType ?? '',
+  );
+  const [perAnnuityStartAge, setPerAnnuityStartAge] = useState(
+    account.perAnnuityStartAge?.toString() ?? '',
   );
   const [
     selectedPerContributionDeductibility,
@@ -103,6 +124,7 @@ function AccountTaxAssumptionsForm({
     updatePortfolioAccountTaxAssumptionsAction,
     INITIAL_TAX_ASSUMPTIONS_FORM_STATE,
   );
+  const disabled = pending || readOnly;
 
   useActionStateFeedback(state);
 
@@ -123,12 +145,22 @@ function AccountTaxAssumptionsForm({
           <input type="hidden" name="taxExitMode" value={selectedTaxExitMode} />
           <input
             type="hidden"
+            name="perAnnuityType"
+            value={selectedPerAnnuityType}
+          />
+          <input
+            type="hidden"
+            name="perAnnuityStartAge"
+            value={perAnnuityStartAge}
+          />
+          <input
+            type="hidden"
             name="perContributionDeductibility"
             value={selectedPerContributionDeductibility}
           />
 
           <TaxExitModeField
-            disabled={pending || readOnly}
+            disabled={disabled}
             error={state.taxExitModeError}
             id={taxExitModeId}
             modes={taxExitModes}
@@ -137,12 +169,26 @@ function AccountTaxAssumptionsForm({
           />
 
           <PerContributionDeductibilityField
-            disabled={pending || readOnly}
+            disabled={disabled}
             error={state.perContributionDeductibilityError}
             id={perContributionDeductibilityId}
             modes={perContributionDeductibilityModes}
             onValueChange={setSelectedPerContributionDeductibility}
             value={selectedPerContributionDeductibility}
+          />
+
+          <PerAnnuityAssumptionFields
+            accountKind={account.kind}
+            disabled={disabled}
+            perAnnuityStartAge={perAnnuityStartAge}
+            perAnnuityStartAgeError={state.perAnnuityStartAgeError ?? null}
+            perAnnuityStartAgeId={perAnnuityStartAgeId}
+            perAnnuityType={selectedPerAnnuityType}
+            perAnnuityTypeError={state.perAnnuityTypeError ?? null}
+            perAnnuityTypeId={perAnnuityTypeId}
+            selectedTaxExitMode={selectedTaxExitMode}
+            setPerAnnuityStartAge={setPerAnnuityStartAge}
+            setPerAnnuityType={setSelectedPerAnnuityType}
           />
 
           <div className="flex items-end lg:col-span-2">
@@ -154,6 +200,163 @@ function AccountTaxAssumptionsForm({
         </form>
       </div>
     </Card>
+  );
+}
+
+function PerAnnuityAssumptionFields({
+  accountKind,
+  disabled,
+  perAnnuityStartAge,
+  perAnnuityStartAgeError,
+  perAnnuityStartAgeId,
+  perAnnuityType,
+  perAnnuityTypeError,
+  perAnnuityTypeId,
+  selectedTaxExitMode,
+  setPerAnnuityStartAge,
+  setPerAnnuityType,
+}: {
+  accountKind: PortfolioAccountSummary['kind'];
+  disabled: boolean;
+  perAnnuityStartAge: string;
+  perAnnuityStartAgeError: string | null;
+  perAnnuityStartAgeId: string;
+  perAnnuityType: string;
+  perAnnuityTypeError: string | null;
+  perAnnuityTypeId: string;
+  selectedTaxExitMode: string;
+  setPerAnnuityStartAge: (value: string) => void;
+  setPerAnnuityType: (value: string) => void;
+}) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.per ||
+    selectedTaxExitMode !== PORTFOLIO_TAX_EXIT_MODES.annuity
+  ) {
+    return null;
+  }
+
+  return (
+    <>
+      <PerAnnuityTypeField
+        disabled={disabled}
+        error={perAnnuityTypeError}
+        id={perAnnuityTypeId}
+        onValueChange={setPerAnnuityType}
+        value={perAnnuityType}
+      />
+
+      <PerAnnuityStartAgeField
+        disabled={disabled}
+        error={perAnnuityStartAgeError}
+        id={perAnnuityStartAgeId}
+        onValueChange={setPerAnnuityStartAge}
+        value={perAnnuityStartAge}
+      />
+    </>
+  );
+}
+
+type PerAnnuityTypeFieldProps = {
+  disabled: boolean;
+  error: string | null;
+  id: string;
+  onValueChange: (value: string) => void;
+  value: string;
+};
+
+function PerAnnuityTypeField({
+  disabled,
+  error,
+  id,
+  onValueChange,
+  value,
+}: PerAnnuityTypeFieldProps) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Type de rente PER
+      </FormFieldLabel>
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+      >
+        <SelectTrigger
+          id={id}
+          aria-describedby={error ? `${id}-error` : undefined}
+          aria-invalid={Boolean(error)}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          disabled={disabled}
+          size="lg"
+        >
+          <SelectValue placeholder="Non renseigné">
+            {getPerAnnuityTypeLabel(value)}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          <SelectItem value="" size="lg">
+            Non renseigné
+          </SelectItem>
+          <SelectItem value={PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity} size="lg">
+            {
+              PORTFOLIO_PER_ANNUITY_TYPE_LABELS[
+                PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity
+              ]
+            }
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type PerAnnuityStartAgeFieldProps = {
+  disabled: boolean;
+  error: string | null;
+  id: string;
+  onValueChange: (value: string) => void;
+  value: string;
+};
+
+function PerAnnuityStartAgeField({
+  disabled,
+  error,
+  id,
+  onValueChange,
+  value,
+}: PerAnnuityStartAgeFieldProps) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Age au premier versement
+      </FormFieldLabel>
+      <Input
+        id={id}
+        name="perAnnuityStartAgeInput"
+        inputMode="numeric"
+        min={18}
+        max={120}
+        pattern="[0-9]*"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={error ? `${id}-error` : `${id}-help`}
+        aria-invalid={Boolean(error)}
+        disabled={disabled}
+        placeholder="Ex. 64"
+      />
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        Utilisé pour déterminer la fraction imposable d’une rente viagère.
+      </p>
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -303,6 +506,20 @@ function getPerContributionDeductibilityLabel(value: string) {
   }
 
   return 'Non renseigné';
+}
+
+function getPerAnnuityTypeLabel(value: string) {
+  if (isPerAnnuityTypeLabelKey(value)) {
+    return PORTFOLIO_PER_ANNUITY_TYPE_LABELS[value];
+  }
+
+  return 'Non renseigné';
+}
+
+function isPerAnnuityTypeLabelKey(
+  value: string,
+): value is PortfolioPerAnnuityType {
+  return value in PORTFOLIO_PER_ANNUITY_TYPE_LABELS;
 }
 
 function isTaxExitModeLabelKey(

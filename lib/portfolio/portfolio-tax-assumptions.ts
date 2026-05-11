@@ -4,16 +4,25 @@
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,
   PortfolioTaxExitMode,
 } from '@/lib/types/portfolio';
 
+export const PORTFOLIO_PER_ANNUITY_START_AGE_LIMITS = {
+  max: 120,
+  min: 18,
+} as const;
+
 export type PortfolioAccountTaxAssumptions = {
+  perAnnuityStartAge: number | null;
+  perAnnuityType: PortfolioPerAnnuityType | null;
   perContributionDeductibility: PortfolioPerContributionDeductibility | null;
   taxExitMode: PortfolioTaxExitMode | null;
 };
@@ -105,6 +114,8 @@ export function normalizePortfolioAccountTaxAssumptions(
   const support = getPortfolioAccountTaxAssumptionSupport(accountKind);
 
   return {
+    perAnnuityStartAge: normalizePerAnnuityStartAge(accountKind, assumptions),
+    perAnnuityType: normalizePerAnnuityType(accountKind, assumptions),
     perContributionDeductibility:
       assumptions.perContributionDeductibility &&
       support.perContributionDeductibilityModes.includes(
@@ -118,6 +129,20 @@ export function normalizePortfolioAccountTaxAssumptions(
         ? assumptions.taxExitMode
         : null,
   };
+}
+
+/**
+ * Checks whether a submitted PER annuity type is known.
+ *
+ * @param value Form value to test.
+ * @returns True when the value is a persisted PER annuity type.
+ */
+export function isPortfolioPerAnnuityType(
+  value: unknown,
+): value is PortfolioPerAnnuityType {
+  return Object.values(PORTFOLIO_PER_ANNUITY_TYPES).includes(
+    value as PortfolioPerAnnuityType,
+  );
 }
 
 /**
@@ -146,4 +171,34 @@ export function isPortfolioPerContributionDeductibility(
   return Object.values(PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES).includes(
     value as PortfolioPerContributionDeductibility,
   );
+}
+
+function normalizePerAnnuityStartAge(
+  accountKind: PortfolioAccountKind,
+  assumptions: PortfolioAccountTaxAssumptions,
+) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.per ||
+    assumptions.taxExitMode !== PORTFOLIO_TAX_EXIT_MODES.annuity
+  ) {
+    return null;
+  }
+
+  return assumptions.perAnnuityStartAge;
+}
+
+function normalizePerAnnuityType(
+  accountKind: PortfolioAccountKind,
+  assumptions: PortfolioAccountTaxAssumptions,
+) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.per ||
+    assumptions.taxExitMode !== PORTFOLIO_TAX_EXIT_MODES.annuity ||
+    !assumptions.perAnnuityType ||
+    !isPortfolioPerAnnuityType(assumptions.perAnnuityType)
+  ) {
+    return null;
+  }
+
+  return assumptions.perAnnuityType;
 }

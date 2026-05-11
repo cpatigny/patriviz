@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
@@ -60,11 +61,15 @@ describe('portfolio tax assumptions', () => {
     ).toBe(false);
     expect(
       normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.pea, {
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       }),
     ).toEqual({
+      perAnnuityStartAge: null,
+      perAnnuityType: null,
       perContributionDeductibility: null,
       taxExitMode: null,
     });
@@ -73,11 +78,15 @@ describe('portfolio tax assumptions', () => {
   it('clears unsupported assumptions for PER, PEE, and PERCO edge cases', () => {
     expect(
       normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.per, {
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.earlyRelease,
       }),
     ).toEqual({
+      perAnnuityStartAge: null,
+      perAnnuityType: null,
       perContributionDeductibility:
         PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
       taxExitMode: null,
@@ -85,23 +94,49 @@ describe('portfolio tax assumptions', () => {
 
     expect(
       normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.pee, {
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       }),
     ).toEqual({
+      perAnnuityStartAge: null,
+      perAnnuityType: null,
       perContributionDeductibility: null,
       taxExitMode: null,
     });
 
     expect(
       normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.perco, {
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
         perContributionDeductibility:
           PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
         taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
       }),
     ).toEqual({
+      perAnnuityStartAge: null,
+      perAnnuityType: null,
       perContributionDeductibility: null,
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+    });
+  });
+
+  it('keeps PER annuity assumptions only when annuity exit is selected', () => {
+    expect(
+      normalizePortfolioAccountTaxAssumptions(PORTFOLIO_ACCOUNT_KINDS.per, {
+        perAnnuityStartAge: 64,
+        perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+        perContributionDeductibility:
+          PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+      }),
+    ).toEqual({
+      perAnnuityStartAge: 64,
+      perAnnuityType: PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity,
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
       taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
     });
   });

@@ -66,6 +66,14 @@ export const PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITY_LABELS = {
     'Versements mixtes ou inconnus',
 } as const;
 
+export const PORTFOLIO_PER_ANNUITY_TYPES = {
+  lifeAnnuity: 'LIFE_ANNUITY',
+} as const;
+
+export const PORTFOLIO_PER_ANNUITY_TYPE_LABELS = {
+  [PORTFOLIO_PER_ANNUITY_TYPES.lifeAnnuity]: 'Rente viagère',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

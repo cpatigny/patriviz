@@ -89,6 +89,10 @@ enum PortfolioPerContributionDeductibility {
   MIXED_OR_UNKNOWN
 }
 
+enum PortfolioPerAnnuityType {
+  LIFE_ANNUITY
+}
+
 model Profile {
   id                    String                 @id @default(cuid())
   displayName           String?
@@ -165,6 +169,8 @@ model PortfolioAccount {
   openedAt                     DateTime                             @db.Date
   taxExitMode                  PortfolioTaxExitMode?
   perContributionDeductibility PortfolioPerContributionDeductibility?
+  perAnnuityType               PortfolioPerAnnuityType?
+  perAnnuityStartAge           Int?
   currency                     String                               @default("EUR")
   isArchived                   Boolean                              @default(false)
   createdAt                    DateTime                             @default(now())
