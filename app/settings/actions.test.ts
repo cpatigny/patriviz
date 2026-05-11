@@ -4,7 +4,10 @@
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import type { TaxHouseholdStatus } from '@/lib/auth/profile-tax-settings';
+import type {
+  TaxHouseholdStatus,
+  TaxMarginalIncomeRate,
+} from '@/lib/auth/profile-tax-settings';
 
 import type { ProfileTaxSettingsFormState } from './actions';
 
@@ -14,12 +17,14 @@ type RequireCurrentProfileMock = () => Promise<{
     displayName: string | null;
     id: string;
     taxHouseholdStatus: TaxHouseholdStatus | null;
+    taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
   };
   userId: string;
 }>;
 type UpdateProfileTaxSettingsMock = (input: {
   profileId: string;
   taxHouseholdStatus: TaxHouseholdStatus | null;
+  taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
 type RevalidatePathMock = (path: string) => void;
 
@@ -46,6 +51,7 @@ describe('updateProfileTaxSettingsAction', () => {
     message: null,
     status: 'idle',
     taxHouseholdStatusError: null,
+    taxMarginalIncomeRateError: null,
   };
 
   beforeEach(() => {
@@ -54,18 +60,20 @@ describe('updateProfileTaxSettingsAction', () => {
     revalidatePathMock.mockReset();
   });
 
-  it('updates the current profile tax household status', async () => {
+  it('updates the current profile tax settings', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: {
         displayName: 'Owner',
         id: 'profile-1',
         taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
       },
       userId: 'user-1',
     });
     const formData = new FormData();
     formData.set('taxHouseholdStatus', 'COUPLE');
+    formData.set('taxMarginalIncomeRate', 'RATE_30');
 
     const { updateProfileTaxSettingsAction } = await import('./actions');
 
@@ -75,10 +83,12 @@ describe('updateProfileTaxSettingsAction', () => {
       message: 'Paramètres fiscaux mis à jour.',
       status: 'success',
       taxHouseholdStatusError: null,
+      taxMarginalIncomeRateError: null,
     });
     expect(updateProfileTaxSettingsMock).toHaveBeenCalledWith({
       profileId: 'profile-1',
       taxHouseholdStatus: 'COUPLE',
+      taxMarginalIncomeRate: 'RATE_30',
     });
     expect(revalidatePathMock).toHaveBeenCalledWith('/settings');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
@@ -92,6 +102,7 @@ describe('updateProfileTaxSettingsAction', () => {
         displayName: 'Owner',
         id: 'profile-1',
         taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
       },
       userId: 'user-1',
     });
@@ -105,6 +116,33 @@ describe('updateProfileTaxSettingsAction', () => {
     ).resolves.toMatchObject({
       status: 'error',
       taxHouseholdStatusError: 'Sélectionnez une option valide.',
+      taxMarginalIncomeRateError: null,
+    });
+    expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid marginal income tax rates before writing', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+        taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
+      },
+      userId: 'user-1',
+    });
+    const formData = new FormData();
+    formData.set('taxMarginalIncomeRate', 'RATE_99');
+
+    const { updateProfileTaxSettingsAction } = await import('./actions');
+
+    await expect(
+      updateProfileTaxSettingsAction(initialState, formData),
+    ).resolves.toMatchObject({
+      status: 'error',
+      taxHouseholdStatusError: null,
+      taxMarginalIncomeRateError: 'Sélectionnez une option valide.',
     });
     expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
   });

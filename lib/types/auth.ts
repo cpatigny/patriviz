@@ -11,6 +11,13 @@ export type ProfileSummary = {
   displayName: string | null;
   id: string;
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
+  taxMarginalIncomeRate:
+    | 'RATE_0'
+    | 'RATE_11'
+    | 'RATE_30'
+    | 'RATE_41'
+    | 'RATE_45'
+    | null;
 };
 
 export type AllowlistEntry = {

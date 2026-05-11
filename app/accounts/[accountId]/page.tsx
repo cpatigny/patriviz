@@ -99,6 +99,7 @@ export default async function AccountDetailPage({
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const taxProfile = createPortfolioTaxProfile({
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
+    taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
   const accountTaxEstimate = latestAccountValuation
     ? calculatePortfolioAccountTaxEstimate({

@@ -154,6 +154,9 @@ export default async function SettingsPage() {
             <div className="px-6 py-6">
               <ProfileTaxSettingsForm
                 taxHouseholdStatus={currentProfile.profile.taxHouseholdStatus}
+                taxMarginalIncomeRate={
+                  currentProfile.profile.taxMarginalIncomeRate
+                }
               />
             </div>
           </Card>

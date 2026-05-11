@@ -4,11 +4,15 @@
 
 import { prisma } from '@/lib/prisma';
 
-import type { TaxHouseholdStatus } from './profile-tax-settings';
+import type {
+  TaxHouseholdStatus,
+  TaxMarginalIncomeRate,
+} from './profile-tax-settings';
 
 export type UpdateProfileTaxSettingsInput = {
   profileId: string;
   taxHouseholdStatus: TaxHouseholdStatus | null;
+  taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 };
 
 /**
@@ -26,10 +30,12 @@ export async function updatePrismaProfileTaxSettings(
     },
     data: {
       taxHouseholdStatus: input.taxHouseholdStatus,
+      taxMarginalIncomeRate: input.taxMarginalIncomeRate,
     },
     select: {
       id: true,
       taxHouseholdStatus: true,
+      taxMarginalIncomeRate: true,
     },
   });
 }

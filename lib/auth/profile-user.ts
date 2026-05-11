@@ -26,6 +26,7 @@ export function buildProfiledUserCreateData(user: AdapterUser) {
       create: {
         displayName: user.name ?? null,
         taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
       },
     },
   };

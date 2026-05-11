@@ -159,6 +159,7 @@ export default async function DashboardPage() {
   );
   const taxProfile = createPortfolioTaxProfile({
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
+    taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
   const taxEstimateSummary =
     latestWealthPoint && latestWealthPoint.accounts.length > 0

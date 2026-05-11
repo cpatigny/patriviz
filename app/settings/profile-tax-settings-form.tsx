@@ -12,6 +12,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  getTaxMarginalIncomeRateBracket,
+  isTaxMarginalIncomeRate,
+  TAX_MARGINAL_INCOME_RATE_BRACKETS,
   TAX_HOUSEHOLD_STATUS_LABELS,
   TAX_HOUSEHOLD_STATUSES,
 } from '@/lib/auth/profile-tax-settings';
@@ -26,10 +29,18 @@ const INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE: ProfileTaxSettingsFormState = {
   message: null,
   status: 'idle',
   taxHouseholdStatusError: null,
+  taxMarginalIncomeRateError: null,
 };
 
 type ProfileTaxSettingsFormProps = {
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
+  taxMarginalIncomeRate:
+    | 'RATE_0'
+    | 'RATE_11'
+    | 'RATE_30'
+    | 'RATE_41'
+    | 'RATE_45'
+    | null;
 };
 
 /**
@@ -40,10 +51,13 @@ type ProfileTaxSettingsFormProps = {
  */
 export function ProfileTaxSettingsForm({
   taxHouseholdStatus,
+  taxMarginalIncomeRate,
 }: ProfileTaxSettingsFormProps) {
   const [selectedTaxHouseholdStatus, setSelectedTaxHouseholdStatus] = useState(
     taxHouseholdStatus ?? '',
   );
+  const [selectedTaxMarginalIncomeRate, setSelectedTaxMarginalIncomeRate] =
+    useState(taxMarginalIncomeRate ?? '');
   const [state, formAction, pending] = useActionState(
     updateProfileTaxSettingsAction,
     INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE,
@@ -102,6 +116,60 @@ export function ProfileTaxSettingsForm({
         ) : null}
       </div>
 
+      <div className="space-y-2">
+        <FormFieldLabel>Taux marginal d’imposition</FormFieldLabel>
+        <input
+          type="hidden"
+          name="taxMarginalIncomeRate"
+          value={selectedTaxMarginalIncomeRate}
+        />
+        <Select
+          value={selectedTaxMarginalIncomeRate}
+          onValueChange={(value) =>
+            setSelectedTaxMarginalIncomeRate(value ?? '')
+          }
+        >
+          <SelectTrigger
+            aria-label="Taux marginal d’imposition"
+            aria-describedby="taxMarginalIncomeRate-help taxMarginalIncomeRate-error"
+            aria-invalid={Boolean(state.taxMarginalIncomeRateError)}
+            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+            size="lg"
+            disabled={pending}
+          >
+            <SelectValue placeholder="Non renseigné">
+              {getTaxMarginalIncomeRateLabel(selectedTaxMarginalIncomeRate)}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl border-border bg-card text-white">
+            <SelectItem value="" size="lg">
+              Non renseigné
+            </SelectItem>
+            {TAX_MARGINAL_INCOME_RATE_BRACKETS.map((bracket) => (
+              <SelectItem key={bracket.value} value={bracket.value} size="lg">
+                {bracket.label} - {bracket.incomeRangeLabel}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p
+          id="taxMarginalIncomeRate-help"
+          className="text-sm text-muted-foreground"
+        >
+          Aide indicative basée sur le barème progressif par part. Utilisé pour
+          estimer la part des versements déduits dans une sortie en capital de
+          PER.
+        </p>
+        {state.taxMarginalIncomeRateError ? (
+          <p
+            id="taxMarginalIncomeRate-error"
+            className="text-sm text-destructive"
+          >
+            {state.taxMarginalIncomeRateError}
+          </p>
+        ) : null}
+      </div>
+
       <button
         type="submit"
         disabled={pending}
@@ -112,6 +180,18 @@ export function ProfileTaxSettingsForm({
       </button>
     </form>
   );
+}
+
+function getTaxMarginalIncomeRateLabel(taxMarginalIncomeRate: string) {
+  if (isTaxMarginalIncomeRate(taxMarginalIncomeRate)) {
+    const bracket = getTaxMarginalIncomeRateBracket(taxMarginalIncomeRate);
+
+    return bracket
+      ? `${bracket.label} - ${bracket.incomeRangeLabel}`
+      : 'Non renseigné';
+  }
+
+  return 'Non renseigné';
 }
 
 function getTaxHouseholdStatusLabel(taxHouseholdStatus: string) {

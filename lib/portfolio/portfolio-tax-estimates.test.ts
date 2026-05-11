@@ -27,11 +27,19 @@ const singleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
   frenchTaxResident: true,
   householdStatus: 'single',
+  marginalIncomeTaxRate: null,
 } as const satisfies PortfolioTaxProfile;
 const coupleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
   frenchTaxResident: true,
   householdStatus: 'couple',
+  marginalIncomeTaxRate: null,
+} as const satisfies PortfolioTaxProfile;
+const tmi30TaxProfile = {
+  capitalIncomeTaxRegime: 'flat_tax',
+  frenchTaxResident: true,
+  householdStatus: 'single',
+  marginalIncomeTaxRate: 0.3,
 } as const satisfies PortfolioTaxProfile;
 const taxExplanationFixture = {
   description: 'Fiscalité de test.',
@@ -560,44 +568,129 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it.each([
-    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
-    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
-    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
-  ])(
-    'estimates PER capital account tax partially for %s contributions',
-    (perContributionDeductibility) => {
-      const estimate = calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
-        estimatedAt: estimateDate,
-        grossValue: '1200.00',
-        openedAt: new Date('2015-01-01T00:00:00.000Z'),
-        perContributionDeductibility,
-        positions: [],
-        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
-        transactions: [
-          createTransaction({
-            amount: '1000.00',
-            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
-          }),
-        ],
-        valuationSnapshots: [],
-      });
+  it('keeps PER deducted capital account tax partial without marginal income tax rate', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
 
-      expect(estimate).toMatchObject({
-        afterTaxValueCents: 113720,
-        confidence: 'low',
-        estimatedTaxCents: 6280,
-        missingInputs: [],
-        ruleId: 'PER_CAPITAL_GAIN_2026',
-        status: 'partial',
-        taxableGainCents: 20000,
-      });
-      expect(estimate.warnings.join(' ')).toContain(
-        'seule la fiscalité des gains mesurables est estimée',
-      );
-    },
-  );
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 113720,
+      confidence: 'low',
+      estimatedTaxCents: 6280,
+      missingInputs: ['missing_marginal_income_tax_rate'],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'partial',
+      taxableGainCents: 20000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('taux marginal d’imposition');
+  });
+
+  it('uses marginal income tax rate for PER deducted capital contributions', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxProfile: tmi30TaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 83720,
+      confidence: 'medium',
+      estimatedTaxCents: 36280,
+      missingInputs: [],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('does not tax PER non-deducted capital contributions even when TMI is set', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxProfile: tmi30TaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 113720,
+      confidence: 'medium',
+      estimatedTaxCents: 6280,
+      missingInputs: [],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('keeps PER mixed contribution treatment partial even when TMI is set', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      perContributionDeductibility:
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown,
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxProfile: tmi30TaxProfile,
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 113720,
+      confidence: 'low',
+      estimatedTaxCents: 6280,
+      missingInputs: ['missing_per_contribution_split'],
+      ruleId: 'PER_CAPITAL_GAIN_2026',
+      status: 'partial',
+      taxableGainCents: 20000,
+    });
+  });
 
   it('keeps PER annuity account tax not estimable even when fiscal assumptions are set', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
@@ -625,7 +718,7 @@ describe('portfolio tax estimates', () => {
       status: 'not_estimable',
     });
     expect(estimate.warnings.join(' ')).toContain(
-      'la sortie PER n’est pas encore modélisée',
+      'la sortie en rente PER n’est pas encore modélisée',
     );
     expect(estimate.warnings.join(' ')).not.toContain('mode de sortie inconnu');
   });
@@ -653,7 +746,7 @@ describe('portfolio tax estimates', () => {
       afterTaxValueCents: 90000,
       estimatedTaxCents: 0,
       ruleId: 'PER_CAPITAL_GAIN_2026',
-      status: 'partial',
+      status: 'estimated',
       taxableGainCents: 0,
     });
   });
@@ -980,7 +1073,7 @@ describe('portfolio tax estimates', () => {
       grossValue: '1200.00',
       openedAt: new Date('2015-01-01T00:00:00.000Z'),
       perContributionDeductibility:
-        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted,
+        PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
       positions: [],
       taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
       transactions: [
@@ -1292,7 +1385,7 @@ describe('portfolio tax estimates', () => {
         status: 'partial',
       });
       expect(estimate.warnings.join(' ')).toContain(
-        'seule la fiscalité des gains mesurables est estimée',
+        'gains mesurables du PER sont taxés séparément',
       );
     },
   );
@@ -1316,7 +1409,7 @@ describe('portfolio tax estimates', () => {
       status: 'not_estimable',
     });
     expect(estimate.warnings.join(' ')).toContain(
-      'la sortie PER n’est pas encore modélisée',
+      'la sortie en rente PER n’est pas encore modélisée',
     );
   });
 

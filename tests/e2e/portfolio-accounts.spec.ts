@@ -23,6 +23,7 @@ import {
   testBaseUrl,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
+  updateProfileTaxSettings,
 } from '../support/test-auth-db';
 test.beforeEach(async () => {
   await resetTestAuthState();
@@ -1414,9 +1415,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
     .first()
     .click();
   await expect(
-    page
-      .getByText(/seule la fiscalité des gains mesurables est estimée/i)
-      .first(),
+    page.getByText(/taux marginal d’imposition/i).first(),
   ).toBeVisible();
   await expect(page.getByLabel('Mode de sortie')).toContainText(
     'Sortie en capital',
@@ -1439,6 +1438,61 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
     }),
   ).toBeHidden();
   await expect(page.getByText('mode de sortie inconnu.')).toBeHidden();
+});
+
+test('changing marginal income tax rate updates PER deducted capital estimates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'per-tmi-flow@example.com',
+    name: 'PER TMI flow',
+  });
+  const perAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PER TMI E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.per,
+    institution: 'Linxea',
+    openedAt: new Date('2021-01-01T00:00:00.000Z'),
+    perContributionDeductibility:
+      PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+  });
+  const perPosition = await seedPortfolioPosition({
+    accountId: perAccount.id,
+    label: 'Support PER TMI',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioTransaction({
+    accountId: perAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2021-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: perPosition.id,
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: perPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+
+  await page.goto(getAccountRoute(perAccount.id));
+  await expect(page.getByText('1 137,20 €')).toBeVisible();
+
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxMarginalIncomeRate: 'RATE_30',
+  });
+
+  await page.reload();
+  await expect(page.getByText('837,20 €')).toBeVisible();
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('837,20 €');
 });
 
 test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({

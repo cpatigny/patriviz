@@ -3,7 +3,9 @@
  */
 
 import {
+  isTaxMarginalIncomeRate,
   isTaxHouseholdStatus,
+  type TaxMarginalIncomeRate,
   type TaxHouseholdStatus,
 } from '@/lib/auth/profile-tax-settings';
 
@@ -11,11 +13,12 @@ export type ParseProfileTaxSettingsFormDataResult =
   | {
       data: {
         taxHouseholdStatus: TaxHouseholdStatus | null;
+        taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
       };
       ok: true;
     }
   | {
-      code: 'INVALID_TAX_HOUSEHOLD_STATUS';
+      code: 'INVALID_TAX_HOUSEHOLD_STATUS' | 'INVALID_TAX_MARGINAL_INCOME_RATE';
       ok: false;
     };
 
@@ -29,26 +32,40 @@ export function parseProfileTaxSettingsFormData(
   formData: FormData,
 ): ParseProfileTaxSettingsFormDataResult {
   const rawTaxHouseholdStatus = formData.get('taxHouseholdStatus');
+  const rawTaxMarginalIncomeRate = formData.get('taxMarginalIncomeRate');
 
-  if (rawTaxHouseholdStatus === null || rawTaxHouseholdStatus === '') {
-    return {
-      data: {
-        taxHouseholdStatus: null,
-      },
-      ok: true,
-    };
-  }
-
-  if (!isTaxHouseholdStatus(rawTaxHouseholdStatus)) {
+  if (
+    rawTaxHouseholdStatus !== null &&
+    rawTaxHouseholdStatus !== '' &&
+    !isTaxHouseholdStatus(rawTaxHouseholdStatus)
+  ) {
     return {
       code: 'INVALID_TAX_HOUSEHOLD_STATUS',
       ok: false,
     };
   }
 
+  if (
+    rawTaxMarginalIncomeRate !== null &&
+    rawTaxMarginalIncomeRate !== '' &&
+    !isTaxMarginalIncomeRate(rawTaxMarginalIncomeRate)
+  ) {
+    return {
+      code: 'INVALID_TAX_MARGINAL_INCOME_RATE',
+      ok: false,
+    };
+  }
+
   return {
     data: {
-      taxHouseholdStatus: rawTaxHouseholdStatus,
+      taxHouseholdStatus:
+        rawTaxHouseholdStatus === null || rawTaxHouseholdStatus === ''
+          ? null
+          : rawTaxHouseholdStatus,
+      taxMarginalIncomeRate:
+        rawTaxMarginalIncomeRate === null || rawTaxMarginalIncomeRate === ''
+          ? null
+          : rawTaxMarginalIncomeRate,
     },
     ok: true,
   };

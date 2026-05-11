@@ -363,6 +363,10 @@ function getTaxAssumptionsHref(
     return `${getAccountRoute(estimate.accountId)}#tax-assumptions`;
   }
 
+  if (estimate.missingInputs.includes('missing_marginal_income_tax_rate')) {
+    return APP_ROUTES.settings;
+  }
+
   return null;
 }
 
@@ -385,6 +389,14 @@ function getMissingInputText(
 
   if (missingInput === 'missing_life_insurance_premium_history') {
     return 'historique fiscal du contrat incomplet.';
+  }
+
+  if (missingInput === 'missing_marginal_income_tax_rate') {
+    return 'taux marginal d’imposition non renseigné.';
+  }
+
+  if (missingInput === 'missing_per_contribution_split') {
+    return 'répartition des versements PER inconnue.';
   }
 
   if (missingInput === 'missing_tax_profile') {

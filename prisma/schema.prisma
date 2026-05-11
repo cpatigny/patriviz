@@ -68,6 +68,14 @@ enum TaxHouseholdStatus {
   COUPLE
 }
 
+enum TaxMarginalIncomeRate {
+  RATE_0
+  RATE_11
+  RATE_30
+  RATE_41
+  RATE_45
+}
+
 enum PortfolioTaxExitMode {
   CAPITAL
   ANNUITY
@@ -82,13 +90,14 @@ enum PortfolioPerContributionDeductibility {
 }
 
 model Profile {
-  id                 String              @id @default(cuid())
-  displayName        String?
-  taxHouseholdStatus TaxHouseholdStatus?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  users              User[]
-  portfolioAccounts  PortfolioAccount[]
+  id                    String                 @id @default(cuid())
+  displayName           String?
+  taxHouseholdStatus    TaxHouseholdStatus?
+  taxMarginalIncomeRate TaxMarginalIncomeRate?
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  users                 User[]
+  portfolioAccounts     PortfolioAccount[]
 }
 
 model User {

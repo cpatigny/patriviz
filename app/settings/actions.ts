@@ -15,6 +15,7 @@ export type ProfileTaxSettingsFormState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
   taxHouseholdStatusError: string | null;
+  taxMarginalIncomeRateError: string | null;
 };
 
 /**
@@ -32,15 +33,25 @@ export async function updateProfileTaxSettingsAction(
   const parsedFormData = parseProfileTaxSettingsFormData(formData);
 
   if (!parsedFormData.ok) {
+    if (parsedFormData.code === 'INVALID_TAX_MARGINAL_INCOME_RATE') {
+      return actionErrorState({
+        message: 'Le taux marginal d’imposition sélectionné est invalide.',
+        taxHouseholdStatusError: null,
+        taxMarginalIncomeRateError: 'Sélectionnez une option valide.',
+      });
+    }
+
     return actionErrorState({
       message: 'Le foyer fiscal sélectionné est invalide.',
       taxHouseholdStatusError: 'Sélectionnez une option valide.',
+      taxMarginalIncomeRateError: null,
     });
   }
 
   await updatePrismaProfileTaxSettings({
     profileId: currentProfile.profile.id,
     taxHouseholdStatus: parsedFormData.data.taxHouseholdStatus,
+    taxMarginalIncomeRate: parsedFormData.data.taxMarginalIncomeRate,
   });
 
   revalidatePath(APP_ROUTES.settings);
@@ -50,5 +61,6 @@ export async function updateProfileTaxSettingsAction(
   return actionSuccessState({
     message: 'Paramètres fiscaux mis à jour.',
     taxHouseholdStatusError: null,
+    taxMarginalIncomeRateError: null,
   });
 }

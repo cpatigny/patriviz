@@ -158,7 +158,7 @@ describe('CurrentWealthCard', () => {
               },
               taxableGainCents: null,
               warnings: [
-                'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée, même avec les hypothèses renseignées. Le calcul dépend aussi de l’historique des versements et du traitement fiscal à la sortie.',
+                'Non estimable pour l’instant : la sortie en rente PER n’est pas encore modélisée. Le calcul dépend notamment du type de rente, de l’âge au moment de la sortie et du régime fiscal des versements.',
               ],
             },
           ],
@@ -174,7 +174,7 @@ describe('CurrentWealthCard', () => {
 
     expect(screen.queryByText(/mode de sortie inconnu/i)).toBeNull();
     expect(
-      screen.getByText(/la sortie PER n’est pas encore modélisée/i),
+      screen.getByText(/la sortie en rente PER n’est pas encore modélisée/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
@@ -281,7 +281,7 @@ describe('CurrentWealthCard', () => {
               status: 'partial',
               taxableGainCents: 20000,
               warnings: [
-                'Estimation partielle : seule la fiscalité des gains mesurables est estimée.',
+                'Estimation partielle : renseignez le taux marginal d’imposition estimé du foyer.',
               ],
             }),
           ],
@@ -298,7 +298,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(
-      screen.getByText(/seule la fiscalité des gains mesurables est estimée/i),
+      screen.getByText(/taux marginal d’imposition estimé/i),
     ).toBeInTheDocument();
 
     rerender(

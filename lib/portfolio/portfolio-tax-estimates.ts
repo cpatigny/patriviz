@@ -3,6 +3,10 @@
  */
 
 import {
+  getTaxMarginalIncomeRateValue,
+  type TaxMarginalIncomeRate,
+} from '@/lib/auth/profile-tax-settings';
+import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
@@ -60,6 +64,7 @@ export type PortfolioTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax';
   frenchTaxResident: true;
   householdStatus: TaxHouseholdStatus | null;
+  marginalIncomeTaxRate: number | null;
 };
 
 /**
@@ -70,6 +75,8 @@ export type TaxEstimateMissingInput =
   | 'missing_crypto_disposal_history'
   | 'missing_exit_mode'
   | 'missing_life_insurance_premium_history'
+  | 'missing_marginal_income_tax_rate'
+  | 'missing_per_contribution_split'
   | 'missing_tax_profile';
 
 /**
@@ -217,6 +224,7 @@ export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
   capitalIncomeTaxRegime: 'flat_tax',
   frenchTaxResident: true,
   householdStatus: null,
+  marginalIncomeTaxRate: null,
 } as const satisfies PortfolioTaxProfile;
 
 /**
@@ -227,11 +235,17 @@ export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
  */
 export function createPortfolioTaxProfile(input?: {
   taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
+  taxMarginalIncomeRate?: TaxMarginalIncomeRate | null | undefined;
 }): PortfolioTaxProfile {
+  const marginalIncomeTaxRate = input?.taxMarginalIncomeRate
+    ? getTaxMarginalIncomeRateValue(input.taxMarginalIncomeRate)
+    : null;
+
   if (input?.taxHouseholdStatus === 'COUPLE') {
     return {
       ...DEFAULT_PORTFOLIO_TAX_PROFILE,
       householdStatus: 'couple',
+      marginalIncomeTaxRate,
     };
   }
 
@@ -239,10 +253,14 @@ export function createPortfolioTaxProfile(input?: {
     return {
       ...DEFAULT_PORTFOLIO_TAX_PROFILE,
       householdStatus: 'single',
+      marginalIncomeTaxRate,
     };
   }
 
-  return DEFAULT_PORTFOLIO_TAX_PROFILE;
+  return {
+    ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+    marginalIncomeTaxRate,
+  };
 }
 
 export const TAX_ESTIMATE_HELP_TEXT =
@@ -261,7 +279,11 @@ const HOUSING_SAVINGS_STANDARD_WARNING =
 const EMPLOYEE_SAVINGS_STANDARD_WARNING =
   'Estimation simplifiée : les taux historiques de prélèvements sociaux et le détail gestionnaire des revenus du plan ne sont pas encore modélisés.';
 const PER_CAPITAL_EXIT_STANDARD_WARNING =
-  'Estimation partielle : seule la fiscalité des gains mesurables est estimée. La fiscalité de la part correspondant aux versements dépend de leur traitement fiscal, de votre profil fiscal et des compartiments réels du PER.';
+  'Estimation simplifiée : les gains mesurables du PER sont taxés séparément de la part correspondant aux versements. La précision dépend du traitement fiscal des versements et des compartiments réels du PER.';
+const PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING =
+  'Estimation partielle : renseignez le taux marginal d’imposition estimé du foyer pour estimer la fiscalité de la part correspondant aux versements déduits.';
+const PER_MIXED_CONTRIBUTIONS_WARNING =
+  'Estimation partielle : la répartition entre versements déduits et non déduits n’est pas connue.';
 
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
@@ -281,7 +303,7 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     title: 'Crypto',
   },
   [PORTFOLIO_ACCOUNT_KINDS.per]: {
-    description: `En cas de sortie en capital, l’estimation applique une fiscalité de type PFU de ${formatTaxRate(PORTFOLIO_TAX_RULES.perCapitalGain2026.totalFlatTaxRate)} sur les gains mesurables du PER. La fiscalité de la part correspondant aux versements n’est pas estimée en v1 car elle dépend du traitement fiscal des versements et du profil fiscal.`,
+    description: `En cas de sortie en capital, les gains mesurables du PER sont estimés taxés à ${formatTaxRate(PORTFOLIO_TAX_RULES.perCapitalGain2026.totalFlatTaxRate)}. Pour les versements déduits, la part correspondant au capital est estimée avec le taux marginal d’imposition renseigné dans le foyer fiscal. Pour les versements non déduits, cette part est estimée non imposable.`,
     title: 'PER',
   },
   [PORTFOLIO_ACCOUNT_KINDS.pee]: {
@@ -367,7 +389,7 @@ export function calculatePortfolioAccountTaxEstimate(
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
-    return calculatePerTaxEstimate(input, grossValueCents);
+    return calculatePerTaxEstimate(input, grossValueCents, taxProfile);
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.pea) {
@@ -885,6 +907,7 @@ function calculateEmployeeSavingsTaxEstimate(
 function calculatePerTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
   grossValueCents: number,
+  taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
   if (!isEstimablePerCapitalExit(input)) {
     return {
@@ -910,32 +933,126 @@ function calculatePerTaxEstimate(
     grossValueCents,
     input.transactions,
   );
-  const taxOnGain = calculatePerCapitalGainTaxOnGain({
+  const perCapitalTax = calculatePerCapitalTax({
+    grossValueCents,
+    perContributionDeductibility: input.perContributionDeductibility,
+    taxProfile,
     taxableGainCents,
-    warnings:
-      taxableGainCents > 0
-        ? []
-        : [
-            'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
-          ],
+    transactions: input.transactions,
   });
 
   return {
-    afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
+    afterTaxValueCents: grossValueCents - perCapitalTax.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
-    confidence: 'low',
-    estimatedTaxCents: taxOnGain.estimatedTaxCents,
+    confidence: perCapitalTax.confidence,
+    estimatedTaxCents: perCapitalTax.estimatedTaxCents,
     grossValueCents,
-    missingInputs: taxOnGain.missingInputs,
-    notEstimableReason: taxOnGain.notEstimableReason,
-    ruleId: taxOnGain.ruleId,
-    ruleLabel: taxOnGain.ruleLabel,
+    missingInputs: perCapitalTax.missingInputs,
+    notEstimableReason: null,
+    ruleId: perCapitalTax.ruleId,
+    ruleLabel: perCapitalTax.ruleLabel,
     scenario: TAX_ESTIMATE_SCENARIO,
-    status: 'partial',
-    taxExplanation: taxOnGain.taxExplanation,
-    taxableGainCents: taxOnGain.taxableGainCents,
-    warnings: taxOnGain.warnings,
+    status: perCapitalTax.status,
+    taxExplanation: getAccountTaxExplanation(input.accountKind),
+    taxableGainCents: perCapitalTax.taxableGainCents,
+    warnings: perCapitalTax.warnings,
+  };
+}
+
+function calculatePerCapitalTax({
+  grossValueCents,
+  perContributionDeductibility,
+  taxProfile,
+  taxableGainCents,
+  transactions,
+}: {
+  grossValueCents: number;
+  perContributionDeductibility:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  taxProfile: PortfolioTaxProfile;
+  taxableGainCents: number;
+  transactions: readonly PortfolioTransactionSummary[];
+}): {
+  confidence: TaxEstimateConfidence;
+  estimatedTaxCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  ruleId: string;
+  ruleLabel: string;
+  status: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
+  taxableGainCents: number;
+  warnings: string[];
+} {
+  const rule = PORTFOLIO_TAX_RULES.perCapitalGain2026;
+  const contributionBasisCents =
+    calculatePortfolioTaxContributionBasisCents(transactions);
+  const capitalPartCents = Math.min(
+    grossValueCents,
+    Math.max(0, contributionBasisCents),
+  );
+  const gainTaxCents = applyRate(taxableGainCents, rule.totalFlatTaxRate);
+  const warnings = [PER_CAPITAL_EXIT_STANDARD_WARNING];
+  const missingInputs: TaxEstimateMissingInput[] = [];
+  let capitalTaxCents = 0;
+  let status: Extract<TaxEstimateStatus, 'estimated' | 'partial'> = 'estimated';
+
+  if (taxableGainCents <= 0) {
+    warnings.push(
+      'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
+    );
+  }
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted
+  ) {
+    if (taxProfile.marginalIncomeTaxRate === null) {
+      status = 'partial';
+      missingInputs.push('missing_marginal_income_tax_rate');
+      warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
+    } else {
+      capitalTaxCents = applyRate(
+        capitalPartCents,
+        taxProfile.marginalIncomeTaxRate,
+      );
+      warnings.push(
+        `Versements déduits : la part correspondant aux versements est estimée avec un taux marginal d’imposition de ${formatTaxRate(taxProfile.marginalIncomeTaxRate)}.`,
+      );
+    }
+  }
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted
+  ) {
+    warnings.push(
+      'Versements non déduits : la part correspondant aux versements est estimée non imposable en sortie en capital.',
+    );
+  }
+
+  if (
+    perContributionDeductibility ===
+    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
+  ) {
+    status = 'partial';
+    missingInputs.push('missing_per_contribution_split');
+    warnings.push(PER_MIXED_CONTRIBUTIONS_WARNING);
+  }
+
+  return {
+    confidence: status === 'estimated' ? 'medium' : 'low',
+    estimatedTaxCents: gainTaxCents + capitalTaxCents,
+    missingInputs,
+    ruleId: rule.id,
+    ruleLabel:
+      status === 'estimated'
+        ? 'PER en capital : fiscalité estimée des gains et des versements'
+        : 'PER en capital : estimation partielle',
+    status,
+    taxableGainCents,
+    warnings,
   };
 }
 
@@ -1715,7 +1832,11 @@ function getNotEstimableWarning(input: {
     const missingInputs = getNotEstimableMissingInputs(input);
 
     if (missingInputs.length === 0) {
-      return 'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée, même avec les hypothèses renseignées. Le calcul dépend aussi de l’historique des versements et du traitement fiscal à la sortie.';
+      if (input.taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity) {
+        return 'Non estimable pour l’instant : la sortie en rente PER n’est pas encore modélisée. Le calcul dépend notamment du type de rente, de l’âge au moment de la sortie et du régime fiscal des versements.';
+      }
+
+      return 'Non estimable pour l’instant : ce mode de sortie PER n’est pas encore modélisé.';
     }
 
     if (

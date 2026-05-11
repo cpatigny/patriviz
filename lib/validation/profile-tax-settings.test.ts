@@ -1,6 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { TAX_HOUSEHOLD_STATUSES } from '@/lib/auth/profile-tax-settings';
+import {
+  TAX_HOUSEHOLD_STATUSES,
+  TAX_MARGINAL_INCOME_RATES,
+} from '@/lib/auth/profile-tax-settings';
 
 import { parseProfileTaxSettingsFormData } from './profile-tax-settings';
 
@@ -12,6 +15,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
       },
       ok: true,
     });
@@ -24,6 +28,21 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.couple,
+        taxMarginalIncomeRate: null,
+      },
+      ok: true,
+    });
+  });
+
+  it('accepts supported marginal income tax rates', () => {
+    const formData = new FormData();
+    formData.set('taxHouseholdStatus', TAX_HOUSEHOLD_STATUSES.single);
+    formData.set('taxMarginalIncomeRate', TAX_MARGINAL_INCOME_RATES.rate30);
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      data: {
+        taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.single,
+        taxMarginalIncomeRate: TAX_MARGINAL_INCOME_RATES.rate30,
       },
       ok: true,
     });
@@ -35,6 +54,16 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       code: 'INVALID_TAX_HOUSEHOLD_STATUS',
+      ok: false,
+    });
+  });
+
+  it('rejects unsupported marginal income tax rates', () => {
+    const formData = new FormData();
+    formData.set('taxMarginalIncomeRate', 'RATE_99');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      code: 'INVALID_TAX_MARGINAL_INCOME_RATE',
       ok: false,
     });
   });

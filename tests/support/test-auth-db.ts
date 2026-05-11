@@ -12,7 +12,10 @@ import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 
 import { normalizeEmail } from '../../lib/auth/email';
-import type { TaxHouseholdStatus } from '../../lib/auth/profile-tax-settings';
+import type {
+  TaxHouseholdStatus,
+  TaxMarginalIncomeRate,
+} from '../../lib/auth/profile-tax-settings';
 import { USER_ROLES } from '../../lib/constants/auth';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
@@ -1183,6 +1186,28 @@ export async function updateProfileTaxHouseholdStatus(input: {
      SET "taxHouseholdStatus" = $2, "updatedAt" = NOW()
      WHERE "id" = $1`,
     [input.profileId, input.taxHouseholdStatus],
+  );
+}
+
+/**
+ * Updates persisted profile tax settings for E2E tests.
+ */
+export async function updateProfileTaxSettings(input: {
+  profileId: string;
+  taxHouseholdStatus?: TaxHouseholdStatus | null;
+  taxMarginalIncomeRate?: TaxMarginalIncomeRate | null;
+}) {
+  await pool.query(
+    `UPDATE "Profile"
+     SET "taxHouseholdStatus" = COALESCE($2::"TaxHouseholdStatus", "taxHouseholdStatus"),
+         "taxMarginalIncomeRate" = COALESCE($3::"TaxMarginalIncomeRate", "taxMarginalIncomeRate"),
+         "updatedAt" = NOW()
+     WHERE "id" = $1`,
+    [
+      input.profileId,
+      input.taxHouseholdStatus ?? null,
+      input.taxMarginalIncomeRate ?? null,
+    ],
   );
 }
 
