@@ -29,6 +29,7 @@ import {
   type PortfolioUnrealizedGainLossSummary,
 } from './portfolio-performance';
 import {
+  getPortfolioTaxRuleConfig,
   PORTFOLIO_TAX_RULES,
   type PortfolioTaxRuleConfig,
 } from './portfolio-tax-rules';
@@ -161,6 +162,26 @@ export type PortfolioUnrealizedGainTaxEstimateSummary = {
   grossGainForNotEstimableAccountsCents: number;
   grossGainTotalCents: number;
   hasPartialOrNonEstimableAccounts: boolean;
+};
+
+/**
+ * Structured explanation of the inputs and rule metadata behind one displayed
+ * tax estimate.
+ */
+export type PortfolioTaxCalculationMethod = {
+  afterTaxAmountCents: number | null;
+  confidence: TaxEstimateConfidence;
+  estimatedTaxCents: number | null;
+  grossAmountCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  ruleEffectiveFrom: string | null;
+  ruleEffectiveTo: string | null;
+  ruleId: string | null;
+  ruleLabel: string;
+  scenario: TaxEstimateScenario;
+  status: TaxEstimateStatus;
+  taxableGainCents: number | null;
+  warnings: string[];
 };
 
 /**
@@ -632,6 +653,99 @@ export function centsToMoneyAmount(cents: number) {
   const decimalPart = String(absoluteValue % 100).padStart(2, '0');
 
   return `${sign}${wholePart}.${decimalPart}`;
+}
+
+/**
+ * Builds the calculation-method payload for an account value estimate.
+ *
+ * @param estimate Account after-tax estimate returned by the tax engine.
+ * @returns Structured method details for UI/debug display.
+ */
+export function createPortfolioAccountTaxCalculationMethod(
+  estimate: PortfolioAccountTaxEstimate,
+): PortfolioTaxCalculationMethod {
+  return createTaxCalculationMethod({
+    afterTaxAmountCents: estimate.afterTaxValueCents,
+    confidence: estimate.confidence,
+    estimatedTaxCents: estimate.estimatedTaxCents,
+    grossAmountCents: estimate.grossValueCents,
+    missingInputs: estimate.missingInputs,
+    ruleId: estimate.ruleId,
+    ruleLabel: estimate.ruleLabel,
+    scenario: estimate.scenario,
+    status: estimate.status,
+    taxableGainCents: estimate.taxableGainCents,
+    warnings: estimate.warnings,
+  });
+}
+
+/**
+ * Builds the calculation-method payload for an unrealized-gain tax estimate.
+ *
+ * @param estimate Unrealized-gain after-tax estimate returned by the tax
+ * engine.
+ * @returns Structured method details for UI/debug display.
+ */
+export function createPortfolioUnrealizedGainTaxCalculationMethod(
+  estimate: PortfolioUnrealizedGainTaxEstimate,
+): PortfolioTaxCalculationMethod {
+  return createTaxCalculationMethod({
+    afterTaxAmountCents: estimate.afterTaxGainCents,
+    confidence: estimate.confidence,
+    estimatedTaxCents: estimate.estimatedTaxCents,
+    grossAmountCents: estimate.grossGainCents,
+    missingInputs: estimate.missingInputs,
+    ruleId: estimate.ruleId,
+    ruleLabel: estimate.ruleLabel,
+    scenario: estimate.scenario,
+    status: estimate.status,
+    taxableGainCents: estimate.grossGainCents > 0 ? estimate.grossGainCents : 0,
+    warnings: estimate.warnings,
+  });
+}
+
+function createTaxCalculationMethod({
+  afterTaxAmountCents,
+  confidence,
+  estimatedTaxCents,
+  grossAmountCents,
+  missingInputs,
+  ruleId,
+  ruleLabel,
+  scenario,
+  status,
+  taxableGainCents,
+  warnings,
+}: {
+  afterTaxAmountCents: number | null;
+  confidence: TaxEstimateConfidence;
+  estimatedTaxCents: number | null;
+  grossAmountCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  ruleId: string | null;
+  ruleLabel: string;
+  scenario: TaxEstimateScenario;
+  status: TaxEstimateStatus;
+  taxableGainCents: number | null;
+  warnings: string[];
+}): PortfolioTaxCalculationMethod {
+  const rule = getPortfolioTaxRuleConfig(ruleId);
+
+  return {
+    afterTaxAmountCents,
+    confidence,
+    estimatedTaxCents,
+    grossAmountCents,
+    missingInputs,
+    ruleEffectiveFrom: rule?.effectiveFrom ?? null,
+    ruleEffectiveTo: rule?.effectiveTo ?? null,
+    ruleId,
+    ruleLabel,
+    scenario,
+    status,
+    taxableGainCents,
+    warnings,
+  };
 }
 
 function calculatePeaTaxEstimate(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  getPortfolioTaxRuleConfig,
   getPortfolioTaxRuleSourceNotes,
   PORTFOLIO_TAX_SOURCE_NOTES,
   PORTFOLIO_TAX_RULES,
@@ -50,9 +51,21 @@ describe('portfolio tax rules', () => {
     ).toEqual(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.sourceNotes);
   });
 
+  it('returns full config for a known tax rule id', () => {
+    expect(
+      getPortfolioTaxRuleConfig(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id),
+    ).toEqual(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome);
+  });
+
   it('returns an empty source list for unknown or empty tax rule ids', () => {
     expect(getPortfolioTaxRuleSourceNotes('UNKNOWN_RULE')).toEqual([]);
     expect(getPortfolioTaxRuleSourceNotes(null)).toEqual([]);
     expect(getPortfolioTaxRuleSourceNotes(undefined)).toEqual([]);
+  });
+
+  it('returns null config for unknown or empty tax rule ids', () => {
+    expect(getPortfolioTaxRuleConfig('UNKNOWN_RULE')).toBeNull();
+    expect(getPortfolioTaxRuleConfig(null)).toBeNull();
+    expect(getPortfolioTaxRuleConfig(undefined)).toBeNull();
   });
 });

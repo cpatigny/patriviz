@@ -20,6 +20,8 @@ import {
   calculatePortfolioTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
+  createPortfolioAccountTaxCalculationMethod,
+  createPortfolioUnrealizedGainTaxCalculationMethod,
   type PortfolioTaxProfile,
 } from './portfolio-tax-estimates';
 
@@ -1219,6 +1221,77 @@ describe('portfolio tax estimates', () => {
       grossValueForNotEstimableAccountsCents: 50000,
       hasPartialOrNonEstimableAccounts: true,
     });
+  });
+
+  it('builds account calculation method details from the computed estimate', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2022-05-10T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(createPortfolioAccountTaxCalculationMethod(estimate)).toEqual({
+      afterTaxAmountCents: 113720,
+      confidence: 'medium',
+      estimatedTaxCents: 6280,
+      grossAmountCents: 120000,
+      missingInputs: [],
+      ruleEffectiveFrom: '2026-01-01',
+      ruleEffectiveTo: null,
+      ruleId: 'PFU_2026_CAPITAL_INCOME',
+      ruleLabel: 'PEA de moins de 5 ans : PFU estimé sur les gains',
+      scenario: 'FULL_LIQUIDATION_TODAY',
+      status: 'estimated',
+      taxableGainCents: 20000,
+      warnings: expect.any(Array),
+    });
+  });
+
+  it('builds unrealized-gain calculation method details from the computed estimate', () => {
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2020-05-10T00:00:00.000Z'),
+      unrealizedGainLoss: {
+        amount: '500.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1500.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      },
+    });
+
+    expect(createPortfolioUnrealizedGainTaxCalculationMethod(estimate)).toEqual(
+      {
+        afterTaxAmountCents: 40700,
+        confidence: 'medium',
+        estimatedTaxCents: 9300,
+        grossAmountCents: 50000,
+        missingInputs: [],
+        ruleEffectiveFrom: '2026-01-01',
+        ruleEffectiveTo: null,
+        ruleId: 'PFU_2026_CAPITAL_INCOME',
+        ruleLabel:
+          'PEA de plus de 5 ans : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains',
+        scenario: 'FULL_LIQUIDATION_TODAY',
+        status: 'estimated',
+        taxableGainCents: 50000,
+        warnings: expect.any(Array),
+      },
+    );
   });
 
   it('keeps PEL and CEL out of non-estimable portfolio summary buckets', () => {

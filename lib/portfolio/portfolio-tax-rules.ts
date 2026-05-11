@@ -208,6 +208,26 @@ export const PORTFOLIO_TAX_RULES = {
 } as const satisfies Record<string, PortfolioTaxRuleConfig>;
 
 /**
+ * Finds the full versioned configuration for a tax rule id.
+ *
+ * @param ruleId Versioned rule id returned by a portfolio tax estimate.
+ * @returns Full tax rule configuration for that rule, or null.
+ */
+export function getPortfolioTaxRuleConfig(
+  ruleId: string | null | undefined,
+): PortfolioTaxRuleConfig | null {
+  if (!ruleId) {
+    return null;
+  }
+
+  return (
+    Object.values(PORTFOLIO_TAX_RULES).find(
+      (candidate) => candidate.id === ruleId,
+    ) ?? null
+  );
+}
+
+/**
  * Finds the official source notes attached to a tax rule id.
  *
  * @param ruleId Versioned rule id returned by a portfolio tax estimate.
@@ -216,13 +236,5 @@ export const PORTFOLIO_TAX_RULES = {
 export function getPortfolioTaxRuleSourceNotes(
   ruleId: string | null | undefined,
 ): readonly PortfolioTaxRuleSourceNote[] {
-  if (!ruleId) {
-    return [];
-  }
-
-  const rule = Object.values(PORTFOLIO_TAX_RULES).find(
-    (candidate) => candidate.id === ruleId,
-  );
-
-  return rule?.sourceNotes ?? [];
+  return getPortfolioTaxRuleConfig(ruleId)?.sourceNotes ?? [];
 }

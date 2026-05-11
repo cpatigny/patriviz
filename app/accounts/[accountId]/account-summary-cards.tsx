@@ -15,8 +15,11 @@ import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-a
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
   centsToMoneyAmount,
+  createPortfolioAccountTaxCalculationMethod,
+  createPortfolioUnrealizedGainTaxCalculationMethod,
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioAccountTaxEstimate,
+  type PortfolioTaxCalculationMethod,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import {
@@ -219,6 +222,10 @@ function AccountTaxEstimateSummary({
       ) : null}
       <div className="flex items-start justify-start text-xs">
         <TaxDetailsPopover
+          calculationMethod={createPortfolioAccountTaxCalculationMethod(
+            taxEstimate,
+          )}
+          currency={currency}
           description={taxEstimate.taxExplanation.description}
           sourceNotes={getPortfolioTaxRuleSourceNotes(taxEstimate.ruleId)}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
@@ -230,11 +237,15 @@ function AccountTaxEstimateSummary({
 }
 
 function TaxDetailsPopover({
+  calculationMethod,
+  currency,
   description,
   sourceNotes = [],
   title,
   warnings = [],
 }: {
+  calculationMethod: PortfolioTaxCalculationMethod;
+  currency: string;
   description: string;
   sourceNotes?: readonly PortfolioTaxRuleSourceNote[];
   title: string;
@@ -271,6 +282,10 @@ function TaxDetailsPopover({
               <span className={sectionTitleClassName}>Règle appliquée</span>
               <span className="block">{description}</span>
             </span>
+            <TaxCalculationMethodSection
+              calculationMethod={calculationMethod}
+              currency={currency}
+            />
             {warnings.length > 0 ? (
               <span className="block">
                 <span className={sectionTitleClassName}>
@@ -301,6 +316,83 @@ function TaxDetailsPopover({
         </PopoverHeader>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function TaxCalculationMethodSection({
+  calculationMethod,
+  currency,
+}: {
+  calculationMethod: PortfolioTaxCalculationMethod;
+  currency: string;
+}) {
+  const rowClassName =
+    'flex items-start justify-between gap-3 border-t border-border/60 px-2 py-1.5';
+  const valueClassName =
+    'text-right font-mono text-[0.6875rem] font-medium tabular-nums text-zinc-100';
+
+  return (
+    <span className="block">
+      <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+        Méthode de calcul
+      </span>
+      <span className="mt-1 block rounded-lg border border-border/70">
+        <span className="flex items-start justify-between gap-3 px-2 py-1.5">
+          <span>Montant brut retenu</span>
+          <span className={valueClassName}>
+            {formatMethodAmount(calculationMethod.grossAmountCents, currency)}
+          </span>
+        </span>
+        <span className={rowClassName}>
+          <span>Gain taxable estimé</span>
+          <span className={valueClassName}>
+            {formatNullableMethodAmount(
+              calculationMethod.taxableGainCents,
+              currency,
+            )}
+          </span>
+        </span>
+        <span className={rowClassName}>
+          <span>Fiscalité estimée</span>
+          <span className={valueClassName}>
+            {formatNullableMethodAmount(
+              calculationMethod.estimatedTaxCents,
+              currency,
+            )}
+          </span>
+        </span>
+        <span className={rowClassName}>
+          <span>Après fiscalité estimée</span>
+          <span className={valueClassName}>
+            {formatNullableMethodAmount(
+              calculationMethod.afterTaxAmountCents,
+              currency,
+            )}
+          </span>
+        </span>
+      </span>
+      <span className="mt-2 block text-xs leading-5">
+        Statut : {formatTaxEstimateStatus(calculationMethod.status)} · Fiabilité
+        : {formatTaxEstimateConfidence(calculationMethod.confidence)}
+      </span>
+      {calculationMethod.ruleId ? (
+        <span className="mt-1 block text-xs leading-5">
+          Règle fiscale : {calculationMethod.ruleId}
+          {calculationMethod.ruleEffectiveFrom
+            ? ` depuis le ${formatRuleDate(calculationMethod.ruleEffectiveFrom)}`
+            : ''}
+          {calculationMethod.ruleEffectiveTo
+            ? ` jusqu’au ${formatRuleDate(calculationMethod.ruleEffectiveTo)}`
+            : ''}
+        </span>
+      ) : null}
+      {calculationMethod.missingInputs.length > 0 ? (
+        <span className="mt-1 block text-xs leading-5">
+          Données manquantes :{' '}
+          {calculationMethod.missingInputs.map(formatMissingInput).join(', ')}.
+        </span>
+      ) : null}
+    </span>
   );
 }
 
@@ -354,6 +446,10 @@ function AccountGainLossSummaryCard({
             {accountUnrealizedGainTaxEstimate ? (
               <div className="flex items-start justify-start text-xs">
                 <TaxDetailsPopover
+                  calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
+                    accountUnrealizedGainTaxEstimate,
+                  )}
+                  currency={currency}
                   description={
                     accountUnrealizedGainTaxEstimate.taxExplanation.description
                   }
@@ -473,4 +569,68 @@ function getLatestValuationDescription({
     latestAccountValuation.cashBalance,
     currency,
   )} en liquidités.`;
+}
+function formatMethodAmount(cents: number, currency: string) {
+  return formatCurrency(centsToMoneyAmount(cents), currency);
+}
+
+function formatNullableMethodAmount(cents: number | null, currency: string) {
+  return cents === null ? 'Non estimable' : formatMethodAmount(cents, currency);
+}
+
+function formatRuleDate(value: string) {
+  return new Intl.DateTimeFormat('fr-FR').format(new Date(`${value}T00:00:00`));
+}
+
+function formatTaxEstimateStatus(
+  status: PortfolioTaxCalculationMethod['status'],
+) {
+  switch (status) {
+    case 'estimated':
+      return 'estimé';
+    case 'partial':
+      return 'partiel';
+    case 'exempt':
+      return 'exonéré';
+    case 'not_estimable':
+      return 'non estimable';
+  }
+}
+
+function formatTaxEstimateConfidence(
+  confidence: PortfolioTaxCalculationMethod['confidence'],
+) {
+  switch (confidence) {
+    case 'high':
+      return 'haute';
+    case 'medium':
+      return 'moyenne';
+    case 'low':
+      return 'basse';
+  }
+}
+
+function formatMissingInput(
+  missingInput: PortfolioTaxCalculationMethod['missingInputs'][number],
+) {
+  switch (missingInput) {
+    case 'missing_cost_basis':
+      return 'prix de revient complet';
+    case 'missing_crypto_disposal_history':
+      return 'historique complet des cessions crypto';
+    case 'missing_exit_mode':
+      return 'mode de sortie';
+    case 'missing_life_insurance_premium_history':
+      return 'historique fiscal des versements assurance-vie';
+    case 'missing_marginal_income_tax_rate':
+      return 'taux marginal d’imposition';
+    case 'missing_per_annuity_start_age':
+      return 'âge au premier versement de rente PER';
+    case 'missing_per_annuity_type':
+      return 'type de rente PER';
+    case 'missing_per_contribution_split':
+      return 'part des versements PER déduits';
+    case 'missing_tax_profile':
+      return 'profil fiscal du foyer';
+  }
 }

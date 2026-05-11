@@ -106,6 +106,12 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('Méthode de calcul')).toBeInTheDocument();
+    expect(screen.getByText('Montant brut retenu')).toBeInTheDocument();
+    expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
+    expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText(/PFU_2026_CAPITAL_INCOME/i)).toBeInTheDocument();
+    expect(screen.getByText(/depuis le 01\/01\/2026/i)).toBeInTheDocument();
     expect(
       screen.getByText('Estimation hors cas particuliers.'),
     ).toBeInTheDocument();
@@ -168,6 +174,9 @@ describe('AccountSummaryCards', () => {
     ).toHaveAttribute('href', '#tax-assumptions');
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
+    );
+    expect(screen.getByText(/Données manquantes/i)).toHaveTextContent(
+      /mode de sortie/i,
     );
     expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
       0,
