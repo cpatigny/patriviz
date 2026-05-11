@@ -29,6 +29,7 @@ import {
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
+  PortfolioTaxLotSummary,
 } from '@/lib/types/portfolio';
 
 import { PortfolioAccountKindIcon } from '../portfolio-account-kind-icon';
@@ -41,6 +42,7 @@ type AccountSummaryCardsProps = {
   accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
+  taxLots?: readonly PortfolioTaxLotSummary[];
 };
 
 /**
@@ -61,6 +63,7 @@ export function AccountSummaryCards({
   accountUnrealizedGainLoss,
   accountUnrealizedGainTaxEstimate,
   latestAccountValuation,
+  taxLots = [],
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
@@ -127,11 +130,13 @@ export function AccountSummaryCards({
         accountTaxEstimate={accountTaxEstimate}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
+        taxLots={taxLots}
       />
 
       <AccountGainLossSummaryCard
         accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
         currency={account.currency}
+        taxLots={taxLots}
         unrealizedGainLoss={accountUnrealizedGainLoss}
       />
     </section>
@@ -143,11 +148,13 @@ function AccountValuationSummaryCard({
   accountTaxEstimate,
   currency,
   latestAccountValuation,
+  taxLots,
 }: {
   account: PortfolioAccountDetail;
   accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
+  taxLots: readonly PortfolioTaxLotSummary[];
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
@@ -172,6 +179,7 @@ function AccountValuationSummaryCard({
             <AccountTaxEstimateSummary
               currency={currency}
               taxEstimate={accountTaxEstimate}
+              taxLots={taxLots}
             />
           ) : null}
         </>
@@ -193,9 +201,11 @@ function AccountValuationSummaryCard({
 function AccountTaxEstimateSummary({
   currency,
   taxEstimate,
+  taxLots,
 }: {
   currency: string;
   taxEstimate: PortfolioAccountTaxEstimate;
+  taxLots: readonly PortfolioTaxLotSummary[];
 }) {
   const estimateLabel =
     taxEstimate.afterTaxValueCents === null
@@ -228,6 +238,7 @@ function AccountTaxEstimateSummary({
           currency={currency}
           description={taxEstimate.taxExplanation.description}
           sourceNotes={getPortfolioTaxRuleSourceNotes(taxEstimate.ruleId)}
+          taxLots={taxLots}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
           warnings={taxEstimate.warnings}
         />
@@ -241,6 +252,7 @@ function TaxDetailsPopover({
   currency,
   description,
   sourceNotes = [],
+  taxLots,
   title,
   warnings = [],
 }: {
@@ -248,6 +260,7 @@ function TaxDetailsPopover({
   currency: string;
   description: string;
   sourceNotes?: readonly PortfolioTaxRuleSourceNote[];
+  taxLots: readonly PortfolioTaxLotSummary[];
   title: string;
   warnings?: readonly string[];
 }) {
@@ -285,6 +298,7 @@ function TaxDetailsPopover({
             <TaxCalculationMethodSection
               calculationMethod={calculationMethod}
               currency={currency}
+              taxLots={taxLots}
             />
             {warnings.length > 0 ? (
               <span className="block">
@@ -322,9 +336,11 @@ function TaxDetailsPopover({
 function TaxCalculationMethodSection({
   calculationMethod,
   currency,
+  taxLots,
 }: {
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
+  taxLots: readonly PortfolioTaxLotSummary[];
 }) {
   const rowClassName =
     'flex items-start justify-between gap-3 border-t border-border/60 px-2 py-1.5';
@@ -392,6 +408,9 @@ function TaxCalculationMethodSection({
           {calculationMethod.missingInputs.map(formatMissingInput).join(', ')}.
         </span>
       ) : null}
+      <span className="mt-1 block text-xs leading-5">
+        Donnees fiscales detaillees : {formatTaxLotAvailability(taxLots)}
+      </span>
     </span>
   );
 }
@@ -399,10 +418,12 @@ function TaxCalculationMethodSection({
 function AccountGainLossSummaryCard({
   accountUnrealizedGainTaxEstimate,
   currency,
+  taxLots,
   unrealizedGainLoss,
 }: {
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   currency: string;
+  taxLots: readonly PortfolioTaxLotSummary[];
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 }) {
   const afterTaxGainLabel = formatAccountAfterTaxGain(
@@ -449,6 +470,7 @@ function AccountGainLossSummaryCard({
                   calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
                     accountUnrealizedGainTaxEstimate,
                   )}
+                  taxLots={taxLots}
                   currency={currency}
                   description={
                     accountUnrealizedGainTaxEstimate.taxExplanation.description
@@ -576,6 +598,36 @@ function formatMethodAmount(cents: number, currency: string) {
 
 function formatNullableMethodAmount(cents: number | null, currency: string) {
   return cents === null ? 'Non estimable' : formatMethodAmount(cents, currency);
+}
+
+function formatTaxLotAvailability(taxLots: readonly PortfolioTaxLotSummary[]) {
+  if (taxLots.length === 0) {
+    return 'aucun lot fiscal detaille rattache a ce compte.';
+  }
+
+  const availableLots = taxLots.filter(
+    (taxLot) => taxLot.availableAt && taxLot.availableAt <= new Date(),
+  ).length;
+  const withCostBasis = taxLots.filter(
+    (taxLot) => taxLot.costBasisAmount !== null,
+  ).length;
+  const withTaxableProducts = taxLots.filter(
+    (taxLot) => taxLot.taxableProductAmount !== null,
+  ).length;
+
+  return [
+    `${taxLots.length} lot${taxLots.length > 1 ? 's' : ''} ${taxLots.length > 1 ? 'fiscaux' : 'fiscal'}`,
+    withCostBasis > 0 ? `${withCostBasis} avec prix de revient` : null,
+    withTaxableProducts > 0
+      ? `${withTaxableProducts} avec produits taxables`
+      : null,
+    availableLots > 0
+      ? `${availableLots} disponible${availableLots > 1 ? 's' : ''}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+    .concat('.');
 }
 
 function formatRuleDate(value: string) {

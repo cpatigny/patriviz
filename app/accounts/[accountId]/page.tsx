@@ -23,6 +23,7 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimate,
   createPortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
+import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-tax-lot-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
@@ -75,20 +76,25 @@ export default async function AccountDetailPage({
     notFound();
   }
 
-  const [positionShells, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountIdForProfile(
-      currentProfile.profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioTransactionsByAccountIdForProfile(
-      currentProfile.profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
-      currentProfile.profile.id,
-      account.id,
-    ),
-  ]);
+  const [positionShells, transactions, valuationSnapshots, taxLots] =
+    await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioTransactionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+        accountId: account.id,
+        profileId: currentProfile.profile.id,
+      }),
+    ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
     transactions,
@@ -231,6 +237,7 @@ export default async function AccountDetailPage({
           accountUnrealizedGainLoss={accountUnrealizedGainLoss}
           accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
           latestAccountValuation={latestAccountValuation}
+          taxLots={taxLots}
         />
 
         <AccountTaxAssumptionsCard

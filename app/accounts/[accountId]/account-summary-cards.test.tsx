@@ -81,6 +81,7 @@ describe('AccountSummaryCards', () => {
           warnings: ['Estimation hors cas particuliers.'],
         }}
         latestAccountValuation={accountValuationFixture}
+        taxLots={taxLotsFixture}
       />,
     );
 
@@ -111,6 +112,12 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
     expect(screen.getByText(/PFU_2026_CAPITAL_INCOME/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 lots fiscaux/i)).toHaveTextContent(
+      /prix de revient/i,
+    );
+    expect(screen.getByText(/2 lots fiscaux/i)).toHaveTextContent(
+      /produits taxables/i,
+    );
     expect(screen.getByText(/depuis le 01\/01\/2026/i)).toBeInTheDocument();
     expect(
       screen.getByText('Estimation hors cas particuliers.'),
@@ -255,6 +262,55 @@ const accountValuationFixture: PortfolioAccountValuationTimelinePoint = {
   },
   valuedAt: new Date('2026-05-02T00:00:00.000Z'),
 };
+
+const taxLotsFixture = [
+  {
+    acquiredAt: new Date('2025-12-18T00:00:00.000Z'),
+    amount: '800.00',
+    availableAt: null,
+    costBasisAmount: '800.00',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: '4.00',
+    id: 'tax-lot-1',
+    kind: 'SECURITY_ACQUISITION',
+    notes: 'Lot test',
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-1',
+    productType: 'SECURITY',
+    quantity: '4.00000000',
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: null,
+    taxRegime: 'CAPITAL_GAINS',
+    unitPrice: '200.00000000',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  },
+  {
+    acquiredAt: new Date('2026-01-31T00:00:00.000Z'),
+    amount: '120.00',
+    availableAt: null,
+    costBasisAmount: null,
+    createdAt: new Date('2026-01-31T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: null,
+    id: 'tax-lot-2',
+    kind: 'LIFE_INSURANCE_PRODUCT',
+    notes: 'Produit test',
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-2',
+    productType: 'UNIT_LINKED',
+    quantity: null,
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: '120.00',
+    taxRegime: 'LIFE_INSURANCE_POST_2017',
+    unitPrice: null,
+    updatedAt: new Date('2026-01-31T00:00:00.000Z'),
+  },
+] as const;
 
 const accountUnrealizedGainLossFixture = {
   amount: '500.00',
