@@ -205,6 +205,41 @@ describe('demo portfolio data', () => {
     );
   });
 
+  it('includes assurance-vie and PER tax edge-case accounts', () => {
+    const historicalLifeInsuranceAccount = EXTRA_DEMO_ACCOUNTS.find(
+      (account) => account.key === 'life-historical-premiums',
+    );
+    const mixedPerAccount = EXTRA_DEMO_ACCOUNTS.find(
+      (account) => account.key === 'retirement-per-mixed',
+    );
+
+    expect(historicalLifeInsuranceAccount).toEqual(
+      expect.objectContaining({
+        kind: 'LIFE_INSURANCE',
+        name: '[Démo+] Assurance-vie Historique',
+        openedAt: '2014-04-10',
+      }),
+    );
+    expect(historicalLifeInsuranceAccount?.transactions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          description: 'Versement assurance-vie avant 2017',
+          executedAt: '2016-06-15',
+          kind: 'CASH_DEPOSIT',
+        }),
+      ]),
+    );
+    expect(mixedPerAccount).toEqual(
+      expect.objectContaining({
+        kind: 'PER',
+        name: '[Démo+] PER Mixte',
+        perContributionDeductibility: 'MIXED_OR_UNKNOWN',
+        perDeductedContributionShareBps: 6000,
+        taxExitMode: 'CAPITAL',
+      }),
+    );
+  });
+
   it('covers the account and asset families needed for graph QA', () => {
     const accounts = [...BASE_DEMO_ACCOUNTS, ...EXTRA_DEMO_ACCOUNTS];
     const accountKinds = new Set(accounts.map((account) => account.kind));
@@ -390,10 +425,10 @@ describe('demo portfolio data', () => {
       valuationSnapshots: 60,
     });
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
-      accounts: 23,
-      positions: 35,
-      transactions: 201,
-      valuationSnapshots: 276,
+      accounts: 25,
+      positions: 37,
+      transactions: 204,
+      valuationSnapshots: 288,
     });
   });
 });
