@@ -266,7 +266,7 @@ function TaxDetailsDrawer({
   warnings?: readonly string[];
 }) {
   const sectionTitleClassName =
-    'block text-xs font-medium uppercase tracking-[0.14em] text-zinc-300';
+    'block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100';
 
   return (
     <Drawer direction="right">
@@ -362,7 +362,7 @@ function TaxCalculationMethodSection({
 
   return (
     <span className="block">
-      <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-300">
+      <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
         Méthode de calcul
       </span>
       <span className="mt-1 block rounded-lg border border-border/70">
