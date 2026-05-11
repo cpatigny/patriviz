@@ -2,10 +2,46 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   getPortfolioTaxRuleSourceNotes,
+  PORTFOLIO_TAX_SOURCE_NOTES,
   PORTFOLIO_TAX_RULES,
 } from './portfolio-tax-rules';
 
 describe('portfolio tax rules', () => {
+  it('keeps every configured rule traceable to official sources and dates', () => {
+    const ruleIds = new Set<string>();
+
+    for (const rule of Object.values(PORTFOLIO_TAX_RULES)) {
+      expect(rule.id).toMatch(/^[A-Z0-9_]+$/);
+      expect(ruleIds.has(rule.id)).toBe(false);
+      expect(rule.effectiveFrom).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(rule.label.trim().length).toBeGreaterThan(0);
+      expect(rule.sourceNotes.length).toBeGreaterThan(0);
+
+      for (const sourceNote of rule.sourceNotes) {
+        expect(sourceNote.accessedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(sourceNote.label.trim().length).toBeGreaterThan(0);
+        expect(sourceNote.url).toMatch(/^https:\/\/.+/);
+      }
+
+      ruleIds.add(rule.id);
+    }
+  });
+
+  it('keeps the central source note registry normalized', () => {
+    const sourceKeys = new Set<string>();
+
+    for (const sourceNote of PORTFOLIO_TAX_SOURCE_NOTES) {
+      expect(sourceNote.accessedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(sourceNote.label.trim().length).toBeGreaterThan(0);
+      expect(sourceNote.url).toMatch(/^https:\/\/.+/);
+
+      const sourceKey = `${sourceNote.label}-${sourceNote.url}`;
+
+      expect(sourceKeys.has(sourceKey)).toBe(false);
+      sourceKeys.add(sourceKey);
+    }
+  });
+
   it('returns official source notes for a known tax rule id', () => {
     expect(
       getPortfolioTaxRuleSourceNotes(
