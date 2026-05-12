@@ -41,11 +41,28 @@ function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
   return parse(input.text, {
     bom: true,
     columns: true,
-    delimiter: input.delimiter ?? ';',
+    delimiter: input.delimiter ?? detectCsvDelimiter(input.text),
     relax_column_count: true,
     skip_empty_lines: true,
     trim: true,
   });
+}
+
+function detectCsvDelimiter(text: string): ',' | ';' {
+  const firstNonEmptyLine =
+    text
+      .split(/\r?\n/)
+      .find((line) => line.trim().length > 0)
+      ?.trim() ?? '';
+
+  const commaCount = countCharacter(firstNonEmptyLine, ',');
+  const semicolonCount = countCharacter(firstNonEmptyLine, ';');
+
+  return commaCount > semicolonCount ? ',' : ';';
+}
+
+function countCharacter(value: string, character: ',' | ';') {
+  return [...value].filter((current) => current === character).length;
 }
 
 function normalizeCryptoTaxImportRecord(

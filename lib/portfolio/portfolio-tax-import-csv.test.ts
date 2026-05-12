@@ -66,6 +66,28 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('detects comma-separated crypto CSV exports', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date,Type,Montant,Frais,Note',
+          '2026-01-10,Achat,1000.00,12.50,BTC',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          acquiredAt: '2026-01-10',
+          amount: '1000.00',
+          feeAmount: '12.50',
+          kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
+          notes: 'BTC',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('keeps invalid crypto rows in error state with raw data', () => {
     expect(
       parseCryptoTaxImportCsv({
