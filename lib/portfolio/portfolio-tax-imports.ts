@@ -6,7 +6,10 @@ import { z } from 'zod';
 
 import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
 
-import { parseCryptoTaxImportCsv } from './portfolio-tax-import-csv';
+import {
+  parseBrokerageTaxImportCsv,
+  parseCryptoTaxImportCsv,
+} from './portfolio-tax-import-csv';
 import { createPrismaPortfolioTaxLot } from './portfolio-tax-lot-repository';
 import {
   createPrismaPortfolioTaxImportBatch,
@@ -23,6 +26,8 @@ export type StageCryptoTaxImportCsvInput = {
   profileId: string;
   text: string;
 };
+
+export type StageBrokerageTaxImportCsvInput = StageCryptoTaxImportCsvInput;
 
 export type ApplyPortfolioTaxImportBatchResult =
   | {
@@ -74,6 +79,32 @@ export async function stageCryptoTaxImportCsv(
     kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
     metadata: {
       parser: 'CRYPTO_CSV_V1',
+    },
+    ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
+    ...(input.portfolioAccountId !== undefined
+      ? { portfolioAccountId: input.portfolioAccountId }
+      : {}),
+    profileId: input.profileId,
+    rows,
+  });
+}
+
+/**
+ * Parses a CTO CSV and stages every row for user review.
+ *
+ * @param input Profile, optional account scope, source file name, and raw CSV.
+ * @returns Created import batch summary, or `null` when the account scope is
+ * inaccessible.
+ */
+export async function stageBrokerageTaxImportCsv(
+  input: StageBrokerageTaxImportCsvInput,
+): Promise<PortfolioTaxImportBatchSummary | null> {
+  const rows = parseBrokerageTaxImportCsv({ text: input.text });
+
+  return createPrismaPortfolioTaxImportBatch({
+    kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+    metadata: {
+      parser: 'BROKERAGE_CSV_V1',
     },
     ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
     ...(input.portfolioAccountId !== undefined
@@ -271,7 +302,13 @@ const taxImportNormalizedDataSchema = z.object({
   amount: nullableMoneySchema,
   costBasisAmount: nullableMoneySchema,
   feeAmount: nullableMoneySchema,
-  kind: z.enum(['CRYPTO_ACQUISITION', 'CRYPTO_DISPOSAL', 'CRYPTO_CONVERSION']),
+  kind: z.enum([
+    'SECURITY_ACQUISITION',
+    'TRANSFER_IN',
+    'CRYPTO_ACQUISITION',
+    'CRYPTO_DISPOSAL',
+    'CRYPTO_CONVERSION',
+  ]),
   metadata: z
     .object({
       cryptoDisposal: z
@@ -283,6 +320,6 @@ const taxImportNormalizedDataSchema = z.object({
     })
     .optional(),
   notes: z.string().nullable().optional(),
-  productType: z.enum(['CRYPTO_ASSET']),
+  productType: z.enum(['SECURITY', 'CRYPTO_ASSET']),
   taxRegime: z.enum(['CAPITAL_GAINS', 'UNKNOWN']),
 });

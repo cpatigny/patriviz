@@ -4,7 +4,10 @@ import {
   PORTFOLIO_TAX_IMPORT_ROW_STATUSES,
   PORTFOLIO_TAX_LOT_KINDS,
 } from '@/lib/constants/portfolio';
-import { parseCryptoTaxImportCsv } from './portfolio-tax-import-csv';
+import {
+  parseBrokerageTaxImportCsv,
+  parseCryptoTaxImportCsv,
+} from './portfolio-tax-import-csv';
 
 describe('portfolio tax import CSV parsers', () => {
   it('normalizes crypto disposal rows with French number and date formats', () => {
@@ -97,6 +100,71 @@ describe('portfolio tax import CSV parsers', () => {
       expect.objectContaining({
         errorMessage:
           'Ligne crypto invalide : date, type ou montant non reconnu.',
+        rawData: {
+          Date: 'bad',
+          Montant: 'abc',
+          Type: 'Inconnu',
+        },
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('normalizes CTO acquisition rows with explicit cost basis and fees', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Prix de revient;Frais;Note',
+          '18/03/2026;Achat;1200,00;1180,00;8,50;"ETF World"',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          acquiredAt: '2026-03-18',
+          amount: '1200.00',
+          costBasisAmount: '1180.00',
+          feeAmount: '8.50',
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+          notes: 'ETF World',
+        }),
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('keeps CTO incoming transfers without cost basis as usable but incomplete facts', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date,Type,Montant,Prix de revient,Frais,Note',
+          '2026-03-18,Transfert entrant,1200.00,,,Courtier précédent',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '1200.00',
+          costBasisAmount: null,
+          feeAmount: null,
+          kind: PORTFOLIO_TAX_LOT_KINDS.transferIn,
+          notes: 'Courtier précédent',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('keeps invalid CTO rows in error state with raw data', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: ['Date;Type;Montant', 'bad;Inconnu;abc'].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
         rawData: {
           Date: 'bad',
           Montant: 'abc',

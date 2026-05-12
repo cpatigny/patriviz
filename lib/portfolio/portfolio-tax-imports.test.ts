@@ -93,6 +93,53 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('stages parsed CTO CSV rows into a brokerage import batch', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'cto.csv',
+      id: 'batch-cto',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+      portfolioAccountId: 'account-cto',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageBrokerageTaxImportCsv } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      stageBrokerageTaxImportCsv({
+        fileName: 'cto.csv',
+        portfolioAccountId: 'account-cto',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Prix de revient;Frais',
+          '2026-01-10;Achat;1000.00;980.00;12.50',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-cto' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileName: 'cto.csv',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+        metadata: { parser: 'BROKERAGE_CSV_V1' },
+        portfolioAccountId: 'account-cto',
+        profileId: 'profile-1',
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              costBasisAmount: '980.00',
+              kind: 'SECURITY_ACQUISITION',
+              productType: 'SECURITY',
+            }),
+            rowIndex: 1,
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready import rows as fiscal history entries', async () => {
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
       {

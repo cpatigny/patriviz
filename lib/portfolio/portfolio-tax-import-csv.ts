@@ -37,6 +37,23 @@ export function parseCryptoTaxImportCsv(
   );
 }
 
+/**
+ * Parses a CTO fiscal-history CSV into import staging rows.
+ *
+ * @param input Raw CSV content and optional delimiter.
+ * @returns Staging rows containing raw data, normalized tax facts, or row-level
+ * validation errors.
+ */
+export function parseBrokerageTaxImportCsv(
+  input: ParsePortfolioTaxCsvInput,
+): PortfolioTaxImportRowInput[] {
+  const records = parseCsvRecords(input);
+
+  return records.map((record, index) =>
+    normalizeBrokerageTaxImportRecord(record, index + 1),
+  );
+}
+
 function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
   return parse(input.text, {
     bom: true,
@@ -126,6 +143,48 @@ function normalizeCryptoTaxImportRecord(
   };
 }
 
+function normalizeBrokerageTaxImportRecord(
+  record: CsvRecord,
+  rowIndex: number,
+): PortfolioTaxImportRowInput {
+  const acquiredAt = normalizeDate(readCsvValue(record, 'date'));
+  const amount = normalizeMoney(readCsvValue(record, 'montant'));
+  const kind = normalizeBrokerageTaxLotKind(readCsvValue(record, 'type'));
+
+  if (!acquiredAt || !amount || !kind) {
+    return {
+      errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const explicitCostBasisAmount = normalizeMoney(
+    readCsvValue(record, 'prix de revient'),
+  );
+  const costBasisAmount =
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition
+      ? (explicitCostBasisAmount ?? amount)
+      : explicitCostBasisAmount;
+
+  return {
+    normalizedData: {
+      acquiredAt,
+      amount,
+      costBasisAmount,
+      feeAmount: normalizeMoney(readCsvValue(record, 'frais')),
+      kind,
+      notes: readCsvValue(record, 'note') || null,
+      productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security,
+      taxRegime: PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+    },
+    rawData: record,
+    rowIndex,
+    status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+  };
+}
+
 function normalizeCryptoTaxLotKind(value: string) {
   const normalizedValue = value
     .normalize('NFD')
@@ -142,6 +201,29 @@ function normalizeCryptoTaxLotKind(value: string) {
 
   if (normalizedValue.includes('conversion')) {
     return PORTFOLIO_TAX_LOT_KINDS.cryptoConversion;
+  }
+
+  return null;
+}
+
+function normalizeBrokerageTaxLotKind(value: string) {
+  const normalizedValue = value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+  if (
+    normalizedValue.includes('acquisition') ||
+    normalizedValue.includes('achat')
+  ) {
+    return PORTFOLIO_TAX_LOT_KINDS.securityAcquisition;
+  }
+
+  if (
+    normalizedValue.includes('transfert entrant') ||
+    normalizedValue.includes('apport de titres')
+  ) {
+    return PORTFOLIO_TAX_LOT_KINDS.transferIn;
   }
 
   return null;
