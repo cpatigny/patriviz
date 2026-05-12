@@ -2075,6 +2075,62 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   ).toBeVisible();
 });
 
+test('assurance-vie fiscal import can be staged, reviewed and applied from an account', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'life-insurance-tax-import-e2e@example.com',
+    name: 'Life Insurance Tax Import E2E',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie import fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2017-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Importer un historique fiscal assurance-vie',
+    }),
+  ).toBeVisible();
+  await page.getByLabel('Nom du fichier').fill('assurance-vie-e2e.csv');
+  await page
+    .getByLabel(/CSV assurance-vie/)
+    .fill(
+      [
+        'date;type;montant;support;note',
+        '2026-05-12;produit taxable;800,00;unités de compte;Gain UC',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/assurance-vie-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole('cell', { name: 'Produit taxable' }),
+  ).toBeVisible();
+  await expect(page.getByText('800.00')).toBeVisible();
+  await expect(page.getByText('prête')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/assurance-vie-e2e\.csv/)).toContainText(
+    'appliqué',
+  );
+  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('Produit taxable').last()).toBeVisible();
+});
+
 test('crypto fiscal import with invalid rows can be reviewed and ignored', async ({
   context,
   page,
