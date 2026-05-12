@@ -46,6 +46,7 @@ calcul ou d’UI fiscale.
 1. Ouvrir un compte crypto.
 2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `frais`, `prix
 total acquisition portefeuille` et `valeur portefeuille avant cession`.
+   Vérifier au moins un fichier séparé par `;` et un fichier séparé par `,`.
 3. Cliquer sur `Préparer l’import`.
 4. Vérifier que la revue affiche chaque ligne normalisée : date, opération,
    montant, PRU, frais et statut.
