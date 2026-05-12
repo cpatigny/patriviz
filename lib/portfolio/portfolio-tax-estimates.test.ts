@@ -2068,6 +2068,35 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('estimates PEA liquidation gain from net contributions after withdrawals', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        estimatedAt: estimateDate,
+        grossValue: '1200.00',
+        openedAt: new Date('2020-05-10T00:00:00.000Z'),
+        positions: [],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+          createTransaction({
+            amount: '200.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          }),
+        ],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 112560,
+      estimatedTaxCents: 7440,
+      ruleId: 'PFU_2026_CAPITAL_INCOME',
+      status: 'estimated',
+      taxableGainCents: 40000,
+    });
+  });
+
   it('keeps non-estimable gross value separate in portfolio summaries', () => {
     expect(
       calculatePortfolioTaxEstimate([
