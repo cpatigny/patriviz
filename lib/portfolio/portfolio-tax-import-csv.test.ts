@@ -271,6 +271,28 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('normalizes assurance-vie historical taxable product rows', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Support;Note',
+          '2026-03-18;Produit avant 2017;800,00;Fonds euros;Gain ancien',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '800.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct,
+          productType: 'EURO_FUND',
+          taxableProductAmount: '800.00',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('normalizes assurance-vie social contribution rows', () => {
     expect(
       parseLifeInsuranceTaxImportCsv({

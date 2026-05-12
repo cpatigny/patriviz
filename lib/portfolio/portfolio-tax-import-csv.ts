@@ -233,7 +233,8 @@ function normalizeLifeInsuranceTaxImportRecord(
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeDate(readCsvValue(record, 'date'));
   const amount = normalizeMoney(readCsvValue(record, 'montant'));
-  const kind = normalizeLifeInsuranceTaxLotKind(readCsvValue(record, 'type'));
+  const typeValue = readCsvValue(record, 'type');
+  const kind = normalizeLifeInsuranceTaxLotKind(typeValue);
 
   if (!acquiredAt || !amount || !kind) {
     return {
@@ -261,7 +262,7 @@ function normalizeLifeInsuranceTaxImportRecord(
           : null,
       taxableProductAmount:
         kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct ? amount : null,
-      taxRegime: normalizeLifeInsuranceTaxRegime(kind),
+      taxRegime: normalizeLifeInsuranceTaxRegime(kind, typeValue),
     },
     rawData: record,
     rowIndex,
@@ -380,8 +381,21 @@ function normalizeLifeInsuranceProductType(value: string) {
 
 function normalizeLifeInsuranceTaxRegime(
   kind: ReturnType<typeof normalizeLifeInsuranceTaxLotKind>,
+  value: string,
 ) {
+  const normalizedValue = value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
   if (kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium) {
+    return PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017;
+  }
+
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct &&
+    (normalizedValue.includes('avant') || normalizedValue.includes('pre'))
+  ) {
     return PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017;
   }
 
