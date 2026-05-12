@@ -132,6 +132,26 @@ describe('portfolio tax import actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
+  it('returns CSV validation feedback when staging throws', async () => {
+    stageCryptoTaxImportCsvMock.mockRejectedValue(new Error('bad csv'));
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('csvText', 'date;type;montant\nbad');
+
+    const { stageCryptoTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageCryptoTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message:
+        'Le CSV crypto n’a pas pu être lu. Vérifiez les colonnes date, type, montant et frais.',
+      status: 'error',
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
   it('applies one staged import batch and revalidates dependent pages', async () => {
     applyPortfolioTaxImportBatchMock.mockResolvedValue({
       appliedRows: 1,
@@ -197,6 +217,25 @@ describe('portfolio tax import actions', () => {
       applyPortfolioTaxImportBatchAction(initialState, formData),
     ).resolves.toEqual({
       message: 'Cet import doit être associé à un compte avant application.',
+      status: 'error',
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a stable error when applying throws', async () => {
+    applyPortfolioTaxImportBatchMock.mockRejectedValue(new Error('db down'));
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { applyPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Cet import fiscal est introuvable.',
       status: 'error',
     });
     expect(revalidatePathMock).not.toHaveBeenCalled();

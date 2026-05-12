@@ -42,12 +42,19 @@ export async function stageCryptoTaxImportCsvAction(
     });
   }
 
-  const batch = await stageCryptoTaxImportCsv({
+  const batch = await tryStageCryptoTaxImportCsv({
     fileName,
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
     text: csvText,
   });
+
+  if (batch === 'INVALID_CSV') {
+    return actionErrorState({
+      message:
+        'Le CSV crypto n’a pas pu être lu. Vérifiez les colonnes date, type, montant et frais.',
+    });
+  }
 
   if (!batch) {
     return actionErrorState({
@@ -83,7 +90,7 @@ export async function applyPortfolioTaxImportBatchAction(
     });
   }
 
-  const result = await applyPortfolioTaxImportBatch({
+  const result = await tryApplyPortfolioTaxImportBatch({
     batchId,
     profileId: currentProfile.profile.id,
   });
@@ -120,4 +127,24 @@ function revalidateTaxImportPaths(accountId: string) {
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+async function tryStageCryptoTaxImportCsv(
+  input: Parameters<typeof stageCryptoTaxImportCsv>[0],
+) {
+  try {
+    return await stageCryptoTaxImportCsv(input);
+  } catch {
+    return 'INVALID_CSV' as const;
+  }
+}
+
+async function tryApplyPortfolioTaxImportBatch(
+  input: Parameters<typeof applyPortfolioTaxImportBatch>[0],
+) {
+  try {
+    return await applyPortfolioTaxImportBatch(input);
+  } catch {
+    return { code: 'BATCH_NOT_FOUND', ok: false } as const;
+  }
 }

@@ -1966,3 +1966,56 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   ).toBeHidden();
   await expect(page.getByText(/fiscalité crypto réelle/i)).toBeVisible();
 });
+
+test('crypto fiscal import can be staged, reviewed and applied from an account', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-e2e@example.com',
+    name: 'Crypto Tax Import E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Importer un historique fiscal crypto',
+    }),
+  ).toBeVisible();
+  await page.getByLabel('Nom du fichier').fill('crypto-e2e.csv');
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;prix total acquisition portefeuille;valeur portefeuille avant cession',
+        '2026-05-12;cession;5000,00;12,50;25000,00;30000,00',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('Cession')).toBeVisible();
+  await expect(page.getByText('5000.00')).toBeVisible();
+  await expect(page.getByText('12.50')).toBeVisible();
+  await expect(page.getByText('prête')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
+  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('Cession crypto')).toBeVisible();
+});
