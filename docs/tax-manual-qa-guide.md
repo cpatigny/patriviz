@@ -60,6 +60,22 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
    seulement la ligne invalide, puis vérifier que `Appliquer` devient
    disponible pour la ligne valide restante.
 
+## Import fiscal CTO
+
+1. Ouvrir un compte CTO.
+2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `prix de revient`,
+   `frais` et `note`.
+3. Tester une ligne `Achat` avec prix de revient et frais : elle doit être
+   normalisée en `Acquisition`.
+4. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
+   acceptée comme donnée disponible mais laisser le calcul partiel tant que le
+   PRU manque.
+5. Cliquer sur `Préparer l’import`, vérifier le batch `Import CSV CTO`, puis
+   cliquer sur `Appliquer`.
+6. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
+   et que l’historique fiscal contient `Prix de revient de titres` ou
+   `Transfert entrant avec prix de revient` selon le type importé.
+
 ## Scénarios spécifiques
 
 1. CTO complet : le PRU doit être calculé depuis les lots ou opérations.
@@ -67,15 +83,19 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
    partielle.
 3. Crypto avec acquisition simple : estimation partielle avec avertissement
    crypto.
-4. Crypto avec conversion ou cession : avertissement sur l’historique fiscal
-   complet.
-5. PER capital avec TMI et versements déduits : la part capital doit utiliser le
+4. Crypto avec conversion simple et acquisitions complètes : l’estimation reste
+   calculable, avec avertissement crypto.
+5. Crypto avec cession complète : la base d’acquisition restante doit être
+   réduite par la part de coût consommée par la cession.
+6. Crypto avec cession incomplète ou incohérente : l’estimation doit rester
+   partielle avec une raison précise.
+7. PER capital avec TMI et versements déduits : la part capital doit utiliser le
    TMI.
-6. PER avec historique fiscal déduit / non déduit : la répartition doit venir de
+8. PER avec historique fiscal déduit / non déduit : la répartition doit venir de
    l’historique disponible.
-7. PEE/PERCO avec date de disponibilité future : estimation partielle avec
+9. PEE/PERCO avec date de disponibilité future : estimation partielle avec
    raison explicite.
-8. PEL/CEL avant/après 2018 et seuil 12 ans : règle différente attendue.
+10. PEL/CEL avant/après 2018 et seuil 12 ans : règle différente attendue.
 
 ## Commandes minimales
 
@@ -84,4 +104,5 @@ npm run typecheck
 npm run lint
 npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
 ```
