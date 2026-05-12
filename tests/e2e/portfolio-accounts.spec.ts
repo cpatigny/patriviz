@@ -1800,6 +1800,79 @@ test('changing household tax settings updates mature assurance-vie after-tax est
   await expect(page.getByText(/8.?080,00/)).toBeVisible();
 });
 
+test('mature assurance-vie with known historical fiscal history is estimable', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'historical-life-insurance-tax-e2e@example.com',
+    name: 'Historical Life Insurance Tax E2E',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie historique mature E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2014-01-01T00:00:00.000Z'),
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds euros historique',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+  });
+
+  await updateProfileTaxHouseholdStatus({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '11000.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: lifeInsuranceAccount.id,
+    acquiredAt: new Date('2016-01-02T00:00:00.000Z'),
+    amount: '7000.00',
+    kind: 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+    positionId: lifeInsurancePosition.id,
+    productType: 'EURO_FUND',
+    taxRegime: 'LIFE_INSURANCE_PRE_2017',
+  });
+  await seedPortfolioTaxLot({
+    accountId: lifeInsuranceAccount.id,
+    acquiredAt: new Date('2026-02-01T00:00:00.000Z'),
+    amount: '3100.00',
+    kind: 'LIFE_INSURANCE_PRODUCT',
+    positionId: lifeInsurancePosition.id,
+    productType: 'EURO_FUND',
+    taxableProductAmount: '3100.00',
+    taxRegime: 'LIFE_INSURANCE_PRE_2017',
+  });
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await expect(page.getByText(/10.?423,40/)).toBeVisible();
+  await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
+  ).toBeVisible();
+  await expect(page.getByText(/calcul reste partiel/i)).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('10 423,40 €');
+  await expect(
+    currentWealthCard.getByRole('button', { name: 'Voir pourquoi' }),
+  ).toBeHidden();
+});
+
 test('dashboard explains latent gain tax estimate gaps', async ({
   context,
   page,
