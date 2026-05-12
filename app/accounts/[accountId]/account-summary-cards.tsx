@@ -473,7 +473,8 @@ function TaxCalculationMethodSection({
         </span>
       ) : null}
       <span className="mt-1 block text-xs leading-5">
-        Données fiscales disponibles : {formatTaxHistoryAvailability(taxLots)}
+        Données fiscales utilisées pour l’estimation :{' '}
+        {formatTaxHistoryAvailability(taxLots)}
       </span>
       {taxLots.length > 0 ? (
         <span className="mt-2 block rounded-lg border border-border/70">

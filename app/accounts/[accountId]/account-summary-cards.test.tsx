@@ -145,6 +145,9 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getByText(/2 éléments d’historique fiscal disponibles/i),
     ).toHaveTextContent(/produits taxables/i);
+    expect(
+      screen.getByText(/Données fiscales utilisées pour l’estimation/i),
+    ).toHaveTextContent(/2 éléments d’historique fiscal disponibles/i);
     expect(screen.getByText('Données fiscales utilisées')).toBeInTheDocument();
     expect(
       screen.getByText(/Prix de revient de titres · titres · 18\/12\/2025/i),
