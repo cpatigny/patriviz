@@ -2779,6 +2779,9 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   await expect(
     page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
   ).toBeVisible();
+  await expect(page.getByText('Primes avant 27/09/2017')).toBeVisible();
+  await expect(page.getByText('Produits taxables retenus')).toBeVisible();
+  await expect(page.getByText('3 100,00 €').first()).toBeVisible();
 });
 
 test('crypto fiscal import with invalid rows can be reviewed and ignored', async ({
