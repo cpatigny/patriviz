@@ -3623,10 +3623,6 @@ function getEmployeeSavingsMissingInputs(
     return ['missing_exit_mode'];
   }
 
-  if (taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity) {
-    return ['missing_tax_profile'];
-  }
-
   return [];
 }
 

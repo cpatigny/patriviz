@@ -1795,7 +1795,7 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: null,
       estimatedTaxCents: null,
-      missingInputs: ['missing_tax_profile'],
+      missingInputs: [],
       notEstimableReason: 'unsupported_tax_case',
       ruleLabel: 'Sortie en rente non estimée',
       status: 'not_estimable',
@@ -2561,7 +2561,7 @@ describe('portfolio tax estimates', () => {
       afterTaxGainCents: null,
       estimatedTaxCents: null,
       grossGainCents: 50000,
-      missingInputs: ['missing_tax_profile'],
+      missingInputs: [],
       notEstimableReason: 'unsupported_tax_case',
       ruleLabel: 'Sortie en rente non estimée',
       status: 'not_estimable',
