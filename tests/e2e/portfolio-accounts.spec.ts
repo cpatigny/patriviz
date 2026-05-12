@@ -1349,6 +1349,100 @@ test('account detail pages show after-tax estimates when applicable', async ({
   ).toBeVisible();
 });
 
+test('PEL and CEL account details estimate tax from opening-date regimes', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'housing-savings-tax-e2e@example.com',
+    name: 'Housing Savings Tax E2E',
+  });
+  const oldPelAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEL fiscalité après 12 ans',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pel,
+    institution: 'Banque E2E',
+    openedAt: new Date('2010-01-01T00:00:00.000Z'),
+  });
+  const youngerPelAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEL fiscalité avant 12 ans',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pel,
+    institution: 'Banque E2E',
+    openedAt: new Date('2015-06-01T00:00:00.000Z'),
+  });
+  const post2018CelAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CEL fiscalité post 2018',
+    kind: PORTFOLIO_ACCOUNT_KINDS.cel,
+    institution: 'Banque E2E',
+    openedAt: new Date('2019-01-01T00:00:00.000Z'),
+  });
+  const oldPelBalance = await seedPortfolioPosition({
+    accountId: oldPelAccount.id,
+    label: 'Solde PEL après 12 ans',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+  });
+  const youngerPelBalance = await seedPortfolioPosition({
+    accountId: youngerPelAccount.id,
+    label: 'Solde PEL avant 12 ans',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+  });
+  const post2018CelBalance = await seedPortfolioPosition({
+    accountId: post2018CelAccount.id,
+    label: 'Solde CEL post 2018',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash,
+  });
+
+  for (const account of [
+    oldPelAccount,
+    youngerPelAccount,
+    post2018CelAccount,
+  ]) {
+    await seedPortfolioTransaction({
+      accountId: account.id,
+      amount: '1000.00',
+      executedAt: new Date('2024-01-01T00:00:00.000Z'),
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    });
+  }
+
+  for (const position of [
+    oldPelBalance,
+    youngerPelBalance,
+    post2018CelBalance,
+  ]) {
+    await seedPortfolioValuationSnapshot({
+      positionId: position.id,
+      valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+      value: '200.00',
+    });
+  }
+
+  await page.goto(getAccountRoute(oldPelAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/1.?137,20/)).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(page.getByText(/PEL\/CEL imposable/i)).toBeVisible();
+
+  await page.goto(getAccountRoute(youngerPelAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/1.?162,80/)).toBeVisible();
+  await expect(
+    page.getByText('Non estimable', { exact: true }),
+  ).not.toBeVisible();
+
+  await page.goto(getAccountRoute(post2018CelAccount.id));
+  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/1.?137,20/)).toBeVisible();
+  await expect(
+    page.getByText('Non estimable', { exact: true }),
+  ).not.toBeVisible();
+});
+
 test('after-tax estimate links missing fiscal assumptions to the account form', async ({
   context,
   page,
