@@ -2090,6 +2090,50 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
   ).toBeVisible();
 });
 
+test('crypto fiscal import rejects incoherent disposal rows', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-incoherent-disposal-e2e@example.com',
+    name: 'Crypto Tax Import Incoherent Disposal E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import cession incohérente E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page
+    .getByLabel('Nom du fichier')
+    .fill('crypto-cession-invalid-e2e.csv');
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;prix total acquisition portefeuille;valeur portefeuille avant cession;note',
+        '2026-05-12;cession;100,00;120,00;5800,00;7600,00;Frais incohérents',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-cession-invalid-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/les frais ne peuvent pas dépasser le montant de cession/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
 test('crypto fiscal import rejects duplicate rows after a first apply', async ({
   context,
   page,
