@@ -23,6 +23,7 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
+  summarizeLifeInsuranceFiscalHistory,
   type PortfolioTaxProfile,
 } from './portfolio-tax-estimates';
 
@@ -280,6 +281,66 @@ describe('portfolio tax estimates', () => {
       missingInputs: [],
       status: 'estimated',
       taxableGainCents: 1190000,
+    });
+  });
+
+  it('summarizes assurance-vie fiscal history by regime and product nature', () => {
+    expect(
+      summarizeLifeInsuranceFiscalHistory([
+        createTaxLot({
+          amount: '6000.00',
+          kind: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+          productType: 'UNIT_LINKED',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        createTaxLot({
+          amount: '2000.00',
+          kind: 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+          productType: 'EURO_FUND',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        createTaxLot({
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'EURO_FUND',
+          taxableProductAmount: '300.00',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        createTaxLot({
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'UNIT_LINKED',
+          taxableProductAmount: '700.00',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        createTaxLot({
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'OTHER',
+          taxableProductAmount: '50.00',
+          taxRegime: 'UNKNOWN',
+        }),
+        createTaxLot({
+          kind: 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+          productType: 'EURO_FUND',
+          socialContributionsPaidAmount: '100.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+      ]),
+    ).toEqual({
+      hasHistoricalPremiums: true,
+      hasUnknownProductNature: true,
+      post2017PremiumCents: 600000,
+      pre2017PremiumCents: 200000,
+      productCentsByNature: {
+        euroFund: 30000,
+        otherOrUnknown: 5000,
+        unitLinked: 70000,
+      },
+      productCentsByRegime: {
+        post2017: 70000,
+        pre2017: 30000,
+        unknown: 5000,
+      },
+      socialContributionsPaidCents: 10000,
+      taxableProductCents: 105000,
     });
   });
 

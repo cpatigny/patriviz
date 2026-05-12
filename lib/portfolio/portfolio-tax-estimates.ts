@@ -12,6 +12,8 @@ import {
   PORTFOLIO_PER_ANNUITY_TYPES,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
@@ -26,10 +28,7 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
-import {
-  calculatePortfolioUnrealizedGainLoss,
-  type PortfolioUnrealizedGainLossSummary,
-} from './portfolio-performance';
+import { type PortfolioUnrealizedGainLossSummary } from './portfolio-performance';
 import {
   calculatePortfolioAccountPositionCostBasis,
   isCoherentValuedCostBasis,
@@ -939,61 +938,118 @@ type LifeInsuranceTaxLotProducts =
       status: 'unavailable';
     };
 
+export type LifeInsuranceFiscalHistorySummary = {
+  hasHistoricalPremiums: boolean;
+  hasUnknownProductNature: boolean;
+  post2017PremiumCents: number;
+  pre2017PremiumCents: number;
+  productCentsByNature: {
+    euroFund: number;
+    otherOrUnknown: number;
+    unitLinked: number;
+  };
+  productCentsByRegime: {
+    post2017: number;
+    pre2017: number;
+    unknown: number;
+  };
+  socialContributionsPaidCents: number;
+  taxableProductCents: number;
+};
+
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): LifeInsuranceTaxLotProducts {
-  const productLots = taxLots.filter(
-    (taxLot) => taxLot.kind === 'LIFE_INSURANCE_PRODUCT',
-  );
+  const history = summarizeLifeInsuranceFiscalHistory(taxLots);
 
-  if (productLots.length === 0) {
+  if (history.taxableProductCents === 0) {
     return { status: 'unavailable' };
   }
 
-  const premiumHistory =
-    getLifeInsurancePremiumHistoryStatusFromTaxLots(taxLots);
-  const socialContributionsPaidCents = taxLots
-    .filter(
-      (taxLot) => taxLot.kind === 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
-    )
-    .reduce(
-      (total, taxLot) =>
-        total +
-        moneyAmountToCents(taxLot.socialContributionsPaidAmount ?? '0.00'),
-      0,
-    );
-  const taxableProductCents = productLots.reduce(
-    (total, taxLot) =>
-      total +
-      moneyAmountToCents(
-        taxLot.taxableProductAmount ?? taxLot.amount ?? '0.00',
-      ),
-    0,
-  );
-
   return {
-    premiumHistory,
-    socialContributionsPaidCents,
+    premiumHistory: getLifeInsurancePremiumHistoryStatusFromSummary(history),
+    socialContributionsPaidCents: history.socialContributionsPaidCents,
     status: 'available',
-    taxableProductCents: Math.max(0, taxableProductCents),
-    warnings: getLifeInsuranceTaxLotWarnings(premiumHistory),
+    taxableProductCents: history.taxableProductCents,
+    warnings: getLifeInsuranceTaxLotWarnings(history),
   };
 }
 
-function getLifeInsurancePremiumHistoryStatusFromTaxLots(
+export function summarizeLifeInsuranceFiscalHistory(
   taxLots: readonly PortfolioTaxLotSummary[],
-): NonNullable<TaxOnGainEstimateInput['lifeInsurancePremiumHistory']> {
-  const premiumLots = taxLots.filter(
-    (taxLot) =>
-      taxLot.kind === 'LIFE_INSURANCE_POST_2017_PREMIUM' ||
-      taxLot.kind === 'LIFE_INSURANCE_PRE_2017_PREMIUM',
-  );
+): LifeInsuranceFiscalHistorySummary {
+  return taxLots.reduce<LifeInsuranceFiscalHistorySummary>(
+    (summary, taxLot) => {
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium) {
+        summary.pre2017PremiumCents += moneyAmountToCents(
+          taxLot.amount ?? '0.00',
+        );
+        summary.hasHistoricalPremiums = true;
+      }
 
+      if (
+        taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium
+      ) {
+        summary.post2017PremiumCents += moneyAmountToCents(
+          taxLot.amount ?? '0.00',
+        );
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct) {
+        const productCents = moneyAmountToCents(
+          taxLot.taxableProductAmount ?? taxLot.amount ?? '0.00',
+        );
+        summary.taxableProductCents += productCents;
+        addLifeInsuranceProductRegime(summary, taxLot, productCents);
+        addLifeInsuranceProductNature(summary, taxLot, productCents);
+      }
+
+      if (
+        taxLot.kind ===
+        PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid
+      ) {
+        summary.socialContributionsPaidCents += moneyAmountToCents(
+          taxLot.socialContributionsPaidAmount ?? '0.00',
+        );
+        if (
+          !taxLot.productType ||
+          taxLot.productType === PORTFOLIO_TAX_LOT_PRODUCT_TYPES.other
+        ) {
+          summary.hasUnknownProductNature = true;
+        }
+      }
+
+      return summary;
+    },
+    {
+      hasHistoricalPremiums: false,
+      hasUnknownProductNature: false,
+      post2017PremiumCents: 0,
+      pre2017PremiumCents: 0,
+      productCentsByNature: {
+        euroFund: 0,
+        otherOrUnknown: 0,
+        unitLinked: 0,
+      },
+      productCentsByRegime: {
+        post2017: 0,
+        pre2017: 0,
+        unknown: 0,
+      },
+      socialContributionsPaidCents: 0,
+      taxableProductCents: 0,
+    },
+  );
+}
+
+function getLifeInsurancePremiumHistoryStatusFromSummary(
+  history: LifeInsuranceFiscalHistorySummary,
+): NonNullable<TaxOnGainEstimateInput['lifeInsurancePremiumHistory']> {
   if (
-    premiumLots.length > 0 &&
-    premiumLots.every(
-      (taxLot) => taxLot.kind === 'LIFE_INSURANCE_POST_2017_PREMIUM',
-    )
+    history.post2017PremiumCents > 0 &&
+    history.pre2017PremiumCents === 0 &&
+    history.productCentsByRegime.pre2017 === 0 &&
+    history.productCentsByRegime.unknown === 0
   ) {
     return 'known_post_2017_premiums';
   }
@@ -1001,18 +1057,65 @@ function getLifeInsurancePremiumHistoryStatusFromTaxLots(
   return 'unknown_or_historical_premiums';
 }
 
-function getLifeInsuranceTaxLotWarnings(
-  premiumHistory: NonNullable<
-    TaxOnGainEstimateInput['lifeInsurancePremiumHistory']
-  >,
+function addLifeInsuranceProductRegime(
+  summary: LifeInsuranceFiscalHistorySummary,
+  taxLot: PortfolioTaxLotSummary,
+  productCents: number,
 ) {
-  if (premiumHistory !== 'known_post_2017_premiums') {
-    return [
-      'L’historique contient des primes ou produits soumis à un régime ancien : le calcul reste simplifié.',
-    ];
+  if (taxLot.taxRegime === 'LIFE_INSURANCE_POST_2017') {
+    summary.productCentsByRegime.post2017 += productCents;
+    return;
   }
 
-  return [];
+  if (taxLot.taxRegime === 'LIFE_INSURANCE_PRE_2017') {
+    summary.productCentsByRegime.pre2017 += productCents;
+    summary.hasHistoricalPremiums = true;
+    return;
+  }
+
+  summary.productCentsByRegime.unknown += productCents;
+}
+
+function addLifeInsuranceProductNature(
+  summary: LifeInsuranceFiscalHistorySummary,
+  taxLot: PortfolioTaxLotSummary,
+  productCents: number,
+) {
+  if (taxLot.productType === PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund) {
+    summary.productCentsByNature.euroFund += productCents;
+    return;
+  }
+
+  if (taxLot.productType === PORTFOLIO_TAX_LOT_PRODUCT_TYPES.unitLinked) {
+    summary.productCentsByNature.unitLinked += productCents;
+    return;
+  }
+
+  summary.productCentsByNature.otherOrUnknown += productCents;
+  summary.hasUnknownProductNature = true;
+}
+
+function getLifeInsuranceTaxLotWarnings(
+  history: LifeInsuranceFiscalHistorySummary,
+) {
+  const warnings: string[] = [];
+
+  if (
+    getLifeInsurancePremiumHistoryStatusFromSummary(history) !==
+    'known_post_2017_premiums'
+  ) {
+    warnings.push(
+      'L’historique contient des primes ou produits soumis à un régime ancien : le calcul reste simplifié.',
+    );
+  }
+
+  if (history.hasUnknownProductNature) {
+    warnings.push(
+      'La nature de certains produits assurance-vie n’est pas précisée : le calcul ne distingue pas encore finement fonds euros et unités de compte.',
+    );
+  }
+
+  return warnings;
 }
 
 function calculateInvestmentCostBasisTaxEstimate({
