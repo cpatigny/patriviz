@@ -31,7 +31,7 @@ calcul ou d’UI fiscale.
    - les paramètres fiscaux ;
    - les données fiscales utilisées ;
    - les points d’attention ;
-   - les sources officielles.
+   - les sources officielles et leur date de consultation.
 
 ## Historique fiscal manuel
 
