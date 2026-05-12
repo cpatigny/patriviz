@@ -891,6 +891,10 @@ function calculateLifeInsuranceTaxEstimate(
 ): PortfolioAccountTaxEstimate {
   const taxLotProducts = calculateLifeInsuranceTaxLotProducts(
     input.taxLots ?? [],
+    {
+      estimatedAt: input.estimatedAt,
+      openedAt: input.openedAt,
+    },
   );
   const taxableGainCents =
     taxLotProducts.status === 'available'
@@ -1007,6 +1011,10 @@ export type FrenchCryptoDisposalTaxableGainResult =
 
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
+  input: {
+    estimatedAt?: Date | undefined;
+    openedAt: Date;
+  },
 ): LifeInsuranceTaxLotProducts {
   const history = summarizeLifeInsuranceFiscalHistory(taxLots);
 
@@ -1019,7 +1027,9 @@ function calculateLifeInsuranceTaxLotProducts(
     socialContributionsPaidCents: history.socialContributionsPaidCents,
     status: 'available',
     taxableProductCents: history.taxableProductCents,
-    warnings: getLifeInsuranceTaxLotWarnings(history),
+    warnings: getLifeInsuranceTaxLotWarnings(history, {
+      isMature: isAccountAtLeastYears(input.openedAt, 8, input.estimatedAt),
+    }),
   };
 }
 
@@ -1152,15 +1162,23 @@ function addLifeInsuranceProductNature(
 
 function getLifeInsuranceTaxLotWarnings(
   history: LifeInsuranceFiscalHistorySummary,
+  input: { isMature: boolean },
 ) {
   const warnings: string[] = [];
 
   if (
-    getLifeInsurancePremiumHistoryStatusFromSummary(history) !==
-    'known_post_2017_premiums'
+    history.productCentsByRegime.unknown > 0 ||
+    getLifeInsurancePremiumHistoryStatusFromSummary(history) ===
+      'unknown_or_historical_premiums'
   ) {
     warnings.push(
-      'L’historique contient des primes ou produits soumis à un régime ancien : le calcul reste simplifié.',
+      'Certains produits assurance-vie n’ont pas de régime fiscal identifié : le calcul reste partiel.',
+    );
+  }
+
+  if (history.hasHistoricalPremiums && !input.isMature) {
+    warnings.push(
+      'L’historique contient des primes ou produits soumis à un régime ancien avant 8 ans : ce cas reste partiel.',
     );
   }
 
@@ -2835,6 +2853,10 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
 ): PortfolioUnrealizedGainTaxEstimate {
   const taxLotProducts = calculateLifeInsuranceTaxLotProducts(
     input.taxLots ?? [],
+    {
+      estimatedAt: input.estimatedAt,
+      openedAt: input.openedAt,
+    },
   );
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
@@ -3740,7 +3762,7 @@ function getLifeInsuranceTaxProfileWarnings(
       : [ASSURANCE_VIE_PREMIUM_HISTORY_WARNING];
 
   return [
-    `Abattement annuel retenu : ${formatTaxAllowance(allowanceCents)} (${householdLabel}).${missingProfileSuffix} Les régimes historiques du contrat ne sont pas encore pris en compte.`,
+    `Abattement annuel retenu : ${formatTaxAllowance(allowanceCents)} (${householdLabel}).${missingProfileSuffix} L’estimation utilise l’historique fiscal disponible et reste indicative.`,
     ...premiumHistoryWarnings,
   ];
 }

@@ -139,7 +139,7 @@ describe('portfolio tax estimates', () => {
     expect(estimate.taxExplanation.description).toMatch(/7,5.?%/);
     expect(estimate.taxExplanation.description).toMatch(/18,6.?%/);
     expect(estimate.warnings.join(' ')).toContain(
-      'Les régimes historiques du contrat ne sont pas encore pris en compte',
+      'L’estimation utilise l’historique fiscal disponible',
     );
   });
 
@@ -348,7 +348,7 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('keeps assurance-vie with pre-2017 fiscal history partial', () => {
+  it('estimates mature assurance-vie with known pre-2017 fiscal history', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
       estimatedAt: estimateDate,
@@ -378,10 +378,82 @@ describe('portfolio tax estimates', () => {
     expect(estimate).toMatchObject({
       estimatedTaxCents: 57660,
       missingInputs: [],
+      status: 'estimated',
+      taxableGainCents: 310000,
+    });
+    expect(estimate.warnings.join(' ')).not.toContain('régime ancien');
+  });
+
+  it('keeps pre-eight-year assurance-vie with pre-2017 history partial', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: new Date('2024-01-01T00:00:00.000Z'),
+      grossValue: '11000.00',
+      openedAt: new Date('2017-01-01T00:00:00.000Z'),
+      positions: [],
+      taxLots: [
+        createTaxLot({
+          amount: '7000.00',
+          acquiredAt: new Date('2017-01-02T00:00:00.000Z'),
+          kind: 'LIFE_INSURANCE_PRE_2017_PREMIUM',
+          productType: 'EURO_FUND',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        createTaxLot({
+          amount: '3100.00',
+          acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'EURO_FUND',
+          taxableProductAmount: '3100.00',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+      ],
+      taxProfile: singleTaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: [],
       status: 'partial',
       taxableGainCents: 310000,
     });
-    expect(estimate.warnings.join(' ')).toContain('régime ancien');
+    expect(estimate.warnings.join(' ')).toContain('régime ancien avant 8 ans');
+  });
+
+  it('keeps assurance-vie with unknown product regimes partial', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      estimatedAt: estimateDate,
+      grossValue: '11000.00',
+      openedAt: new Date('2014-01-01T00:00:00.000Z'),
+      positions: [],
+      taxLots: [
+        createTaxLot({
+          amount: '7000.00',
+          kind: 'LIFE_INSURANCE_POST_2017_PREMIUM',
+          productType: 'UNIT_LINKED',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        createTaxLot({
+          amount: '3100.00',
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'UNIT_LINKED',
+          taxableProductAmount: '3100.00',
+          taxRegime: 'UNKNOWN',
+        }),
+      ],
+      taxProfile: singleTaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: ['missing_life_insurance_premium_history'],
+      status: 'partial',
+      taxableGainCents: 310000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('régime fiscal identifié');
   });
 
   it('marks assurance-vie estimates partial when the household status is missing', () => {
