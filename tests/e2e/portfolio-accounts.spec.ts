@@ -2147,6 +2147,45 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByText(/1.?134,84/)).toBeVisible();
 });
 
+test('CTO fiscal import flags unknown position labels during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brokerage-tax-import-position-e2e@example.com',
+    name: 'Brokerage Tax Import Position E2E',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO import position inconnue E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await page.getByLabel('Nom du fichier').fill('cto-position-e2e.csv');
+  await page
+    .getByLabel(/CSV CTO/)
+    .fill(
+      [
+        'date;type;position;montant;prix de revient;frais;note',
+        '2026-05-12;achat;ETF Inconnu;1000,00;980,00;12,50;ETF',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/cto-position-e2e\.csv/)).toBeVisible();
+  await expect(page.getByText('ETF Inconnu')).toBeVisible();
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(page.getByText(/Position introuvable/i)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
 test('assurance-vie fiscal import can be staged, reviewed and applied from an account', async ({
   context,
   page,
