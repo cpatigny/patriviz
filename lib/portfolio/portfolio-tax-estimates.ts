@@ -980,6 +980,7 @@ export type CryptoFiscalHistorySummary = {
   acquisitionCents: number;
   completeDisposalCount: number;
   conversionCount: number;
+  disposalAllocatedCostBasisCents: number;
   disposalCount: number;
   disposalTaxableGainCents: number;
   hasTaxableEvents: boolean;
@@ -1344,8 +1345,13 @@ function calculatePositionTaxLotGainCents({
     return { status: 'incomplete' };
   }
 
-  if (hasUnsupportedTaxLotEvents(accountKind, taxLots)) {
-    return { status: 'incomplete' };
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return calculateCryptoTaxLotLiquidationGainCents({
+      currentValueByPositionId: latestValuations,
+      estimatedAt,
+      taxLots,
+      valuedPositionIds,
+    });
   }
 
   const costBasis = buildPositionTaxLotCostBasis({
@@ -1541,20 +1547,6 @@ function hasCompleteCostBasisForPosition(
   );
 }
 
-function hasUnsupportedTaxLotEvents(
-  accountKind: PortfolioAccountKind,
-  taxLots: readonly PortfolioTaxLotSummary[],
-) {
-  return (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto &&
-    taxLots.some(
-      (taxLot) =>
-        taxLot.kind === 'CRYPTO_CONVERSION' ||
-        taxLot.kind === 'CRYPTO_DISPOSAL',
-    )
-  );
-}
-
 export function summarizeCryptoFiscalHistory(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): CryptoFiscalHistorySummary {
@@ -1579,6 +1571,8 @@ export function summarizeCryptoFiscalHistory(
 
         if (disposalGain.status === 'complete') {
           summary.completeDisposalCount += 1;
+          summary.disposalAllocatedCostBasisCents +=
+            disposalGain.taxablePortfolioCostShareCents;
           summary.disposalTaxableGainCents += disposalGain.taxableGainCents;
         } else {
           summary.incompleteDisposalCount += 1;
@@ -1594,12 +1588,66 @@ export function summarizeCryptoFiscalHistory(
       acquisitionCents: 0,
       completeDisposalCount: 0,
       conversionCount: 0,
+      disposalAllocatedCostBasisCents: 0,
       disposalCount: 0,
       disposalTaxableGainCents: 0,
       hasTaxableEvents: false,
       incompleteDisposalCount: 0,
     },
   );
+}
+
+function calculateCryptoTaxLotLiquidationGainCents({
+  currentValueByPositionId,
+  estimatedAt,
+  taxLots,
+  valuedPositionIds,
+}: {
+  currentValueByPositionId: Map<string, number>;
+  estimatedAt?: Date | undefined;
+  taxLots: readonly PortfolioTaxLotSummary[];
+  valuedPositionIds: readonly string[];
+}): TaxLotGainResult {
+  const cryptoFiscalHistory = summarizeCryptoFiscalHistory(taxLots);
+
+  if (cryptoFiscalHistory.incompleteDisposalCount > 0) {
+    return { status: 'incomplete' };
+  }
+
+  const costBasis = buildPositionTaxLotCostBasis({
+    accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    estimatedAt,
+    taxLots,
+  });
+
+  if (costBasis.hasIncompleteIncomingTransfer) {
+    return { status: 'incomplete' };
+  }
+
+  let currentValueCents = 0;
+  let acquisitionCostBasisCents = 0;
+
+  for (const positionId of valuedPositionIds) {
+    if (!hasCompleteCostBasisForPosition(positionId, costBasis)) {
+      return { status: 'incomplete' };
+    }
+
+    currentValueCents += currentValueByPositionId.get(positionId) ?? 0;
+    acquisitionCostBasisCents += costBasis.byPositionId.get(positionId) ?? 0;
+  }
+
+  const remainingCostBasisCents =
+    acquisitionCostBasisCents -
+    cryptoFiscalHistory.disposalAllocatedCostBasisCents;
+
+  if (remainingCostBasisCents < 0) {
+    return { status: 'incomplete' };
+  }
+
+  return {
+    gainCents: currentValueCents - remainingCostBasisCents,
+    status: 'complete',
+  };
 }
 
 function getFrenchCryptoDisposalInputFromTaxLot(
@@ -2882,10 +2930,14 @@ function getCryptoPartialMissingInputs(
   }
 
   if (
-    cryptoFiscalHistory.conversionCount > 0 ||
-    cryptoFiscalHistory.completeDisposalCount > 0
+    cryptoFiscalHistory.disposalAllocatedCostBasisCents >
+    cryptoFiscalHistory.acquisitionCents
   ) {
     return ['missing_crypto_liquidation_basis'];
+  }
+
+  if (cryptoFiscalHistory.acquisitionCents > 0) {
+    return [];
   }
 
   return ['missing_crypto_disposal_history'];
