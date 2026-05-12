@@ -135,11 +135,15 @@ function AccountTaxHistoryForm({
   const dateId = useId();
   const kindId = useId();
   const positionId = useId();
+  const productTypeId = useId();
   const amountId = useId();
   const quantityId = useId();
   const notesId = useId();
   const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
   const [selectedPositionId, setSelectedPositionId] = useState('');
+  const [selectedProductType, setSelectedProductType] = useState(
+    getDefaultProductType(kindOptions[0]?.kind ?? ''),
+  );
   const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
   const [amount, setAmount] = useState('');
   const [quantity, setQuantity] = useState('');
@@ -175,11 +179,7 @@ function AccountTaxHistoryForm({
         name="portfolioPositionId"
         value={selectedPositionId}
       />
-      <input
-        type="hidden"
-        name="productType"
-        value={getProductType(selectedKind)}
-      />
+      <input type="hidden" name="productType" value={selectedProductType} />
       <input
         type="hidden"
         name="taxRegime"
@@ -192,6 +192,7 @@ function AccountTaxHistoryForm({
         kindOptions={kindOptions}
         onValueChange={(nextKind) => {
           setSelectedKind(nextKind);
+          setSelectedProductType(getDefaultProductType(nextKind));
           setAmount('');
           setQuantity('');
         }}
@@ -226,6 +227,14 @@ function AccountTaxHistoryForm({
           value={selectedPositionId}
         />
       ) : null}
+
+      <ProductTypeField
+        disabled={disabled}
+        id={productTypeId}
+        kind={selectedKind}
+        onValueChange={setSelectedProductType}
+        value={selectedProductType}
+      />
 
       <AmountField
         disabled={disabled}
@@ -366,6 +375,52 @@ function PositionField({
           {positions.map((position) => (
             <SelectItem key={position.id} value={position.id} size="lg">
               {position.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function ProductTypeField({
+  disabled,
+  id,
+  kind,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  kind: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  if (!supportsProductType(kind)) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id}>Support du contrat</FormFieldLabel>
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+      >
+        <SelectTrigger
+          id={id}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          disabled={disabled}
+          size="lg"
+        >
+          <SelectValue placeholder="Choisir le support">
+            {getProductTypeLabel(value)}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          {LIFE_INSURANCE_PRODUCT_TYPE_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value} size="lg">
+              {option.label}
             </SelectItem>
           ))}
         </SelectContent>
@@ -557,12 +612,16 @@ function EditTaxHistoryForm({
   const dateId = useId();
   const amountId = useId();
   const quantityId = useId();
+  const productTypeId = useId();
   const notesId = useId();
   const [acquiredAt, setAcquiredAt] = useState(
     getDateInputValue(taxLot.acquiredAt),
   );
   const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
   const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
+  const [selectedProductType, setSelectedProductType] = useState(
+    taxLot.productType ?? getDefaultProductType(taxLot.kind),
+  );
   const [notes, setNotes] = useState(taxLot.notes ?? '');
   const [state, formAction, pending] = useActionState(
     updatePortfolioTaxHistoryAction,
@@ -587,11 +646,7 @@ function EditTaxHistoryForm({
         name="portfolioPositionId"
         value={taxLot.portfolioPositionId ?? ''}
       />
-      <input
-        type="hidden"
-        name="productType"
-        value={taxLot.productType ?? ''}
-      />
+      <input type="hidden" name="productType" value={selectedProductType} />
       <input type="hidden" name="taxRegime" value={taxLot.taxRegime} />
 
       <PortfolioDateField
@@ -618,6 +673,14 @@ function EditTaxHistoryForm({
         label={getAmountLabel(taxLot.kind)}
         onValueChange={setAmount}
         value={amount}
+      />
+
+      <ProductTypeField
+        disabled={pending}
+        id={productTypeId}
+        kind={taxLot.kind}
+        onValueChange={setSelectedProductType}
+        value={selectedProductType}
       />
 
       {requiresQuantity(taxLot.kind) ? (
@@ -817,7 +880,7 @@ function requiresQuantity(kind: string) {
   );
 }
 
-function getProductType(kind: string) {
+function getDefaultProductType(kind: string) {
   if (kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset;
   }
@@ -829,7 +892,25 @@ function getProductType(kind: string) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security;
   }
 
+  if (supportsProductType(kind)) {
+    return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.unitLinked;
+  }
+
   return '';
+}
+
+function supportsProductType(kind: string) {
+  return (
+    kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid
+  );
+}
+
+function getProductTypeLabel(value: string) {
+  return (
+    LIFE_INSURANCE_PRODUCT_TYPE_OPTIONS.find((option) => option.value === value)
+      ?.label ?? 'Unités de compte'
+  );
 }
 
 function getTaxRegime(kind: string) {
@@ -909,4 +990,19 @@ const ALL_KIND_OPTIONS = [
   ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.lifeInsurance),
   ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.per),
   ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.pee),
+] as const;
+
+const LIFE_INSURANCE_PRODUCT_TYPE_OPTIONS = [
+  {
+    label: 'Fonds euros',
+    value: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund,
+  },
+  {
+    label: 'Unités de compte',
+    value: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.unitLinked,
+  },
+  {
+    label: 'Autre / non précisé',
+    value: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.other,
+  },
 ] as const;

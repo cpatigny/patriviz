@@ -71,6 +71,24 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeTruthy();
   });
 
+  it('renders the life-insurance product type editor for product history', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{
+          id: 'account-1',
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[createLifeInsuranceProductTaxLot()]}
+      />,
+    );
+
+    expect(screen.getByText('Support du contrat')).toBeTruthy();
+    expect(screen.getAllByText('Fonds euros').length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('450.00').length).toBeGreaterThan(0);
+  });
+
   it('does not render for unsupported tax history account kinds', () => {
     const { container } = render(
       <AccountTaxHistoryCard
@@ -131,5 +149,20 @@ function createTaxLot(): PortfolioTaxLotSummary {
     taxRegime: 'CAPITAL_GAINS',
     unitPrice: null,
     updatedAt: new Date('2026-05-10T00:00:00.000Z'),
+  };
+}
+
+function createLifeInsuranceProductTaxLot(): PortfolioTaxLotSummary {
+  return {
+    ...createTaxLot(),
+    costBasisAmount: null,
+    id: 'life-product-1',
+    kind: 'LIFE_INSURANCE_PRODUCT',
+    notes: null,
+    portfolioPositionId: null,
+    productType: 'EURO_FUND',
+    quantity: null,
+    taxableProductAmount: '450.00',
+    taxRegime: 'LIFE_INSURANCE_POST_2017',
   };
 }
