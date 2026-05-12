@@ -9,6 +9,8 @@ import {
 } from './portfolio-tax-rules';
 
 describe('portfolio tax rules', () => {
+  const taxRuleReviewDate = new Date('2026-05-12T00:00:00.000Z');
+
   it('keeps every configured rule traceable to official sources and dates', () => {
     const ruleIds = new Set<string>();
 
@@ -51,6 +53,28 @@ describe('portfolio tax rules', () => {
       expect(sourceKeys.has(sourceKey)).toBe(false);
       sourceKeys.add(sourceKey);
     }
+  });
+
+  it('keeps active tax rule sources recently reviewed', () => {
+    for (const sourceNote of PORTFOLIO_TAX_SOURCE_NOTES) {
+      const accessedAt = new Date(`${sourceNote.accessedAt}T00:00:00.000Z`);
+      const ageInDays =
+        (taxRuleReviewDate.getTime() - accessedAt.getTime()) /
+        (24 * 60 * 60 * 1000);
+
+      expect(ageInDays).toBeGreaterThanOrEqual(0);
+      expect(ageInDays).toBeLessThanOrEqual(370);
+    }
+  });
+
+  it('documents the fiscal rule update workflow', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const workflow = await readFile('docs/tax-rule-update-workflow.md', 'utf8');
+
+    expect(workflow).toContain('lib/portfolio/portfolio-tax-rules.ts');
+    expect(workflow).toContain('sourceNotes');
+    expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
+    expect(workflow).toContain('npm run test:run');
   });
 
   it('keeps PFU 2026 rate components consistent', () => {

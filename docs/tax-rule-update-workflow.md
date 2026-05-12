@@ -1,0 +1,48 @@
+# Fiscalité Patriviz
+
+Patriviz affiche des estimations fiscales informatives. Le moteur ne persiste
+pas de montants calculés comme `estimatedTax`, `afterTaxValue` ou une valeur
+fiscale nette. Il persiste seulement des faits exploitables : comptes,
+opérations, valorisations, paramètres fiscaux utilisateur et données fiscales
+ajoutées à l’historique d’un compte.
+
+## Modifier une règle fiscale
+
+Les règles versionnées sont définies dans
+`lib/portfolio/portfolio-tax-rules.ts`.
+
+Pour modifier une règle :
+
+1. Créer une nouvelle règle ou mettre à jour la règle active avec un `id`
+   explicite, une période `effectiveFrom` / `effectiveTo` et un libellé
+   utilisateur.
+2. Attacher au moins une source officielle dans `sourceNotes`, avec son URL et
+   la date d’accès.
+3. Éviter les libellés techniques dans l’UI : `rule.id` sert au debug et aux
+   tests, `rule.label` sert à l’affichage.
+4. Ajouter ou mettre à jour les tests de calcul dans
+   `lib/portfolio/portfolio-tax-estimates.test.ts`.
+5. Ajouter ou mettre à jour les tests de gouvernance dans
+   `lib/portfolio/portfolio-tax-rules.test.ts`.
+
+## Hypothèses produit
+
+La v1 suppose un résident fiscal français et applique les règles configurées au
+scénario `FULL_LIQUIDATION_TODAY`. Ce n’est pas un simulateur officiel, ni une
+aide à la déclaration.
+
+Quand l’historique réel manque, l’estimation doit rester `partial` ou
+`not_estimable`, avec une raison précise et une action possible dans l’UI.
+
+## Validation avant commit
+
+Pour un changement fiscal, lancer au minimum :
+
+```bash
+npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
+npm run typecheck
+npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio-tax-rules.ts
+```
+
+Si le changement touche le dashboard ou la page compte, ajouter le test de
+composant concerné et vérifier manuellement les drawers de méthode de calcul.
