@@ -93,6 +93,8 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('Page Compte');
     expect(guide).toContain('Historique fiscal manuel');
     expect(guide).toContain('Import fiscal crypto');
+    expect(guide).toContain('Données fiscales utilisées pour l’estimation');
+    expect(guide).toContain('historique fiscal du compte');
     expect(guide).toContain('PEE/PERCO');
     expect(guide).toContain('npm run test:run');
   });

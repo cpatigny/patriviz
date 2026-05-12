@@ -15,6 +15,9 @@ calcul ou d’UI fiscale.
 4. Ouvrir `Voir pourquoi` ou `Voir le détail` et vérifier que les comptes
    concernés ont une raison compréhensible et un lien utile quand une action est
    possible.
+5. Pour un PRU incomplet, un historique crypto incomplet ou un historique
+   assurance-vie incomplet, vérifier que `Modifier` renvoie vers la section
+   `Données fiscales utilisées pour l’estimation` du compte concerné.
 
 ## Page Compte
 
@@ -32,6 +35,9 @@ calcul ou d’UI fiscale.
    - les données fiscales utilisées ;
    - les points d’attention ;
    - les sources officielles et leur date de consultation.
+6. Quand le drawer liste des données manquantes liées au PRU, aux cessions
+   crypto ou aux versements assurance-vie, vérifier que `Modifier` renvoie vers
+   l’historique fiscal du compte.
 
 ## Historique fiscal manuel
 
