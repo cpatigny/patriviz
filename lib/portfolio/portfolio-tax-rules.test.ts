@@ -77,6 +77,17 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('npm run test:run');
   });
 
+  it('documents manual fiscal QA scenarios', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const guide = await readFile('docs/tax-manual-qa-guide.md', 'utf8');
+
+    expect(guide).toContain('Dashboard');
+    expect(guide).toContain('Page Compte');
+    expect(guide).toContain('Historique fiscal manuel');
+    expect(guide).toContain('PEE/PERCO');
+    expect(guide).toContain('npm run test:run');
+  });
+
   it('keeps PFU 2026 rate components consistent', () => {
     const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
 
