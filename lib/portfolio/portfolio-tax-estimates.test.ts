@@ -595,6 +595,79 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('uses CTO fiscal history disposals to reduce remaining cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '480.00',
+            costBasisAmount: '400.00',
+            feeAmount: '10.00',
+            kind: 'SECURITY_DISPOSAL',
+          }),
+        ],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: null,
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 129208,
+      estimatedTaxCents: 8792,
+      status: 'estimated',
+      taxableGainCents: 28000,
+    });
+  });
+
+  it('keeps CTO partial when fiscal history disposals have no cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            kind: 'SECURITY_ACQUISITION',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '480.00',
+            costBasisAmount: null,
+            kind: 'SECURITY_DISPOSAL',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      missingInputs: ['missing_cost_basis'],
+      status: 'partial',
+      taxableGainCents: null,
+    });
+  });
+
   it('keeps CTO partial when fiscal history has an incoming transfer without cost basis', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({

@@ -1366,7 +1366,11 @@ function calculatePositionTaxLotGainCents({
     taxLots,
   });
 
-  if (costBasis.hasIncompleteIncomingTransfer) {
+  if (
+    costBasis.hasIncompleteIncomingTransfer ||
+    costBasis.hasIncompleteDisposal ||
+    costBasis.hasIncoherentCostBasis
+  ) {
     return { status: 'incomplete' };
   }
 
@@ -1451,7 +1455,9 @@ function calculateTransactionCostBasisGainCents({
 
 type SecurityTaxLotCostBasis = {
   byPositionId: Map<string, number>;
+  hasIncompleteDisposal: boolean;
   hasIncompleteIncomingTransfer: boolean;
+  hasIncoherentCostBasis: boolean;
   positionIds: Set<string>;
 };
 
@@ -1466,7 +1472,9 @@ function buildPositionTaxLotCostBasis({
 }): SecurityTaxLotCostBasis {
   const costBasis: SecurityTaxLotCostBasis = {
     byPositionId: new Map<string, number>(),
+    hasIncompleteDisposal: false,
     hasIncompleteIncomingTransfer: false,
+    hasIncoherentCostBasis: false,
     positionIds: new Set<string>(),
   };
 
@@ -1493,13 +1501,23 @@ function addPositionTaxLotCostBasis({
   estimatedAt?: Date | undefined;
   taxLot: PortfolioTaxLotSummary;
 }) {
-  if (!isActiveCostBasisTaxLot({ accountKind, estimatedAt, taxLot })) {
-    return;
-  }
-
   const positionId = taxLot.portfolioPositionId;
 
   if (!positionId) {
+    return;
+  }
+
+  if (isCostBasisDisposalTaxLotKind(accountKind, taxLot.kind)) {
+    subtractPositionTaxLotDisposalCostBasis({
+      costBasis,
+      estimatedAt,
+      positionId,
+      taxLot,
+    });
+    return;
+  }
+
+  if (!isActiveCostBasisTaxLot({ accountKind, estimatedAt, taxLot })) {
     return;
   }
 
@@ -1520,6 +1538,40 @@ function addPositionTaxLotCostBasis({
       moneyAmountToCents(taxLot.costBasisAmount) +
       moneyAmountToCents(taxLot.feeAmount ?? '0.00'),
   );
+}
+
+function subtractPositionTaxLotDisposalCostBasis({
+  costBasis,
+  estimatedAt,
+  positionId,
+  taxLot,
+}: {
+  costBasis: SecurityTaxLotCostBasis;
+  estimatedAt?: Date | undefined;
+  positionId: string;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (taxLot.acquiredAt && !isDateOnOrBefore(taxLot.acquiredAt, estimatedAt)) {
+    return;
+  }
+
+  costBasis.positionIds.add(positionId);
+
+  if (!taxLot.costBasisAmount) {
+    costBasis.hasIncompleteDisposal = true;
+    return;
+  }
+
+  const nextCostBasisCents =
+    (costBasis.byPositionId.get(positionId) ?? 0) -
+    moneyAmountToCents(taxLot.costBasisAmount);
+
+  if (nextCostBasisCents < 0) {
+    costBasis.hasIncoherentCostBasis = true;
+    return;
+  }
+
+  costBasis.byPositionId.set(positionId, nextCostBasisCents);
 }
 
 function isActiveCostBasisTaxLot({
@@ -1707,6 +1759,17 @@ function isCostBasisTaxLotKind(
   }
 
   return kind === 'SECURITY_ACQUISITION';
+}
+
+function isCostBasisDisposalTaxLotKind(
+  accountKind: PortfolioAccountKind,
+  kind: PortfolioTaxLotSummary['kind'],
+) {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return false;
+  }
+
+  return kind === 'SECURITY_DISPOSAL';
 }
 
 function getLatestValuationCentsByPositionId(
