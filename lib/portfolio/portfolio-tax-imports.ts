@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
 
+import { findPrismaPortfolioPositionByLabelForProfileAndAccount } from './portfolio-position-repository';
 import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
@@ -294,7 +295,7 @@ async function applyReadyTaxImportRows(input: {
     }
 
     const created = await createPrismaPortfolioTaxLot(
-      getTaxLotInputFromImportData({
+      await getTaxLotInputFromImportData({
         data: normalizedData.data,
         portfolioAccountId: input.portfolioAccountId,
         profileId: input.profileId,
@@ -319,7 +320,7 @@ async function applyReadyTaxImportRows(input: {
  * @param input Validated import data plus scoped profile and account ids.
  * @returns Repository input for a portfolio tax history entry.
  */
-function getTaxLotInputFromImportData({
+async function getTaxLotInputFromImportData({
   data,
   portfolioAccountId,
   profileId,
@@ -328,6 +329,14 @@ function getTaxLotInputFromImportData({
   portfolioAccountId: string;
   profileId: string;
 }) {
+  const portfolioPosition = data.positionLabel
+    ? await findPrismaPortfolioPositionByLabelForProfileAndAccount({
+        accountId: portfolioAccountId,
+        label: data.positionLabel,
+        profileId,
+      })
+    : null;
+
   return {
     acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
     amount: data.amount ?? null,
@@ -337,6 +346,7 @@ function getTaxLotInputFromImportData({
     ...(data.metadata ? { metadata: data.metadata } : {}),
     notes: data.notes ?? null,
     portfolioAccountId,
+    portfolioPositionId: portfolioPosition?.id ?? null,
     productType: data.productType,
     profileId,
     socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
@@ -378,6 +388,7 @@ const taxImportNormalizedDataSchema = z.object({
     })
     .optional(),
   notes: z.string().nullable().optional(),
+  positionLabel: z.string().nullable().optional(),
   productType: z
     .enum(['SECURITY', 'CRYPTO_ASSET', 'EURO_FUND', 'UNIT_LINKED'])
     .nullable(),

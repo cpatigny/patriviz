@@ -116,8 +116,8 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseBrokerageTaxImportCsv({
         text: [
-          'Date;Type;Montant;Prix de revient;Frais;Note',
-          '18/03/2026;Achat;1200,00;1180,00;8,50;"ETF World"',
+          'Date;Type;Position;Montant;Prix de revient;Frais;Note',
+          '18/03/2026;Achat;ETF World;1200,00;1180,00;8,50;"ETF World"',
         ].join('\n'),
       }),
     ).toEqual([
@@ -129,6 +129,7 @@ describe('portfolio tax import CSV parsers', () => {
           feeAmount: '8.50',
           kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
           notes: 'ETF World',
+          positionLabel: 'ETF World',
         }),
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,

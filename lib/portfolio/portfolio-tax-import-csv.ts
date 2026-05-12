@@ -140,6 +140,7 @@ function normalizeCryptoTaxImportRecord(
           }
         : undefined,
     notes: readCsvValue(record, 'note') || null,
+    positionLabel: readCsvValue(record, 'position') || null,
     productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
     taxRegime:
       kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
@@ -193,6 +194,7 @@ function normalizeBrokerageTaxImportRecord(
       feeAmount: normalizeMoney(readCsvValue(record, 'frais')),
       kind,
       notes: readCsvValue(record, 'note') || null,
+      positionLabel: readCsvValue(record, 'position') || null,
       productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security,
       taxRegime: PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
     },
@@ -226,6 +228,7 @@ function normalizeLifeInsuranceTaxImportRecord(
       amount,
       kind,
       notes: readCsvValue(record, 'note') || null,
+      positionLabel: readCsvValue(record, 'position') || null,
       productType: normalizeLifeInsuranceProductType(
         readCsvValue(record, 'support'),
       ),

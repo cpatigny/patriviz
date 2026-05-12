@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import type * as PortfolioTaxLotRepositoryModule from './portfolio-tax-lot-repository';
 import type * as PortfolioTaxImportRepositoryModule from './portfolio-tax-import-repository';
+import type * as PortfolioPositionRepositoryModule from './portfolio-position-repository';
 
 type CreatePortfolioTaxImportBatchMock =
   typeof PortfolioTaxImportRepositoryModule.createPrismaPortfolioTaxImportBatch;
@@ -14,6 +15,8 @@ type UpdatePortfolioTaxImportRowsStatusMock =
   typeof PortfolioTaxImportRepositoryModule.updatePrismaPortfolioTaxImportRowsStatus;
 type CreatePortfolioTaxLotMock =
   typeof PortfolioTaxLotRepositoryModule.createPrismaPortfolioTaxLot;
+type FindPortfolioPositionByLabelMock =
+  typeof PortfolioPositionRepositoryModule.findPrismaPortfolioPositionByLabelForProfileAndAccount;
 
 const createPrismaPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<CreatePortfolioTaxImportBatchMock>;
@@ -25,6 +28,8 @@ const updatePrismaPortfolioTaxImportRowsStatusMock =
   jest.fn() as jest.MockedFunction<UpdatePortfolioTaxImportRowsStatusMock>;
 const createPrismaPortfolioTaxLotMock =
   jest.fn() as jest.MockedFunction<CreatePortfolioTaxLotMock>;
+const findPrismaPortfolioPositionByLabelForProfileAndAccountMock =
+  jest.fn() as jest.MockedFunction<FindPortfolioPositionByLabelMock>;
 
 jest.mock('./portfolio-tax-import-repository', () => ({
   createPrismaPortfolioTaxImportBatch: createPrismaPortfolioTaxImportBatchMock,
@@ -40,6 +45,11 @@ jest.mock('./portfolio-tax-lot-repository', () => ({
   createPrismaPortfolioTaxLot: createPrismaPortfolioTaxLotMock,
 }));
 
+jest.mock('./portfolio-position-repository', () => ({
+  findPrismaPortfolioPositionByLabelForProfileAndAccount:
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock,
+}));
+
 describe('portfolio tax import services', () => {
   beforeEach(() => {
     createPrismaPortfolioTaxImportBatchMock.mockReset();
@@ -47,6 +57,7 @@ describe('portfolio tax import services', () => {
     updatePrismaPortfolioTaxImportBatchStatusMock.mockReset();
     updatePrismaPortfolioTaxImportRowsStatusMock.mockReset();
     createPrismaPortfolioTaxLotMock.mockReset();
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockReset();
   });
 
   it('stages parsed crypto CSV rows into an import batch', async () => {
@@ -207,6 +218,7 @@ describe('portfolio tax import services', () => {
               costBasisAmount: '1000.00',
               feeAmount: '12.50',
               kind: 'CRYPTO_ACQUISITION',
+              positionLabel: 'Bitcoin',
               productType: 'CRYPTO_ASSET',
               taxRegime: 'CAPITAL_GAINS',
             },
@@ -243,6 +255,9 @@ describe('portfolio tax import services', () => {
       unitPrice: null,
       updatedAt: new Date('2026-05-12T00:00:00.000Z'),
     });
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockResolvedValueOnce(
+      { id: 'position-btc' },
+    );
     updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
     updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
     const { applyPortfolioTaxImportBatch } =
@@ -265,9 +280,17 @@ describe('portfolio tax import services', () => {
         feeAmount: '12.50',
         kind: 'CRYPTO_ACQUISITION',
         portfolioAccountId: 'account-1',
+        portfolioPositionId: 'position-btc',
         profileId: 'profile-1',
       }),
     );
+    expect(
+      findPrismaPortfolioPositionByLabelForProfileAndAccountMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      label: 'Bitcoin',
+      profileId: 'profile-1',
+    });
     expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({
         rowIds: ['row-1'],
