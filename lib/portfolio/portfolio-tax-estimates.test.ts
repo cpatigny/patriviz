@@ -24,6 +24,7 @@ import {
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
   summarizeEmployeeSavingsFiscalHistory,
+  summarizeCryptoFiscalHistory,
   summarizeLifeInsuranceFiscalHistory,
   summarizePerFiscalHistory,
   type PortfolioTaxProfile,
@@ -680,6 +681,34 @@ describe('portfolio tax estimates', () => {
       missingInputs: ['missing_crypto_disposal_history'],
       status: 'partial',
       taxableGainCents: 50000,
+    });
+  });
+
+  it('summarizes crypto fiscal history taxable events', () => {
+    expect(
+      summarizeCryptoFiscalHistory([
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1020.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '200.00',
+          kind: 'CRYPTO_CONVERSION',
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '300.00',
+          kind: 'CRYPTO_DISPOSAL',
+          productType: 'CRYPTO_ASSET',
+        }),
+      ]),
+    ).toEqual({
+      acquisitionCents: 102000,
+      conversionCount: 1,
+      disposalCount: 1,
+      hasTaxableEvents: true,
     });
   });
 

@@ -971,6 +971,13 @@ export type EmployeeSavingsFiscalHistorySummary = {
   totalPaymentCents: number;
 };
 
+export type CryptoFiscalHistorySummary = {
+  acquisitionCents: number;
+  conversionCount: number;
+  disposalCount: number;
+  hasTaxableEvents: boolean;
+};
+
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): LifeInsuranceTaxLotProducts {
@@ -1519,6 +1526,39 @@ function hasUnsupportedTaxLotEvents(
         taxLot.kind === 'CRYPTO_CONVERSION' ||
         taxLot.kind === 'CRYPTO_DISPOSAL',
     )
+  );
+}
+
+export function summarizeCryptoFiscalHistory(
+  taxLots: readonly PortfolioTaxLotSummary[],
+): CryptoFiscalHistorySummary {
+  return taxLots.reduce<CryptoFiscalHistorySummary>(
+    (summary, taxLot) => {
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition) {
+        summary.acquisitionCents += moneyAmountToCents(
+          taxLot.costBasisAmount ?? taxLot.amount ?? '0.00',
+        );
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion) {
+        summary.conversionCount += 1;
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+        summary.disposalCount += 1;
+      }
+
+      summary.hasTaxableEvents =
+        summary.conversionCount > 0 || summary.disposalCount > 0;
+
+      return summary;
+    },
+    {
+      acquisitionCents: 0,
+      conversionCount: 0,
+      disposalCount: 0,
+      hasTaxableEvents: false,
+    },
   );
 }
 
