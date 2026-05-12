@@ -644,6 +644,38 @@ describe('portfolio tax estimates', () => {
     expect(estimate.warnings.join(' ')).toContain('fiscalité crypto réelle');
   });
 
+  it('uses global crypto acquisition history even when imported rows are not tied to positions', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      estimatedAt: estimateDate,
+      grossValue: '1700.00',
+      openedAt: new Date('2022-01-01T00:00:00.000Z'),
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto }),
+      ],
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1000.00',
+          feeAmount: '20.00',
+          kind: 'CRYPTO_ACQUISITION',
+          portfolioPositionId: null,
+          productType: 'CRYPTO_ASSET',
+        }),
+      ],
+      transactions: [],
+      valuationSnapshots: [createSnapshot({ value: '1700.00' })],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 148648,
+      estimatedTaxCents: 21352,
+      missingInputs: [],
+      status: 'partial',
+      taxableGainCents: 68000,
+    });
+  });
+
   it('keeps crypto conversion history estimable when acquisition basis is complete', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,

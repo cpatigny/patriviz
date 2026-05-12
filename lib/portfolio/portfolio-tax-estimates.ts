@@ -1356,7 +1356,6 @@ function calculatePositionTaxLotGainCents({
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
     return calculateCryptoTaxLotLiquidationGainCents({
       currentValueByPositionId: latestValuations,
-      estimatedAt,
       taxLots,
       valuedPositionIds,
     });
@@ -1561,9 +1560,10 @@ export function summarizeCryptoFiscalHistory(
   return taxLots.reduce<CryptoFiscalHistorySummary>(
     (summary, taxLot) => {
       if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition) {
-        summary.acquisitionCents += moneyAmountToCents(
-          taxLot.costBasisAmount ?? taxLot.amount ?? '0.00',
-        );
+        summary.acquisitionCents +=
+          moneyAmountToCents(
+            taxLot.costBasisAmount ?? taxLot.amount ?? '0.00',
+          ) + moneyAmountToCents(taxLot.feeAmount ?? '0.00');
       }
 
       if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion) {
@@ -1607,12 +1607,10 @@ export function summarizeCryptoFiscalHistory(
 
 function calculateCryptoTaxLotLiquidationGainCents({
   currentValueByPositionId,
-  estimatedAt,
   taxLots,
   valuedPositionIds,
 }: {
   currentValueByPositionId: Map<string, number>;
-  estimatedAt?: Date | undefined;
   taxLots: readonly PortfolioTaxLotSummary[];
   valuedPositionIds: readonly string[];
 }): TaxLotGainResult {
@@ -1622,33 +1620,20 @@ function calculateCryptoTaxLotLiquidationGainCents({
     return { status: 'incomplete' };
   }
 
-  const costBasis = buildPositionTaxLotCostBasis({
-    accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
-    estimatedAt,
-    taxLots,
-  });
-
-  if (costBasis.hasIncompleteIncomingTransfer) {
-    return { status: 'incomplete' };
-  }
-
   let currentValueCents = 0;
-  let acquisitionCostBasisCents = 0;
 
   for (const positionId of valuedPositionIds) {
-    if (!hasCompleteCostBasisForPosition(positionId, costBasis)) {
-      return { status: 'incomplete' };
-    }
-
     currentValueCents += currentValueByPositionId.get(positionId) ?? 0;
-    acquisitionCostBasisCents += costBasis.byPositionId.get(positionId) ?? 0;
   }
 
   const remainingCostBasisCents =
-    acquisitionCostBasisCents -
+    cryptoFiscalHistory.acquisitionCents -
     cryptoFiscalHistory.disposalAllocatedCostBasisCents;
 
-  if (remainingCostBasisCents < 0) {
+  if (
+    cryptoFiscalHistory.acquisitionCents <= 0 ||
+    remainingCostBasisCents < 0
+  ) {
     return { status: 'incomplete' };
   }
 
