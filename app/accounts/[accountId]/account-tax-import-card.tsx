@@ -20,9 +20,13 @@ import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import type {
   PortfolioAccountSummary,
   PortfolioTaxImportKind,
+  PortfolioTaxImportRowStatus,
   PortfolioTaxImportStatus,
 } from '@/lib/types/portfolio';
-import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
+import type {
+  PortfolioTaxImportBatchWithRows,
+  PortfolioTaxImportRowSummary,
+} from '@/lib/portfolio/portfolio-tax-import-repository';
 
 import {
   applyPortfolioTaxImportBatchAction,
@@ -37,7 +41,7 @@ const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
 
 type AccountTaxImportCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
-  importBatches: readonly PortfolioTaxImportBatchSummary[];
+  importBatches: readonly PortfolioTaxImportBatchWithRows[];
   readOnly: boolean;
 };
 
@@ -160,7 +164,7 @@ function TaxImportBatchList({
   readOnly,
 }: {
   accountId: string;
-  importBatches: readonly PortfolioTaxImportBatchSummary[];
+  importBatches: readonly PortfolioTaxImportBatchWithRows[];
   readOnly: boolean;
 }) {
   if (importBatches.length === 0) {
@@ -174,23 +178,26 @@ function TaxImportBatchList({
   return (
     <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
       {importBatches.map((batch) => (
-        <li
-          key={batch.id}
-          className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-white">
-              {formatTaxImportKind(batch.kind)}
-            </p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              {batch.fileName ?? 'CSV sans nom'} · {batch.rowCount} ligne
-              {batch.rowCount > 1 ? 's' : ''} ·{' '}
-              {formatTaxImportStatus(batch.status)}
-            </p>
+        <li key={batch.id} className="space-y-4 px-4 py-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-white">
+                {formatTaxImportKind(batch.kind)}
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {batch.fileName ?? 'CSV sans nom'} · {batch.rowCount} ligne
+                {batch.rowCount > 1 ? 's' : ''} ·{' '}
+                {formatTaxImportStatus(batch.status)}
+              </p>
+            </div>
+            {readOnly || batch.status !== 'STAGED' ? null : (
+              <ApplyTaxImportBatchForm
+                accountId={accountId}
+                batchId={batch.id}
+              />
+            )}
           </div>
-          {readOnly || batch.status !== 'STAGED' ? null : (
-            <ApplyTaxImportBatchForm accountId={accountId} batchId={batch.id} />
-          )}
+          <TaxImportRowPreview rows={batch.rows} />
         </li>
       ))}
     </ul>
@@ -237,6 +244,90 @@ function ApplyTaxImportBatchForm({
   );
 }
 
+function TaxImportRowPreview({
+  rows,
+}: {
+  rows: readonly PortfolioTaxImportRowSummary[];
+}) {
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        Aucune ligne détectée dans cet import.
+      </p>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border/70">
+      <table className="w-full min-w-[42rem] text-left text-xs">
+        <thead className="bg-muted/40 text-muted-foreground">
+          <tr>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Ligne
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Date
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Opération
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Montant
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              PRU
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Frais
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Statut
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/70">
+          {rows.map((row) => {
+            const normalizedData = readNormalizedImportData(row.normalizedData);
+
+            return (
+              <tr key={row.id}>
+                <td className="px-3 py-2 text-muted-foreground">
+                  {row.rowIndex}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {normalizedData.acquiredAt ?? '—'}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {formatTaxImportOperation(normalizedData.kind)}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {normalizedData.amount ?? '—'}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {normalizedData.costBasisAmount ?? '—'}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {normalizedData.feeAmount ?? '—'}
+                </td>
+                <td className="px-3 py-2">
+                  <span className="text-muted-foreground">
+                    {formatTaxImportRowStatus(row.status)}
+                  </span>
+                  {row.errorMessage ? (
+                    <span className="block text-destructive">
+                      {row.errorMessage}
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function formatTaxImportKind(kind: PortfolioTaxImportKind) {
   if (kind === 'CRYPTO_CSV') {
     return 'Import CSV crypto';
@@ -260,4 +351,64 @@ function formatTaxImportStatus(status: PortfolioTaxImportStatus) {
     case 'STAGED':
       return 'à appliquer';
   }
+}
+
+function formatTaxImportRowStatus(status: PortfolioTaxImportRowStatus) {
+  switch (status) {
+    case 'APPLIED':
+      return 'appliquée';
+    case 'ERROR':
+      return 'en erreur';
+    case 'IGNORED':
+      return 'ignorée';
+    case 'PENDING':
+      return 'en attente';
+    case 'READY':
+      return 'prête';
+  }
+}
+
+function formatTaxImportOperation(kind: string | null) {
+  if (!kind) {
+    return '—';
+  }
+
+  switch (kind) {
+    case 'CRYPTO_ACQUISITION':
+      return 'Acquisition';
+    case 'CRYPTO_CONVERSION':
+      return 'Conversion';
+    case 'CRYPTO_DISPOSAL':
+      return 'Cession';
+    default:
+      return '—';
+  }
+}
+
+function readNormalizedImportData(value: unknown) {
+  if (!isRecord(value)) {
+    return {
+      acquiredAt: null,
+      amount: null,
+      costBasisAmount: null,
+      feeAmount: null,
+      kind: null,
+    };
+  }
+
+  return {
+    acquiredAt: readStringValue(value.acquiredAt),
+    amount: readStringValue(value.amount),
+    costBasisAmount: readStringValue(value.costBasisAmount),
+    feeAmount: readStringValue(value.feeAmount),
+    kind: readStringValue(value.kind),
+  };
+}
+
+function readStringValue(value: unknown) {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }

@@ -133,10 +133,10 @@ export async function listPrismaPortfolioTaxImportBatchesByProfileId(
 export async function listPrismaPortfolioTaxImportBatchesByAccountIdForProfile(input: {
   accountId: string;
   profileId: string;
-}): Promise<PortfolioTaxImportBatchSummary[]> {
+}): Promise<PortfolioTaxImportBatchWithRows[]> {
   return prisma.portfolioTaxImportBatch.findMany({
     orderBy: { createdAt: 'desc' },
-    select: portfolioTaxImportBatchSelect,
+    select: portfolioTaxImportBatchWithRowsSelect,
     where: {
       portfolioAccountId: input.accountId,
       portfolioAccount: getActivePortfolioAccountOwnershipFilter(

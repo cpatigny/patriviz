@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
+import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/portfolio-tax-import-repository';
 import { AccountTaxImportCard } from './account-tax-import-card';
 
 jest.mock('./tax-import-actions', () => ({
@@ -31,6 +31,13 @@ describe('AccountTaxImportCard', () => {
       screen.getByText(/crypto.csv · 2 lignes · à appliquer/),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Appliquer/i })).toBeTruthy();
+    expect(
+      screen.getByRole('columnheader', { name: 'Opération' }),
+    ).toBeTruthy();
+    expect(screen.getByText('Acquisition')).toBeTruthy();
+    expect(screen.getByText('1000.00')).toBeTruthy();
+    expect(screen.getByText('12.50')).toBeTruthy();
+    expect(screen.getByText('prête')).toBeTruthy();
   });
 
   it('hides unsupported account kinds', () => {
@@ -61,7 +68,7 @@ describe('AccountTaxImportCard', () => {
   });
 });
 
-function createImportBatch(): PortfolioTaxImportBatchSummary {
+function createImportBatch(): PortfolioTaxImportBatchWithRows {
   return {
     createdAt: new Date('2026-05-12T00:00:00.000Z'),
     fileName: 'crypto.csv',
@@ -70,6 +77,22 @@ function createImportBatch(): PortfolioTaxImportBatchSummary {
     portfolioAccountId: 'account-1',
     profileId: 'profile-1',
     rowCount: 2,
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-1',
+        normalizedData: {
+          acquiredAt: '2026-05-12',
+          amount: '1000.00',
+          costBasisAmount: '900.00',
+          feeAmount: '12.50',
+          kind: 'CRYPTO_ACQUISITION',
+        },
+        rawData: { Amount: '1000.00' },
+        rowIndex: 1,
+        status: 'READY',
+      },
+    ],
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
   };
