@@ -219,7 +219,7 @@ describe('UnrealizedGainLossCard', () => {
               confidence: 'medium',
               estimatedTaxCents: 50000,
               grossGainCents: 250000,
-              missingInputs: ['missing_life_insurance_premium_history'],
+              missingInputs: ['missing_marginal_income_tax_rate'],
               notEstimableReason: null,
               ruleId: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
               ruleLabel: 'Assurance-vie',
@@ -229,7 +229,7 @@ describe('UnrealizedGainLossCard', () => {
                 description: 'Fiscalité de test.',
                 title: 'Assurance-vie',
               },
-              warnings: ['Historique des versements assurance-vie incomplet.'],
+              warnings: ['Taux marginal d’imposition non renseigné.'],
             },
           ],
           afterTaxGainForEstimableAccountsCents: 200000,
@@ -257,7 +257,65 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('Assurance-vie')).toBeInTheDocument();
     expect(
-      screen.getByText(/Historique des versements assurance-vie incomplet/i),
+      screen.getByText(/Taux marginal d.imposition non renseign/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+  });
+
+  it('falls back to structured non-estimable reasons in latent gain details', () => {
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[]}
+        currency="EUR"
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-per',
+              accountName: 'PER',
+              afterTaxGainCents: null,
+              confidence: 'low',
+              estimatedTaxCents: null,
+              grossGainCents: 50000,
+              missingInputs: [],
+              notEstimableReason: 'unsupported_tax_case',
+              ruleId: null,
+              ruleLabel: 'PER',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'not_estimable',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PER',
+              },
+              warnings: [],
+            },
+          ],
+          afterTaxGainForEstimableAccountsCents: 200000,
+          grossGainForNotEstimableAccountsCents: 50000,
+          grossGainTotalCents: 300000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+        unrealizedGainLoss={{
+          amount: '3000.00',
+          costBasisTotal: '10000.00',
+          currentValueTotal: '13000.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: 0.3,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+
+    expect(screen.getByText('PER')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Fiscalit. non mod.lis.e dans cette version/i),
     ).toBeInTheDocument();
   });
 

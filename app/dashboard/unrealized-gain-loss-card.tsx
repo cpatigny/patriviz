@@ -13,6 +13,7 @@ import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfol
 import {
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
+  getPortfolioTaxNotEstimableReasonText,
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
   centsToMoneyAmount,
@@ -354,7 +355,7 @@ function getNonEstimableLatentGainDetails(
       reason:
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
-        'Fiscalité non estimable pour l’instant.',
+        getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
     }));
 }
 
