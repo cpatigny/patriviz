@@ -51,6 +51,41 @@ describe('portfolio cost basis', () => {
     expect(costBasis ? isHeldCostBasis(costBasis) : false).toBe(true);
   });
 
+  it('keeps acquisition fees in the remaining cost basis after a partial quantity sell', () => {
+    const costBasis = calculatePortfolioAccountPositionCostBasis(
+      PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      [createPosition({ id: 'position-1' })],
+      [
+        createTransaction({
+          amount: '1010.00',
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          feeAmount: '10.00',
+          id: 'buy-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '10.00000000',
+        }),
+        createTransaction({
+          amount: '480.00',
+          createdAt: new Date('2026-02-01T00:00:00.000Z'),
+          executedAt: new Date('2026-02-01T00:00:00.000Z'),
+          feeAmount: '20.00',
+          id: 'sell-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-1',
+          quantity: '4.00000000',
+        }),
+      ],
+    ).get('position-1');
+
+    expect(costBasis).toMatchObject({
+      costBasisCents: 60600,
+      isMeasurable: true,
+      quantity: BigInt(600000000),
+    });
+  });
+
   it('clears cost basis after a full quantity sell', () => {
     const costBasis = calculatePortfolioAccountPositionCostBasis(
       PORTFOLIO_ACCOUNT_KINDS.brokerage,
