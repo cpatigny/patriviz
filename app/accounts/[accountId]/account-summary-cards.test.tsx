@@ -350,6 +350,44 @@ describe('AccountSummaryCards', () => {
       '#tax-assumptions',
     );
   });
+
+  it('uses structured fallback reasons for non-estimable account tax summaries', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.per,
+          name: 'PER',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={null}
+        accountUnrealizedGainTaxEstimate={null}
+        accountTaxEstimate={{
+          afterTaxValueCents: null,
+          confidence: 'low',
+          estimatedTaxCents: null,
+          grossValueCents: 120000,
+          missingInputs: [],
+          notEstimableReason: 'unsupported_tax_case',
+          ruleId: null,
+          ruleLabel: 'Fiscalité dépendante du mode de sortie',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'not_estimable',
+          taxExplanation: {
+            description: 'Fiscalité de test.',
+            title: 'PER',
+          },
+          taxableGainCents: null,
+          warnings: [],
+        }}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Fiscalit. non mod.lis.e dans cette version/i),
+    ).toBeInTheDocument();
+  });
 });
 
 const accountFixture: PortfolioAccountDetail = {
