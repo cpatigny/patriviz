@@ -1453,6 +1453,137 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
   ).toBeHidden();
 });
 
+test('employee savings estimates use availability history and explain annuity gaps', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'employee-savings-tax-e2e@example.com',
+    name: 'Employee Savings Tax E2E',
+  });
+  const peeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEE historique fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    institution: 'Epsor',
+    openedAt: new Date('2018-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+  });
+  const percoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PERCO rente E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.perco,
+    institution: 'Amundi',
+    openedAt: new Date('2017-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.annuity,
+  });
+  const peePosition = await seedPortfolioPosition({
+    accountId: peeAccount.id,
+    label: 'FCPE équilibré',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+  const percoPosition = await seedPortfolioPosition({
+    accountId: percoAccount.id,
+    label: 'PERCO retraite',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: peePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1700.00',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: percoPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: peeAccount.id,
+    acquiredAt: new Date('2019-01-01T00:00:00.000Z'),
+    amount: '1000.00',
+    availableAt: new Date('2025-01-01T00:00:00.000Z'),
+    kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+    positionId: peePosition.id,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+  });
+  await seedPortfolioTaxLot({
+    accountId: peeAccount.id,
+    acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+    amount: '500.00',
+    availableAt: new Date('2027-01-01T00:00:00.000Z'),
+    kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+    positionId: peePosition.id,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+  });
+  await seedPortfolioTaxLot({
+    accountId: peeAccount.id,
+    acquiredAt: new Date('2026-02-01T00:00:00.000Z'),
+    kind: 'EMPLOYEE_SAVINGS_PRODUCT',
+    positionId: peePosition.id,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    taxableProductAmount: '120.00',
+    taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+  });
+  await seedPortfolioTaxLot({
+    accountId: percoAccount.id,
+    acquiredAt: new Date('2020-01-01T00:00:00.000Z'),
+    amount: '1000.00',
+    availableAt: new Date('2025-01-01T00:00:00.000Z'),
+    kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+    positionId: percoPosition.id,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+  });
+
+  await page.goto(getAccountRoute(peeAccount.id));
+  await expect(page.getByText(/1.?679,36/)).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(page.getByText(/PEE/i).first()).toBeVisible();
+  await expect(page.getByText(/date de disponibilité future/i)).toBeVisible();
+  await expect(
+    page.getByText(/Versements d’épargne salariale issus/i),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goto(getAccountRoute(percoAccount.id));
+  await expect(page.getByText('Non estimable', { exact: true })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(
+    page
+      .getByLabel('Fiscalité PERCO / PERECO')
+      .getByText(/Non estimable pour l’instant : la sortie en rente/i),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('2 900,00 €');
+  await expect(currentWealthCard).toContainText('2 879,36 €');
+  await currentWealthCard
+    .getByRole('button', { name: 'Voir pourquoi' })
+    .click();
+  const nonEstimableAccountsDrawer = page.getByLabel('Comptes non estimables');
+
+  await expect(nonEstimableAccountsDrawer).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByText('PERCO rente E2E'),
+  ).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByText(/sortie en rente/i),
+  ).toBeVisible();
+});
+
 test('after-tax estimate links missing fiscal assumptions to the account form', async ({
   context,
   page,

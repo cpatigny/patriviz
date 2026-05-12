@@ -1281,7 +1281,9 @@ export async function seedPortfolioTaxLot(input: {
   accountId: string;
   acquiredAt: Date;
   amount?: string | null;
+  availableAt?: Date | null;
   costBasisAmount?: string | null;
+  disposedAt?: Date | null;
   feeAmount?: string | null;
   kind: PortfolioTaxLotKind;
   positionId?: string | null;
@@ -1291,9 +1293,9 @@ export async function seedPortfolioTaxLot(input: {
   taxRegime?: PortfolioTaxLotRegime | null;
 }) {
   const result = await pool.query(
-    `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, $11, $12, NOW(), NOW())
-     RETURNING "id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
+     RETURNING "id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
@@ -1307,6 +1309,8 @@ export async function seedPortfolioTaxLot(input: {
       input.socialContributionsPaidAmount ?? null,
       input.feeAmount ?? null,
       input.acquiredAt,
+      input.availableAt ?? null,
+      input.disposedAt ?? null,
     ],
   );
 
