@@ -1714,6 +1714,9 @@ function getFrenchCryptoDisposalMissingInputs(
     netDisposalProceedsCents > input.globalPortfolioValueBeforeDisposalCents
       ? 'disposalProceedsWithinPortfolioValue'
       : null,
+    (input.disposalFeeCents ?? 0) > input.disposalProceedsCents
+      ? 'disposalFeeWithinProceeds'
+      : null,
   ].filter((missingInput): missingInput is string => missingInput !== null);
 }
 
