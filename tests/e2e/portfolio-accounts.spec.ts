@@ -2351,6 +2351,66 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByText(/1.?134,84/)).toBeVisible();
 });
 
+test('CTO fiscal import disposals reduce remaining cost basis', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brokerage-tax-import-disposal-e2e@example.com',
+    name: 'Brokerage Tax Import Disposal E2E',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO import cession E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+  const brokeragePosition = await seedPortfolioPosition({
+    accountId: brokerageAccount.id,
+    label: 'ETF World',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: brokeragePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '900.00',
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await page.getByLabel('Nom du fichier').fill('cto-cession-e2e.csv');
+  await page
+    .getByLabel(/CSV CTO/)
+    .fill(
+      [
+        'date;type;position;montant;prix de revient;frais;note',
+        '2024-01-01;achat;ETF World;1000,00;1000,00;20,00;Achat initial',
+        '2025-01-01;vente;ETF World;480,00;400,00;10,00;Vente partielle',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/cto-cession-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Cession' })).toBeVisible();
+  await expect(page.getByText('400.00')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/cto-cession-e2e\.csv/)).toContainText(
+    'appliqué',
+  );
+  await expect(page.getByText('Cession de titres').last()).toBeVisible();
+  await expect(page.getByText(/812,08/)).toBeVisible();
+});
+
 test('CTO fiscal import flags unknown position labels during review', async ({
   context,
   page,

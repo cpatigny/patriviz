@@ -959,6 +959,11 @@ function getTaxHistoryKindOptions(
         label: 'Prix de revient de titres',
       },
       {
+        help: 'Prix de revient consommé par une vente partielle ou totale.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityDisposal,
+        label: 'Cession de titres',
+      },
+      {
         help: 'Prix de revient communiqué lors d’un transfert entrant.',
         kind: PORTFOLIO_TAX_LOT_KINDS.transferIn,
         label: 'Transfert entrant avec prix de revient',
@@ -1055,6 +1060,7 @@ function getTaxHistoryKindOptions(
 function getAmountFieldName(kind: string) {
   if (
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
     kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
   ) {
@@ -1102,6 +1108,7 @@ function getAmountLabel(kind: string) {
 function requiresPosition(kind: string) {
   return (
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
     kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
   );
@@ -1110,6 +1117,7 @@ function requiresPosition(kind: string) {
 function requiresQuantity(kind: string) {
   return (
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
     kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
   );
@@ -1118,6 +1126,7 @@ function requiresQuantity(kind: string) {
 function supportsFeeAmount(kind: string) {
   return (
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion ||
@@ -1136,6 +1145,7 @@ function getDefaultProductType(kind: string) {
 
   if (
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
   ) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security;
@@ -1164,6 +1174,7 @@ function getProductTypeLabel(value: string) {
 
 function getTaxRegime(kind: string) {
   if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal ||
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
   ) {
