@@ -1434,32 +1434,36 @@ describe('portfolio tax estimates', () => {
   });
 
   it('uses PER fiscal history compartments when capital contribution settings are missing', () => {
-    expect(
-      calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
-        estimatedAt: estimateDate,
-        grossValue: '12000.00',
-        openedAt: new Date('2022-01-01T00:00:00.000Z'),
-        positions: [],
-        taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
-        taxLots: [
-          createTaxLot({
-            amount: '6000.00',
-            kind: 'PER_DEDUCTED_PAYMENT',
-            taxRegime: 'DEDUCTED_CONTRIBUTION',
-          }),
-          createTaxLot({
-            amount: '4000.00',
-            kind: 'PER_NON_DEDUCTED_PAYMENT',
-            taxRegime: 'NON_DEDUCTED_CONTRIBUTION',
-          }),
-        ],
-        taxProfile: tmi30TaxProfile,
-        transactions: [],
-        valuationSnapshots: [],
-      }),
-    ).toMatchObject({
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.per,
+      estimatedAt: estimateDate,
+      grossValue: '12000.00',
+      openedAt: new Date('2022-01-01T00:00:00.000Z'),
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
+      taxLots: [
+        createTaxLot({
+          amount: '6000.00',
+          kind: 'PER_DEDUCTED_PAYMENT',
+          taxRegime: 'DEDUCTED_CONTRIBUTION',
+        }),
+        createTaxLot({
+          amount: '4000.00',
+          kind: 'PER_NON_DEDUCTED_PAYMENT',
+          taxRegime: 'NON_DEDUCTED_CONTRIBUTION',
+        }),
+      ],
+      taxProfile: tmi30TaxProfile,
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
       afterTaxValueCents: 957200,
+      calculationInputs: [
+        { amountCents: 600000, label: 'Versements déduits retenus' },
+        { amountCents: 400000, label: 'Versements non déduits retenus' },
+      ],
       estimatedTaxCents: 242800,
       missingInputs: [],
       ruleId: 'PER_CAPITAL_GAIN_2026',

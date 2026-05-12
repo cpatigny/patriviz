@@ -2120,6 +2120,12 @@ function calculatePerTaxEstimate(
       afterTaxValueCents: grossValueCents - perAnnuityTax.estimatedTaxCents,
       accountId: input.accountId,
       accountName: input.accountName,
+      calculationInputs: [
+        {
+          amountCents: grossValueCents,
+          label: 'Capital converti en rente retenu',
+        },
+      ],
       confidence: perAnnuityTax.confidence,
       estimatedTaxCents: perAnnuityTax.estimatedTaxCents,
       grossValueCents,
@@ -2177,6 +2183,7 @@ function calculatePerTaxEstimate(
     afterTaxValueCents: grossValueCents - perCapitalTax.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs: perCapitalTax.calculationInputs,
     confidence: perCapitalTax.confidence,
     estimatedTaxCents: perCapitalTax.estimatedTaxCents,
     grossValueCents,
@@ -2212,6 +2219,7 @@ function calculatePerCapitalTax({
   taxableGainCents: number;
   transactions: readonly PortfolioTransactionSummary[];
 }): {
+  calculationInputs: PortfolioTaxCalculationInput[];
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number;
   missingInputs: TaxEstimateMissingInput[];
@@ -2244,6 +2252,10 @@ function calculatePerCapitalTax({
   });
 
   return {
+    calculationInputs: getPerCapitalCalculationInputs({
+      contributionBasisCents,
+      perFiscalHistory,
+    }),
     confidence: contributionTax.status === 'estimated' ? 'medium' : 'low',
     estimatedTaxCents: gainTaxCents + contributionTax.capitalTaxCents,
     missingInputs: contributionTax.missingInputs,
@@ -2256,6 +2268,38 @@ function calculatePerCapitalTax({
     taxableGainCents,
     warnings: [...warnings, ...contributionTax.warnings],
   };
+}
+
+function getPerCapitalCalculationInputs({
+  contributionBasisCents,
+  perFiscalHistory,
+}: {
+  contributionBasisCents: number;
+  perFiscalHistory: PerFiscalHistorySummary;
+}): PortfolioTaxCalculationInput[] {
+  if (perFiscalHistory.totalContributionCents === 0) {
+    return [
+      {
+        amountCents: contributionBasisCents,
+        label: 'Versements PER retenus',
+      },
+    ];
+  }
+
+  return [
+    {
+      amountCents: perFiscalHistory.deductedContributionCents,
+      label: 'Versements déduits retenus',
+    },
+    {
+      amountCents: perFiscalHistory.nonDeductedContributionCents,
+      label: 'Versements non déduits retenus',
+    },
+    {
+      amountCents: perFiscalHistory.employerContributionCents,
+      label: 'Versements employeur retenus',
+    },
+  ].filter((input) => input.amountCents !== 0);
 }
 
 function calculatePerCapitalContributionTax({
