@@ -6,6 +6,7 @@ import { AccountTaxImportCard } from './account-tax-import-card';
 
 jest.mock('./tax-import-actions', () => ({
   applyPortfolioTaxImportBatchAction: jest.fn(),
+  rejectPortfolioTaxImportBatchAction: jest.fn(),
   stageCryptoTaxImportCsvAction: jest.fn(),
 }));
 
@@ -31,6 +32,7 @@ describe('AccountTaxImportCard', () => {
       screen.getByText(/crypto.csv · 2 lignes · à appliquer/),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Appliquer/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Ignorer/i })).toBeTruthy();
     expect(
       screen.getByRole('columnheader', { name: 'Opération' }),
     ).toBeTruthy();
@@ -65,6 +67,7 @@ describe('AccountTaxImportCard', () => {
       screen.queryByRole('button', { name: /Préparer l’import/i }),
     ).toBeNull();
     expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ignorer/i })).toBeNull();
   });
 
   it('blocks applying staged imports that still contain row errors', () => {
@@ -77,6 +80,7 @@ describe('AccountTaxImportCard', () => {
     );
 
     expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Ignorer/i })).toBeTruthy();
     expect(
       screen.getByText(/Corrigez ou retirez les lignes en erreur/i),
     ).toBeTruthy();

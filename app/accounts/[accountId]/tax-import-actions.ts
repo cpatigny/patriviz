@@ -10,6 +10,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   applyPortfolioTaxImportBatch,
+  rejectPortfolioTaxImportBatch,
   stageCryptoTaxImportCsv,
 } from '@/lib/portfolio/portfolio-tax-imports';
 
@@ -111,6 +112,45 @@ export async function applyPortfolioTaxImportBatchAction(
   });
 }
 
+/**
+ * Rejects one staged fiscal import batch from the current account.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing rejection result.
+ */
+export async function rejectPortfolioTaxImportBatchAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const batchId = getRequiredFormString(formData, 'batchId');
+
+  if (!accountId || !batchId) {
+    return actionErrorState({
+      message: 'L’import fiscal ciblé est invalide.',
+    });
+  }
+
+  const result = await tryRejectPortfolioTaxImportBatch({
+    batchId,
+    profileId: currentProfile.profile.id,
+  });
+
+  if (!result.ok) {
+    return actionErrorState({
+      message: 'Cet import fiscal est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: `${result.ignoredRows} ligne${result.ignoredRows > 1 ? 's' : ''} ignorée${result.ignoredRows > 1 ? 's' : ''}.`,
+  });
+}
+
 function getRequiredFormString(formData: FormData, name: string) {
   const value = formData.get(name);
 
@@ -144,6 +184,16 @@ async function tryApplyPortfolioTaxImportBatch(
 ) {
   try {
     return await applyPortfolioTaxImportBatch(input);
+  } catch {
+    return { code: 'BATCH_NOT_FOUND', ok: false } as const;
+  }
+}
+
+async function tryRejectPortfolioTaxImportBatch(
+  input: Parameters<typeof rejectPortfolioTaxImportBatch>[0],
+) {
+  try {
+    return await rejectPortfolioTaxImportBatch(input);
   } catch {
     return { code: 'BATCH_NOT_FOUND', ok: false } as const;
   }

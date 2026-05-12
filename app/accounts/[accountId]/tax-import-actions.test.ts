@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type {
   ApplyPortfolioTaxImportBatchResult,
+  RejectPortfolioTaxImportBatchResult,
   StageCryptoTaxImportCsvInput,
 } from '@/lib/portfolio/portfolio-tax-imports';
 import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
@@ -26,6 +27,10 @@ type ApplyPortfolioTaxImportBatchMock = (input: {
   batchId: string;
   profileId: string;
 }) => Promise<ApplyPortfolioTaxImportBatchResult>;
+type RejectPortfolioTaxImportBatchMock = (input: {
+  batchId: string;
+  profileId: string;
+}) => Promise<RejectPortfolioTaxImportBatchResult>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -33,6 +38,8 @@ const stageCryptoTaxImportCsvMock =
   jest.fn() as jest.MockedFunction<StageCryptoTaxImportCsvMock>;
 const applyPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<ApplyPortfolioTaxImportBatchMock>;
+const rejectPortfolioTaxImportBatchMock =
+  jest.fn() as jest.MockedFunction<RejectPortfolioTaxImportBatchMock>;
 const revalidatePathMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -45,6 +52,7 @@ jest.mock('next/cache', () => ({
 
 jest.mock('@/lib/portfolio/portfolio-tax-imports', () => ({
   applyPortfolioTaxImportBatch: applyPortfolioTaxImportBatchMock,
+  rejectPortfolioTaxImportBatch: rejectPortfolioTaxImportBatchMock,
   stageCryptoTaxImportCsv: stageCryptoTaxImportCsvMock,
 }));
 
@@ -58,6 +66,7 @@ describe('portfolio tax import actions', () => {
     requireCurrentProfileMock.mockReset();
     stageCryptoTaxImportCsvMock.mockReset();
     applyPortfolioTaxImportBatchMock.mockReset();
+    rejectPortfolioTaxImportBatchMock.mockReset();
     revalidatePathMock.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -234,6 +243,54 @@ describe('portfolio tax import actions', () => {
 
     await expect(
       applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Cet import fiscal est introuvable.',
+      status: 'error',
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects one staged import batch and revalidates dependent pages', async () => {
+    rejectPortfolioTaxImportBatchMock.mockResolvedValue({
+      batchId: 'batch-1',
+      ignoredRows: 2,
+      ok: true,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { rejectPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      rejectPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: '2 lignes ignorées.',
+      status: 'success',
+    });
+    expect(rejectPortfolioTaxImportBatchMock).toHaveBeenCalledWith({
+      batchId: 'batch-1',
+      profileId: 'profile-1',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('returns a stable error when rejecting throws', async () => {
+    rejectPortfolioTaxImportBatchMock.mockRejectedValue(new Error('db down'));
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { rejectPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      rejectPortfolioTaxImportBatchAction(initialState, formData),
     ).resolves.toEqual({
       message: 'Cet import fiscal est introuvable.',
       status: 'error',

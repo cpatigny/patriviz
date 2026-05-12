@@ -36,6 +36,17 @@ export type ApplyPortfolioTaxImportBatchResult =
       ok: false;
     };
 
+export type RejectPortfolioTaxImportBatchResult =
+  | {
+      batchId: string;
+      ignoredRows: number;
+      ok: true;
+    }
+  | {
+      code: 'BATCH_NOT_FOUND';
+      ok: false;
+    };
+
 /**
  * Parses a crypto CSV and stages every row for user review.
  *
@@ -111,6 +122,45 @@ export async function applyPortfolioTaxImportBatch(input: {
     appliedRows: rowResults.appliedRowIds.length,
     batchId: input.batchId,
     failedRows: rowResults.failedRows,
+    ok: true,
+  };
+}
+
+/**
+ * Rejects one staged fiscal import batch without creating fiscal history.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @returns Rejection summary, or a stable error when the batch is inaccessible.
+ */
+export async function rejectPortfolioTaxImportBatch(input: {
+  batchId: string;
+  profileId: string;
+}): Promise<RejectPortfolioTaxImportBatchResult> {
+  const batch = await getPrismaPortfolioTaxImportBatchWithRowsForProfile(input);
+
+  if (!batch) {
+    return { code: 'BATCH_NOT_FOUND', ok: false };
+  }
+
+  const rejectableRowIds = batch.rows
+    .filter((row) => row.status !== 'APPLIED')
+    .map((row) => row.id);
+
+  await updatePrismaPortfolioTaxImportRowsStatus({
+    batchId: input.batchId,
+    profileId: input.profileId,
+    rowIds: rejectableRowIds,
+    status: 'IGNORED',
+  });
+  await updatePrismaPortfolioTaxImportBatchStatus({
+    batchId: input.batchId,
+    profileId: input.profileId,
+    status: 'REJECTED',
+  });
+
+  return {
+    batchId: input.batchId,
+    ignoredRows: rejectableRowIds.length,
     ok: true,
   };
 }

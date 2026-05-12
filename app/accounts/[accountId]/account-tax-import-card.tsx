@@ -5,7 +5,7 @@
  */
 
 import { useActionState, useState } from 'react';
-import { FileUp, Play } from 'lucide-react';
+import { FileUp, Play, XCircle } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -30,6 +30,7 @@ import type {
 
 import {
   applyPortfolioTaxImportBatchAction,
+  rejectPortfolioTaxImportBatchAction,
   type PortfolioTaxImportFormState,
   stageCryptoTaxImportCsvAction,
 } from './tax-import-actions';
@@ -221,7 +222,15 @@ function TaxImportBatchListItem({
           </p>
         </div>
         {canApply ? (
-          <ApplyTaxImportBatchForm accountId={accountId} batchId={batch.id} />
+          <div className="flex flex-wrap gap-2">
+            <ApplyTaxImportBatchForm accountId={accountId} batchId={batch.id} />
+            <RejectTaxImportBatchForm
+              accountId={accountId}
+              batchId={batch.id}
+            />
+          </div>
+        ) : !readOnly && batch.status === 'STAGED' ? (
+          <RejectTaxImportBatchForm accountId={accountId} batchId={batch.id} />
         ) : null}
       </div>
       {hasBlockedRows ? (
@@ -266,6 +275,46 @@ function ApplyTaxImportBatchForm({
         }
       >
         Appliquer
+      </ActionButton>
+      {state.status === 'error' && state.message ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+    </form>
+  );
+}
+
+function RejectTaxImportBatchForm({
+  accountId,
+  batchId,
+}: {
+  accountId: string;
+  batchId: string;
+}) {
+  const [state, formAction, pending] = useActionState(
+    rejectPortfolioTaxImportBatchAction,
+    INITIAL_TAX_IMPORT_FORM_STATE,
+  );
+
+  useActionStateFeedback(state);
+
+  return (
+    <form action={formAction} className="space-y-2">
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="batchId" value={batchId} />
+      <ActionButton
+        type="submit"
+        variant="surface"
+        size="compact"
+        disabled={pending}
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <XCircle aria-hidden="true" className="h-4 w-4" />
+          )
+        }
+      >
+        Ignorer
       </ActionButton>
       {state.status === 'error' && state.message ? (
         <p className="text-xs text-destructive">{state.message}</p>
