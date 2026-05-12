@@ -314,6 +314,19 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
+    const normalizedDataError = getNormalizedTaxImportDataError(
+      normalizedData.data,
+    );
+
+    if (normalizedDataError) {
+      invalidReadyRows.push({
+        errorMessage: normalizedDataError,
+        rowId: row.id,
+      });
+      failedRows += 1;
+      continue;
+    }
+
     const taxLotInputResult = await getTaxLotInputFromImportData({
       data: normalizedData.data,
       portfolioAccountId: input.portfolioAccountId,
@@ -392,6 +405,19 @@ async function validateImportRowsAgainstAccount(input: {
       validatedRows.push({
         ...row,
         errorMessage: 'Donnée normalisée invalide.',
+        status: 'ERROR' as const,
+      });
+      continue;
+    }
+
+    const normalizedDataError = getNormalizedTaxImportDataError(
+      normalizedData.data,
+    );
+
+    if (normalizedDataError) {
+      validatedRows.push({
+        ...row,
+        errorMessage: normalizedDataError,
         status: 'ERROR' as const,
       });
       continue;
@@ -563,3 +589,45 @@ const taxImportNormalizedDataSchema = z.object({
 });
 
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;
+
+function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
+  if (data.kind !== 'CRYPTO_DISPOSAL') {
+    return null;
+  }
+
+  const disposalProceedsCents = moneyStringToCents(data.amount);
+  const disposalFeeCents = moneyStringToCents(data.feeAmount) ?? 0;
+  const globalPortfolioValueBeforeDisposalCents = moneyStringToCents(
+    data.metadata?.cryptoDisposal?.globalPortfolioValueBeforeDisposalAmount,
+  );
+
+  if (
+    disposalProceedsCents !== null &&
+    disposalFeeCents > disposalProceedsCents
+  ) {
+    return 'Cession crypto invalide : les frais ne peuvent pas dépasser le montant de cession.';
+  }
+
+  const netDisposalProceedsCents =
+    disposalProceedsCents !== null
+      ? disposalProceedsCents - disposalFeeCents
+      : null;
+
+  if (
+    netDisposalProceedsCents !== null &&
+    globalPortfolioValueBeforeDisposalCents !== null &&
+    netDisposalProceedsCents > globalPortfolioValueBeforeDisposalCents
+  ) {
+    return 'Cession crypto invalide : le montant net cédé ne peut pas dépasser la valeur du portefeuille avant cession.';
+  }
+
+  return null;
+}
+
+function moneyStringToCents(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  return Math.round(Number(value) * 100);
+}

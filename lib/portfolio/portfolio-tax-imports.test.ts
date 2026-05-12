@@ -112,6 +112,82 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('marks crypto disposal imports with fees above proceeds as errors', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'crypto.csv',
+      id: 'batch-1',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageCryptoTaxImportCsv } = await import('./portfolio-tax-imports');
+
+    await expect(
+      stageCryptoTaxImportCsv({
+        fileName: 'crypto.csv',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Frais;Prix total acquisition portefeuille;Valeur portefeuille avant cession',
+          '2026-03-18;Cession;100.00;120.00;600.00;1000.00',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-1' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Cession crypto invalide : les frais ne peuvent pas dépasser le montant de cession.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('marks crypto disposal imports above portfolio value as errors', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'crypto.csv',
+      id: 'batch-1',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageCryptoTaxImportCsv } = await import('./portfolio-tax-imports');
+
+    await expect(
+      stageCryptoTaxImportCsv({
+        fileName: 'crypto.csv',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Frais;Prix total acquisition portefeuille;Valeur portefeuille avant cession',
+          '2026-03-18;Cession;1200.00;100.00;600.00;1000.00',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-1' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Cession crypto invalide : le montant net cédé ne peut pas dépasser la valeur du portefeuille avant cession.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('stages parsed CTO CSV rows into a brokerage import batch', async () => {
     createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
       createdAt: new Date('2026-05-12T00:00:00.000Z'),
@@ -830,6 +906,73 @@ describe('portfolio tax import services', () => {
     });
     expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'APPLIED' }),
+    );
+  });
+
+  it('rejects incoherent crypto disposal data while applying staged rows', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'crypto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-invalid',
+            normalizedData: {
+              acquiredAt: '2026-03-18',
+              amount: '100.00',
+              feeAmount: '120.00',
+              kind: 'CRYPTO_DISPOSAL',
+              metadata: {
+                cryptoDisposal: {
+                  globalAcquisitionCostAmount: '600.00',
+                  globalPortfolioValueBeforeDisposalAmount: '1000.00',
+                },
+              },
+              productType: 'CRYPTO_ASSET',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Montant: '100.00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 0,
+      batchId: 'batch-1',
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage:
+          'Cession crypto invalide : les frais ne peuvent pas dépasser le montant de cession.',
+        rowIds: ['row-invalid'],
+        status: 'ERROR',
+      }),
+    );
+    expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'FAILED' }),
     );
   });
 });
