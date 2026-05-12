@@ -89,14 +89,18 @@ calcul ou d’UI fiscale.
    `prix de revient`, `frais` et `note`.
 3. Tester une ligne `Achat` avec prix de revient et frais : elle doit être
    normalisée en `Acquisition`.
-4. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
+4. Tester une ligne `Vente` / `Cession` avec prix de revient cédé : elle doit
+   être normalisée en `Cession`, puis réduire le PRU restant utilisé dans le
+   drawer de méthode fiscale après application.
+5. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
    acceptée comme donnée disponible mais laisser le calcul partiel tant que le
    PRU manque.
-5. Cliquer sur `Préparer l’import`, vérifier le batch `Import CSV CTO`, puis
+6. Cliquer sur `Préparer l’import`, vérifier le batch `Import CSV CTO`, puis
    cliquer sur `Appliquer`.
-6. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
+7. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
    et que l’historique fiscal contient `Prix de revient de titres` ou
-   `Transfert entrant avec prix de revient` selon le type importé.
+   `Cession de titres` ou `Transfert entrant avec prix de revient` selon le
+   type importé.
 
 ## Import fiscal assurance-vie
 
@@ -141,6 +145,7 @@ npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import disposals"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import flags unknown position"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
 ```
