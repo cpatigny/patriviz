@@ -1767,6 +1767,10 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     .click();
   await expect(page.getByText(/prix de revient complet/i)).toBeVisible();
   await expect(page.getByText(/Statut : partiel/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+    'href',
+    '#tax-history',
+  );
 
   await page.goto(getAccountRoute(cryptoAccount.id));
   await expect(page.getByText(/1.?343,00/)).toBeVisible();
@@ -1798,6 +1802,12 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(
     nonEstimableAccountsPopover.getByText(/prix de revient incomplet/i),
   ).toBeVisible();
+  await expect(
+    nonEstimableAccountsPopover.getByRole('link', { name: 'Modifier' }),
+  ).toHaveAttribute(
+    'href',
+    `${getAccountRoute(brokerageAccount.id)}#tax-history`,
+  );
   await page.keyboard.press('Escape');
 
   const latentGainCard = page.locator('[data-slot="card"]').filter({
