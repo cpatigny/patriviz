@@ -182,7 +182,7 @@ describe('AccountSummaryCards', () => {
           confidence: 'low',
           estimatedTaxCents: 10000,
           grossValueCents: 120000,
-          missingInputs: ['missing_crypto_disposal_history'],
+          missingInputs: ['missing_crypto_liquidation_basis'],
           notEstimableReason: null,
           ruleId: 'PFU_2026_CAPITAL_INCOME',
           ruleLabel: 'Crypto',
@@ -233,6 +233,9 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText(/Cession crypto · crypto/i)).toBeInTheDocument();
     expect(screen.getByText(/Conversion crypto · crypto/i)).toBeInTheDocument();
     expect(screen.getByText('Cessions crypto')).toBeInTheDocument();
+    expect(screen.getByText(/Données manquantes/i)).toHaveTextContent(
+      /assiette globale du portefeuille crypto apr.s cessions ou conversions/i,
+    );
     expect(
       screen.getByText('Cessions avec données complètes'),
     ).toBeInTheDocument();

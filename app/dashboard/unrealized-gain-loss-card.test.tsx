@@ -158,7 +158,7 @@ describe('UnrealizedGainLossCard', () => {
               confidence: 'low',
               estimatedTaxCents: null,
               grossGainCents: 50000,
-              missingInputs: ['missing_crypto_disposal_history'],
+              missingInputs: ['missing_crypto_liquidation_basis'],
               notEstimableReason: 'insufficient_history',
               ruleId: null,
               ruleLabel: 'Crypto',
@@ -199,7 +199,9 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
     expect(screen.getByText('Crypto')).toBeInTheDocument();
     expect(
-      screen.getByText(/historique des cessions crypto incomplet/i),
+      screen.getByText(
+        /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,
+      ),
     ).toBeInTheDocument();
   });
 
