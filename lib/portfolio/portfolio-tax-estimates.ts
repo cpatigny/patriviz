@@ -995,6 +995,18 @@ export type FrenchCryptoDisposalTaxableGainInput = {
   globalPortfolioValueBeforeDisposalCents: number;
 };
 
+/**
+ * Machine-readable reason why a French crypto disposal cannot be calculated
+ * from the available portfolio-wide taxable event inputs.
+ */
+export type FrenchCryptoDisposalMissingInput =
+  | 'disposalFeeCents'
+  | 'disposalFeeWithinProceeds'
+  | 'disposalProceedsCents'
+  | 'disposalProceedsWithinPortfolioValue'
+  | 'globalAcquisitionCostCents'
+  | 'globalPortfolioValueBeforeDisposalCents';
+
 export type FrenchCryptoDisposalTaxableGainResult =
   | {
       status: 'complete';
@@ -1002,7 +1014,7 @@ export type FrenchCryptoDisposalTaxableGainResult =
       taxablePortfolioCostShareCents: number;
     }
   | {
-      missingInputs: readonly string[];
+      missingInputs: readonly FrenchCryptoDisposalMissingInput[];
       status: 'incomplete';
     };
 
@@ -1699,7 +1711,7 @@ export function calculateFrenchCryptoDisposalTaxableGain(
 
 function getFrenchCryptoDisposalMissingInputs(
   input: FrenchCryptoDisposalTaxableGainInput,
-) {
+): FrenchCryptoDisposalMissingInput[] {
   const netDisposalProceedsCents =
     input.disposalProceedsCents - (input.disposalFeeCents ?? 0);
 
@@ -1717,7 +1729,10 @@ function getFrenchCryptoDisposalMissingInputs(
     (input.disposalFeeCents ?? 0) > input.disposalProceedsCents
       ? 'disposalFeeWithinProceeds'
       : null,
-  ].filter((missingInput): missingInput is string => missingInput !== null);
+  ].filter(
+    (missingInput): missingInput is FrenchCryptoDisposalMissingInput =>
+      missingInput !== null,
+  );
 }
 
 function isCostBasisTaxLotKind(
