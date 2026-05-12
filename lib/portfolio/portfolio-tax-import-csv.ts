@@ -12,6 +12,7 @@ import {
   PORTFOLIO_TAX_LOT_REGIMES,
 } from '@/lib/constants/portfolio';
 import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
+import { getCryptoDisposalImportValidationError } from './crypto-tax-import-validation';
 
 type CsvRecord = Record<string, string>;
 
@@ -124,6 +125,28 @@ function normalizeCryptoTaxImportRecord(
   const globalPortfolioValueBeforeDisposalAmount = normalizeMoney(
     readCsvValue(record, 'valeur portefeuille avant cession'),
   );
+  const cryptoDisposalError =
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
+      ? getCryptoDisposalImportValidationError({
+          disposalFeeCents: moneyStringToCents(feeAmount) ?? 0,
+          disposalProceedsCents: moneyStringToCents(amount),
+          globalAcquisitionCostCents: moneyStringToCents(
+            globalAcquisitionCostAmount,
+          ),
+          globalPortfolioValueBeforeDisposalCents: moneyStringToCents(
+            globalPortfolioValueBeforeDisposalAmount,
+          ),
+        })
+      : null;
+
+  if (cryptoDisposalError) {
+    return {
+      errorMessage: cryptoDisposalError,
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
 
   const normalizedData = {
     acquiredAt,
@@ -395,6 +418,14 @@ function normalizeMoney(value: string) {
   return /^\d+(\.\d{1,2})?$/.test(normalizedValue)
     ? Number(normalizedValue).toFixed(2)
     : null;
+}
+
+function moneyStringToCents(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  return Math.round(Number(value) * 100);
 }
 
 function readCsvValue(record: CsvRecord, header: string) {

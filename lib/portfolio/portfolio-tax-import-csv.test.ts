@@ -112,6 +112,42 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('keeps crypto disposal rows with fees above proceeds in error state', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Frais;Prix total acquisition portefeuille;Valeur portefeuille avant cession',
+          '2026-03-18;Cession;100,00;120,00;5800,00;7600,00',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Cession crypto invalide : les frais ne peuvent pas dépasser le montant de cession.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('keeps crypto disposal rows above portfolio value in error state', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Frais;Prix total acquisition portefeuille;Valeur portefeuille avant cession',
+          '2026-03-18;Cession;1200,00;100,00;5800,00;1000,00',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Cession crypto invalide : le montant net cédé ne peut pas dépasser la valeur du portefeuille avant cession.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('normalizes CTO acquisition rows with explicit cost basis and fees', () => {
     expect(
       parseBrokerageTaxImportCsv({
