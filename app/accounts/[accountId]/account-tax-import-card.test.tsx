@@ -48,6 +48,7 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText('1000.00')).toBeTruthy();
     expect(screen.getByText('12.50')).toBeTruthy();
     expect(screen.getByText('prête')).toBeTruthy();
+    expect(screen.getAllByText('prêtes').length).toBeGreaterThan(0);
   });
 
   it('renders CTO CSV staging controls for brokerage accounts', () => {
@@ -131,6 +132,7 @@ describe('AccountTaxImportCard', () => {
       screen.getByText(/Corrigez ou retirez les lignes en erreur/i),
     ).toBeTruthy();
     expect(screen.getByText('Date invalide')).toBeTruthy();
+    expect(screen.getAllByText('en erreur').length).toBeGreaterThan(0);
   });
 
   it('allows applying ready rows after other rows have been ignored', () => {
@@ -144,6 +146,8 @@ describe('AccountTaxImportCard', () => {
 
     expect(screen.getByRole('button', { name: /Appliquer/i })).toBeTruthy();
     expect(screen.getByText('ignorée')).toBeTruthy();
+    expect(screen.getAllByText('prêtes').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('ignorées').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('button', { name: /Ignorer la ligne/i }),
     ).toBeTruthy();

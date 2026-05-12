@@ -274,11 +274,12 @@ function TaxImportBatchListItem({
     batch.rows.some(
       (row) => row.status !== 'READY' && row.status !== 'IGNORED',
     );
+  const rowStatusSummary = summarizeTaxImportRowStatuses(batch.rows);
 
   return (
     <li className="space-y-4 px-4 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+        <div className="space-y-2">
           <p className="text-sm font-medium text-white">
             {formatTaxImportKind(batch.kind)}
           </p>
@@ -287,6 +288,7 @@ function TaxImportBatchListItem({
             {batch.rowCount > 1 ? 's' : ''} ·{' '}
             {formatTaxImportStatus(batch.status)}
           </p>
+          <TaxImportRowStatusSummary summary={rowStatusSummary} />
         </div>
         {canApply ? (
           <div className="flex flex-wrap gap-2">
@@ -313,6 +315,39 @@ function TaxImportBatchListItem({
         rows={batch.rows}
       />
     </li>
+  );
+}
+
+function TaxImportRowStatusSummary({
+  summary,
+}: {
+  summary: TaxImportRowStatusCounts;
+}) {
+  const visibleItems = TAX_IMPORT_ROW_STATUS_SUMMARY_ITEMS.filter(
+    (item) => summary[item.status] > 0,
+  );
+
+  if (visibleItems.length === 0) {
+    return null;
+  }
+
+  return (
+    <dl className="flex flex-wrap gap-2 text-xs">
+      {visibleItems.map((item) => (
+        <div
+          key={item.status}
+          className="rounded-full border border-border/70 bg-muted/30 px-2.5 py-1 text-muted-foreground"
+        >
+          <dt className="sr-only">{item.label}</dt>
+          <dd>
+            <span className="font-medium text-white">
+              {summary[item.status]}
+            </span>{' '}
+            {item.label}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -587,6 +622,37 @@ function formatTaxImportRowStatus(status: PortfolioTaxImportRowStatus) {
     case 'READY':
       return 'prête';
   }
+}
+
+type TaxImportRowStatusCounts = Record<PortfolioTaxImportRowStatus, number>;
+
+const TAX_IMPORT_ROW_STATUS_SUMMARY_ITEMS: Array<{
+  label: string;
+  status: PortfolioTaxImportRowStatus;
+}> = [
+  { label: 'prêtes', status: 'READY' },
+  { label: 'en erreur', status: 'ERROR' },
+  { label: 'appliquées', status: 'APPLIED' },
+  { label: 'ignorées', status: 'IGNORED' },
+  { label: 'en attente', status: 'PENDING' },
+];
+
+function summarizeTaxImportRowStatuses(
+  rows: readonly PortfolioTaxImportRowSummary[],
+): TaxImportRowStatusCounts {
+  return rows.reduce<TaxImportRowStatusCounts>(
+    (summary, row) => {
+      summary[row.status] += 1;
+      return summary;
+    },
+    {
+      APPLIED: 0,
+      ERROR: 0,
+      IGNORED: 0,
+      PENDING: 0,
+      READY: 0,
+    },
+  );
 }
 
 function formatTaxImportOperation(kind: string | null) {
