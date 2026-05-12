@@ -79,7 +79,11 @@ export type RejectPortfolioTaxImportRowResult =
 export async function stageCryptoTaxImportCsv(
   input: StageCryptoTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = parseCryptoTaxImportCsv({ text: input.text });
+  const rows = await validateImportRowsPositionLabels({
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+    rows: parseCryptoTaxImportCsv({ text: input.text }),
+  });
 
   return createPrismaPortfolioTaxImportBatch({
     kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
@@ -105,7 +109,11 @@ export async function stageCryptoTaxImportCsv(
 export async function stageBrokerageTaxImportCsv(
   input: StageBrokerageTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = parseBrokerageTaxImportCsv({ text: input.text });
+  const rows = await validateImportRowsPositionLabels({
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+    rows: parseBrokerageTaxImportCsv({ text: input.text }),
+  });
 
   return createPrismaPortfolioTaxImportBatch({
     kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
@@ -131,7 +139,11 @@ export async function stageBrokerageTaxImportCsv(
 export async function stageLifeInsuranceTaxImportCsv(
   input: StageLifeInsuranceTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = parseLifeInsuranceTaxImportCsv({ text: input.text });
+  const rows = await validateImportRowsPositionLabels({
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+    rows: parseLifeInsuranceTaxImportCsv({ text: input.text }),
+  });
 
   return createPrismaPortfolioTaxImportBatch({
     kind: PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv,
@@ -348,6 +360,54 @@ async function applyReadyTaxImportRows(input: {
 }
 
 /**
+ * Marks staged import rows as errors when their optional position label does
+ * not resolve to an active position in the scoped account.
+ *
+ * @param input Parsed rows plus profile/account scope available during staging.
+ * @returns Rows with unmatched position labels converted to row-level errors.
+ */
+async function validateImportRowsPositionLabels(input: {
+  portfolioAccountId?: string | null | undefined;
+  profileId: string;
+  rows: ReturnType<typeof parseCryptoTaxImportCsv>;
+}) {
+  if (!input.portfolioAccountId) {
+    return input.rows;
+  }
+
+  const validatedRows = [];
+
+  for (const row of input.rows) {
+    const positionLabel = readNormalizedPositionLabel(row.normalizedData);
+
+    if (!positionLabel) {
+      validatedRows.push(row);
+      continue;
+    }
+
+    const portfolioPositionId = await resolveImportedPositionId({
+      portfolioAccountId: input.portfolioAccountId,
+      positionLabel,
+      profileId: input.profileId,
+    });
+
+    if (portfolioPositionId === 'UNMATCHED') {
+      validatedRows.push({
+        ...row,
+        errorMessage:
+          'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+        status: 'ERROR' as const,
+      });
+      continue;
+    }
+
+    validatedRows.push(row);
+  }
+
+  return validatedRows;
+}
+
+/**
  * Converts validated normalized import data into the repository payload used to
  * create account fiscal history.
  *
@@ -427,6 +487,22 @@ async function resolveImportedPositionId({
     });
 
   return portfolioPosition?.id ?? 'UNMATCHED';
+}
+
+function readNormalizedPositionLabel(value: unknown) {
+  if (!isImportRecord(value)) {
+    return null;
+  }
+
+  const positionLabel = value.positionLabel;
+
+  return typeof positionLabel === 'string' && positionLabel.length > 0
+    ? positionLabel
+    : null;
+}
+
+function isImportRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 const nullableMoneySchema = z

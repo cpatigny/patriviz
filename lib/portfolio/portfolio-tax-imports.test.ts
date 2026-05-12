@@ -159,6 +159,55 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('marks staged rows with unmatched position labels as errors', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'cto.csv',
+      id: 'batch-cto',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+      portfolioAccountId: 'account-cto',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockResolvedValueOnce(
+      null,
+    );
+    const { stageBrokerageTaxImportCsv } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      stageBrokerageTaxImportCsv({
+        fileName: 'cto.csv',
+        portfolioAccountId: 'account-cto',
+        profileId: 'profile-1',
+        text: [
+          'date;type;position;montant;prix de revient;frais;note',
+          '2026-05-12;achat;ETF introuvable;1000,00;980,00;12,50;ETF',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-cto' });
+    expect(
+      findPrismaPortfolioPositionByLabelForProfileAndAccountMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-cto',
+      label: 'ETF introuvable',
+      profileId: 'profile-1',
+    });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('stages parsed assurance-vie CSV rows into an import batch', async () => {
     createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
       createdAt: new Date('2026-05-12T00:00:00.000Z'),
