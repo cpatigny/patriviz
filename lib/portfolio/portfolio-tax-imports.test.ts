@@ -347,6 +347,69 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('fails ready rows whose provided position label cannot be matched', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'cto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-1',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1000.00',
+              costBasisAmount: '1000.00',
+              kind: 'SECURITY_ACQUISITION',
+              positionLabel: 'Unknown ETF',
+              productType: 'SECURITY',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Position: 'Unknown ETF' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockResolvedValueOnce(
+      null,
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      appliedRows: 0,
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage: 'Donnée normalisée invalide.',
+        rowIds: ['row-1'],
+        status: 'ERROR',
+      }),
+    );
+    expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'FAILED' }),
+    );
+  });
+
   it('keeps batches with pre-existing row errors failed during apply', async () => {
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
       {

@@ -294,13 +294,19 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
-    const created = await createPrismaPortfolioTaxLot(
-      await getTaxLotInputFromImportData({
-        data: normalizedData.data,
-        portfolioAccountId: input.portfolioAccountId,
-        profileId: input.profileId,
-      }),
-    );
+    const taxLotInput = await getTaxLotInputFromImportData({
+      data: normalizedData.data,
+      portfolioAccountId: input.portfolioAccountId,
+      profileId: input.profileId,
+    });
+
+    if (!taxLotInput) {
+      invalidReadyRowIds.push(row.id);
+      failedRows += 1;
+      continue;
+    }
+
+    const created = await createPrismaPortfolioTaxLot(taxLotInput);
 
     if (created) {
       appliedRowIds.push(row.id);
@@ -318,7 +324,8 @@ async function applyReadyTaxImportRows(input: {
  * create account fiscal history.
  *
  * @param input Validated import data plus scoped profile and account ids.
- * @returns Repository input for a portfolio tax history entry.
+ * @returns Repository input for a portfolio tax history entry, or `null` when
+ * a provided position label does not resolve to an active account position.
  */
 async function getTaxLotInputFromImportData({
   data,
@@ -329,13 +336,15 @@ async function getTaxLotInputFromImportData({
   portfolioAccountId: string;
   profileId: string;
 }) {
-  const portfolioPosition = data.positionLabel
-    ? await findPrismaPortfolioPositionByLabelForProfileAndAccount({
-        accountId: portfolioAccountId,
-        label: data.positionLabel,
-        profileId,
-      })
-    : null;
+  const portfolioPositionId = await resolveImportedPositionId({
+    portfolioAccountId,
+    positionLabel: data.positionLabel ?? null,
+    profileId,
+  });
+
+  if (portfolioPositionId === 'UNMATCHED') {
+    return null;
+  }
 
   return {
     acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
@@ -346,13 +355,43 @@ async function getTaxLotInputFromImportData({
     ...(data.metadata ? { metadata: data.metadata } : {}),
     notes: data.notes ?? null,
     portfolioAccountId,
-    portfolioPositionId: portfolioPosition?.id ?? null,
+    portfolioPositionId,
     productType: data.productType,
     profileId,
     socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
     taxableProductAmount: data.taxableProductAmount ?? null,
     taxRegime: data.taxRegime,
   };
+}
+
+/**
+ * Resolves the optional imported position label to an active position id.
+ *
+ * @param input Scoped account/profile ids and optional CSV position label.
+ * @returns Position id, `null` when no label was supplied, or `UNMATCHED` when
+ * the supplied label does not belong to an active account position.
+ */
+async function resolveImportedPositionId({
+  portfolioAccountId,
+  positionLabel,
+  profileId,
+}: {
+  portfolioAccountId: string;
+  positionLabel: string | null;
+  profileId: string;
+}) {
+  if (!positionLabel) {
+    return null;
+  }
+
+  const portfolioPosition =
+    await findPrismaPortfolioPositionByLabelForProfileAndAccount({
+      accountId: portfolioAccountId,
+      label: positionLabel,
+      profileId,
+    });
+
+  return portfolioPosition?.id ?? 'UNMATCHED';
 }
 
 const nullableMoneySchema = z
