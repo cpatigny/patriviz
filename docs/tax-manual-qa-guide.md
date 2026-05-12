@@ -126,5 +126,6 @@ npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import flags unknown position"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
 ```
