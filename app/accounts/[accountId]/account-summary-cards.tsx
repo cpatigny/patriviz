@@ -376,6 +376,7 @@ function TaxCalculationMethodSection({
 }) {
   const completionHref = getPortfolioTaxMissingInputHref({
     accountTaxAssumptionsHref: '#tax-assumptions',
+    accountTaxHistoryHref: '#tax-history',
     missingInputs: calculationMethod.missingInputs,
   });
 
@@ -630,6 +631,7 @@ function NotEstimableReason({
 }) {
   const completionHref = getPortfolioTaxMissingInputHref({
     accountTaxAssumptionsHref: '#tax-assumptions',
+    accountTaxHistoryHref: '#tax-history',
     missingInputs: taxEstimate.missingInputs,
   });
 

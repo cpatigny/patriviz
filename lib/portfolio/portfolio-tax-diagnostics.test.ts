@@ -58,7 +58,19 @@ describe('portfolio tax diagnostics', () => {
         accountId: 'account-1',
         missingInputs: ['missing_cost_basis'],
       }),
-    ).toBeNull();
+    ).toBe('/accounts/account-1#tax-history');
+    expect(
+      getPortfolioTaxMissingInputHref({
+        accountTaxHistoryHref: '#tax-history',
+        missingInputs: ['missing_life_insurance_premium_history'],
+      }),
+    ).toBe('#tax-history');
+    expect(
+      getPortfolioTaxMissingInputHref({
+        accountId: 'account-1',
+        missingInputs: ['missing_crypto_liquidation_basis'],
+      }),
+    ).toBe('/accounts/account-1#tax-history');
   });
 
   it('formats fallback non-estimable reasons', () => {

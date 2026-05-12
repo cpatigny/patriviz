@@ -240,6 +240,12 @@ describe('AccountSummaryCards', () => {
       /assiette globale du portefeuille crypto apr.s cessions ou conversions/i,
     );
     expect(
+      screen
+        .getByText(/Données manquantes/i)
+        .closest('span')
+        ?.querySelector('a[href="#tax-history"]')?.textContent,
+    ).toBe('Modifier');
+    expect(
       screen.getByText('Cessions avec données complètes'),
     ).toBeInTheDocument();
     expect(screen.getByText('Gain imposable calculable')).toBeInTheDocument();

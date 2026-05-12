@@ -17,6 +17,13 @@ const TAX_ASSUMPTIONS_MISSING_INPUTS = new Set<TaxEstimateMissingInput>([
   'missing_tax_profile',
 ]);
 
+const TAX_HISTORY_MISSING_INPUTS = new Set<TaxEstimateMissingInput>([
+  'missing_cost_basis',
+  'missing_crypto_disposal_history',
+  'missing_crypto_liquidation_basis',
+  'missing_life_insurance_premium_history',
+]);
+
 /**
  * Formats the short dashboard reason for one missing tax input.
  *
@@ -113,6 +120,7 @@ export function getPortfolioTaxNotEstimableReasonText(
  */
 export function getPortfolioTaxMissingInputHref(input: {
   accountId?: string | undefined;
+  accountTaxHistoryHref?: string | undefined;
   accountTaxAssumptionsHref?: string | undefined;
   missingInputs: readonly TaxEstimateMissingInput[];
 }): string | null {
@@ -131,6 +139,20 @@ export function getPortfolioTaxMissingInputHref(input: {
 
     return input.accountId
       ? `${getAccountRoute(input.accountId)}#tax-assumptions`
+      : null;
+  }
+
+  if (
+    input.missingInputs.some((missingInput) =>
+      TAX_HISTORY_MISSING_INPUTS.has(missingInput),
+    )
+  ) {
+    if (input.accountTaxHistoryHref) {
+      return input.accountTaxHistoryHref;
+    }
+
+    return input.accountId
+      ? `${getAccountRoute(input.accountId)}#tax-history`
       : null;
   }
 

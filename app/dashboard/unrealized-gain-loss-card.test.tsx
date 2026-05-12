@@ -203,6 +203,10 @@ describe('UnrealizedGainLossCard', () => {
         /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/accounts/account-crypto#tax-history',
+    );
   });
 
   it('shows partial latent gain details when all gains remain estimable', () => {
