@@ -329,15 +329,22 @@ function TaxDetailsDrawer({
               <span className={sectionTitleClassName}>Sources</span>
               <div className="space-y-2">
                 {sourceNotes.map((sourceNote) => (
-                  <a
+                  <div
                     key={`${sourceNote.label}-${sourceNote.url}`}
-                    className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                    href={sourceNote.url}
-                    rel="noreferrer"
-                    target="_blank"
+                    className="space-y-1 rounded-lg border border-border/60 bg-muted/20 px-3 py-2"
                   >
-                    {sourceNote.label}
-                  </a>
+                    <a
+                      className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                      href={sourceNote.url}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      {sourceNote.label}
+                    </a>
+                    <p className="text-xs text-muted-foreground">
+                      Source consultée le {formatSourceAccessDate(sourceNote)}
+                    </p>
+                  </div>
                 ))}
               </div>
             </section>
@@ -346,6 +353,10 @@ function TaxDetailsDrawer({
       </DrawerContent>
     </Drawer>
   );
+}
+
+function formatSourceAccessDate(sourceNote: PortfolioTaxRuleSourceNote) {
+  return formatDate(new Date(`${sourceNote.accessedAt}T00:00:00.000Z`));
 }
 
 const taxMethodRowClassName =

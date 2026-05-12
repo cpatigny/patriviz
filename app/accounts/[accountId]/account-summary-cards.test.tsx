@@ -164,6 +164,9 @@ describe('AccountSummaryCards', () => {
       'href',
       'https://www.impots.gouv.fr/particulier/questions/jai-des-valeurs-mobilieres-comment-sont-elles-imposees',
     );
+    expect(
+      screen.getAllByText(/Source consultée le 11\/05\/2026/i).length,
+    ).toBeGreaterThan(0);
   });
 
   it('uses specific fiscal history labels in method drawers', () => {
