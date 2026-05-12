@@ -2034,6 +2034,52 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
   await expect(page.getByText(/1.?349,28/)).toBeVisible();
 });
 
+test('crypto fiscal import rejects duplicate rows after a first apply', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-duplicate-e2e@example.com',
+    name: 'Crypto Tax Import Duplicate E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import fiscal doublon E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+  const csvText = [
+    'date;type;montant;frais;note',
+    '2026-05-12;achat;1000,00;20,00;Acquisition BTC',
+  ].join('\n');
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page.getByLabel('Nom du fichier').fill('crypto-first-e2e.csv');
+  await page.getByLabel(/CSV crypto/).fill(csvText);
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await page.getByLabel('Nom du fichier').fill('crypto-duplicate-e2e.csv');
+  await page.getByLabel(/CSV crypto/).fill(csvText);
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-duplicate-e2e\.csv/)).toContainText(
+    'en erreur',
+  );
+  await expect(page.getByText(/Donnée fiscale déjà présente/i)).toBeVisible();
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+});
+
 test('CTO fiscal import can be staged, reviewed and applied from an account', async ({
   context,
   page,
