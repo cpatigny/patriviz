@@ -176,13 +176,15 @@ export async function applyPortfolioTaxImportBatch(input: {
     rowIds: rowResults.appliedRowIds,
     status: 'APPLIED',
   });
-  await updatePrismaPortfolioTaxImportRowsStatus({
-    batchId: input.batchId,
-    errorMessage: 'Donnée normalisée invalide.',
-    profileId: input.profileId,
-    rowIds: rowResults.invalidReadyRowIds,
-    status: 'ERROR',
-  });
+  for (const invalidRow of rowResults.invalidReadyRows) {
+    await updatePrismaPortfolioTaxImportRowsStatus({
+      batchId: input.batchId,
+      errorMessage: invalidRow.errorMessage,
+      profileId: input.profileId,
+      rowIds: [invalidRow.rowId],
+      status: 'ERROR',
+    });
+  }
   await updatePrismaPortfolioTaxImportBatchStatus({
     batchId: input.batchId,
     profileId: input.profileId,
@@ -271,7 +273,7 @@ async function applyReadyTaxImportRows(input: {
   rows: readonly PortfolioTaxImportRowSummary[];
 }) {
   const appliedRowIds: string[] = [];
-  const invalidReadyRowIds: string[] = [];
+  const invalidReadyRows: Array<{ errorMessage: string; rowId: string }> = [];
   let failedRows = 0;
 
   for (const row of input.rows) {
@@ -289,34 +291,43 @@ async function applyReadyTaxImportRows(input: {
     );
 
     if (!normalizedData.success) {
-      invalidReadyRowIds.push(row.id);
+      invalidReadyRows.push({
+        errorMessage: 'Donnée normalisée invalide.',
+        rowId: row.id,
+      });
       failedRows += 1;
       continue;
     }
 
-    const taxLotInput = await getTaxLotInputFromImportData({
+    const taxLotInputResult = await getTaxLotInputFromImportData({
       data: normalizedData.data,
       portfolioAccountId: input.portfolioAccountId,
       profileId: input.profileId,
     });
 
-    if (!taxLotInput) {
-      invalidReadyRowIds.push(row.id);
+    if (taxLotInputResult.status === 'error') {
+      invalidReadyRows.push({
+        errorMessage: taxLotInputResult.errorMessage,
+        rowId: row.id,
+      });
       failedRows += 1;
       continue;
     }
 
-    const created = await createPrismaPortfolioTaxLot(taxLotInput);
+    const created = await createPrismaPortfolioTaxLot(taxLotInputResult.input);
 
     if (created) {
       appliedRowIds.push(row.id);
     } else {
-      invalidReadyRowIds.push(row.id);
+      invalidReadyRows.push({
+        errorMessage: 'Donnée normalisée invalide.',
+        rowId: row.id,
+      });
       failedRows += 1;
     }
   }
 
-  return { appliedRowIds, failedRows, invalidReadyRowIds };
+  return { appliedRowIds, failedRows, invalidReadyRows };
 }
 
 /**
@@ -324,7 +335,7 @@ async function applyReadyTaxImportRows(input: {
  * create account fiscal history.
  *
  * @param input Validated import data plus scoped profile and account ids.
- * @returns Repository input for a portfolio tax history entry, or `null` when
+ * @returns Repository input for a portfolio tax history entry, or an error when
  * a provided position label does not resolve to an active account position.
  */
 async function getTaxLotInputFromImportData({
@@ -343,24 +354,31 @@ async function getTaxLotInputFromImportData({
   });
 
   if (portfolioPositionId === 'UNMATCHED') {
-    return null;
+    return {
+      errorMessage:
+        'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+      status: 'error' as const,
+    };
   }
 
   return {
-    acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
-    amount: data.amount ?? null,
-    costBasisAmount: data.costBasisAmount ?? null,
-    feeAmount: data.feeAmount ?? null,
-    kind: data.kind,
-    ...(data.metadata ? { metadata: data.metadata } : {}),
-    notes: data.notes ?? null,
-    portfolioAccountId,
-    portfolioPositionId,
-    productType: data.productType,
-    profileId,
-    socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
-    taxableProductAmount: data.taxableProductAmount ?? null,
-    taxRegime: data.taxRegime,
+    input: {
+      acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
+      amount: data.amount ?? null,
+      costBasisAmount: data.costBasisAmount ?? null,
+      feeAmount: data.feeAmount ?? null,
+      kind: data.kind,
+      ...(data.metadata ? { metadata: data.metadata } : {}),
+      notes: data.notes ?? null,
+      portfolioAccountId,
+      portfolioPositionId,
+      productType: data.productType,
+      profileId,
+      socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
+      taxableProductAmount: data.taxableProductAmount ?? null,
+      taxRegime: data.taxRegime,
+    },
+    status: 'ready' as const,
   };
 }
 

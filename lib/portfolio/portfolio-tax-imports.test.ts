@@ -400,7 +400,8 @@ describe('portfolio tax import services', () => {
     expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
     expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        errorMessage: 'Donnée normalisée invalide.',
+        errorMessage:
+          'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
         rowIds: ['row-1'],
         status: 'ERROR',
       }),
