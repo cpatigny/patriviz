@@ -9,6 +9,7 @@ import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
+  parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 import { createPrismaPortfolioTaxLot } from './portfolio-tax-lot-repository';
 import {
@@ -28,6 +29,7 @@ export type StageCryptoTaxImportCsvInput = {
 };
 
 export type StageBrokerageTaxImportCsvInput = StageCryptoTaxImportCsvInput;
+export type StageLifeInsuranceTaxImportCsvInput = StageCryptoTaxImportCsvInput;
 
 export type ApplyPortfolioTaxImportBatchResult =
   | {
@@ -105,6 +107,32 @@ export async function stageBrokerageTaxImportCsv(
     kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
     metadata: {
       parser: 'BROKERAGE_CSV_V1',
+    },
+    ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
+    ...(input.portfolioAccountId !== undefined
+      ? { portfolioAccountId: input.portfolioAccountId }
+      : {}),
+    profileId: input.profileId,
+    rows,
+  });
+}
+
+/**
+ * Parses an assurance-vie CSV and stages every row for user review.
+ *
+ * @param input Profile, optional account scope, source file name, and raw CSV.
+ * @returns Created import batch summary, or `null` when the account scope is
+ * inaccessible.
+ */
+export async function stageLifeInsuranceTaxImportCsv(
+  input: StageLifeInsuranceTaxImportCsvInput,
+): Promise<PortfolioTaxImportBatchSummary | null> {
+  const rows = parseLifeInsuranceTaxImportCsv({ text: input.text });
+
+  return createPrismaPortfolioTaxImportBatch({
+    kind: PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv,
+    metadata: {
+      parser: 'LIFE_INSURANCE_CSV_V1',
     },
     ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
     ...(input.portfolioAccountId !== undefined
@@ -265,20 +293,13 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
-    const data = normalizedData.data;
-    const created = await createPrismaPortfolioTaxLot({
-      acquiredAt: new Date(`${normalizedData.data.acquiredAt}T00:00:00.000Z`),
-      amount: data.amount ?? null,
-      costBasisAmount: data.costBasisAmount ?? null,
-      feeAmount: data.feeAmount ?? null,
-      kind: data.kind,
-      ...(data.metadata ? { metadata: data.metadata } : {}),
-      notes: data.notes ?? null,
-      portfolioAccountId: input.portfolioAccountId,
-      profileId: input.profileId,
-      productType: data.productType,
-      taxRegime: data.taxRegime,
-    });
+    const created = await createPrismaPortfolioTaxLot(
+      getTaxLotInputFromImportData({
+        data: normalizedData.data,
+        portfolioAccountId: input.portfolioAccountId,
+        profileId: input.profileId,
+      }),
+    );
 
     if (created) {
       appliedRowIds.push(row.id);
@@ -289,6 +310,39 @@ async function applyReadyTaxImportRows(input: {
   }
 
   return { appliedRowIds, failedRows, invalidReadyRowIds };
+}
+
+/**
+ * Converts validated normalized import data into the repository payload used to
+ * create account fiscal history.
+ *
+ * @param input Validated import data plus scoped profile and account ids.
+ * @returns Repository input for a portfolio tax history entry.
+ */
+function getTaxLotInputFromImportData({
+  data,
+  portfolioAccountId,
+  profileId,
+}: {
+  data: TaxImportNormalizedData;
+  portfolioAccountId: string;
+  profileId: string;
+}) {
+  return {
+    acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
+    amount: data.amount ?? null,
+    costBasisAmount: data.costBasisAmount ?? null,
+    feeAmount: data.feeAmount ?? null,
+    kind: data.kind,
+    ...(data.metadata ? { metadata: data.metadata } : {}),
+    notes: data.notes ?? null,
+    portfolioAccountId,
+    productType: data.productType,
+    profileId,
+    socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
+    taxableProductAmount: data.taxableProductAmount ?? null,
+    taxRegime: data.taxRegime,
+  };
 }
 
 const nullableMoneySchema = z
@@ -305,6 +359,10 @@ const taxImportNormalizedDataSchema = z.object({
   kind: z.enum([
     'SECURITY_ACQUISITION',
     'TRANSFER_IN',
+    'LIFE_INSURANCE_PRE_2017_PREMIUM',
+    'LIFE_INSURANCE_POST_2017_PREMIUM',
+    'LIFE_INSURANCE_PRODUCT',
+    'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
     'CRYPTO_ACQUISITION',
     'CRYPTO_DISPOSAL',
     'CRYPTO_CONVERSION',
@@ -320,6 +378,18 @@ const taxImportNormalizedDataSchema = z.object({
     })
     .optional(),
   notes: z.string().nullable().optional(),
-  productType: z.enum(['SECURITY', 'CRYPTO_ASSET']),
-  taxRegime: z.enum(['CAPITAL_GAINS', 'UNKNOWN']),
+  productType: z
+    .enum(['SECURITY', 'CRYPTO_ASSET', 'EURO_FUND', 'UNIT_LINKED'])
+    .nullable(),
+  socialContributionsPaidAmount: nullableMoneySchema,
+  taxableProductAmount: nullableMoneySchema,
+  taxRegime: z.enum([
+    'CAPITAL_GAINS',
+    'UNKNOWN',
+    'LIFE_INSURANCE_PRE_2017',
+    'LIFE_INSURANCE_POST_2017',
+    'SOCIAL_CONTRIBUTIONS_ONLY',
+  ]),
 });
+
+type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;

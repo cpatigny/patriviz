@@ -7,6 +7,7 @@ import {
 import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
+  parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 
 describe('portfolio tax import CSV parsers', () => {
@@ -165,6 +166,80 @@ describe('portfolio tax import CSV parsers', () => {
     ).toEqual([
       expect.objectContaining({
         errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+        rawData: {
+          Date: 'bad',
+          Montant: 'abc',
+          Type: 'Inconnu',
+        },
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('normalizes assurance-vie premium and taxable product rows', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Support;Note',
+          '2017-09-01;Prime avant 2017;5000,00;Fonds euros;Versement ancien',
+          '2026-03-18;Produit taxable;800,00;Unités de compte;Gain UC',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '5000.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+          productType: 'EURO_FUND',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '800.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct,
+          productType: 'UNIT_LINKED',
+          taxableProductAmount: '800.00',
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('normalizes assurance-vie social contribution rows', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: [
+          'Date,Type,Montant,Support',
+          '2026-03-18,Prélèvements sociaux,120.00,Fonds euros',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          amount: '120.00',
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid,
+          productType: 'EURO_FUND',
+          socialContributionsPaidAmount: '120.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('keeps invalid assurance-vie rows in error state with raw data', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: ['Date;Type;Montant', 'bad;Inconnu;abc'].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne assurance-vie invalide : date, type ou montant non reconnu.',
         rawData: {
           Date: 'bad',
           Montant: 'abc',

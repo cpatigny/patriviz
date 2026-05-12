@@ -140,6 +140,53 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('stages parsed assurance-vie CSV rows into an import batch', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'assurance-vie.csv',
+      id: 'batch-av',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv,
+      portfolioAccountId: 'account-av',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageLifeInsuranceTaxImportCsv } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      stageLifeInsuranceTaxImportCsv({
+        fileName: 'assurance-vie.csv',
+        portfolioAccountId: 'account-av',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Support',
+          '2026-01-10;Produit taxable;800.00;Unités de compte',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-av' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileName: 'assurance-vie.csv',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv,
+        metadata: { parser: 'LIFE_INSURANCE_CSV_V1' },
+        portfolioAccountId: 'account-av',
+        profileId: 'profile-1',
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              kind: 'LIFE_INSURANCE_PRODUCT',
+              productType: 'UNIT_LINKED',
+              taxableProductAmount: '800.00',
+            }),
+            rowIndex: 1,
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready import rows as fiscal history entries', async () => {
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
       {
