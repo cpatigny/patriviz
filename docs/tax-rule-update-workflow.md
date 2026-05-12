@@ -46,3 +46,23 @@ npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio
 
 Si le changement touche le dashboard ou la page compte, ajouter le test de
 composant concerné et vérifier manuellement les drawers de méthode de calcul.
+
+## Imports fiscaux
+
+Les imports CSV ne doivent pas créer directement des estimations fiscales. Ils
+créent seulement des faits fiscaux revus par l’utilisateur :
+
+1. parser le fichier dans `lib/portfolio/portfolio-tax-import-csv.ts` ;
+2. stocker un batch et des lignes dans `PortfolioTaxImportBatch` /
+   `PortfolioTaxImportRow` ;
+3. afficher les lignes normalisées sur la page du compte ;
+4. appliquer les lignes validées vers l’historique fiscal du compte ;
+5. recalculer les estimations à la lecture depuis cet historique.
+
+Quand un format d’import change, couvrir au minimum le parser, le service
+d’application, la carte de revue et un scénario E2E ciblé :
+
+```bash
+npm run test:run -- --runTestsByPath lib/portfolio/portfolio-tax-import-csv.test.ts lib/portfolio/portfolio-tax-imports.test.ts app/accounts/[accountId]/account-tax-import-card.test.tsx
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
+```

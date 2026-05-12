@@ -41,6 +41,18 @@ calcul ou d’UI fiscale.
 3. Enregistrer, modifier, puis supprimer une ligne.
 4. Vérifier que le drawer de méthode reflète les données ajoutées.
 
+## Import fiscal crypto
+
+1. Ouvrir un compte crypto.
+2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `frais`, `prix
+total acquisition portefeuille` et `valeur portefeuille avant cession`.
+3. Cliquer sur `Préparer l’import`.
+4. Vérifier que la revue affiche chaque ligne normalisée : date, opération,
+   montant, PRU, frais et statut.
+5. Cliquer sur `Appliquer`.
+6. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
+   et que l’historique fiscal du compte contient la donnée créée.
+
 ## Scénarios spécifiques
 
 1. CTO complet : le PRU doit être calculé depuis les lots ou opérations.
@@ -64,4 +76,5 @@ calcul ou d’UI fiscale.
 npm run typecheck
 npm run lint
 npm run test:run
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 ```

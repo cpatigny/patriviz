@@ -74,6 +74,7 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('lib/portfolio/portfolio-tax-rules.ts');
     expect(workflow).toContain('sourceNotes');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
+    expect(workflow).toContain('PortfolioTaxImportBatch');
     expect(workflow).toContain('npm run test:run');
   });
 
@@ -84,6 +85,7 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('Dashboard');
     expect(guide).toContain('Page Compte');
     expect(guide).toContain('Historique fiscal manuel');
+    expect(guide).toContain('Import fiscal crypto');
     expect(guide).toContain('PEE/PERCO');
     expect(guide).toContain('npm run test:run');
   });
