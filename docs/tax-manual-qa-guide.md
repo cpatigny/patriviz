@@ -108,12 +108,16 @@ calcul ou d’UI fiscale.
 2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
    `support` et `note`.
 3. Tester une ligne `Prime avant 2017`, une ligne `Prime depuis 2017`, une ligne
-   `Produit taxable` et une ligne `Prélèvements sociaux`.
+   `Produit taxable`, une ligne `Produit avant 2017` et une ligne
+   `Prélèvements sociaux`.
 4. Vérifier que `Fonds euros` et `Unités de compte` sont correctement reconnus.
 5. Cliquer sur `Préparer l’import`, vérifier le batch
    `Import CSV assurance-vie`, puis cliquer sur `Appliquer`.
 6. Vérifier que l’historique fiscal contient les primes, produits taxables et
    prélèvements sociaux importés, et que le drawer de méthode les reprend.
+7. Sur un contrat de plus de 8 ans avec prime et produit `avant 2017`, vérifier
+   que l’estimation après fiscalité utilise l’historique importé au lieu de
+   rester partielle uniquement à cause du régime historique.
 
 ## Scénarios spécifiques
 
