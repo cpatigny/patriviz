@@ -2019,3 +2019,49 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
   await expect(page.getByText('appliquée')).toBeVisible();
   await expect(page.getByText('Cession crypto')).toBeVisible();
 });
+
+test('crypto fiscal import with invalid rows can be reviewed and ignored', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-invalid-e2e@example.com',
+    name: 'Crypto Tax Import Invalid E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import fiscal invalide E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page.getByLabel('Nom du fichier').fill('crypto-invalid-e2e.csv');
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      ['date;type;montant;frais', 'bad-date;cession;5000,00;12,50'].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toBeVisible();
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/Corrigez ou retirez les lignes en erreur/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+
+  await page.getByRole('button', { name: 'Ignorer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toContainText(
+    'ignoré',
+  );
+  await expect(page.getByText('ignorée')).toBeVisible();
+});
