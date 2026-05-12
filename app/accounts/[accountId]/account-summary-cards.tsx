@@ -12,7 +12,12 @@ import {
   DrawerTrigger,
 } from '@/components/ui/drawer';
 import { StatusAlert } from '@/components/ui/status-alert';
+import {
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+} from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import { moneyAmountToCents } from '@/lib/portfolio/portfolio-tax-money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
   formatPortfolioTaxMissingInputRequirement,
@@ -440,6 +445,21 @@ function TaxCalculationMethodSection({
       <span className="mt-1 block text-xs leading-5">
         Données fiscales disponibles : {formatTaxHistoryAvailability(taxLots)}
       </span>
+      {taxLots.length > 0 ? (
+        <span className="mt-2 block rounded-lg border border-border/70">
+          <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+            Données fiscales utilisées
+          </span>
+          {taxLots.map((taxLot) => (
+            <span className={rowClassName} key={taxLot.id}>
+              <span>{formatTaxHistoryMethodLabel(taxLot)}</span>
+              <span className={valueClassName}>
+                {formatTaxHistoryMethodValue(taxLot, currency)}
+              </span>
+            </span>
+          ))}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -658,6 +678,77 @@ function formatTaxHistoryAvailability(
     .join(', ')
     .concat('.');
 }
+
+function formatTaxHistoryMethodLabel(taxLot: PortfolioTaxLotSummary) {
+  const parts = [
+    formatTaxHistoryKindLabel(taxLot),
+    taxLot.productType ? formatTaxLotProductType(taxLot.productType) : null,
+    formatDate(taxLot.acquiredAt),
+  ];
+
+  return parts.filter(Boolean).join(' · ');
+}
+
+function formatTaxHistoryMethodValue(
+  taxLot: PortfolioTaxLotSummary,
+  currency: string,
+) {
+  const cents = getTaxHistoryMethodCents(taxLot);
+
+  return cents === null ? 'Non renseigné' : formatMethodAmount(cents, currency);
+}
+
+function getTaxHistoryMethodCents(taxLot: PortfolioTaxLotSummary) {
+  const amount =
+    taxLot.taxableProductAmount ??
+    taxLot.socialContributionsPaidAmount ??
+    taxLot.costBasisAmount ??
+    taxLot.amount;
+
+  return amount ? moneyAmountToCents(amount) : null;
+}
+
+function formatTaxHistoryKindLabel(taxLot: PortfolioTaxLotSummary) {
+  return TAX_HISTORY_KIND_LABELS[taxLot.kind] ?? 'Donnée fiscale';
+}
+
+function formatTaxLotProductType(
+  productType: PortfolioTaxLotSummary['productType'],
+) {
+  switch (productType) {
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.euroFund:
+      return 'fonds euros';
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.unitLinked:
+      return 'unités de compte';
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security:
+      return 'titres';
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset:
+      return 'crypto';
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.other:
+      return 'autre / non précisé';
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cash:
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.fund:
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.employeeSavingsUnit:
+    case PORTFOLIO_TAX_LOT_PRODUCT_TYPES.retirementCompartment:
+    case null:
+      return null;
+  }
+}
+
+const TAX_HISTORY_KIND_LABELS: Partial<
+  Record<PortfolioTaxLotSummary['kind'], string>
+> = {
+  [PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition]: 'Prix de revient crypto',
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium]:
+    'Prime depuis 27/09/2017',
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium]:
+    'Prime avant 27/09/2017',
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct]: 'Produits taxables',
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid]:
+    'Prélèvements sociaux déjà payés',
+  [PORTFOLIO_TAX_LOT_KINDS.securityAcquisition]: 'Prix de revient de titres',
+  [PORTFOLIO_TAX_LOT_KINDS.transferIn]: 'Transfert entrant',
+};
 
 function formatRuleDate(value: string) {
   return new Intl.DateTimeFormat('fr-FR').format(new Date(`${value}T00:00:00`));
