@@ -31,7 +31,18 @@ export type PortfolioTaxRuleConfig = {
   totalFlatTaxRate?: number;
 };
 
-const TAX_RULES_ACCESSED_AT = '2026-05-11';
+/**
+ * Date when the active fiscal source set was last reviewed by maintainers.
+ */
+export const PORTFOLIO_TAX_RULES_REVIEWED_AT = '2026-05-11';
+
+/**
+ * Maximum age accepted for active fiscal source notes before maintainers must
+ * review official sources again.
+ */
+export const PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS = 370;
+
+const TAX_RULES_ACCESSED_AT = PORTFOLIO_TAX_RULES_REVIEWED_AT;
 
 const VALUES_MOBILIERES_SOURCE = {
   accessedAt: TAX_RULES_ACCESSED_AT,

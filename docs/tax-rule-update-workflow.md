@@ -20,9 +20,13 @@ Pour modifier une règle :
    la date d’accès.
 3. Éviter les libellés techniques dans l’UI : `rule.id` sert au debug et aux
    tests, `rule.label` sert à l’affichage.
-4. Ajouter ou mettre à jour les tests de calcul dans
+4. Mettre à jour `PORTFOLIO_TAX_RULES_REVIEWED_AT` après vérification des
+   sources officielles. Les tests utilisent
+   `PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS` pour signaler les sources trop
+   anciennes.
+5. Ajouter ou mettre à jour les tests de calcul dans
    `lib/portfolio/portfolio-tax-estimates.test.ts`.
-5. Ajouter ou mettre à jour les tests de gouvernance dans
+6. Ajouter ou mettre à jour les tests de gouvernance dans
    `lib/portfolio/portfolio-tax-rules.test.ts`.
 
 ## Hypothèses produit

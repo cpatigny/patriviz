@@ -3,13 +3,17 @@ import { describe, expect, it } from '@jest/globals';
 import {
   getPortfolioTaxRuleConfig,
   getPortfolioTaxRuleSourceNotes,
+  PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
+  PORTFOLIO_TAX_RULES_REVIEWED_AT,
   PORTFOLIO_TAX_RULES,
   PORTFOLIO_TAX_SOURCE_NOTES,
   type PortfolioTaxRuleConfig,
 } from './portfolio-tax-rules';
 
 describe('portfolio tax rules', () => {
-  const taxRuleReviewDate = new Date('2026-05-12T00:00:00.000Z');
+  const taxRuleReviewDate = new Date(
+    `${PORTFOLIO_TAX_RULES_REVIEWED_AT}T00:00:00.000Z`,
+  );
 
   it('keeps every configured rule traceable to official sources and dates', () => {
     const ruleIds = new Set<string>();
@@ -63,7 +67,9 @@ describe('portfolio tax rules', () => {
         (24 * 60 * 60 * 1000);
 
       expect(ageInDays).toBeGreaterThanOrEqual(0);
-      expect(ageInDays).toBeLessThanOrEqual(370);
+      expect(ageInDays).toBeLessThanOrEqual(
+        PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
+      );
     }
   });
 
@@ -73,6 +79,7 @@ describe('portfolio tax rules', () => {
 
     expect(workflow).toContain('lib/portfolio/portfolio-tax-rules.ts');
     expect(workflow).toContain('sourceNotes');
+    expect(workflow).toContain('PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
     expect(workflow).toContain('PortfolioTaxImportBatch');
     expect(workflow).toContain('npm run test:run');
