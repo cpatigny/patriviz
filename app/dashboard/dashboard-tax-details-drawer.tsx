@@ -15,6 +15,10 @@ import {
 } from '@/components/ui/drawer';
 
 export type DashboardTaxDetail = {
+  actions?: readonly {
+    href: string;
+    label: string;
+  }[];
   href?: string | null;
   label: string;
   reason: string;
@@ -67,14 +71,15 @@ export function DashboardTaxDetailsDrawer({
               <li key={detail.label}>
                 <span className="font-medium text-white">{detail.label}</span>
                 <span className="ml-1">{detail.reason}</span>
-                {detail.href ? (
+                {getDashboardTaxDetailActions(detail).map((action) => (
                   <a
-                    href={detail.href}
+                    href={action.href}
+                    key={action.href}
                     className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                   >
-                    Modifier
+                    {action.label}
                   </a>
-                ) : null}
+                ))}
               </li>
             ))}
           </ul>
@@ -82,4 +87,16 @@ export function DashboardTaxDetailsDrawer({
       </DrawerContent>
     </Drawer>
   );
+}
+
+function getDashboardTaxDetailActions(detail: DashboardTaxDetail) {
+  if (detail.actions && detail.actions.length > 0) {
+    if (detail.actions.length === 1) {
+      return [{ ...detail.actions[0], label: 'Modifier' }];
+    }
+
+    return detail.actions;
+  }
+
+  return detail.href ? [{ href: detail.href, label: 'Modifier' }] : [];
 }

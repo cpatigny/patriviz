@@ -11,6 +11,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
+  getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
   getPortfolioTaxNotEstimableReasonText,
@@ -295,6 +296,10 @@ function NonEstimableLatentGainDetailsDrawer({
 }
 
 type LatentGainDetail = {
+  actions?: readonly {
+    href: string;
+    label: string;
+  }[];
   href: string | null;
   label: string;
   reason: string;
@@ -334,6 +339,10 @@ function getPartialLatentGainDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      actions: getPortfolioTaxMissingInputActions({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         estimate.warnings[0] ??
@@ -348,6 +357,10 @@ function getNonEstimableLatentGainDetails(
     .filter((estimate) => estimate.afterTaxGainCents === null)
     .map((estimate) => ({
       href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      actions: getPortfolioTaxMissingInputActions({
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),

@@ -9,6 +9,7 @@ import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import {
+  getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
   getPortfolioTaxNotEstimableReasonText,
@@ -266,6 +267,10 @@ function getNonEstimableAccountDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      actions: getPortfolioTaxMissingInputActions({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
@@ -284,6 +289,10 @@ function getPartialAccountDetails(
     )
     .map((estimate) => ({
       href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      actions: getPortfolioTaxMissingInputActions({
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),

@@ -24,6 +24,11 @@ const TAX_HISTORY_MISSING_INPUTS = new Set<TaxEstimateMissingInput>([
   'missing_life_insurance_premium_history',
 ]);
 
+export type PortfolioTaxMissingInputAction = {
+  href: string;
+  label: string;
+};
+
 /**
  * Formats the short dashboard reason for one missing tax input.
  *
@@ -124,22 +129,41 @@ export function getPortfolioTaxMissingInputHref(input: {
   accountTaxAssumptionsHref?: string | undefined;
   missingInputs: readonly TaxEstimateMissingInput[];
 }): string | null {
-  if (input.missingInputs.includes('missing_marginal_income_tax_rate')) {
-    return APP_ROUTES.settings;
-  }
+  return getPortfolioTaxMissingInputActions(input)[0]?.href ?? null;
+}
+
+/**
+ * Resolves every useful correction link for missing tax data.
+ *
+ * @param input Account id and missing inputs attached to a tax estimate.
+ * @returns Ordered unique action links for profile, account assumptions, and fiscal history.
+ */
+export function getPortfolioTaxMissingInputActions(input: {
+  accountId?: string | undefined;
+  accountTaxHistoryHref?: string | undefined;
+  accountTaxAssumptionsHref?: string | undefined;
+  missingInputs: readonly TaxEstimateMissingInput[];
+}): PortfolioTaxMissingInputAction[] {
+  const actions: PortfolioTaxMissingInputAction[] = [];
 
   if (
     input.missingInputs.some((missingInput) =>
       TAX_ASSUMPTIONS_MISSING_INPUTS.has(missingInput),
     )
   ) {
-    if (input.accountTaxAssumptionsHref) {
-      return input.accountTaxAssumptionsHref;
-    }
+    const href =
+      input.accountTaxAssumptionsHref ??
+      (input.accountId
+        ? `${getAccountRoute(input.accountId)}#tax-assumptions`
+        : null);
 
-    return input.accountId
-      ? `${getAccountRoute(input.accountId)}#tax-assumptions`
-      : null;
+    if (href) {
+      actions.push({ href, label: 'Compte' });
+    }
+  }
+
+  if (input.missingInputs.includes('missing_marginal_income_tax_rate')) {
+    actions.push({ href: APP_ROUTES.settings, label: 'Profil fiscal' });
   }
 
   if (
@@ -147,14 +171,31 @@ export function getPortfolioTaxMissingInputHref(input: {
       TAX_HISTORY_MISSING_INPUTS.has(missingInput),
     )
   ) {
-    if (input.accountTaxHistoryHref) {
-      return input.accountTaxHistoryHref;
-    }
+    const href =
+      input.accountTaxHistoryHref ??
+      (input.accountId
+        ? `${getAccountRoute(input.accountId)}#tax-history`
+        : null);
 
-    return input.accountId
-      ? `${getAccountRoute(input.accountId)}#tax-history`
-      : null;
+    if (href) {
+      actions.push({ href, label: 'Historique fiscal' });
+    }
   }
 
-  return null;
+  return deduplicateTaxMissingInputActions(actions);
+}
+
+function deduplicateTaxMissingInputActions(
+  actions: readonly PortfolioTaxMissingInputAction[],
+): PortfolioTaxMissingInputAction[] {
+  const seenHrefs = new Set<string>();
+
+  return actions.filter((action) => {
+    if (seenHrefs.has(action.href)) {
+      return false;
+    }
+
+    seenHrefs.add(action.href);
+    return true;
+  });
 }

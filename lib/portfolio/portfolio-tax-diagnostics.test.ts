@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   formatPortfolioTaxMissingInputRequirement,
+  getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
   getPortfolioTaxNotEstimableReasonText,
@@ -71,6 +72,29 @@ describe('portfolio tax diagnostics', () => {
         missingInputs: ['missing_crypto_liquidation_basis'],
       }),
     ).toBe('/accounts/account-1#tax-history');
+    expect(
+      getPortfolioTaxMissingInputActions({
+        accountId: 'account-1',
+        missingInputs: [
+          'missing_exit_mode',
+          'missing_marginal_income_tax_rate',
+          'missing_cost_basis',
+        ],
+      }),
+    ).toEqual([
+      {
+        href: '/accounts/account-1#tax-assumptions',
+        label: 'Compte',
+      },
+      {
+        href: '/settings',
+        label: 'Profil fiscal',
+      },
+      {
+        href: '/accounts/account-1#tax-history',
+        label: 'Historique fiscal',
+      },
+    ]);
   });
 
   it('formats fallback non-estimable reasons', () => {
