@@ -31,6 +31,8 @@ export function getPortfolioTaxMissingInputReason(
       return 'prix de revient incomplet.';
     case 'missing_crypto_disposal_history':
       return 'historique des cessions crypto incomplet.';
+    case 'missing_crypto_liquidation_basis':
+      return 'assiette globale crypto après cessions ou conversions non reconstruite.';
     case 'missing_exit_mode':
       return 'mode de sortie inconnu.';
     case 'missing_life_insurance_premium_history':
@@ -64,6 +66,8 @@ export function formatPortfolioTaxMissingInputRequirement(
       return 'prix de revient complet';
     case 'missing_crypto_disposal_history':
       return 'historique complet des cessions crypto';
+    case 'missing_crypto_liquidation_basis':
+      return 'assiette globale du portefeuille crypto après cessions ou conversions';
     case 'missing_exit_mode':
       return 'mode de sortie';
     case 'missing_life_insurance_premium_history':

@@ -94,6 +94,7 @@ export type PortfolioTaxProfile = {
 export type TaxEstimateMissingInput =
   | 'missing_cost_basis'
   | 'missing_crypto_disposal_history'
+  | 'missing_crypto_liquidation_basis'
   | 'missing_exit_mode'
   | 'missing_life_insurance_premium_history'
   | 'missing_marginal_income_tax_rate'
@@ -497,11 +498,15 @@ export function calculatePortfolioAccountTaxEstimate(
   }
 
   if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    const cryptoFiscalHistory = summarizeCryptoFiscalHistory(
+      input.taxLots ?? [],
+    );
+
     return calculateInvestmentCostBasisTaxEstimate({
       input,
       grossValueCents,
       partialWarning: CRYPTO_PARTIAL_WARNING,
-      partialMissingInputs: ['missing_crypto_disposal_history'],
+      partialMissingInputs: getCryptoPartialMissingInputs(cryptoFiscalHistory),
       partialRuleLabel: 'Crypto : estimation simplifiée',
       statusWhenMeasurable: 'partial',
     });
@@ -2713,10 +2718,7 @@ function calculateFlatTaxOnGain({
     confidence:
       accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage ? 'medium' : 'low',
     estimatedTaxCents,
-    missingInputs:
-      accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto
-        ? ['missing_crypto_disposal_history']
-        : [],
+    missingInputs: [],
     notEstimableReason: null,
     ruleId: rule.id,
     ruleLabel: getFlatTaxRuleLabel(accountKind),
@@ -2841,6 +2843,7 @@ function calculateCryptoUnrealizedGainTaxEstimate(
   input: PortfolioUnrealizedGainTaxEstimateInput,
   grossGainCents: number,
 ): PortfolioUnrealizedGainTaxEstimate {
+  const cryptoFiscalHistory = summarizeCryptoFiscalHistory(input.taxLots ?? []);
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
@@ -2860,14 +2863,32 @@ function calculateCryptoUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
-    missingInputs: mergeMissingInputs(taxOnGain.missingInputs, [
-      'missing_crypto_disposal_history',
-    ]),
+    missingInputs: mergeMissingInputs(
+      taxOnGain.missingInputs,
+      getCryptoPartialMissingInputs(cryptoFiscalHistory),
+    ),
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: 'partial',
     warnings: taxOnGain.warnings,
   });
+}
+
+function getCryptoPartialMissingInputs(
+  cryptoFiscalHistory: CryptoFiscalHistorySummary,
+): TaxEstimateMissingInput[] {
+  if (cryptoFiscalHistory.incompleteDisposalCount > 0) {
+    return ['missing_crypto_disposal_history'];
+  }
+
+  if (
+    cryptoFiscalHistory.conversionCount > 0 ||
+    cryptoFiscalHistory.completeDisposalCount > 0
+  ) {
+    return ['missing_crypto_liquidation_basis'];
+  }
+
+  return ['missing_crypto_disposal_history'];
 }
 
 function calculateGenericUnrealizedGainTaxEstimate(

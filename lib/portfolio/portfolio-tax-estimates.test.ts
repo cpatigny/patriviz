@@ -679,10 +679,53 @@ describe('portfolio tax estimates', () => {
     });
 
     expect(estimate).toMatchObject({
-      missingInputs: ['missing_crypto_disposal_history'],
+      missingInputs: ['missing_crypto_liquidation_basis'],
       status: 'partial',
       taxableGainCents: 50000,
     });
+  });
+
+  it('distinguishes complete crypto disposals from missing disposal history', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      estimatedAt: estimateDate,
+      grossValue: '1500.00',
+      openedAt: new Date('2022-01-01T00:00:00.000Z'),
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto }),
+      ],
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1000.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '300.00',
+          feeAmount: '5.00',
+          kind: 'CRYPTO_DISPOSAL',
+          metadata: {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount: '600.00',
+              globalPortfolioValueBeforeDisposalAmount: '1000.00',
+            },
+          },
+          productType: 'CRYPTO_ASSET',
+        }),
+      ],
+      transactions: [],
+      valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: ['missing_crypto_liquidation_basis'],
+      status: 'partial',
+      taxableGainCents: null,
+    });
+    expect(estimate.missingInputs).not.toContain(
+      'missing_crypto_disposal_history',
+    );
   });
 
   it('summarizes crypto fiscal history taxable events', () => {
@@ -2229,6 +2272,34 @@ describe('portfolio tax estimates', () => {
       status: 'partial',
     });
     expect(estimate.warnings.join(' ')).toContain('fiscalité crypto réelle');
+  });
+
+  it('marks crypto unrealized gain partial with liquidation basis missing after complete disposals', () => {
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      taxLots: [
+        createTaxLot({
+          amount: '300.00',
+          feeAmount: '5.00',
+          kind: 'CRYPTO_DISPOSAL',
+          metadata: {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount: '600.00',
+              globalPortfolioValueBeforeDisposalAmount: '1000.00',
+            },
+          },
+          productType: 'CRYPTO_ASSET',
+        }),
+      ],
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: ['missing_crypto_liquidation_basis'],
+      status: 'partial',
+    });
   });
 
   it('estimates PEL and CEL unrealized gain tax from their opening-date regimes', () => {

@@ -16,6 +16,18 @@ describe('portfolio tax diagnostics', () => {
       getPortfolioTaxMissingInputReason('missing_crypto_disposal_history'),
     ).toBe('historique des cessions crypto incomplet.');
     expect(
+      getPortfolioTaxMissingInputReason('missing_crypto_liquidation_basis'),
+    ).toBe(
+      'assiette globale crypto après cessions ou conversions non reconstruite.',
+    );
+    expect(
+      formatPortfolioTaxMissingInputRequirement(
+        'missing_crypto_liquidation_basis',
+      ),
+    ).toBe(
+      'assiette globale du portefeuille crypto après cessions ou conversions',
+    );
+    expect(
       formatPortfolioTaxMissingInputRequirement(
         'missing_life_insurance_premium_history',
       ),
