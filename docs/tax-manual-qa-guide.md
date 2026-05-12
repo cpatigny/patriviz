@@ -76,6 +76,19 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
    et que l’historique fiscal contient `Prix de revient de titres` ou
    `Transfert entrant avec prix de revient` selon le type importé.
 
+## Import fiscal assurance-vie
+
+1. Ouvrir un compte assurance-vie.
+2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `support` et
+   `note`.
+3. Tester une ligne `Prime avant 2017`, une ligne `Prime depuis 2017`, une ligne
+   `Produit taxable` et une ligne `Prélèvements sociaux`.
+4. Vérifier que `Fonds euros` et `Unités de compte` sont correctement reconnus.
+5. Cliquer sur `Préparer l’import`, vérifier le batch
+   `Import CSV assurance-vie`, puis cliquer sur `Appliquer`.
+6. Vérifier que l’historique fiscal contient les primes, produits taxables et
+   prélèvements sociaux importés, et que le drawer de méthode les reprend.
+
 ## Scénarios spécifiques
 
 1. CTO complet : le PRU doit être calculé depuis les lots ou opérations.
@@ -105,4 +118,5 @@ npm run lint
 npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
 ```
