@@ -254,6 +254,7 @@ type TaxOnGainEstimateInput = {
   accountKind: PortfolioAccountKind;
   estimatedAt?: Date | undefined;
   lifeInsurancePremiumHistory?:
+    | 'known_historical_premiums'
     | 'known_post_2017_premiums'
     | 'unknown_or_historical_premiums'
     | undefined;
@@ -1100,6 +1101,13 @@ function getLifeInsurancePremiumHistoryStatusFromSummary(
     history.productCentsByRegime.unknown === 0
   ) {
     return 'known_post_2017_premiums';
+  }
+
+  if (
+    history.pre2017PremiumCents > 0 ||
+    history.productCentsByRegime.pre2017 > 0
+  ) {
+    return 'known_historical_premiums';
   }
 
   return 'unknown_or_historical_premiums';
@@ -3667,7 +3675,10 @@ function getLifeInsuranceMissingInputs(
 ): TaxEstimateMissingInput[] {
   const missingInputs: TaxEstimateMissingInput[] = [];
 
-  if (lifeInsurancePremiumHistory !== 'known_post_2017_premiums') {
+  if (
+    !lifeInsurancePremiumHistory ||
+    lifeInsurancePremiumHistory === 'unknown_or_historical_premiums'
+  ) {
     missingInputs.push('missing_life_insurance_premium_history');
   }
 
@@ -3695,7 +3706,8 @@ function getLifeInsuranceTaxProfileWarnings(
     : ' Le foyer fiscal n’est pas encore renseigné.';
 
   const premiumHistoryWarnings =
-    lifeInsurancePremiumHistory === 'known_post_2017_premiums'
+    lifeInsurancePremiumHistory === 'known_post_2017_premiums' ||
+    lifeInsurancePremiumHistory === 'known_historical_premiums'
       ? []
       : [ASSURANCE_VIE_PREMIUM_HISTORY_WARNING];
 

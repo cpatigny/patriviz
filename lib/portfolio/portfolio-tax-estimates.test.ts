@@ -377,7 +377,7 @@ describe('portfolio tax estimates', () => {
 
     expect(estimate).toMatchObject({
       estimatedTaxCents: 57660,
-      missingInputs: ['missing_life_insurance_premium_history'],
+      missingInputs: [],
       status: 'partial',
       taxableGainCents: 310000,
     });
