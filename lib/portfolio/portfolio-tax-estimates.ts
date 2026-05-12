@@ -919,13 +919,13 @@ function calculateLifeInsuranceTaxEstimate(
       openedAt: input.openedAt,
     },
   );
+  const contributionBasisCents = calculatePortfolioTaxContributionBasisCents(
+    input.transactions,
+  );
   const taxableGainCents =
     taxLotProducts.status === 'available'
       ? taxLotProducts.taxableProductCents
-      : calculatePositiveContributionGainCents(
-          grossValueCents,
-          input.transactions,
-        );
+      : clampPositiveTaxableGain(grossValueCents - contributionBasisCents);
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
@@ -948,6 +948,15 @@ function calculateLifeInsuranceTaxEstimate(
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs:
+      taxLotProducts.status === 'available'
+        ? taxLotProducts.calculationInputs
+        : [
+            {
+              amountCents: contributionBasisCents,
+              label: 'Versements nets retenus',
+            },
+          ],
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
@@ -965,6 +974,7 @@ function calculateLifeInsuranceTaxEstimate(
 
 type LifeInsuranceTaxLotProducts =
   | {
+      calculationInputs: PortfolioTaxCalculationInput[];
       premiumHistory: NonNullable<
         TaxOnGainEstimateInput['lifeInsurancePremiumHistory']
       >;
@@ -1046,6 +1056,7 @@ function calculateLifeInsuranceTaxLotProducts(
   }
 
   return {
+    calculationInputs: getLifeInsuranceCalculationInputs(history),
     premiumHistory: getLifeInsurancePremiumHistoryStatusFromSummary(history),
     socialContributionsPaidCents: history.socialContributionsPaidCents,
     status: 'available',
@@ -1054,6 +1065,29 @@ function calculateLifeInsuranceTaxLotProducts(
       isMature: isAccountAtLeastYears(input.openedAt, 8, input.estimatedAt),
     }),
   };
+}
+
+function getLifeInsuranceCalculationInputs(
+  history: LifeInsuranceFiscalHistorySummary,
+): PortfolioTaxCalculationInput[] {
+  return [
+    {
+      amountCents: history.pre2017PremiumCents,
+      label: 'Primes avant 27/09/2017',
+    },
+    {
+      amountCents: history.post2017PremiumCents,
+      label: 'Primes depuis le 27/09/2017',
+    },
+    {
+      amountCents: history.taxableProductCents,
+      label: 'Produits taxables retenus',
+    },
+    {
+      amountCents: history.socialContributionsPaidCents,
+      label: 'Prélèvements sociaux déjà payés',
+    },
+  ].filter((input) => input.amountCents !== 0);
 }
 
 export function summarizeLifeInsuranceFiscalHistory(

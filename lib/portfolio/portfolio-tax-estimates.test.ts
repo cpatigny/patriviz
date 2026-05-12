@@ -281,6 +281,11 @@ describe('portfolio tax estimates', () => {
 
     expect(estimate).toMatchObject({
       afterTaxValueCents: 1758410,
+      calculationInputs: [
+        { amountCents: 600000, label: 'Primes depuis le 27/09/2017' },
+        { amountCents: 1190000, label: 'Produits taxables retenus' },
+        { amountCents: 10000, label: 'Prélèvements sociaux déjà payés' },
+      ],
       estimatedTaxCents: 241590,
       missingInputs: [],
       status: 'estimated',
