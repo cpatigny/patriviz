@@ -255,6 +255,7 @@ describe('demo portfolio data', () => {
       new Set([
         'CRYPTO_ACQUISITION',
         'CRYPTO_CONVERSION',
+        'CRYPTO_DISPOSAL',
         'EMPLOYEE_SAVINGS_PAYMENT',
         'EMPLOYEE_SAVINGS_PRODUCT',
         'LIFE_INSURANCE_POST_2017_PREMIUM',
@@ -283,6 +284,15 @@ describe('demo portfolio data', () => {
     expect(
       taxLots.some(
         (taxLot) => taxLot.kind === 'TRANSFER_IN' && !taxLot.costBasisAmount,
+      ),
+    ).toBe(true);
+    expect(
+      taxLots.some(
+        (taxLot) =>
+          taxLot.kind === 'CRYPTO_DISPOSAL' &&
+          taxLot.metadata?.cryptoDisposal?.globalAcquisitionCostAmount &&
+          taxLot.metadata.cryptoDisposal
+            .globalPortfolioValueBeforeDisposalAmount,
       ),
     ).toBe(true);
   });
@@ -479,7 +489,7 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(BASE_DEMO_ACCOUNTS)).toEqual({
       accounts: 4,
       positions: 10,
-      taxLots: 9,
+      taxLots: 10,
       transactions: 19,
       valuationSnapshots: 60,
     });

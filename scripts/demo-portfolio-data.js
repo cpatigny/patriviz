@@ -432,6 +432,22 @@ const BASE_DEMO_ACCOUNTS = [
         productType: 'CRYPTO_ASSET',
         taxRegime: 'UNKNOWN',
       },
+      {
+        acquiredAt: '2026-03-18',
+        amount: '900',
+        feeAmount: '6',
+        kind: 'CRYPTO_DISPOSAL',
+        metadata: {
+          cryptoDisposal: {
+            globalAcquisitionCostAmount: '5800',
+            globalPortfolioValueBeforeDisposalAmount: '7600',
+          },
+        },
+        notes:
+          'Cession crypto-fiat avec inputs globaux pour QA methode fiscale.',
+        productType: 'CRYPTO_ASSET',
+        taxRegime: 'CAPITAL_GAINS',
+      },
     ],
   },
 ];
