@@ -60,6 +60,12 @@ calcul ou d’UI fiscale.
 8. Tester un CSV mixte avec une ligne valide et une ligne invalide : ignorer
    seulement la ligne invalide, puis vérifier que `Appliquer` devient
    disponible pour la ligne valide restante.
+9. Réimporter exactement la même ligne après application : le second import
+   doit passer `en erreur` avec `Donnée fiscale déjà présente` et ne doit pas
+   créer de doublon dans l’historique fiscal.
+10. Renseigner une colonne `position` avec un libellé inexistant : l’application
+    doit afficher `Position introuvable` et proposer de corriger le CSV ou de
+    laisser la colonne vide.
 
 ## Import fiscal CTO
 
@@ -118,6 +124,7 @@ npm run typecheck
 npm run lint
 npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
 ```
