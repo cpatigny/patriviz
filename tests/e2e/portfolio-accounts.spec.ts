@@ -2710,6 +2710,77 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
   await expect(page.getByText('Produit taxable').last()).toBeVisible();
 });
 
+test('assurance-vie fiscal import preserves historical product regimes for estimates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'life-insurance-historical-import-e2e@example.com',
+    name: 'Life Insurance Historical Import E2E',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie import historique E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2014-01-01T00:00:00.000Z'),
+  });
+  const lifeInsurancePosition = await seedPortfolioPosition({
+    accountId: lifeInsuranceAccount.id,
+    label: 'Fonds euros import historique',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+  });
+
+  await updateProfileTaxHouseholdStatus({
+    profileId: user.profileId,
+    taxHouseholdStatus: 'SINGLE',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: lifeInsurancePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '11000.00',
+  });
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await page.getByLabel('Nom du fichier').fill('assurance-vie-historique.csv');
+  await page
+    .getByLabel(/CSV assurance-vie/)
+    .fill(
+      [
+        'date;type;montant;support;note',
+        '2016-01-02;prime avant 2017;7000,00;fonds euros;Versement ancien',
+        '2026-02-01;produit avant 2017;3100,00;fonds euros;Gain ancien',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/assurance-vie-historique\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('cell', { name: 'Prime' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Produit taxable' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/assurance-vie-historique\.csv/)).toContainText(
+    'appliqué',
+  );
+  await expect(page.getByText(/10.?423,40/)).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
+  ).toBeVisible();
+});
+
 test('crypto fiscal import with invalid rows can be reviewed and ignored', async ({
   context,
   page,
