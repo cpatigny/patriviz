@@ -554,6 +554,7 @@ const taxImportNormalizedDataSchema = z.object({
   feeAmount: nullableMoneySchema,
   kind: z.enum([
     'SECURITY_ACQUISITION',
+    'SECURITY_DISPOSAL',
     'TRANSFER_IN',
     'LIFE_INSURANCE_PRE_2017_PREMIUM',
     'LIFE_INSURANCE_POST_2017_PREMIUM',

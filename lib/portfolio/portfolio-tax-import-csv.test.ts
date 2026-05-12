@@ -173,6 +173,31 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('normalizes CTO disposal rows with explicit disposed cost basis and fees', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Position;Montant;Prix de revient;Frais;Note',
+          '18/03/2026;Vente;ETF World;480,00;400,00;8,50;"Vente partielle"',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          acquiredAt: '2026-03-18',
+          amount: '480.00',
+          costBasisAmount: '400.00',
+          feeAmount: '8.50',
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityDisposal,
+          notes: 'Vente partielle',
+          positionLabel: 'ETF World',
+        }),
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('keeps CTO incoming transfers without cost basis as usable but incomplete facts', () => {
     expect(
       parseBrokerageTaxImportCsv({

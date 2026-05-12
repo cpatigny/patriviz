@@ -670,6 +670,8 @@ function formatTaxImportOperation(kind: string | null) {
     case 'SECURITY_ACQUISITION':
     case 'CRYPTO_ACQUISITION':
       return 'Acquisition';
+    case 'SECURITY_DISPOSAL':
+      return 'Cession';
     case 'CRYPTO_CONVERSION':
       return 'Conversion';
     case 'TRANSFER_IN':

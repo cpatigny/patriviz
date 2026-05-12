@@ -304,6 +304,13 @@ function normalizeBrokerageTaxLotKind(value: string) {
   }
 
   if (
+    normalizedValue.includes('cession') ||
+    normalizedValue.includes('vente')
+  ) {
+    return PORTFOLIO_TAX_LOT_KINDS.securityDisposal;
+  }
+
+  if (
     normalizedValue.includes('transfert entrant') ||
     normalizedValue.includes('apport de titres')
   ) {

@@ -66,6 +66,21 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText('Transfert entrant')).toBeTruthy();
   });
 
+  it('renders CTO disposal rows in import review', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-cto', kind: PORTFOLIO_ACCOUNT_KINDS.brokerage }}
+        importBatches={[createBrokerageDisposalImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Import CSV CTO')).toBeTruthy();
+    expect(screen.getByText('Cession')).toBeTruthy();
+    expect(screen.getByText('400.00')).toBeTruthy();
+    expect(screen.getByText('8.50')).toBeTruthy();
+  });
+
   it('renders assurance-vie CSV staging controls for life-insurance accounts', () => {
     render(
       <AccountTaxImportCard
@@ -284,6 +299,29 @@ function createBrokerageImportBatch(): PortfolioTaxImportBatchWithRows {
           kind: 'TRANSFER_IN',
         },
         rawData: { Montant: '1000.00' },
+        rowIndex: 1,
+        status: 'READY',
+      },
+    ],
+  };
+}
+
+function createBrokerageDisposalImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createBrokerageImportBatch(),
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-cto-disposal',
+        normalizedData: {
+          acquiredAt: '2026-03-18',
+          amount: '480.00',
+          costBasisAmount: '400.00',
+          feeAmount: '8.50',
+          kind: 'SECURITY_DISPOSAL',
+          positionLabel: 'ETF World',
+        },
+        rawData: { Montant: '480.00' },
         rowIndex: 1,
         status: 'READY',
       },
