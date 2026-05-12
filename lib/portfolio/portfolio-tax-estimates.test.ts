@@ -701,15 +701,30 @@ describe('portfolio tax estimates', () => {
         }),
         createTaxLot({
           amount: '300.00',
+          feeAmount: '5.00',
+          kind: 'CRYPTO_DISPOSAL',
+          metadata: {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount: '600.00',
+              globalPortfolioValueBeforeDisposalAmount: '1000.00',
+            },
+          },
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '120.00',
           kind: 'CRYPTO_DISPOSAL',
           productType: 'CRYPTO_ASSET',
         }),
       ]),
     ).toEqual({
       acquisitionCents: 102000,
+      completeDisposalCount: 1,
       conversionCount: 1,
-      disposalCount: 1,
+      disposalCount: 2,
+      disposalTaxableGainCents: 11800,
       hasTaxableEvents: true,
+      incompleteDisposalCount: 1,
     });
   });
 

@@ -973,9 +973,12 @@ export type EmployeeSavingsFiscalHistorySummary = {
 
 export type CryptoFiscalHistorySummary = {
   acquisitionCents: number;
+  completeDisposalCount: number;
   conversionCount: number;
   disposalCount: number;
+  disposalTaxableGainCents: number;
   hasTaxableEvents: boolean;
+  incompleteDisposalCount: number;
 };
 
 export type FrenchCryptoDisposalTaxableGainInput = {
@@ -1564,6 +1567,17 @@ export function summarizeCryptoFiscalHistory(
 
       if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
         summary.disposalCount += 1;
+
+        const disposalGain = calculateFrenchCryptoDisposalTaxableGain(
+          getFrenchCryptoDisposalInputFromTaxLot(taxLot),
+        );
+
+        if (disposalGain.status === 'complete') {
+          summary.completeDisposalCount += 1;
+          summary.disposalTaxableGainCents += disposalGain.taxableGainCents;
+        } else {
+          summary.incompleteDisposalCount += 1;
+        }
       }
 
       summary.hasTaxableEvents =
@@ -1573,11 +1587,33 @@ export function summarizeCryptoFiscalHistory(
     },
     {
       acquisitionCents: 0,
+      completeDisposalCount: 0,
       conversionCount: 0,
       disposalCount: 0,
+      disposalTaxableGainCents: 0,
       hasTaxableEvents: false,
+      incompleteDisposalCount: 0,
     },
   );
+}
+
+function getFrenchCryptoDisposalInputFromTaxLot(
+  taxLot: PortfolioTaxLotSummary,
+): FrenchCryptoDisposalTaxableGainInput {
+  return {
+    disposalFeeCents: moneyAmountToCents(taxLot.feeAmount ?? '0.00'),
+    disposalProceedsCents: moneyAmountToCents(taxLot.amount ?? '0.00'),
+    globalAcquisitionCostCents: getOptionalMoneyMetadataCents(
+      taxLot.metadata?.cryptoDisposal?.globalAcquisitionCostAmount,
+    ),
+    globalPortfolioValueBeforeDisposalCents: getOptionalMoneyMetadataCents(
+      taxLot.metadata?.cryptoDisposal?.globalPortfolioValueBeforeDisposalAmount,
+    ),
+  };
+}
+
+function getOptionalMoneyMetadataCents(value: unknown) {
+  return typeof value === 'string' ? moneyAmountToCents(value) : -1;
 }
 
 /**
