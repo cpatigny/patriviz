@@ -978,6 +978,24 @@ export type CryptoFiscalHistorySummary = {
   hasTaxableEvents: boolean;
 };
 
+export type FrenchCryptoDisposalTaxableGainInput = {
+  disposalFeeCents?: number;
+  disposalProceedsCents: number;
+  globalAcquisitionCostCents: number;
+  globalPortfolioValueBeforeDisposalCents: number;
+};
+
+export type FrenchCryptoDisposalTaxableGainResult =
+  | {
+      status: 'complete';
+      taxableGainCents: number;
+      taxablePortfolioCostShareCents: number;
+    }
+  | {
+      missingInputs: readonly string[];
+      status: 'incomplete';
+    };
+
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): LifeInsuranceTaxLotProducts {
@@ -1560,6 +1578,54 @@ export function summarizeCryptoFiscalHistory(
       hasTaxableEvents: false,
     },
   );
+}
+
+/**
+ * Calculates the French taxable gain for one crypto disposal from explicit
+ * portfolio-level inputs. The formula is intentionally isolated because the
+ * app does not yet persist the full global portfolio value at each taxable
+ * disposal.
+ *
+ * @param input Disposal proceeds, global acquisition cost, global portfolio
+ * value before disposal, and optional disposal fee, all in cents.
+ * @returns A complete taxable gain or the missing/invalid inputs.
+ */
+export function calculateFrenchCryptoDisposalTaxableGain(
+  input: FrenchCryptoDisposalTaxableGainInput,
+): FrenchCryptoDisposalTaxableGainResult {
+  const missingInputs = getFrenchCryptoDisposalMissingInputs(input);
+
+  if (missingInputs.length > 0) {
+    return { missingInputs, status: 'incomplete' };
+  }
+
+  const netDisposalProceedsCents = Math.max(
+    0,
+    input.disposalProceedsCents - (input.disposalFeeCents ?? 0),
+  );
+  const taxablePortfolioCostShareCents = Math.round(
+    (input.globalAcquisitionCostCents * netDisposalProceedsCents) /
+      input.globalPortfolioValueBeforeDisposalCents,
+  );
+
+  return {
+    status: 'complete',
+    taxableGainCents: netDisposalProceedsCents - taxablePortfolioCostShareCents,
+    taxablePortfolioCostShareCents,
+  };
+}
+
+function getFrenchCryptoDisposalMissingInputs(
+  input: FrenchCryptoDisposalTaxableGainInput,
+) {
+  return [
+    input.disposalProceedsCents > 0 ? null : 'disposalProceedsCents',
+    input.globalAcquisitionCostCents >= 0 ? null : 'globalAcquisitionCostCents',
+    input.globalPortfolioValueBeforeDisposalCents > 0
+      ? null
+      : 'globalPortfolioValueBeforeDisposalCents',
+    (input.disposalFeeCents ?? 0) >= 0 ? null : 'disposalFeeCents',
+  ].filter((missingInput): missingInput is string => missingInput !== null);
 }
 
 function isCostBasisTaxLotKind(

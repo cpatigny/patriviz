@@ -18,6 +18,7 @@ import type {
 
 import {
   calculatePortfolioAccountTaxEstimate,
+  calculateFrenchCryptoDisposalTaxableGain,
   calculatePortfolioTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
@@ -709,6 +710,54 @@ describe('portfolio tax estimates', () => {
       conversionCount: 1,
       disposalCount: 1,
       hasTaxableEvents: true,
+    });
+  });
+
+  it('calculates a French crypto disposal taxable gain from global portfolio inputs', () => {
+    expect(
+      calculateFrenchCryptoDisposalTaxableGain({
+        disposalFeeCents: 1000,
+        disposalProceedsCents: 500000,
+        globalAcquisitionCostCents: 600000,
+        globalPortfolioValueBeforeDisposalCents: 1000000,
+      }),
+    ).toEqual({
+      status: 'complete',
+      taxableGainCents: 199600,
+      taxablePortfolioCostShareCents: 299400,
+    });
+  });
+
+  it('supports French crypto disposal losses', () => {
+    expect(
+      calculateFrenchCryptoDisposalTaxableGain({
+        disposalProceedsCents: 100000,
+        globalAcquisitionCostCents: 1200000,
+        globalPortfolioValueBeforeDisposalCents: 1000000,
+      }),
+    ).toEqual({
+      status: 'complete',
+      taxableGainCents: -20000,
+      taxablePortfolioCostShareCents: 120000,
+    });
+  });
+
+  it('rejects French crypto disposal calculation when required global inputs are missing', () => {
+    expect(
+      calculateFrenchCryptoDisposalTaxableGain({
+        disposalFeeCents: -1,
+        disposalProceedsCents: 0,
+        globalAcquisitionCostCents: -1,
+        globalPortfolioValueBeforeDisposalCents: 0,
+      }),
+    ).toEqual({
+      missingInputs: [
+        'disposalProceedsCents',
+        'globalAcquisitionCostCents',
+        'globalPortfolioValueBeforeDisposalCents',
+        'disposalFeeCents',
+      ],
+      status: 'incomplete',
     });
   });
 
