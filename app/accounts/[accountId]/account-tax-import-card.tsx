@@ -454,7 +454,7 @@ function TaxImportRowPreview({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border/70">
-      <table className="w-full min-w-[48rem] text-left text-xs">
+      <table className="w-full min-w-[56rem] text-left text-xs">
         <thead className="bg-muted/40 text-muted-foreground">
           <tr>
             <th scope="col" className="px-3 py-2 font-medium">
@@ -477,6 +477,9 @@ function TaxImportRowPreview({
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               Frais
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Données fiscales
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               Statut
@@ -509,6 +512,9 @@ function TaxImportRowPreview({
                 </td>
                 <td className="px-3 py-2 text-white">
                   {normalizedData.feeAmount ?? '—'}
+                </td>
+                <td className="px-3 py-2 text-muted-foreground">
+                  {formatTaxImportFiscalDetails(normalizedData)}
                 </td>
                 <td className="px-3 py-2">
                   <div className="space-y-2">
@@ -689,19 +695,55 @@ function readNormalizedImportData(value: unknown) {
       amount: null,
       costBasisAmount: null,
       feeAmount: null,
+      globalAcquisitionCostAmount: null,
+      globalPortfolioValueBeforeDisposalAmount: null,
       kind: null,
       positionLabel: null,
     };
   }
+  const cryptoDisposalMetadata = readCryptoDisposalMetadata(value.metadata);
 
   return {
     acquiredAt: readStringValue(value.acquiredAt),
     amount: readStringValue(value.amount),
     costBasisAmount: readStringValue(value.costBasisAmount),
     feeAmount: readStringValue(value.feeAmount),
+    globalAcquisitionCostAmount: readStringValue(
+      cryptoDisposalMetadata?.globalAcquisitionCostAmount,
+    ),
+    globalPortfolioValueBeforeDisposalAmount: readStringValue(
+      cryptoDisposalMetadata?.globalPortfolioValueBeforeDisposalAmount,
+    ),
     kind: readStringValue(value.kind),
     positionLabel: readStringValue(value.positionLabel),
   };
+}
+
+function formatTaxImportFiscalDetails(
+  normalizedData: ReturnType<typeof readNormalizedImportData>,
+) {
+  if (normalizedData.kind !== 'CRYPTO_DISPOSAL') {
+    return '—';
+  }
+
+  return [
+    normalizedData.globalAcquisitionCostAmount
+      ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
+      : null,
+    normalizedData.globalPortfolioValueBeforeDisposalAmount
+      ? `Valeur avant cession : ${normalizedData.globalPortfolioValueBeforeDisposalAmount}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function readCryptoDisposalMetadata(value: unknown) {
+  if (!isRecord(value) || !isRecord(value.cryptoDisposal)) {
+    return null;
+  }
+
+  return value.cryptoDisposal;
 }
 
 function readStringValue(value: unknown) {

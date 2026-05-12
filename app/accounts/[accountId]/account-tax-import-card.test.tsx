@@ -152,6 +152,25 @@ describe('AccountTaxImportCard', () => {
       screen.getByRole('button', { name: /Ignorer la ligne/i }),
     ).toBeTruthy();
   });
+
+  it('renders crypto disposal fiscal inputs in staged import rows', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[createCryptoDisposalImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Données fiscales' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Prix total d'acquisition : 5800.00 · Valeur avant cession : 7600.00",
+      ),
+    ).toBeTruthy();
+  });
 });
 
 function createImportBatch(): PortfolioTaxImportBatchWithRows {
@@ -213,6 +232,34 @@ function createImportBatchWithIgnoredRow(): PortfolioTaxImportBatchWithRows {
         rawData: { Date: 'bad-date' },
         rowIndex: 2,
         status: 'IGNORED',
+      },
+    ],
+  };
+}
+
+function createCryptoDisposalImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-disposal',
+        normalizedData: {
+          acquiredAt: '2026-03-18',
+          amount: '900.00',
+          feeAmount: '6.00',
+          kind: 'CRYPTO_DISPOSAL',
+          metadata: {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount: '5800.00',
+              globalPortfolioValueBeforeDisposalAmount: '7600.00',
+            },
+          },
+          positionLabel: 'Bitcoin',
+        },
+        rawData: { Montant: '900.00' },
+        rowIndex: 1,
+        status: 'READY',
       },
     ],
   };
