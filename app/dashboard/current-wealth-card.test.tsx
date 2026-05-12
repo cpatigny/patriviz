@@ -277,7 +277,7 @@ describe('CurrentWealthCard', () => {
               confidence: 'low',
               estimatedTaxCents: 6280,
               grossValueCents: 120000,
-              missingInputs: [],
+              missingInputs: ['missing_marginal_income_tax_rate'],
               notEstimableReason: null,
               ruleId: 'PER_CAPITAL_GAIN_2026',
               ruleLabel: 'PER',
@@ -351,7 +351,7 @@ describe('CurrentWealthCard', () => {
               confidence: 'low',
               estimatedTaxCents: 6280,
               grossValueCents: 120000,
-              missingInputs: [],
+              missingInputs: ['missing_marginal_income_tax_rate'],
               notEstimableReason: null,
               ruleId: 'PER_CAPITAL_GAIN_2026',
               status: 'partial',
@@ -376,6 +376,10 @@ describe('CurrentWealthCard', () => {
     expect(
       screen.getByText(/taux marginal d’imposition estimé/i),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
 
     rerender(
       <CurrentWealthCard

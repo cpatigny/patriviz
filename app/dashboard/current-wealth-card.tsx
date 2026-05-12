@@ -283,6 +283,10 @@ function getPartialAccountDetails(
         estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
     )
     .map((estimate) => ({
+      href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         estimate.warnings[0] ??
