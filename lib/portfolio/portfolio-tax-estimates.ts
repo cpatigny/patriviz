@@ -964,6 +964,13 @@ export type PerFiscalHistorySummary = {
   totalContributionCents: number;
 };
 
+export type EmployeeSavingsFiscalHistorySummary = {
+  availablePaymentCents: number;
+  lockedPaymentCents: number;
+  productCents: number;
+  totalPaymentCents: number;
+};
+
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): LifeInsuranceTaxLotProducts {
@@ -1657,19 +1664,23 @@ function calculateEmployeeSavingsTaxEstimate(
     });
   }
 
-  const taxableGainCents = calculatePositiveContributionGainCents(
-    grossValueCents,
-    input.transactions,
+  const fiscalHistory = summarizeEmployeeSavingsFiscalHistory(
+    input.taxLots ?? [],
+    input.estimatedAt,
   );
+  const taxableGainCents = getEmployeeSavingsTaxableGainCents({
+    fiscalHistory,
+    grossValueCents,
+    transactions: input.transactions,
+  });
   const taxOnGain = calculateEmployeeSavingsTaxOnGain({
     accountKind: input.accountKind,
     taxableGainCents,
-    warnings:
-      taxableGainCents > 0
-        ? []
-        : [
-            'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
-          ],
+    warnings: getEmployeeSavingsTaxWarnings({
+      fiscalHistory,
+      taxExitMode: input.taxExitMode,
+      taxableGainCents,
+    }),
   });
 
   return {
@@ -1689,6 +1700,88 @@ function calculateEmployeeSavingsTaxEstimate(
     taxableGainCents: taxOnGain.taxableGainCents,
     warnings: taxOnGain.warnings,
   };
+}
+
+export function summarizeEmployeeSavingsFiscalHistory(
+  taxLots: readonly PortfolioTaxLotSummary[],
+  estimatedAt: Date | undefined,
+): EmployeeSavingsFiscalHistorySummary {
+  return taxLots.reduce<EmployeeSavingsFiscalHistorySummary>(
+    (summary, taxLot) => {
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment) {
+        const amountCents = moneyAmountToCents(taxLot.amount ?? '0.00');
+
+        summary.totalPaymentCents += amountCents;
+        if (
+          !taxLot.availableAt ||
+          isDateOnOrBefore(taxLot.availableAt, estimatedAt)
+        ) {
+          summary.availablePaymentCents += amountCents;
+        } else {
+          summary.lockedPaymentCents += amountCents;
+        }
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct) {
+        summary.productCents += moneyAmountToCents(
+          taxLot.taxableProductAmount ?? taxLot.amount ?? '0.00',
+        );
+      }
+
+      return summary;
+    },
+    {
+      availablePaymentCents: 0,
+      lockedPaymentCents: 0,
+      productCents: 0,
+      totalPaymentCents: 0,
+    },
+  );
+}
+
+function getEmployeeSavingsTaxableGainCents({
+  fiscalHistory,
+  grossValueCents,
+  transactions,
+}: {
+  fiscalHistory: EmployeeSavingsFiscalHistorySummary;
+  grossValueCents: number;
+  transactions: readonly PortfolioTransactionSummary[];
+}) {
+  if (fiscalHistory.productCents > 0) {
+    return fiscalHistory.productCents;
+  }
+
+  if (fiscalHistory.totalPaymentCents > 0) {
+    return clampPositiveTaxableGain(
+      grossValueCents - fiscalHistory.totalPaymentCents,
+    );
+  }
+
+  return calculatePositiveContributionGainCents(grossValueCents, transactions);
+}
+
+function getEmployeeSavingsTaxWarnings({
+  fiscalHistory,
+  taxableGainCents,
+  taxExitMode,
+}: {
+  fiscalHistory: EmployeeSavingsFiscalHistorySummary;
+  taxableGainCents: number;
+  taxExitMode: PortfolioTaxExitMode | null | undefined;
+}) {
+  return [
+    taxableGainCents > 0
+      ? null
+      : 'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
+    fiscalHistory.totalPaymentCents > 0
+      ? 'Versements d’épargne salariale issus de l’historique fiscal disponible.'
+      : null,
+    taxExitMode === PORTFOLIO_TAX_EXIT_MODES.standardUnlocking &&
+    fiscalHistory.lockedPaymentCents > 0
+      ? 'Une partie de l’épargne salariale a une date de disponibilité future : l’estimation reste partielle.'
+      : null,
+  ].filter((warning): warning is string => warning !== null);
 }
 
 function calculatePerTaxEstimate(

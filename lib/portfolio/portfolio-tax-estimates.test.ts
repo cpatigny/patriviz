@@ -23,6 +23,7 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
+  summarizeEmployeeSavingsFiscalHistory,
   summarizeLifeInsuranceFiscalHistory,
   summarizePerFiscalHistory,
   type PortfolioTaxProfile,
@@ -1423,6 +1424,87 @@ describe('portfolio tax estimates', () => {
       status: 'estimated',
       taxableGainCents: 20000,
     });
+  });
+
+  it('summarizes employee savings fiscal history availability and products', () => {
+    expect(
+      summarizeEmployeeSavingsFiscalHistory(
+        [
+          createTaxLot({
+            amount: '1000.00',
+            availableAt: new Date('2026-01-01T00:00:00.000Z'),
+            kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+            productType: 'EMPLOYEE_SAVINGS_UNIT',
+            taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+          }),
+          createTaxLot({
+            amount: '500.00',
+            availableAt: new Date('2027-01-01T00:00:00.000Z'),
+            kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+            productType: 'EMPLOYEE_SAVINGS_UNIT',
+            taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+          }),
+          createTaxLot({
+            kind: 'EMPLOYEE_SAVINGS_PRODUCT',
+            productType: 'EMPLOYEE_SAVINGS_UNIT',
+            taxableProductAmount: '120.00',
+            taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+          }),
+        ],
+        estimateDate,
+      ),
+    ).toEqual({
+      availablePaymentCents: 100000,
+      lockedPaymentCents: 50000,
+      productCents: 12000,
+      totalPaymentCents: 150000,
+    });
+  });
+
+  it('uses employee savings fiscal history products for account tax', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      estimatedAt: estimateDate,
+      grossValue: '1700.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          availableAt: new Date('2026-01-01T00:00:00.000Z'),
+          kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+        createTaxLot({
+          amount: '500.00',
+          availableAt: new Date('2027-01-01T00:00:00.000Z'),
+          kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+        createTaxLot({
+          kind: 'EMPLOYEE_SAVINGS_PRODUCT',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxableProductAmount: '120.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+      ],
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 167936,
+      estimatedTaxCents: 2064,
+      ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+      status: 'partial',
+      taxableGainCents: 12000,
+    });
+    expect(estimate.warnings.join(' ')).toContain(
+      'date de disponibilité future',
+    );
   });
 
   it('does not estimate PEE account tax for a capital exit mode', () => {
