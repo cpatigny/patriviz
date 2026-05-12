@@ -5,7 +5,7 @@
  */
 
 import { useActionState, useId, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -44,6 +44,7 @@ import {
   deletePortfolioTaxHistoryAction,
   type DeletePortfolioTaxHistoryState,
   type PortfolioTaxHistoryFormState,
+  updatePortfolioTaxHistoryAction,
 } from './tax-history-actions';
 
 const INITIAL_TAX_HISTORY_FORM_STATE: PortfolioTaxHistoryFormState = {
@@ -478,28 +479,30 @@ function AccountTaxHistoryList({
   return (
     <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
       {taxLots.map((taxLot) => (
-        <li
-          key={taxLot.id}
-          className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-white">
-              {getTaxLotKindLabel(taxLot.kind)}
-            </p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              {formatDate(taxLot.acquiredAt)} · {formatTaxLotAmounts(taxLot)}
-            </p>
-            {taxLot.notes ? (
-              <p className="text-xs leading-5 text-muted-foreground">
-                {taxLot.notes}
+        <li key={taxLot.id} className="space-y-4 px-4 py-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-white">
+                {getTaxLotKindLabel(taxLot.kind)}
               </p>
-            ) : null}
+              <p className="text-xs leading-5 text-muted-foreground">
+                {formatDate(taxLot.acquiredAt)} · {formatTaxLotAmounts(taxLot)}
+              </p>
+              {taxLot.notes ? (
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {taxLot.notes}
+                </p>
+              ) : null}
+            </div>
+            {readOnly ? null : (
+              <DeleteTaxHistoryButton
+                accountId={accountId}
+                taxLotId={taxLot.id}
+              />
+            )}
           </div>
           {readOnly ? null : (
-            <DeleteTaxHistoryButton
-              accountId={accountId}
-              taxLotId={taxLot.id}
-            />
+            <EditTaxHistoryForm accountId={accountId} taxLot={taxLot} />
           )}
         </li>
       ))}
@@ -540,6 +543,124 @@ function DeleteTaxHistoryButton({
       >
         Supprimer
       </ActionButton>
+    </form>
+  );
+}
+
+function EditTaxHistoryForm({
+  accountId,
+  taxLot,
+}: {
+  accountId: string;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  const dateId = useId();
+  const amountId = useId();
+  const quantityId = useId();
+  const notesId = useId();
+  const [acquiredAt, setAcquiredAt] = useState(
+    getDateInputValue(taxLot.acquiredAt),
+  );
+  const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
+  const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
+  const [notes, setNotes] = useState(taxLot.notes ?? '');
+  const [state, formAction, pending] = useActionState(
+    updatePortfolioTaxHistoryAction,
+    INITIAL_TAX_HISTORY_FORM_STATE,
+  );
+  const amountFieldName = getAmountFieldName(taxLot.kind);
+
+  useActionStateFeedback(state);
+
+  return (
+    <form
+      action={formAction}
+      className="grid gap-4 rounded-xl border border-border/60 bg-muted/30 p-4 lg:grid-cols-2"
+    >
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="taxLotId" value={taxLot.id} />
+      <input type="hidden" name="kind" value={taxLot.kind} />
+      <input type="hidden" name={amountFieldName} value={amount} />
+      <input type="hidden" name="quantity" value={quantity} />
+      <input
+        type="hidden"
+        name="portfolioPositionId"
+        value={taxLot.portfolioPositionId ?? ''}
+      />
+      <input
+        type="hidden"
+        name="productType"
+        value={taxLot.productType ?? ''}
+      />
+      <input type="hidden" name="taxRegime" value={taxLot.taxRegime} />
+
+      <PortfolioDateField
+        ariaLabel="Date de la donnée fiscale"
+        describedBy={state.dateError ? `${dateId}-error` : undefined}
+        disabled={pending}
+        hiddenInputName="acquiredAt"
+        invalid={Boolean(state.dateError)}
+        label="Date"
+        value={acquiredAt}
+        onChange={setAcquiredAt}
+      />
+      {state.dateError ? (
+        <p id={`${dateId}-error`} className="text-sm text-destructive">
+          {state.dateError}
+        </p>
+      ) : null}
+
+      <AmountField
+        disabled={pending}
+        error={state.amountError}
+        help={getTaxLotKindHelp(taxLot.kind)}
+        id={amountId}
+        label={getAmountLabel(taxLot.kind)}
+        onValueChange={setAmount}
+        value={amount}
+      />
+
+      {requiresQuantity(taxLot.kind) ? (
+        <QuantityField
+          disabled={pending}
+          error={state.quantityError}
+          id={quantityId}
+          onValueChange={setQuantity}
+          value={quantity}
+        />
+      ) : null}
+
+      <div className="space-y-2 lg:col-span-2">
+        <FormFieldLabel htmlFor={notesId} optional>
+          Note
+        </FormFieldLabel>
+        <Input
+          id={notesId}
+          name="notes"
+          maxLength={500}
+          placeholder="Ex. Donnée reprise du relevé annuel"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          disabled={pending}
+        />
+      </div>
+
+      <div className="flex items-end lg:col-span-2">
+        <ActionButton
+          type="submit"
+          variant="primary"
+          disabled={pending}
+          iconStart={
+            pending ? (
+              <LoadingSpinner />
+            ) : (
+              <Save aria-hidden="true" className="h-4 w-4" />
+            )
+          }
+        >
+          Enregistrer
+        </ActionButton>
+      </div>
     </form>
   );
 }
@@ -735,6 +856,34 @@ function getTaxLotKindLabel(kind: PortfolioTaxLotKind) {
   const option = ALL_KIND_OPTIONS.find((candidate) => candidate.kind === kind);
 
   return option?.label ?? kind;
+}
+
+function getTaxLotKindHelp(kind: PortfolioTaxLotKind) {
+  const option = ALL_KIND_OPTIONS.find((candidate) => candidate.kind === kind);
+
+  return option?.help ?? '';
+}
+
+function getTaxLotAmountValue(taxLot: PortfolioTaxLotSummary) {
+  const amountFieldName = getAmountFieldName(taxLot.kind);
+
+  if (amountFieldName === 'costBasisAmount') {
+    return taxLot.costBasisAmount ?? '';
+  }
+
+  if (amountFieldName === 'taxableProductAmount') {
+    return taxLot.taxableProductAmount ?? '';
+  }
+
+  if (amountFieldName === 'socialContributionsPaidAmount') {
+    return taxLot.socialContributionsPaidAmount ?? '';
+  }
+
+  return taxLot.amount ?? '';
+}
+
+function getDateInputValue(date: Date) {
+  return date.toISOString().slice(0, 10);
 }
 
 function formatTaxLotAmounts(taxLot: PortfolioTaxLotSummary) {

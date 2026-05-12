@@ -30,6 +30,14 @@ type DeletePrismaPortfolioTaxLotMock = (input: {
   profileId: string;
   taxLotId: string;
 }) => Promise<boolean>;
+type UpdatePrismaPortfolioTaxLotMock = (input: {
+  acquiredAt: Date;
+  costBasisAmount?: string | null;
+  kind: string;
+  portfolioAccountId: string;
+  profileId: string;
+  taxLotId: string;
+}) => Promise<PortfolioTaxLotSummary | null>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -37,6 +45,8 @@ const createPrismaPortfolioTaxLotMock =
   jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTaxLotMock>;
 const deletePrismaPortfolioTaxLotMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioTaxLotMock>;
+const updatePrismaPortfolioTaxLotMock =
+  jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioTaxLotMock>;
 const revalidatePathMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -50,6 +60,7 @@ jest.mock('next/cache', () => ({
 jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
   createPrismaPortfolioTaxLot: createPrismaPortfolioTaxLotMock,
   deletePrismaPortfolioTaxLot: deletePrismaPortfolioTaxLotMock,
+  updatePrismaPortfolioTaxLot: updatePrismaPortfolioTaxLotMock,
 }));
 
 describe('portfolio tax history actions', () => {
@@ -69,6 +80,7 @@ describe('portfolio tax history actions', () => {
     requireCurrentProfileMock.mockReset();
     createPrismaPortfolioTaxLotMock.mockReset();
     deletePrismaPortfolioTaxLotMock.mockReset();
+    updatePrismaPortfolioTaxLotMock.mockReset();
     revalidatePathMock.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -152,6 +164,39 @@ describe('portfolio tax history actions', () => {
       profileId: 'profile-1',
       taxLotId: 'tax-lot-1',
     });
+  });
+
+  it('updates one fiscal history entry and revalidates dependent pages', async () => {
+    updatePrismaPortfolioTaxLotMock.mockResolvedValue(createTaxLot());
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('taxLotId', 'tax-lot-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-11');
+    formData.set('costBasisAmount', '1100.00');
+
+    const { updatePortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      updatePortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      dateError: null,
+      message: 'Donnée fiscale mise à jour.',
+      quantityError: null,
+      status: 'success',
+    });
+    expect(updatePrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costBasisAmount: '1100.00',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        taxLotId: 'tax-lot-1',
+      }),
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
   });
 });
 

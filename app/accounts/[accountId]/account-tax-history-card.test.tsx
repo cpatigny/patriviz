@@ -11,6 +11,7 @@ import { AccountTaxHistoryCard } from './account-tax-history-card';
 jest.mock('./tax-history-actions', () => ({
   createPortfolioTaxHistoryAction: jest.fn(),
   deletePortfolioTaxHistoryAction: jest.fn(),
+  updatePortfolioTaxHistoryAction: jest.fn(),
 }));
 
 describe('AccountTaxHistoryCard', () => {
@@ -33,6 +34,12 @@ describe('AccountTaxHistoryCard', () => {
       screen.getAllByText('Prix de revient de titres').length,
     ).toBeGreaterThan(0);
     expect(screen.getByText(/prix de revient 1000.00 EUR/)).toBeTruthy();
+    expect(screen.getAllByDisplayValue('1000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('10.00000000').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getByDisplayValue('Relevé annuel')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
   });
 

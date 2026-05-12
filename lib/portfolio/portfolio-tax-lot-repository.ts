@@ -38,6 +38,10 @@ export type PersistPortfolioTaxLotInput = {
   unitPrice?: string | null;
 };
 
+export type UpdatePortfolioTaxLotInput = PersistPortfolioTaxLotInput & {
+  taxLotId: string;
+};
+
 /**
  * Lists tax lots for one active account owned by a profile.
  *
@@ -110,33 +114,46 @@ export async function createPrismaPortfolioTaxLot(
     }
 
     const taxLot = await transaction.portfolioTaxLot.create({
-      data: {
-        acquiredAt: input.acquiredAt,
-        amount: nullable(input.amount),
-        availableAt: nullable(input.availableAt),
-        costBasisAmount: nullable(input.costBasisAmount),
-        currency: input.currency ?? 'EUR',
-        disposedAt: nullable(input.disposedAt),
-        feeAmount: nullable(input.feeAmount),
-        kind: input.kind,
-        ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
-        notes: nullable(input.notes),
-        portfolioAccountId: account.id,
-        portfolioPositionId: nullable(input.portfolioPositionId),
-        productType: nullable(input.productType),
-        quantity: nullable(input.quantity),
-        socialContributionsPaidAmount: nullable(
-          input.socialContributionsPaidAmount,
-        ),
-        sourceTransactionId: nullable(input.sourceTransactionId),
-        taxableProductAmount: nullable(input.taxableProductAmount),
-        taxRegime: input.taxRegime ?? 'UNKNOWN',
-        unitPrice: nullable(input.unitPrice),
-      },
+      data: getPortfolioTaxLotWriteData(input, account.id),
       select: portfolioTaxLotSelect,
     });
 
     return mapPortfolioTaxLot(taxLot);
+  });
+}
+
+/**
+ * Updates one tax lot for an active account owned by a profile.
+ *
+ * @param input Normalized tax-lot payload and scoped tax-lot identifier.
+ * @returns Updated tax lot, or `null` when the tax lot is inaccessible.
+ */
+export async function updatePrismaPortfolioTaxLot(
+  input: UpdatePortfolioTaxLotInput,
+): Promise<PortfolioTaxLotSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const taxLot = await transaction.portfolioTaxLot.findFirst({
+      select: { id: true, portfolioAccountId: true },
+      where: {
+        id: input.taxLotId,
+        portfolioAccountId: input.portfolioAccountId,
+        portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+          input.profileId,
+        ),
+      },
+    });
+
+    if (!taxLot) {
+      return null;
+    }
+
+    const updatedTaxLot = await transaction.portfolioTaxLot.update({
+      data: getPortfolioTaxLotWriteData(input, taxLot.portfolioAccountId),
+      select: portfolioTaxLotSelect,
+      where: { id: taxLot.id },
+    });
+
+    return mapPortfolioTaxLot(updatedTaxLot);
   });
 }
 
@@ -220,6 +237,35 @@ function mapPortfolioTaxLot(
 
 function decimalToString(value: { toString: () => string } | null) {
   return value?.toString() ?? null;
+}
+
+function getPortfolioTaxLotWriteData(
+  input: PersistPortfolioTaxLotInput,
+  portfolioAccountId: string,
+) {
+  return {
+    acquiredAt: input.acquiredAt,
+    amount: nullable(input.amount),
+    availableAt: nullable(input.availableAt),
+    costBasisAmount: nullable(input.costBasisAmount),
+    currency: input.currency ?? 'EUR',
+    disposedAt: nullable(input.disposedAt),
+    feeAmount: nullable(input.feeAmount),
+    kind: input.kind,
+    ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+    notes: nullable(input.notes),
+    portfolioAccountId,
+    portfolioPositionId: nullable(input.portfolioPositionId),
+    productType: nullable(input.productType),
+    quantity: nullable(input.quantity),
+    socialContributionsPaidAmount: nullable(
+      input.socialContributionsPaidAmount,
+    ),
+    sourceTransactionId: nullable(input.sourceTransactionId),
+    taxableProductAmount: nullable(input.taxableProductAmount),
+    taxRegime: input.taxRegime ?? 'UNKNOWN',
+    unitPrice: nullable(input.unitPrice),
+  };
 }
 
 function nullable<T>(value: T | null | undefined) {

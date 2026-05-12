@@ -11,11 +11,13 @@ import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   createPrismaPortfolioTaxLot,
   deletePrismaPortfolioTaxLot,
+  updatePrismaPortfolioTaxLot,
 } from '@/lib/portfolio/portfolio-tax-lot-repository';
 import {
   CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS,
   parseCreatePortfolioTaxHistoryFormData,
   parseDeletePortfolioTaxHistoryFormData,
+  parseUpdatePortfolioTaxHistoryFormData,
 } from '@/lib/validation/portfolio-tax-history';
 
 export type PortfolioTaxHistoryFormState = {
@@ -71,6 +73,51 @@ export async function createPortfolioTaxHistoryAction(
     amountError: null,
     dateError: null,
     message: 'Donnée fiscale ajoutée.',
+    quantityError: null,
+  });
+}
+
+/**
+ * Updates one manual fiscal-history entry for the current profile.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload submitted from the account page.
+ * @returns Next form state with validation or success feedback.
+ */
+export async function updatePortfolioTaxHistoryAction(
+  _previousState: PortfolioTaxHistoryFormState,
+  formData: FormData,
+): Promise<PortfolioTaxHistoryFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseUpdatePortfolioTaxHistoryFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return getCreateTaxHistoryErrorState(parsedFormData.code);
+  }
+
+  const { accountId, taxLotId, ...taxLotData } = parsedFormData.data;
+  const updatedTaxLot = await updatePrismaPortfolioTaxLot({
+    ...taxLotData,
+    portfolioAccountId: accountId,
+    profileId: currentProfile.profile.id,
+    taxLotId,
+  });
+
+  if (!updatedTaxLot) {
+    return actionErrorState({
+      amountError: null,
+      dateError: null,
+      message: 'Cette donnée fiscale est introuvable.',
+      quantityError: null,
+    });
+  }
+
+  revalidateTaxHistoryPaths(accountId);
+
+  return actionSuccessState({
+    amountError: null,
+    dateError: null,
+    message: 'Donnée fiscale mise à jour.',
     quantityError: null,
   });
 }

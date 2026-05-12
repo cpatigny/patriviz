@@ -97,6 +97,10 @@ const deleteTaxHistorySchema = z.object({
   taxLotId: z.string().trim().min(1),
 });
 
+const updateTaxHistorySchema = createTaxHistorySchema.extend({
+  taxLotId: z.string().trim().min(1),
+});
+
 export const CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS = {
   invalidAccount: 'INVALID_ACCOUNT',
   invalidAmount: 'INVALID_AMOUNT',
@@ -113,6 +117,9 @@ export type CreatePortfolioTaxHistoryFormErrorCode =
 export type CreatePortfolioTaxHistoryFormData = z.infer<
   typeof createTaxHistorySchema
 >;
+export type UpdatePortfolioTaxHistoryFormData = z.infer<
+  typeof updateTaxHistorySchema
+>;
 
 /**
  * Parses and validates a manual fiscal history creation form.
@@ -128,6 +135,36 @@ export function parseCreatePortfolioTaxHistoryFormData(
   const parsed = createTaxHistorySchema.safeParse(
     getCreateTaxHistoryFormPayload(formData),
   );
+
+  if (!parsed.success) {
+    return { code: mapCreateTaxHistoryError(parsed.error), ok: false };
+  }
+
+  if (!hasRequiredAmountForTaxLotKind(parsed.data)) {
+    return {
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredAmount,
+      ok: false,
+    };
+  }
+
+  return { data: parsed.data, ok: true };
+}
+
+/**
+ * Parses and validates a manual fiscal history update form.
+ *
+ * @param formData Raw browser form payload.
+ * @returns Normalized tax-history payload or a stable error code.
+ */
+export function parseUpdatePortfolioTaxHistoryFormData(
+  formData: FormData,
+):
+  | { data: UpdatePortfolioTaxHistoryFormData; ok: true }
+  | { code: CreatePortfolioTaxHistoryFormErrorCode; ok: false } {
+  const parsed = updateTaxHistorySchema.safeParse({
+    ...getCreateTaxHistoryFormPayload(formData),
+    taxLotId: formData.get('taxLotId'),
+  });
 
   if (!parsed.success) {
     return { code: mapCreateTaxHistoryError(parsed.error), ok: false };

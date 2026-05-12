@@ -4,6 +4,7 @@ import {
   CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS,
   parseCreatePortfolioTaxHistoryFormData,
   parseDeletePortfolioTaxHistoryFormData,
+  parseUpdatePortfolioTaxHistoryFormData,
 } from './portfolio-tax-history';
 
 describe('portfolio tax history validation', () => {
@@ -90,6 +91,28 @@ describe('portfolio tax history validation', () => {
         accountId: 'account-1',
         taxLotId: 'tax-lot-1',
       },
+      ok: true,
+    });
+  });
+
+  it('normalizes update payloads with the tax history id', () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('taxLotId', 'tax-lot-1');
+    formData.set('kind', 'LIFE_INSURANCE_PRODUCT');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('taxableProductAmount', '450.25');
+    formData.set('notes', 'Relevé assureur corrigé');
+
+    expect(parseUpdatePortfolioTaxHistoryFormData(formData)).toEqual({
+      data: expect.objectContaining({
+        accountId: 'account-1',
+        kind: 'LIFE_INSURANCE_PRODUCT',
+        notes: 'Relevé assureur corrigé',
+        taxLotId: 'tax-lot-1',
+        taxableProductAmount: '450.25',
+      }),
       ok: true,
     });
   });
