@@ -1,4 +1,5 @@
 import { BadgeEuro, Building2, CalendarDays, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
@@ -21,7 +22,7 @@ import { moneyAmountToCents } from '@/lib/portfolio/portfolio-tax-money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
   formatPortfolioTaxMissingInputRequirement,
-  getPortfolioTaxMissingInputHref,
+  getPortfolioTaxMissingInputActions,
   getPortfolioTaxNotEstimableReasonText,
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
@@ -374,7 +375,7 @@ function TaxCalculationMethodSection({
   currency: string;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
-  const completionHref = getPortfolioTaxMissingInputHref({
+  const completionActions = getPortfolioTaxMissingInputActions({
     accountTaxAssumptionsHref: '#tax-assumptions',
     accountTaxHistoryHref: '#tax-history',
     missingInputs: calculationMethod.missingInputs,
@@ -459,17 +460,7 @@ function TaxCalculationMethodSection({
             .map(formatPortfolioTaxMissingInputRequirement)
             .join(', ')}
           .
-          {completionHref ? (
-            <>
-              {' '}
-              <a
-                href={completionHref}
-                className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-              >
-                Modifier
-              </a>
-            </>
-          ) : null}
+          <TaxCompletionLinks actions={completionActions} />
         </span>
       ) : null}
       <span className="mt-1 block text-xs leading-5">
@@ -630,7 +621,7 @@ function NotEstimableReason({
   reason: string;
   taxEstimate: PortfolioAccountTaxEstimate | PortfolioUnrealizedGainTaxEstimate;
 }) {
-  const completionHref = getPortfolioTaxMissingInputHref({
+  const completionActions = getPortfolioTaxMissingInputActions({
     accountTaxAssumptionsHref: '#tax-assumptions',
     accountTaxHistoryHref: '#tax-history',
     missingInputs: taxEstimate.missingInputs,
@@ -639,18 +630,55 @@ function NotEstimableReason({
   return (
     <p className="text-xs leading-5 text-muted-foreground">
       {reason}
-      {completionHref ? (
-        <>
-          {' '}
-          <a
-            href={completionHref}
-            className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            Modifier
-          </a>
-        </>
-      ) : null}
+      <TaxCompletionLinks actions={completionActions} />
     </p>
+  );
+}
+
+function TaxCompletionLinks({
+  actions,
+}: {
+  actions: ReturnType<typeof getPortfolioTaxMissingInputActions>;
+}) {
+  if (actions.length === 0) {
+    return null;
+  }
+
+  if (actions.length === 1) {
+    return (
+      <>
+        {' '}
+        <TaxCompletionLink href={actions[0]!.href}>Modifier</TaxCompletionLink>
+      </>
+    );
+  }
+
+  return (
+    <>
+      {' '}
+      {actions.map((action) => (
+        <TaxCompletionLink href={action.href} key={action.href}>
+          {action.label}
+        </TaxCompletionLink>
+      ))}
+    </>
+  );
+}
+
+function TaxCompletionLink({
+  children,
+  href,
+}: {
+  children: ReactNode;
+  href: string;
+}) {
+  return (
+    <a
+      href={href}
+      className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+    >
+      {children}
+    </a>
   );
 }
 

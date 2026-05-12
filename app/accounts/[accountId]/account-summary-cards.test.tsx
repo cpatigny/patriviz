@@ -403,6 +403,59 @@ describe('AccountSummaryCards', () => {
       screen.getByText(/Fiscalit. non mod.lis.e dans cette version/i),
     ).toBeInTheDocument();
   });
+
+  it('renders every useful completion action for multiple missing tax inputs', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.per,
+          name: 'PER',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={null}
+        accountUnrealizedGainTaxEstimate={null}
+        accountTaxEstimate={{
+          afterTaxValueCents: null,
+          confidence: 'low',
+          estimatedTaxCents: null,
+          grossValueCents: 120000,
+          missingInputs: [
+            'missing_exit_mode',
+            'missing_marginal_income_tax_rate',
+            'missing_cost_basis',
+          ],
+          notEstimableReason: 'requires_tax_profile',
+          ruleId: null,
+          ruleLabel: 'Fiscalité dépendante du mode de sortie',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'not_estimable',
+          taxExplanation: {
+            description: 'Fiscalité de test.',
+            title: 'PER',
+          },
+          taxableGainCents: null,
+          warnings: ['Données fiscales incomplètes.'],
+        }}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
+    );
+
+    expect(screen.getAllByRole('link', { name: 'Compte' })[0]).toHaveAttribute(
+      'href',
+      '#tax-assumptions',
+    );
+    expect(
+      screen.getAllByRole('link', { name: 'Profil fiscal' })[0],
+    ).toHaveAttribute('href', '/settings');
+    expect(
+      screen.getAllByRole('link', { name: 'Historique fiscal' })[0],
+    ).toHaveAttribute('href', '#tax-history');
+  });
 });
 
 const accountFixture: PortfolioAccountDetail = {
