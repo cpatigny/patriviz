@@ -2035,6 +2035,17 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
     institution: 'Interactive Brokers',
     openedAt: new Date('2022-01-01T00:00:00.000Z'),
   });
+  const brokeragePosition = await seedPortfolioPosition({
+    accountId: brokerageAccount.id,
+    label: 'ETF World',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: brokeragePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1200.00',
+  });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
 
@@ -2048,8 +2059,8 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
     .getByLabel(/CSV CTO/)
     .fill(
       [
-        'date;type;montant;prix de revient;frais;note',
-        '2026-05-12;achat;1000,00;980,00;12,50;ETF World',
+        'date;type;position;montant;prix de revient;frais;note',
+        '2026-05-12;achat;ETF World;1000,00;980,00;12,50;ETF World',
       ].join('\n'),
     );
   await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
@@ -2073,6 +2084,7 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(
     page.getByText('Prix de revient de titres').last(),
   ).toBeVisible();
+  await expect(page.getByText(/1.?134,84/)).toBeVisible();
 });
 
 test('assurance-vie fiscal import can be staged, reviewed and applied from an account', async ({
