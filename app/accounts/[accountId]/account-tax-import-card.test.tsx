@@ -42,7 +42,9 @@ describe('AccountTaxImportCard', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Opération' }),
     ).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Position' })).toBeTruthy();
     expect(screen.getByText('Acquisition')).toBeTruthy();
+    expect(screen.getByText('Bitcoin')).toBeTruthy();
     expect(screen.getByText('1000.00')).toBeTruthy();
     expect(screen.getByText('12.50')).toBeTruthy();
     expect(screen.getByText('prête')).toBeTruthy();
@@ -167,6 +169,7 @@ function createImportBatch(): PortfolioTaxImportBatchWithRows {
           costBasisAmount: '900.00',
           feeAmount: '12.50',
           kind: 'CRYPTO_ACQUISITION',
+          positionLabel: 'Bitcoin',
         },
         rawData: { Amount: '1000.00' },
         rowIndex: 1,

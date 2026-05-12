@@ -44,8 +44,9 @@ calcul ou d’UI fiscale.
 ## Import fiscal crypto
 
 1. Ouvrir un compte crypto.
-2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `frais`, `prix
-total acquisition portefeuille` et `valeur portefeuille avant cession`.
+2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
+   `frais`, `prix total acquisition portefeuille` et
+   `valeur portefeuille avant cession`.
    Vérifier au moins un fichier séparé par `;` et un fichier séparé par `,`.
 3. Cliquer sur `Préparer l’import`.
 4. Vérifier que la revue affiche chaque ligne normalisée : date, opération,
@@ -63,8 +64,8 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
 ## Import fiscal CTO
 
 1. Ouvrir un compte CTO.
-2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `prix de revient`,
-   `frais` et `note`.
+2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
+   `prix de revient`, `frais` et `note`.
 3. Tester une ligne `Achat` avec prix de revient et frais : elle doit être
    normalisée en `Acquisition`.
 4. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
@@ -79,8 +80,8 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
 ## Import fiscal assurance-vie
 
 1. Ouvrir un compte assurance-vie.
-2. Coller un CSV avec les colonnes `date`, `type`, `montant`, `support` et
-   `note`.
+2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
+   `support` et `note`.
 3. Tester une ligne `Prime avant 2017`, une ligne `Prime depuis 2017`, une ligne
    `Produit taxable` et une ligne `Prélèvements sociaux`.
 4. Vérifier que `Fonds euros` et `Unités de compte` sont correctement reconnus.

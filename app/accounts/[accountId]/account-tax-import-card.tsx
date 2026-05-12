@@ -419,7 +419,7 @@ function TaxImportRowPreview({
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border/70">
-      <table className="w-full min-w-[42rem] text-left text-xs">
+      <table className="w-full min-w-[48rem] text-left text-xs">
         <thead className="bg-muted/40 text-muted-foreground">
           <tr>
             <th scope="col" className="px-3 py-2 font-medium">
@@ -430,6 +430,9 @@ function TaxImportRowPreview({
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               Opération
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Position
             </th>
             <th scope="col" className="px-3 py-2 font-medium">
               Montant
@@ -459,6 +462,9 @@ function TaxImportRowPreview({
                 </td>
                 <td className="px-3 py-2 text-white">
                   {formatTaxImportOperation(normalizedData.kind)}
+                </td>
+                <td className="px-3 py-2 text-white">
+                  {normalizedData.positionLabel ?? '—'}
                 </td>
                 <td className="px-3 py-2 text-white">
                   {normalizedData.amount ?? '—'}
@@ -618,6 +624,7 @@ function readNormalizedImportData(value: unknown) {
       costBasisAmount: null,
       feeAmount: null,
       kind: null,
+      positionLabel: null,
     };
   }
 
@@ -627,6 +634,7 @@ function readNormalizedImportData(value: unknown) {
     costBasisAmount: readStringValue(value.costBasisAmount),
     feeAmount: readStringValue(value.feeAmount),
     kind: readStringValue(value.kind),
+    positionLabel: readStringValue(value.positionLabel),
   };
 }
 
