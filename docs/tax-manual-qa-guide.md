@@ -74,6 +74,13 @@ calcul ou d’UI fiscale.
 10. Renseigner une colonne `position` avec un libellé inexistant : l’application
     doit afficher `Position introuvable` et proposer de corriger le CSV ou de
     laisser la colonne vide.
+11. Sur une ligne `Cession`, vérifier que la colonne `Données fiscales` affiche
+    le prix total d’acquisition du portefeuille et la valeur du portefeuille
+    avant cession quand ces colonnes sont présentes.
+12. Tester une cession crypto incohérente : frais supérieurs au montant de
+    cession, puis montant net cédé supérieur à la valeur du portefeuille avant
+    cession. La ligne doit passer `en erreur`, le batch ne doit pas être
+    applicable tant que cette ligne n’est pas ignorée ou corrigée.
 
 ## Import fiscal CTO
 

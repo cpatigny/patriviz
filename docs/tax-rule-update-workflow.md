@@ -63,6 +63,10 @@ créent seulement des faits fiscaux revus par l’utilisateur :
 4. appliquer les lignes validées vers l’historique fiscal du compte ;
 5. recalculer les estimations à la lecture depuis cet historique.
 
+Les contrôles de cohérence réutilisables, par exemple pour les cessions crypto,
+doivent rester dans des modules purs partagés par l’import et le calculateur
+afin d’éviter deux définitions divergentes d’une même règle d’entrée.
+
 Quand un format d’import change, couvrir au minimum le parser, le service
 d’application, la carte de revue et un scénario E2E ciblé :
 
