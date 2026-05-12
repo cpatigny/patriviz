@@ -312,6 +312,45 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Estimation partielle.')).toBeInTheDocument();
   });
 
+  it('renders every useful dashboard completion action for multiple missing tax inputs', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={createCurrentWealthFixture()}
+        taxEstimateSummary={{
+          accountEstimates: [
+            createTaxEstimateFixture({
+              missingInputs: [
+                'missing_exit_mode',
+                'missing_marginal_income_tax_rate',
+                'missing_cost_basis',
+              ],
+              warnings: ['Données fiscales incomplètes.'],
+            }),
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 0,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 120000,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
+
+    expect(screen.getByRole('link', { name: 'Compte' })).toHaveAttribute(
+      'href',
+      '/accounts/account-per#tax-assumptions',
+    );
+    expect(screen.getByRole('link', { name: 'Profil fiscal' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Historique fiscal' }),
+    ).toHaveAttribute('href', '/accounts/account-per#tax-history');
+  });
+
   it('distinguishes missing, capital, and annuity PER tax states in dashboard wording', () => {
     const { rerender } = render(
       <CurrentWealthCard
