@@ -201,8 +201,15 @@ describe('AccountSummaryCards', () => {
             ...taxLotsFixture[0],
             amount: '300.00',
             costBasisAmount: null,
+            feeAmount: '5.00',
             id: 'crypto-disposal',
             kind: 'CRYPTO_DISPOSAL',
+            metadata: {
+              cryptoDisposal: {
+                globalAcquisitionCostAmount: '600.00',
+                globalPortfolioValueBeforeDisposalAmount: '1000.00',
+              },
+            },
             productType: 'CRYPTO_ASSET',
             taxRegime: 'CAPITAL_GAINS',
           },
@@ -225,6 +232,12 @@ describe('AccountSummaryCards', () => {
 
     expect(screen.getByText(/Cession crypto · crypto/i)).toBeInTheDocument();
     expect(screen.getByText(/Conversion crypto · crypto/i)).toBeInTheDocument();
+    expect(screen.getByText('Cessions crypto')).toBeInTheDocument();
+    expect(
+      screen.getByText('Cessions avec données complètes'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Gain imposable calculable')).toBeInTheDocument();
+    expect(screen.getByText('118,00 €')).toBeInTheDocument();
   });
 
   it('shows non-estimable tax status when the estimate has no after-tax value', () => {

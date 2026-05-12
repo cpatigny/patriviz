@@ -27,6 +27,7 @@ import {
   centsToMoneyAmount,
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
+  summarizeCryptoFiscalHistory,
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioAccountTaxEstimate,
   type PortfolioTaxCalculationMethod,
@@ -347,6 +348,11 @@ function TaxDetailsDrawer({
   );
 }
 
+const taxMethodRowClassName =
+  'flex items-start justify-between gap-3 border-t border-border/60 px-2 py-1.5';
+const taxMethodValueClassName =
+  'text-right font-mono text-[0.6875rem] font-medium tabular-nums text-zinc-100';
+
 function TaxCalculationMethodSection({
   calculationMethod,
   currency,
@@ -356,11 +362,6 @@ function TaxCalculationMethodSection({
   currency: string;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
-  const rowClassName =
-    'flex items-start justify-between gap-3 border-t border-border/60 px-2 py-1.5';
-  const valueClassName =
-    'text-right font-mono text-[0.6875rem] font-medium tabular-nums text-zinc-100';
-
   return (
     <span className="block">
       <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
@@ -369,31 +370,31 @@ function TaxCalculationMethodSection({
       <span className="mt-1 block rounded-lg border border-border/70">
         <span className="flex items-start justify-between gap-3 px-2 py-1.5">
           <span>Montant brut retenu</span>
-          <span className={valueClassName}>
+          <span className={taxMethodValueClassName}>
             {formatMethodAmount(calculationMethod.grossAmountCents, currency)}
           </span>
         </span>
-        <span className={rowClassName}>
+        <span className={taxMethodRowClassName}>
           <span>Gain taxable estimé</span>
-          <span className={valueClassName}>
+          <span className={taxMethodValueClassName}>
             {formatNullableMethodAmount(
               calculationMethod.taxableGainCents,
               currency,
             )}
           </span>
         </span>
-        <span className={rowClassName}>
+        <span className={taxMethodRowClassName}>
           <span>Fiscalité estimée</span>
-          <span className={valueClassName}>
+          <span className={taxMethodValueClassName}>
             {formatNullableMethodAmount(
               calculationMethod.estimatedTaxCents,
               currency,
             )}
           </span>
         </span>
-        <span className={rowClassName}>
+        <span className={taxMethodRowClassName}>
           <span>Après fiscalité estimée</span>
-          <span className={valueClassName}>
+          <span className={taxMethodValueClassName}>
             {formatNullableMethodAmount(
               calculationMethod.afterTaxAmountCents,
               currency,
@@ -426,9 +427,9 @@ function TaxCalculationMethodSection({
             Paramètres fiscaux
           </span>
           {calculationMethod.ruleInputs.map((input) => (
-            <span className={rowClassName} key={input.label}>
+            <span className={taxMethodRowClassName} key={input.label}>
               <span>{input.label}</span>
-              <span className={valueClassName}>{input.value}</span>
+              <span className={taxMethodValueClassName}>{input.value}</span>
             </span>
           ))}
         </span>
@@ -451,13 +452,56 @@ function TaxCalculationMethodSection({
             Données fiscales utilisées
           </span>
           {taxLots.map((taxLot) => (
-            <span className={rowClassName} key={taxLot.id}>
+            <span className={taxMethodRowClassName} key={taxLot.id}>
               <span>{formatTaxHistoryMethodLabel(taxLot)}</span>
-              <span className={valueClassName}>
+              <span className={taxMethodValueClassName}>
                 {formatTaxHistoryMethodValue(taxLot, currency)}
               </span>
             </span>
           ))}
+        </span>
+      ) : null}
+      <CryptoFiscalHistoryMethodSummary currency={currency} taxLots={taxLots} />
+    </span>
+  );
+}
+
+function CryptoFiscalHistoryMethodSummary({
+  currency,
+  taxLots,
+}: {
+  currency: string;
+  taxLots: readonly PortfolioTaxLotSummary[];
+}) {
+  const summary = summarizeCryptoFiscalHistory(taxLots);
+
+  if (!summary.hasTaxableEvents) {
+    return null;
+  }
+
+  return (
+    <span className="mt-2 block rounded-lg border border-border/70">
+      <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+        Cessions crypto
+      </span>
+      <span className={taxMethodRowClassName}>
+        <span>Cessions avec données complètes</span>
+        <span className={taxMethodValueClassName}>
+          {summary.completeDisposalCount}
+        </span>
+      </span>
+      <span className={taxMethodRowClassName}>
+        <span>Gain imposable calculable</span>
+        <span className={taxMethodValueClassName}>
+          {formatMethodAmount(summary.disposalTaxableGainCents, currency)}
+        </span>
+      </span>
+      {summary.incompleteDisposalCount > 0 ? (
+        <span className={taxMethodRowClassName}>
+          <span>Cessions avec historique incomplet</span>
+          <span className={taxMethodValueClassName}>
+            {summary.incompleteDisposalCount}
+          </span>
         </span>
       ) : null}
     </span>
