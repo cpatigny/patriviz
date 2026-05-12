@@ -14,6 +14,7 @@ import {
   rejectPortfolioTaxImportRow,
   stageBrokerageTaxImportCsv,
   stageCryptoTaxImportCsv,
+  stageLifeInsuranceTaxImportCsv,
 } from '@/lib/portfolio/portfolio-tax-imports';
 
 export type PortfolioTaxImportFormState = {
@@ -105,6 +106,55 @@ export async function stageBrokerageTaxImportCsvAction(
     return actionErrorState({
       message:
         'Le CSV CTO n’a pas pu être lu. Vérifiez les colonnes date, type, montant, prix de revient et frais.',
+    });
+  }
+
+  if (!batch) {
+    return actionErrorState({
+      message: 'Ce compte est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+  });
+}
+
+/**
+ * Stages an assurance-vie fiscal-history CSV for review on the current account.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing validation or staging result.
+ */
+export async function stageLifeInsuranceTaxImportCsvAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const csvText = getRequiredFormString(formData, 'csvText');
+  const fileName = getOptionalFormString(formData, 'fileName');
+
+  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+    return actionErrorState({
+      message: 'Collez un CSV assurance-vie valide avant de lancer l’import.',
+    });
+  }
+
+  const batch = await tryStageLifeInsuranceTaxImportCsv({
+    fileName,
+    portfolioAccountId: accountId,
+    profileId: currentProfile.profile.id,
+    text: csvText,
+  });
+
+  if (batch === 'INVALID_CSV') {
+    return actionErrorState({
+      message:
+        'Le CSV assurance-vie n’a pas pu être lu. Vérifiez les colonnes date, type, montant et support.',
     });
   }
 
@@ -276,6 +326,16 @@ async function tryStageBrokerageTaxImportCsv(
 ) {
   try {
     return await stageBrokerageTaxImportCsv(input);
+  } catch {
+    return 'INVALID_CSV' as const;
+  }
+}
+
+async function tryStageLifeInsuranceTaxImportCsv(
+  input: Parameters<typeof stageLifeInsuranceTaxImportCsv>[0],
+) {
+  try {
+    return await stageLifeInsuranceTaxImportCsv(input);
   } catch {
     return 'INVALID_CSV' as const;
   }

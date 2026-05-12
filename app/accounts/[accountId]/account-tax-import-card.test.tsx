@@ -10,6 +10,7 @@ jest.mock('./tax-import-actions', () => ({
   rejectPortfolioTaxImportRowAction: jest.fn(),
   stageBrokerageTaxImportCsvAction: jest.fn(),
   stageCryptoTaxImportCsvAction: jest.fn(),
+  stageLifeInsuranceTaxImportCsvAction: jest.fn(),
 }));
 
 describe('AccountTaxImportCard', () => {
@@ -60,6 +61,26 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByLabelText(/CSV CTO/)).toBeTruthy();
     expect(screen.getByText('Import CSV CTO')).toBeTruthy();
     expect(screen.getByText('Transfert entrant')).toBeTruthy();
+  });
+
+  it('renders assurance-vie CSV staging controls for life-insurance accounts', () => {
+    render(
+      <AccountTaxImportCard
+        account={{
+          id: 'account-av',
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        }}
+        importBatches={[createLifeInsuranceImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Importer un historique fiscal assurance-vie'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/CSV assurance-vie/)).toBeTruthy();
+    expect(screen.getByText('Import CSV assurance-vie')).toBeTruthy();
+    expect(screen.getByText('Produit taxable')).toBeTruthy();
   });
 
   it('hides unsupported account kinds', () => {
@@ -209,6 +230,32 @@ function createBrokerageImportBatch(): PortfolioTaxImportBatchWithRows {
           kind: 'TRANSFER_IN',
         },
         rawData: { Montant: '1000.00' },
+        rowIndex: 1,
+        status: 'READY',
+      },
+    ],
+  };
+}
+
+function createLifeInsuranceImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    fileName: 'assurance-vie.csv',
+    id: 'batch-av',
+    kind: 'LIFE_INSURANCE_CSV',
+    portfolioAccountId: 'account-av',
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-av',
+        normalizedData: {
+          acquiredAt: '2026-05-12',
+          amount: '800.00',
+          kind: 'LIFE_INSURANCE_PRODUCT',
+          productType: 'UNIT_LINKED',
+          taxableProductAmount: '800.00',
+        },
+        rawData: { Montant: '800.00' },
         rowIndex: 1,
         status: 'READY',
       },

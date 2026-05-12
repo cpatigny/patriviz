@@ -35,6 +35,7 @@ import {
   type PortfolioTaxImportFormState,
   stageBrokerageTaxImportCsvAction,
   stageCryptoTaxImportCsvAction,
+  stageLifeInsuranceTaxImportCsvAction,
 } from './tax-import-actions';
 
 const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
@@ -203,6 +204,17 @@ function getTaxImportConfig(
         'Collez un export CSV CTO pour préparer les acquisitions, transferts entrants et prix de revient avant revue.',
       placeholder: 'Date;Type;Montant;Prix de revient;Frais',
       title: 'Importer un historique fiscal CTO',
+    };
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
+    return {
+      action: stageLifeInsuranceTaxImportCsvAction,
+      csvLabel: 'CSV assurance-vie',
+      description:
+        'Collez un export CSV assurance-vie pour préparer les primes, produits taxables et prélèvements sociaux avant revue.',
+      placeholder: 'Date;Type;Montant;Support;Note',
+      title: 'Importer un historique fiscal assurance-vie',
     };
   }
 
@@ -584,6 +596,13 @@ function formatTaxImportOperation(kind: string | null) {
       return 'Conversion';
     case 'TRANSFER_IN':
       return 'Transfert entrant';
+    case 'LIFE_INSURANCE_PRE_2017_PREMIUM':
+    case 'LIFE_INSURANCE_POST_2017_PREMIUM':
+      return 'Prime';
+    case 'LIFE_INSURANCE_PRODUCT':
+      return 'Produit taxable';
+    case 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID':
+      return 'Prélèvements sociaux';
     case 'CRYPTO_DISPOSAL':
       return 'Cession';
     default:
