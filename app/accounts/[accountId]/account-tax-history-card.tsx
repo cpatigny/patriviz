@@ -137,6 +137,7 @@ function AccountTaxHistoryForm({
   const positionId = useId();
   const productTypeId = useId();
   const amountId = useId();
+  const feeId = useId();
   const quantityId = useId();
   const notesId = useId();
   const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
@@ -146,6 +147,7 @@ function AccountTaxHistoryForm({
   );
   const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
   const [amount, setAmount] = useState('');
+  const [feeAmount, setFeeAmount] = useState('');
   const [quantity, setQuantity] = useState('');
   const [notes, setNotes] = useState('');
   const [state, formAction, pending] = useActionState(
@@ -162,6 +164,7 @@ function AccountTaxHistoryForm({
     onSuccess: () => {
       queueMicrotask(() => {
         setAmount('');
+        setFeeAmount('');
         setQuantity('');
         setNotes('');
       });
@@ -173,6 +176,7 @@ function AccountTaxHistoryForm({
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="kind" value={selectedKind} />
       <input type="hidden" name={amountFieldName} value={amount} />
+      <input type="hidden" name="feeAmount" value={feeAmount} />
       <input type="hidden" name="quantity" value={quantity} />
       <input
         type="hidden"
@@ -194,6 +198,7 @@ function AccountTaxHistoryForm({
           setSelectedKind(nextKind);
           setSelectedProductType(getDefaultProductType(nextKind));
           setAmount('');
+          setFeeAmount('');
           setQuantity('');
         }}
         value={selectedKind}
@@ -244,6 +249,14 @@ function AccountTaxHistoryForm({
         label={getAmountLabel(selectedKind)}
         onValueChange={setAmount}
         value={amount}
+      />
+
+      <FeeAmountField
+        disabled={disabled}
+        id={feeId}
+        kind={selectedKind}
+        onValueChange={setFeeAmount}
+        value={feeAmount}
       />
 
       {requiresQuantity(selectedKind) ? (
@@ -475,6 +488,73 @@ function AmountField({
   );
 }
 
+function OptionalMoneyField({
+  disabled,
+  help,
+  id,
+  label,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  help: string;
+  id: string;
+  label: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        {label}
+      </FormFieldLabel>
+      <Input
+        id={id}
+        inputMode="decimal"
+        min={0}
+        step="0.01"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={`${id}-help`}
+        disabled={disabled}
+        placeholder="Ex. 12.50"
+      />
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        {help}
+      </p>
+    </div>
+  );
+}
+
+function FeeAmountField({
+  disabled,
+  id,
+  kind,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  kind: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  if (!supportsFeeAmount(kind)) {
+    return null;
+  }
+
+  return (
+    <OptionalMoneyField
+      disabled={disabled}
+      help="Frais directement liés à cette opération, si connus."
+      id={id}
+      label="Frais"
+      onValueChange={onValueChange}
+      value={value}
+    />
+  );
+}
+
 function QuantityField({
   disabled,
   error,
@@ -611,6 +691,7 @@ function EditTaxHistoryForm({
 }) {
   const dateId = useId();
   const amountId = useId();
+  const feeId = useId();
   const quantityId = useId();
   const productTypeId = useId();
   const notesId = useId();
@@ -618,6 +699,7 @@ function EditTaxHistoryForm({
     getDateInputValue(taxLot.acquiredAt),
   );
   const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
+  const [feeAmount, setFeeAmount] = useState(taxLot.feeAmount ?? '');
   const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
   const [selectedProductType, setSelectedProductType] = useState(
     taxLot.productType ?? getDefaultProductType(taxLot.kind),
@@ -640,6 +722,7 @@ function EditTaxHistoryForm({
       <input type="hidden" name="taxLotId" value={taxLot.id} />
       <input type="hidden" name="kind" value={taxLot.kind} />
       <input type="hidden" name={amountFieldName} value={amount} />
+      <input type="hidden" name="feeAmount" value={feeAmount} />
       <input type="hidden" name="quantity" value={quantity} />
       <input
         type="hidden"
@@ -681,6 +764,14 @@ function EditTaxHistoryForm({
         kind={taxLot.kind}
         onValueChange={setSelectedProductType}
         value={selectedProductType}
+      />
+
+      <FeeAmountField
+        disabled={pending}
+        id={feeId}
+        kind={taxLot.kind}
+        onValueChange={setFeeAmount}
+        value={feeAmount}
       />
 
       {requiresQuantity(taxLot.kind) ? (
@@ -898,6 +989,16 @@ function requiresQuantity(kind: string) {
   );
 }
 
+function supportsFeeAmount(kind: string) {
+  return (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
+  );
+}
+
 function getDefaultProductType(kind: string) {
   if (
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
@@ -1002,6 +1103,7 @@ function formatTaxLotAmounts(taxLot: PortfolioTaxLotSummary) {
     taxLot.costBasisAmount
       ? `prix de revient ${taxLot.costBasisAmount} ${taxLot.currency}`
       : null,
+    taxLot.feeAmount ? `frais ${taxLot.feeAmount} ${taxLot.currency}` : null,
     taxLot.taxableProductAmount
       ? `produits taxables ${taxLot.taxableProductAmount} ${taxLot.currency}`
       : null,

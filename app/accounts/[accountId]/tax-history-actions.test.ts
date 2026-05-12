@@ -20,6 +20,7 @@ type RequireCurrentProfileMock = () => Promise<{
 type CreatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
   costBasisAmount?: string | null;
+  feeAmount?: string | null;
   kind: string;
   metadata?: { recordedAt: string; source: string };
   portfolioAccountId: string;
@@ -34,6 +35,7 @@ type DeletePrismaPortfolioTaxLotMock = (input: {
 type UpdatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
   costBasisAmount?: string | null;
+  feeAmount?: string | null;
   kind: string;
   metadata?: { recordedAt: string; source: string };
   portfolioAccountId: string;
@@ -99,6 +101,7 @@ describe('portfolio tax history actions', () => {
     formData.set('kind', 'SECURITY_ACQUISITION');
     formData.set('acquiredAt', '2026-05-10');
     formData.set('costBasisAmount', '1000.00');
+    formData.set('feeAmount', '12.50');
 
     const { createPortfolioTaxHistoryAction } =
       await import('./tax-history-actions');
@@ -115,6 +118,7 @@ describe('portfolio tax history actions', () => {
     expect(createPrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
       expect.objectContaining({
         costBasisAmount: '1000.00',
+        feeAmount: '12.50',
         kind: 'SECURITY_ACQUISITION',
         metadata: {
           recordedAt: expect.any(String),
@@ -181,6 +185,7 @@ describe('portfolio tax history actions', () => {
     formData.set('kind', 'SECURITY_ACQUISITION');
     formData.set('acquiredAt', '2026-05-11');
     formData.set('costBasisAmount', '1100.00');
+    formData.set('feeAmount', '15.00');
 
     const { updatePortfolioTaxHistoryAction } =
       await import('./tax-history-actions');
@@ -197,6 +202,7 @@ describe('portfolio tax history actions', () => {
     expect(updatePrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
       expect.objectContaining({
         costBasisAmount: '1100.00',
+        feeAmount: '15.00',
         metadata: {
           recordedAt: expect.any(String),
           source: 'USER_MANUAL_CORRECTION',

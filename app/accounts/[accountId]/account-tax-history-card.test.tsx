@@ -33,11 +33,15 @@ describe('AccountTaxHistoryCard', () => {
     expect(
       screen.getAllByText('Prix de revient de titres').length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(/prix de revient 1000.00 EUR/)).toBeTruthy();
+    expect(
+      screen.getByText(/prix de revient 1000.00 EUR.*frais 12.50 EUR/),
+    ).toBeTruthy();
     expect(screen.getAllByDisplayValue('1000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('12.50').length).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue('10.00000000').length).toBeGreaterThan(
       0,
     );
+    expect(screen.getAllByLabelText(/Frais/).length).toBeGreaterThan(0);
     expect(screen.getByDisplayValue('Relevé annuel')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
@@ -161,7 +165,7 @@ function createTaxLot(): PortfolioTaxLotSummary {
     createdAt: new Date('2026-05-10T00:00:00.000Z'),
     currency: 'EUR',
     disposedAt: null,
-    feeAmount: null,
+    feeAmount: '12.50',
     id: 'tax-lot-1',
     kind: 'SECURITY_ACQUISITION',
     notes: 'Relevé annuel',
