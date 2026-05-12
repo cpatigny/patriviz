@@ -13,6 +13,10 @@ import {
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 import {
+  getFrenchCryptoDisposalMissingInputs,
+  type FrenchCryptoDisposalTaxableGainInput,
+} from './crypto-tax-disposal';
+import {
   createPrismaPortfolioTaxLot,
   findPrismaDuplicatePortfolioTaxLotForProfile,
 } from './portfolio-tax-lot-repository';
@@ -597,27 +601,25 @@ function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
 
   const disposalProceedsCents = moneyStringToCents(data.amount);
   const disposalFeeCents = moneyStringToCents(data.feeAmount) ?? 0;
+  const globalAcquisitionCostCents = moneyStringToCents(
+    data.metadata?.cryptoDisposal?.globalAcquisitionCostAmount,
+  );
   const globalPortfolioValueBeforeDisposalCents = moneyStringToCents(
     data.metadata?.cryptoDisposal?.globalPortfolioValueBeforeDisposalAmount,
   );
+  const missingInputs = getFrenchCryptoDisposalMissingInputs({
+    disposalFeeCents,
+    disposalProceedsCents: disposalProceedsCents ?? -1,
+    globalAcquisitionCostCents: globalAcquisitionCostCents ?? 0,
+    globalPortfolioValueBeforeDisposalCents:
+      globalPortfolioValueBeforeDisposalCents ?? -1,
+  } satisfies FrenchCryptoDisposalTaxableGainInput);
 
-  if (
-    disposalProceedsCents !== null &&
-    disposalFeeCents > disposalProceedsCents
-  ) {
+  if (missingInputs.includes('disposalFeeWithinProceeds')) {
     return 'Cession crypto invalide : les frais ne peuvent pas dépasser le montant de cession.';
   }
 
-  const netDisposalProceedsCents =
-    disposalProceedsCents !== null
-      ? disposalProceedsCents - disposalFeeCents
-      : null;
-
-  if (
-    netDisposalProceedsCents !== null &&
-    globalPortfolioValueBeforeDisposalCents !== null &&
-    netDisposalProceedsCents > globalPortfolioValueBeforeDisposalCents
-  ) {
+  if (missingInputs.includes('disposalProceedsWithinPortfolioValue')) {
     return 'Cession crypto invalide : le montant net cédé ne peut pas dépasser la valeur du portefeuille avant cession.';
   }
 
