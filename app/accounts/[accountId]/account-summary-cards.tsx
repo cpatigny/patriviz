@@ -739,6 +739,11 @@ const TAX_HISTORY_KIND_LABELS: Partial<
   Record<PortfolioTaxLotSummary['kind'], string>
 > = {
   [PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition]: 'Prix de revient crypto',
+  [PORTFOLIO_TAX_LOT_KINDS.cryptoConversion]: 'Conversion crypto',
+  [PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal]: 'Cession crypto',
+  [PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment]:
+    'Versement épargne salariale',
+  [PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct]: 'Produits du plan',
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium]:
     'Prime depuis 27/09/2017',
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium]:
@@ -746,6 +751,9 @@ const TAX_HISTORY_KIND_LABELS: Partial<
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct]: 'Produits taxables',
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid]:
     'Prélèvements sociaux déjà payés',
+  [PORTFOLIO_TAX_LOT_KINDS.perDeductedPayment]: 'Versement PER déduit',
+  [PORTFOLIO_TAX_LOT_KINDS.perEmployerPayment]: 'Versement employeur',
+  [PORTFOLIO_TAX_LOT_KINDS.perNonDeductedPayment]: 'Versement PER non déduit',
   [PORTFOLIO_TAX_LOT_KINDS.securityAcquisition]: 'Prix de revient de titres',
   [PORTFOLIO_TAX_LOT_KINDS.transferIn]: 'Transfert entrant',
 };

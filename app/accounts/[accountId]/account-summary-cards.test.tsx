@@ -166,6 +166,67 @@ describe('AccountSummaryCards', () => {
     );
   });
 
+  it('uses specific fiscal history labels in method drawers', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+          name: 'Crypto',
+        }}
+        accountCashBalance="0.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={null}
+        accountTaxEstimate={{
+          afterTaxValueCents: 110000,
+          confidence: 'low',
+          estimatedTaxCents: 10000,
+          grossValueCents: 120000,
+          missingInputs: ['missing_crypto_disposal_history'],
+          notEstimableReason: null,
+          ruleId: 'PFU_2026_CAPITAL_INCOME',
+          ruleLabel: 'Crypto',
+          scenario: 'FULL_LIQUIDATION_TODAY',
+          status: 'partial',
+          taxExplanation: {
+            description: 'Estimation crypto simplifiée.',
+            title: 'Crypto',
+          },
+          taxableGainCents: 50000,
+          warnings: ['Historique crypto partiel.'],
+        }}
+        latestAccountValuation={accountValuationFixture}
+        taxLots={[
+          {
+            ...taxLotsFixture[0],
+            amount: '300.00',
+            costBasisAmount: null,
+            id: 'crypto-disposal',
+            kind: 'CRYPTO_DISPOSAL',
+            productType: 'CRYPTO_ASSET',
+            taxRegime: 'CAPITAL_GAINS',
+          },
+          {
+            ...taxLotsFixture[0],
+            amount: '200.00',
+            costBasisAmount: null,
+            id: 'crypto-conversion',
+            kind: 'CRYPTO_CONVERSION',
+            productType: 'CRYPTO_ASSET',
+            taxRegime: 'CAPITAL_GAINS',
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
+    );
+
+    expect(screen.getByText(/Cession crypto · crypto/i)).toBeInTheDocument();
+    expect(screen.getByText(/Conversion crypto · crypto/i)).toBeInTheDocument();
+  });
+
   it('shows non-estimable tax status when the estimate has no after-tax value', () => {
     render(
       <AccountSummaryCards
