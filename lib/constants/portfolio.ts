@@ -121,6 +121,27 @@ export const PORTFOLIO_TAX_LOT_REGIMES = {
   employeeSavingsLocked: 'EMPLOYEE_SAVINGS_LOCKED',
 } as const;
 
+export const PORTFOLIO_TAX_IMPORT_KINDS = {
+  brokerageCsv: 'BROKERAGE_CSV',
+  cryptoCsv: 'CRYPTO_CSV',
+  lifeInsuranceCsv: 'LIFE_INSURANCE_CSV',
+} as const;
+
+export const PORTFOLIO_TAX_IMPORT_STATUSES = {
+  applied: 'APPLIED',
+  failed: 'FAILED',
+  rejected: 'REJECTED',
+  staged: 'STAGED',
+} as const;
+
+export const PORTFOLIO_TAX_IMPORT_ROW_STATUSES = {
+  applied: 'APPLIED',
+  error: 'ERROR',
+  ignored: 'IGNORED',
+  pending: 'PENDING',
+  ready: 'READY',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

@@ -139,6 +139,27 @@ enum PortfolioTaxLotRegime {
   EMPLOYEE_SAVINGS_LOCKED
 }
 
+enum PortfolioTaxImportKind {
+  BROKERAGE_CSV
+  LIFE_INSURANCE_CSV
+  CRYPTO_CSV
+}
+
+enum PortfolioTaxImportStatus {
+  STAGED
+  APPLIED
+  REJECTED
+  FAILED
+}
+
+enum PortfolioTaxImportRowStatus {
+  PENDING
+  READY
+  ERROR
+  APPLIED
+  IGNORED
+}
+
 model Profile {
   id                    String                 @id @default(cuid())
   displayName           String?
@@ -148,6 +169,7 @@ model Profile {
   updatedAt             DateTime               @updatedAt
   users                 User[]
   portfolioAccounts     PortfolioAccount[]
+  portfolioTaxImports   PortfolioTaxImportBatch[]
 }
 
 model User {
@@ -226,6 +248,7 @@ model PortfolioAccount {
   positions                       PortfolioPosition[]
   transactions                    PortfolioTransaction[]
   taxLots                         PortfolioTaxLot[]
+  taxImportBatches                PortfolioTaxImportBatch[]
 
   @@index([profileId, kind])
 }
@@ -330,4 +353,40 @@ model PortfolioTaxLot {
   @@index([portfolioPositionId, acquiredAt])
   @@index([sourceTransactionId])
   @@index([kind, taxRegime])
+}
+
+model PortfolioTaxImportBatch {
+  id                 String                   @id @default(cuid())
+  profileId          String
+  portfolioAccountId String?
+  kind               PortfolioTaxImportKind
+  status             PortfolioTaxImportStatus @default(STAGED)
+  fileName           String?
+  rowCount           Int                      @default(0)
+  metadata           Json?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  profile            Profile                  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  portfolioAccount   PortfolioAccount?        @relation(fields: [portfolioAccountId], references: [id], onDelete: SetNull)
+  rows               PortfolioTaxImportRow[]
+
+  @@index([profileId, createdAt])
+  @@index([portfolioAccountId, createdAt])
+  @@index([kind, status])
+}
+
+model PortfolioTaxImportRow {
+  id             String                      @id @default(cuid())
+  batchId        String
+  rowIndex       Int
+  status         PortfolioTaxImportRowStatus @default(PENDING)
+  rawData        Json
+  normalizedData Json?
+  errorMessage   String?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  batch          PortfolioTaxImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowIndex])
+  @@index([batchId, status])
 }
