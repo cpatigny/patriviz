@@ -1425,7 +1425,10 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   await expect(page.getByLabel('Versements PER')).toContainText(
     'Versements déduits du revenu imposable',
   );
-  await expect(page.getByRole('link', { name: 'Modifier' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
+    'href',
+    '/settings',
+  );
 
   await page.goto(APP_ROUTES.dashboard);
   const currentWealthCardAfterAssumptions = page
