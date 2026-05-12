@@ -1700,6 +1700,9 @@ export function calculateFrenchCryptoDisposalTaxableGain(
 function getFrenchCryptoDisposalMissingInputs(
   input: FrenchCryptoDisposalTaxableGainInput,
 ) {
+  const netDisposalProceedsCents =
+    input.disposalProceedsCents - (input.disposalFeeCents ?? 0);
+
   return [
     input.disposalProceedsCents > 0 ? null : 'disposalProceedsCents',
     input.globalAcquisitionCostCents >= 0 ? null : 'globalAcquisitionCostCents',
@@ -1707,6 +1710,10 @@ function getFrenchCryptoDisposalMissingInputs(
       ? null
       : 'globalPortfolioValueBeforeDisposalCents',
     (input.disposalFeeCents ?? 0) >= 0 ? null : 'disposalFeeCents',
+    input.globalPortfolioValueBeforeDisposalCents > 0 &&
+    netDisposalProceedsCents > input.globalPortfolioValueBeforeDisposalCents
+      ? 'disposalProceedsWithinPortfolioValue'
+      : null,
   ].filter((missingInput): missingInput is string => missingInput !== null);
 }
 

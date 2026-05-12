@@ -896,6 +896,19 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('rejects French crypto disposal calculation when proceeds exceed portfolio value', () => {
+    expect(
+      calculateFrenchCryptoDisposalTaxableGain({
+        disposalProceedsCents: 1200000,
+        globalAcquisitionCostCents: 600000,
+        globalPortfolioValueBeforeDisposalCents: 1000000,
+      }),
+    ).toEqual({
+      missingInputs: ['disposalProceedsWithinPortfolioValue'],
+      status: 'incomplete',
+    });
+  });
+
   it('marks regulated savings as exempt', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
