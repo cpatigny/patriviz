@@ -1,0 +1,168 @@
+/**
+ * @fileoverview CSV parsers that normalize broker and platform fiscal exports
+ * into staged portfolio tax import rows.
+ */
+
+import { parse } from 'csv-parse/sync';
+
+import {
+  PORTFOLIO_TAX_IMPORT_ROW_STATUSES,
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+  PORTFOLIO_TAX_LOT_REGIMES,
+} from '@/lib/constants/portfolio';
+import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
+
+type CsvRecord = Record<string, string>;
+
+export type ParsePortfolioTaxCsvInput = {
+  delimiter?: ',' | ';';
+  text: string;
+};
+
+/**
+ * Parses a crypto fiscal-history CSV into import staging rows.
+ *
+ * @param input Raw CSV content and optional delimiter.
+ * @returns Staging rows containing raw data, normalized tax facts, or row-level
+ * validation errors.
+ */
+export function parseCryptoTaxImportCsv(
+  input: ParsePortfolioTaxCsvInput,
+): PortfolioTaxImportRowInput[] {
+  const records = parseCsvRecords(input);
+
+  return records.map((record, index) =>
+    normalizeCryptoTaxImportRecord(record, index + 1),
+  );
+}
+
+function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
+  return parse(input.text, {
+    bom: true,
+    columns: true,
+    delimiter: input.delimiter ?? ';',
+    relax_column_count: true,
+    skip_empty_lines: true,
+    trim: true,
+  });
+}
+
+function normalizeCryptoTaxImportRecord(
+  record: CsvRecord,
+  rowIndex: number,
+): PortfolioTaxImportRowInput {
+  const acquiredAt = normalizeDate(readCsvValue(record, 'date'));
+  const amount = normalizeMoney(readCsvValue(record, 'montant'));
+  const kind = normalizeCryptoTaxLotKind(readCsvValue(record, 'type'));
+
+  if (!acquiredAt || !amount || !kind) {
+    return {
+      errorMessage:
+        'Ligne crypto invalide : date, type ou montant non reconnu.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const feeAmount = normalizeMoney(readCsvValue(record, 'frais'));
+  const globalAcquisitionCostAmount = normalizeMoney(
+    readCsvValue(record, 'prix total acquisition portefeuille'),
+  );
+  const globalPortfolioValueBeforeDisposalAmount = normalizeMoney(
+    readCsvValue(record, 'valeur portefeuille avant cession'),
+  );
+
+  return {
+    normalizedData: {
+      acquiredAt,
+      amount,
+      feeAmount,
+      kind,
+      metadata:
+        kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
+          ? {
+              cryptoDisposal: {
+                globalAcquisitionCostAmount,
+                globalPortfolioValueBeforeDisposalAmount,
+              },
+            }
+          : undefined,
+      notes: readCsvValue(record, 'note') || null,
+      productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
+      taxRegime:
+        kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
+          ? PORTFOLIO_TAX_LOT_REGIMES.unknown
+          : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+    },
+    rawData: record,
+    rowIndex,
+    status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+  };
+}
+
+function normalizeCryptoTaxLotKind(value: string) {
+  const normalizedValue = value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+  if (normalizedValue.includes('acquisition') || normalizedValue === 'achat') {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition;
+  }
+
+  if (normalizedValue.includes('cession') || normalizedValue === 'vente') {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal;
+  }
+
+  if (normalizedValue.includes('conversion')) {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoConversion;
+  }
+
+  return null;
+}
+
+function normalizeDate(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const frenchDateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+
+  if (!frenchDateMatch) {
+    return null;
+  }
+
+  const [, day, month, year] = frenchDateMatch;
+
+  return `${year}-${month}-${day}`;
+}
+
+function normalizeMoney(value: string) {
+  if (!value) {
+    return null;
+  }
+
+  const normalizedValue = value.replace(/\s/g, '').replace(',', '.');
+
+  return /^\d+(\.\d{1,2})?$/.test(normalizedValue)
+    ? Number(normalizedValue).toFixed(2)
+    : null;
+}
+
+function readCsvValue(record: CsvRecord, header: string) {
+  const entry = Object.entries(record).find(
+    ([key]) => normalizeHeader(key) === normalizeHeader(header),
+  );
+
+  return entry?.[1]?.trim() ?? '';
+}
+
+function normalizeHeader(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
