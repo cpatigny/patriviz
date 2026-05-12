@@ -62,6 +62,8 @@ const createTaxHistorySchema = z.object({
   costBasisAmount: optionalMoneySchema,
   disposedAt: optionalDateSchema,
   feeAmount: optionalMoneySchema,
+  globalAcquisitionCostAmount: optionalMoneySchema,
+  globalPortfolioValueBeforeDisposalAmount: optionalMoneySchema,
   kind: z.enum(portfolioTaxLotKindValues),
   notes: z
     .string()
@@ -260,6 +262,14 @@ function getCreateTaxHistoryFormPayload(formData: FormData) {
     costBasisAmount: getFormStringValue(formData, 'costBasisAmount'),
     disposedAt: getFormStringValue(formData, 'disposedAt'),
     feeAmount: getFormStringValue(formData, 'feeAmount'),
+    globalAcquisitionCostAmount: getFormStringValue(
+      formData,
+      'globalAcquisitionCostAmount',
+    ),
+    globalPortfolioValueBeforeDisposalAmount: getFormStringValue(
+      formData,
+      'globalPortfolioValueBeforeDisposalAmount',
+    ),
     kind: formData.get('kind'),
     notes: getFormStringValue(formData, 'notes'),
     portfolioPositionId: getFormStringValue(formData, 'portfolioPositionId'),

@@ -17,6 +17,8 @@ describe('portfolio tax history validation', () => {
     formData.set('portfolioPositionId', 'position-1');
     formData.set('costBasisAmount', '1000.50');
     formData.set('feeAmount', '12.50');
+    formData.set('globalAcquisitionCostAmount', '25000.00');
+    formData.set('globalPortfolioValueBeforeDisposalAmount', '30000.00');
     formData.set('quantity', '10.12345678');
     formData.set('productType', 'SECURITY');
     formData.set('taxRegime', 'CAPITAL_GAINS');
@@ -27,6 +29,8 @@ describe('portfolio tax history validation', () => {
         acquiredAt: new Date('2026-05-10T00:00:00.000Z'),
         costBasisAmount: '1000.50',
         feeAmount: '12.50',
+        globalAcquisitionCostAmount: '25000.00',
+        globalPortfolioValueBeforeDisposalAmount: '30000.00',
         kind: 'SECURITY_ACQUISITION',
         portfolioPositionId: 'position-1',
         productType: 'SECURITY',

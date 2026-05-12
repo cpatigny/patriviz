@@ -8,6 +8,7 @@ import {
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { PORTFOLIO_TAX_LOT_KINDS } from '@/lib/constants/portfolio';
 import {
   createPrismaPortfolioTaxLot,
   deletePrismaPortfolioTaxLot,
@@ -53,8 +54,8 @@ export async function createPortfolioTaxHistoryAction(
 
   const { accountId, ...taxLotData } = parsedFormData.data;
   const createdTaxLot = await createPrismaPortfolioTaxLot({
-    ...taxLotData,
-    metadata: getManualTaxHistoryMetadata(),
+    ...getPersistableTaxLotData(taxLotData),
+    metadata: getManualTaxHistoryMetadata(taxLotData),
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
   });
@@ -98,8 +99,8 @@ export async function updatePortfolioTaxHistoryAction(
 
   const { accountId, taxLotId, ...taxLotData } = parsedFormData.data;
   const updatedTaxLot = await updatePrismaPortfolioTaxLot({
-    ...taxLotData,
-    metadata: getManualTaxHistoryMetadata(),
+    ...getPersistableTaxLotData(taxLotData),
+    metadata: getManualTaxHistoryMetadata(taxLotData),
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
     taxLotId,
@@ -209,9 +210,56 @@ function revalidateTaxHistoryPaths(accountId: string) {
   revalidatePath(APP_ROUTES.accounts);
 }
 
-function getManualTaxHistoryMetadata() {
-  return {
+function getPersistableTaxLotData<
+  T extends {
+    globalAcquisitionCostAmount?: string | null;
+    globalPortfolioValueBeforeDisposalAmount?: string | null;
+  },
+>(data: T) {
+  const persistableData = { ...data };
+
+  delete persistableData.globalAcquisitionCostAmount;
+  delete persistableData.globalPortfolioValueBeforeDisposalAmount;
+
+  return persistableData;
+}
+
+function getManualTaxHistoryMetadata(data: {
+  globalAcquisitionCostAmount?: string | null;
+  globalPortfolioValueBeforeDisposalAmount?: string | null;
+  kind: string;
+}) {
+  const metadata: {
+    cryptoDisposal?: {
+      globalAcquisitionCostAmount?: string;
+      globalPortfolioValueBeforeDisposalAmount?: string;
+    };
+    recordedAt: string;
+    source: string;
+  } = {
     recordedAt: new Date().toISOString(),
     source: 'USER_MANUAL_CORRECTION',
   };
+
+  if (data.kind !== PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+    return metadata;
+  }
+
+  const cryptoDisposal = {
+    ...(data.globalAcquisitionCostAmount
+      ? { globalAcquisitionCostAmount: data.globalAcquisitionCostAmount }
+      : {}),
+    ...(data.globalPortfolioValueBeforeDisposalAmount
+      ? {
+          globalPortfolioValueBeforeDisposalAmount:
+            data.globalPortfolioValueBeforeDisposalAmount,
+        }
+      : {}),
+  };
+
+  if (Object.keys(cryptoDisposal).length > 0) {
+    metadata.cryptoDisposal = cryptoDisposal;
+  }
+
+  return metadata;
 }

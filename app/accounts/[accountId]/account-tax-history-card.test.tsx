@@ -98,6 +98,32 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeTruthy();
   });
 
+  it('renders crypto disposal formula inputs from metadata', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{
+          id: 'account-1',
+          kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+        }}
+        positions={[createPosition({ assetType: 'CRYPTO' })]}
+        readOnly={false}
+        taxLots={[createCryptoDisposalTaxLot()]}
+      />,
+    );
+
+    expect(
+      screen.getAllByLabelText(
+        /Prix total d’acquisition du portefeuille crypto/,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByLabelText(/Valeur globale du portefeuille avant cession/)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('25000.00').length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('30000.00').length).toBeGreaterThan(0);
+  });
+
   it('renders the life-insurance product type editor for product history', () => {
     render(
       <AccountTaxHistoryCard
@@ -194,5 +220,29 @@ function createLifeInsuranceProductTaxLot(): PortfolioTaxLotSummary {
     quantity: null,
     taxableProductAmount: '450.00',
     taxRegime: 'LIFE_INSURANCE_POST_2017',
+  };
+}
+
+function createCryptoDisposalTaxLot(): PortfolioTaxLotSummary {
+  return {
+    ...createTaxLot(),
+    amount: '5000.00',
+    costBasisAmount: null,
+    feeAmount: '12.50',
+    id: 'crypto-disposal-1',
+    kind: 'CRYPTO_DISPOSAL',
+    metadata: {
+      cryptoDisposal: {
+        globalAcquisitionCostAmount: '25000.00',
+        globalPortfolioValueBeforeDisposalAmount: '30000.00',
+      },
+      recordedAt: '2026-05-12T00:00:00.000Z',
+      source: 'USER_MANUAL_CORRECTION',
+    },
+    notes: null,
+    portfolioPositionId: null,
+    productType: 'CRYPTO_ASSET',
+    quantity: null,
+    taxRegime: 'CAPITAL_GAINS',
   };
 }

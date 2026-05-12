@@ -138,6 +138,8 @@ function AccountTaxHistoryForm({
   const productTypeId = useId();
   const amountId = useId();
   const feeId = useId();
+  const globalAcquisitionCostId = useId();
+  const globalPortfolioValueBeforeDisposalId = useId();
   const quantityId = useId();
   const notesId = useId();
   const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
@@ -148,6 +150,12 @@ function AccountTaxHistoryForm({
   const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
   const [amount, setAmount] = useState('');
   const [feeAmount, setFeeAmount] = useState('');
+  const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
+    useState('');
+  const [
+    globalPortfolioValueBeforeDisposalAmount,
+    setGlobalPortfolioValueBeforeDisposalAmount,
+  ] = useState('');
   const [quantity, setQuantity] = useState('');
   const [notes, setNotes] = useState('');
   const [state, formAction, pending] = useActionState(
@@ -165,6 +173,8 @@ function AccountTaxHistoryForm({
       queueMicrotask(() => {
         setAmount('');
         setFeeAmount('');
+        setGlobalAcquisitionCostAmount('');
+        setGlobalPortfolioValueBeforeDisposalAmount('');
         setQuantity('');
         setNotes('');
       });
@@ -177,6 +187,16 @@ function AccountTaxHistoryForm({
       <input type="hidden" name="kind" value={selectedKind} />
       <input type="hidden" name={amountFieldName} value={amount} />
       <input type="hidden" name="feeAmount" value={feeAmount} />
+      <input
+        type="hidden"
+        name="globalAcquisitionCostAmount"
+        value={globalAcquisitionCostAmount}
+      />
+      <input
+        type="hidden"
+        name="globalPortfolioValueBeforeDisposalAmount"
+        value={globalPortfolioValueBeforeDisposalAmount}
+      />
       <input type="hidden" name="quantity" value={quantity} />
       <input
         type="hidden"
@@ -199,6 +219,8 @@ function AccountTaxHistoryForm({
           setSelectedProductType(getDefaultProductType(nextKind));
           setAmount('');
           setFeeAmount('');
+          setGlobalAcquisitionCostAmount('');
+          setGlobalPortfolioValueBeforeDisposalAmount('');
           setQuantity('');
         }}
         value={selectedKind}
@@ -257,6 +279,23 @@ function AccountTaxHistoryForm({
         kind={selectedKind}
         onValueChange={setFeeAmount}
         value={feeAmount}
+      />
+
+      <CryptoDisposalFormulaFields
+        disabled={disabled}
+        globalAcquisitionCostAmount={globalAcquisitionCostAmount}
+        globalAcquisitionCostId={globalAcquisitionCostId}
+        globalPortfolioValueBeforeDisposalAmount={
+          globalPortfolioValueBeforeDisposalAmount
+        }
+        globalPortfolioValueBeforeDisposalId={
+          globalPortfolioValueBeforeDisposalId
+        }
+        kind={selectedKind}
+        onGlobalAcquisitionCostChange={setGlobalAcquisitionCostAmount}
+        onGlobalPortfolioValueBeforeDisposalChange={
+          setGlobalPortfolioValueBeforeDisposalAmount
+        }
       />
 
       {requiresQuantity(selectedKind) ? (
@@ -555,6 +594,51 @@ function FeeAmountField({
   );
 }
 
+function CryptoDisposalFormulaFields({
+  disabled,
+  globalAcquisitionCostAmount,
+  globalAcquisitionCostId,
+  globalPortfolioValueBeforeDisposalAmount,
+  globalPortfolioValueBeforeDisposalId,
+  kind,
+  onGlobalAcquisitionCostChange,
+  onGlobalPortfolioValueBeforeDisposalChange,
+}: {
+  disabled: boolean;
+  globalAcquisitionCostAmount: string;
+  globalAcquisitionCostId: string;
+  globalPortfolioValueBeforeDisposalAmount: string;
+  globalPortfolioValueBeforeDisposalId: string;
+  kind: string;
+  onGlobalAcquisitionCostChange: (value: string) => void;
+  onGlobalPortfolioValueBeforeDisposalChange: (value: string) => void;
+}) {
+  if (kind !== PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+    return null;
+  }
+
+  return (
+    <>
+      <OptionalMoneyField
+        disabled={disabled}
+        help="Coût total d’acquisition du portefeuille crypto avant cette cession."
+        id={globalAcquisitionCostId}
+        label="Prix total d’acquisition du portefeuille crypto"
+        onValueChange={onGlobalAcquisitionCostChange}
+        value={globalAcquisitionCostAmount}
+      />
+      <OptionalMoneyField
+        disabled={disabled}
+        help="Valeur globale du portefeuille crypto juste avant cette cession."
+        id={globalPortfolioValueBeforeDisposalId}
+        label="Valeur globale du portefeuille avant cession"
+        onValueChange={onGlobalPortfolioValueBeforeDisposalChange}
+        value={globalPortfolioValueBeforeDisposalAmount}
+      />
+    </>
+  );
+}
+
 function QuantityField({
   disabled,
   error,
@@ -692,6 +776,8 @@ function EditTaxHistoryForm({
   const dateId = useId();
   const amountId = useId();
   const feeId = useId();
+  const globalAcquisitionCostId = useId();
+  const globalPortfolioValueBeforeDisposalId = useId();
   const quantityId = useId();
   const productTypeId = useId();
   const notesId = useId();
@@ -700,6 +786,19 @@ function EditTaxHistoryForm({
   );
   const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
   const [feeAmount, setFeeAmount] = useState(taxLot.feeAmount ?? '');
+  const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
+    useState(
+      getCryptoDisposalMetadataValue(taxLot, 'globalAcquisitionCostAmount'),
+    );
+  const [
+    globalPortfolioValueBeforeDisposalAmount,
+    setGlobalPortfolioValueBeforeDisposalAmount,
+  ] = useState(
+    getCryptoDisposalMetadataValue(
+      taxLot,
+      'globalPortfolioValueBeforeDisposalAmount',
+    ),
+  );
   const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
   const [selectedProductType, setSelectedProductType] = useState(
     taxLot.productType ?? getDefaultProductType(taxLot.kind),
@@ -723,6 +822,16 @@ function EditTaxHistoryForm({
       <input type="hidden" name="kind" value={taxLot.kind} />
       <input type="hidden" name={amountFieldName} value={amount} />
       <input type="hidden" name="feeAmount" value={feeAmount} />
+      <input
+        type="hidden"
+        name="globalAcquisitionCostAmount"
+        value={globalAcquisitionCostAmount}
+      />
+      <input
+        type="hidden"
+        name="globalPortfolioValueBeforeDisposalAmount"
+        value={globalPortfolioValueBeforeDisposalAmount}
+      />
       <input type="hidden" name="quantity" value={quantity} />
       <input
         type="hidden"
@@ -772,6 +881,23 @@ function EditTaxHistoryForm({
         kind={taxLot.kind}
         onValueChange={setFeeAmount}
         value={feeAmount}
+      />
+
+      <CryptoDisposalFormulaFields
+        disabled={pending}
+        globalAcquisitionCostAmount={globalAcquisitionCostAmount}
+        globalAcquisitionCostId={globalAcquisitionCostId}
+        globalPortfolioValueBeforeDisposalAmount={
+          globalPortfolioValueBeforeDisposalAmount
+        }
+        globalPortfolioValueBeforeDisposalId={
+          globalPortfolioValueBeforeDisposalId
+        }
+        kind={taxLot.kind}
+        onGlobalAcquisitionCostChange={setGlobalAcquisitionCostAmount}
+        onGlobalPortfolioValueBeforeDisposalChange={
+          setGlobalPortfolioValueBeforeDisposalAmount
+        }
       />
 
       {requiresQuantity(taxLot.kind) ? (
@@ -1091,6 +1217,17 @@ function getTaxLotAmountValue(taxLot: PortfolioTaxLotSummary) {
   }
 
   return taxLot.amount ?? '';
+}
+
+function getCryptoDisposalMetadataValue(
+  taxLot: PortfolioTaxLotSummary,
+  key:
+    | 'globalAcquisitionCostAmount'
+    | 'globalPortfolioValueBeforeDisposalAmount',
+) {
+  const value = taxLot.metadata?.cryptoDisposal?.[key];
+
+  return typeof value === 'string' ? value : '';
 }
 
 function getDateInputValue(date: Date) {

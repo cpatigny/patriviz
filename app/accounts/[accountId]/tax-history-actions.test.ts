@@ -19,10 +19,18 @@ type RequireCurrentProfileMock = () => Promise<{
 
 type CreatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
+  amount?: string | null;
   costBasisAmount?: string | null;
   feeAmount?: string | null;
   kind: string;
-  metadata?: { recordedAt: string; source: string };
+  metadata?: {
+    cryptoDisposal?: {
+      globalAcquisitionCostAmount?: string;
+      globalPortfolioValueBeforeDisposalAmount?: string;
+    };
+    recordedAt: string;
+    source: string;
+  };
   portfolioAccountId: string;
   profileId: string;
 }) => Promise<PortfolioTaxLotSummary | null>;
@@ -34,10 +42,18 @@ type DeletePrismaPortfolioTaxLotMock = (input: {
 }) => Promise<boolean>;
 type UpdatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
+  amount?: string | null;
   costBasisAmount?: string | null;
   feeAmount?: string | null;
   kind: string;
-  metadata?: { recordedAt: string; source: string };
+  metadata?: {
+    cryptoDisposal?: {
+      globalAcquisitionCostAmount?: string;
+      globalPortfolioValueBeforeDisposalAmount?: string;
+    };
+    recordedAt: string;
+    source: string;
+  };
   portfolioAccountId: string;
   profileId: string;
   taxLotId: string;
@@ -151,6 +167,41 @@ describe('portfolio tax history actions', () => {
       status: 'error',
     });
     expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+  });
+
+  it('stores crypto disposal formula inputs as metadata facts', async () => {
+    createPrismaPortfolioTaxLotMock.mockResolvedValue(createTaxLot());
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'CRYPTO_DISPOSAL');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('amount', '5000.00');
+    formData.set('feeAmount', '12.50');
+    formData.set('globalAcquisitionCostAmount', '25000.00');
+    formData.set('globalPortfolioValueBeforeDisposalAmount', '30000.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toMatchObject({ status: 'success' });
+    expect(createPrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: '5000.00',
+        feeAmount: '12.50',
+        kind: 'CRYPTO_DISPOSAL',
+        metadata: {
+          cryptoDisposal: {
+            globalAcquisitionCostAmount: '25000.00',
+            globalPortfolioValueBeforeDisposalAmount: '30000.00',
+          },
+          recordedAt: expect.any(String),
+          source: 'USER_MANUAL_CORRECTION',
+        },
+      }),
+    );
   });
 
   it('deletes one fiscal history entry and revalidates dependent pages', async () => {
