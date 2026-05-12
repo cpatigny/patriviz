@@ -51,6 +51,8 @@ calcul ou d’UI fiscale.
 3. Cliquer sur `Préparer l’import`.
 4. Vérifier que la revue affiche chaque ligne normalisée : date, opération,
    montant, PRU, frais et statut.
+   Vérifier aussi le récapitulatif du batch : lignes prêtes, en erreur,
+   appliquées, ignorées ou en attente selon le cas.
 5. Cliquer sur `Appliquer`.
 6. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
    et que l’historique fiscal du compte contient la donnée créée.
