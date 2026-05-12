@@ -2069,15 +2069,15 @@ test('crypto fiscal import rejects duplicate rows after a first apply', async ({
   await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
   await page.waitForTimeout(1000);
   await page.reload();
-  await page.getByRole('button', { name: 'Appliquer' }).click();
-  await page.waitForTimeout(1000);
-  await page.reload();
 
   await expect(page.getByText(/crypto-duplicate-e2e\.csv/)).toContainText(
-    'en erreur',
+    'à appliquer',
   );
   await expect(page.getByText(/Donnée fiscale déjà présente/i)).toBeVisible();
   await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
 });
 
 test('CTO fiscal import can be staged, reviewed and applied from an account', async ({

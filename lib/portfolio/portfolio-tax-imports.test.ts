@@ -208,6 +208,68 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('marks staged rows that duplicate existing fiscal history as errors', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'crypto.csv',
+      id: 'batch-crypto',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+      portfolioAccountId: 'account-crypto',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    findPrismaDuplicatePortfolioTaxLotForProfileMock.mockResolvedValueOnce({
+      acquiredAt: new Date('2026-05-12T00:00:00.000Z'),
+      amount: '1000.00',
+      availableAt: null,
+      costBasisAmount: '1000.00',
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      currency: 'EUR',
+      disposedAt: null,
+      feeAmount: '20.00',
+      id: 'tax-lot-1',
+      kind: 'CRYPTO_ACQUISITION',
+      metadata: null,
+      notes: null,
+      portfolioAccountId: 'account-crypto',
+      portfolioPositionId: null,
+      productType: 'CRYPTO_ASSET',
+      quantity: null,
+      socialContributionsPaidAmount: null,
+      sourceTransactionId: null,
+      taxableProductAmount: null,
+      taxRegime: 'CAPITAL_GAINS',
+      unitPrice: null,
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageCryptoTaxImportCsv } = await import('./portfolio-tax-imports');
+
+    await expect(
+      stageCryptoTaxImportCsv({
+        fileName: 'crypto.csv',
+        portfolioAccountId: 'account-crypto',
+        profileId: 'profile-1',
+        text: [
+          'date;type;montant;frais;note',
+          '2026-05-12;achat;1000,00;20,00;Acquisition BTC',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-crypto' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Donnée fiscale déjà présente : ignorez cette ligne ou corrigez le CSV.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('stages parsed assurance-vie CSV rows into an import batch', async () => {
     createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
       createdAt: new Date('2026-05-12T00:00:00.000Z'),

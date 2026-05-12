@@ -79,7 +79,7 @@ export type RejectPortfolioTaxImportRowResult =
 export async function stageCryptoTaxImportCsv(
   input: StageCryptoTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = await validateImportRowsPositionLabels({
+  const rows = await validateImportRowsAgainstAccount({
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
     rows: parseCryptoTaxImportCsv({ text: input.text }),
@@ -109,7 +109,7 @@ export async function stageCryptoTaxImportCsv(
 export async function stageBrokerageTaxImportCsv(
   input: StageBrokerageTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = await validateImportRowsPositionLabels({
+  const rows = await validateImportRowsAgainstAccount({
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
     rows: parseBrokerageTaxImportCsv({ text: input.text }),
@@ -139,7 +139,7 @@ export async function stageBrokerageTaxImportCsv(
 export async function stageLifeInsuranceTaxImportCsv(
   input: StageLifeInsuranceTaxImportCsvInput,
 ): Promise<PortfolioTaxImportBatchSummary | null> {
-  const rows = await validateImportRowsPositionLabels({
+  const rows = await validateImportRowsAgainstAccount({
     portfolioAccountId: input.portfolioAccountId,
     profileId: input.profileId,
     rows: parseLifeInsuranceTaxImportCsv({ text: input.text }),
@@ -360,13 +360,14 @@ async function applyReadyTaxImportRows(input: {
 }
 
 /**
- * Marks staged import rows as errors when their optional position label does
- * not resolve to an active position in the scoped account.
+ * Marks staged import rows as errors when account-scoped reconciliation finds
+ * an unmatched position label, invalid normalized data, or an existing
+ * duplicate fiscal-history entry.
  *
  * @param input Parsed rows plus profile/account scope available during staging.
- * @returns Rows with unmatched position labels converted to row-level errors.
+ * @returns Rows with reconciliation failures converted to row-level errors.
  */
-async function validateImportRowsPositionLabels(input: {
+async function validateImportRowsAgainstAccount(input: {
   portfolioAccountId?: string | null | undefined;
   profileId: string;
   rows: ReturnType<typeof parseCryptoTaxImportCsv>;
@@ -378,24 +379,48 @@ async function validateImportRowsPositionLabels(input: {
   const validatedRows = [];
 
   for (const row of input.rows) {
-    const positionLabel = readNormalizedPositionLabel(row.normalizedData);
-
-    if (!positionLabel) {
+    if (row.status !== 'READY') {
       validatedRows.push(row);
       continue;
     }
 
-    const portfolioPositionId = await resolveImportedPositionId({
+    const normalizedData = taxImportNormalizedDataSchema.safeParse(
+      row.normalizedData,
+    );
+
+    if (!normalizedData.success) {
+      validatedRows.push({
+        ...row,
+        errorMessage: 'Donnée normalisée invalide.',
+        status: 'ERROR' as const,
+      });
+      continue;
+    }
+
+    const taxLotInputResult = await getTaxLotInputFromImportData({
+      data: normalizedData.data,
       portfolioAccountId: input.portfolioAccountId,
-      positionLabel,
       profileId: input.profileId,
     });
 
-    if (portfolioPositionId === 'UNMATCHED') {
+    if (taxLotInputResult.status === 'error') {
+      validatedRows.push({
+        ...row,
+        errorMessage: taxLotInputResult.errorMessage,
+        status: 'ERROR' as const,
+      });
+      continue;
+    }
+
+    const existingTaxLot = await findPrismaDuplicatePortfolioTaxLotForProfile(
+      taxLotInputResult.input,
+    );
+
+    if (existingTaxLot) {
       validatedRows.push({
         ...row,
         errorMessage:
-          'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+          'Donnée fiscale déjà présente : ignorez cette ligne ou corrigez le CSV.',
         status: 'ERROR' as const,
       });
       continue;
@@ -487,22 +512,6 @@ async function resolveImportedPositionId({
     });
 
   return portfolioPosition?.id ?? 'UNMATCHED';
-}
-
-function readNormalizedPositionLabel(value: unknown) {
-  if (!isImportRecord(value)) {
-    return null;
-  }
-
-  const positionLabel = value.positionLabel;
-
-  return typeof positionLabel === 'string' && positionLabel.length > 0
-    ? positionLabel
-    : null;
-}
-
-function isImportRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 const nullableMoneySchema = z
