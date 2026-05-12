@@ -74,27 +74,34 @@ function normalizeCryptoTaxImportRecord(
     readCsvValue(record, 'valeur portefeuille avant cession'),
   );
 
+  const normalizedData = {
+    acquiredAt,
+    amount,
+    feeAmount,
+    kind,
+    metadata:
+      kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
+        ? {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount,
+              globalPortfolioValueBeforeDisposalAmount,
+            },
+          }
+        : undefined,
+    notes: readCsvValue(record, 'note') || null,
+    productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
+    taxRegime:
+      kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
+        ? PORTFOLIO_TAX_LOT_REGIMES.unknown
+        : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+  };
+
   return {
     normalizedData: {
-      acquiredAt,
-      amount,
-      feeAmount,
-      kind,
-      metadata:
-        kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
-          ? {
-              cryptoDisposal: {
-                globalAcquisitionCostAmount,
-                globalPortfolioValueBeforeDisposalAmount,
-              },
-            }
-          : undefined,
-      notes: readCsvValue(record, 'note') || null,
-      productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
-      taxRegime:
-        kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
-          ? PORTFOLIO_TAX_LOT_REGIMES.unknown
-          : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+      ...normalizedData,
+      ...(kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition
+        ? { costBasisAmount: amount }
+        : {}),
     },
     rawData: record,
     rowIndex,

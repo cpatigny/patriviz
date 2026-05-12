@@ -49,6 +49,7 @@ describe('portfolio tax import CSV parsers', () => {
       expect.objectContaining({
         normalizedData: expect.objectContaining({
           amount: '1000.00',
+          costBasisAmount: '1000.00',
           feeAmount: '12.50',
           kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
         }),

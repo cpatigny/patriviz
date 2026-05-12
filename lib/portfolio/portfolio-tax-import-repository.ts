@@ -26,6 +26,19 @@ export type PortfolioTaxImportBatchSummary = {
   updatedAt: Date;
 };
 
+export type PortfolioTaxImportRowSummary = {
+  errorMessage: string | null;
+  id: string;
+  normalizedData: Prisma.JsonValue | null;
+  rawData: Prisma.JsonValue;
+  rowIndex: number;
+  status: PortfolioTaxImportRowStatus;
+};
+
+export type PortfolioTaxImportBatchWithRows = PortfolioTaxImportBatchSummary & {
+  rows: PortfolioTaxImportRowSummary[];
+};
+
 export type PortfolioTaxImportRowInput = {
   errorMessage?: string | null;
   normalizedData?: Prisma.InputJsonValue | null;
@@ -111,6 +124,81 @@ export async function listPrismaPortfolioTaxImportBatchesByProfileId(
   });
 }
 
+/**
+ * Loads one import batch and its staged rows for the owning profile.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @returns Batch with rows, or `null` when inaccessible.
+ */
+export async function getPrismaPortfolioTaxImportBatchWithRowsForProfile(input: {
+  batchId: string;
+  profileId: string;
+}): Promise<PortfolioTaxImportBatchWithRows | null> {
+  return prisma.portfolioTaxImportBatch.findFirst({
+    select: portfolioTaxImportBatchWithRowsSelect,
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+}
+
+/**
+ * Marks import rows with the same status and optionally records an error.
+ *
+ * @param input Scoped batch, row ids, and next row status.
+ * @returns Number of rows updated.
+ */
+export async function updatePrismaPortfolioTaxImportRowsStatus(input: {
+  batchId: string;
+  errorMessage?: string | null;
+  profileId: string;
+  rowIds: readonly string[];
+  status: PortfolioTaxImportRowStatus;
+}): Promise<number> {
+  if (input.rowIds.length === 0) {
+    return 0;
+  }
+
+  const result = await prisma.portfolioTaxImportRow.updateMany({
+    data: {
+      errorMessage: input.errorMessage ?? null,
+      status: input.status,
+    },
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: input.batchId,
+      id: { in: [...input.rowIds] },
+    },
+  });
+
+  return result.count;
+}
+
+/**
+ * Updates a profile-owned import batch status.
+ *
+ * @param input Scoped batch id and next status.
+ * @returns True when a batch was updated.
+ */
+export async function updatePrismaPortfolioTaxImportBatchStatus(input: {
+  batchId: string;
+  profileId: string;
+  status: PortfolioTaxImportStatus;
+}): Promise<boolean> {
+  const result = await prisma.portfolioTaxImportBatch.updateMany({
+    data: { status: input.status },
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count > 0;
+}
+
 async function getOwnedPortfolioAccountId({
   accountId,
   profileId,
@@ -141,4 +229,21 @@ const portfolioTaxImportBatchSelect = {
   rowCount: true,
   status: true,
   updatedAt: true,
+} as const;
+
+const portfolioTaxImportRowSelect = {
+  errorMessage: true,
+  id: true,
+  normalizedData: true,
+  rawData: true,
+  rowIndex: true,
+  status: true,
+} as const;
+
+const portfolioTaxImportBatchWithRowsSelect = {
+  ...portfolioTaxImportBatchSelect,
+  rows: {
+    orderBy: { rowIndex: 'asc' },
+    select: portfolioTaxImportRowSelect,
+  },
 } as const;

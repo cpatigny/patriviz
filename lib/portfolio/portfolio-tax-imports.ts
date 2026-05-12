@@ -2,12 +2,19 @@
  * @fileoverview Service layer for staging fiscal import files before review.
  */
 
+import { z } from 'zod';
+
 import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
 
 import { parseCryptoTaxImportCsv } from './portfolio-tax-import-csv';
+import { createPrismaPortfolioTaxLot } from './portfolio-tax-lot-repository';
 import {
   createPrismaPortfolioTaxImportBatch,
+  getPrismaPortfolioTaxImportBatchWithRowsForProfile,
   type PortfolioTaxImportBatchSummary,
+  type PortfolioTaxImportRowSummary,
+  updatePrismaPortfolioTaxImportBatchStatus,
+  updatePrismaPortfolioTaxImportRowsStatus,
 } from './portfolio-tax-import-repository';
 
 export type StageCryptoTaxImportCsvInput = {
@@ -16,6 +23,18 @@ export type StageCryptoTaxImportCsvInput = {
   profileId: string;
   text: string;
 };
+
+export type ApplyPortfolioTaxImportBatchResult =
+  | {
+      appliedRows: number;
+      batchId: string;
+      failedRows: number;
+      ok: true;
+    }
+  | {
+      code: 'BATCH_NOT_FOUND' | 'MISSING_ACCOUNT_SCOPE';
+      ok: false;
+    };
 
 /**
  * Parses a crypto CSV and stages every row for user review.
@@ -42,3 +61,130 @@ export async function stageCryptoTaxImportCsv(
     rows,
   });
 }
+
+/**
+ * Applies every ready row from one staged fiscal import batch.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @returns Apply summary, or a stable error when the batch cannot be applied.
+ */
+export async function applyPortfolioTaxImportBatch(input: {
+  batchId: string;
+  profileId: string;
+}): Promise<ApplyPortfolioTaxImportBatchResult> {
+  const batch = await getPrismaPortfolioTaxImportBatchWithRowsForProfile(input);
+
+  if (!batch) {
+    return { code: 'BATCH_NOT_FOUND', ok: false };
+  }
+
+  if (!batch.portfolioAccountId) {
+    return { code: 'MISSING_ACCOUNT_SCOPE', ok: false };
+  }
+
+  const rowResults = await applyReadyTaxImportRows({
+    portfolioAccountId: batch.portfolioAccountId,
+    profileId: input.profileId,
+    rows: batch.rows,
+  });
+
+  await updatePrismaPortfolioTaxImportRowsStatus({
+    batchId: input.batchId,
+    profileId: input.profileId,
+    rowIds: rowResults.appliedRowIds,
+    status: 'APPLIED',
+  });
+  await updatePrismaPortfolioTaxImportRowsStatus({
+    batchId: input.batchId,
+    errorMessage: 'Donnée normalisée invalide.',
+    profileId: input.profileId,
+    rowIds: rowResults.failedRowIds,
+    status: 'ERROR',
+  });
+  await updatePrismaPortfolioTaxImportBatchStatus({
+    batchId: input.batchId,
+    profileId: input.profileId,
+    status: rowResults.failedRowIds.length > 0 ? 'FAILED' : 'APPLIED',
+  });
+
+  return {
+    appliedRows: rowResults.appliedRowIds.length,
+    batchId: input.batchId,
+    failedRows: rowResults.failedRowIds.length,
+    ok: true,
+  };
+}
+
+async function applyReadyTaxImportRows(input: {
+  portfolioAccountId: string;
+  profileId: string;
+  rows: readonly PortfolioTaxImportRowSummary[];
+}) {
+  const appliedRowIds: string[] = [];
+  const failedRowIds: string[] = [];
+
+  for (const row of input.rows) {
+    if (row.status !== 'READY') {
+      continue;
+    }
+
+    const normalizedData = taxImportNormalizedDataSchema.safeParse(
+      row.normalizedData,
+    );
+
+    if (!normalizedData.success) {
+      failedRowIds.push(row.id);
+      continue;
+    }
+
+    const data = normalizedData.data;
+    const created = await createPrismaPortfolioTaxLot({
+      acquiredAt: new Date(`${normalizedData.data.acquiredAt}T00:00:00.000Z`),
+      amount: data.amount ?? null,
+      costBasisAmount: data.costBasisAmount ?? null,
+      feeAmount: data.feeAmount ?? null,
+      kind: data.kind,
+      ...(data.metadata ? { metadata: data.metadata } : {}),
+      notes: data.notes ?? null,
+      portfolioAccountId: input.portfolioAccountId,
+      profileId: input.profileId,
+      productType: data.productType,
+      taxRegime: data.taxRegime,
+    });
+
+    if (created) {
+      appliedRowIds.push(row.id);
+    } else {
+      failedRowIds.push(row.id);
+    }
+  }
+
+  return { appliedRowIds, failedRowIds };
+}
+
+const nullableMoneySchema = z
+  .string()
+  .regex(/^\d+(\.\d{1,2})?$/)
+  .nullable()
+  .optional();
+
+const taxImportNormalizedDataSchema = z.object({
+  acquiredAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amount: nullableMoneySchema,
+  costBasisAmount: nullableMoneySchema,
+  feeAmount: nullableMoneySchema,
+  kind: z.enum(['CRYPTO_ACQUISITION', 'CRYPTO_DISPOSAL', 'CRYPTO_CONVERSION']),
+  metadata: z
+    .object({
+      cryptoDisposal: z
+        .object({
+          globalAcquisitionCostAmount: nullableMoneySchema,
+          globalPortfolioValueBeforeDisposalAmount: nullableMoneySchema,
+        })
+        .optional(),
+    })
+    .optional(),
+  notes: z.string().nullable().optional(),
+  productType: z.enum(['CRYPTO_ASSET']),
+  taxRegime: z.enum(['CAPITAL_GAINS', 'UNKNOWN']),
+});
