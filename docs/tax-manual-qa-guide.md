@@ -52,6 +52,9 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
 5. Cliquer sur `Appliquer`.
 6. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
    et que l’historique fiscal du compte contient la donnée créée.
+7. Tester aussi un CSV invalide : la ligne doit apparaître `en erreur`, le
+   bouton `Appliquer` ne doit pas être proposé, et `Ignorer` doit passer le
+   batch en `ignoré`.
 
 ## Scénarios spécifiques
 
