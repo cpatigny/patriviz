@@ -8,6 +8,7 @@ jest.mock('./tax-import-actions', () => ({
   applyPortfolioTaxImportBatchAction: jest.fn(),
   rejectPortfolioTaxImportBatchAction: jest.fn(),
   rejectPortfolioTaxImportRowAction: jest.fn(),
+  stageBrokerageTaxImportCsvAction: jest.fn(),
   stageCryptoTaxImportCsvAction: jest.fn(),
 }));
 
@@ -44,6 +45,21 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText('1000.00')).toBeTruthy();
     expect(screen.getByText('12.50')).toBeTruthy();
     expect(screen.getByText('prête')).toBeTruthy();
+  });
+
+  it('renders CTO CSV staging controls for brokerage accounts', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-cto', kind: PORTFOLIO_ACCOUNT_KINDS.brokerage }}
+        importBatches={[createBrokerageImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Importer un historique fiscal CTO')).toBeTruthy();
+    expect(screen.getByLabelText(/CSV CTO/)).toBeTruthy();
+    expect(screen.getByText('Import CSV CTO')).toBeTruthy();
+    expect(screen.getByText('Transfert entrant')).toBeTruthy();
   });
 
   it('hides unsupported account kinds', () => {
@@ -169,6 +185,32 @@ function createImportBatchWithIgnoredRow(): PortfolioTaxImportBatchWithRows {
         rawData: { Date: 'bad-date' },
         rowIndex: 2,
         status: 'IGNORED',
+      },
+    ],
+  };
+}
+
+function createBrokerageImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    fileName: 'cto.csv',
+    id: 'batch-cto',
+    kind: 'BROKERAGE_CSV',
+    portfolioAccountId: 'account-cto',
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-cto',
+        normalizedData: {
+          acquiredAt: '2026-05-12',
+          amount: '1000.00',
+          costBasisAmount: null,
+          feeAmount: null,
+          kind: 'TRANSFER_IN',
+        },
+        rawData: { Montant: '1000.00' },
+        rowIndex: 1,
+        status: 'READY',
       },
     ],
   };

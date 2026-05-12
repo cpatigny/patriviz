@@ -33,6 +33,7 @@ import {
   rejectPortfolioTaxImportBatchAction,
   rejectPortfolioTaxImportRowAction,
   type PortfolioTaxImportFormState,
+  stageBrokerageTaxImportCsvAction,
   stageCryptoTaxImportCsvAction,
 } from './tax-import-actions';
 
@@ -47,6 +48,19 @@ type AccountTaxImportCardProps = {
   readOnly: boolean;
 };
 
+type TaxImportFormAction = (
+  previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+) => Promise<PortfolioTaxImportFormState>;
+
+type TaxImportConfig = {
+  action: TaxImportFormAction;
+  csvLabel: string;
+  description: string;
+  placeholder: string;
+  title: string;
+};
+
 /**
  * Renders fiscal import staging controls for account types that support it.
  *
@@ -58,7 +72,9 @@ export function AccountTaxImportCard({
   importBatches,
   readOnly,
 }: AccountTaxImportCardProps) {
-  if (account.kind !== PORTFOLIO_ACCOUNT_KINDS.crypto) {
+  const config = getTaxImportConfig(account.kind);
+
+  if (!config) {
     return null;
   }
 
@@ -67,14 +83,13 @@ export function AccountTaxImportCard({
       <div className="space-y-5">
         <div className="space-y-2">
           <CardLabel>Import fiscal</CardLabel>
-          <CardTitle size="lg">Importer un historique fiscal crypto</CardTitle>
-          <CardDescription>
-            Collez un export CSV crypto pour préparer les lignes avant de les
-            appliquer aux données fiscales utilisées pour l’estimation.
-          </CardDescription>
+          <CardTitle size="lg">{config.title}</CardTitle>
+          <CardDescription>{config.description}</CardDescription>
         </div>
 
-        {readOnly ? null : <CryptoTaxImportForm accountId={account.id} />}
+        {readOnly ? null : (
+          <TaxImportForm accountId={account.id} config={config} />
+        )}
 
         <TaxImportBatchList
           accountId={account.id}
@@ -86,11 +101,17 @@ export function AccountTaxImportCard({
   );
 }
 
-function CryptoTaxImportForm({ accountId }: { accountId: string }) {
+function TaxImportForm({
+  accountId,
+  config,
+}: {
+  accountId: string;
+  config: TaxImportConfig;
+}) {
   const [fileName, setFileName] = useState('');
   const [csvText, setCsvText] = useState('');
   const [state, formAction, pending] = useActionState(
-    stageCryptoTaxImportCsvAction,
+    config.action,
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
 
@@ -115,20 +136,20 @@ function CryptoTaxImportForm({ accountId }: { accountId: string }) {
           name="fileName"
           value={fileName}
           onChange={(event) => setFileName(event.target.value)}
-          placeholder="Ex. export-crypto.csv"
+          placeholder="Ex. export-fiscal.csv"
           disabled={pending}
         />
       </div>
       <div className="space-y-2 lg:col-span-2">
         <FormFieldLabel htmlFor="tax-import-csv" required>
-          CSV crypto
+          {config.csvLabel}
         </FormFieldLabel>
         <Textarea
           id="tax-import-csv"
           name="csvText"
           value={csvText}
           onChange={(event) => setCsvText(event.target.value)}
-          placeholder="Date;Type;Montant;Frais"
+          placeholder={config.placeholder}
           disabled={pending}
           className="min-h-36 font-mono text-xs"
         />
@@ -158,6 +179,34 @@ function CryptoTaxImportForm({ accountId }: { accountId: string }) {
       </div>
     </form>
   );
+}
+
+function getTaxImportConfig(
+  accountKind: PortfolioAccountSummary['kind'],
+): TaxImportConfig | null {
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return {
+      action: stageCryptoTaxImportCsvAction,
+      csvLabel: 'CSV crypto',
+      description:
+        'Collez un export CSV crypto pour préparer les lignes avant de les appliquer aux données fiscales utilisées pour l’estimation.',
+      placeholder: 'Date;Type;Montant;Frais',
+      title: 'Importer un historique fiscal crypto',
+    };
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage) {
+    return {
+      action: stageBrokerageTaxImportCsvAction,
+      csvLabel: 'CSV CTO',
+      description:
+        'Collez un export CSV CTO pour préparer les acquisitions, transferts entrants et prix de revient avant revue.',
+      placeholder: 'Date;Type;Montant;Prix de revient;Frais',
+      title: 'Importer un historique fiscal CTO',
+    };
+  }
+
+  return null;
 }
 
 function TaxImportBatchList({
@@ -528,10 +577,13 @@ function formatTaxImportOperation(kind: string | null) {
   }
 
   switch (kind) {
+    case 'SECURITY_ACQUISITION':
     case 'CRYPTO_ACQUISITION':
       return 'Acquisition';
     case 'CRYPTO_CONVERSION':
       return 'Conversion';
+    case 'TRANSFER_IN':
+      return 'Transfert entrant';
     case 'CRYPTO_DISPOSAL':
       return 'Cession';
     default:
