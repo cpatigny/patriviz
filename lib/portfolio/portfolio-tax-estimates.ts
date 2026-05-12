@@ -957,6 +957,13 @@ export type LifeInsuranceFiscalHistorySummary = {
   taxableProductCents: number;
 };
 
+export type PerFiscalHistorySummary = {
+  deductedContributionCents: number;
+  employerContributionCents: number;
+  nonDeductedContributionCents: number;
+  totalContributionCents: number;
+};
+
 function calculateLifeInsuranceTaxLotProducts(
   taxLots: readonly PortfolioTaxLotSummary[],
 ): LifeInsuranceTaxLotProducts {
@@ -1689,12 +1696,20 @@ function calculatePerTaxEstimate(
   grossValueCents: number,
   taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
+  const perFiscalHistory = summarizePerFiscalHistory(input.taxLots ?? []);
+  const perContributionDeductibility =
+    input.perContributionDeductibility ??
+    getPerContributionDeductibilityFromHistory(perFiscalHistory);
+  const perDeductedContributionShareBps =
+    input.perDeductedContributionShareBps ??
+    getPerDeductedContributionShareBpsFromHistory(perFiscalHistory);
+
   if (isEstimablePerAnnuityExit(input, taxProfile)) {
     const perAnnuityTax = calculatePerAnnuityTax({
       grossValueCents,
       perAnnuityStartAge: input.perAnnuityStartAge,
-      perContributionDeductibility: input.perContributionDeductibility,
-      perDeductedContributionShareBps: input.perDeductedContributionShareBps,
+      perContributionDeductibility,
+      perDeductedContributionShareBps,
       taxProfile,
     });
 
@@ -1717,7 +1732,12 @@ function calculatePerTaxEstimate(
     };
   }
 
-  if (!isEstimablePerCapitalExit(input)) {
+  if (
+    !isEstimablePerCapitalExit({
+      ...input,
+      perContributionDeductibility,
+    })
+  ) {
     return createNotEstimableAccountTaxEstimate({
       accountId: input.accountId,
       accountKind: input.accountKind,
@@ -1734,12 +1754,19 @@ function calculatePerTaxEstimate(
     grossValueCents,
     input.transactions,
   );
+  const perTaxableGainCents =
+    perFiscalHistory.totalContributionCents > 0
+      ? clampPositiveTaxableGain(
+          grossValueCents - perFiscalHistory.totalContributionCents,
+        )
+      : taxableGainCents;
   const perCapitalTax = calculatePerCapitalTax({
     grossValueCents,
-    perContributionDeductibility: input.perContributionDeductibility,
-    perDeductedContributionShareBps: input.perDeductedContributionShareBps,
+    perContributionDeductibility,
+    perDeductedContributionShareBps,
+    perFiscalHistory,
     taxProfile,
-    taxableGainCents,
+    taxableGainCents: perTaxableGainCents,
     transactions: input.transactions,
   });
 
@@ -1766,6 +1793,7 @@ function calculatePerCapitalTax({
   grossValueCents,
   perContributionDeductibility,
   perDeductedContributionShareBps,
+  perFiscalHistory,
   taxProfile,
   taxableGainCents,
   transactions,
@@ -1776,6 +1804,7 @@ function calculatePerCapitalTax({
     | null
     | undefined;
   perDeductedContributionShareBps: number | null | undefined;
+  perFiscalHistory: PerFiscalHistorySummary;
   taxProfile: PortfolioTaxProfile;
   taxableGainCents: number;
   transactions: readonly PortfolioTransactionSummary[];
@@ -1791,91 +1820,273 @@ function calculatePerCapitalTax({
 } {
   const rule = PORTFOLIO_TAX_RULES.perCapitalGain2026;
   const contributionBasisCents =
-    calculatePortfolioTaxContributionBasisCents(transactions);
+    perFiscalHistory.totalContributionCents > 0
+      ? perFiscalHistory.totalContributionCents
+      : calculatePortfolioTaxContributionBasisCents(transactions);
   const capitalPartCents = Math.min(
     grossValueCents,
     Math.max(0, contributionBasisCents),
   );
   const gainTaxCents = applyTaxRate(taxableGainCents, rule.totalFlatTaxRate);
-  const warnings = [PER_CAPITAL_EXIT_STANDARD_WARNING];
-  const missingInputs: TaxEstimateMissingInput[] = [];
-  let capitalTaxCents = 0;
-  let status: Extract<TaxEstimateStatus, 'estimated' | 'partial'> = 'estimated';
+  const warnings = getPerCapitalInitialWarnings({
+    perFiscalHistory,
+    taxableGainCents,
+  });
+  const contributionTax = calculatePerCapitalContributionTax({
+    capitalPartCents,
+    hasEmployerContributions: perFiscalHistory.employerContributionCents > 0,
+    perContributionDeductibility,
+    perDeductedContributionShareBps,
+    taxProfile,
+  });
 
-  if (taxableGainCents <= 0) {
-    warnings.push(
-      'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.',
-    );
-  }
+  return {
+    confidence: contributionTax.status === 'estimated' ? 'medium' : 'low',
+    estimatedTaxCents: gainTaxCents + contributionTax.capitalTaxCents,
+    missingInputs: contributionTax.missingInputs,
+    ruleId: rule.id,
+    ruleLabel:
+      contributionTax.status === 'estimated'
+        ? 'PER en capital : fiscalité estimée des gains et des versements'
+        : 'PER en capital : estimation partielle',
+    status: contributionTax.status,
+    taxableGainCents,
+    warnings: [...warnings, ...contributionTax.warnings],
+  };
+}
 
+function calculatePerCapitalContributionTax({
+  capitalPartCents,
+  hasEmployerContributions,
+  perContributionDeductibility,
+  perDeductedContributionShareBps,
+  taxProfile,
+}: {
+  capitalPartCents: number;
+  hasEmployerContributions: boolean;
+  perContributionDeductibility:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  perDeductedContributionShareBps: number | null | undefined;
+  taxProfile: PortfolioTaxProfile;
+}) {
   if (
     perContributionDeductibility ===
     PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted
   ) {
-    if (taxProfile.marginalIncomeTaxRate === null) {
-      status = 'partial';
-      missingInputs.push('missing_marginal_income_tax_rate');
-      warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
-    } else {
-      capitalTaxCents = applyTaxRate(
-        capitalPartCents,
-        taxProfile.marginalIncomeTaxRate,
-      );
-      warnings.push(
-        `Versements déduits : la part correspondant aux versements est estimée avec un taux marginal d’imposition de ${formatTaxRate(taxProfile.marginalIncomeTaxRate)}.`,
-      );
-    }
+    return calculatePerDeductedCapitalContributionTax({
+      capitalPartCents,
+      hasEmployerContributions,
+      taxProfile,
+    });
   }
 
   if (
     perContributionDeductibility ===
     PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted
   ) {
-    warnings.push(
-      'Versements non déduits : la part correspondant aux versements est estimée non imposable en sortie en capital.',
-    );
+    return {
+      capitalTaxCents: 0,
+      missingInputs: [],
+      status: hasEmployerContributions ? 'partial' : 'estimated',
+      warnings: [
+        'Versements non déduits : la part correspondant aux versements est estimée non imposable en sortie en capital.',
+      ],
+    } satisfies PerCapitalContributionTaxResult;
   }
 
-  if (
-    perContributionDeductibility ===
-    PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown
-  ) {
-    const deductedShare = getDeductedContributionShare(
-      perDeductedContributionShareBps,
-    );
+  return calculatePerMixedCapitalContributionTax({
+    capitalPartCents,
+    hasEmployerContributions,
+    perDeductedContributionShareBps,
+    taxProfile,
+  });
+}
 
-    if (deductedShare === null) {
-      status = 'partial';
-      missingInputs.push('missing_per_contribution_split');
-      warnings.push(PER_MIXED_CONTRIBUTIONS_WARNING);
-    } else if (deductedShare > 0 && taxProfile.marginalIncomeTaxRate === null) {
-      status = 'partial';
-      missingInputs.push('missing_marginal_income_tax_rate');
-      warnings.push(PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING);
-    } else {
-      capitalTaxCents = applyTaxRate(
-        capitalPartCents,
-        deductedShare * (taxProfile.marginalIncomeTaxRate ?? 0),
-      );
-      warnings.push(
-        `Versements mixtes : ${formatTaxRate(deductedShare)} de la part correspondant aux versements est estimée déduite et imposée avec le taux marginal d’imposition renseigné.`,
-      );
-    }
+type PerCapitalContributionTaxResult = {
+  capitalTaxCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  status: Extract<TaxEstimateStatus, 'estimated' | 'partial'>;
+  warnings: string[];
+};
+
+function calculatePerDeductedCapitalContributionTax({
+  capitalPartCents,
+  hasEmployerContributions,
+  taxProfile,
+}: {
+  capitalPartCents: number;
+  hasEmployerContributions: boolean;
+  taxProfile: PortfolioTaxProfile;
+}): PerCapitalContributionTaxResult {
+  if (taxProfile.marginalIncomeTaxRate === null) {
+    return {
+      capitalTaxCents: 0,
+      missingInputs: ['missing_marginal_income_tax_rate'],
+      status: 'partial',
+      warnings: [PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING],
+    };
   }
 
   return {
-    confidence: status === 'estimated' ? 'medium' : 'low',
-    estimatedTaxCents: gainTaxCents + capitalTaxCents,
-    missingInputs,
-    ruleId: rule.id,
-    ruleLabel:
-      status === 'estimated'
-        ? 'PER en capital : fiscalité estimée des gains et des versements'
-        : 'PER en capital : estimation partielle',
-    status,
-    taxableGainCents,
-    warnings,
+    capitalTaxCents: applyTaxRate(
+      capitalPartCents,
+      taxProfile.marginalIncomeTaxRate,
+    ),
+    missingInputs: [],
+    status: hasEmployerContributions ? 'partial' : 'estimated',
+    warnings: [
+      `Versements déduits : la part correspondant aux versements est estimée avec un taux marginal d’imposition de ${formatTaxRate(taxProfile.marginalIncomeTaxRate)}.`,
+    ],
   };
+}
+
+function calculatePerMixedCapitalContributionTax({
+  capitalPartCents,
+  hasEmployerContributions,
+  perDeductedContributionShareBps,
+  taxProfile,
+}: {
+  capitalPartCents: number;
+  hasEmployerContributions: boolean;
+  perDeductedContributionShareBps: number | null | undefined;
+  taxProfile: PortfolioTaxProfile;
+}): PerCapitalContributionTaxResult {
+  const deductedShare = getDeductedContributionShare(
+    perDeductedContributionShareBps,
+  );
+
+  if (deductedShare === null) {
+    return {
+      capitalTaxCents: 0,
+      missingInputs: ['missing_per_contribution_split'],
+      status: 'partial',
+      warnings: [PER_MIXED_CONTRIBUTIONS_WARNING],
+    };
+  }
+
+  if (deductedShare > 0 && taxProfile.marginalIncomeTaxRate === null) {
+    return {
+      capitalTaxCents: 0,
+      missingInputs: ['missing_marginal_income_tax_rate'],
+      status: 'partial',
+      warnings: [PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING],
+    };
+  }
+
+  return {
+    capitalTaxCents: applyTaxRate(
+      capitalPartCents,
+      deductedShare * (taxProfile.marginalIncomeTaxRate ?? 0),
+    ),
+    missingInputs: [],
+    status: hasEmployerContributions ? 'partial' : 'estimated',
+    warnings: [
+      `Versements mixtes : ${formatTaxRate(deductedShare)} de la part correspondant aux versements est estimée déduite et imposée avec le taux marginal d’imposition renseigné.`,
+    ],
+  };
+}
+
+function getPerCapitalInitialWarnings({
+  perFiscalHistory,
+  taxableGainCents,
+}: {
+  perFiscalHistory: PerFiscalHistorySummary;
+  taxableGainCents: number;
+}) {
+  return [
+    PER_CAPITAL_EXIT_STANDARD_WARNING,
+    taxableGainCents <= 0
+      ? 'Estimation limitée : aucun gain positif mesurable depuis les flux saisis.'
+      : null,
+    perFiscalHistory.totalContributionCents > 0
+      ? 'Versements PER issus de l’historique fiscal disponible.'
+      : null,
+    perFiscalHistory.employerContributionCents > 0
+      ? 'Versements employeur PER présents : ils sont rapprochés des versements déduits pour cette estimation simplifiée.'
+      : null,
+  ].filter((warning): warning is string => warning !== null);
+}
+
+export function summarizePerFiscalHistory(
+  taxLots: readonly PortfolioTaxLotSummary[],
+): PerFiscalHistorySummary {
+  return taxLots.reduce<PerFiscalHistorySummary>(
+    (summary, taxLot) => {
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.perDeductedPayment) {
+        summary.deductedContributionCents += moneyAmountToCents(
+          taxLot.amount ?? '0.00',
+        );
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.perNonDeductedPayment) {
+        summary.nonDeductedContributionCents += moneyAmountToCents(
+          taxLot.amount ?? '0.00',
+        );
+      }
+
+      if (taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.perEmployerPayment) {
+        summary.employerContributionCents += moneyAmountToCents(
+          taxLot.amount ?? '0.00',
+        );
+      }
+
+      summary.totalContributionCents =
+        summary.deductedContributionCents +
+        summary.nonDeductedContributionCents +
+        summary.employerContributionCents;
+
+      return summary;
+    },
+    {
+      deductedContributionCents: 0,
+      employerContributionCents: 0,
+      nonDeductedContributionCents: 0,
+      totalContributionCents: 0,
+    },
+  );
+}
+
+function getPerContributionDeductibilityFromHistory(
+  history: PerFiscalHistorySummary,
+): PortfolioPerContributionDeductibility | null {
+  if (history.totalContributionCents <= 0) {
+    return null;
+  }
+
+  const deductedLikeContributionCents =
+    history.deductedContributionCents + history.employerContributionCents;
+
+  if (
+    deductedLikeContributionCents > 0 &&
+    history.nonDeductedContributionCents === 0
+  ) {
+    return PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted;
+  }
+
+  if (
+    deductedLikeContributionCents === 0 &&
+    history.nonDeductedContributionCents > 0
+  ) {
+    return PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.notDeducted;
+  }
+
+  return PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.mixedOrUnknown;
+}
+
+function getPerDeductedContributionShareBpsFromHistory(
+  history: PerFiscalHistorySummary,
+) {
+  if (history.totalContributionCents <= 0) {
+    return null;
+  }
+
+  return Math.round(
+    ((history.deductedContributionCents + history.employerContributionCents) /
+      history.totalContributionCents) *
+      10000,
+  );
 }
 
 function calculatePerAnnuityTax({
