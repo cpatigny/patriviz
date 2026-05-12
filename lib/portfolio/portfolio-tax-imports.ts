@@ -98,19 +98,19 @@ export async function applyPortfolioTaxImportBatch(input: {
     batchId: input.batchId,
     errorMessage: 'Donnée normalisée invalide.',
     profileId: input.profileId,
-    rowIds: rowResults.failedRowIds,
+    rowIds: rowResults.invalidReadyRowIds,
     status: 'ERROR',
   });
   await updatePrismaPortfolioTaxImportBatchStatus({
     batchId: input.batchId,
     profileId: input.profileId,
-    status: rowResults.failedRowIds.length > 0 ? 'FAILED' : 'APPLIED',
+    status: rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
   });
 
   return {
     appliedRows: rowResults.appliedRowIds.length,
     batchId: input.batchId,
-    failedRows: rowResults.failedRowIds.length,
+    failedRows: rowResults.failedRows,
     ok: true,
   };
 }
@@ -121,9 +121,15 @@ async function applyReadyTaxImportRows(input: {
   rows: readonly PortfolioTaxImportRowSummary[];
 }) {
   const appliedRowIds: string[] = [];
-  const failedRowIds: string[] = [];
+  const invalidReadyRowIds: string[] = [];
+  let failedRows = 0;
 
   for (const row of input.rows) {
+    if (row.status === 'ERROR') {
+      failedRows += 1;
+      continue;
+    }
+
     if (row.status !== 'READY') {
       continue;
     }
@@ -133,7 +139,8 @@ async function applyReadyTaxImportRows(input: {
     );
 
     if (!normalizedData.success) {
-      failedRowIds.push(row.id);
+      invalidReadyRowIds.push(row.id);
+      failedRows += 1;
       continue;
     }
 
@@ -155,11 +162,12 @@ async function applyReadyTaxImportRows(input: {
     if (created) {
       appliedRowIds.push(row.id);
     } else {
-      failedRowIds.push(row.id);
+      invalidReadyRowIds.push(row.id);
+      failedRows += 1;
     }
   }
 
-  return { appliedRowIds, failedRowIds };
+  return { appliedRowIds, failedRows, invalidReadyRowIds };
 }
 
 const nullableMoneySchema = z

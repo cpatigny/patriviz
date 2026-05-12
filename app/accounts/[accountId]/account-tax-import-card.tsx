@@ -178,29 +178,59 @@ function TaxImportBatchList({
   return (
     <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
       {importBatches.map((batch) => (
-        <li key={batch.id} className="space-y-4 px-4 py-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-white">
-                {formatTaxImportKind(batch.kind)}
-              </p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                {batch.fileName ?? 'CSV sans nom'} · {batch.rowCount} ligne
-                {batch.rowCount > 1 ? 's' : ''} ·{' '}
-                {formatTaxImportStatus(batch.status)}
-              </p>
-            </div>
-            {readOnly || batch.status !== 'STAGED' ? null : (
-              <ApplyTaxImportBatchForm
-                accountId={accountId}
-                batchId={batch.id}
-              />
-            )}
-          </div>
-          <TaxImportRowPreview rows={batch.rows} />
-        </li>
+        <TaxImportBatchListItem
+          key={batch.id}
+          accountId={accountId}
+          batch={batch}
+          readOnly={readOnly}
+        />
       ))}
     </ul>
+  );
+}
+
+function TaxImportBatchListItem({
+  accountId,
+  batch,
+  readOnly,
+}: {
+  accountId: string;
+  batch: PortfolioTaxImportBatchWithRows;
+  readOnly: boolean;
+}) {
+  const canApply =
+    !readOnly &&
+    batch.status === 'STAGED' &&
+    batch.rows.length > 0 &&
+    batch.rows.every((row) => row.status === 'READY');
+  const hasBlockedRows =
+    batch.status === 'STAGED' &&
+    batch.rows.some((row) => row.status !== 'READY');
+
+  return (
+    <li className="space-y-4 px-4 py-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-white">
+            {formatTaxImportKind(batch.kind)}
+          </p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {batch.fileName ?? 'CSV sans nom'} · {batch.rowCount} ligne
+            {batch.rowCount > 1 ? 's' : ''} ·{' '}
+            {formatTaxImportStatus(batch.status)}
+          </p>
+        </div>
+        {canApply ? (
+          <ApplyTaxImportBatchForm accountId={accountId} batchId={batch.id} />
+        ) : null}
+      </div>
+      {hasBlockedRows ? (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          Corrigez ou retirez les lignes en erreur avant d’appliquer cet import.
+        </p>
+      ) : null}
+      <TaxImportRowPreview rows={batch.rows} />
+    </li>
   );
 }
 

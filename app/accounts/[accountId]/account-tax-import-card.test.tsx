@@ -66,6 +66,22 @@ describe('AccountTaxImportCard', () => {
     ).toBeNull();
     expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
   });
+
+  it('blocks applying staged imports that still contain row errors', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[createImportBatchWithRowError()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
+    expect(
+      screen.getByText(/Corrigez ou retirez les lignes en erreur/i),
+    ).toBeTruthy();
+    expect(screen.getByText('Date invalide')).toBeTruthy();
+  });
 });
 
 function createImportBatch(): PortfolioTaxImportBatchWithRows {
@@ -95,5 +111,21 @@ function createImportBatch(): PortfolioTaxImportBatchWithRows {
     ],
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+  };
+}
+
+function createImportBatchWithRowError(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    rows: [
+      {
+        errorMessage: 'Date invalide',
+        id: 'row-error',
+        normalizedData: null,
+        rawData: { Date: 'bad-date' },
+        rowIndex: 1,
+        status: 'ERROR',
+      },
+    ],
   };
 }
