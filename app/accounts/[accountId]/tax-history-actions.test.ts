@@ -21,6 +21,7 @@ type CreatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
   costBasisAmount?: string | null;
   kind: string;
+  metadata?: { recordedAt: string; source: string };
   portfolioAccountId: string;
   profileId: string;
 }) => Promise<PortfolioTaxLotSummary | null>;
@@ -34,6 +35,7 @@ type UpdatePrismaPortfolioTaxLotMock = (input: {
   acquiredAt: Date;
   costBasisAmount?: string | null;
   kind: string;
+  metadata?: { recordedAt: string; source: string };
   portfolioAccountId: string;
   profileId: string;
   taxLotId: string;
@@ -114,6 +116,10 @@ describe('portfolio tax history actions', () => {
       expect.objectContaining({
         costBasisAmount: '1000.00',
         kind: 'SECURITY_ACQUISITION',
+        metadata: {
+          recordedAt: expect.any(String),
+          source: 'USER_MANUAL_CORRECTION',
+        },
         portfolioAccountId: 'account-1',
         profileId: 'profile-1',
       }),
@@ -191,6 +197,10 @@ describe('portfolio tax history actions', () => {
     expect(updatePrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
       expect.objectContaining({
         costBasisAmount: '1100.00',
+        metadata: {
+          recordedAt: expect.any(String),
+          source: 'USER_MANUAL_CORRECTION',
+        },
         portfolioAccountId: 'account-1',
         profileId: 'profile-1',
         taxLotId: 'tax-lot-1',

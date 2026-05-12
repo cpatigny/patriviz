@@ -54,6 +54,7 @@ export async function createPortfolioTaxHistoryAction(
   const { accountId, ...taxLotData } = parsedFormData.data;
   const createdTaxLot = await createPrismaPortfolioTaxLot({
     ...taxLotData,
+    metadata: getManualTaxHistoryMetadata(),
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
   });
@@ -98,6 +99,7 @@ export async function updatePortfolioTaxHistoryAction(
   const { accountId, taxLotId, ...taxLotData } = parsedFormData.data;
   const updatedTaxLot = await updatePrismaPortfolioTaxLot({
     ...taxLotData,
+    metadata: getManualTaxHistoryMetadata(),
     portfolioAccountId: accountId,
     profileId: currentProfile.profile.id,
     taxLotId,
@@ -205,4 +207,11 @@ function revalidateTaxHistoryPaths(accountId: string) {
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+function getManualTaxHistoryMetadata() {
+  return {
+    recordedAt: new Date().toISOString(),
+    source: 'USER_MANUAL_CORRECTION',
+  };
 }
