@@ -1982,6 +1982,17 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     institution: 'Ledger',
     openedAt: new Date('2022-01-01T00:00:00.000Z'),
   });
+  const cryptoPosition = await seedPortfolioPosition({
+    accountId: cryptoAccount.id,
+    label: 'Bitcoin import fiscal',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: cryptoPosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
 
@@ -1995,8 +2006,8 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     .getByLabel(/CSV crypto/)
     .fill(
       [
-        'date;type;montant;frais;prix total acquisition portefeuille;valeur portefeuille avant cession',
-        '2026-05-12;cession;5000,00;12,50;25000,00;30000,00',
+        'date;type;montant;frais;note',
+        '2026-05-12;achat;1000,00;20,00;Acquisition BTC',
       ].join('\n'),
     );
   await page.getByRole('button', { name: /Préparer l’import/i }).click();
@@ -2006,9 +2017,11 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
   await expect(page.getByText(/crypto-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByText('Cession')).toBeVisible();
-  await expect(page.getByText('5000.00')).toBeVisible();
-  await expect(page.getByText('12.50')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: '1000.00' }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('cell', { name: '20.00' })).toBeVisible();
   await expect(page.getByText('prête')).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
@@ -2017,7 +2030,8 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
   await expect(page.getByText('appliquée')).toBeVisible();
-  await expect(page.getByText('Cession crypto')).toBeVisible();
+  await expect(page.getByText('Acquisition crypto').last()).toBeVisible();
+  await expect(page.getByText(/1.?349,28/)).toBeVisible();
 });
 
 test('CTO fiscal import can be staged, reviewed and applied from an account', async ({
