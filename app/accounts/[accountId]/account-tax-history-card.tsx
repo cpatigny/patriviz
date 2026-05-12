@@ -756,6 +756,16 @@ function getTaxHistoryKindOptions(
         kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
         label: 'Acquisition crypto',
       },
+      {
+        help: 'Montant encaissé lors d’une cession imposable crypto-fiat.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal,
+        label: 'Cession crypto',
+      },
+      {
+        help: 'Montant de la conversion crypto-crypto à conserver dans l’historique.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.cryptoConversion,
+        label: 'Conversion crypto',
+      },
     ];
   }
 
@@ -853,6 +863,14 @@ function getAmountLabel(kind: string) {
     return 'Prix de revient';
   }
 
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+    return 'Prix de cession';
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion) {
+    return 'Montant converti';
+  }
+
   if (getAmountFieldName(kind) === 'taxableProductAmount') {
     return 'Produits taxables';
   }
@@ -881,7 +899,11 @@ function requiresQuantity(kind: string) {
 }
 
 function getDefaultProductType(kind: string) {
-  if (kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition) {
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
+  ) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset;
   }
 
@@ -914,6 +936,13 @@ function getProductTypeLabel(value: string) {
 }
 
 function getTaxRegime(kind: string) {
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
+  ) {
+    return PORTFOLIO_TAX_LOT_REGIMES.capitalGains;
+  }
+
   if (kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium) {
     return PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017;
   }

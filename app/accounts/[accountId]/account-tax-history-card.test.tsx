@@ -71,6 +71,29 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeTruthy();
   });
 
+  it('renders crypto taxable event choices', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{
+          id: 'account-1',
+          kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+        }}
+        positions={[createPosition({ assetType: 'CRYPTO' })]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    expect(screen.getByText('Acquisition crypto')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Type de donnée/i }));
+
+    expect(screen.getByRole('option', { name: 'Cession crypto' })).toBeTruthy();
+    expect(
+      screen.getByRole('option', { name: 'Conversion crypto' }),
+    ).toBeTruthy();
+  });
+
   it('renders the life-insurance product type editor for product history', () => {
     render(
       <AccountTaxHistoryCard
@@ -103,7 +126,9 @@ describe('AccountTaxHistoryCard', () => {
   });
 });
 
-function createPosition(): PortfolioPositionSummary {
+function createPosition(
+  overrides: Partial<PortfolioPositionSummary> = {},
+): PortfolioPositionSummary {
   return {
     assetType: 'STOCK',
     bondCouponRate: null,
@@ -123,6 +148,7 @@ function createPosition(): PortfolioPositionSummary {
     scpiWithdrawalPrice: null,
     symbol: null,
     updatedAt: new Date('2026-05-10T00:00:00.000Z'),
+    ...overrides,
   };
 }
 
