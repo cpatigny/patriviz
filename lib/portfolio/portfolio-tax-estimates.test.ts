@@ -2158,6 +2158,9 @@ describe('portfolio tax estimates', () => {
 
     expect(createPortfolioAccountTaxCalculationMethod(estimate)).toEqual({
       afterTaxAmountCents: 113720,
+      calculationInputs: [
+        { amountCents: 100000, label: 'Versements nets retenus' },
+      ],
       confidence: 'medium',
       estimatedTaxCents: 6280,
       grossAmountCents: 120000,
@@ -2201,6 +2204,7 @@ describe('portfolio tax estimates', () => {
     expect(createPortfolioUnrealizedGainTaxCalculationMethod(estimate)).toEqual(
       {
         afterTaxAmountCents: 40700,
+        calculationInputs: [],
         confidence: 'medium',
         estimatedTaxCents: 9300,
         grossAmountCents: 50000,

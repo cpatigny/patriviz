@@ -79,6 +79,9 @@ describe('AccountSummaryCards', () => {
         }
         accountTaxEstimate={{
           afterTaxValueCents: 110000,
+          calculationInputs: [
+            { amountCents: 70000, label: 'Versements nets retenus' },
+          ],
           confidence: 'medium',
           estimatedTaxCents: 10000,
           grossValueCents: 120000,
@@ -127,6 +130,9 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Montant brut retenu')).toBeInTheDocument();
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText('Données utilisées')).toBeInTheDocument();
+    expect(screen.getByText('Versements nets retenus')).toBeInTheDocument();
+    expect(screen.getByText('700,00 €')).toBeInTheDocument();
     expect(screen.getByText('Paramètres fiscaux')).toBeInTheDocument();
     expect(screen.getByText('Taux forfaitaire total')).toBeInTheDocument();
     expect(screen.getByText('31,4 %')).toBeInTheDocument();

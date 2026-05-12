@@ -132,6 +132,7 @@ export type PortfolioAccountTaxEstimate = {
   accountId?: string | undefined;
   accountName?: string | undefined;
   afterTaxValueCents: number | null;
+  calculationInputs?: PortfolioTaxCalculationInput[] | undefined;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossValueCents: number;
@@ -195,6 +196,7 @@ export type PortfolioUnrealizedGainTaxEstimateSummary = {
  */
 export type PortfolioTaxCalculationMethod = {
   afterTaxAmountCents: number | null;
+  calculationInputs: PortfolioTaxCalculationInput[];
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossAmountCents: number;
@@ -210,6 +212,14 @@ export type PortfolioTaxCalculationMethod = {
   status: TaxEstimateStatus;
   taxableGainCents: number | null;
   warnings: string[];
+};
+
+/**
+ * Account input used to make a calculation method auditable in UI.
+ */
+export type PortfolioTaxCalculationInput = {
+  amountCents: number | null;
+  label: string;
 };
 
 /**
@@ -697,6 +707,7 @@ export function createPortfolioAccountTaxCalculationMethod(
 ): PortfolioTaxCalculationMethod {
   return createTaxCalculationMethod({
     afterTaxAmountCents: estimate.afterTaxValueCents,
+    calculationInputs: estimate.calculationInputs ?? [],
     confidence: estimate.confidence,
     estimatedTaxCents: estimate.estimatedTaxCents,
     grossAmountCents: estimate.grossValueCents,
@@ -722,6 +733,7 @@ export function createPortfolioUnrealizedGainTaxCalculationMethod(
 ): PortfolioTaxCalculationMethod {
   return createTaxCalculationMethod({
     afterTaxAmountCents: estimate.afterTaxGainCents,
+    calculationInputs: [],
     confidence: estimate.confidence,
     estimatedTaxCents: estimate.estimatedTaxCents,
     grossAmountCents: estimate.grossGainCents,
@@ -737,6 +749,7 @@ export function createPortfolioUnrealizedGainTaxCalculationMethod(
 
 function createTaxCalculationMethod({
   afterTaxAmountCents,
+  calculationInputs,
   confidence,
   estimatedTaxCents,
   grossAmountCents,
@@ -749,6 +762,7 @@ function createTaxCalculationMethod({
   warnings,
 }: {
   afterTaxAmountCents: number | null;
+  calculationInputs: PortfolioTaxCalculationInput[];
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossAmountCents: number;
@@ -764,6 +778,7 @@ function createTaxCalculationMethod({
 
   return {
     afterTaxAmountCents,
+    calculationInputs,
     confidence,
     estimatedTaxCents,
     grossAmountCents,
@@ -853,9 +868,11 @@ function calculatePeaTaxEstimate(
   grossValueCents: number,
   taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
-  const taxableGainCents = calculatePositiveContributionGainCents(
-    grossValueCents,
+  const contributionBasisCents = calculatePortfolioTaxContributionBasisCents(
     input.transactions,
+  );
+  const taxableGainCents = clampPositiveTaxableGain(
+    grossValueCents - contributionBasisCents,
   );
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
@@ -869,6 +886,12 @@ function calculatePeaTaxEstimate(
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs: [
+      {
+        amountCents: contributionBasisCents,
+        label: 'Versements nets retenus',
+      },
+    ],
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,

@@ -429,6 +429,21 @@ function TaxCalculationMethodSection({
         Complétude des données fiscales :{' '}
         {formatTaxDataCompleteness(calculationMethod.taxDataCompleteness)}
       </span>
+      {calculationMethod.calculationInputs.length > 0 ? (
+        <span className="mt-2 block rounded-lg border border-border/70">
+          <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+            Données utilisées
+          </span>
+          {calculationMethod.calculationInputs.map((input) => (
+            <span className={taxMethodRowClassName} key={input.label}>
+              <span>{input.label}</span>
+              <span className={taxMethodValueClassName}>
+                {formatNullableMethodAmount(input.amountCents, currency)}
+              </span>
+            </span>
+          ))}
+        </span>
+      ) : null}
       {calculationMethod.ruleId ? (
         <span className="mt-1 block text-xs leading-5">
           Règle fiscale : {calculationMethod.ruleDisplayLabel}
