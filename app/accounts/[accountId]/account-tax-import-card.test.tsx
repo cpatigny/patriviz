@@ -7,6 +7,7 @@ import { AccountTaxImportCard } from './account-tax-import-card';
 jest.mock('./tax-import-actions', () => ({
   applyPortfolioTaxImportBatchAction: jest.fn(),
   rejectPortfolioTaxImportBatchAction: jest.fn(),
+  rejectPortfolioTaxImportRowAction: jest.fn(),
   stageCryptoTaxImportCsvAction: jest.fn(),
 }));
 
@@ -32,7 +33,10 @@ describe('AccountTaxImportCard', () => {
       screen.getByText(/crypto.csv · 2 lignes · à appliquer/),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /Appliquer/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Ignorer/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Ignorer$/i })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Ignorer la ligne/i }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('columnheader', { name: 'Opération' }),
     ).toBeTruthy();
@@ -80,11 +84,30 @@ describe('AccountTaxImportCard', () => {
     );
 
     expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
-    expect(screen.getByRole('button', { name: /Ignorer/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Ignorer$/i })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Ignorer la ligne/i }),
+    ).toBeTruthy();
     expect(
       screen.getByText(/Corrigez ou retirez les lignes en erreur/i),
     ).toBeTruthy();
     expect(screen.getByText('Date invalide')).toBeTruthy();
+  });
+
+  it('allows applying ready rows after other rows have been ignored', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[createImportBatchWithIgnoredRow()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Appliquer/i })).toBeTruthy();
+    expect(screen.getByText('ignorée')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Ignorer la ligne/i }),
+    ).toBeTruthy();
   });
 });
 
@@ -129,6 +152,23 @@ function createImportBatchWithRowError(): PortfolioTaxImportBatchWithRows {
         rawData: { Date: 'bad-date' },
         rowIndex: 1,
         status: 'ERROR',
+      },
+    ],
+  };
+}
+
+function createImportBatchWithIgnoredRow(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    rows: [
+      ...createImportBatch().rows,
+      {
+        errorMessage: 'Date invalide',
+        id: 'row-ignored',
+        normalizedData: null,
+        rawData: { Date: 'bad-date' },
+        rowIndex: 2,
+        status: 'IGNORED',
       },
     ],
   };

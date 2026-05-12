@@ -11,6 +11,7 @@ import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   applyPortfolioTaxImportBatch,
   rejectPortfolioTaxImportBatch,
+  rejectPortfolioTaxImportRow,
   stageCryptoTaxImportCsv,
 } from '@/lib/portfolio/portfolio-tax-imports';
 
@@ -151,6 +152,47 @@ export async function rejectPortfolioTaxImportBatchAction(
   });
 }
 
+/**
+ * Rejects one staged fiscal import row from the current account.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing row rejection result.
+ */
+export async function rejectPortfolioTaxImportRowAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const batchId = getRequiredFormString(formData, 'batchId');
+  const rowId = getRequiredFormString(formData, 'rowId');
+
+  if (!accountId || !batchId || !rowId) {
+    return actionErrorState({
+      message: 'La ligne d’import fiscal ciblée est invalide.',
+    });
+  }
+
+  const result = await tryRejectPortfolioTaxImportRow({
+    batchId,
+    profileId: currentProfile.profile.id,
+    rowId,
+  });
+
+  if (!result.ok) {
+    return actionErrorState({
+      message: 'Cette ligne d’import fiscal est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: 'Ligne ignorée.',
+  });
+}
+
 function getRequiredFormString(formData: FormData, name: string) {
   const value = formData.get(name);
 
@@ -196,5 +238,15 @@ async function tryRejectPortfolioTaxImportBatch(
     return await rejectPortfolioTaxImportBatch(input);
   } catch {
     return { code: 'BATCH_NOT_FOUND', ok: false } as const;
+  }
+}
+
+async function tryRejectPortfolioTaxImportRow(
+  input: Parameters<typeof rejectPortfolioTaxImportRow>[0],
+) {
+  try {
+    return await rejectPortfolioTaxImportRow(input);
+  } catch {
+    return { code: 'ROW_NOT_FOUND', ok: false } as const;
   }
 }

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type {
   ApplyPortfolioTaxImportBatchResult,
   RejectPortfolioTaxImportBatchResult,
+  RejectPortfolioTaxImportRowResult,
   StageCryptoTaxImportCsvInput,
 } from '@/lib/portfolio/portfolio-tax-imports';
 import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
@@ -31,6 +32,11 @@ type RejectPortfolioTaxImportBatchMock = (input: {
   batchId: string;
   profileId: string;
 }) => Promise<RejectPortfolioTaxImportBatchResult>;
+type RejectPortfolioTaxImportRowMock = (input: {
+  batchId: string;
+  profileId: string;
+  rowId: string;
+}) => Promise<RejectPortfolioTaxImportRowResult>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -40,6 +46,8 @@ const applyPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<ApplyPortfolioTaxImportBatchMock>;
 const rejectPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<RejectPortfolioTaxImportBatchMock>;
+const rejectPortfolioTaxImportRowMock =
+  jest.fn() as jest.MockedFunction<RejectPortfolioTaxImportRowMock>;
 const revalidatePathMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -53,6 +61,7 @@ jest.mock('next/cache', () => ({
 jest.mock('@/lib/portfolio/portfolio-tax-imports', () => ({
   applyPortfolioTaxImportBatch: applyPortfolioTaxImportBatchMock,
   rejectPortfolioTaxImportBatch: rejectPortfolioTaxImportBatchMock,
+  rejectPortfolioTaxImportRow: rejectPortfolioTaxImportRowMock,
   stageCryptoTaxImportCsv: stageCryptoTaxImportCsvMock,
 }));
 
@@ -67,6 +76,7 @@ describe('portfolio tax import actions', () => {
     stageCryptoTaxImportCsvMock.mockReset();
     applyPortfolioTaxImportBatchMock.mockReset();
     rejectPortfolioTaxImportBatchMock.mockReset();
+    rejectPortfolioTaxImportRowMock.mockReset();
     revalidatePathMock.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -295,6 +305,56 @@ describe('portfolio tax import actions', () => {
       message: 'Cet import fiscal est introuvable.',
       status: 'error',
     });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects one staged import row and revalidates dependent pages', async () => {
+    rejectPortfolioTaxImportRowMock.mockResolvedValue({
+      batchId: 'batch-1',
+      ok: true,
+      rowId: 'row-1',
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+    formData.set('rowId', 'row-1');
+
+    const { rejectPortfolioTaxImportRowAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      rejectPortfolioTaxImportRowAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Ligne ignorée.',
+      status: 'success',
+    });
+    expect(rejectPortfolioTaxImportRowMock).toHaveBeenCalledWith({
+      batchId: 'batch-1',
+      profileId: 'profile-1',
+      rowId: 'row-1',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('rejects invalid import row payloads before calling the service', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { rejectPortfolioTaxImportRowAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      rejectPortfolioTaxImportRowAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'La ligne d’import fiscal ciblée est invalide.',
+      status: 'error',
+    });
+    expect(rejectPortfolioTaxImportRowMock).not.toHaveBeenCalled();
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

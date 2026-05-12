@@ -336,4 +336,115 @@ describe('portfolio tax import services', () => {
       expect.objectContaining({ status: 'REJECTED' }),
     );
   });
+
+  it('ignores one import row without rejecting the whole batch', async () => {
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    const { rejectPortfolioTaxImportRow } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      rejectPortfolioTaxImportRow({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+        rowId: 'row-error',
+      }),
+    ).resolves.toEqual({
+      batchId: 'batch-1',
+      ok: true,
+      rowId: 'row-error',
+    });
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rowIds: ['row-error'],
+        status: 'IGNORED',
+      }),
+    );
+    expect(
+      updatePrismaPortfolioTaxImportBatchStatusMock,
+    ).not.toHaveBeenCalled();
+  });
+
+  it('applies ready rows when other rows have already been ignored', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'crypto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 2,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-ready',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1000.00',
+              costBasisAmount: '1000.00',
+              kind: 'CRYPTO_ACQUISITION',
+              productType: 'CRYPTO_ASSET',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Montant: '1000,00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+          {
+            errorMessage: 'Date invalide',
+            id: 'row-ignored',
+            normalizedData: null,
+            rawData: { Date: 'bad-date' },
+            rowIndex: 2,
+            status: 'IGNORED',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    createPrismaPortfolioTaxLotMock.mockResolvedValueOnce({
+      acquiredAt: new Date('2026-01-10T00:00:00.000Z'),
+      amount: '1000.00',
+      availableAt: null,
+      costBasisAmount: '1000.00',
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      currency: 'EUR',
+      disposedAt: null,
+      feeAmount: null,
+      id: 'tax-lot-1',
+      kind: 'CRYPTO_ACQUISITION',
+      metadata: null,
+      notes: null,
+      portfolioAccountId: 'account-1',
+      portfolioPositionId: null,
+      productType: 'CRYPTO_ASSET',
+      quantity: null,
+      socialContributionsPaidAmount: null,
+      sourceTransactionId: null,
+      taxableProductAmount: null,
+      taxRegime: 'CAPITAL_GAINS',
+      unitPrice: null,
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 1,
+      batchId: 'batch-1',
+      failedRows: 0,
+      ok: true,
+    });
+    expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'APPLIED' }),
+    );
+  });
 });

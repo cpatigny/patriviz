@@ -31,6 +31,7 @@ import type {
 import {
   applyPortfolioTaxImportBatchAction,
   rejectPortfolioTaxImportBatchAction,
+  rejectPortfolioTaxImportRowAction,
   type PortfolioTaxImportFormState,
   stageCryptoTaxImportCsvAction,
 } from './tax-import-actions';
@@ -203,10 +204,15 @@ function TaxImportBatchListItem({
     !readOnly &&
     batch.status === 'STAGED' &&
     batch.rows.length > 0 &&
-    batch.rows.every((row) => row.status === 'READY');
+    batch.rows.some((row) => row.status === 'READY') &&
+    batch.rows.every(
+      (row) => row.status === 'READY' || row.status === 'IGNORED',
+    );
   const hasBlockedRows =
     batch.status === 'STAGED' &&
-    batch.rows.some((row) => row.status !== 'READY');
+    batch.rows.some(
+      (row) => row.status !== 'READY' && row.status !== 'IGNORED',
+    );
 
   return (
     <li className="space-y-4 px-4 py-4">
@@ -238,7 +244,13 @@ function TaxImportBatchListItem({
           Corrigez ou retirez les lignes en erreur avant d’appliquer cet import.
         </p>
       ) : null}
-      <TaxImportRowPreview rows={batch.rows} />
+      <TaxImportRowPreview
+        accountId={accountId}
+        batchId={batch.id}
+        batchStatus={batch.status}
+        readOnly={readOnly}
+        rows={batch.rows}
+      />
     </li>
   );
 }
@@ -324,8 +336,16 @@ function RejectTaxImportBatchForm({
 }
 
 function TaxImportRowPreview({
+  accountId,
+  batchId,
+  batchStatus,
+  readOnly,
   rows,
 }: {
+  accountId: string;
+  batchId: string;
+  batchStatus: PortfolioTaxImportStatus;
+  readOnly: boolean;
   rows: readonly PortfolioTaxImportRowSummary[];
 }) {
   if (rows.length === 0) {
@@ -389,9 +409,21 @@ function TaxImportRowPreview({
                   {normalizedData.feeAmount ?? '—'}
                 </td>
                 <td className="px-3 py-2">
-                  <span className="text-muted-foreground">
-                    {formatTaxImportRowStatus(row.status)}
-                  </span>
+                  <div className="space-y-2">
+                    <span className="text-muted-foreground">
+                      {formatTaxImportRowStatus(row.status)}
+                    </span>
+                    {!readOnly &&
+                    batchStatus === 'STAGED' &&
+                    row.status !== 'APPLIED' &&
+                    row.status !== 'IGNORED' ? (
+                      <RejectTaxImportRowForm
+                        accountId={accountId}
+                        batchId={batchId}
+                        rowId={row.id}
+                      />
+                    ) : null}
+                  </div>
                   {row.errorMessage ? (
                     <span className="block text-destructive">
                       {row.errorMessage}
@@ -404,6 +436,49 @@ function TaxImportRowPreview({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function RejectTaxImportRowForm({
+  accountId,
+  batchId,
+  rowId,
+}: {
+  accountId: string;
+  batchId: string;
+  rowId: string;
+}) {
+  const [state, formAction, pending] = useActionState(
+    rejectPortfolioTaxImportRowAction,
+    INITIAL_TAX_IMPORT_FORM_STATE,
+  );
+
+  useActionStateFeedback(state);
+
+  return (
+    <form action={formAction} className="space-y-1">
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="batchId" value={batchId} />
+      <input type="hidden" name="rowId" value={rowId} />
+      <ActionButton
+        type="submit"
+        variant="subtle"
+        size="compact"
+        disabled={pending}
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <XCircle aria-hidden="true" className="h-4 w-4" />
+          )
+        }
+      >
+        Ignorer la ligne
+      </ActionButton>
+      {state.status === 'error' && state.message ? (
+        <p className="text-xs text-destructive">{state.message}</p>
+      ) : null}
+    </form>
   );
 }
 

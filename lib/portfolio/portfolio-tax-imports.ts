@@ -47,6 +47,17 @@ export type RejectPortfolioTaxImportBatchResult =
       ok: false;
     };
 
+export type RejectPortfolioTaxImportRowResult =
+  | {
+      batchId: string;
+      ok: true;
+      rowId: string;
+    }
+  | {
+      code: 'ROW_NOT_FOUND';
+      ok: false;
+    };
+
 /**
  * Parses a crypto CSV and stages every row for user review.
  *
@@ -162,6 +173,35 @@ export async function rejectPortfolioTaxImportBatch(input: {
     batchId: input.batchId,
     ignoredRows: rejectableRowIds.length,
     ok: true,
+  };
+}
+
+/**
+ * Ignores one staged import row without touching the rest of the batch.
+ *
+ * @param input Scoped profile, batch, and row identifiers.
+ * @returns Row rejection result, or a stable error when inaccessible.
+ */
+export async function rejectPortfolioTaxImportRow(input: {
+  batchId: string;
+  profileId: string;
+  rowId: string;
+}): Promise<RejectPortfolioTaxImportRowResult> {
+  const updatedRows = await updatePrismaPortfolioTaxImportRowsStatus({
+    batchId: input.batchId,
+    profileId: input.profileId,
+    rowIds: [input.rowId],
+    status: 'IGNORED',
+  });
+
+  if (updatedRows === 0) {
+    return { code: 'ROW_NOT_FOUND', ok: false };
+  }
+
+  return {
+    batchId: input.batchId,
+    ok: true,
+    rowId: input.rowId,
   };
 }
 
