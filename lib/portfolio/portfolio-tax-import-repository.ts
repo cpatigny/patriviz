@@ -125,6 +125,29 @@ export async function listPrismaPortfolioTaxImportBatchesByProfileId(
 }
 
 /**
+ * Lists fiscal import batches scoped to one active account owned by a profile.
+ *
+ * @param input Scoped profile and account identifiers.
+ * @returns Recent account import batches sorted newest first.
+ */
+export async function listPrismaPortfolioTaxImportBatchesByAccountIdForProfile(input: {
+  accountId: string;
+  profileId: string;
+}): Promise<PortfolioTaxImportBatchSummary[]> {
+  return prisma.portfolioTaxImportBatch.findMany({
+    orderBy: { createdAt: 'desc' },
+    select: portfolioTaxImportBatchSelect,
+    where: {
+      portfolioAccountId: input.accountId,
+      portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+        input.profileId,
+      ),
+      profileId: input.profileId,
+    },
+  });
+}
+
+/**
  * Loads one import batch and its staged rows for the owning profile.
  *
  * @param input Scoped profile and batch identifiers.

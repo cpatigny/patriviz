@@ -1,0 +1,123 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+
+import {
+  actionErrorState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import {
+  applyPortfolioTaxImportBatch,
+  stageCryptoTaxImportCsv,
+} from '@/lib/portfolio/portfolio-tax-imports';
+
+export type PortfolioTaxImportFormState = {
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+const MIN_CSV_TEXT_LENGTH = 10;
+
+/**
+ * Stages a crypto fiscal-history CSV for review on the current account.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing validation or staging result.
+ */
+export async function stageCryptoTaxImportCsvAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const csvText = getRequiredFormString(formData, 'csvText');
+  const fileName = getOptionalFormString(formData, 'fileName');
+
+  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+    return actionErrorState({
+      message: 'Collez un CSV crypto valide avant de lancer l’import.',
+    });
+  }
+
+  const batch = await stageCryptoTaxImportCsv({
+    fileName,
+    portfolioAccountId: accountId,
+    profileId: currentProfile.profile.id,
+    text: csvText,
+  });
+
+  if (!batch) {
+    return actionErrorState({
+      message: 'Ce compte est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+  });
+}
+
+/**
+ * Applies one staged fiscal import batch to account fiscal history.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing apply result.
+ */
+export async function applyPortfolioTaxImportBatchAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const batchId = getRequiredFormString(formData, 'batchId');
+
+  if (!accountId || !batchId) {
+    return actionErrorState({
+      message: 'L’import fiscal ciblé est invalide.',
+    });
+  }
+
+  const result = await applyPortfolioTaxImportBatch({
+    batchId,
+    profileId: currentProfile.profile.id,
+  });
+
+  if (!result.ok) {
+    return actionErrorState({
+      message:
+        result.code === 'MISSING_ACCOUNT_SCOPE'
+          ? 'Cet import doit être associé à un compte avant application.'
+          : 'Cet import fiscal est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: `${result.appliedRows} ligne${result.appliedRows > 1 ? 's' : ''} appliquée${result.appliedRows > 1 ? 's' : ''}.`,
+  });
+}
+
+function getRequiredFormString(formData: FormData, name: string) {
+  const value = formData.get(name);
+
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function getOptionalFormString(formData: FormData, name: string) {
+  const value = getRequiredFormString(formData, name);
+
+  return value ? value : null;
+}
+
+function revalidateTaxImportPaths(accountId: string) {
+  revalidatePath(getAccountRoute(accountId));
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(APP_ROUTES.accounts);
+}

@@ -34,6 +34,7 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
 const {
   createPrismaPortfolioTaxImportBatch,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile,
+  listPrismaPortfolioTaxImportBatchesByAccountIdForProfile,
   listPrismaPortfolioTaxImportBatchesByProfileId,
   updatePrismaPortfolioTaxImportBatchStatus,
   updatePrismaPortfolioTaxImportRowsStatus,
@@ -165,6 +166,31 @@ describe('portfolio tax import repository', () => {
       expect.objectContaining({
         orderBy: { createdAt: 'desc' },
         where: { profileId: 'profile-1' },
+      }),
+    );
+  });
+
+  it('lists active account import batches for one profile', async () => {
+    prisma.portfolioTaxImportBatch.findMany.mockResolvedValueOnce([
+      createBatchRow(),
+    ]);
+
+    await expect(
+      listPrismaPortfolioTaxImportBatchesByAccountIdForProfile({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject([{ id: 'batch-1', profileId: 'profile-1' }]);
+    expect(prisma.portfolioTaxImportBatch.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          portfolioAccountId: 'account-1',
+          portfolioAccount: expect.objectContaining({
+            isArchived: false,
+            profileId: 'profile-1',
+          }),
+          profileId: 'profile-1',
+        }),
       }),
     );
   });

@@ -23,6 +23,7 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimate,
   createPortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
+import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/portfolio-tax-import-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-tax-lot-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
@@ -39,6 +40,7 @@ import { getAccountDetailDescription } from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
 import { AccountTaxAssumptionsCard } from './account-tax-assumptions-card';
 import { AccountTaxHistoryCard } from './account-tax-history-card';
+import { AccountTaxImportCard } from './account-tax-import-card';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -77,25 +79,34 @@ export default async function AccountDetailPage({
     notFound();
   }
 
-  const [positionShells, transactions, valuationSnapshots, taxLots] =
-    await Promise.all([
-      listPrismaPortfolioPositionsByAccountIdForProfile(
-        currentProfile.profile.id,
-        account.id,
-      ),
-      listPrismaPortfolioTransactionsByAccountIdForProfile(
-        currentProfile.profile.id,
-        account.id,
-      ),
-      listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
-        currentProfile.profile.id,
-        account.id,
-      ),
-      listPrismaPortfolioTaxLotsByAccountIdForProfile({
-        accountId: account.id,
-        profileId: currentProfile.profile.id,
-      }),
-    ]);
+  const [
+    positionShells,
+    transactions,
+    valuationSnapshots,
+    taxLots,
+    taxImportBatches,
+  ] = await Promise.all([
+    listPrismaPortfolioPositionsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioTransactionsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+      currentProfile.profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioTaxLotsByAccountIdForProfile({
+      accountId: account.id,
+      profileId: currentProfile.profile.id,
+    }),
+    listPrismaPortfolioTaxImportBatchesByAccountIdForProfile({
+      accountId: account.id,
+      profileId: currentProfile.profile.id,
+    }),
+  ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
     transactions,
@@ -253,6 +264,12 @@ export default async function AccountDetailPage({
           positions={positionShells}
           readOnly={account.isArchived}
           taxLots={taxLots}
+        />
+
+        <AccountTaxImportCard
+          account={account}
+          importBatches={taxImportBatches}
+          readOnly={account.isArchived}
         />
 
         <AccountDetailContent

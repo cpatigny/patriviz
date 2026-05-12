@@ -1,0 +1,218 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import type {
+  ApplyPortfolioTaxImportBatchResult,
+  StageCryptoTaxImportCsvInput,
+} from '@/lib/portfolio/portfolio-tax-imports';
+import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
+
+import type { PortfolioTaxImportFormState } from './tax-import-actions';
+
+type RequireCurrentProfileMock = () => Promise<{
+  email: string;
+  profile: { displayName: string | null; id: string };
+  userId: string;
+}>;
+
+type StageCryptoTaxImportCsvMock = (
+  input: StageCryptoTaxImportCsvInput,
+) => Promise<PortfolioTaxImportBatchSummary | null>;
+
+type ApplyPortfolioTaxImportBatchMock = (input: {
+  batchId: string;
+  profileId: string;
+}) => Promise<ApplyPortfolioTaxImportBatchResult>;
+
+const requireCurrentProfileMock =
+  jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
+const stageCryptoTaxImportCsvMock =
+  jest.fn() as jest.MockedFunction<StageCryptoTaxImportCsvMock>;
+const applyPortfolioTaxImportBatchMock =
+  jest.fn() as jest.MockedFunction<ApplyPortfolioTaxImportBatchMock>;
+const revalidatePathMock = jest.fn();
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('next/cache', () => ({
+  revalidatePath: revalidatePathMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-tax-imports', () => ({
+  applyPortfolioTaxImportBatch: applyPortfolioTaxImportBatchMock,
+  stageCryptoTaxImportCsv: stageCryptoTaxImportCsvMock,
+}));
+
+describe('portfolio tax import actions', () => {
+  const initialState: PortfolioTaxImportFormState = {
+    message: null,
+    status: 'idle',
+  };
+
+  beforeEach(() => {
+    requireCurrentProfileMock.mockReset();
+    stageCryptoTaxImportCsvMock.mockReset();
+    applyPortfolioTaxImportBatchMock.mockReset();
+    revalidatePathMock.mockReset();
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+  });
+
+  it('stages a crypto CSV import and revalidates dependent pages', async () => {
+    stageCryptoTaxImportCsvMock.mockResolvedValue(createImportBatch());
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('csvText', 'date,type,amount\n2026-01-01,BUY,1000');
+    formData.set('fileName', 'crypto.csv');
+
+    const { stageCryptoTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageCryptoTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: '2 lignes importées pour revue.',
+      status: 'success',
+    });
+    expect(stageCryptoTaxImportCsvMock).toHaveBeenCalledWith({
+      fileName: 'crypto.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: 'date,type,amount\n2026-01-01,BUY,1000',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('rejects invalid CSV staging payloads before calling the service', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('csvText', 'too-short');
+
+    const { stageCryptoTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageCryptoTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Collez un CSV crypto valide avant de lancer l’import.',
+      status: 'error',
+    });
+    expect(stageCryptoTaxImportCsvMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an error when the staged CSV account is inaccessible', async () => {
+    stageCryptoTaxImportCsvMock.mockResolvedValue(null);
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('csvText', 'date,type,amount\n2026-01-01,BUY,1000');
+
+    const { stageCryptoTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageCryptoTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Ce compte est introuvable.',
+      status: 'error',
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('applies one staged import batch and revalidates dependent pages', async () => {
+    applyPortfolioTaxImportBatchMock.mockResolvedValue({
+      appliedRows: 1,
+      batchId: 'batch-1',
+      failedRows: 0,
+      ok: true,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { applyPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: '1 ligne appliquée.',
+      status: 'success',
+    });
+    expect(applyPortfolioTaxImportBatchMock).toHaveBeenCalledWith({
+      batchId: 'batch-1',
+      profileId: 'profile-1',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('rejects invalid apply payloads before calling the service', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+
+    const { applyPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'L’import fiscal ciblé est invalide.',
+      status: 'error',
+    });
+    expect(applyPortfolioTaxImportBatchMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a stable error when the import batch is not applicable', async () => {
+    applyPortfolioTaxImportBatchMock.mockResolvedValue({
+      code: 'MISSING_ACCOUNT_SCOPE',
+      ok: false,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { applyPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'Cet import doit être associé à un compte avant application.',
+      status: 'error',
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+});
+
+function createImportBatch(): PortfolioTaxImportBatchSummary {
+  return {
+    createdAt: new Date('2026-05-12T00:00:00.000Z'),
+    fileName: 'crypto.csv',
+    id: 'batch-1',
+    kind: 'CRYPTO_CSV',
+    portfolioAccountId: 'account-1',
+    profileId: 'profile-1',
+    rowCount: 2,
+    status: 'STAGED',
+    updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+  };
+}

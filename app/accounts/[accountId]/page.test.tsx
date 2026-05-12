@@ -14,6 +14,8 @@ const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
+const listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock =
+  jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const countPrismaPortfolioAccountDeletionBlockingDataMock =
@@ -70,6 +72,11 @@ jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
     listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-tax-import-repository', () => ({
+  listPrismaPortfolioTaxImportBatchesByAccountIdForProfile:
+    listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile:
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock,
@@ -124,6 +131,10 @@ jest.mock('./account-tax-history-card', () => ({
   ),
 }));
 
+jest.mock('./account-tax-import-card', () => ({
+  AccountTaxImportCard: () => <section>Import fiscal du compte</section>,
+}));
+
 describe('AccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -138,6 +149,9 @@ describe('AccountDetailPage', () => {
       [],
     );
     listPrismaPortfolioTaxLotsByAccountIdForProfileMock.mockResolvedValue([]);
+    listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
