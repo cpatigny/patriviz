@@ -374,6 +374,11 @@ function TaxCalculationMethodSection({
   currency: string;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
+  const completionHref = getPortfolioTaxMissingInputHref({
+    accountTaxAssumptionsHref: '#tax-assumptions',
+    missingInputs: calculationMethod.missingInputs,
+  });
+
   return (
     <span className="block">
       <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
@@ -453,6 +458,17 @@ function TaxCalculationMethodSection({
             .map(formatPortfolioTaxMissingInputRequirement)
             .join(', ')}
           .
+          {completionHref ? (
+            <>
+              {' '}
+              <a
+                href={completionHref}
+                className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              >
+                Modifier
+              </a>
+            </>
+          ) : null}
         </span>
       ) : null}
       <span className="mt-1 block text-xs leading-5">

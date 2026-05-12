@@ -301,6 +301,12 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText(/Données manquantes/i)).toHaveTextContent(
       /mode de sortie/i,
     );
+    expect(
+      screen
+        .getByText(/Données manquantes/i)
+        .closest('span')
+        ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
+    ).toBe('Modifier');
     expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
       0,
     );
