@@ -1441,6 +1441,16 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
   await expect(
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await expect(currentWealthCard).toContainText('3 600,00 €');
+  await expect(currentWealthCard).toContainText('3 437,20 €');
+  await expect(
+    currentWealthCard.getByRole('button', { name: 'Voir pourquoi' }),
+  ).toBeHidden();
 });
 
 test('after-tax estimate links missing fiscal assumptions to the account form', async ({
