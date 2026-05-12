@@ -15,6 +15,8 @@ type UpdatePortfolioTaxImportRowsStatusMock =
   typeof PortfolioTaxImportRepositoryModule.updatePrismaPortfolioTaxImportRowsStatus;
 type CreatePortfolioTaxLotMock =
   typeof PortfolioTaxLotRepositoryModule.createPrismaPortfolioTaxLot;
+type FindDuplicatePortfolioTaxLotMock =
+  typeof PortfolioTaxLotRepositoryModule.findPrismaDuplicatePortfolioTaxLotForProfile;
 type FindPortfolioPositionByLabelMock =
   typeof PortfolioPositionRepositoryModule.findPrismaPortfolioPositionByLabelForProfileAndAccount;
 
@@ -28,6 +30,8 @@ const updatePrismaPortfolioTaxImportRowsStatusMock =
   jest.fn() as jest.MockedFunction<UpdatePortfolioTaxImportRowsStatusMock>;
 const createPrismaPortfolioTaxLotMock =
   jest.fn() as jest.MockedFunction<CreatePortfolioTaxLotMock>;
+const findPrismaDuplicatePortfolioTaxLotForProfileMock =
+  jest.fn() as jest.MockedFunction<FindDuplicatePortfolioTaxLotMock>;
 const findPrismaPortfolioPositionByLabelForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPortfolioPositionByLabelMock>;
 
@@ -43,6 +47,8 @@ jest.mock('./portfolio-tax-import-repository', () => ({
 
 jest.mock('./portfolio-tax-lot-repository', () => ({
   createPrismaPortfolioTaxLot: createPrismaPortfolioTaxLotMock,
+  findPrismaDuplicatePortfolioTaxLotForProfile:
+    findPrismaDuplicatePortfolioTaxLotForProfileMock,
 }));
 
 jest.mock('./portfolio-position-repository', () => ({
@@ -57,6 +63,8 @@ describe('portfolio tax import services', () => {
     updatePrismaPortfolioTaxImportBatchStatusMock.mockReset();
     updatePrismaPortfolioTaxImportRowsStatusMock.mockReset();
     createPrismaPortfolioTaxLotMock.mockReset();
+    findPrismaDuplicatePortfolioTaxLotForProfileMock.mockReset();
+    findPrismaDuplicatePortfolioTaxLotForProfileMock.mockResolvedValue(null);
     findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockReset();
   });
 
@@ -299,6 +307,91 @@ describe('portfolio tax import services', () => {
     );
     expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'APPLIED' }),
+    );
+  });
+
+  it('fails ready rows that duplicate existing fiscal history', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'crypto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-1',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1000.00',
+              costBasisAmount: '1000.00',
+              feeAmount: '12.50',
+              kind: 'CRYPTO_ACQUISITION',
+              productType: 'CRYPTO_ASSET',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Montant: '1000,00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    findPrismaDuplicatePortfolioTaxLotForProfileMock.mockResolvedValueOnce({
+      acquiredAt: new Date('2026-01-10T00:00:00.000Z'),
+      amount: '1000.00',
+      availableAt: null,
+      costBasisAmount: '1000.00',
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      currency: 'EUR',
+      disposedAt: null,
+      feeAmount: '12.50',
+      id: 'tax-lot-1',
+      kind: 'CRYPTO_ACQUISITION',
+      metadata: null,
+      notes: null,
+      portfolioAccountId: 'account-1',
+      portfolioPositionId: null,
+      productType: 'CRYPTO_ASSET',
+      quantity: null,
+      socialContributionsPaidAmount: null,
+      sourceTransactionId: null,
+      taxableProductAmount: null,
+      taxRegime: 'CAPITAL_GAINS',
+      unitPrice: null,
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      appliedRows: 0,
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage:
+          'Donnée fiscale déjà présente : ignorez cette ligne ou corrigez le CSV.',
+        rowIds: ['row-1'],
+        status: 'ERROR',
+      }),
+    );
+    expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'FAILED' }),
     );
   });
 

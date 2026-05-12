@@ -12,7 +12,10 @@ import {
   parseCryptoTaxImportCsv,
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
-import { createPrismaPortfolioTaxLot } from './portfolio-tax-lot-repository';
+import {
+  createPrismaPortfolioTaxLot,
+  findPrismaDuplicatePortfolioTaxLotForProfile,
+} from './portfolio-tax-lot-repository';
 import {
   createPrismaPortfolioTaxImportBatch,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile,
@@ -308,6 +311,20 @@ async function applyReadyTaxImportRows(input: {
     if (taxLotInputResult.status === 'error') {
       invalidReadyRows.push({
         errorMessage: taxLotInputResult.errorMessage,
+        rowId: row.id,
+      });
+      failedRows += 1;
+      continue;
+    }
+
+    const existingTaxLot = await findPrismaDuplicatePortfolioTaxLotForProfile(
+      taxLotInputResult.input,
+    );
+
+    if (existingTaxLot) {
+      invalidReadyRows.push({
+        errorMessage:
+          'Donnée fiscale déjà présente : ignorez cette ligne ou corrigez le CSV.',
         rowId: row.id,
       });
       failedRows += 1;

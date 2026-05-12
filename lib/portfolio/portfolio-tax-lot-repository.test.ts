@@ -12,6 +12,7 @@ jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
     portfolioTaxLot: {
+      findFirst: jest.fn(),
       findMany: jest.fn(),
     },
   },
@@ -21,12 +22,14 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
   prisma: {
     $transaction: jest.MockedFunction<TransactionMock>;
     portfolioTaxLot: {
+      findFirst: jest.MockedFunction<FindFirstTaxLotMock>;
       findMany: jest.MockedFunction<FindManyMock>;
     };
   };
 };
 const {
   createPrismaPortfolioTaxLot,
+  findPrismaDuplicatePortfolioTaxLotForProfile,
   listPrismaPortfolioTaxLotsByAccountIdForProfile,
 } = jest.requireActual<typeof PortfolioTaxLotRepositoryModule>(
   './portfolio-tax-lot-repository',
@@ -34,6 +37,7 @@ const {
 const prismaMock = prisma as {
   $transaction: jest.MockedFunction<TransactionMock>;
   portfolioTaxLot: {
+    findFirst: jest.MockedFunction<FindFirstTaxLotMock>;
     findMany: jest.MockedFunction<FindManyMock>;
   };
 };
@@ -43,6 +47,7 @@ type TransactionMock = (
   callback: (client: unknown) => unknown,
 ) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<{ id: string } | null>;
+type FindFirstTaxLotMock = (args: unknown) => Promise<unknown | null>;
 type CreateTaxLotMock = (args: unknown) => Promise<unknown>;
 
 describe('portfolio tax lot repository', () => {
@@ -136,6 +141,49 @@ describe('portfolio tax lot repository', () => {
           id: 'account-1',
           isArchived: false,
           profileId: 'profile-1',
+        }),
+      }),
+    );
+  });
+
+  it('finds a duplicate tax lot within an owned account', async () => {
+    prismaMock.portfolioTaxLot.findFirst.mockResolvedValueOnce(
+      createTaxLotRow({
+        amount: createDecimal('1000'),
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+      }),
+    );
+
+    await expect(
+      findPrismaDuplicatePortfolioTaxLotForProfile({
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        amount: '1000.00',
+        costBasisAmount: '1000.00',
+        feeAmount: '12.50',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        portfolioAccountId: 'account-1',
+        portfolioPositionId: 'position-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      amount: '1000',
+      kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+    });
+    expect(prismaMock.portfolioTaxLot.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+          amount: '1000.00',
+          costBasisAmount: '1000.00',
+          currency: 'EUR',
+          feeAmount: '12.50',
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+          portfolioAccount: expect.objectContaining({
+            isArchived: false,
+            profileId: 'profile-1',
+          }),
+          portfolioAccountId: 'account-1',
+          portfolioPositionId: 'position-1',
         }),
       }),
     );

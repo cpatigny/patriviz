@@ -124,6 +124,29 @@ export async function createPrismaPortfolioTaxLot(
 }
 
 /**
+ * Finds an existing tax lot that represents the same persisted fiscal fact.
+ *
+ * @param input Normalized tax-lot payload to compare within an owned account.
+ * @returns Matching tax lot, or `null` when no duplicate is present or the
+ * account is inaccessible.
+ */
+export async function findPrismaDuplicatePortfolioTaxLotForProfile(
+  input: PersistPortfolioTaxLotInput,
+): Promise<PortfolioTaxLotSummary | null> {
+  const taxLot = await prisma.portfolioTaxLot.findFirst({
+    select: portfolioTaxLotSelect,
+    where: {
+      ...getPortfolioTaxLotDuplicateWhere(input),
+      portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+        input.profileId,
+      ),
+    },
+  });
+
+  return taxLot ? mapPortfolioTaxLot(taxLot) : null;
+}
+
+/**
  * Updates one tax lot for an active account owned by a profile.
  *
  * @param input Normalized tax-lot payload and scoped tax-lot identifier.
@@ -274,6 +297,30 @@ function getPortfolioTaxLotWriteData(
     ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
     notes: nullable(input.notes),
     portfolioAccountId,
+    portfolioPositionId: nullable(input.portfolioPositionId),
+    productType: nullable(input.productType),
+    quantity: nullable(input.quantity),
+    socialContributionsPaidAmount: nullable(
+      input.socialContributionsPaidAmount,
+    ),
+    sourceTransactionId: nullable(input.sourceTransactionId),
+    taxableProductAmount: nullable(input.taxableProductAmount),
+    taxRegime: input.taxRegime ?? 'UNKNOWN',
+    unitPrice: nullable(input.unitPrice),
+  };
+}
+
+function getPortfolioTaxLotDuplicateWhere(input: PersistPortfolioTaxLotInput) {
+  return {
+    acquiredAt: input.acquiredAt,
+    amount: nullable(input.amount),
+    availableAt: nullable(input.availableAt),
+    costBasisAmount: nullable(input.costBasisAmount),
+    currency: input.currency ?? 'EUR',
+    disposedAt: nullable(input.disposedAt),
+    feeAmount: nullable(input.feeAmount),
+    kind: input.kind,
+    portfolioAccountId: input.portfolioAccountId,
     portfolioPositionId: nullable(input.portfolioPositionId),
     productType: nullable(input.productType),
     quantity: nullable(input.quantity),
