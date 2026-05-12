@@ -55,6 +55,10 @@ describe('portfolio tax lot repository', () => {
       createTaxLotRow({
         amount: createDecimal('1000'),
         kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        metadata: {
+          recordedAt: '2026-05-12T00:00:00.000Z',
+          source: 'USER_MANUAL_CORRECTION',
+        },
       }),
     ]);
 
@@ -67,6 +71,10 @@ describe('portfolio tax lot repository', () => {
       {
         amount: '1000',
         kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        metadata: {
+          recordedAt: '2026-05-12T00:00:00.000Z',
+          source: 'USER_MANUAL_CORRECTION',
+        },
       },
     ]);
     expect(prismaMock.portfolioTaxLot.findMany).toHaveBeenCalledWith(
@@ -170,6 +178,7 @@ function createDecimal(value: string) {
 function createTaxLotRow(input: {
   amount: { toString: () => string } | null;
   kind: string;
+  metadata?: Record<string, unknown> | null;
   productType?: string | null;
   taxRegime?: string;
 }) {
@@ -184,6 +193,7 @@ function createTaxLotRow(input: {
     feeAmount: null,
     id: 'tax-lot-1',
     kind: input.kind,
+    metadata: input.metadata ?? null,
     notes: null,
     portfolioAccountId: 'account-1',
     portfolioPositionId: null,

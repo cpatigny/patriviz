@@ -154,6 +154,7 @@ export type PortfolioTaxLotSummary = {
   feeAmount: string | null;
   id: string;
   kind: PortfolioTaxLotKind;
+  metadata?: PortfolioTaxLotMetadata | null;
   notes: string | null;
   portfolioAccountId: string;
   portfolioPositionId: string | null;
@@ -166,6 +167,22 @@ export type PortfolioTaxLotSummary = {
   unitPrice: string | null;
   updatedAt: Date;
 };
+
+/**
+ * Structured metadata attached to manually entered or imported fiscal history.
+ *
+ * The top-level source fields describe where the history came from. Nested
+ * sections are optional and account-type specific so the app can preserve
+ * facts needed by future calculators without persisting derived tax amounts.
+ */
+export type PortfolioTaxLotMetadata = {
+  cryptoDisposal?: {
+    globalAcquisitionCostAmount?: string | null;
+    globalPortfolioValueBeforeDisposalAmount?: string | null;
+  };
+  recordedAt?: string;
+  source?: string;
+} & Record<string, unknown>;
 
 export type PortfolioPositionLatestValuationSummary = {
   portfolioPositionId: string;

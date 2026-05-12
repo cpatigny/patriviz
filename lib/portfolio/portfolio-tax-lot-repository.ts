@@ -8,6 +8,7 @@ import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioTaxLotKind,
+  PortfolioTaxLotMetadata,
   PortfolioTaxLotProductType,
   PortfolioTaxLotRegime,
   PortfolioTaxLotSummary,
@@ -203,6 +204,7 @@ const portfolioTaxLotSelect = {
   feeAmount: true,
   id: true,
   kind: true,
+  metadata: true,
   notes: true,
   portfolioAccountId: true,
   portfolioPositionId: true,
@@ -226,6 +228,7 @@ function mapPortfolioTaxLot(
     amount: decimalToString(taxLot.amount),
     costBasisAmount: decimalToString(taxLot.costBasisAmount),
     feeAmount: decimalToString(taxLot.feeAmount),
+    metadata: normalizePortfolioTaxLotMetadata(taxLot.metadata),
     quantity: decimalToString(taxLot.quantity),
     socialContributionsPaidAmount: decimalToString(
       taxLot.socialContributionsPaidAmount,
@@ -233,6 +236,22 @@ function mapPortfolioTaxLot(
     taxableProductAmount: decimalToString(taxLot.taxableProductAmount),
     unitPrice: decimalToString(taxLot.unitPrice),
   };
+}
+
+function normalizePortfolioTaxLotMetadata(
+  metadata: Prisma.JsonValue | null,
+): PortfolioTaxLotMetadata | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    return null;
+  }
+
+  const normalized: PortfolioTaxLotMetadata = {};
+
+  for (const [key, value] of Object.entries(metadata)) {
+    normalized[key] = value;
+  }
+
+  return normalized;
 }
 
 function decimalToString(value: { toString: () => string } | null) {
