@@ -38,6 +38,7 @@ import { AccountDetailContent } from './account-detail-content';
 import { getAccountDetailDescription } from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
 import { AccountTaxAssumptionsCard } from './account-tax-assumptions-card';
+import { AccountTaxHistoryCard } from './account-tax-history-card';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -245,6 +246,13 @@ export default async function AccountDetailPage({
         <AccountTaxAssumptionsCard
           account={account}
           readOnly={account.isArchived}
+        />
+
+        <AccountTaxHistoryCard
+          account={account}
+          positions={positionShells}
+          readOnly={account.isArchived}
+          taxLots={taxLots}
         />
 
         <AccountDetailContent

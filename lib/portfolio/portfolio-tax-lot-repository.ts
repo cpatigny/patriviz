@@ -140,6 +140,41 @@ export async function createPrismaPortfolioTaxLot(
   });
 }
 
+/**
+ * Deletes one tax lot for an active account owned by a profile.
+ *
+ * @param input Scoped identifiers for the profile, account, and tax lot.
+ * @returns True when a tax lot was deleted, otherwise false.
+ */
+export async function deletePrismaPortfolioTaxLot(input: {
+  accountId: string;
+  profileId: string;
+  taxLotId: string;
+}): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const taxLot = await transaction.portfolioTaxLot.findFirst({
+      select: { id: true },
+      where: {
+        id: input.taxLotId,
+        portfolioAccountId: input.accountId,
+        portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+          input.profileId,
+        ),
+      },
+    });
+
+    if (!taxLot) {
+      return false;
+    }
+
+    await transaction.portfolioTaxLot.delete({
+      where: { id: taxLot.id },
+    });
+
+    return true;
+  });
+}
+
 const portfolioTaxLotSelect = {
   acquiredAt: true,
   amount: true,

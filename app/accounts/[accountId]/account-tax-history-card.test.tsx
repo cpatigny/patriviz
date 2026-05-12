@@ -1,0 +1,128 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioPositionSummary,
+  PortfolioTaxLotSummary,
+} from '@/lib/types/portfolio';
+
+import { AccountTaxHistoryCard } from './account-tax-history-card';
+
+jest.mock('./tax-history-actions', () => ({
+  createPortfolioTaxHistoryAction: jest.fn(),
+  deletePortfolioTaxHistoryAction: jest.fn(),
+}));
+
+describe('AccountTaxHistoryCard', () => {
+  it('renders fiscal history entries and delete controls', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.brokerage }}
+        positions={[createPosition()]}
+        readOnly={false}
+        taxLots={[createTaxLot()]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Données fiscales utilisées pour l’estimation',
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText('Prix de revient de titres').length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText(/prix de revient 1000.00 EUR/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
+  });
+
+  it('renders life-insurance fiscal history choices', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{
+          id: 'account-1',
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    expect(screen.getByText('Prime avant 27/09/2017')).toBeTruthy();
+    expect(screen.getByLabelText(/Montant/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Type de donnée/i }));
+
+    expect(
+      screen.getByRole('option', { name: 'Produits taxables' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('option', {
+        name: 'Prélèvements sociaux déjà payés',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('does not render for unsupported tax history account kinds', () => {
+    const { container } = render(
+      <AccountTaxHistoryCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.livretA }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    expect(container.childElementCount).toBe(0);
+  });
+});
+
+function createPosition(): PortfolioPositionSummary {
+  return {
+    assetType: 'STOCK',
+    bondCouponRate: null,
+    bondIssuer: null,
+    bondMaturityDate: null,
+    bondNominalValue: null,
+    createdAt: new Date('2026-05-10T00:00:00.000Z'),
+    cryptoCustody: null,
+    cryptoNetwork: null,
+    fundProvider: null,
+    fundShareClass: null,
+    id: 'position-1',
+    isin: null,
+    isArchived: false,
+    label: 'Action test',
+    scpiSharePrice: null,
+    scpiWithdrawalPrice: null,
+    symbol: null,
+    updatedAt: new Date('2026-05-10T00:00:00.000Z'),
+  };
+}
+
+function createTaxLot(): PortfolioTaxLotSummary {
+  return {
+    acquiredAt: new Date('2026-05-10T00:00:00.000Z'),
+    amount: null,
+    availableAt: null,
+    costBasisAmount: '1000.00',
+    createdAt: new Date('2026-05-10T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: null,
+    id: 'tax-lot-1',
+    kind: 'SECURITY_ACQUISITION',
+    notes: 'Relevé annuel',
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: 'position-1',
+    productType: 'SECURITY',
+    quantity: '10.00000000',
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: null,
+    taxRegime: 'CAPITAL_GAINS',
+    unitPrice: null,
+    updatedAt: new Date('2026-05-10T00:00:00.000Z'),
+  };
+}

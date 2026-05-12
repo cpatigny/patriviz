@@ -118,6 +118,12 @@ jest.mock('./account-tax-assumptions-card', () => ({
   ),
 }));
 
+jest.mock('./account-tax-history-card', () => ({
+  AccountTaxHistoryCard: () => (
+    <section>Données fiscales utilisées pour l’estimation</section>
+  ),
+}));
+
 describe('AccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();

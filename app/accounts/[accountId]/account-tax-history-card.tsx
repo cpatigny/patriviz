@@ -1,0 +1,763 @@
+'use client';
+
+/**
+ * @fileoverview Manual fiscal-history corrections for account tax estimates.
+ */
+
+import { useActionState, useId, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+
+import { ActionButton } from '@/components/ui/action';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import { FormFieldLabel } from '@/components/ui/form-field-label';
+import { Input } from '@/components/ui/input';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+  PORTFOLIO_TAX_LOT_REGIMES,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountSummary,
+  PortfolioPositionSummary,
+  PortfolioTaxLotKind,
+  PortfolioTaxLotSummary,
+} from '@/lib/types/portfolio';
+import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+
+import { formatDate } from './account-detail-formatters';
+import {
+  PortfolioDateField,
+  getTodayDateInputValue,
+} from './portfolio-date-field';
+import {
+  createPortfolioTaxHistoryAction,
+  deletePortfolioTaxHistoryAction,
+  type DeletePortfolioTaxHistoryState,
+  type PortfolioTaxHistoryFormState,
+} from './tax-history-actions';
+
+const INITIAL_TAX_HISTORY_FORM_STATE: PortfolioTaxHistoryFormState = {
+  amountError: null,
+  dateError: null,
+  message: null,
+  quantityError: null,
+  status: 'idle',
+};
+
+const INITIAL_DELETE_TAX_HISTORY_STATE: DeletePortfolioTaxHistoryState = {
+  message: null,
+  status: 'idle',
+};
+
+type TaxHistoryKindOption = {
+  help: string;
+  kind: PortfolioTaxLotKind;
+  label: string;
+};
+
+type AccountTaxHistoryCardProps = {
+  account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  positions: readonly PortfolioPositionSummary[];
+  readOnly: boolean;
+  taxLots: readonly PortfolioTaxLotSummary[];
+};
+
+/**
+ * Renders manual fiscal-history entries that can improve account tax estimates.
+ *
+ * @param props Account, positions, existing tax history, and read-only state.
+ * @returns Fiscal-history card for the account detail page.
+ */
+export function AccountTaxHistoryCard({
+  account,
+  positions,
+  readOnly,
+  taxLots,
+}: AccountTaxHistoryCardProps) {
+  const kindOptions = getTaxHistoryKindOptions(account.kind);
+
+  if (kindOptions.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <CardLabel>Fiscalité</CardLabel>
+          <CardTitle size="lg">
+            Données fiscales utilisées pour l’estimation
+          </CardTitle>
+          <CardDescription>
+            Ajoutez uniquement les informations que Patriviz ne peut pas
+            reconstruire depuis les opérations du compte.
+          </CardDescription>
+        </div>
+
+        {readOnly ? null : (
+          <AccountTaxHistoryForm
+            accountId={account.id}
+            kindOptions={kindOptions}
+            positions={positions}
+          />
+        )}
+
+        <AccountTaxHistoryList
+          accountId={account.id}
+          readOnly={readOnly}
+          taxLots={taxLots}
+        />
+      </div>
+    </Card>
+  );
+}
+
+function AccountTaxHistoryForm({
+  accountId,
+  kindOptions,
+  positions,
+}: {
+  accountId: string;
+  kindOptions: readonly TaxHistoryKindOption[];
+  positions: readonly PortfolioPositionSummary[];
+}) {
+  const dateId = useId();
+  const kindId = useId();
+  const positionId = useId();
+  const amountId = useId();
+  const quantityId = useId();
+  const notesId = useId();
+  const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
+  const [selectedPositionId, setSelectedPositionId] = useState('');
+  const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
+  const [amount, setAmount] = useState('');
+  const [quantity, setQuantity] = useState('');
+  const [notes, setNotes] = useState('');
+  const [state, formAction, pending] = useActionState(
+    createPortfolioTaxHistoryAction,
+    INITIAL_TAX_HISTORY_FORM_STATE,
+  );
+  const selectedOption = kindOptions.find(
+    (option) => option.kind === selectedKind,
+  );
+  const amountFieldName = getAmountFieldName(selectedKind);
+  const disabled = pending;
+
+  useActionStateFeedback(state, {
+    onSuccess: () => {
+      queueMicrotask(() => {
+        setAmount('');
+        setQuantity('');
+        setNotes('');
+      });
+    },
+  });
+
+  return (
+    <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="kind" value={selectedKind} />
+      <input type="hidden" name={amountFieldName} value={amount} />
+      <input type="hidden" name="quantity" value={quantity} />
+      <input
+        type="hidden"
+        name="portfolioPositionId"
+        value={selectedPositionId}
+      />
+      <input
+        type="hidden"
+        name="productType"
+        value={getProductType(selectedKind)}
+      />
+      <input
+        type="hidden"
+        name="taxRegime"
+        value={getTaxRegime(selectedKind)}
+      />
+
+      <TaxHistoryKindField
+        disabled={disabled}
+        id={kindId}
+        kindOptions={kindOptions}
+        onValueChange={(nextKind) => {
+          setSelectedKind(nextKind);
+          setAmount('');
+          setQuantity('');
+        }}
+        value={selectedKind}
+      />
+
+      <PortfolioDateField
+        ariaLabel="Date de la donnée fiscale"
+        describedBy={state.dateError ? `${dateId}-error` : undefined}
+        disabled={disabled}
+        hiddenInputName="acquiredAt"
+        invalid={Boolean(state.dateError)}
+        label="Date"
+        value={acquiredAt}
+        onChange={setAcquiredAt}
+      />
+      {state.dateError ? (
+        <p
+          id={`${dateId}-error`}
+          className="text-sm text-destructive lg:col-span-2"
+        >
+          {state.dateError}
+        </p>
+      ) : null}
+
+      {requiresPosition(selectedKind) ? (
+        <PositionField
+          disabled={disabled}
+          id={positionId}
+          onValueChange={setSelectedPositionId}
+          positions={positions}
+          value={selectedPositionId}
+        />
+      ) : null}
+
+      <AmountField
+        disabled={disabled}
+        error={state.amountError}
+        help={selectedOption?.help ?? ''}
+        id={amountId}
+        label={getAmountLabel(selectedKind)}
+        onValueChange={setAmount}
+        value={amount}
+      />
+
+      {requiresQuantity(selectedKind) ? (
+        <QuantityField
+          disabled={disabled}
+          error={state.quantityError}
+          id={quantityId}
+          onValueChange={setQuantity}
+          value={quantity}
+        />
+      ) : null}
+
+      <div className="space-y-2 lg:col-span-2">
+        <FormFieldLabel htmlFor={notesId} optional>
+          Note
+        </FormFieldLabel>
+        <Input
+          id={notesId}
+          name="notes"
+          maxLength={500}
+          placeholder="Ex. Donnée reprise du relevé annuel"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          disabled={disabled}
+        />
+      </div>
+
+      <div className="flex items-end lg:col-span-2">
+        <ActionButton
+          type="submit"
+          variant="primary"
+          disabled={disabled}
+          iconStart={
+            pending ? (
+              <LoadingSpinner />
+            ) : (
+              <Plus aria-hidden="true" className="h-4 w-4" />
+            )
+          }
+        >
+          Ajouter
+        </ActionButton>
+      </div>
+    </form>
+  );
+}
+
+function TaxHistoryKindField({
+  disabled,
+  id,
+  kindOptions,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  kindOptions: readonly TaxHistoryKindOption[];
+  onValueChange: (value: PortfolioTaxLotKind) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id}>Type de donnée</FormFieldLabel>
+      <Select
+        value={value}
+        onValueChange={(nextValue) =>
+          onValueChange(nextValue as PortfolioTaxLotKind)
+        }
+      >
+        <SelectTrigger
+          id={id}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          disabled={disabled}
+          size="lg"
+        >
+          <SelectValue placeholder="Choisir un type">
+            {kindOptions.find((option) => option.kind === value)?.label}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          {kindOptions.map((option) => (
+            <SelectItem key={option.kind} value={option.kind} size="lg">
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function PositionField({
+  disabled,
+  id,
+  onValueChange,
+  positions,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  onValueChange: (value: string) => void;
+  positions: readonly PortfolioPositionSummary[];
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Position concernée
+      </FormFieldLabel>
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+      >
+        <SelectTrigger
+          id={id}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          disabled={disabled}
+          size="lg"
+        >
+          <SelectValue placeholder="Compte entier">
+            {positions.find((position) => position.id === value)?.label ??
+              'Compte entier'}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          <SelectItem value="" size="lg">
+            Compte entier
+          </SelectItem>
+          {positions.map((position) => (
+            <SelectItem key={position.id} value={position.id} size="lg">
+              {position.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+function AmountField({
+  disabled,
+  error,
+  help,
+  id,
+  label,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  help: string;
+  id: string;
+  label: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} required>
+        {label}
+      </FormFieldLabel>
+      <Input
+        id={id}
+        inputMode="decimal"
+        min={0}
+        step="0.01"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={error ? `${id}-error` : `${id}-help`}
+        aria-invalid={Boolean(error)}
+        disabled={disabled}
+        placeholder="Ex. 1000.00"
+      />
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
+        {help}
+      </p>
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function QuantityField({
+  disabled,
+  error,
+  id,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  id: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Quantité
+      </FormFieldLabel>
+      <Input
+        id={id}
+        inputMode="decimal"
+        min={0}
+        step="any"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={Boolean(error)}
+        disabled={disabled}
+        placeholder="Ex. 10"
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function AccountTaxHistoryList({
+  accountId,
+  readOnly,
+  taxLots,
+}: {
+  accountId: string;
+  readOnly: boolean;
+  taxLots: readonly PortfolioTaxLotSummary[];
+}) {
+  if (taxLots.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Aucun historique fiscal détaillé n’est encore disponible pour ce compte.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+      {taxLots.map((taxLot) => (
+        <li
+          key={taxLot.id}
+          className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-white">
+              {getTaxLotKindLabel(taxLot.kind)}
+            </p>
+            <p className="text-xs leading-5 text-muted-foreground">
+              {formatDate(taxLot.acquiredAt)} · {formatTaxLotAmounts(taxLot)}
+            </p>
+            {taxLot.notes ? (
+              <p className="text-xs leading-5 text-muted-foreground">
+                {taxLot.notes}
+              </p>
+            ) : null}
+          </div>
+          {readOnly ? null : (
+            <DeleteTaxHistoryButton
+              accountId={accountId}
+              taxLotId={taxLot.id}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DeleteTaxHistoryButton({
+  accountId,
+  taxLotId,
+}: {
+  accountId: string;
+  taxLotId: string;
+}) {
+  const [state, formAction, pending] = useActionState(
+    deletePortfolioTaxHistoryAction,
+    INITIAL_DELETE_TAX_HISTORY_STATE,
+  );
+
+  useActionStateFeedback(state);
+
+  return (
+    <form action={formAction}>
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="taxLotId" value={taxLotId} />
+      <ActionButton
+        type="submit"
+        variant="subtle"
+        size="compact"
+        disabled={pending}
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <Trash2 aria-hidden="true" className="h-4 w-4" />
+          )
+        }
+      >
+        Supprimer
+      </ActionButton>
+    </form>
+  );
+}
+
+function getTaxHistoryKindOptions(
+  accountKind: PortfolioAccountSummary['kind'],
+): TaxHistoryKindOption[] {
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pea
+  ) {
+    return [
+      {
+        help: 'Prix de revient total de la ligne, frais inclus si connus.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        label: 'Prix de revient de titres',
+      },
+      {
+        help: 'Prix de revient communiqué lors d’un transfert entrant.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.transferIn,
+        label: 'Transfert entrant avec prix de revient',
+      },
+    ];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
+    return [
+      {
+        help: 'Prix d’acquisition total de l’actif crypto.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
+        label: 'Acquisition crypto',
+      },
+    ];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
+    return [
+      {
+        help: 'Prime versée avant le 27/09/2017.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+        label: 'Prime avant 27/09/2017',
+      },
+      {
+        help: 'Prime versée à partir du 27/09/2017.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium,
+        label: 'Prime depuis 27/09/2017',
+      },
+      {
+        help: 'Produits imposables du contrat indiqués par l’assureur.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct,
+        label: 'Produits taxables',
+      },
+      {
+        help: 'Prélèvements sociaux déjà retenus par l’assureur.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid,
+        label: 'Prélèvements sociaux déjà payés',
+      },
+    ];
+  }
+
+  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
+    return [
+      {
+        help: 'Versement PER déduit du revenu imposable.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.perDeductedPayment,
+        label: 'Versement PER déduit',
+      },
+      {
+        help: 'Versement PER non déduit du revenu imposable.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.perNonDeductedPayment,
+        label: 'Versement PER non déduit',
+      },
+      {
+        help: 'Versement employeur affecté au PER.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.perEmployerPayment,
+        label: 'Versement employeur',
+      },
+    ];
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  ) {
+    return [
+      {
+        help: 'Versement, abondement ou participation affecté au plan.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment,
+        label: 'Versement épargne salariale',
+      },
+      {
+        help: 'Revenus ou plus-values indiqués par le gestionnaire.',
+        kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct,
+        label: 'Produits du plan',
+      },
+    ];
+  }
+
+  return [];
+}
+
+function getAmountFieldName(kind: string) {
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
+  ) {
+    return 'costBasisAmount';
+  }
+
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct
+  ) {
+    return 'taxableProductAmount';
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid) {
+    return 'socialContributionsPaidAmount';
+  }
+
+  return 'amount';
+}
+
+function getAmountLabel(kind: string) {
+  if (getAmountFieldName(kind) === 'costBasisAmount') {
+    return 'Prix de revient';
+  }
+
+  if (getAmountFieldName(kind) === 'taxableProductAmount') {
+    return 'Produits taxables';
+  }
+
+  if (getAmountFieldName(kind) === 'socialContributionsPaidAmount') {
+    return 'Prélèvements sociaux payés';
+  }
+
+  return 'Montant';
+}
+
+function requiresPosition(kind: string) {
+  return (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
+  );
+}
+
+function requiresQuantity(kind: string) {
+  return (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
+  );
+}
+
+function getProductType(kind: string) {
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition) {
+    return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset;
+  }
+
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
+  ) {
+    return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security;
+  }
+
+  return '';
+}
+
+function getTaxRegime(kind: string) {
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium) {
+    return PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePre2017;
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium) {
+    return PORTFOLIO_TAX_LOT_REGIMES.lifeInsurancePost2017;
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.perDeductedPayment) {
+    return PORTFOLIO_TAX_LOT_REGIMES.deductedContribution;
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.perNonDeductedPayment) {
+    return PORTFOLIO_TAX_LOT_REGIMES.nonDeductedContribution;
+  }
+
+  return '';
+}
+
+function getTaxLotKindLabel(kind: PortfolioTaxLotKind) {
+  const option = ALL_KIND_OPTIONS.find((candidate) => candidate.kind === kind);
+
+  return option?.label ?? kind;
+}
+
+function formatTaxLotAmounts(taxLot: PortfolioTaxLotSummary) {
+  return [
+    taxLot.amount ? `montant ${taxLot.amount} ${taxLot.currency}` : null,
+    taxLot.costBasisAmount
+      ? `prix de revient ${taxLot.costBasisAmount} ${taxLot.currency}`
+      : null,
+    taxLot.taxableProductAmount
+      ? `produits taxables ${taxLot.taxableProductAmount} ${taxLot.currency}`
+      : null,
+    taxLot.socialContributionsPaidAmount
+      ? `prélèvements déjà payés ${taxLot.socialContributionsPaidAmount} ${taxLot.currency}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const ALL_KIND_OPTIONS = [
+  ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.brokerage),
+  ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.crypto),
+  ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.lifeInsurance),
+  ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.per),
+  ...getTaxHistoryKindOptions(PORTFOLIO_ACCOUNT_KINDS.pee),
+] as const;

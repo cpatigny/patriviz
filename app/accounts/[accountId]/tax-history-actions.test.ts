@@ -1,0 +1,182 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import type { PortfolioTaxLotSummary } from '@/lib/types/portfolio';
+
+import type {
+  DeletePortfolioTaxHistoryState,
+  PortfolioTaxHistoryFormState,
+} from './tax-history-actions';
+
+type RequireCurrentProfileMock = () => Promise<{
+  email: string;
+  profile: { displayName: string | null; id: string };
+  userId: string;
+}>;
+
+type CreatePrismaPortfolioTaxLotMock = (input: {
+  acquiredAt: Date;
+  costBasisAmount?: string | null;
+  kind: string;
+  portfolioAccountId: string;
+  profileId: string;
+}) => Promise<PortfolioTaxLotSummary | null>;
+
+type DeletePrismaPortfolioTaxLotMock = (input: {
+  accountId: string;
+  profileId: string;
+  taxLotId: string;
+}) => Promise<boolean>;
+
+const requireCurrentProfileMock =
+  jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
+const createPrismaPortfolioTaxLotMock =
+  jest.fn() as jest.MockedFunction<CreatePrismaPortfolioTaxLotMock>;
+const deletePrismaPortfolioTaxLotMock =
+  jest.fn() as jest.MockedFunction<DeletePrismaPortfolioTaxLotMock>;
+const revalidatePathMock = jest.fn();
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('next/cache', () => ({
+  revalidatePath: revalidatePathMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
+  createPrismaPortfolioTaxLot: createPrismaPortfolioTaxLotMock,
+  deletePrismaPortfolioTaxLot: deletePrismaPortfolioTaxLotMock,
+}));
+
+describe('portfolio tax history actions', () => {
+  const initialCreateState: PortfolioTaxHistoryFormState = {
+    amountError: null,
+    dateError: null,
+    message: null,
+    quantityError: null,
+    status: 'idle',
+  };
+  const initialDeleteState: DeletePortfolioTaxHistoryState = {
+    message: null,
+    status: 'idle',
+  };
+
+  beforeEach(() => {
+    requireCurrentProfileMock.mockReset();
+    createPrismaPortfolioTaxLotMock.mockReset();
+    deletePrismaPortfolioTaxLotMock.mockReset();
+    revalidatePathMock.mockReset();
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+  });
+
+  it('creates one fiscal history entry and revalidates dependent pages', async () => {
+    createPrismaPortfolioTaxLotMock.mockResolvedValue(createTaxLot());
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('costBasisAmount', '1000.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      dateError: null,
+      message: 'Donnée fiscale ajoutée.',
+      quantityError: null,
+      status: 'success',
+    });
+    expect(createPrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        costBasisAmount: '1000.00',
+        kind: 'SECURITY_ACQUISITION',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('returns validation feedback for invalid creation payloads', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', 'bad-date');
+    formData.set('costBasisAmount', '1000.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toMatchObject({
+      dateError: 'La date est invalide.',
+      status: 'error',
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+  });
+
+  it('deletes one fiscal history entry and revalidates dependent pages', async () => {
+    deletePrismaPortfolioTaxLotMock.mockResolvedValue(true);
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('taxLotId', 'tax-lot-1');
+
+    const { deletePortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      deletePortfolioTaxHistoryAction(initialDeleteState, formData),
+    ).resolves.toEqual({
+      message: 'Donnée fiscale supprimée.',
+      status: 'success',
+    });
+    expect(deletePrismaPortfolioTaxLotMock).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      profileId: 'profile-1',
+      taxLotId: 'tax-lot-1',
+    });
+  });
+});
+
+function createTaxLot(): PortfolioTaxLotSummary {
+  return {
+    acquiredAt: new Date('2026-05-10T00:00:00.000Z'),
+    amount: null,
+    availableAt: null,
+    costBasisAmount: '1000.00',
+    createdAt: new Date('2026-05-10T00:00:00.000Z'),
+    currency: 'EUR',
+    disposedAt: null,
+    feeAmount: null,
+    id: 'tax-lot-1',
+    kind: 'SECURITY_ACQUISITION',
+    notes: null,
+    portfolioAccountId: 'account-1',
+    portfolioPositionId: null,
+    productType: null,
+    quantity: null,
+    socialContributionsPaidAmount: null,
+    sourceTransactionId: null,
+    taxableProductAmount: null,
+    taxRegime: 'UNKNOWN',
+    unitPrice: null,
+    updatedAt: new Date('2026-05-10T00:00:00.000Z'),
+  };
+}

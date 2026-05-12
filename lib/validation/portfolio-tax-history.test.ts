@@ -1,0 +1,96 @@
+import { describe, expect, it } from '@jest/globals';
+
+import {
+  CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS,
+  parseCreatePortfolioTaxHistoryFormData,
+  parseDeletePortfolioTaxHistoryFormData,
+} from './portfolio-tax-history';
+
+describe('portfolio tax history validation', () => {
+  it('normalizes a valid security acquisition correction', () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('portfolioPositionId', 'position-1');
+    formData.set('costBasisAmount', '1000.50');
+    formData.set('quantity', '10.12345678');
+    formData.set('productType', 'SECURITY');
+    formData.set('taxRegime', 'CAPITAL_GAINS');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+      data: expect.objectContaining({
+        accountId: 'account-1',
+        acquiredAt: new Date('2026-05-10T00:00:00.000Z'),
+        costBasisAmount: '1000.50',
+        kind: 'SECURITY_ACQUISITION',
+        portfolioPositionId: 'position-1',
+        productType: 'SECURITY',
+        quantity: '10.12345678',
+        taxRegime: 'CAPITAL_GAINS',
+      }),
+      ok: true,
+    });
+  });
+
+  it('requires the amount field matching the selected tax history kind', () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'LIFE_INSURANCE_PRODUCT');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('amount', '1000.00');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredAmount,
+      ok: false,
+    });
+  });
+
+  it('rejects invalid dates and quantities', () => {
+    const invalidDateFormData = new FormData();
+
+    invalidDateFormData.set('accountId', 'account-1');
+    invalidDateFormData.set('kind', 'CRYPTO_ACQUISITION');
+    invalidDateFormData.set('acquiredAt', '10/05/2026');
+    invalidDateFormData.set('costBasisAmount', '1000.00');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(invalidDateFormData)).toEqual(
+      {
+        code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidDate,
+        ok: false,
+      },
+    );
+
+    const invalidQuantityFormData = new FormData();
+
+    invalidQuantityFormData.set('accountId', 'account-1');
+    invalidQuantityFormData.set('kind', 'CRYPTO_ACQUISITION');
+    invalidQuantityFormData.set('acquiredAt', '2026-05-10');
+    invalidQuantityFormData.set('costBasisAmount', '1000.00');
+    invalidQuantityFormData.set('quantity', '0.123456789');
+
+    expect(
+      parseCreatePortfolioTaxHistoryFormData(invalidQuantityFormData),
+    ).toEqual({
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidQuantity,
+      ok: false,
+    });
+  });
+
+  it('normalizes delete payloads', () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('taxLotId', 'tax-lot-1');
+
+    expect(parseDeletePortfolioTaxHistoryFormData(formData)).toEqual({
+      data: {
+        accountId: 'account-1',
+        taxLotId: 'tax-lot-1',
+      },
+      ok: true,
+    });
+  });
+});
