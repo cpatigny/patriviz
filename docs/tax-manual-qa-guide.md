@@ -55,6 +55,9 @@ total acquisition portefeuille` et `valeur portefeuille avant cession`.
 7. Tester aussi un CSV invalide : la ligne doit apparaître `en erreur`, le
    bouton `Appliquer` ne doit pas être proposé, et `Ignorer` doit passer le
    batch en `ignoré`.
+8. Tester un CSV mixte avec une ligne valide et une ligne invalide : ignorer
+   seulement la ligne invalide, puis vérifier que `Appliquer` devient
+   disponible pour la ligne valide restante.
 
 ## Scénarios spécifiques
 
