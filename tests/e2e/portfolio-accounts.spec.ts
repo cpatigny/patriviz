@@ -2196,6 +2196,21 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(
     partialAccountsDrawer.getByText('Données utilisées'),
   ).toBeVisible();
+  await expect(partialAccountsDrawer.getByText('Scénario')).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/retrait total aujourd.hui/i),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText('Fiabilité', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/Statut : partiel/i),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(
+      /Compl.tude des donn.es fiscales : partielle/i,
+    ),
+  ).toBeVisible();
   await expect(
     partialAccountsDrawer
       .getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i)
@@ -2220,6 +2235,15 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     nonEstimableAccountsDrawer.getByText(/prix de revient incomplet/i),
+  ).toBeVisible();
+  await expect(nonEstimableAccountsDrawer.getByText('Scénario')).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByText(/Statut : partiel/i),
+  ).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByText(
+      /Compl.tude des donn.es fiscales : insuffisante/i,
+    ),
   ).toBeVisible();
   await expect(
     nonEstimableAccountsDrawer.getByText('Données à compléter'),
@@ -2255,6 +2279,18 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialGainsDrawer.getByText('Données utilisées').first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText('Scénario', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText(/retrait total aujourd.hui/i).first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText('Fiabilité', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText(/Statut : partiel/i).first(),
   ).toBeVisible();
   await expect(
     partialGainsDrawer
