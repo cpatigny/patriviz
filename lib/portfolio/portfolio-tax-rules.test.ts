@@ -273,6 +273,32 @@ describe('portfolio tax rules', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('keeps temporary fiscal wording out of user-facing tax copy', async () => {
+    const files = [
+      ...(await listRuntimeUiSourceFiles(['app', 'components'])),
+      'lib/portfolio/portfolio-tax-diagnostics.ts',
+      'lib/portfolio/portfolio-tax-estimates.ts',
+    ];
+    const forbiddenPatterns = [
+      /Non estimable en v1/i,
+      /Non estimable pour l[’']instant/i,
+      /pas encore mod[ée]lis[ée]/i,
+    ];
+    const offenders: string[] = [];
+
+    for (const file of files) {
+      const contents = await readTextFile(file);
+
+      for (const pattern of forbiddenPatterns) {
+        if (pattern.test(contents)) {
+          offenders.push(`${file}: ${pattern.source}`);
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
   it('runs fiscal checks in CI', async () => {
     const { readFile } = await import('node:fs/promises');
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
