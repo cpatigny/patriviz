@@ -88,6 +88,22 @@ const protectedPortfolioMutationRules = [
     pattern:
       /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioValuationSnapshot"/,
   },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio tax lot SQL writes',
+    pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioTaxLot"/,
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio tax import batch SQL writes',
+    pattern:
+      /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioTaxImportBatch"/,
+  },
+  {
+    allowedFiles: devOnlyPortfolioSqlFiles,
+    label: 'raw portfolio tax import row SQL writes',
+    pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioTaxImportRow"/,
+  },
 ];
 
 describe('portfolio mutation architecture', () => {
