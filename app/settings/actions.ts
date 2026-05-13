@@ -1,14 +1,11 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
-
 import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { updatePrismaProfileTaxSettings } from '@/lib/auth/profile-repository';
-import { APP_ROUTES } from '@/lib/constants/routes';
 import { parseProfileTaxSettingsFormData } from '@/lib/validation/profile-tax-settings';
 
 export type ProfileTaxSettingsFormState = {
@@ -68,10 +65,6 @@ export async function updateProfileTaxSettingsAction(
     taxHouseholdStatus: parsedFormData.data.taxHouseholdStatus,
     taxMarginalIncomeRate: parsedFormData.data.taxMarginalIncomeRate,
   });
-
-  revalidatePath(APP_ROUTES.settings);
-  revalidatePath(APP_ROUTES.dashboard);
-  revalidatePath(APP_ROUTES.accounts);
 
   return actionSuccessState({
     message: 'Paramètres fiscaux mis à jour.',

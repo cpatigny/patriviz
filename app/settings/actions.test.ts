@@ -28,13 +28,11 @@ type UpdateProfileTaxSettingsMock = (input: {
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
-type RevalidatePathMock = (path: string) => void;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const updateProfileTaxSettingsMock =
   jest.fn() as jest.MockedFunction<UpdateProfileTaxSettingsMock>;
-const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -42,10 +40,6 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/auth/profile-repository', () => ({
   updatePrismaProfileTaxSettings: updateProfileTaxSettingsMock,
-}));
-
-jest.mock('next/cache', () => ({
-  revalidatePath: revalidatePathMock,
 }));
 
 describe('updateProfileTaxSettingsAction', () => {
@@ -60,7 +54,6 @@ describe('updateProfileTaxSettingsAction', () => {
   beforeEach(() => {
     requireCurrentProfileMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
-    revalidatePathMock.mockReset();
   });
 
   it('updates the current profile tax settings', async () => {
@@ -87,9 +80,6 @@ describe('updateProfileTaxSettingsAction', () => {
       taxHouseholdStatus: 'COUPLE',
       taxMarginalIncomeRate: 'RATE_30',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/settings');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('rejects invalid household statuses before writing', async () => {
