@@ -517,7 +517,7 @@ function AmountField({
       <Input
         id={id}
         inputMode="decimal"
-        min={0}
+        min="0.01"
         step="0.01"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
@@ -561,7 +561,7 @@ function OptionalMoneyField({
       <Input
         id={id}
         inputMode="decimal"
-        min={0}
+        min="0.01"
         step="0.01"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
@@ -671,7 +671,7 @@ function QuantityField({
       <Input
         id={id}
         inputMode="decimal"
-        min={0}
+        min="0.00000001"
         step="any"
         value={value}
         onChange={(event) => onValueChange(event.target.value)}

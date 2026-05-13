@@ -47,6 +47,29 @@ describe('AccountTaxHistoryCard', () => {
     expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
   });
 
+  it('prevents zero manual fiscal-history amounts and quantities client-side', () => {
+    const { container } = render(
+      <AccountTaxHistoryCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.brokerage }}
+        positions={[createPosition()]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    const decimalInputs = Array.from(
+      container.querySelectorAll<HTMLInputElement>(
+        'input[inputmode="decimal"]',
+      ),
+    );
+
+    expect(decimalInputs.map((input) => input.getAttribute('min'))).toEqual([
+      '0.01',
+      '0.01',
+      '0.00000001',
+    ]);
+  });
+
   it('renders life-insurance fiscal history choices', () => {
     render(
       <AccountTaxHistoryCard
