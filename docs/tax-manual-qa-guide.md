@@ -106,13 +106,15 @@ reportables 2025` dans les données de calcul.
 10. Renseigner une colonne `position` avec un libellé inexistant : l’application
     doit afficher `Position introuvable` et proposer de corriger le CSV ou de
     laisser la colonne vide.
-11. Sur une ligne `Cession`, vérifier que la colonne `Données fiscales` affiche
+11. Tester aussi les libellés `Cash-out` et `Retrait fiat` dans la colonne
+    `type` : ils doivent être reconnus comme des cessions crypto.
+12. Sur une ligne `Cession`, vérifier que la colonne `Données fiscales` affiche
     le prix total d’acquisition du portefeuille et la valeur du portefeuille
     avant cession quand ces colonnes sont présentes.
-12. Tester une ligne `Cession` sans prix total d’acquisition du portefeuille ni
+13. Tester une ligne `Cession` sans prix total d’acquisition du portefeuille ni
     valeur du portefeuille avant cession : la revue d’import doit afficher que
     ces données crypto sont incomplètes et que l’estimation restera partielle.
-13. Tester une cession crypto incohérente : frais supérieurs au montant de
+14. Tester une cession crypto incohérente : frais supérieurs au montant de
     cession, puis montant net cédé supérieur à la valeur du portefeuille avant
     cession. La ligne doit passer `en erreur`, le batch ne doit pas être
     applicable tant que cette ligne n’est pas ignorée ou corrigée.
