@@ -10,6 +10,7 @@ jest.mock('./tax-import-actions', () => ({
   rejectPortfolioTaxImportRowAction: jest.fn(),
   stageBrokerageTaxImportCsvAction: jest.fn(),
   stageCryptoTaxImportCsvAction: jest.fn(),
+  stageEmployeeSavingsTaxImportCsvAction: jest.fn(),
   stageLifeInsuranceTaxImportCsvAction: jest.fn(),
 }));
 
@@ -102,6 +103,28 @@ describe('AccountTaxImportCard', () => {
     expect(
       screen.getByText(
         'Régime : assurance-vie avant 27/09/2017 · Support : unités de compte',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('renders employee savings CSV staging controls and availability dates', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-pee', kind: PORTFOLIO_ACCOUNT_KINDS.pee }}
+        importBatches={[createEmployeeSavingsImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Importer un historique fiscal épargne salariale'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/CSV épargne salariale/)).toBeTruthy();
+    expect(screen.getByText('Import CSV épargne salariale')).toBeTruthy();
+    expect(screen.getByText('Versement')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Disponible le : 2031-01-10 · Régime : épargne salariale bloquée · Support : épargne salariale',
       ),
     ).toBeTruthy();
   });
@@ -354,6 +377,34 @@ function createLifeInsuranceImportBatch(): PortfolioTaxImportBatchWithRows {
           taxRegime: 'LIFE_INSURANCE_PRE_2017',
         },
         rawData: { Montant: '800.00' },
+        rowIndex: 1,
+        status: 'READY',
+      },
+    ],
+  };
+}
+
+function createEmployeeSavingsImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    fileName: 'pee.csv',
+    id: 'batch-pee',
+    kind: 'EMPLOYEE_SAVINGS_CSV',
+    portfolioAccountId: 'account-pee',
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-pee',
+        normalizedData: {
+          acquiredAt: '2026-01-10',
+          amount: '1200.00',
+          availableAt: '2031-01-10',
+          kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+          positionLabel: 'PEE World',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        },
+        rawData: { Montant: '1200.00' },
         rowIndex: 1,
         status: 'READY',
       },

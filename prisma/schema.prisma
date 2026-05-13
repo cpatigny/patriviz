@@ -143,6 +143,7 @@ enum PortfolioTaxImportKind {
   BROKERAGE_CSV
   LIFE_INSURANCE_CSV
   CRYPTO_CSV
+  EMPLOYEE_SAVINGS_CSV
 }
 
 enum PortfolioTaxImportStatus {

@@ -121,6 +121,26 @@ calcul ou d’UI fiscale.
    que l’estimation après fiscalité utilise l’historique importé au lieu de
    rester partielle uniquement à cause du régime historique.
 
+## Import fiscal épargne salariale
+
+1. Ouvrir un compte PEE ou PERCO.
+2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
+   `date de disponibilité` et `note`.
+3. Tester une ligne `Participation`, `Intéressement`, `Abondement` ou
+   `Versement` avec date de disponibilité : elle doit être normalisée en
+   `Versement`.
+4. Tester une ligne `Produit` ou `Gain` : elle doit être normalisée en
+   `Produit` avec fiscalité limitée aux prélèvements sociaux.
+5. Cliquer sur `Préparer l’import`, vérifier le batch
+   `Import CSV épargne salariale`, la date `Disponible le`, le régime et le
+   support dans la colonne `Données fiscales`, puis cliquer sur `Appliquer`.
+6. Vérifier que l’historique fiscal contient la donnée importée et que le drawer
+   de méthode utilise les dates de disponibilité pour distinguer sommes
+   disponibles et bloquées.
+7. Tester un versement sans `date de disponibilité` : la ligne doit passer
+   `en erreur` et le batch ne doit pas être applicable tant que cette ligne
+   n’est pas ignorée ou corrigée.
+
 ## Scénarios spécifiques
 
 1. CTO complet : le PRU doit être calculé depuis les lots ou opérations.

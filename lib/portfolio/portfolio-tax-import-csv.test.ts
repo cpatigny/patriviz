@@ -7,6 +7,7 @@ import {
 import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
+  parseEmployeeSavingsTaxImportCsv,
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 
@@ -329,6 +330,64 @@ describe('portfolio tax import CSV parsers', () => {
           Montant: 'abc',
           Type: 'Inconnu',
         },
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('normalizes employee savings payment and product rows', () => {
+    expect(
+      parseEmployeeSavingsTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Date de disponibilité;Position;Note',
+          '2026-01-10;Participation;1200,00;2031-01-10;PEE World;Blocage 5 ans',
+          '2026-12-31;Produit;180,00;;PEE World;Gain estimé',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          acquiredAt: '2026-01-10',
+          amount: '1200.00',
+          availableAt: '2031-01-10',
+          kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment,
+          notes: 'Blocage 5 ans',
+          positionLabel: 'PEE World',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          acquiredAt: '2026-12-31',
+          amount: '180.00',
+          availableAt: null,
+          kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct,
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxableProductAmount: '180.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+        rowIndex: 2,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('keeps employee savings payments without availability date in error state', () => {
+    expect(
+      parseEmployeeSavingsTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Date de disponibilité',
+          '2026-01-10;Versement;1200,00;',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),

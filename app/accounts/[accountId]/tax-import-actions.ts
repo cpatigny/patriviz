@@ -14,6 +14,7 @@ import {
   rejectPortfolioTaxImportRow,
   stageBrokerageTaxImportCsv,
   stageCryptoTaxImportCsv,
+  stageEmployeeSavingsTaxImportCsv,
   stageLifeInsuranceTaxImportCsv,
 } from '@/lib/portfolio/portfolio-tax-imports';
 
@@ -155,6 +156,56 @@ export async function stageLifeInsuranceTaxImportCsvAction(
     return actionErrorState({
       message:
         'Le CSV assurance-vie n’a pas pu être lu. Vérifiez les colonnes date, type, montant et support.',
+    });
+  }
+
+  if (!batch) {
+    return actionErrorState({
+      message: 'Ce compte est introuvable.',
+    });
+  }
+
+  revalidateTaxImportPaths(accountId);
+
+  return actionSuccessState({
+    message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
+  });
+}
+
+/**
+ * Stages a PEE/PERCO fiscal-history CSV for review on the current account.
+ *
+ * @param _previousState Previous form state returned by useActionState.
+ * @param formData Raw browser form payload.
+ * @returns Form state describing validation or staging result.
+ */
+export async function stageEmployeeSavingsTaxImportCsvAction(
+  _previousState: PortfolioTaxImportFormState,
+  formData: FormData,
+): Promise<PortfolioTaxImportFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const accountId = getRequiredFormString(formData, 'accountId');
+  const csvText = getRequiredFormString(formData, 'csvText');
+  const fileName = getOptionalFormString(formData, 'fileName');
+
+  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+    return actionErrorState({
+      message:
+        'Collez un CSV épargne salariale valide avant de lancer l’import.',
+    });
+  }
+
+  const batch = await tryStageEmployeeSavingsTaxImportCsv({
+    fileName,
+    portfolioAccountId: accountId,
+    profileId: currentProfile.profile.id,
+    text: csvText,
+  });
+
+  if (batch === 'INVALID_CSV') {
+    return actionErrorState({
+      message:
+        'Le CSV épargne salariale n’a pas pu être lu. Vérifiez les colonnes date, type, montant et date de disponibilité.',
     });
   }
 
@@ -336,6 +387,16 @@ async function tryStageLifeInsuranceTaxImportCsv(
 ) {
   try {
     return await stageLifeInsuranceTaxImportCsv(input);
+  } catch {
+    return 'INVALID_CSV' as const;
+  }
+}
+
+async function tryStageEmployeeSavingsTaxImportCsv(
+  input: Parameters<typeof stageEmployeeSavingsTaxImportCsv>[0],
+) {
+  try {
+    return await stageEmployeeSavingsTaxImportCsv(input);
   } catch {
     return 'INVALID_CSV' as const;
   }

@@ -72,6 +72,23 @@ export function parseLifeInsuranceTaxImportCsv(
   );
 }
 
+/**
+ * Parses a PEE/PERCO fiscal-history CSV into import staging rows.
+ *
+ * @param input Raw CSV content and optional delimiter.
+ * @returns Staging rows containing raw data, normalized tax facts, or row-level
+ * validation errors.
+ */
+export function parseEmployeeSavingsTaxImportCsv(
+  input: ParsePortfolioTaxCsvInput,
+): PortfolioTaxImportRowInput[] {
+  const records = parseCsvRecords(input);
+
+  return records.map((record, index) =>
+    normalizeEmployeeSavingsTaxImportRecord(record, index + 1),
+  );
+}
+
 function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
   return parse(input.text, {
     bom: true,
@@ -270,6 +287,64 @@ function normalizeLifeInsuranceTaxImportRecord(
   };
 }
 
+function normalizeEmployeeSavingsTaxImportRecord(
+  record: CsvRecord,
+  rowIndex: number,
+): PortfolioTaxImportRowInput {
+  const acquiredAt = normalizeDate(readCsvValue(record, 'date'));
+  const amount = normalizeMoney(readCsvValue(record, 'montant'));
+  const kind = normalizeEmployeeSavingsTaxLotKind(readCsvValue(record, 'type'));
+
+  if (!acquiredAt || !amount || !kind) {
+    return {
+      errorMessage:
+        'Ligne épargne salariale invalide : date, type ou montant non reconnu.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const availableAt = normalizeDate(
+    readFirstCsvValue(record, [
+      'date de disponibilité',
+      'disponible le',
+      'disponibilité',
+    ]),
+  );
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment && !availableAt) {
+    return {
+      errorMessage:
+        'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  return {
+    normalizedData: {
+      acquiredAt,
+      amount,
+      availableAt,
+      kind,
+      notes: readCsvValue(record, 'note') || null,
+      positionLabel: readCsvValue(record, 'position') || null,
+      productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.employeeSavingsUnit,
+      taxableProductAmount:
+        kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct ? amount : null,
+      taxRegime:
+        kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct
+          ? PORTFOLIO_TAX_LOT_REGIMES.socialContributionsOnly
+          : PORTFOLIO_TAX_LOT_REGIMES.employeeSavingsLocked,
+    },
+    rawData: record,
+    rowIndex,
+    status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+  };
+}
+
 function normalizeCryptoTaxLotKind(value: string) {
   const normalizedValue = value
     .normalize('NFD')
@@ -353,6 +428,33 @@ function normalizeLifeInsuranceTaxLotKind(value: string) {
     normalizedValue.includes('social')
   ) {
     return PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid;
+  }
+
+  return null;
+}
+
+function normalizeEmployeeSavingsTaxLotKind(value: string) {
+  const normalizedValue = value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+  if (
+    normalizedValue.includes('versement') ||
+    normalizedValue.includes('abondement') ||
+    normalizedValue.includes('participation') ||
+    normalizedValue.includes('interessement')
+  ) {
+    return PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment;
+  }
+
+  if (
+    normalizedValue.includes('produit') ||
+    normalizedValue.includes('gain') ||
+    normalizedValue.includes('plus-value') ||
+    normalizedValue.includes('interet')
+  ) {
+    return PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct;
   }
 
   return null;
@@ -455,6 +557,18 @@ function readCsvValue(record: CsvRecord, header: string) {
   );
 
   return entry?.[1]?.trim() ?? '';
+}
+
+function readFirstCsvValue(record: CsvRecord, headers: readonly string[]) {
+  for (const header of headers) {
+    const value = readCsvValue(record, header);
+
+    if (value) {
+      return value;
+    }
+  }
+
+  return '';
 }
 
 function normalizeHeader(value: string) {

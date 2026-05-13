@@ -393,6 +393,54 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('stages parsed employee savings CSV rows into an import batch', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'pee.csv',
+      id: 'batch-pee',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv,
+      portfolioAccountId: 'account-pee',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageEmployeeSavingsTaxImportCsv } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      stageEmployeeSavingsTaxImportCsv({
+        fileName: 'pee.csv',
+        portfolioAccountId: 'account-pee',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Date de disponibilité;Position',
+          '2026-01-10;Participation;1200.00;2031-01-10;PEE World',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-pee' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileName: 'pee.csv',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv,
+        metadata: { parser: 'EMPLOYEE_SAVINGS_CSV_V1' },
+        portfolioAccountId: 'account-pee',
+        profileId: 'profile-1',
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              availableAt: '2031-01-10',
+              kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+              productType: 'EMPLOYEE_SAVINGS_UNIT',
+              taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+            }),
+            rowIndex: 1,
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready import rows as fiscal history entries', async () => {
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
       {
@@ -494,6 +542,150 @@ describe('portfolio tax import services', () => {
     );
     expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'APPLIED' }),
+    );
+  });
+
+  it('applies ready employee savings rows with availability dates', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'pee.csv',
+        id: 'batch-pee',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv,
+        portfolioAccountId: 'account-pee',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-pee',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1200.00',
+              availableAt: '2031-01-10',
+              kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+              positionLabel: 'PEE World',
+              productType: 'EMPLOYEE_SAVINGS_UNIT',
+              taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+            },
+            rawData: { Montant: '1200.00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    createPrismaPortfolioTaxLotMock.mockResolvedValueOnce({
+      acquiredAt: new Date('2026-01-10T00:00:00.000Z'),
+      amount: '1200.00',
+      availableAt: new Date('2031-01-10T00:00:00.000Z'),
+      costBasisAmount: null,
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      currency: 'EUR',
+      disposedAt: null,
+      feeAmount: null,
+      id: 'tax-lot-pee',
+      kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+      metadata: null,
+      notes: null,
+      portfolioAccountId: 'account-pee',
+      portfolioPositionId: 'position-pee',
+      productType: 'EMPLOYEE_SAVINGS_UNIT',
+      quantity: null,
+      socialContributionsPaidAmount: null,
+      sourceTransactionId: null,
+      taxableProductAmount: null,
+      taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+      unitPrice: null,
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockResolvedValueOnce(
+      { id: 'position-pee' },
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-pee',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 1,
+      batchId: 'batch-pee',
+      failedRows: 0,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        availableAt: new Date('2031-01-10T00:00:00.000Z'),
+        kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+        portfolioAccountId: 'account-pee',
+        portfolioPositionId: 'position-pee',
+        productType: 'EMPLOYEE_SAVINGS_UNIT',
+        profileId: 'profile-1',
+        taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+      }),
+    );
+  });
+
+  it('fails ready employee savings payment rows missing availability dates', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'pee.csv',
+        id: 'batch-pee',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv,
+        portfolioAccountId: 'account-pee',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-pee',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1200.00',
+              kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+              productType: 'EMPLOYEE_SAVINGS_UNIT',
+              taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+            },
+            rawData: { Montant: '1200.00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-pee',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      appliedRows: 0,
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage:
+          'Versement épargne salariale invalide : date de disponibilité requise.',
+        rowIds: ['row-pee'],
+        status: 'ERROR',
+      }),
     );
   });
 

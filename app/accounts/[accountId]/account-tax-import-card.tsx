@@ -35,6 +35,7 @@ import {
   type PortfolioTaxImportFormState,
   stageBrokerageTaxImportCsvAction,
   stageCryptoTaxImportCsvAction,
+  stageEmployeeSavingsTaxImportCsvAction,
   stageLifeInsuranceTaxImportCsvAction,
 } from './tax-import-actions';
 
@@ -215,6 +216,20 @@ function getTaxImportConfig(
         'Collez un export CSV assurance-vie pour préparer les primes, produits taxables et prélèvements sociaux avant revue.',
       placeholder: 'Date;Type;Montant;Support;Note',
       title: 'Importer un historique fiscal assurance-vie',
+    };
+  }
+
+  if (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
+  ) {
+    return {
+      action: stageEmployeeSavingsTaxImportCsvAction,
+      csvLabel: 'CSV épargne salariale',
+      description:
+        'Collez un export CSV PEE/PERCO pour préparer les versements, produits et dates de disponibilité avant revue.',
+      placeholder: 'Date;Type;Montant;Date de disponibilité;Position;Note',
+      title: 'Importer un historique fiscal épargne salariale',
     };
   }
 
@@ -599,6 +614,10 @@ function formatTaxImportKind(kind: PortfolioTaxImportKind) {
     return 'Import CSV CTO';
   }
 
+  if (kind === 'EMPLOYEE_SAVINGS_CSV') {
+    return 'Import CSV épargne salariale';
+  }
+
   return 'Import CSV assurance-vie';
 }
 
@@ -666,29 +685,23 @@ function formatTaxImportOperation(kind: string | null) {
     return '—';
   }
 
-  switch (kind) {
-    case 'SECURITY_ACQUISITION':
-    case 'CRYPTO_ACQUISITION':
-      return 'Acquisition';
-    case 'SECURITY_DISPOSAL':
-      return 'Cession';
-    case 'CRYPTO_CONVERSION':
-      return 'Conversion';
-    case 'TRANSFER_IN':
-      return 'Transfert entrant';
-    case 'LIFE_INSURANCE_PRE_2017_PREMIUM':
-    case 'LIFE_INSURANCE_POST_2017_PREMIUM':
-      return 'Prime';
-    case 'LIFE_INSURANCE_PRODUCT':
-      return 'Produit taxable';
-    case 'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID':
-      return 'Prélèvements sociaux';
-    case 'CRYPTO_DISPOSAL':
-      return 'Cession';
-    default:
-      return '—';
-  }
+  return TAX_IMPORT_OPERATION_LABELS[kind] ?? '—';
 }
+
+const TAX_IMPORT_OPERATION_LABELS: Record<string, string> = {
+  CRYPTO_ACQUISITION: 'Acquisition',
+  CRYPTO_CONVERSION: 'Conversion',
+  CRYPTO_DISPOSAL: 'Cession',
+  EMPLOYEE_SAVINGS_PAYMENT: 'Versement',
+  EMPLOYEE_SAVINGS_PRODUCT: 'Produit',
+  LIFE_INSURANCE_POST_2017_PREMIUM: 'Prime',
+  LIFE_INSURANCE_PRE_2017_PREMIUM: 'Prime',
+  LIFE_INSURANCE_PRODUCT: 'Produit taxable',
+  LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID: 'Prélèvements sociaux',
+  SECURITY_ACQUISITION: 'Acquisition',
+  SECURITY_DISPOSAL: 'Cession',
+  TRANSFER_IN: 'Transfert entrant',
+};
 
 function readNormalizedImportData(value: unknown) {
   if (!isRecord(value)) {
@@ -703,6 +716,7 @@ function readNormalizedImportData(value: unknown) {
       positionLabel: null,
       productType: null,
       taxRegime: null,
+      availableAt: null,
     };
   }
   const cryptoDisposalMetadata = readCryptoDisposalMetadata(value.metadata);
@@ -722,6 +736,7 @@ function readNormalizedImportData(value: unknown) {
     positionLabel: readStringValue(value.positionLabel),
     productType: readStringValue(value.productType),
     taxRegime: readStringValue(value.taxRegime),
+    availableAt: readStringValue(value.availableAt),
   };
 }
 
@@ -742,6 +757,9 @@ function formatTaxImportFiscalDetails(
   }
 
   const details = [
+    normalizedData.availableAt
+      ? `Disponible le : ${normalizedData.availableAt}`
+      : null,
     normalizedData.taxRegime
       ? `Régime : ${formatTaxImportRegime(normalizedData.taxRegime)}`
       : null,

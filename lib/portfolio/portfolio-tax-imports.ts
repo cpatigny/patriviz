@@ -10,6 +10,7 @@ import { findPrismaPortfolioPositionByLabelForProfileAndAccount } from './portfo
 import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
+  parseEmployeeSavingsTaxImportCsv,
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 import { getCryptoDisposalImportValidationError } from './crypto-tax-import-validation';
@@ -34,6 +35,8 @@ export type StageCryptoTaxImportCsvInput = {
 };
 
 export type StageBrokerageTaxImportCsvInput = StageCryptoTaxImportCsvInput;
+export type StageEmployeeSavingsTaxImportCsvInput =
+  StageCryptoTaxImportCsvInput;
 export type StageLifeInsuranceTaxImportCsvInput = StageCryptoTaxImportCsvInput;
 
 export type ApplyPortfolioTaxImportBatchResult =
@@ -150,6 +153,36 @@ export async function stageLifeInsuranceTaxImportCsv(
     kind: PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv,
     metadata: {
       parser: 'LIFE_INSURANCE_CSV_V1',
+    },
+    ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
+    ...(input.portfolioAccountId !== undefined
+      ? { portfolioAccountId: input.portfolioAccountId }
+      : {}),
+    profileId: input.profileId,
+    rows,
+  });
+}
+
+/**
+ * Parses a PEE/PERCO CSV and stages every row for user review.
+ *
+ * @param input Profile, optional account scope, source file name, and raw CSV.
+ * @returns Created import batch summary, or `null` when the account scope is
+ * inaccessible.
+ */
+export async function stageEmployeeSavingsTaxImportCsv(
+  input: StageEmployeeSavingsTaxImportCsvInput,
+): Promise<PortfolioTaxImportBatchSummary | null> {
+  const rows = await validateImportRowsAgainstAccount({
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+    rows: parseEmployeeSavingsTaxImportCsv({ text: input.text }),
+  });
+
+  return createPrismaPortfolioTaxImportBatch({
+    kind: PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv,
+    metadata: {
+      parser: 'EMPLOYEE_SAVINGS_CSV_V1',
     },
     ...(input.fileName !== undefined ? { fileName: input.fileName } : {}),
     ...(input.portfolioAccountId !== undefined
@@ -494,6 +527,9 @@ async function getTaxLotInputFromImportData({
     input: {
       acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
       amount: data.amount ?? null,
+      availableAt: data.availableAt
+        ? new Date(`${data.availableAt}T00:00:00.000Z`)
+        : null,
       costBasisAmount: data.costBasisAmount ?? null,
       feeAmount: data.feeAmount ?? null,
       kind: data.kind,
@@ -550,6 +586,11 @@ const nullableMoneySchema = z
 const taxImportNormalizedDataSchema = z.object({
   acquiredAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   amount: nullableMoneySchema,
+  availableAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   costBasisAmount: nullableMoneySchema,
   feeAmount: nullableMoneySchema,
   kind: z.enum([
@@ -563,6 +604,8 @@ const taxImportNormalizedDataSchema = z.object({
     'CRYPTO_ACQUISITION',
     'CRYPTO_DISPOSAL',
     'CRYPTO_CONVERSION',
+    'EMPLOYEE_SAVINGS_PAYMENT',
+    'EMPLOYEE_SAVINGS_PRODUCT',
   ]),
   metadata: z
     .object({
@@ -577,7 +620,13 @@ const taxImportNormalizedDataSchema = z.object({
   notes: z.string().nullable().optional(),
   positionLabel: z.string().nullable().optional(),
   productType: z
-    .enum(['SECURITY', 'CRYPTO_ASSET', 'EURO_FUND', 'UNIT_LINKED'])
+    .enum([
+      'SECURITY',
+      'CRYPTO_ASSET',
+      'EURO_FUND',
+      'UNIT_LINKED',
+      'EMPLOYEE_SAVINGS_UNIT',
+    ])
     .nullable(),
   socialContributionsPaidAmount: nullableMoneySchema,
   taxableProductAmount: nullableMoneySchema,
@@ -587,12 +636,19 @@ const taxImportNormalizedDataSchema = z.object({
     'LIFE_INSURANCE_PRE_2017',
     'LIFE_INSURANCE_POST_2017',
     'SOCIAL_CONTRIBUTIONS_ONLY',
+    'EMPLOYEE_SAVINGS_LOCKED',
   ]),
 });
 
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;
 
 function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
+  const employeeSavingsError = getEmployeeSavingsImportDataError(data);
+
+  if (employeeSavingsError) {
+    return employeeSavingsError;
+  }
+
   if (data.kind !== 'CRYPTO_DISPOSAL') {
     return null;
   }
@@ -613,6 +669,16 @@ function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
     globalPortfolioValueBeforeDisposalCents:
       globalPortfolioValueBeforeDisposalCents ?? -1,
   });
+}
+
+function getEmployeeSavingsImportDataError(data: TaxImportNormalizedData) {
+  if (data.kind !== 'EMPLOYEE_SAVINGS_PAYMENT') {
+    return null;
+  }
+
+  return data.availableAt && data.taxRegime === 'EMPLOYEE_SAVINGS_LOCKED'
+    ? null
+    : 'Versement épargne salariale invalide : date de disponibilité requise.';
 }
 
 function moneyStringToCents(value: string | null | undefined) {

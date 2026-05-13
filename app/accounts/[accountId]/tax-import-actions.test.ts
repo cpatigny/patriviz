@@ -10,6 +10,7 @@ import type {
   RejectPortfolioTaxImportRowResult,
   StageBrokerageTaxImportCsvInput,
   StageCryptoTaxImportCsvInput,
+  StageEmployeeSavingsTaxImportCsvInput,
   StageLifeInsuranceTaxImportCsvInput,
 } from '@/lib/portfolio/portfolio-tax-imports';
 import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
@@ -30,6 +31,9 @@ type StageBrokerageTaxImportCsvMock = (
 ) => Promise<PortfolioTaxImportBatchSummary | null>;
 type StageLifeInsuranceTaxImportCsvMock = (
   input: StageLifeInsuranceTaxImportCsvInput,
+) => Promise<PortfolioTaxImportBatchSummary | null>;
+type StageEmployeeSavingsTaxImportCsvMock = (
+  input: StageEmployeeSavingsTaxImportCsvInput,
 ) => Promise<PortfolioTaxImportBatchSummary | null>;
 
 type ApplyPortfolioTaxImportBatchMock = (input: {
@@ -54,6 +58,8 @@ const stageBrokerageTaxImportCsvMock =
   jest.fn() as jest.MockedFunction<StageBrokerageTaxImportCsvMock>;
 const stageLifeInsuranceTaxImportCsvMock =
   jest.fn() as jest.MockedFunction<StageLifeInsuranceTaxImportCsvMock>;
+const stageEmployeeSavingsTaxImportCsvMock =
+  jest.fn() as jest.MockedFunction<StageEmployeeSavingsTaxImportCsvMock>;
 const applyPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<ApplyPortfolioTaxImportBatchMock>;
 const rejectPortfolioTaxImportBatchMock =
@@ -76,6 +82,7 @@ jest.mock('@/lib/portfolio/portfolio-tax-imports', () => ({
   rejectPortfolioTaxImportRow: rejectPortfolioTaxImportRowMock,
   stageBrokerageTaxImportCsv: stageBrokerageTaxImportCsvMock,
   stageCryptoTaxImportCsv: stageCryptoTaxImportCsvMock,
+  stageEmployeeSavingsTaxImportCsv: stageEmployeeSavingsTaxImportCsvMock,
   stageLifeInsuranceTaxImportCsv: stageLifeInsuranceTaxImportCsvMock,
 }));
 
@@ -89,6 +96,7 @@ describe('portfolio tax import actions', () => {
     requireCurrentProfileMock.mockReset();
     stageBrokerageTaxImportCsvMock.mockReset();
     stageCryptoTaxImportCsvMock.mockReset();
+    stageEmployeeSavingsTaxImportCsvMock.mockReset();
     stageLifeInsuranceTaxImportCsvMock.mockReset();
     applyPortfolioTaxImportBatchMock.mockReset();
     rejectPortfolioTaxImportBatchMock.mockReset();
@@ -170,6 +178,44 @@ describe('portfolio tax import actions', () => {
       text: 'date,type,montant\n2026-01-01,Produit taxable,800',
     });
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-av');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('stages an employee savings CSV import and revalidates dependent pages', async () => {
+    stageEmployeeSavingsTaxImportCsvMock.mockResolvedValue({
+      ...createImportBatch(),
+      fileName: 'pee.csv',
+      id: 'batch-pee',
+      kind: 'EMPLOYEE_SAVINGS_CSV',
+      portfolioAccountId: 'account-pee',
+      rowCount: 1,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-pee');
+    formData.set(
+      'csvText',
+      'date,type,montant,date de disponibilité\n2026-01-01,Participation,1000,2031-01-01',
+    );
+    formData.set('fileName', 'pee.csv');
+
+    const { stageEmployeeSavingsTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageEmployeeSavingsTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: '1 ligne importée pour revue.',
+      status: 'success',
+    });
+    expect(stageEmployeeSavingsTaxImportCsvMock).toHaveBeenCalledWith({
+      fileName: 'pee.csv',
+      portfolioAccountId: 'account-pee',
+      profileId: 'profile-1',
+      text: 'date,type,montant,date de disponibilité\n2026-01-01,Participation,1000,2031-01-01',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-pee');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });

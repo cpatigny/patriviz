@@ -124,6 +124,7 @@ export const PORTFOLIO_TAX_LOT_REGIMES = {
 export const PORTFOLIO_TAX_IMPORT_KINDS = {
   brokerageCsv: 'BROKERAGE_CSV',
   cryptoCsv: 'CRYPTO_CSV',
+  employeeSavingsCsv: 'EMPLOYEE_SAVINGS_CSV',
   lifeInsuranceCsv: 'LIFE_INSURANCE_CSV',
 } as const;
 
