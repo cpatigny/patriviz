@@ -31,6 +31,8 @@ calcul ou d’UI fiscale.
 5. Ouvrir le drawer `Voir le détail fiscal` et vérifier :
    - le scénario ;
    - les montants utilisés ;
+   - les entrées de calcul (`Valeur retenue`, `Prix de revient`, `Versements`,
+     `Abattement`, `TMI` selon le type de compte) ;
    - les paramètres fiscaux ;
    - les données fiscales utilisées ;
    - les points d’attention ;
@@ -152,4 +154,5 @@ npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import disposals"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import flags unknown position"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import preserves historical"
 ```

@@ -74,3 +74,10 @@ d’application, la carte de revue et un scénario E2E ciblé :
 npm run test:run -- --runTestsByPath lib/portfolio/portfolio-tax-import-csv.test.ts lib/portfolio/portfolio-tax-imports.test.ts app/accounts/[accountId]/account-tax-import-card.test.tsx
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 ```
+
+La revue d’import doit afficher les données fiscales déterminantes avant
+application : régime du produit, type de support, prix de revient, frais,
+valeur de portefeuille crypto, ou autre donnée utilisée ensuite par le moteur.
+Un import qui ajoute un nouveau régime ou un nouveau type de ligne doit donc
+mettre à jour à la fois le parser, la colonne `Données fiscales` et un E2E de
+revue.
