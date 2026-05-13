@@ -177,6 +177,7 @@ function AfterTaxLatentGainPanel({
       </dt>
       <dd className="mt-1.5 max-w-full text-xs leading-5 text-muted-foreground">
         <AfterTaxLatentGainPanelValue
+          currency={currency}
           estimatedGain={estimatedGain}
           mixedTotalGain={mixedTotalGain}
           nonEstimableGain={nonEstimableGain}
@@ -188,11 +189,13 @@ function AfterTaxLatentGainPanel({
 }
 
 function AfterTaxLatentGainPanelValue({
+  currency,
   estimatedGain,
   mixedTotalGain,
   nonEstimableGain,
   taxEstimateSummary,
 }: {
+  currency: string;
   estimatedGain: string;
   mixedTotalGain: string;
   nonEstimableGain: string;
@@ -214,6 +217,7 @@ function AfterTaxLatentGainPanelValue({
         </p>
         <p className="mt-1">
           <PartialLatentGainDetailsDrawer
+            currency={currency}
             taxEstimateSummary={taxEstimateSummary}
           />
         </p>
@@ -238,6 +242,7 @@ function AfterTaxLatentGainPanelValue({
       </p>
       <p className="mt-1">
         <NonEstimableLatentGainDetailsDrawer
+          currency={currency}
           taxEstimateSummary={taxEstimateSummary}
         />
       </p>
@@ -254,11 +259,13 @@ function MoneyValue({ children }: { children: string }) {
 }
 
 function PartialLatentGainDetailsDrawer({
+  currency,
   taxEstimateSummary,
 }: {
+  currency: string;
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
 }) {
-  const details = getPartialLatentGainDetails(taxEstimateSummary);
+  const details = getPartialLatentGainDetails(taxEstimateSummary, currency);
 
   if (details.length === 0) {
     return null;
@@ -275,11 +282,16 @@ function PartialLatentGainDetailsDrawer({
 }
 
 function NonEstimableLatentGainDetailsDrawer({
+  currency,
   taxEstimateSummary,
 }: {
+  currency: string;
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
 }) {
-  const details = getNonEstimableLatentGainDetails(taxEstimateSummary);
+  const details = getNonEstimableLatentGainDetails(
+    taxEstimateSummary,
+    currency,
+  );
 
   if (details.length === 0) {
     return null;
@@ -300,6 +312,8 @@ type LatentGainDetail = {
     href: string;
     label: string;
   }[];
+  amount?: string | undefined;
+  amountLabel?: string | undefined;
   href: string | null;
   label: string;
   reason: string;
@@ -328,6 +342,7 @@ function LatentGainDetailsDrawer({
 
 function getPartialLatentGainDetails(
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+  currency: string,
 ): LatentGainDetail[] {
   return taxEstimateSummary.accountEstimates
     .filter(
@@ -343,6 +358,11 @@ function getPartialLatentGainDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.afterTaxGainCents ?? 0),
+        currency,
+      ),
+      amountLabel: 'Plus-value après fiscalité estimée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         estimate.warnings[0] ??
@@ -352,6 +372,7 @@ function getPartialLatentGainDetails(
 
 function getNonEstimableLatentGainDetails(
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+  currency: string,
 ): LatentGainDetail[] {
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxGainCents === null)
@@ -364,6 +385,11 @@ function getNonEstimableLatentGainDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.grossGainCents),
+        currency,
+      ),
+      amountLabel: 'Plus-value brute conservée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??

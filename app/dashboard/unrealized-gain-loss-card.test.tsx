@@ -198,6 +198,7 @@ describe('UnrealizedGainLossCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
     expect(screen.getByText('Crypto')).toBeInTheDocument();
+    expect(screen.getByText(/Plus-value brute conservée/i)).toBeInTheDocument();
     expect(
       screen.getByText(
         /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,
@@ -260,6 +261,9 @@ describe('UnrealizedGainLossCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('Assurance-vie')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Plus-value après fiscalité estimée/i),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();

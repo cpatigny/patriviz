@@ -19,6 +19,8 @@ export type DashboardTaxDetail = {
     href: string;
     label: string;
   }[];
+  amount?: string | undefined;
+  amountLabel?: string | undefined;
   href?: string | null;
   label: string;
   reason: string;
@@ -69,17 +71,27 @@ export function DashboardTaxDetailsDrawer({
           <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
             {details.map((detail) => (
               <li key={detail.label}>
-                <span className="font-medium text-white">{detail.label}</span>
-                <span className="ml-1">{detail.reason}</span>
-                {getDashboardTaxDetailActions(detail).map((action) => (
-                  <a
-                    href={action.href}
-                    key={action.href}
-                    className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                  >
-                    {action.label}
-                  </a>
-                ))}
+                <div>
+                  <span className="font-medium text-white">{detail.label}</span>
+                  <span className="ml-1">{detail.reason}</span>
+                  {getDashboardTaxDetailActions(detail).map((action) => (
+                    <a
+                      href={action.href}
+                      key={action.href}
+                      className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                    >
+                      {action.label}
+                    </a>
+                  ))}
+                </div>
+                {detail.amount && detail.amountLabel ? (
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {detail.amountLabel} :{' '}
+                    <span className="font-mono font-medium tabular-nums text-zinc-100">
+                      {detail.amount}
+                    </span>
+                  </p>
+                ) : null}
               </li>
             ))}
           </ul>

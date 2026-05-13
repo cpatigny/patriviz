@@ -164,6 +164,7 @@ function CurrentWealthTaxValue({
         </p>
         <p className="mt-1">
           <PartialEstimateDetailsDrawer
+            currency={currency}
             taxEstimateSummary={taxEstimateSummary}
           />
         </p>
@@ -201,7 +202,10 @@ function CurrentWealthTaxValue({
         <span className="ml-1">bruts non estimables.</span>
       </p>
       <p className="mt-1">
-        <NonEstimableDetailsDrawer taxEstimateSummary={taxEstimateSummary} />
+        <NonEstimableDetailsDrawer
+          currency={currency}
+          taxEstimateSummary={taxEstimateSummary}
+        />
       </p>
     </div>
   );
@@ -216,11 +220,13 @@ function MoneyValue({ children }: { children: string }) {
 }
 
 function NonEstimableDetailsDrawer({
+  currency,
   taxEstimateSummary,
 }: {
+  currency: string;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
-  const details = getNonEstimableAccountDetails(taxEstimateSummary);
+  const details = getNonEstimableAccountDetails(taxEstimateSummary, currency);
 
   if (details.length === 0) {
     return null;
@@ -237,11 +243,13 @@ function NonEstimableDetailsDrawer({
 }
 
 function PartialEstimateDetailsDrawer({
+  currency,
   taxEstimateSummary,
 }: {
+  currency: string;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
-  const details = getPartialAccountDetails(taxEstimateSummary);
+  const details = getPartialAccountDetails(taxEstimateSummary, currency);
 
   if (details.length === 0) {
     return null;
@@ -259,6 +267,7 @@ function PartialEstimateDetailsDrawer({
 
 function getNonEstimableAccountDetails(
   taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
 ) {
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxValueCents === null)
@@ -271,6 +280,11 @@ function getNonEstimableAccountDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.grossValueCents),
+        currency,
+      ),
+      amountLabel: 'Montant brut conservé',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
@@ -281,6 +295,7 @@ function getNonEstimableAccountDetails(
 
 function getPartialAccountDetails(
   taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
 ) {
   return taxEstimateSummary.accountEstimates
     .filter(
@@ -296,6 +311,11 @@ function getPartialAccountDetails(
         accountId: estimate.accountId,
         missingInputs: estimate.missingInputs,
       }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
+        currency,
+      ),
+      amountLabel: 'Après fiscalité estimée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         estimate.warnings[0] ??

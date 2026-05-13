@@ -133,6 +133,7 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
+    expect(screen.getByText(/Montant brut conservé/i)).toBeInTheDocument();
     expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
@@ -309,6 +310,9 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Après fiscalité estimée/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Estimation partielle.')).toBeInTheDocument();
   });
 
