@@ -162,6 +162,9 @@ reportables 2025` dans les données de calcul.
 11. Tester une ligne CTO avec `montant` égal à `0`, puis une ligne avec
     `quantité` ou `prix unitaire` égal à `0` : chaque ligne doit passer
     `en erreur` et ne doit pas être applicable.
+12. Tester une ligne CTO avec `prix de revient` égal à `0` : elle doit passer
+    `en erreur`, car un PRU nul rendrait la cession ou l’acquisition
+    fiscalement inexploitable.
 
 ## Import fiscal assurance-vie
 
