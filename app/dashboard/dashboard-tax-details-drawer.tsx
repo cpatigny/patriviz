@@ -21,11 +21,13 @@ import {
 import {
   formatTaxDataCompleteness,
   formatTaxEstimateConfidence,
+  formatTaxEstimateScenario,
   formatTaxEstimateStatus,
 } from '@/lib/portfolio/portfolio-tax-display';
 import type {
   TaxDataCompleteness,
   TaxEstimateConfidence,
+  TaxEstimateScenario,
   TaxEstimateStatus,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 
@@ -43,6 +45,7 @@ export type DashboardTaxDetail = {
   reason: string;
   requirements?: readonly string[];
   rule?: DashboardTaxRuleDetail | undefined;
+  scenario?: TaxEstimateScenario | undefined;
   status?: TaxEstimateStatus | undefined;
   taxDataCompleteness?: TaxDataCompleteness | undefined;
 };
@@ -131,6 +134,9 @@ export function DashboardTaxDetailsDrawer({
                   {detail.inputs && detail.inputs.length > 0 ? (
                     <TaxDetailInputs inputs={detail.inputs} />
                   ) : null}
+                  {detail.scenario ? (
+                    <TaxDetailScenario scenario={detail.scenario} />
+                  ) : null}
                   <TaxDetailReliability detail={detail} />
                   {detail.rule ? <TaxRuleDetail rule={detail.rule} /> : null}
                   {getDashboardTaxDetailActions(detail).length > 0 ? (
@@ -187,6 +193,17 @@ function TaxDetailInputs({
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+function TaxDetailScenario({ scenario }: { scenario: TaxEstimateScenario }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs leading-5">
+      <span className="font-medium uppercase tracking-[0.14em] text-zinc-100">
+        Scénario
+      </span>
+      <p className="mt-1">{formatTaxEstimateScenario(scenario)}</p>
     </div>
   );
 }

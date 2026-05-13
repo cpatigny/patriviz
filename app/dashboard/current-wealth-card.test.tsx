@@ -225,6 +225,8 @@ describe('CurrentWealthCard', () => {
       screen.getByText('Versements disponibles retenus'),
     ).toBeInTheDocument();
     expect(screen.getByText('800,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Scénario')).toBeInTheDocument();
+    expect(screen.getByText('retrait total aujourd’hui')).toBeInTheDocument();
     expect(screen.getByText('Fiabilité')).toBeInTheDocument();
     expect(screen.getByText('Statut : partiel')).toBeInTheDocument();
     expect(screen.getByText('Fiabilité : basse')).toBeInTheDocument();

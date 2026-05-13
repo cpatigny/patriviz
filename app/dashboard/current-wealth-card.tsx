@@ -329,6 +329,7 @@ function getNonEstimableAccountDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      scenario: estimate.scenario,
       status: estimate.status,
       taxDataCompleteness: getPortfolioTaxDataCompleteness({
         afterTaxAmountCents: estimate.afterTaxValueCents,
@@ -373,6 +374,7 @@ function getPartialAccountDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      scenario: estimate.scenario,
       status: estimate.status,
       taxDataCompleteness: getPortfolioTaxDataCompleteness({
         afterTaxAmountCents: estimate.afterTaxValueCents,

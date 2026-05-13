@@ -407,6 +407,7 @@ function getPartialLatentGainDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      scenario: estimate.scenario,
       status: estimate.status,
       taxDataCompleteness: getPortfolioTaxDataCompleteness({
         afterTaxAmountCents: estimate.afterTaxGainCents,
@@ -451,6 +452,7 @@ function getNonEstimableLatentGainDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      scenario: estimate.scenario,
       status: estimate.status,
       taxDataCompleteness: getPortfolioTaxDataCompleteness({
         afterTaxAmountCents: estimate.afterTaxGainCents,

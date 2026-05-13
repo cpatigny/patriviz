@@ -5,6 +5,7 @@
 import type {
   TaxDataCompleteness,
   TaxEstimateConfidence,
+  TaxEstimateScenario,
   TaxEstimateStatus,
 } from './portfolio-tax-estimates';
 
@@ -62,5 +63,20 @@ export function formatTaxDataCompleteness(
       return 'partielle';
     case 'insufficient':
       return 'insuffisante';
+  }
+}
+
+/**
+ * Formats the tax estimate scenario for audit drawers.
+ *
+ * @param scenario Structured scenario used by the tax engine.
+ * @returns User-facing scenario label.
+ */
+export function formatTaxEstimateScenario(
+  scenario: TaxEstimateScenario,
+): string {
+  switch (scenario) {
+    case 'FULL_LIQUIDATION_TODAY':
+      return 'retrait total aujourd’hui';
   }
 }
