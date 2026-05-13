@@ -79,6 +79,8 @@ export async function updateProfileTaxSettingsAction(
     profileId: currentProfile.profile.id,
     taxCapitalLossCarryforwardAmount:
       parsedFormData.data.taxCapitalLossCarryforwardAmount,
+    taxCapitalLossCarryforwards:
+      parsedFormData.data.taxCapitalLossCarryforwards,
     taxCapitalLossCarryforwardTaxYear:
       parsedFormData.data.taxCapitalLossCarryforwardTaxYear,
     taxHouseholdStatus: parsedFormData.data.taxHouseholdStatus,

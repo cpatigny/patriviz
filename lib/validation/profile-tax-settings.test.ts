@@ -15,6 +15,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwards: [],
         taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
@@ -30,6 +31,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwards: [],
         taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.couple,
         taxMarginalIncomeRate: null,
@@ -46,6 +48,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwards: [],
         taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.single,
         taxMarginalIncomeRate: TAX_MARGINAL_INCOME_RATES.rate30,
@@ -82,11 +85,47 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: '1234.50',
+        taxCapitalLossCarryforwards: [{ amount: '1234.50', taxYear: 2025 }],
         taxCapitalLossCarryforwardTaxYear: 2025,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
       },
       ok: true,
+    });
+  });
+
+  it('normalizes and sorts yearly capital loss carryforward rows', () => {
+    const formData = new FormData();
+    formData.append('taxCapitalLossCarryforwardAmounts', '300,00');
+    formData.append('taxCapitalLossCarryforwardTaxYears', '2025');
+    formData.append('taxCapitalLossCarryforwardAmounts', '100.50');
+    formData.append('taxCapitalLossCarryforwardTaxYears', '2024');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      data: {
+        taxCapitalLossCarryforwardAmount: '100.50',
+        taxCapitalLossCarryforwards: [
+          { amount: '100.50', taxYear: 2024 },
+          { amount: '300.00', taxYear: 2025 },
+        ],
+        taxCapitalLossCarryforwardTaxYear: 2024,
+        taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
+      },
+      ok: true,
+    });
+  });
+
+  it('rejects duplicate yearly capital loss carryforward tax years', () => {
+    const formData = new FormData();
+    formData.append('taxCapitalLossCarryforwardAmounts', '300.00');
+    formData.append('taxCapitalLossCarryforwardTaxYears', '2025');
+    formData.append('taxCapitalLossCarryforwardAmounts', '100.00');
+    formData.append('taxCapitalLossCarryforwardTaxYears', '2025');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR',
+      ok: false,
     });
   });
 

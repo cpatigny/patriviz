@@ -1,7 +1,12 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { Save } from 'lucide-react';
+import {
+  type Dispatch,
+  type SetStateAction,
+  useActionState,
+  useState,
+} from 'react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
@@ -17,9 +22,9 @@ import {
 import {
   getTaxMarginalIncomeRateBracket,
   isTaxMarginalIncomeRate,
-  TAX_MARGINAL_INCOME_RATE_BRACKETS,
   TAX_HOUSEHOLD_STATUS_LABELS,
   TAX_HOUSEHOLD_STATUSES,
+  TAX_MARGINAL_INCOME_RATE_BRACKETS,
 } from '@/lib/auth/profile-tax-settings';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
@@ -37,8 +42,19 @@ const INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE: ProfileTaxSettingsFormState = {
   taxMarginalIncomeRateError: null,
 };
 
+type CapitalLossCarryforwardRow = {
+  amount: string;
+  id: string;
+  taxYear: string;
+};
+
 type ProfileTaxSettingsFormProps = {
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    notes: string | null;
+    taxYear: number;
+  }[];
   taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
   taxMarginalIncomeRate:
@@ -58,6 +74,7 @@ type ProfileTaxSettingsFormProps = {
  */
 export function ProfileTaxSettingsForm({
   taxCapitalLossCarryforwardAmount,
+  taxCapitalLossCarryforwards,
   taxCapitalLossCarryforwardTaxYear,
   taxHouseholdStatus,
   taxMarginalIncomeRate,
@@ -67,14 +84,14 @@ export function ProfileTaxSettingsForm({
   );
   const [selectedTaxMarginalIncomeRate, setSelectedTaxMarginalIncomeRate] =
     useState(taxMarginalIncomeRate ?? '');
-  const [
-    taxCapitalLossCarryforwardAmountInput,
-    setTaxCapitalLossCarryforwardAmountInput,
-  ] = useState(taxCapitalLossCarryforwardAmount ?? '');
-  const [
-    taxCapitalLossCarryforwardTaxYearInput,
-    setTaxCapitalLossCarryforwardTaxYearInput,
-  ] = useState(taxCapitalLossCarryforwardTaxYear?.toString() ?? '');
+  const [taxCapitalLossCarryforwardRows, setTaxCapitalLossCarryforwardRows] =
+    useState(() =>
+      getInitialCapitalLossCarryforwardRows({
+        taxCapitalLossCarryforwardAmount,
+        taxCapitalLossCarryforwards,
+        taxCapitalLossCarryforwardTaxYear,
+      }),
+    );
   const [state, formAction, pending] = useActionState(
     updateProfileTaxSettingsAction,
     INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE,
@@ -187,29 +204,104 @@ export function ProfileTaxSettingsForm({
         ) : null}
       </div>
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="taxCapitalLossCarryforwardAmount">
-          Moins-values mobilières reportables
-        </FormFieldLabel>
-        <Input
-          id="taxCapitalLossCarryforwardAmount"
-          name="taxCapitalLossCarryforwardAmount"
-          inputMode="decimal"
-          value={taxCapitalLossCarryforwardAmountInput}
-          onChange={(event) =>
-            setTaxCapitalLossCarryforwardAmountInput(event.target.value)
-          }
-          placeholder="0,00"
-          aria-describedby="taxCapitalLossCarryforwardAmount-help taxCapitalLossCarryforwardAmount-error"
-          aria-invalid={Boolean(state.taxCapitalLossCarryforwardAmountError)}
-          disabled={pending}
-        />
+      <div className="space-y-3">
+        <FormFieldLabel>Moins-values mobilières reportables</FormFieldLabel>
+        <div className="space-y-3">
+          {taxCapitalLossCarryforwardRows.map((row, index) => (
+            <div
+              key={row.id}
+              className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-[1fr_1fr_auto]"
+            >
+              <div className="space-y-2">
+                <FormFieldLabel htmlFor={`${row.id}-amount`}>
+                  Montant
+                </FormFieldLabel>
+                <Input
+                  id={`${row.id}-amount`}
+                  name="taxCapitalLossCarryforwardAmounts"
+                  inputMode="decimal"
+                  value={row.amount}
+                  onChange={(event) =>
+                    updateCapitalLossCarryforwardRow(
+                      setTaxCapitalLossCarryforwardRows,
+                      row.id,
+                      { amount: event.target.value },
+                    )
+                  }
+                  placeholder="0,00"
+                  aria-describedby="taxCapitalLossCarryforwardAmount-help taxCapitalLossCarryforwardAmount-error"
+                  aria-invalid={Boolean(
+                    state.taxCapitalLossCarryforwardAmountError,
+                  )}
+                  disabled={pending}
+                />
+              </div>
+              <div className="space-y-2">
+                <FormFieldLabel htmlFor={`${row.id}-tax-year`}>
+                  Année
+                </FormFieldLabel>
+                <Input
+                  id={`${row.id}-tax-year`}
+                  name="taxCapitalLossCarryforwardTaxYears"
+                  inputMode="numeric"
+                  value={row.taxYear}
+                  onChange={(event) =>
+                    updateCapitalLossCarryforwardRow(
+                      setTaxCapitalLossCarryforwardRows,
+                      row.id,
+                      { taxYear: event.target.value },
+                    )
+                  }
+                  placeholder="2025"
+                  aria-describedby="taxCapitalLossCarryforwardTaxYear-help taxCapitalLossCarryforwardTaxYear-error"
+                  aria-invalid={Boolean(
+                    state.taxCapitalLossCarryforwardTaxYearError,
+                  )}
+                  disabled={pending}
+                />
+              </div>
+              <ActionButton
+                type="button"
+                variant="subtle"
+                iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+                className="self-end"
+                disabled={
+                  pending || taxCapitalLossCarryforwardRows.length === 1
+                }
+                onClick={() =>
+                  setTaxCapitalLossCarryforwardRows((currentRows) =>
+                    currentRows.filter(
+                      (currentRow) => currentRow.id !== row.id,
+                    ),
+                  )
+                }
+              >
+                Supprimer
+              </ActionButton>
+              {index === 0 ? (
+                <>
+                  <input
+                    type="hidden"
+                    name="taxCapitalLossCarryforwardAmount"
+                    value={row.amount}
+                  />
+                  <input
+                    type="hidden"
+                    name="taxCapitalLossCarryforwardTaxYear"
+                    value={row.taxYear}
+                  />
+                </>
+              ) : null}
+            </div>
+          ))}
+        </div>
         <p
           id="taxCapitalLossCarryforwardAmount-help"
           className="text-sm text-muted-foreground"
         >
-          Utilisées pour réduire l’assiette taxable estimée des CTO quand des
-          moins-values reportables existent hors Patriviz.
+          Ajoutez une ligne par année. Elles sont utilisées pour réduire
+          l’assiette taxable estimée des CTO quand des moins-values reportables
+          existent hors Patriviz.
         </p>
         {state.taxCapitalLossCarryforwardAmountError ? (
           <p
@@ -219,31 +311,28 @@ export function ProfileTaxSettingsForm({
             {state.taxCapitalLossCarryforwardAmountError}
           </p>
         ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="taxCapitalLossCarryforwardTaxYear">
-          Année de la moins-value
-        </FormFieldLabel>
-        <Input
-          id="taxCapitalLossCarryforwardTaxYear"
-          name="taxCapitalLossCarryforwardTaxYear"
-          inputMode="numeric"
-          value={taxCapitalLossCarryforwardTaxYearInput}
-          onChange={(event) =>
-            setTaxCapitalLossCarryforwardTaxYearInput(event.target.value)
-          }
-          placeholder="2025"
-          aria-describedby="taxCapitalLossCarryforwardTaxYear-help taxCapitalLossCarryforwardTaxYear-error"
-          aria-invalid={Boolean(state.taxCapitalLossCarryforwardTaxYearError)}
+        <ActionButton
+          type="button"
+          variant="surface"
+          iconStart={<Plus aria-hidden="true" className="h-4 w-4" />}
           disabled={pending}
-        />
+          onClick={() =>
+            setTaxCapitalLossCarryforwardRows((currentRows) => [
+              ...currentRows,
+              createEmptyCapitalLossCarryforwardRow(
+                `capital-loss-carryforward-new-${currentRows.length}`,
+              ),
+            ])
+          }
+        >
+          Ajouter une année
+        </ActionButton>
         <p
           id="taxCapitalLossCarryforwardTaxYear-help"
           className="text-sm text-muted-foreground"
         >
-          Requise uniquement si un montant est renseigné. La moins-value est
-          retenue jusqu’à la dixième année suivant sa constatation.
+          Chaque ligne doit contenir un montant et une année. Une année ne peut
+          apparaître qu’une fois.
         </p>
         {state.taxCapitalLossCarryforwardTaxYearError ? (
           <p
@@ -270,6 +359,68 @@ export function ProfileTaxSettingsForm({
         Enregistrer
       </ActionButton>
     </form>
+  );
+}
+
+function getInitialCapitalLossCarryforwardRows(input: {
+  taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    notes: string | null;
+    taxYear: number;
+  }[];
+  taxCapitalLossCarryforwardTaxYear: number | null;
+}): CapitalLossCarryforwardRow[] {
+  if (input.taxCapitalLossCarryforwards.length > 0) {
+    return input.taxCapitalLossCarryforwards.map((carryforward, index) => ({
+      amount: carryforward.amount,
+      id: `capital-loss-carryforward-${carryforward.taxYear}-${index}`,
+      taxYear: carryforward.taxYear.toString(),
+    }));
+  }
+
+  if (
+    input.taxCapitalLossCarryforwardAmount &&
+    input.taxCapitalLossCarryforwardTaxYear
+  ) {
+    return [
+      {
+        amount: input.taxCapitalLossCarryforwardAmount,
+        id: 'capital-loss-carryforward-legacy',
+        taxYear: input.taxCapitalLossCarryforwardTaxYear.toString(),
+      },
+    ];
+  }
+
+  return [
+    createEmptyCapitalLossCarryforwardRow('capital-loss-carryforward-empty'),
+  ];
+}
+
+function createEmptyCapitalLossCarryforwardRow(
+  id: string,
+): CapitalLossCarryforwardRow {
+  return {
+    amount: '',
+    id,
+    taxYear: '',
+  };
+}
+
+function updateCapitalLossCarryforwardRow(
+  setRows: Dispatch<SetStateAction<CapitalLossCarryforwardRow[]>>,
+  rowId: string,
+  patch: Partial<Pick<CapitalLossCarryforwardRow, 'amount' | 'taxYear'>>,
+) {
+  setRows((currentRows) =>
+    currentRows.map((row) =>
+      row.id === rowId
+        ? {
+            ...row,
+            ...patch,
+          }
+        : row,
+    ),
   );
 }
 

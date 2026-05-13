@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const deleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
-const createCarryforwardMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const createManyCarryforwardsMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const updateProfileMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const transactionMock = jest.fn<
   (
     callback: (transaction: {
       profile: { update: typeof updateProfileMock };
       profileCapitalLossCarryforward: {
-        create: typeof createCarryforwardMock;
+        createMany: typeof createManyCarryforwardsMock;
         deleteMany: typeof deleteManyMock;
       };
     }) => Promise<unknown>,
@@ -24,14 +25,14 @@ jest.mock('@/lib/prisma', () => ({
 describe('updatePrismaProfileTaxSettings', () => {
   beforeEach(() => {
     deleteManyMock.mockReset();
-    createCarryforwardMock.mockReset();
+    createManyCarryforwardsMock.mockReset();
     updateProfileMock.mockReset();
     transactionMock.mockReset();
     transactionMock.mockImplementation(async (callback) =>
       callback({
         profile: { update: updateProfileMock },
         profileCapitalLossCarryforward: {
-          create: createCarryforwardMock,
+          createMany: createManyCarryforwardsMock,
           deleteMany: deleteManyMock,
         },
       }),
@@ -46,13 +47,17 @@ describe('updatePrismaProfileTaxSettings', () => {
     });
   });
 
-  it('synchronizes the yearly carryforward table from the profile tax settings', async () => {
+  it('synchronizes the yearly carryforward table from profile tax settings', async () => {
     const { updatePrismaProfileTaxSettings } =
       await import('./profile-repository');
 
     await updatePrismaProfileTaxSettings({
       profileId: 'profile-1',
       taxCapitalLossCarryforwardAmount: '300.00',
+      taxCapitalLossCarryforwards: [
+        { amount: '100.00', taxYear: 2024 },
+        { amount: '300.00', taxYear: 2025 },
+      ],
       taxCapitalLossCarryforwardTaxYear: 2025,
       taxHouseholdStatus: 'SINGLE',
       taxMarginalIncomeRate: 'RATE_30',
@@ -61,13 +66,21 @@ describe('updatePrismaProfileTaxSettings', () => {
     expect(deleteManyMock).toHaveBeenCalledWith({
       where: { profileId: 'profile-1' },
     });
-    expect(createCarryforwardMock).toHaveBeenCalledWith({
-      data: {
-        amount: '300.00',
-        notes: 'Saisi depuis les paramètres fiscaux',
-        profileId: 'profile-1',
-        taxYear: 2025,
-      },
+    expect(createManyCarryforwardsMock).toHaveBeenCalledWith({
+      data: [
+        {
+          amount: '100.00',
+          notes: 'Saisi depuis les paramètres fiscaux',
+          profileId: 'profile-1',
+          taxYear: 2024,
+        },
+        {
+          amount: '300.00',
+          notes: 'Saisi depuis les paramètres fiscaux',
+          profileId: 'profile-1',
+          taxYear: 2025,
+        },
+      ],
     });
     expect(updateProfileMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -89,6 +102,7 @@ describe('updatePrismaProfileTaxSettings', () => {
     await updatePrismaProfileTaxSettings({
       profileId: 'profile-1',
       taxCapitalLossCarryforwardAmount: null,
+      taxCapitalLossCarryforwards: [],
       taxCapitalLossCarryforwardTaxYear: null,
       taxHouseholdStatus: null,
       taxMarginalIncomeRate: null,
@@ -97,6 +111,6 @@ describe('updatePrismaProfileTaxSettings', () => {
     expect(deleteManyMock).toHaveBeenCalledWith({
       where: { profileId: 'profile-1' },
     });
-    expect(createCarryforwardMock).not.toHaveBeenCalled();
+    expect(createManyCarryforwardsMock).not.toHaveBeenCalled();
   });
 });

@@ -31,6 +31,10 @@ type RequireCurrentProfileMock = () => Promise<{
 type UpdateProfileTaxSettingsMock = (input: {
   profileId: string;
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    taxYear: number;
+  }[];
   taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
@@ -87,6 +91,7 @@ describe('updateProfileTaxSettingsAction', () => {
     expect(updateProfileTaxSettingsMock).toHaveBeenCalledWith({
       profileId: 'profile-1',
       taxCapitalLossCarryforwardAmount: '1234.50',
+      taxCapitalLossCarryforwards: [{ amount: '1234.50', taxYear: 2025 }],
       taxCapitalLossCarryforwardTaxYear: 2025,
       taxHouseholdStatus: 'COUPLE',
       taxMarginalIncomeRate: 'RATE_30',

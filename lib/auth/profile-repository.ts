@@ -12,6 +12,10 @@ import type {
 export type UpdateProfileTaxSettingsInput = {
   profileId: string;
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    taxYear: number;
+  }[];
   taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
@@ -33,17 +37,14 @@ export async function updatePrismaProfileTaxSettings(
       },
     });
 
-    if (
-      input.taxCapitalLossCarryforwardAmount &&
-      input.taxCapitalLossCarryforwardTaxYear
-    ) {
-      await transaction.profileCapitalLossCarryforward.create({
-        data: {
-          amount: input.taxCapitalLossCarryforwardAmount,
+    if (input.taxCapitalLossCarryforwards.length > 0) {
+      await transaction.profileCapitalLossCarryforward.createMany({
+        data: input.taxCapitalLossCarryforwards.map((carryforward) => ({
+          amount: carryforward.amount,
           notes: 'Saisi depuis les paramètres fiscaux',
           profileId: input.profileId,
-          taxYear: input.taxCapitalLossCarryforwardTaxYear,
-        },
+          taxYear: carryforward.taxYear,
+        })),
       });
     }
 
