@@ -1937,6 +1937,55 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   ).toBeVisible();
 });
 
+test('expired capital loss carryforwards are ignored in CTO after-tax estimates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'expired-tax-loss-carryforward-flow@example.com',
+    name: 'Expired tax loss carryforward flow',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO moins-value expirée E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Bourse Direct',
+    openedAt: new Date('2020-01-01T00:00:00.000Z'),
+  });
+  const position = await seedPortfolioPosition({
+    accountId: brokerageAccount.id,
+    label: 'Action PRU complet expiré',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+  });
+
+  await updateProfileTaxSettings({
+    profileId: user.profileId,
+    taxCapitalLossCarryforwardAmount: '300.00',
+    taxCapitalLossCarryforwardTaxYear: 2015,
+  });
+  await seedPortfolioTransaction({
+    accountId: brokerageAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2024-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: position.id,
+    quantity: '10.00000000',
+  });
+  await seedPortfolioValuationSnapshot({
+    positionId: position.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await expect(page.getByText('343,00 €')).toHaveCount(2);
+  await page
+    .getByRole('button', { name: 'Voir le détail fiscal' })
+    .first()
+    .click();
+  await expect(page.getByText(/délai de report est dépassé/i)).toBeVisible();
+});
+
 test('mature assurance-vie with known historical fiscal history is estimable', async ({
   context,
   page,
