@@ -27,9 +27,13 @@ Pour modifier une règle :
 5. Vérifier les bornes de validité avec `isPortfolioTaxRuleEffectiveOn` :
    `effectiveFrom` est inclusif, `effectiveTo` est inclusif, et la comparaison
    se fait sur la date UTC `YYYY-MM-DD`.
-6. Ajouter ou mettre à jour les tests de calcul dans
+6. Vérifier les alertes de gouvernance avec
+   `getPortfolioTaxRuleFreshnessDiagnostics` : sources trop anciennes, sources
+   datées dans le futur, règles expirées et règles proches de leur
+   `effectiveTo`.
+7. Ajouter ou mettre à jour les tests de calcul dans
    `lib/portfolio/portfolio-tax-estimates.test.ts`.
-7. Ajouter ou mettre à jour les tests de gouvernance dans
+8. Ajouter ou mettre à jour les tests de gouvernance dans
    `lib/portfolio/portfolio-tax-rules.test.ts`.
 
 ## Hypothèses produit

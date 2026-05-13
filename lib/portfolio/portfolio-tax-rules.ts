@@ -32,6 +32,24 @@ export type PortfolioTaxRuleConfig = {
 };
 
 /**
+ * Maintenance issue detected on the versioned fiscal rule registry.
+ */
+export type PortfolioTaxRuleFreshnessDiagnostic =
+  | {
+      ageInDays: number;
+      kind: 'source_accessed_in_future' | 'source_stale';
+      sourceLabel: string;
+      sourceUrl: string;
+    }
+  | {
+      daysUntilExpiration: number;
+      effectiveTo: string;
+      kind: 'rule_expired' | 'rule_expiring';
+      ruleId: string;
+      ruleLabel: string;
+    };
+
+/**
  * Date when the active fiscal source set was last reviewed by maintainers.
  */
 export const PORTFOLIO_TAX_RULES_REVIEWED_AT = '2026-05-11';
@@ -41,6 +59,12 @@ export const PORTFOLIO_TAX_RULES_REVIEWED_AT = '2026-05-11';
  * review official sources again.
  */
 export const PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS = 370;
+
+/**
+ * Number of days before `effectiveTo` when maintainers should prepare the next
+ * rule version.
+ */
+export const PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS = 45;
 
 const TAX_RULES_ACCESSED_AT = PORTFOLIO_TAX_RULES_REVIEWED_AT;
 
@@ -269,6 +293,138 @@ export function getPortfolioTaxRuleSourceNotes(
   return getPortfolioTaxRuleConfig(ruleId)?.sourceNotes ?? [];
 }
 
+/**
+ * Checks source review age and rule expiration windows for fiscal governance.
+ *
+ * @param input Optional check date and thresholds, primarily used by tests and
+ * maintenance scripts.
+ * @returns Ordered freshness diagnostics for stale sources, future source dates,
+ * expired rules, and rules that need a replacement soon.
+ */
+export function getPortfolioTaxRuleFreshnessDiagnostics(input?: {
+  checkedAt?: Date | undefined;
+  expiryWarningDays?: number | undefined;
+  maxSourceAgeDays?: number | undefined;
+  rules?: readonly PortfolioTaxRuleConfig[] | undefined;
+  sourceNotes?: readonly PortfolioTaxRuleSourceNote[] | undefined;
+}): PortfolioTaxRuleFreshnessDiagnostic[] {
+  const checkedAt = input?.checkedAt ?? new Date();
+  const sourceNotes = input?.sourceNotes ?? PORTFOLIO_TAX_SOURCE_NOTES;
+  const rules: readonly PortfolioTaxRuleConfig[] =
+    input?.rules ?? Object.values(PORTFOLIO_TAX_RULES);
+
+  return [
+    ...getTaxRuleSourceFreshnessDiagnostics({
+      checkedAt,
+      maxSourceAgeDays:
+        input?.maxSourceAgeDays ?? PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
+      sourceNotes,
+    }),
+    ...getTaxRuleExpirationDiagnostics({
+      checkedAt,
+      expiryWarningDays:
+        input?.expiryWarningDays ?? PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS,
+      rules,
+    }),
+  ];
+}
+
+function getTaxRuleSourceFreshnessDiagnostics({
+  checkedAt,
+  maxSourceAgeDays,
+  sourceNotes,
+}: {
+  checkedAt: Date;
+  maxSourceAgeDays: number;
+  sourceNotes: readonly PortfolioTaxRuleSourceNote[];
+}): PortfolioTaxRuleFreshnessDiagnostic[] {
+  const checkedAtDate = new Date(`${toUtcDateKey(checkedAt)}T00:00:00.000Z`);
+  const diagnostics: PortfolioTaxRuleFreshnessDiagnostic[] = [];
+
+  for (const sourceNote of sourceNotes) {
+    const ageInDays = getUtcDateDifferenceInDays(
+      checkedAtDate,
+      sourceNote.accessedAt,
+    );
+
+    if (ageInDays < 0) {
+      diagnostics.push({
+        ageInDays,
+        kind: 'source_accessed_in_future',
+        sourceLabel: sourceNote.label,
+        sourceUrl: sourceNote.url,
+      });
+      continue;
+    }
+
+    if (ageInDays > maxSourceAgeDays) {
+      diagnostics.push({
+        ageInDays,
+        kind: 'source_stale',
+        sourceLabel: sourceNote.label,
+        sourceUrl: sourceNote.url,
+      });
+    }
+  }
+
+  return diagnostics;
+}
+
+function getTaxRuleExpirationDiagnostics({
+  checkedAt,
+  expiryWarningDays,
+  rules,
+}: {
+  checkedAt: Date;
+  expiryWarningDays: number;
+  rules: readonly PortfolioTaxRuleConfig[];
+}): PortfolioTaxRuleFreshnessDiagnostic[] {
+  const checkedAtKey = toUtcDateKey(checkedAt);
+  const diagnostics: PortfolioTaxRuleFreshnessDiagnostic[] = [];
+
+  for (const rule of rules) {
+    if (!rule.effectiveTo) {
+      continue;
+    }
+
+    const daysUntilExpiration = getUtcDateDifferenceInDays(
+      new Date(`${rule.effectiveTo}T00:00:00.000Z`),
+      checkedAtKey,
+    );
+
+    if (daysUntilExpiration < 0) {
+      diagnostics.push({
+        daysUntilExpiration,
+        effectiveTo: rule.effectiveTo,
+        kind: 'rule_expired',
+        ruleId: rule.id,
+        ruleLabel: rule.label,
+      });
+      continue;
+    }
+
+    if (daysUntilExpiration <= expiryWarningDays) {
+      diagnostics.push({
+        daysUntilExpiration,
+        effectiveTo: rule.effectiveTo,
+        kind: 'rule_expiring',
+        ruleId: rule.id,
+        ruleLabel: rule.label,
+      });
+    }
+  }
+
+  return diagnostics;
+}
+
 function toUtcDateKey(date: Date) {
   return date.toISOString().slice(0, 10);
+}
+
+function getUtcDateDifferenceInDays(endDate: Date, startDateKey: string) {
+  const startDate = new Date(`${startDateKey}T00:00:00.000Z`);
+
+  return Math.round(
+    (endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000),
+  );
 }

@@ -2,8 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   getPortfolioTaxRuleConfig,
+  getPortfolioTaxRuleFreshnessDiagnostics,
   getPortfolioTaxRuleSourceNotes,
   isPortfolioTaxRuleEffectiveOn,
+  PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS,
   PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
   PORTFOLIO_TAX_RULES_REVIEWED_AT,
   PORTFOLIO_TAX_RULES,
@@ -61,6 +63,8 @@ describe('portfolio tax rules', () => {
   });
 
   it('keeps active tax rule sources recently reviewed', () => {
+    expect(PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS).toBeGreaterThan(0);
+
     for (const sourceNote of PORTFOLIO_TAX_SOURCE_NOTES) {
       const accessedAt = new Date(`${sourceNote.accessedAt}T00:00:00.000Z`);
       const ageInDays =
@@ -72,6 +76,82 @@ describe('portfolio tax rules', () => {
         PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
       );
     }
+  });
+
+  it('reports stale sources and rule expiration windows', () => {
+    const sourceNotes = [
+      {
+        accessedAt: '2024-01-01',
+        label: 'Old source',
+        url: 'https://example.com/old',
+      },
+      {
+        accessedAt: '2026-02-16',
+        label: 'Fresh source',
+        url: 'https://example.com/fresh',
+      },
+      {
+        accessedAt: '2026-02-18',
+        label: 'Future source',
+        url: 'https://example.com/future',
+      },
+    ];
+    const baseRule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
+    const diagnostics = getPortfolioTaxRuleFreshnessDiagnostics({
+      checkedAt: new Date('2026-02-17T12:00:00.000Z'),
+      expiryWarningDays: 45,
+      maxSourceAgeDays: 370,
+      rules: [
+        {
+          ...baseRule,
+          effectiveTo: '2026-02-16',
+          id: 'EXPIRED_RULE',
+          label: 'Expired rule',
+        },
+        {
+          ...baseRule,
+          effectiveTo: '2026-03-15',
+          id: 'EXPIRING_RULE',
+          label: 'Expiring rule',
+        },
+        {
+          ...baseRule,
+          effectiveTo: '2026-12-31',
+          id: 'FRESH_RULE',
+          label: 'Fresh rule',
+        },
+      ],
+      sourceNotes,
+    });
+
+    expect(diagnostics).toEqual([
+      {
+        ageInDays: 778,
+        kind: 'source_stale',
+        sourceLabel: 'Old source',
+        sourceUrl: 'https://example.com/old',
+      },
+      {
+        ageInDays: -1,
+        kind: 'source_accessed_in_future',
+        sourceLabel: 'Future source',
+        sourceUrl: 'https://example.com/future',
+      },
+      {
+        daysUntilExpiration: -1,
+        effectiveTo: '2026-02-16',
+        kind: 'rule_expired',
+        ruleId: 'EXPIRED_RULE',
+        ruleLabel: 'Expired rule',
+      },
+      {
+        daysUntilExpiration: 26,
+        effectiveTo: '2026-03-15',
+        kind: 'rule_expiring',
+        ruleId: 'EXPIRING_RULE',
+        ruleLabel: 'Expiring rule',
+      },
+    ]);
   });
 
   it('checks fiscal rule effective-date boundaries in UTC dates', () => {
@@ -123,6 +203,7 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('sourceNotes');
     expect(workflow).toContain('PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS');
     expect(workflow).toContain('isPortfolioTaxRuleEffectiveOn');
+    expect(workflow).toContain('getPortfolioTaxRuleFreshnessDiagnostics');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
     expect(workflow).toContain('PortfolioTaxImportBatch');
     expect(workflow).toContain('npm run check:fiscal');
