@@ -79,6 +79,53 @@ describe('portfolio tax history validation', () => {
     });
   });
 
+  it.each([
+    ['SECURITY_ACQUISITION', 'costBasisAmount'],
+    ['LIFE_INSURANCE_PRODUCT', 'taxableProductAmount'],
+    [
+      'LIFE_INSURANCE_SOCIAL_CONTRIBUTIONS_PAID',
+      'socialContributionsPaidAmount',
+    ],
+    ['EMPLOYEE_SAVINGS_PAYMENT', 'amount'],
+  ])(
+    'rejects zero required money value for %s manual fiscal history',
+    (kind, fieldName) => {
+      const formData = new FormData();
+
+      formData.set('accountId', 'account-1');
+      formData.set('kind', kind);
+      formData.set('acquiredAt', '2026-05-10');
+      formData.set(fieldName, '0.00');
+
+      if (kind === 'EMPLOYEE_SAVINGS_PAYMENT') {
+        formData.set('availableAt', '2031-05-10');
+      }
+
+      expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+        code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidAmount,
+        ok: false,
+      });
+    },
+  );
+
+  it.each([
+    ['quantity', '0'],
+    ['unitPrice', '0'],
+  ])('rejects zero %s on manual fiscal history', (fieldName, value) => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('costBasisAmount', '1000.00');
+    formData.set(fieldName, value);
+
+    expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidQuantity,
+      ok: false,
+    });
+  });
+
   it('rejects invalid dates and quantities', () => {
     const invalidDateFormData = new FormData();
 
