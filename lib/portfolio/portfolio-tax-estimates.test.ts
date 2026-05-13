@@ -3018,6 +3018,31 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('does not estimate CTO unrealized gain tax when explicit fiscal history is incomplete', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        taxLots: [
+          createTaxLot({
+            amount: '0.00',
+            costBasisAmount: null,
+            kind: 'TRANSFER_IN',
+            quantity: '10',
+          }),
+        ],
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: null,
+      estimatedTaxCents: null,
+      missingInputs: ['missing_cost_basis'],
+      ruleId: 'PFU_2026_CAPITAL_INCOME',
+      status: 'partial',
+    });
+  });
+
   it('marks crypto unrealized gain tax estimate partial with crypto warning', () => {
     const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,

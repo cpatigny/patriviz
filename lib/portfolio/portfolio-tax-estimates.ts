@@ -3391,6 +3391,28 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
   input: PortfolioUnrealizedGainTaxEstimateInput,
   grossGainCents: number,
 ): PortfolioUnrealizedGainTaxEstimate {
+  if ((input.taxLots ?? []).length > 0) {
+    const taxLotCostBasis = buildPositionTaxLotCostBasis({
+      accountKind: input.accountKind,
+      estimatedAt: input.estimatedAt,
+      taxLots: input.taxLots ?? [],
+    });
+
+    if (hasIncompleteInvestmentTaxLotCostBasis(taxLotCostBasis)) {
+      return createIncompleteUnrealizedGainTaxEstimate({
+        accountId: input.accountId,
+        accountKind: input.accountKind,
+        accountName: input.accountName,
+        grossGainCents,
+        missingInputs: ['missing_cost_basis'],
+        ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
+        ruleLabel:
+          'CTO : estimation partielle faute de prix de revient complet',
+        warnings: [CTO_PARTIAL_WARNING],
+      });
+    }
+  }
+
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
@@ -3416,6 +3438,53 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     status: taxOnGain.status,
     warnings: taxOnGain.warnings,
   });
+}
+
+function hasIncompleteInvestmentTaxLotCostBasis(
+  costBasis: SecurityTaxLotCostBasis,
+): boolean {
+  return (
+    costBasis.hasIncompleteIncomingTransfer ||
+    costBasis.hasIncompleteDisposal ||
+    costBasis.hasIncoherentCostBasis
+  );
+}
+
+function createIncompleteUnrealizedGainTaxEstimate({
+  accountId,
+  accountKind,
+  accountName,
+  grossGainCents,
+  missingInputs,
+  ruleId,
+  ruleLabel,
+  warnings,
+}: {
+  accountId?: string | undefined;
+  accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
+  grossGainCents: number;
+  missingInputs: TaxEstimateMissingInput[];
+  ruleId: string | null;
+  ruleLabel: string;
+  warnings: string[];
+}): PortfolioUnrealizedGainTaxEstimate {
+  return {
+    accountId,
+    accountName,
+    afterTaxGainCents: null,
+    confidence: 'low',
+    estimatedTaxCents: null,
+    grossGainCents,
+    missingInputs,
+    notEstimableReason: 'insufficient_history',
+    ruleId,
+    ruleLabel,
+    scenario: TAX_ESTIMATE_SCENARIO,
+    status: 'partial',
+    taxExplanation: getAccountTaxExplanation(accountKind),
+    warnings,
+  };
 }
 
 function calculateCryptoUnrealizedGainTaxEstimate(
