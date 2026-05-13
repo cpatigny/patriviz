@@ -1866,7 +1866,7 @@ test('changing household tax settings updates mature assurance-vie after-tax est
   await expect(page.getByText(/12.?735,00/)).toBeVisible();
   await expect(page.getByText(/7.?735,00/)).toBeVisible();
 
-  await updateProfileTaxHouseholdStatus({
+  await updateProfileTaxSettings({
     profileId: user.profileId,
     taxHouseholdStatus: 'COUPLE',
   });
@@ -2381,8 +2381,9 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.crypto,
   });
 
-  await updateProfileTaxHouseholdStatus({
+  await updateProfileTaxSettings({
     profileId: user.profileId,
+    taxCapitalLossCarryforwardAmount: '300.00',
     taxHouseholdStatus: 'COUPLE',
   });
   await seedPortfolioValuationSnapshot({
@@ -2466,7 +2467,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('1 221,17 €')).toBeVisible();
+  await expect(page.getByText('1 315,37 €')).toBeVisible();
   await page
     .getByRole('button', { name: 'Voir le détail fiscal' })
     .first()
@@ -2478,7 +2479,10 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     page.getByText(/Prix de revient CTO calculé en FIFO/i),
   ).toBeVisible();
   await expect(
-    page.getByText(/moins-values reportables hors compte/i),
+    page.getByText(/moins-values reportables renseignées dans le profil/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Moins-values mobilières reportables renseignées/i),
   ).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
