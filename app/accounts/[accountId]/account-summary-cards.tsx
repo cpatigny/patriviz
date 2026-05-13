@@ -387,6 +387,7 @@ function TaxCalculationMethodSection({
   estimatedAt: Date;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
+  const methodEstimatedAt = calculationMethod.estimatedAt ?? estimatedAt;
   const completionActions = getPortfolioTaxMissingInputActions({
     accountTaxAssumptionsHref: '#tax-assumptions',
     accountTaxHistoryHref: '#tax-history',
@@ -438,7 +439,7 @@ function TaxCalculationMethodSection({
         : {formatTaxEstimateConfidence(calculationMethod.confidence)}
       </span>
       <span className="mt-1 block text-xs leading-5">
-        Date d’estimation : {formatDate(estimatedAt)}
+        Date d’estimation : {formatDate(methodEstimatedAt)}
       </span>
       <span className="mt-1 block text-xs leading-5">
         Complétude des données fiscales :{' '}
@@ -500,7 +501,7 @@ function TaxCalculationMethodSection({
       ) : null}
       <span className="mt-1 block text-xs leading-5">
         Données fiscales utilisées pour l’estimation :{' '}
-        {formatTaxHistoryAvailability(taxLots, estimatedAt)}
+        {formatTaxHistoryAvailability(taxLots, methodEstimatedAt)}
       </span>
       {taxLots.length > 0 ? (
         <span className="mt-2 block rounded-lg border border-border/70">

@@ -212,6 +212,7 @@ export type PortfolioTaxCalculationMethod = {
   afterTaxAmountCents: number | null;
   calculationInputs: PortfolioTaxCalculationInput[];
   confidence: TaxEstimateConfidence;
+  estimatedAt: Date | null;
   estimatedTaxCents: number | null;
   grossAmountCents: number;
   missingInputs: TaxEstimateMissingInput[];
@@ -805,6 +806,7 @@ function createTaxCalculationMethod({
     afterTaxAmountCents,
     calculationInputs,
     confidence,
+    estimatedAt: estimatedAt ?? null,
     estimatedTaxCents,
     grossAmountCents,
     missingInputs,
@@ -814,10 +816,10 @@ function createTaxCalculationMethod({
     ruleEffectiveTo: rule?.effectiveTo ?? null,
     ruleDisplayLabel: rule?.label ?? ruleLabel,
     ruleId,
-    ruleIsEffectiveOnEstimateDate:
-      rule && estimatedAt
-        ? isPortfolioTaxRuleEffectiveOn(rule, estimatedAt)
-        : null,
+    ruleIsEffectiveOnEstimateDate: getRuleIsEffectiveOnEstimateDate({
+      estimatedAt,
+      rule,
+    }),
     ruleLabel,
     scenario,
     status,
@@ -829,6 +831,20 @@ function createTaxCalculationMethod({
     taxableGainCents,
     warnings,
   };
+}
+
+function getRuleIsEffectiveOnEstimateDate({
+  estimatedAt,
+  rule,
+}: {
+  estimatedAt: Date | undefined;
+  rule: PortfolioTaxRuleConfig | null;
+}): boolean | null {
+  if (!rule || !estimatedAt) {
+    return null;
+  }
+
+  return isPortfolioTaxRuleEffectiveOn(rule, estimatedAt);
 }
 
 function getTaxDataCompleteness({

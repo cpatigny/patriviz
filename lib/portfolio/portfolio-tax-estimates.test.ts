@@ -2512,6 +2512,7 @@ describe('portfolio tax estimates', () => {
         { amountCents: 100000, label: 'Versements nets retenus' },
       ],
       confidence: 'medium',
+      estimatedAt: estimateDate,
       estimatedTaxCents: 6280,
       grossAmountCents: 120000,
       missingInputs: [],
@@ -2571,6 +2572,7 @@ describe('portfolio tax estimates', () => {
         { amountCents: 100000, label: 'Prix de revient retenu' },
       ],
       confidence: 'medium',
+      estimatedAt: estimateDate,
       estimatedTaxCents: 9300,
       grossAmountCents: 50000,
       missingInputs: [],
@@ -2615,15 +2617,21 @@ describe('portfolio tax estimates', () => {
       valuationSnapshots: [],
     });
 
-    expect(
+    const methodBeforeRuleEffectiveDate =
       createPortfolioAccountTaxCalculationMethod(estimate, {
         estimatedAt: new Date('2025-12-31T00:00:00.000Z'),
-      }).ruleIsEffectiveOnEstimateDate,
-    ).toBe(false);
-    expect(
-      createPortfolioAccountTaxCalculationMethod(estimate)
-        .ruleIsEffectiveOnEstimateDate,
-    ).toBeNull();
+      });
+    const methodWithoutEstimateDate =
+      createPortfolioAccountTaxCalculationMethod(estimate);
+
+    expect(methodBeforeRuleEffectiveDate.ruleIsEffectiveOnEstimateDate).toBe(
+      false,
+    );
+    expect(methodBeforeRuleEffectiveDate.estimatedAt).toEqual(
+      new Date('2025-12-31T00:00:00.000Z'),
+    );
+    expect(methodWithoutEstimateDate.ruleIsEffectiveOnEstimateDate).toBeNull();
+    expect(methodWithoutEstimateDate.estimatedAt).toBeNull();
   });
 
   it('keeps PEL and CEL out of non-estimable portfolio summary buckets', () => {
