@@ -183,6 +183,7 @@ npm run lint
 npm run check:encoding
 npm run check:fiscal
 npm run check:tax-rules
+npm run check:tax-freshness
 npm run test:run
 npm run test:e2e:fiscal
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"

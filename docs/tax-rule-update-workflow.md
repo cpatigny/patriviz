@@ -31,6 +31,8 @@ Pour modifier une règle :
    `getPortfolioTaxRuleFreshnessDiagnostics` : sources trop anciennes, sources
    datées dans le futur, règles expirées et règles proches de leur
    `effectiveTo`.
+   En local ou en CI, le même contrôle peut être lancé avec
+   `npm run check:tax-freshness`.
 7. Ajouter ou mettre à jour les tests de calcul dans
    `lib/portfolio/portfolio-tax-estimates.test.ts`.
 8. Ajouter ou mettre à jour les tests de gouvernance dans
@@ -52,6 +54,7 @@ Pour un changement fiscal, lancer au minimum :
 ```bash
 npm run check:fiscal
 npm run check:tax-rules
+npm run check:tax-freshness
 npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
 npm run test:e2e:fiscal
 npm run typecheck
