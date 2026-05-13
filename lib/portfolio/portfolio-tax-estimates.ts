@@ -1519,7 +1519,9 @@ function calculateTransactionCostBasisGainCents({
   const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
     accountKind,
     positions,
-    transactions,
+    transactions.filter((transaction) =>
+      isDateOnOrBefore(transaction.executedAt, estimatedAt),
+    ),
   );
   let currentValueCents = 0;
   let costBasisCents = 0;
@@ -1701,7 +1703,8 @@ function isActiveCostBasisTaxLot({
   }
 
   return (
-    !taxLot.disposedAt || !isDateOnOrBefore(taxLot.disposedAt, estimatedAt)
+    isDateOnOrBefore(taxLot.acquiredAt, estimatedAt) &&
+    (!taxLot.disposedAt || !isDateOnOrBefore(taxLot.disposedAt, estimatedAt))
   );
 }
 

@@ -676,6 +676,61 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('ignores future CTO fiscal history when estimating current cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1800.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2027-01-01T00:00:00.000Z'),
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      missingInputs: ['missing_cost_basis'],
+      status: 'partial',
+      taxableGainCents: null,
+    });
+  });
+
+  it('ignores future CTO transactions when estimating current cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1600.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2027-01-01T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      missingInputs: ['missing_cost_basis'],
+      status: 'partial',
+      taxableGainCents: null,
+    });
+  });
+
   it('uses CTO fiscal history disposals to reduce remaining cost basis', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
