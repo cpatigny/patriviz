@@ -129,6 +129,9 @@ describe('AccountSummaryCards', () => {
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Méthode de calcul')).toBeInTheDocument();
+    expect(
+      screen.getByText('Date d’estimation : 10/05/2026'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Montant brut retenu')).toBeInTheDocument();
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();

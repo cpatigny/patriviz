@@ -438,6 +438,9 @@ function TaxCalculationMethodSection({
         : {formatTaxEstimateConfidence(calculationMethod.confidence)}
       </span>
       <span className="mt-1 block text-xs leading-5">
+        Date d’estimation : {formatDate(estimatedAt)}
+      </span>
+      <span className="mt-1 block text-xs leading-5">
         Complétude des données fiscales :{' '}
         {formatTaxDataCompleteness(calculationMethod.taxDataCompleteness)}
       </span>
