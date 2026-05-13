@@ -162,6 +162,17 @@ describe('portfolio tax rules', () => {
     ).toEqual([]);
   });
 
+  it('does not persist computed tax estimate amounts in Prisma schema', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const schema = await readFile('prisma/schema.prisma', 'utf8');
+
+    expect(schema).not.toMatch(/\bmodel\s+PortfolioTaxEstimate\b/);
+    expect(schema).not.toMatch(/\bmodel\s+PortfolioTaxEstimateSnapshot\b/);
+    expect(schema).not.toMatch(/\bestimatedTax[A-Za-z]*\s+/);
+    expect(schema).not.toMatch(/\bafterTax[A-Za-z]*\s+/);
+    expect(schema).not.toMatch(/\btaxableGain[A-Za-z]*\s+/);
+  });
+
   it('checks fiscal rule effective-date boundaries in UTC dates', () => {
     const openEndedRule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
 
