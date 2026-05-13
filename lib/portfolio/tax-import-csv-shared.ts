@@ -150,6 +150,66 @@ export function readFirstCsvValue(
 }
 
 /**
+ * Reads a money amount from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw amount field value, or an empty string when absent.
+ */
+export function readCsvMoneyValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['montant', 'amount', 'value', 'proceeds']);
+}
+
+/**
+ * Reads direct fees from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw fee field value, or an empty string when absent.
+ */
+export function readCsvFeeValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['frais', 'fee', 'fees']);
+}
+
+/**
+ * Reads a user note from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw note field value, or an empty string when absent.
+ */
+export function readCsvNoteValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['note', 'notes']);
+}
+
+/**
+ * Reads a position or instrument label from common CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw position field value, or an empty string when absent.
+ */
+export function readCsvPositionValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
+}
+
+/**
+ * Reads a quantity from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw quantity field value, or an empty string when absent.
+ */
+export function readCsvQuantityValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['quantité', 'quantity']);
+}
+
+/**
+ * Reads a unit price from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw unit-price field value, or an empty string when absent.
+ */
+export function readCsvUnitPriceValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['prix unitaire', 'unit price']);
+}
+
+/**
  * Normalizes a CSV type/header token for lenient matching.
  *
  * @param value Raw token.

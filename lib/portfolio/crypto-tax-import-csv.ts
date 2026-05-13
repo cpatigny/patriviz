@@ -18,6 +18,12 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readCsvFeeValue,
+  readCsvMoneyValue,
+  readCsvNoteValue,
+  readCsvPositionValue,
+  readCsvQuantityValue,
+  readCsvUnitPriceValue,
   readFirstCsvValue,
   readCsvValue,
   type CsvRecord,
@@ -133,30 +139,6 @@ function normalizeCryptoTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
-}
-
-function readCsvMoneyValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['montant', 'amount', 'value']);
-}
-
-function readCsvFeeValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['frais', 'fee', 'fees']);
-}
-
-function readCsvNoteValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['note', 'notes']);
-}
-
-function readCsvPositionValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
-}
-
-function readCsvQuantityValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['quantité', 'quantity']);
-}
-
-function readCsvUnitPriceValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['prix unitaire', 'unit price']);
 }
 
 function normalizeCryptoTaxLotKind(value: string) {

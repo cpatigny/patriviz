@@ -15,6 +15,9 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readCsvMoneyValue,
+  readCsvNoteValue,
+  readCsvPositionValue,
   readCsvValue,
   readFirstCsvValue,
   type CsvRecord,
@@ -96,18 +99,6 @@ function normalizeEmployeeSavingsTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
-}
-
-function readCsvMoneyValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['montant', 'amount', 'value']);
-}
-
-function readCsvNoteValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['note', 'notes']);
-}
-
-function readCsvPositionValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
 }
 
 function normalizeEmployeeSavingsTaxLotKind(value: string) {
