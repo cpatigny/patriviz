@@ -91,7 +91,10 @@ calcul ou d’UI fiscale.
 11. Sur une ligne `Cession`, vérifier que la colonne `Données fiscales` affiche
     le prix total d’acquisition du portefeuille et la valeur du portefeuille
     avant cession quand ces colonnes sont présentes.
-12. Tester une cession crypto incohérente : frais supérieurs au montant de
+12. Tester une ligne `Cession` sans prix total d’acquisition du portefeuille ni
+    valeur du portefeuille avant cession : la revue d’import doit afficher que
+    ces données crypto sont incomplètes et que l’estimation restera partielle.
+13. Tester une cession crypto incohérente : frais supérieurs au montant de
     cession, puis montant net cédé supérieur à la valeur du portefeuille avant
     cession. La ligne doit passer `en erreur`, le batch ne doit pas être
     applicable tant que cette ligne n’est pas ignorée ou corrigée.
