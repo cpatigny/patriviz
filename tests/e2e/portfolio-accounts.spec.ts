@@ -2709,7 +2709,7 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
     .getByLabel(/CSV crypto/)
     .fill(
       [
-        'date;type;montant;frais;prix total acquisition portefeuille;valeur portefeuille avant cession;note',
+        'date;type;amount;fees;global acquisition cost;portfolio value before disposal;notes',
         '2026-05-12;Cash-out;900,00;6,00;5800,00;7600,00;Cash-out partiel',
       ].join('\n'),
     );
