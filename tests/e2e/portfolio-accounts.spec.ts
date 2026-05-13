@@ -1643,7 +1643,9 @@ test('employee savings estimates explain missing availability dates', async ({
   await currentWealthCard
     .getByRole('button', { name: /Voir le d.tail/ })
     .click();
-  const partialAccountsDrawer = page.getByLabel('Estimations partielles');
+  const partialAccountsDrawer = page
+    .getByRole('dialog', { name: 'Estimations partielles' })
+    .last();
 
   await expect(partialAccountsDrawer).toBeVisible();
   await expect(
@@ -2180,6 +2182,26 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   });
   await expect(currentWealthCard).toContainText('Estimation partielle');
   await currentWealthCard
+    .getByRole('button', { name: /^Voir le d.tail$/i })
+    .click();
+  const partialAccountsDrawer = page.getByLabel('Estimations partielles');
+
+  await expect(partialAccountsDrawer).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText('Crypto partielle E2E'),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText('Données utilisées'),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/Valeur des positions retenue/i),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/Prix de revient retenu/i),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await currentWealthCard
     .getByRole('button', { name: 'Voir pourquoi' })
     .click();
   const nonEstimableAccountsDrawer = page.getByLabel('Comptes non estimables');
@@ -2212,7 +2234,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await latentGainCard
     .getByRole('button', { name: /^Voir le d.tail$/i })
     .click();
-  const partialGainsDrawer = page.getByLabel('Estimations partielles');
+  const partialGainsDrawer = page
+    .getByRole('dialog', { name: 'Estimations partielles' })
+    .last();
 
   await expect(partialGainsDrawer).toBeVisible();
   await expect(
@@ -2220,6 +2244,17 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialGainsDrawer.getByText(/historique des cessions crypto incomplet/i),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText('Données utilisées').first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer
+      .getByText(/Valeur retenue des positions et supports/i)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText(/Prix de revient retenu/i).first(),
   ).toBeVisible();
   await expect(
     partialGainsDrawer.getByText('Données à compléter'),
