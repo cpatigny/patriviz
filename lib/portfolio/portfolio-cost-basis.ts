@@ -14,7 +14,10 @@ import type {
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
-import { moneyAmountToCents } from './portfolio-tax-money';
+import {
+  clampNonNegativeCents,
+  moneyAmountToCents,
+} from './portfolio-tax-money';
 import { getPortfolioPositionCapabilities } from './portfolio-position-capabilities';
 
 export const MAX_COST_BASIS_TO_CURRENT_VALUE_RATIO = 100;
@@ -153,7 +156,7 @@ function applyAmountOnlyCostBasisTransaction(
   const nextCostBasisCents = isPositionDecreasingTransactionKind(
     transaction.kind,
   )
-    ? Math.max(0, previousCostBasis.costBasisCents - amountCents)
+    ? clampNonNegativeCents(previousCostBasis.costBasisCents - amountCents)
     : previousCostBasis.costBasisCents + amountCents;
 
   costBasisByPositionId.set(transaction.portfolioPositionId, {

@@ -172,6 +172,41 @@ describe('portfolio cost basis', () => {
     expect(costBasis ? isHeldCostBasis(costBasis) : false).toBe(true);
   });
 
+  it('clamps amount-only cost basis at zero after an oversized withdrawal', () => {
+    const costBasis = calculatePortfolioAccountPositionCostBasis(
+      PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+      [
+        createPosition({
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+          id: 'support-1',
+        }),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          id: 'buy-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'support-1',
+          quantity: null,
+        }),
+        createTransaction({
+          amount: '1200.00',
+          id: 'sell-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'support-1',
+          quantity: null,
+        }),
+      ],
+    ).get('support-1');
+
+    expect(costBasis).toMatchObject({
+      costBasisCents: 0,
+      isMeasurable: true,
+      quantity: null,
+    });
+    expect(costBasis ? isHeldCostBasis(costBasis) : true).toBe(false);
+  });
+
   it('rejects incoherent current value and cost basis pairs', () => {
     expect(
       isCoherentValuedCostBasis(
