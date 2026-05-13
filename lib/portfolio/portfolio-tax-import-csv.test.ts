@@ -102,7 +102,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseCryptoTaxImportCsv({
         text: [
-          'Date,Type,Montant,Frais,Quantité,Prix unitaire,Note',
+          'Date,Type,Amount,Fees,Quantity,Unit price,Notes,Asset',
           '2026-01-10,Achat,1000.00,12.50,0.025,40000.00,BTC',
         ].join('\n'),
       }),
@@ -114,6 +114,7 @@ describe('portfolio tax import CSV parsers', () => {
           feeAmount: '12.50',
           kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
           notes: 'BTC',
+          positionLabel: null,
           quantity: '0.025',
           unitPrice: '40000.00',
         }),
@@ -259,7 +260,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseBrokerageTaxImportCsv({
         text: [
-          'Date;Type;Position;Montant;Prix de revient;Note',
+          'Date;Type;Asset;Amount;Cost basis;Notes',
           '18/03/2026;Buy;ETF World;1200,00;1180,00;"Achat courtier"',
           '19/03/2026;Sell;ETF World;480,00;400,00;"Vente courtier"',
           '20/03/2026;Transfer in;ETF World;700,00;650,00;"Transfert courtier"',
@@ -269,6 +270,7 @@ describe('portfolio tax import CSV parsers', () => {
       expect.objectContaining({
         normalizedData: expect.objectContaining({
           kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+          positionLabel: 'ETF World',
         }),
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
       }),
@@ -408,7 +410,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseLifeInsuranceTaxImportCsv({
         text: [
-          'Date;Type;Montant;Support;Note',
+          'Date;Type;Amount;Asset type;Notes',
           '2017-09-01;Versement pre-2017;5000,00;Fonds euros;Versement ancien',
           '2026-03-18;Versement post-2017;1000,00;UC;Versement récent',
           '2026-03-19;Plus value;800,00;UC;Gain',
@@ -529,7 +531,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseEmployeeSavingsTaxImportCsv({
         text: [
-          'Date;Type;Montant;Date de disponibilité;Position;Note',
+          'Date;Type;Amount;Available at;Asset;Notes',
           '2026-01-10;Prime;1200,00;2031-01-10;PEE World;Prime bloquée',
           '2026-12-31;Plus value;180,00;;PEE World;Gain estimé',
         ].join('\n'),
@@ -538,6 +540,7 @@ describe('portfolio tax import CSV parsers', () => {
       expect.objectContaining({
         normalizedData: expect.objectContaining({
           kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment,
+          positionLabel: 'PEE World',
           taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
         }),
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,

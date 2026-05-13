@@ -15,6 +15,7 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readFirstCsvValue,
   readCsvValue,
   type CsvRecord,
   type ParsePortfolioTaxCsvInput,
@@ -42,7 +43,7 @@ function normalizeLifeInsuranceTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
-  const amount = normalizeCsvMoney(readCsvValue(record, 'montant'));
+  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
   const typeValue = readCsvValue(record, 'type');
   const kind = normalizeLifeInsuranceTaxLotKind(typeValue);
 
@@ -61,10 +62,10 @@ function normalizeLifeInsuranceTaxImportRecord(
       acquiredAt,
       amount,
       kind,
-      notes: readCsvValue(record, 'note') || null,
-      positionLabel: readCsvValue(record, 'position') || null,
+      notes: readCsvNoteValue(record) || null,
+      positionLabel: readCsvPositionValue(record) || null,
       productType: normalizeLifeInsuranceProductType(
-        readCsvValue(record, 'support'),
+        readFirstCsvValue(record, ['support', 'asset type', 'wrapper asset']),
       ),
       socialContributionsPaidAmount:
         kind === PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid
@@ -78,6 +79,18 @@ function normalizeLifeInsuranceTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function readCsvMoneyValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['montant', 'amount', 'value']);
+}
+
+function readCsvNoteValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['note', 'notes']);
+}
+
+function readCsvPositionValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
 }
 
 function normalizeLifeInsuranceTaxLotKind(value: string) {

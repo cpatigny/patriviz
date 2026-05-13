@@ -16,6 +16,7 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readFirstCsvValue,
   readCsvValue,
   type CsvRecord,
   type ParsePortfolioTaxCsvInput,
@@ -43,7 +44,7 @@ function normalizeBrokerageTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
-  const amount = normalizeCsvMoney(readCsvValue(record, 'montant'));
+  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
   const kind = normalizeBrokerageTaxLotKind(readCsvValue(record, 'type'));
 
   if (!acquiredAt || !amount || !kind) {
@@ -56,7 +57,7 @@ function normalizeBrokerageTaxImportRecord(
   }
 
   const explicitCostBasisAmount = normalizeCsvMoney(
-    readCsvValue(record, 'prix de revient'),
+    readFirstCsvValue(record, ['prix de revient', 'cost basis']),
   );
   const costBasisAmount =
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition
@@ -68,19 +69,43 @@ function normalizeBrokerageTaxImportRecord(
       acquiredAt,
       amount,
       costBasisAmount,
-      feeAmount: normalizeCsvMoney(readCsvValue(record, 'frais')),
+      feeAmount: normalizeCsvMoney(readCsvFeeValue(record)),
       kind,
-      notes: readCsvValue(record, 'note') || null,
-      positionLabel: readCsvValue(record, 'position') || null,
+      notes: readCsvNoteValue(record) || null,
+      positionLabel: readCsvPositionValue(record) || null,
       productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security,
-      quantity: normalizeCsvDecimal(readCsvValue(record, 'quantité')),
+      quantity: normalizeCsvDecimal(readCsvQuantityValue(record)),
       taxRegime: PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
-      unitPrice: normalizeCsvDecimal(readCsvValue(record, 'prix unitaire')),
+      unitPrice: normalizeCsvDecimal(readCsvUnitPriceValue(record)),
     },
     rawData: record,
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function readCsvMoneyValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['montant', 'amount', 'value', 'proceeds']);
+}
+
+function readCsvFeeValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['frais', 'fee', 'fees']);
+}
+
+function readCsvNoteValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['note', 'notes']);
+}
+
+function readCsvPositionValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
+}
+
+function readCsvQuantityValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['quantité', 'quantity']);
+}
+
+function readCsvUnitPriceValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['prix unitaire', 'unit price']);
 }
 
 function normalizeBrokerageTaxLotKind(value: string) {

@@ -18,6 +18,7 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readFirstCsvValue,
   readCsvValue,
   type CsvRecord,
   type ParsePortfolioTaxCsvInput,
@@ -45,7 +46,7 @@ function normalizeCryptoTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
-  const amount = normalizeCsvMoney(readCsvValue(record, 'montant'));
+  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
   const kind = normalizeCryptoTaxLotKind(readCsvValue(record, 'type'));
 
   if (!acquiredAt || !amount || !kind) {
@@ -58,12 +59,20 @@ function normalizeCryptoTaxImportRecord(
     };
   }
 
-  const feeAmount = normalizeCsvMoney(readCsvValue(record, 'frais'));
+  const feeAmount = normalizeCsvMoney(readCsvFeeValue(record));
   const globalAcquisitionCostAmount = normalizeCsvMoney(
-    readCsvValue(record, 'prix total acquisition portefeuille'),
+    readFirstCsvValue(record, [
+      'prix total acquisition portefeuille',
+      'global acquisition cost',
+      'total acquisition cost',
+    ]),
   );
   const globalPortfolioValueBeforeDisposalAmount = normalizeCsvMoney(
-    readCsvValue(record, 'valeur portefeuille avant cession'),
+    readFirstCsvValue(record, [
+      'valeur portefeuille avant cession',
+      'portfolio value before disposal',
+      'global portfolio value',
+    ]),
   );
   const cryptoDisposalError =
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
@@ -102,15 +111,15 @@ function normalizeCryptoTaxImportRecord(
             },
           }
         : undefined,
-    notes: readCsvValue(record, 'note') || null,
-    positionLabel: readCsvValue(record, 'position') || null,
+    notes: readCsvNoteValue(record) || null,
+    positionLabel: readCsvPositionValue(record) || null,
     productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
-    quantity: normalizeCsvDecimal(readCsvValue(record, 'quantité')),
+    quantity: normalizeCsvDecimal(readCsvQuantityValue(record)),
     taxRegime:
       kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
         ? PORTFOLIO_TAX_LOT_REGIMES.unknown
         : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
-    unitPrice: normalizeCsvDecimal(readCsvValue(record, 'prix unitaire')),
+    unitPrice: normalizeCsvDecimal(readCsvUnitPriceValue(record)),
   };
 
   return {
@@ -124,6 +133,30 @@ function normalizeCryptoTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function readCsvMoneyValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['montant', 'amount', 'value']);
+}
+
+function readCsvFeeValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['frais', 'fee', 'fees']);
+}
+
+function readCsvNoteValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['note', 'notes']);
+}
+
+function readCsvPositionValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
+}
+
+function readCsvQuantityValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['quantité', 'quantity']);
+}
+
+function readCsvUnitPriceValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['prix unitaire', 'unit price']);
 }
 
 function normalizeCryptoTaxLotKind(value: string) {

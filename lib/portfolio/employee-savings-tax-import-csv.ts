@@ -43,7 +43,7 @@ function normalizeEmployeeSavingsTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
-  const amount = normalizeCsvMoney(readCsvValue(record, 'montant'));
+  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
   const kind = normalizeEmployeeSavingsTaxLotKind(readCsvValue(record, 'type'));
 
   if (!acquiredAt || !amount || !kind) {
@@ -61,6 +61,8 @@ function normalizeEmployeeSavingsTaxImportRecord(
       'date de disponibilité',
       'disponible le',
       'disponibilité',
+      'available at',
+      'available on',
     ]),
   );
 
@@ -80,8 +82,8 @@ function normalizeEmployeeSavingsTaxImportRecord(
       amount,
       availableAt,
       kind,
-      notes: readCsvValue(record, 'note') || null,
-      positionLabel: readCsvValue(record, 'position') || null,
+      notes: readCsvNoteValue(record) || null,
+      positionLabel: readCsvPositionValue(record) || null,
       productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.employeeSavingsUnit,
       taxableProductAmount:
         kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct ? amount : null,
@@ -94,6 +96,18 @@ function normalizeEmployeeSavingsTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function readCsvMoneyValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['montant', 'amount', 'value']);
+}
+
+function readCsvNoteValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['note', 'notes']);
+}
+
+function readCsvPositionValue(record: CsvRecord) {
+  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
 }
 
 function normalizeEmployeeSavingsTaxLotKind(value: string) {
