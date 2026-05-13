@@ -235,6 +235,45 @@ describe('portfolio tax import services', () => {
     );
   });
 
+  it('marks CTO disposal imports without disposed cost basis as errors', async () => {
+    createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: 'cto.csv',
+      id: 'batch-cto',
+      kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+      portfolioAccountId: 'account-cto',
+      profileId: 'profile-1',
+      rowCount: 1,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    });
+    const { stageBrokerageTaxImportCsv } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      stageBrokerageTaxImportCsv({
+        fileName: 'cto.csv',
+        portfolioAccountId: 'account-cto',
+        profileId: 'profile-1',
+        text: [
+          'Date;Type;Montant;Frais',
+          '2026-01-10;Vente;1000.00;12.50',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({ id: 'batch-cto' });
+    expect(createPrismaPortfolioTaxImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Cession CTO invalide : renseignez le prix de revient cédé pour appliquer cette ligne.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('marks staged rows with unmatched position labels as errors', async () => {
     createPrismaPortfolioTaxImportBatchMock.mockResolvedValueOnce({
       createdAt: new Date('2026-05-12T00:00:00.000Z'),

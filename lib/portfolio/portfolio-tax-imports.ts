@@ -661,6 +661,12 @@ const taxImportNormalizedDataSchema = z.object({
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;
 
 function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
+  const brokerageError = getBrokerageImportDataError(data);
+
+  if (brokerageError) {
+    return brokerageError;
+  }
+
   const employeeSavingsError = getEmployeeSavingsImportDataError(data);
 
   if (employeeSavingsError) {
@@ -687,6 +693,16 @@ function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
     globalPortfolioValueBeforeDisposalCents:
       globalPortfolioValueBeforeDisposalCents ?? -1,
   });
+}
+
+function getBrokerageImportDataError(data: TaxImportNormalizedData) {
+  if (data.kind !== 'SECURITY_DISPOSAL') {
+    return null;
+  }
+
+  return data.costBasisAmount
+    ? null
+    : 'Cession CTO invalide : renseignez le prix de revient cédé pour appliquer cette ligne.';
 }
 
 function getEmployeeSavingsImportDataError(data: TaxImportNormalizedData) {
