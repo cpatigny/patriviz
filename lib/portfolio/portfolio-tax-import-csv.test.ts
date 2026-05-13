@@ -41,6 +41,33 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('normalizes crypto cash-out aliases as disposal rows', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Frais;Prix total acquisition portefeuille;Valeur portefeuille avant cession;Note',
+          '18/03/2026;Cash-out;900,00;6,00;5800,00;7600,00;"Retrait vers EUR"',
+          '19/03/2026;Retrait fiat;100,00;1,00;5800,00;7600,00;"Virement bancaire"',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal,
+          notes: 'Retrait vers EUR',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal,
+          notes: 'Virement bancaire',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('normalizes crypto acquisition and conversion rows', () => {
     expect(
       parseCryptoTaxImportCsv({

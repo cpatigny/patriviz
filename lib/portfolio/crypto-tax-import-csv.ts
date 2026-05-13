@@ -128,12 +128,18 @@ function normalizeCryptoTaxImportRecord(
 
 function normalizeCryptoTaxLotKind(value: string) {
   const normalizedValue = normalizeCsvToken(value);
+  const compactValue = normalizedValue.replace(/[\s_-]/g, '');
 
   if (normalizedValue.includes('acquisition') || normalizedValue === 'achat') {
     return PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition;
   }
 
-  if (normalizedValue.includes('cession') || normalizedValue === 'vente') {
+  if (
+    normalizedValue.includes('cession') ||
+    normalizedValue.includes('retrait fiat') ||
+    normalizedValue === 'vente' ||
+    compactValue === 'cashout'
+  ) {
     return PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal;
   }
 
