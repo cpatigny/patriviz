@@ -92,6 +92,12 @@ npm run test:run -- --runTestsByPath lib/portfolio/portfolio-tax-import-csv.test
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 ```
 
+`npm run check:fiscal` lance déjà les tests unitaires et composants des imports
+fiscaux : parseurs CSV, service d’application, repository de staging et carte de
+revue sur la page compte. Ajouter quand même un E2E ciblé dès que le changement
+affecte ce que l’utilisateur voit dans la revue ou la possibilité d’appliquer un
+batch.
+
 La revue d’import doit afficher les données fiscales déterminantes avant
 application : régime du produit, type de support, prix de revient, frais,
 valeur de portefeuille crypto, ou autre donnée utilisée ensuite par le moteur.
