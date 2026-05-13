@@ -128,14 +128,14 @@ export function getPortfolioTaxNotEstimableReasonText(
   reason: TaxEstimateNotEstimableReason | null,
 ): string {
   if (reason === 'requires_tax_profile') {
-    return 'Fiscalité dépendante du profil fiscal ou du mode de sortie.';
+    return 'Profil fiscal ou mode de sortie nécessaire pour estimer la fiscalité.';
   }
 
   if (reason === 'unsupported_tax_case') {
-    return 'Fiscalité non modélisée dans cette version.';
+    return 'Cas fiscal non couvert par l’estimation actuelle.';
   }
 
-  return 'Historique insuffisant pour estimer la fiscalité.';
+  return 'Historique fiscal incomplet pour estimer la fiscalité.';
 }
 
 /**

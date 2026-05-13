@@ -186,13 +186,22 @@ describe('portfolio tax diagnostics', () => {
 
   it('formats fallback non-estimable reasons', () => {
     const reasons = [
-      'requires_tax_profile',
-      'unsupported_tax_case',
-      'insufficient_history',
-    ] satisfies TaxEstimateNotEstimableReason[];
+      [
+        'insufficient_history',
+        'Historique fiscal incomplet pour estimer la fiscalité.',
+      ],
+      [
+        'requires_tax_profile',
+        'Profil fiscal ou mode de sortie nécessaire pour estimer la fiscalité.',
+      ],
+      [
+        'unsupported_tax_case',
+        'Cas fiscal non couvert par l’estimation actuelle.',
+      ],
+    ] satisfies [TaxEstimateNotEstimableReason, string][];
 
-    for (const reason of reasons) {
-      expect(getPortfolioTaxNotEstimableReasonText(reason)).toMatch(/\.$/);
+    for (const [reason, label] of reasons) {
+      expect(getPortfolioTaxNotEstimableReasonText(reason)).toBe(label);
     }
   });
 });

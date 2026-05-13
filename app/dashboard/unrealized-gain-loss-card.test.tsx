@@ -433,7 +433,7 @@ describe('UnrealizedGainLossCard', () => {
 
     expect(screen.getByText('PER')).toBeInTheDocument();
     expect(
-      screen.getByText(/Fiscalit. non mod.lis.e dans cette version/i),
+      screen.getByText(/Cas fiscal non couvert par l.estimation actuelle/i),
     ).toBeInTheDocument();
   });
 
