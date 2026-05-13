@@ -12,7 +12,7 @@ import {
 import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
 import {
   normalizeCsvDate,
-  normalizeCsvMoney,
+  normalizeCsvPositiveMoney,
   normalizeCsvToken,
   parseCsvRecords,
   readCsvDateValue,
@@ -47,7 +47,7 @@ function normalizeEmployeeSavingsTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvDateValue(record));
-  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
+  const amount = normalizeCsvPositiveMoney(readCsvMoneyValue(record));
   const kind = normalizeEmployeeSavingsTaxLotKind(readCsvTypeValue(record));
 
   if (!acquiredAt || !amount || !kind) {

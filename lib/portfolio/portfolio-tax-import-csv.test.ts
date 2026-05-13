@@ -143,6 +143,23 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects crypto rows with zero main amounts', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: ['Date;Type;Montant;Frais', '2026-01-10;Achat;0,00;0,00'].join(
+          '\n',
+        ),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne crypto invalide : date, type ou montant non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('rejects impossible calendar dates in fiscal CSV imports', () => {
     expect(
       parseCryptoTaxImportCsv({
@@ -330,6 +347,23 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects CTO rows with zero main amounts', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Prix de revient;Frais',
+          '2026-01-10;Achat;0,00;0,00;0,00',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage: 'Ligne CTO invalide : date, type ou montant non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('normalizes assurance-vie premium and taxable product rows', () => {
     expect(
       parseLifeInsuranceTaxImportCsv({
@@ -469,6 +503,24 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects assurance-vie rows with zero main amounts', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Support',
+          '2026-01-10;Produit taxable;0,00;Unités de compte',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne assurance-vie invalide : date, type ou montant non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('normalizes employee savings payment and product rows', () => {
     expect(
       parseEmployeeSavingsTaxImportCsv({
@@ -521,6 +573,24 @@ describe('portfolio tax import CSV parsers', () => {
       expect.objectContaining({
         errorMessage:
           'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('rejects employee savings rows with zero main amounts', () => {
+    expect(
+      parseEmployeeSavingsTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Date de disponibilité',
+          '2026-01-10;Versement;0,00;2031-01-10',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne épargne salariale invalide : date, type ou montant non reconnu.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),

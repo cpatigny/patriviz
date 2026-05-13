@@ -14,6 +14,7 @@ import {
   normalizeCsvDate,
   normalizeCsvDecimal,
   normalizeCsvMoney,
+  normalizeCsvPositiveMoney,
   normalizeCsvToken,
   parseCsvRecords,
   readCsvDateValue,
@@ -51,7 +52,7 @@ function normalizeBrokerageTaxImportRecord(
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
   const acquiredAt = normalizeCsvDate(readCsvDateValue(record));
-  const amount = normalizeCsvMoney(readCsvMoneyValue(record));
+  const amount = normalizeCsvPositiveMoney(readCsvMoneyValue(record));
   const kind = normalizeBrokerageTaxLotKind(readCsvTypeValue(record));
 
   if (!acquiredAt || !amount || !kind) {

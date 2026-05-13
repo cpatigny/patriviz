@@ -63,7 +63,7 @@ export function normalizeCsvDate(value: string) {
 }
 
 /**
- * Normalizes one positive money CSV value to a fixed decimal string.
+ * Normalizes one non-negative money CSV value to a fixed decimal string.
  *
  * @param value Raw CSV field value.
  * @returns Decimal string with two fraction digits, or null when invalid.
@@ -78,6 +78,18 @@ export function normalizeCsvMoney(value: string) {
   return /^\d+(\.\d{1,2})?$/.test(normalizedValue)
     ? Number(normalizedValue).toFixed(2)
     : null;
+}
+
+/**
+ * Normalizes one strictly positive money CSV value.
+ *
+ * @param value Raw CSV field value.
+ * @returns Decimal string with two fraction digits, or null when invalid or zero.
+ */
+export function normalizeCsvPositiveMoney(value: string) {
+  const amount = normalizeCsvMoney(value);
+
+  return amount && Number(amount) > 0 ? amount : null;
 }
 
 /**
