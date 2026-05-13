@@ -35,8 +35,18 @@ export function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
  * @returns ISO date string, or null when invalid.
  */
 export function normalizeCsvDate(value: string) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return value;
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+
+  if (isoDateMatch) {
+    const [, year = '', month = '', day = ''] = isoDateMatch;
+
+    return isValidCalendarDate({
+      day,
+      month,
+      year,
+    })
+      ? value
+      : null;
   }
 
   const frenchDateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
@@ -45,9 +55,11 @@ export function normalizeCsvDate(value: string) {
     return null;
   }
 
-  const [, day, month, year] = frenchDateMatch;
+  const [, day = '', month = '', year = ''] = frenchDateMatch;
 
-  return `${year}-${month}-${day}`;
+  return isValidCalendarDate({ day, month, year })
+    ? `${year}-${month}-${day}`
+    : null;
 }
 
 /**
@@ -166,4 +178,22 @@ function detectCsvDelimiter(text: string): ',' | ';' {
 
 function countCharacter(value: string, character: ',' | ';') {
   return [...value].filter((current) => current === character).length;
+}
+
+function isValidCalendarDate({
+  day,
+  month,
+  year,
+}: {
+  day: string;
+  month: string;
+  year: string;
+}) {
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+
+  return (
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day)
+  );
 }

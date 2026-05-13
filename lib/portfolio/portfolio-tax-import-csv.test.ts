@@ -142,6 +142,31 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects impossible calendar dates in fiscal CSV imports', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant',
+          '31/02/2026;Achat;1000,00',
+          '2026-04-31;Achat;1000,00',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne crypto invalide : date, type ou montant non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+      expect.objectContaining({
+        errorMessage:
+          'Ligne crypto invalide : date, type ou montant non reconnu.',
+        rowIndex: 2,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('keeps crypto disposal rows with fees above proceeds in error state', () => {
     expect(
       parseCryptoTaxImportCsv({
