@@ -2610,6 +2610,53 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
   ).toBeVisible();
 });
 
+test('crypto fiscal import warns when disposal global portfolio values are missing', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-incomplete-disposal-e2e@example.com',
+    name: 'Crypto Tax Import Incomplete Disposal E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import cession incomplète E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page
+    .getByLabel('Nom du fichier')
+    .fill('crypto-cession-incomplete-e2e.csv');
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;note',
+        '2026-05-12;cession;900,00;6,00;Cash-out sans assiette globale',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(
+    page.getByText(/crypto-cession-incomplete-e2e\.csv/),
+  ).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole('cell', { exact: true, name: 'Cession' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      /Données crypto incomplètes : indiquez le prix total d’acquisition et la valeur du portefeuille avant cession/i,
+    ),
+  ).toBeVisible();
+});
+
 test('crypto fiscal import rejects incoherent disposal rows', async ({
   context,
   page,
