@@ -10,6 +10,7 @@ import {
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
+  getPortfolioTaxMissingInputReasonSummary,
   getPortfolioTaxNotEstimableReasonText,
 } from './portfolio-tax-diagnostics';
 
@@ -89,6 +90,22 @@ describe('portfolio tax diagnostics', () => {
         'missing_employee_savings_availability',
       ),
     ).toBe('date de disponibilité des versements d’épargne salariale');
+  });
+
+  it('summarizes every missing input when several data points are missing', () => {
+    expect(getPortfolioTaxMissingInputReasonSummary([])).toBeNull();
+    expect(
+      getPortfolioTaxMissingInputReasonSummary(['missing_exit_mode']),
+    ).toBe('mode de sortie inconnu.');
+    expect(
+      getPortfolioTaxMissingInputReasonSummary([
+        'missing_exit_mode',
+        'missing_tax_profile',
+        'missing_cost_basis',
+      ]),
+    ).toBe(
+      'Données à compléter : mode de sortie, profil fiscal du foyer et prix de revient complet.',
+    );
   });
 
   it('routes missing settings and account assumptions to the right screens', () => {

@@ -61,6 +61,30 @@ export function getPortfolioTaxMissingInputReason(
 }
 
 /**
+ * Formats a concise reason covering every missing tax input on an estimate.
+ *
+ * @param missingInputs Structured missing inputs returned by a tax estimate.
+ * @returns A short diagnostic sentence, or null when no input is missing.
+ */
+export function getPortfolioTaxMissingInputReasonSummary(
+  missingInputs: readonly TaxEstimateMissingInput[],
+): string | null {
+  if (missingInputs.length === 0) {
+    return null;
+  }
+
+  if (missingInputs.length === 1) {
+    return getPortfolioTaxMissingInputReason(missingInputs[0]);
+  }
+
+  const requirements = missingInputs.map(
+    formatPortfolioTaxMissingInputRequirement,
+  );
+
+  return `Données à compléter : ${formatRequirementList(requirements)}.`;
+}
+
+/**
  * Formats the method-drawer label for one missing tax input.
  *
  * @param missingInput Structured missing input returned by a tax estimate.
@@ -196,4 +220,12 @@ function deduplicateTaxMissingInputActions(
     seenHrefs.add(action.href);
     return true;
   });
+}
+
+function formatRequirementList(requirements: readonly string[]) {
+  if (requirements.length <= 1) {
+    return requirements[0] ?? '';
+  }
+
+  return `${requirements.slice(0, -1).join(', ')} et ${requirements.at(-1)}`;
 }

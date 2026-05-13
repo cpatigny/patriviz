@@ -155,7 +155,9 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(screen.getByText(/Montant brut conservé/i)).toBeInTheDocument();
-    expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/mode de sortie.*profil fiscal/i),
+    ).toBeInTheDocument();
     expect(screen.getByText('Données à compléter')).toBeInTheDocument();
     expect(screen.getByText('mode de sortie')).toBeInTheDocument();
     expect(screen.getByText('profil fiscal du foyer')).toBeInTheDocument();
@@ -325,7 +327,7 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
 
     expect(
-      screen.getByText(/type de rente PER non renseigné/i),
+      screen.getByText(/type de rente PER.*âge au premier versement/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
@@ -458,7 +460,9 @@ describe('CurrentWealthCard', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
-    expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/mode de sortie.*profil fiscal/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
       '/accounts/account-per#tax-assumptions',

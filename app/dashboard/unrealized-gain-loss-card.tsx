@@ -14,7 +14,7 @@ import {
   formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
-  getPortfolioTaxMissingInputReason,
+  getPortfolioTaxMissingInputReasonSummary,
   getPortfolioTaxNotEstimableReasonText,
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
@@ -373,7 +373,7 @@ function getPartialLatentGainDetails(
       amountLabel: 'Plus-value après fiscalité estimée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
-        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
       requirements: estimate.missingInputs.map(
@@ -405,7 +405,7 @@ function getNonEstimableLatentGainDetails(
       amountLabel: 'Plus-value brute conservée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
-        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
         estimate.warnings[0] ??
         getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
       requirements: estimate.missingInputs.map(

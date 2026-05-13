@@ -12,7 +12,7 @@ import {
   formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
-  getPortfolioTaxMissingInputReason,
+  getPortfolioTaxMissingInputReasonSummary,
   getPortfolioTaxNotEstimableReasonText,
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
@@ -295,7 +295,7 @@ function getNonEstimableAccountDetails(
       amountLabel: 'Montant brut conservé',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
-        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
         estimate.warnings[0] ??
         getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
       requirements: estimate.missingInputs.map(
@@ -330,7 +330,7 @@ function getPartialAccountDetails(
       amountLabel: 'Après fiscalité estimée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
-        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
       requirements: estimate.missingInputs.map(
