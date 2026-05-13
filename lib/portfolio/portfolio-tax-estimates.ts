@@ -4124,32 +4124,32 @@ function getNotEstimableWarning(
       missingInputs.includes('missing_exit_mode') &&
       missingInputs.includes('missing_tax_profile')
     ) {
-      return 'Non estimable pour l’instant : renseignez le mode de sortie prévu et le traitement fiscal des versements PER.';
+      return 'Non estimable : renseignez le mode de sortie prévu et le traitement fiscal des versements PER.';
     }
 
     if (missingInputs.includes('missing_exit_mode')) {
-      return 'Non estimable pour l’instant : renseignez le mode de sortie prévu du PER.';
+      return 'Non estimable : renseignez le mode de sortie prévu du PER.';
     }
 
     if (missingInputs.includes('missing_per_contribution_split')) {
-      return 'Non estimable pour l’instant : indiquez la répartition entre versements PER déduits et non déduits.';
+      return 'Non estimable : indiquez la répartition entre versements PER déduits et non déduits.';
     }
 
     if (
       missingInputs.includes('missing_per_annuity_type') ||
       missingInputs.includes('missing_per_annuity_start_age')
     ) {
-      return 'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.';
+      return 'Non estimable : renseignez le type de rente PER et l’âge au premier versement.';
     }
 
     if (missingInputs.includes('missing_marginal_income_tax_rate')) {
-      return 'Non estimable pour l’instant : renseignez le taux marginal d’imposition du foyer.';
+      return 'Non estimable : renseignez le taux marginal d’imposition du foyer.';
     }
 
-    return 'Non estimable pour l’instant : renseignez le traitement fiscal des versements PER.';
+    return 'Non estimable : renseignez le traitement fiscal des versements PER.';
   }
 
-  return 'Non estimable pour l’instant : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
+  return 'Non estimable : la fiscalité dépend du mode de sortie, des conditions de déblocage et de l’historique fiscal.';
 }
 
 function getNotEstimableMissingInputs(
@@ -4308,8 +4308,8 @@ function getEmployeeSavingsNotEstimableWarning(
   taxExitMode: PortfolioTaxExitMode | null | undefined,
 ) {
   return taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity
-    ? 'Non estimable pour l’instant : la sortie en rente nécessite un modèle de rente viagère.'
-    : 'Non estimable pour l’instant : renseignez le mode de sortie prévu du compte.';
+    ? 'Non estimable : la sortie en rente nécessite les paramètres réels de rente viagère.'
+    : 'Non estimable : renseignez le mode de sortie prévu du compte.';
 }
 
 function getEmployeeSavingsRuleLabel(accountKind: PortfolioAccountKind) {

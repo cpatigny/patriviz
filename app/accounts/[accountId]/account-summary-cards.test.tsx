@@ -378,7 +378,7 @@ describe('AccountSummaryCards', () => {
           },
           taxableGainCents: null,
           warnings: [
-            'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.',
+            'Non estimable : renseignez le type de rente PER et l’âge au premier versement.',
           ],
         }}
         estimatedAt={estimateDateFixture}

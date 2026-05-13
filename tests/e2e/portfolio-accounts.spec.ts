@@ -1560,7 +1560,7 @@ test('employee savings estimates use availability history and explain annuity ga
   await expect(
     page
       .getByLabel('Fiscalité PERCO / PERECO')
-      .getByText(/Non estimable pour l’instant : la sortie en rente/i),
+      .getByText(/Non estimable : la sortie en rente/i),
   ).toBeVisible();
   await page.keyboard.press('Escape');
 
