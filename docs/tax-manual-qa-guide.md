@@ -86,9 +86,9 @@ reportables 2025` dans les données de calcul.
    `frais`, `prix total acquisition portefeuille` et
    `valeur portefeuille avant cession`.
    Vérifier au moins un fichier séparé par `;` et un fichier séparé par `,`.
-   Vérifier aussi un export avec en-têtes anglais : `amount`, `fees`,
-   `quantity`, `unit price`, `global acquisition cost` et
-   `portfolio value before disposal`.
+   Vérifier aussi un export avec en-têtes anglais : `operation date`,
+   `operation`, `amount`, `fees`, `quantity`, `unit price`,
+   `global acquisition cost` et `portfolio value before disposal`.
 3. Cliquer sur `Préparer l’import`.
 4. Vérifier que la revue affiche chaque ligne normalisée : date, opération,
    montant, PRU, frais et statut.
@@ -127,8 +127,9 @@ reportables 2025` dans les données de calcul.
 1. Ouvrir un compte CTO.
 2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
    `prix de revient`, `frais`, `quantité`, `prix unitaire` et `note`.
-   Vérifier aussi un export avec en-têtes anglais : `asset`, `amount`,
-   `cost basis`, `fees`, `quantity` et `unit price`.
+   Vérifier aussi un export avec en-têtes anglais : `transaction date`,
+   `transaction type`, `asset`, `amount`, `cost basis`, `fees`, `quantity` et
+   `unit price`.
 3. Tester une ligne `Achat` avec prix de revient et frais : elle doit être
    normalisée en `Acquisition`.
 4. Tester une ligne `Vente` / `Cession` avec prix de revient cédé : elle doit
@@ -161,8 +162,8 @@ reportables 2025` dans les données de calcul.
 1. Ouvrir un compte assurance-vie.
 2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
    `support` et `note`.
-   Vérifier aussi un export avec en-têtes anglais : `amount`, `asset`,
-   `asset type` et `notes`.
+   Vérifier aussi un export avec en-têtes anglais : `executed at`,
+   `operation type`, `amount`, `asset`, `asset type` et `notes`.
 3. Tester une ligne `Prime avant 2017`, une ligne `Prime depuis 2017`, une ligne
    `Produit taxable`, une ligne `Produit avant 2017` et une ligne
    `Prélèvements sociaux`.
@@ -182,8 +183,8 @@ reportables 2025` dans les données de calcul.
 1. Ouvrir un compte PEE ou PERCO.
 2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
    `date de disponibilité` et `note`.
-   Vérifier aussi un export avec en-têtes anglais : `amount`, `asset`,
-   `available at` et `notes`.
+   Vérifier aussi un export avec en-têtes anglais : `transaction date`,
+   `operation`, `amount`, `asset`, `available at` et `notes`.
 3. Tester une ligne `Participation`, `Intéressement`, `Abondement` ou
    `Versement` avec date de disponibilité : elle doit être normalisée en
    `Versement`.
