@@ -40,7 +40,9 @@ calcul ou d’UI fiscale.
    - les données fiscales utilisées ;
    - les points d’attention ;
    - les sources officielles et leur date de consultation.
-6. Quand le drawer liste des données manquantes liées au PRU, aux cessions
+6. Si une règle affichée n’est pas effective à la date d’estimation, vérifier
+   que le drawer affiche l’avertissement de validité de règle.
+7. Quand le drawer liste des données manquantes liées au PRU, aux cessions
    crypto ou aux versements assurance-vie, vérifier que `Modifier` renvoie vers
    l’historique fiscal du compte.
 

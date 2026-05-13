@@ -24,9 +24,12 @@ Pour modifier une règle :
    sources officielles. Les tests utilisent
    `PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS` pour signaler les sources trop
    anciennes.
-5. Ajouter ou mettre à jour les tests de calcul dans
+5. Vérifier les bornes de validité avec `isPortfolioTaxRuleEffectiveOn` :
+   `effectiveFrom` est inclusif, `effectiveTo` est inclusif, et la comparaison
+   se fait sur la date UTC `YYYY-MM-DD`.
+6. Ajouter ou mettre à jour les tests de calcul dans
    `lib/portfolio/portfolio-tax-estimates.test.ts`.
-6. Ajouter ou mettre à jour les tests de gouvernance dans
+7. Ajouter ou mettre à jour les tests de gouvernance dans
    `lib/portfolio/portfolio-tax-rules.test.ts`.
 
 ## Hypothèses produit
