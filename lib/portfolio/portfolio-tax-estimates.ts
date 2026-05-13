@@ -78,7 +78,7 @@ export type TaxEstimateConfidence = 'high' | 'medium' | 'low';
 export type TaxDataCompleteness = 'complete' | 'partial' | 'insufficient';
 
 /**
- * Explicit tax scenario modeled by v1 estimates.
+ * Explicit tax scenario modeled by current informational estimates.
  */
 export type TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 
