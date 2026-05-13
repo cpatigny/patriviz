@@ -2229,7 +2229,13 @@ describe('portfolio tax estimates', () => {
     expect(createPortfolioUnrealizedGainTaxCalculationMethod(estimate)).toEqual(
       {
         afterTaxAmountCents: 40700,
-        calculationInputs: [],
+        calculationInputs: [
+          {
+            amountCents: 150000,
+            label: 'Valeur retenue des positions et supports',
+          },
+          { amountCents: 100000, label: 'Prix de revient retenu' },
+        ],
         confidence: 'medium',
         estimatedTaxCents: 9300,
         grossAmountCents: 50000,

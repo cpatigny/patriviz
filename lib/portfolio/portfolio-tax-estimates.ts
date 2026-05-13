@@ -166,6 +166,7 @@ export type PortfolioUnrealizedGainTaxEstimate = {
   accountId?: string | undefined;
   accountName?: string | undefined;
   afterTaxGainCents: number | null;
+  calculationInputs?: PortfolioTaxCalculationInput[] | undefined;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number | null;
   grossGainCents: number;
@@ -595,6 +596,9 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
       confidence: 'high',
       estimatedTaxCents: 0,
       grossGainCents,
+      calculationInputs: getUnrealizedGainCalculationInputs(
+        input.unrealizedGainLoss,
+      ),
       missingInputs: [],
       ruleId: null,
       ruleLabel:
@@ -733,7 +737,7 @@ export function createPortfolioUnrealizedGainTaxCalculationMethod(
 ): PortfolioTaxCalculationMethod {
   return createTaxCalculationMethod({
     afterTaxAmountCents: estimate.afterTaxGainCents,
-    calculationInputs: [],
+    calculationInputs: estimate.calculationInputs ?? [],
     confidence: estimate.confidence,
     estimatedTaxCents: estimate.estimatedTaxCents,
     grossAmountCents: estimate.grossGainCents,
@@ -3068,6 +3072,9 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3096,6 +3103,9 @@ function calculatePeaUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3124,6 +3134,9 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3156,6 +3169,9 @@ function calculateCryptoUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: mergeMissingInputs(
       taxOnGain.missingInputs,
       getCryptoPartialMissingInputs(cryptoFiscalHistory),
@@ -3208,6 +3224,9 @@ function calculateGenericUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3235,6 +3254,9 @@ function calculateHousingSavingsUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3283,6 +3305,9 @@ function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3328,6 +3353,9 @@ function calculatePerUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
+    calculationInputs: getUnrealizedGainCalculationInputs(
+      input.unrealizedGainLoss,
+    ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -3340,6 +3368,7 @@ function createUnrealizedGainTaxEstimate({
   accountId,
   accountKind,
   accountName,
+  calculationInputs,
   confidence,
   estimatedTaxCents,
   grossGainCents,
@@ -3352,6 +3381,7 @@ function createUnrealizedGainTaxEstimate({
   accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
   accountName?: string | undefined;
+  calculationInputs?: PortfolioTaxCalculationInput[] | undefined;
   confidence: TaxEstimateConfidence;
   estimatedTaxCents: number;
   grossGainCents: number;
@@ -3365,6 +3395,7 @@ function createUnrealizedGainTaxEstimate({
     accountId,
     accountName,
     afterTaxGainCents: grossGainCents - estimatedTaxCents,
+    calculationInputs,
     confidence,
     estimatedTaxCents,
     grossGainCents,
@@ -3403,6 +3434,25 @@ function createNotEstimableUnrealizedGainEstimate(
       'Non estimable : la plus-value latente brute n’est pas disponible.',
     ],
   };
+}
+
+function getUnrealizedGainCalculationInputs(
+  unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null,
+): PortfolioTaxCalculationInput[] {
+  if (!unrealizedGainLoss) {
+    return [];
+  }
+
+  return [
+    {
+      label: 'Valeur retenue des positions et supports',
+      amountCents: moneyAmountToCents(unrealizedGainLoss.currentValueTotal),
+    },
+    {
+      label: 'Prix de revient retenu',
+      amountCents: moneyAmountToCents(unrealizedGainLoss.costBasisTotal),
+    },
+  ];
 }
 
 function getUnrealizedGainReliabilityWarnings(
