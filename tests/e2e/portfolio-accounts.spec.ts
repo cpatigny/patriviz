@@ -2145,6 +2145,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     .getByRole('button', { name: /Voir le d.tail fiscal/i })
     .first()
     .click();
+  await expect(
+    page.getByText(/Sc.nario retenu : retrait total aujourd.hui/i),
+  ).toBeVisible();
   await expect(page.getByText(/PER en capital/i)).toBeVisible();
   await expect(
     page.getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i),
@@ -2159,6 +2162,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     .getByRole('button', { name: /Voir le d.tail fiscal/i })
     .first()
     .click();
+  await expect(
+    page.getByText(/Sc.nario retenu : retrait total aujourd.hui/i),
+  ).toBeVisible();
   await expect(page.getByText(/prix de revient complet/i)).toBeVisible();
   await expect(page.getByText(/Statut : partiel/i)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
