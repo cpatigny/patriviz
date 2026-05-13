@@ -50,6 +50,24 @@ const protectedPortfolioMutationRules = [
     pattern: new RegExp(`portfolioTaxLot\\.(${prismaWriteMethods})\\s*\\(`),
   },
   {
+    allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-tax-import-repository.ts'),
+    ]),
+    label: 'tax import batch writes',
+    pattern: new RegExp(
+      `portfolioTaxImportBatch\\.(${prismaWriteMethods})\\s*\\(`,
+    ),
+  },
+  {
+    allowedFiles: new Set([
+      path.normalize('lib/portfolio/portfolio-tax-import-repository.ts'),
+    ]),
+    label: 'tax import row writes',
+    pattern: new RegExp(
+      `portfolioTaxImportRow\\.(${prismaWriteMethods})\\s*\\(`,
+    ),
+  },
+  {
     allowedFiles: devOnlyPortfolioSqlFiles,
     label: 'raw portfolio account SQL writes',
     pattern: /(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+"PortfolioAccount"/,
