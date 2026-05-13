@@ -121,6 +121,9 @@ reportables 2025` dans les données de calcul.
     cession, puis montant net cédé supérieur à la valeur du portefeuille avant
     cession. La ligne doit passer `en erreur`, le batch ne doit pas être
     applicable tant que cette ligne n’est pas ignorée ou corrigée.
+15. Tester une ligne crypto avec `montant` égal à `0`, puis une ligne avec
+    `quantité` ou `prix unitaire` égal à `0` : chaque ligne doit passer
+    `en erreur` et ne doit créer aucune donnée fiscale.
 
 ## Import fiscal CTO
 
@@ -156,6 +159,9 @@ reportables 2025` dans les données de calcul.
     le même CTO et vérifier que le drawer indique que cette moins-value
     renseignée réduit l’assiette taxable estimée. Vérifier aussi que l’année de
     moins-value apparaît dans les données de calcul.
+11. Tester une ligne CTO avec `montant` égal à `0`, puis une ligne avec
+    `quantité` ou `prix unitaire` égal à `0` : chaque ligne doit passer
+    `en erreur` et ne doit pas être applicable.
 
 ## Import fiscal assurance-vie
 
@@ -177,6 +183,8 @@ reportables 2025` dans les données de calcul.
 8. Sur un contrat de plus de 8 ans avec prime et produit `avant 2017`, vérifier
    que l’estimation après fiscalité utilise l’historique importé au lieu de
    rester partielle uniquement à cause du régime historique.
+9. Tester une ligne assurance-vie avec `montant` égal à `0` : elle doit passer
+   `en erreur` et ne doit pas être applicable.
 
 ## Import fiscal épargne salariale
 
@@ -200,6 +208,8 @@ reportables 2025` dans les données de calcul.
 8. Tester un versement sans `date de disponibilité` : la ligne doit passer
    `en erreur` et le batch ne doit pas être applicable tant que cette ligne
    n’est pas ignorée ou corrigée.
+9. Tester une ligne épargne salariale avec `montant` égal à `0` : elle doit
+   passer `en erreur` et ne doit pas être applicable.
 
 ## Scénarios spécifiques
 
