@@ -1,5 +1,7 @@
 import {
   allocateCapitalLossCarryforward,
+  allocateCapitalLossCarryforwards,
+  getUsableCapitalLossCarryforwardBuckets,
   getUsableCapitalLossCarryforwardCents,
   isCapitalLossCarryforwardExpired,
 } from './portfolio-tax-carryforwards';
@@ -98,6 +100,66 @@ describe('portfolio tax carryforwards', () => {
     ).toEqual({
       allocatedCents: 0,
       remainingCents: 12_345,
+      taxableGainAfterCarryforwardCents: 0,
+    });
+  });
+
+  it('filters expired and non-positive yearly buckets', () => {
+    expect(
+      getUsableCapitalLossCarryforwardBuckets(
+        [
+          { amountCents: 30_000, taxYear: 2015 },
+          { amountCents: 0, taxYear: 2024 },
+          { amountCents: -10_000, taxYear: 2024 },
+          { amountCents: 20_000, taxYear: 2025 },
+          { amountCents: 10_000, taxYear: 2024 },
+        ],
+        new Date('2026-01-01T00:00:00.000Z'),
+      ),
+    ).toEqual([
+      { amountCents: 10_000, taxYear: 2024 },
+      { amountCents: 20_000, taxYear: 2025 },
+    ]);
+  });
+
+  it('allocates yearly buckets in tax-year order', () => {
+    expect(
+      allocateCapitalLossCarryforwards({
+        buckets: [
+          { amountCents: 20_000, taxYear: 2025 },
+          { amountCents: 30_000, taxYear: 2024 },
+          { amountCents: 40_000, taxYear: 2026 },
+        ],
+        taxableGainCents: 60_000,
+      }),
+    ).toEqual({
+      allocatedCents: 60_000,
+      allocations: [
+        { allocatedCents: 30_000, remainingCents: 0, taxYear: 2024 },
+        { allocatedCents: 20_000, remainingCents: 0, taxYear: 2025 },
+        { allocatedCents: 10_000, remainingCents: 30_000, taxYear: 2026 },
+      ],
+      remainingBuckets: [{ amountCents: 30_000, taxYear: 2026 }],
+      taxableGainAfterCarryforwardCents: 0,
+    });
+  });
+
+  it('keeps null-year buckets after dated buckets for legacy compatibility', () => {
+    expect(
+      allocateCapitalLossCarryforwards({
+        buckets: [
+          { amountCents: 10_000, taxYear: null },
+          { amountCents: 20_000, taxYear: 2025 },
+        ],
+        taxableGainCents: 25_000,
+      }),
+    ).toEqual({
+      allocatedCents: 25_000,
+      allocations: [
+        { allocatedCents: 20_000, remainingCents: 0, taxYear: 2025 },
+        { allocatedCents: 5_000, remainingCents: 5_000, taxYear: null },
+      ],
+      remainingBuckets: [{ amountCents: 5_000, taxYear: null }],
       taxableGainAfterCarryforwardCents: 0,
     });
   });

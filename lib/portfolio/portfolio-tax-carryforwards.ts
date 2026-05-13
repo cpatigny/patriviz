@@ -14,12 +14,41 @@ export type CapitalLossCarryforwardProfile = {
 };
 
 /**
+ * One securities capital-loss carryforward bucket, usually tied to the tax year
+ * in which the loss was realized.
+ */
+export type CapitalLossCarryforwardBucket = {
+  amountCents: number;
+  taxYear: number | null;
+};
+
+/**
+ * Amount consumed from one yearly carryforward bucket.
+ */
+export type CapitalLossCarryforwardBucketAllocation = {
+  allocatedCents: number;
+  remainingCents: number;
+  taxYear: number | null;
+};
+
+/**
  * Allocation result for one taxable gain after consuming an available
  * carryforward bucket.
  */
 export type CapitalLossCarryforwardAllocation = {
   allocatedCents: number;
   remainingCents: number;
+  taxableGainAfterCarryforwardCents: number;
+};
+
+/**
+ * Allocation result for one taxable gain after consuming multiple yearly
+ * carryforward buckets.
+ */
+export type CapitalLossCarryforwardsAllocation = {
+  allocatedCents: number;
+  allocations: CapitalLossCarryforwardBucketAllocation[];
+  remainingBuckets: CapitalLossCarryforwardBucket[];
   taxableGainAfterCarryforwardCents: number;
 };
 
@@ -55,17 +84,41 @@ export function getUsableCapitalLossCarryforwardCents(
   profile: CapitalLossCarryforwardProfile,
   estimatedAt: Date | undefined,
 ) {
-  if (
-    profile.capitalLossCarryforwardCents <= 0 ||
-    isCapitalLossCarryforwardExpired({
+  return sumCapitalLossCarryforwardBuckets(
+    getUsableCapitalLossCarryforwardBuckets(
+      [
+        {
+          amountCents: profile.capitalLossCarryforwardCents,
+          taxYear: profile.capitalLossCarryforwardTaxYear,
+        },
+      ],
       estimatedAt,
-      taxYear: profile.capitalLossCarryforwardTaxYear,
-    })
-  ) {
-    return 0;
-  }
+    ),
+  );
+}
 
-  return profile.capitalLossCarryforwardCents;
+/**
+ * Filters and sorts yearly carryforward buckets that can still reduce gains on
+ * the estimation date.
+ *
+ * @param buckets Candidate yearly carryforward buckets.
+ * @param estimatedAt Date used to assess the ten-year carryforward window.
+ * @returns Positive, unexpired buckets sorted by tax year.
+ */
+export function getUsableCapitalLossCarryforwardBuckets(
+  buckets: readonly CapitalLossCarryforwardBucket[],
+  estimatedAt: Date | undefined,
+) {
+  return buckets
+    .filter(
+      (bucket) =>
+        bucket.amountCents > 0 &&
+        !isCapitalLossCarryforwardExpired({
+          estimatedAt,
+          taxYear: bucket.taxYear,
+        }),
+    )
+    .sort(compareCapitalLossCarryforwardBuckets);
 }
 
 /**
@@ -79,13 +132,102 @@ export function allocateCapitalLossCarryforward(input: {
   availableCents: number;
   taxableGainCents: number;
 }): CapitalLossCarryforwardAllocation {
-  const availableCents = clampNonNegativeCents(input.availableCents);
-  const taxableGainCents = clampNonNegativeCents(input.taxableGainCents);
-  const allocatedCents = Math.min(availableCents, taxableGainCents);
+  const allocation = allocateCapitalLossCarryforwards({
+    buckets: [{ amountCents: input.availableCents, taxYear: null }],
+    taxableGainCents: input.taxableGainCents,
+  });
+
+  return {
+    allocatedCents: allocation.allocatedCents,
+    remainingCents: sumCapitalLossCarryforwardBuckets(
+      allocation.remainingBuckets,
+    ),
+    taxableGainAfterCarryforwardCents:
+      allocation.taxableGainAfterCarryforwardCents,
+  };
+}
+
+/**
+ * Allocates yearly carryforward buckets to a positive taxable gain in ascending
+ * tax-year order.
+ *
+ * @param input Yearly buckets and taxable gain in cents.
+ * @returns Allocation details, remaining buckets, and gain after carryforward.
+ */
+export function allocateCapitalLossCarryforwards(input: {
+  buckets: readonly CapitalLossCarryforwardBucket[];
+  taxableGainCents: number;
+}): CapitalLossCarryforwardsAllocation {
+  let remainingTaxableGainCents = clampNonNegativeCents(input.taxableGainCents);
+  let allocatedCents = 0;
+  const allocations: CapitalLossCarryforwardBucketAllocation[] = [];
+  const remainingBuckets: CapitalLossCarryforwardBucket[] = [];
+
+  for (const bucket of [...input.buckets].sort(
+    compareCapitalLossCarryforwardBuckets,
+  )) {
+    const amountCents = clampNonNegativeCents(bucket.amountCents);
+
+    if (amountCents === 0) {
+      continue;
+    }
+
+    const bucketAllocatedCents = Math.min(
+      amountCents,
+      remainingTaxableGainCents,
+    );
+    const bucketRemainingCents = amountCents - bucketAllocatedCents;
+
+    if (bucketAllocatedCents > 0) {
+      allocations.push({
+        allocatedCents: bucketAllocatedCents,
+        remainingCents: bucketRemainingCents,
+        taxYear: bucket.taxYear,
+      });
+      allocatedCents += bucketAllocatedCents;
+      remainingTaxableGainCents -= bucketAllocatedCents;
+    }
+
+    if (bucketRemainingCents > 0) {
+      remainingBuckets.push({
+        amountCents: bucketRemainingCents,
+        taxYear: bucket.taxYear,
+      });
+    }
+  }
 
   return {
     allocatedCents,
-    remainingCents: availableCents - allocatedCents,
-    taxableGainAfterCarryforwardCents: taxableGainCents - allocatedCents,
+    allocations,
+    remainingBuckets,
+    taxableGainAfterCarryforwardCents: remainingTaxableGainCents,
   };
+}
+
+function compareCapitalLossCarryforwardBuckets(
+  left: CapitalLossCarryforwardBucket,
+  right: CapitalLossCarryforwardBucket,
+) {
+  if (left.taxYear === right.taxYear) {
+    return 0;
+  }
+
+  if (left.taxYear === null) {
+    return 1;
+  }
+
+  if (right.taxYear === null) {
+    return -1;
+  }
+
+  return left.taxYear - right.taxYear;
+}
+
+function sumCapitalLossCarryforwardBuckets(
+  buckets: readonly CapitalLossCarryforwardBucket[],
+) {
+  return buckets.reduce(
+    (sum, bucket) => sum + clampNonNegativeCents(bucket.amountCents),
+    0,
+  );
 }
