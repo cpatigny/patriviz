@@ -1906,9 +1906,11 @@ function calculateGenericSavingsTaxEstimate(
   grossValueCents: number,
   taxProfile: PortfolioTaxProfile,
 ): PortfolioAccountTaxEstimate {
-  const taxableGainCents = calculatePositiveContributionGainCents(
-    grossValueCents,
+  const contributionBasisCents = calculatePortfolioTaxContributionBasisCents(
     input.transactions,
+  );
+  const taxableGainCents = clampPositiveTaxableGain(
+    grossValueCents - contributionBasisCents,
   );
   const taxOnGain = calculateTaxOnGainEstimate({
     accountKind: input.accountKind,
@@ -1928,6 +1930,12 @@ function calculateGenericSavingsTaxEstimate(
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs: [
+      {
+        amountCents: contributionBasisCents,
+        label: 'Versements nets retenus',
+      },
+    ],
     confidence: 'low',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
@@ -1947,9 +1955,11 @@ function calculateHousingSavingsTaxEstimate(
   input: PortfolioAccountTaxEstimateInput,
   grossValueCents: number,
 ): PortfolioAccountTaxEstimate {
-  const taxableGainCents = calculatePositiveContributionGainCents(
-    grossValueCents,
+  const contributionBasisCents = calculatePortfolioTaxContributionBasisCents(
     input.transactions,
+  );
+  const taxableGainCents = clampPositiveTaxableGain(
+    grossValueCents - contributionBasisCents,
   );
   const taxOnGain = calculateHousingSavingsTaxOnGain({
     accountKind: input.accountKind,
@@ -1968,6 +1978,12 @@ function calculateHousingSavingsTaxEstimate(
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs: [
+      {
+        amountCents: contributionBasisCents,
+        label: 'Versements nets retenus',
+      },
+    ],
     confidence: 'medium',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,

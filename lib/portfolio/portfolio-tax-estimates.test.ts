@@ -1157,6 +1157,9 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: 116280,
+      calculationInputs: [
+        { amountCents: 100000, label: 'Versements nets retenus' },
+      ],
       estimatedTaxCents: 3720,
       ruleId: 'HOUSING_SAVINGS_IR_EXEMPT_2026',
       status: 'estimated',
