@@ -1288,29 +1288,34 @@ export async function seedPortfolioTaxLot(input: {
   kind: PortfolioTaxLotKind;
   positionId?: string | null;
   productType?: PortfolioTaxLotProductType | null;
+  quantity?: string | null;
   socialContributionsPaidAmount?: string | null;
   taxableProductAmount?: string | null;
   taxRegime?: PortfolioTaxLotRegime | null;
+  unitPrice?: string | null;
 }) {
+  const optionalValue = <T>(value: T | null | undefined) => value ?? null;
   const result = await pool.query(
-    `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, $11, $12, $13, $14, NOW(), NOW())
-     RETURNING "id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt"`,
+    `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "quantity", "unitPrice", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())
+     RETURNING "id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "quantity", "unitPrice", "feeAmount", "acquiredAt", "availableAt", "disposedAt", "createdAt", "updatedAt"`,
     [
       randomUUID(),
       input.accountId,
-      input.positionId ?? null,
+      optionalValue(input.positionId),
       input.kind,
-      input.productType ?? null,
-      input.taxRegime ?? null,
-      input.amount ?? null,
-      input.taxableProductAmount ?? null,
-      input.costBasisAmount ?? null,
-      input.socialContributionsPaidAmount ?? null,
-      input.feeAmount ?? null,
+      optionalValue(input.productType),
+      optionalValue(input.taxRegime),
+      optionalValue(input.amount),
+      optionalValue(input.taxableProductAmount),
+      optionalValue(input.costBasisAmount),
+      optionalValue(input.socialContributionsPaidAmount),
+      optionalValue(input.quantity),
+      optionalValue(input.unitPrice),
+      optionalValue(input.feeAmount),
       input.acquiredAt,
-      input.availableAt ?? null,
-      input.disposedAt ?? null,
+      optionalValue(input.availableAt),
+      optionalValue(input.disposedAt),
     ],
   );
 

@@ -2272,6 +2272,17 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     kind: 'SECURITY_ACQUISITION',
     positionId: brokeragePosition.id,
     productType: 'SECURITY',
+    quantity: '10',
+    taxRegime: 'CAPITAL_GAINS',
+  });
+  await seedPortfolioTaxLot({
+    accountId: brokerageAccount.id,
+    acquiredAt: new Date('2025-01-03T00:00:00.000Z'),
+    amount: '560.00',
+    kind: 'SECURITY_DISPOSAL',
+    positionId: brokeragePosition.id,
+    productType: 'SECURITY',
+    quantity: '4',
     taxRegime: 'CAPITAL_GAINS',
   });
 
@@ -2328,7 +2339,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('1 349,28 €')).toBeVisible();
+  await expect(page.getByText('1 221,17 €')).toBeVisible();
   await page
     .getByRole('button', { name: 'Voir le détail fiscal' })
     .first()
@@ -2336,7 +2347,9 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   await expect(
     page.getByText(/Complétude des données fiscales/i),
   ).toContainText('complète');
-  await expect(page.getByText(/Prix de revient issu/i)).toBeVisible();
+  await expect(
+    page.getByText(/Prix de revient CTO calculé en FIFO/i),
+  ).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText('17 584,10 €')).toBeVisible();
