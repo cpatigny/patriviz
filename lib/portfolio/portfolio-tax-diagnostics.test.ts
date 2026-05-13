@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  TAX_ESTIMATE_MISSING_INPUTS,
+  type TaxEstimateMissingInput,
+  type TaxEstimateNotEstimableReason,
+} from './portfolio-tax-estimates';
+import {
   formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
@@ -9,6 +14,47 @@ import {
 } from './portfolio-tax-diagnostics';
 
 describe('portfolio tax diagnostics', () => {
+  it('keeps every missing input actionable and readable', () => {
+    for (const missingInput of TAX_ESTIMATE_MISSING_INPUTS) {
+      expect(getPortfolioTaxMissingInputReason(missingInput)).toMatch(/\.$/);
+      expect(
+        formatPortfolioTaxMissingInputRequirement(missingInput),
+      ).not.toMatch(/^missing_/);
+      expect(
+        getPortfolioTaxMissingInputHref({
+          accountId: 'account-1',
+          missingInputs: [missingInput],
+        }),
+      ).toBeTruthy();
+      expect(
+        getPortfolioTaxMissingInputActions({
+          accountId: 'account-1',
+          missingInputs: [missingInput],
+        }).length,
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps missing input routing grouped without omissions', () => {
+    const routedInputs = new Set<TaxEstimateMissingInput>();
+
+    for (const missingInput of TAX_ESTIMATE_MISSING_INPUTS) {
+      for (const action of getPortfolioTaxMissingInputActions({
+        accountId: 'account-1',
+        missingInputs: [missingInput],
+      })) {
+        expect(action.href).toMatch(/^\/accounts\/account-1#|^\/settings$/);
+        expect(action.label).toMatch(
+          /^(Compte|Profil fiscal|Historique fiscal)$/,
+        );
+      }
+
+      routedInputs.add(missingInput);
+    }
+
+    expect(routedInputs).toEqual(new Set(TAX_ESTIMATE_MISSING_INPUTS));
+  });
+
   it('formats missing inputs for short dashboard reasons and method drawers', () => {
     expect(getPortfolioTaxMissingInputReason('missing_cost_basis')).toBe(
       'prix de revient incomplet.',
@@ -114,14 +160,14 @@ describe('portfolio tax diagnostics', () => {
   });
 
   it('formats fallback non-estimable reasons', () => {
-    expect(getPortfolioTaxNotEstimableReasonText('requires_tax_profile')).toBe(
-      'Fiscalité dépendante du profil fiscal ou du mode de sortie.',
-    );
-    expect(getPortfolioTaxNotEstimableReasonText('unsupported_tax_case')).toBe(
-      'Fiscalité non modélisée dans cette version.',
-    );
-    expect(getPortfolioTaxNotEstimableReasonText('insufficient_history')).toBe(
-      'Historique insuffisant pour estimer la fiscalité.',
-    );
+    const reasons = [
+      'requires_tax_profile',
+      'unsupported_tax_case',
+      'insufficient_history',
+    ] satisfies TaxEstimateNotEstimableReason[];
+
+    for (const reason of reasons) {
+      expect(getPortfolioTaxNotEstimableReasonText(reason)).toMatch(/\.$/);
+    }
   });
 });

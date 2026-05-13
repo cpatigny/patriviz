@@ -97,20 +97,28 @@ export type PortfolioTaxProfile = {
 };
 
 /**
+ * Canonical missing inputs explaining which user or account data limits an
+ * estimate. Keep this list in sync with diagnostic labels and actions.
+ */
+export const TAX_ESTIMATE_MISSING_INPUTS = [
+  'missing_cost_basis',
+  'missing_crypto_disposal_history',
+  'missing_crypto_liquidation_basis',
+  'missing_employee_savings_availability',
+  'missing_exit_mode',
+  'missing_life_insurance_premium_history',
+  'missing_marginal_income_tax_rate',
+  'missing_per_annuity_start_age',
+  'missing_per_annuity_type',
+  'missing_per_contribution_split',
+  'missing_tax_profile',
+] as const;
+
+/**
  * Structured missing input explaining which data limits an estimate.
  */
 export type TaxEstimateMissingInput =
-  | 'missing_cost_basis'
-  | 'missing_crypto_disposal_history'
-  | 'missing_crypto_liquidation_basis'
-  | 'missing_employee_savings_availability'
-  | 'missing_exit_mode'
-  | 'missing_life_insurance_premium_history'
-  | 'missing_marginal_income_tax_rate'
-  | 'missing_per_annuity_start_age'
-  | 'missing_per_annuity_type'
-  | 'missing_per_contribution_split'
-  | 'missing_tax_profile';
+  (typeof TAX_ESTIMATE_MISSING_INPUTS)[number];
 
 /**
  * Structured reason explaining why an estimate cannot be produced.
