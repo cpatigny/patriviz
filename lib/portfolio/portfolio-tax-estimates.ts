@@ -1336,11 +1336,7 @@ function calculateInvestmentCostBasisTaxEstimate({
       statusWhenMeasurable,
       taxableGainCents: clampPositiveTaxableGain(taxLotGain.gainCents),
       measurableMissingInputs: [],
-      warnings: [
-        taxLotGain.usedFifoCostBasis
-          ? 'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.'
-          : 'Prix de revient issu de l’historique fiscal disponible.',
-      ],
+      warnings: createInvestmentTaxLotCostBasisWarnings(input, taxLotGain),
     });
   }
 
@@ -1387,6 +1383,29 @@ function calculateInvestmentCostBasisTaxEstimate({
     measurableMissingInputs: partialMissingInputs,
     warnings: ['Prix de revient calculé depuis l’historique des opérations.'],
   });
+}
+
+function createInvestmentTaxLotCostBasisWarnings(
+  input: PortfolioAccountTaxEstimateInput,
+  taxLotGain: Extract<TaxLotGainResult, { status: 'complete' }>,
+) {
+  return [
+    taxLotGain.usedFifoCostBasis
+      ? 'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.'
+      : 'Prix de revient issu de l’historique fiscal disponible.',
+    hasBrokerageDisposalTaxLots(input)
+      ? 'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables hors compte ne sont pas prises en compte.'
+      : null,
+  ].filter((warning): warning is string => warning !== null);
+}
+
+function hasBrokerageDisposalTaxLots(input: PortfolioAccountTaxEstimateInput) {
+  return (
+    input.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
+    (input.taxLots ?? []).some(
+      (taxLot) => taxLot.kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal,
+    )
+  );
 }
 
 function createIncompleteInvestmentCostBasisEstimate({

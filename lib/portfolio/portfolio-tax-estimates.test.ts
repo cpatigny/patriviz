@@ -909,6 +909,7 @@ describe('portfolio tax estimates', () => {
       taxableGainCents: 28800,
       warnings: [
         'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.',
+        'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables hors compte ne sont pas prises en compte.',
       ],
     });
   });
@@ -958,6 +959,10 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 9420,
       status: 'estimated',
       taxableGainCents: 30000,
+      warnings: [
+        'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.',
+        'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables hors compte ne sont pas prises en compte.',
+      ],
     });
   });
 
