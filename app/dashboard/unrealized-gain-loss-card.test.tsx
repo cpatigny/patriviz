@@ -366,6 +366,9 @@ describe('UnrealizedGainLossCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Voir le d.tail/i }));
 
     expect(
+      screen.getByText('Date d’estimation : 31/12/2025'),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(
         'Attention : cette règle n’est pas effective à la date d’estimation.',
       ),

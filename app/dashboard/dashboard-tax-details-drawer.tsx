@@ -40,6 +40,7 @@ export type DashboardTaxDetailInput = {
 };
 
 export type DashboardTaxRuleDetail = {
+  estimatedAtLabel: string | null;
   effectiveFrom: string | null;
   effectiveTo: string | null;
   isEffectiveOnEstimateDate: boolean | null;
@@ -193,6 +194,7 @@ export function getDashboardTaxRuleDetail(
   }
 
   return {
+    estimatedAtLabel: estimatedAt ? formatUtcDate(estimatedAt) : null,
     effectiveFrom: rule.effectiveFrom,
     effectiveTo: rule.effectiveTo ?? null,
     isEffectiveOnEstimateDate: estimatedAt
@@ -218,6 +220,9 @@ function TaxRuleDetail({ rule }: { rule: DashboardTaxRuleDetail }) {
           ? ` jusqu’au ${formatRuleDate(rule.effectiveTo)}`
           : ''}
       </p>
+      {rule.estimatedAtLabel ? (
+        <p className="mt-1">Date d’estimation : {rule.estimatedAtLabel}</p>
+      ) : null}
       {rule.isEffectiveOnEstimateDate === false ? (
         <p className="mt-2 text-amber-200">
           Attention : cette règle n’est pas effective à la date d’estimation.
@@ -258,6 +263,14 @@ function formatRuleDate(value: string) {
   }
 
   return `${day}/${month}/${year}`;
+}
+
+function formatUtcDate(value: Date) {
+  return [
+    String(value.getUTCDate()).padStart(2, '0'),
+    String(value.getUTCMonth() + 1).padStart(2, '0'),
+    String(value.getUTCFullYear()),
+  ].join('/');
 }
 
 function getDashboardTaxDetailActions(detail: DashboardTaxDetail) {
