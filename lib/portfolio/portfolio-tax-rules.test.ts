@@ -154,6 +154,14 @@ describe('portfolio tax rules', () => {
     ]);
   });
 
+  it('keeps the current fiscal registry free of freshness diagnostics at review date', () => {
+    expect(
+      getPortfolioTaxRuleFreshnessDiagnostics({
+        checkedAt: taxRuleReviewDate,
+      }),
+    ).toEqual([]);
+  });
+
   it('checks fiscal rule effective-date boundaries in UTC dates', () => {
     const openEndedRule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
 
