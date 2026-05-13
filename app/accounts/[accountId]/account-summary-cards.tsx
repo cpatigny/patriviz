@@ -35,10 +35,6 @@ import {
   type PortfolioTaxCalculationMethod,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/portfolio-tax-estimates';
-import {
-  getPortfolioTaxRuleSourceNotes,
-  type PortfolioTaxRuleSourceNote,
-} from '@/lib/portfolio/portfolio-tax-rules';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -261,7 +257,6 @@ function AccountTaxEstimateSummary({
           currency={currency}
           description={taxEstimate.taxExplanation.description}
           estimatedAt={estimatedAt}
-          sourceNotes={getPortfolioTaxRuleSourceNotes(taxEstimate.ruleId)}
           taxLots={taxLots}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
           warnings={taxEstimate.warnings}
@@ -276,7 +271,6 @@ function TaxDetailsDrawer({
   currency,
   description,
   estimatedAt,
-  sourceNotes = [],
   taxLots,
   title,
   warnings = [],
@@ -285,7 +279,6 @@ function TaxDetailsDrawer({
   currency: string;
   description: string;
   estimatedAt: Date;
-  sourceNotes?: readonly PortfolioTaxRuleSourceNote[];
   taxLots: readonly PortfolioTaxLotSummary[];
   title: string;
   warnings?: readonly string[];
@@ -340,11 +333,11 @@ function TaxDetailsDrawer({
               <p>{warnings.join(' ')}</p>
             </section>
           ) : null}
-          {sourceNotes.length > 0 ? (
+          {calculationMethod.ruleSourceNotes.length > 0 ? (
             <section className="space-y-2">
               <span className={sectionTitleClassName}>Sources</span>
               <div className="space-y-2">
-                {sourceNotes.map((sourceNote) => (
+                {calculationMethod.ruleSourceNotes.map((sourceNote) => (
                   <div
                     key={`${sourceNote.label}-${sourceNote.url}`}
                     className="space-y-1 rounded-lg border border-border/60 bg-muted/20 px-3 py-2"
@@ -371,7 +364,9 @@ function TaxDetailsDrawer({
   );
 }
 
-function formatSourceAccessDate(sourceNote: PortfolioTaxRuleSourceNote) {
+function formatSourceAccessDate(
+  sourceNote: PortfolioTaxCalculationMethod['ruleSourceNotes'][number],
+) {
   return formatDate(new Date(`${sourceNote.accessedAt}T00:00:00.000Z`));
 }
 
@@ -623,9 +618,6 @@ function AccountGainLossSummaryCard({
                   }
                   estimatedAt={estimatedAt}
                   taxLots={taxLots}
-                  sourceNotes={getPortfolioTaxRuleSourceNotes(
-                    accountUnrealizedGainTaxEstimate.ruleId,
-                  )}
                   title={`Fiscalité ${accountUnrealizedGainTaxEstimate.taxExplanation.title}`}
                   warnings={accountUnrealizedGainTaxEstimate.warnings}
                 />

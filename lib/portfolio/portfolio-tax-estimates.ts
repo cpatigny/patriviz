@@ -38,6 +38,7 @@ import {
   getPortfolioTaxRuleConfig,
   PORTFOLIO_TAX_RULES,
   type PortfolioTaxRuleConfig,
+  type PortfolioTaxRuleSourceNote,
 } from './portfolio-tax-rules';
 import {
   applyTaxRate,
@@ -214,6 +215,7 @@ export type PortfolioTaxCalculationMethod = {
   grossAmountCents: number;
   missingInputs: TaxEstimateMissingInput[];
   ruleInputs: PortfolioTaxCalculationRuleInput[];
+  ruleSourceNotes: readonly PortfolioTaxRuleSourceNote[];
   taxDataCompleteness: TaxDataCompleteness;
   ruleEffectiveFrom: string | null;
   ruleEffectiveTo: string | null;
@@ -799,6 +801,7 @@ function createTaxCalculationMethod({
     grossAmountCents,
     missingInputs,
     ruleInputs: rule ? getTaxRuleCalculationInputs(rule) : [],
+    ruleSourceNotes: rule?.sourceNotes ?? [],
     ruleEffectiveFrom: rule?.effectiveFrom ?? null,
     ruleEffectiveTo: rule?.effectiveTo ?? null,
     ruleDisplayLabel: rule?.label ?? ruleLabel,

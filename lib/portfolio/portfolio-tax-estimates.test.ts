@@ -2516,6 +2516,11 @@ describe('portfolio tax estimates', () => {
         { label: 'Impôt sur le revenu', value: '12,8 %' },
         { label: 'Prélèvements sociaux', value: '18,6 %' },
       ],
+      ruleSourceNotes: expect.arrayContaining([
+        expect.objectContaining({
+          label: 'Impots.gouv - valeurs mobilières, PFU 2026',
+        }),
+      ]),
       ruleEffectiveFrom: '2026-01-01',
       ruleEffectiveTo: null,
       ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
@@ -2566,6 +2571,11 @@ describe('portfolio tax estimates', () => {
           { label: 'Impôt sur le revenu', value: '12,8 %' },
           { label: 'Prélèvements sociaux', value: '18,6 %' },
         ],
+        ruleSourceNotes: expect.arrayContaining([
+          expect.objectContaining({
+            label: 'Impots.gouv - valeurs mobilières, PFU 2026',
+          }),
+        ]),
         ruleEffectiveFrom: '2026-01-01',
         ruleEffectiveTo: null,
         ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
