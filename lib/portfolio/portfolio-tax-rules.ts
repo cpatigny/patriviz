@@ -239,6 +239,25 @@ export function getPortfolioTaxRuleConfig(
 }
 
 /**
+ * Checks whether a versioned fiscal rule is effective on an estimation date.
+ *
+ * @param rule Versioned fiscal rule configuration.
+ * @param estimatedAt Date used for the fiscal estimate.
+ * @returns True when the date is inside the rule validity window.
+ */
+export function isPortfolioTaxRuleEffectiveOn(
+  rule: PortfolioTaxRuleConfig,
+  estimatedAt: Date,
+) {
+  const estimateDate = toUtcDateKey(estimatedAt);
+
+  return (
+    rule.effectiveFrom <= estimateDate &&
+    (!rule.effectiveTo || estimateDate <= rule.effectiveTo)
+  );
+}
+
+/**
  * Finds the official source notes attached to a tax rule id.
  *
  * @param ruleId Versioned rule id returned by a portfolio tax estimate.
@@ -248,4 +267,8 @@ export function getPortfolioTaxRuleSourceNotes(
   ruleId: string | null | undefined,
 ): readonly PortfolioTaxRuleSourceNote[] {
   return getPortfolioTaxRuleConfig(ruleId)?.sourceNotes ?? [];
+}
+
+function toUtcDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
 }

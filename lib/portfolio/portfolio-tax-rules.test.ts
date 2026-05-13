@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   getPortfolioTaxRuleConfig,
   getPortfolioTaxRuleSourceNotes,
+  isPortfolioTaxRuleEffectiveOn,
   PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
   PORTFOLIO_TAX_RULES_REVIEWED_AT,
   PORTFOLIO_TAX_RULES,
@@ -71,6 +72,47 @@ describe('portfolio tax rules', () => {
         PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
       );
     }
+  });
+
+  it('checks fiscal rule effective-date boundaries in UTC dates', () => {
+    const openEndedRule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
+
+    expect(
+      isPortfolioTaxRuleEffectiveOn(
+        openEndedRule,
+        new Date('2025-12-31T23:59:59.999Z'),
+      ),
+    ).toBe(false);
+    expect(
+      isPortfolioTaxRuleEffectiveOn(
+        openEndedRule,
+        new Date('2026-01-01T00:00:00.000Z'),
+      ),
+    ).toBe(true);
+    expect(
+      isPortfolioTaxRuleEffectiveOn(openEndedRule, new Date('2027-01-01')),
+    ).toBe(true);
+
+    expect(
+      isPortfolioTaxRuleEffectiveOn(
+        {
+          ...openEndedRule,
+          effectiveFrom: '2026-01-01',
+          effectiveTo: '2026-12-31',
+        },
+        new Date('2026-12-31T23:59:59.999Z'),
+      ),
+    ).toBe(true);
+    expect(
+      isPortfolioTaxRuleEffectiveOn(
+        {
+          ...openEndedRule,
+          effectiveFrom: '2026-01-01',
+          effectiveTo: '2026-12-31',
+        },
+        new Date('2027-01-01T00:00:00.000Z'),
+      ),
+    ).toBe(false);
   });
 
   it('documents the fiscal rule update workflow', async () => {
