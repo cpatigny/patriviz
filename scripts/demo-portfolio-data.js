@@ -644,6 +644,15 @@ const EXTRA_DEMO_ACCOUNTS = [
         kind: 'DIVIDEND',
         positionKey: 'dividends-msft',
       },
+      {
+        amount: '1500',
+        description: 'Vente partielle Microsoft',
+        executedAt: '2026-04-18',
+        kind: 'SELL',
+        positionKey: 'dividends-msft',
+        quantity: '3',
+        unitPrice: '500.00',
+      },
     ],
     taxLots: [
       {
@@ -657,6 +666,17 @@ const EXTRA_DEMO_ACCOUNTS = [
         quantity: '15',
         taxRegime: 'CAPITAL_GAINS',
         unitPrice: '406.66666667',
+      },
+      {
+        acquiredAt: '2026-04-18',
+        amount: '1500',
+        kind: 'SECURITY_DISPOSAL',
+        notes:
+          'Vente partielle CTO sans PRU explicite pour QA consommation FIFO.',
+        positionKey: 'dividends-msft',
+        productType: 'SECURITY',
+        quantity: '3',
+        taxRegime: 'CAPITAL_GAINS',
       },
     ],
   },

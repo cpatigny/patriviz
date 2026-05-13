@@ -265,6 +265,7 @@ describe('demo portfolio data', () => {
         'PER_DEDUCTED_PAYMENT',
         'PER_NON_DEDUCTED_PAYMENT',
         'SECURITY_ACQUISITION',
+        'SECURITY_DISPOSAL',
         'TRANSFER_IN',
       ]),
     );
@@ -284,6 +285,14 @@ describe('demo portfolio data', () => {
     expect(
       taxLots.some(
         (taxLot) => taxLot.kind === 'TRANSFER_IN' && !taxLot.costBasisAmount,
+      ),
+    ).toBe(true);
+    expect(
+      taxLots.some(
+        (taxLot) =>
+          taxLot.kind === 'SECURITY_DISPOSAL' &&
+          taxLot.quantity &&
+          !taxLot.costBasisAmount,
       ),
     ).toBe(true);
     expect(
@@ -496,8 +505,8 @@ describe('demo portfolio data', () => {
     expect(getSeedSummary(EXTRA_DEMO_ACCOUNTS)).toEqual({
       accounts: 25,
       positions: 37,
-      taxLots: 15,
-      transactions: 204,
+      taxLots: 16,
+      transactions: 205,
       valuationSnapshots: 288,
     });
   });
