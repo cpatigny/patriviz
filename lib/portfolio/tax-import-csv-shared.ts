@@ -111,6 +111,26 @@ export function normalizeCsvDecimal(value: string, fractionDigits = 8) {
 }
 
 /**
+ * Normalizes an optional strictly positive decimal CSV value.
+ *
+ * @param value Raw CSV field value.
+ * @param fractionDigits Maximum number of fraction digits to preserve.
+ * @returns Normalized decimal, null when absent, or `INVALID` when invalid.
+ */
+export function normalizeOptionalCsvPositiveDecimal(
+  value: string,
+  fractionDigits = 8,
+) {
+  if (!value) {
+    return null;
+  }
+
+  const decimal = normalizeCsvDecimal(value, fractionDigits);
+
+  return decimal && Number(decimal) > 0 ? decimal : 'INVALID';
+}
+
+/**
  * Converts a normalized money string to integer cents.
  *
  * @param value Normalized money string.

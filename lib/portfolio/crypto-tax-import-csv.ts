@@ -14,10 +14,10 @@ import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-reposito
 import {
   moneyStringToCents,
   normalizeCsvDate,
-  normalizeCsvDecimal,
   normalizeCsvMoney,
   normalizeCsvPositiveMoney,
   normalizeCsvToken,
+  normalizeOptionalCsvPositiveDecimal,
   parseCsvRecords,
   readCsvDateValue,
   readCsvFeeValue,
@@ -82,23 +82,29 @@ function normalizeCryptoTaxImportRecord(
       'global portfolio value',
     ]),
   );
-  const cryptoDisposalError =
-    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
-      ? getCryptoDisposalImportValidationError({
-          disposalFeeCents: moneyStringToCents(feeAmount) ?? 0,
-          disposalProceedsCents: moneyStringToCents(amount),
-          globalAcquisitionCostCents: moneyStringToCents(
-            globalAcquisitionCostAmount,
-          ),
-          globalPortfolioValueBeforeDisposalCents: moneyStringToCents(
-            globalPortfolioValueBeforeDisposalAmount,
-          ),
-        })
-      : null;
+  const cryptoDisposalError = getCryptoDisposalValidationError({
+    amount,
+    feeAmount,
+    globalAcquisitionCostAmount,
+    globalPortfolioValueBeforeDisposalAmount,
+    kind,
+  });
 
   if (cryptoDisposalError) {
     return {
       errorMessage: cryptoDisposalError,
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const marketData = normalizeCryptoOptionalMarketData(record);
+
+  if (!marketData) {
+    return {
+      errorMessage:
+        'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
       rawData: record,
       rowIndex,
       status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
@@ -122,12 +128,12 @@ function normalizeCryptoTaxImportRecord(
     notes: readCsvNoteValue(record) || null,
     positionLabel: readCsvPositionValue(record) || null,
     productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
-    quantity: normalizeCsvDecimal(readCsvQuantityValue(record)),
+    quantity: marketData.quantity,
     taxRegime:
       kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
         ? PORTFOLIO_TAX_LOT_REGIMES.unknown
         : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
-    unitPrice: normalizeCsvDecimal(readCsvUnitPriceValue(record)),
+    unitPrice: marketData.unitPrice,
   };
 
   return {
@@ -141,6 +147,46 @@ function normalizeCryptoTaxImportRecord(
     rowIndex,
     status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
   };
+}
+
+function getCryptoDisposalValidationError({
+  amount,
+  feeAmount,
+  globalAcquisitionCostAmount,
+  globalPortfolioValueBeforeDisposalAmount,
+  kind,
+}: {
+  amount: string;
+  feeAmount: string | null;
+  globalAcquisitionCostAmount: string | null;
+  globalPortfolioValueBeforeDisposalAmount: string | null;
+  kind: ReturnType<typeof normalizeCryptoTaxLotKind>;
+}) {
+  if (kind !== PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+    return null;
+  }
+
+  return getCryptoDisposalImportValidationError({
+    disposalFeeCents: moneyStringToCents(feeAmount) ?? 0,
+    disposalProceedsCents: moneyStringToCents(amount),
+    globalAcquisitionCostCents: moneyStringToCents(globalAcquisitionCostAmount),
+    globalPortfolioValueBeforeDisposalCents: moneyStringToCents(
+      globalPortfolioValueBeforeDisposalAmount,
+    ),
+  });
+}
+
+function normalizeCryptoOptionalMarketData(record: CsvRecord) {
+  const quantity = normalizeOptionalCsvPositiveDecimal(
+    readCsvQuantityValue(record),
+  );
+  const unitPrice = normalizeOptionalCsvPositiveDecimal(
+    readCsvUnitPriceValue(record),
+  );
+
+  return quantity === 'INVALID' || unitPrice === 'INVALID'
+    ? null
+    : { quantity, unitPrice };
 }
 
 function normalizeCryptoTaxLotKind(value: string) {

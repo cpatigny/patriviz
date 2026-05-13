@@ -98,6 +98,31 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects crypto rows with zero optional quantity or unit price', () => {
+    expect(
+      parseCryptoTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Quantité;Prix unitaire',
+          '2026-01-10;Achat;1000,00;0;40000,00',
+          '2026-01-11;Achat;1000,00;0,025;0',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+      expect.objectContaining({
+        errorMessage:
+          'Ligne crypto invalide : quantité ou prix unitaire non reconnu.',
+        rowIndex: 2,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('detects comma-separated crypto CSV exports', () => {
     expect(
       parseCryptoTaxImportCsv({
@@ -244,6 +269,31 @@ describe('portfolio tax import CSV parsers', () => {
         }),
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
+  it('rejects CTO rows with zero optional quantity or unit price', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Quantité;Prix unitaire',
+          '2026-01-10;Achat;1000,00;0;100,00',
+          '2026-01-11;Achat;1000,00;10;0',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+      expect.objectContaining({
+        errorMessage:
+          'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+        rowIndex: 2,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
       }),
     ]);
   });

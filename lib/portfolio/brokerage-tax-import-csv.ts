@@ -12,10 +12,10 @@ import {
 import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
 import {
   normalizeCsvDate,
-  normalizeCsvDecimal,
   normalizeCsvMoney,
   normalizeCsvPositiveMoney,
   normalizeCsvToken,
+  normalizeOptionalCsvPositiveDecimal,
   parseCsvRecords,
   readCsvDateValue,
   readCsvFeeValue,
@@ -71,6 +71,22 @@ function normalizeBrokerageTaxImportRecord(
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition
       ? (explicitCostBasisAmount ?? amount)
       : explicitCostBasisAmount;
+  const quantity = normalizeOptionalCsvPositiveDecimal(
+    readCsvQuantityValue(record),
+  );
+  const unitPrice = normalizeOptionalCsvPositiveDecimal(
+    readCsvUnitPriceValue(record),
+  );
+
+  if (quantity === 'INVALID' || unitPrice === 'INVALID') {
+    return {
+      errorMessage:
+        'Ligne CTO invalide : quantité ou prix unitaire non reconnu.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
 
   return {
     normalizedData: {
@@ -82,9 +98,9 @@ function normalizeBrokerageTaxImportRecord(
       notes: readCsvNoteValue(record) || null,
       positionLabel: readCsvPositionValue(record) || null,
       productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security,
-      quantity: normalizeCsvDecimal(readCsvQuantityValue(record)),
+      quantity,
       taxRegime: PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
-      unitPrice: normalizeCsvDecimal(readCsvUnitPriceValue(record)),
+      unitPrice,
     },
     rawData: record,
     rowIndex,
