@@ -163,21 +163,24 @@ calcul ou d’UI fiscale.
 1. CTO complet : le PRU doit être calculé depuis les lots ou opérations.
 2. CTO incomplet ou transfert entrant sans PRU : l’estimation doit rester
    partielle.
-3. Crypto avec acquisition simple : estimation partielle avec avertissement
+3. CTO avec historique fiscal explicite mais PRU incomplet : le drawer doit
+   afficher `historique fiscal avec prix de revient incomplet` et renvoyer vers
+   `Données fiscales utilisées pour l’estimation`.
+4. Crypto avec acquisition simple : estimation partielle avec avertissement
    crypto.
-4. Crypto avec conversion simple et acquisitions complètes : l’estimation reste
+5. Crypto avec conversion simple et acquisitions complètes : l’estimation reste
    calculable, avec avertissement crypto.
-5. Crypto avec cession complète : la base d’acquisition restante doit être
+6. Crypto avec cession complète : la base d’acquisition restante doit être
    réduite par la part de coût consommée par la cession.
-6. Crypto avec cession incomplète ou incohérente : l’estimation doit rester
+7. Crypto avec cession incomplète ou incohérente : l’estimation doit rester
    partielle avec une raison précise.
-7. PER capital avec TMI et versements déduits : la part capital doit utiliser le
+8. PER capital avec TMI et versements déduits : la part capital doit utiliser le
    TMI.
-8. PER avec historique fiscal déduit / non déduit : la répartition doit venir de
+9. PER avec historique fiscal déduit / non déduit : la répartition doit venir de
    l’historique disponible.
-9. PEE/PERCO avec date de disponibilité future : estimation partielle avec
-   raison explicite.
-10. PEL/CEL avant/après 2018 et seuil 12 ans : règle différente attendue.
+10. PEE/PERCO avec date de disponibilité future : estimation partielle avec
+    raison explicite.
+11. PEL/CEL avant/après 2018 et seuil 12 ans : règle différente attendue.
 
 ## Commandes minimales
 

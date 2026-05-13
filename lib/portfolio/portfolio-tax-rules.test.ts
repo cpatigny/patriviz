@@ -247,6 +247,7 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('date d’estimation');
     expect(guide).toContain('effective à la date d’estimation');
     expect(guide).toContain('historique fiscal du compte');
+    expect(guide).toContain('historique fiscal avec prix de revient incomplet');
     expect(guide).toContain('npm run check:fiscal');
     expect(guide).toContain('npm run check:tax-rules');
     expect(guide).toContain('PEE/PERCO');
