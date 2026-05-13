@@ -26,23 +26,54 @@ export type UpdateProfileTaxSettingsInput = {
 export async function updatePrismaProfileTaxSettings(
   input: UpdateProfileTaxSettingsInput,
 ) {
-  return prisma.profile.update({
-    where: {
-      id: input.profileId,
-    },
-    data: {
-      taxCapitalLossCarryforwardAmount: input.taxCapitalLossCarryforwardAmount,
-      taxCapitalLossCarryforwardTaxYear:
-        input.taxCapitalLossCarryforwardTaxYear,
-      taxHouseholdStatus: input.taxHouseholdStatus,
-      taxMarginalIncomeRate: input.taxMarginalIncomeRate,
-    },
-    select: {
-      id: true,
-      taxCapitalLossCarryforwardAmount: true,
-      taxCapitalLossCarryforwardTaxYear: true,
-      taxHouseholdStatus: true,
-      taxMarginalIncomeRate: true,
-    },
+  return prisma.$transaction(async (transaction) => {
+    await transaction.profileCapitalLossCarryforward.deleteMany({
+      where: {
+        profileId: input.profileId,
+      },
+    });
+
+    if (
+      input.taxCapitalLossCarryforwardAmount &&
+      input.taxCapitalLossCarryforwardTaxYear
+    ) {
+      await transaction.profileCapitalLossCarryforward.create({
+        data: {
+          amount: input.taxCapitalLossCarryforwardAmount,
+          notes: 'Saisi depuis les paramètres fiscaux',
+          profileId: input.profileId,
+          taxYear: input.taxCapitalLossCarryforwardTaxYear,
+        },
+      });
+    }
+
+    return transaction.profile.update({
+      where: {
+        id: input.profileId,
+      },
+      data: {
+        taxCapitalLossCarryforwardAmount:
+          input.taxCapitalLossCarryforwardAmount,
+        taxCapitalLossCarryforwardTaxYear:
+          input.taxCapitalLossCarryforwardTaxYear,
+        taxHouseholdStatus: input.taxHouseholdStatus,
+        taxMarginalIncomeRate: input.taxMarginalIncomeRate,
+      },
+      select: {
+        id: true,
+        taxCapitalLossCarryforwards: {
+          orderBy: { taxYear: 'asc' },
+          select: {
+            amount: true,
+            notes: true,
+            taxYear: true,
+          },
+        },
+        taxCapitalLossCarryforwardAmount: true,
+        taxCapitalLossCarryforwardTaxYear: true,
+        taxHouseholdStatus: true,
+        taxMarginalIncomeRate: true,
+      },
+    });
   });
 }

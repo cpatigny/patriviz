@@ -10,6 +10,11 @@ export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 export type ProfileSummary = {
   displayName: string | null;
   id: string;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    notes: string | null;
+    taxYear: number;
+  }[];
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
   taxMarginalIncomeRate:
     | 'RATE_0'

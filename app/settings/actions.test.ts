@@ -16,6 +16,11 @@ type RequireCurrentProfileMock = () => Promise<{
   profile: {
     displayName: string | null;
     id: string;
+    taxCapitalLossCarryforwards: {
+      amount: string;
+      notes: string | null;
+      taxYear: number;
+    }[];
     taxCapitalLossCarryforwardAmount: string | null;
     taxCapitalLossCarryforwardTaxYear: number | null;
     taxHouseholdStatus: TaxHouseholdStatus | null;
@@ -175,6 +180,7 @@ function createCurrentProfileMock(): Awaited<
     profile: {
       displayName: 'Owner',
       id: 'profile-1',
+      taxCapitalLossCarryforwards: [],
       taxCapitalLossCarryforwardAmount: null,
       taxCapitalLossCarryforwardTaxYear: null,
       taxHouseholdStatus: null,

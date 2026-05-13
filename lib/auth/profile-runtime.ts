@@ -22,6 +22,14 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
         select: {
           displayName: true,
           id: true,
+          taxCapitalLossCarryforwards: {
+            orderBy: { taxYear: 'asc' },
+            select: {
+              amount: true,
+              notes: true,
+              taxYear: true,
+            },
+          },
           taxCapitalLossCarryforwardAmount: true,
           taxCapitalLossCarryforwardTaxYear: true,
           taxHouseholdStatus: true,
@@ -39,6 +47,12 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
     email: user.email,
     profile: {
       ...user.profile,
+      taxCapitalLossCarryforwards: user.profile.taxCapitalLossCarryforwards.map(
+        (carryforward) => ({
+          ...carryforward,
+          amount: carryforward.amount.toString(),
+        }),
+      ),
       taxCapitalLossCarryforwardAmount:
         user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
     },

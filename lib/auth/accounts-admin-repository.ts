@@ -44,6 +44,14 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
           select: {
             id: true,
             displayName: true,
+            taxCapitalLossCarryforwards: {
+              orderBy: { taxYear: 'asc' },
+              select: {
+                amount: true,
+                notes: true,
+                taxYear: true,
+              },
+            },
             taxCapitalLossCarryforwardAmount: true,
             taxCapitalLossCarryforwardTaxYear: true,
             taxHouseholdStatus: true,
@@ -69,6 +77,12 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
     name: user.name,
     profile: {
       ...user.profile,
+      taxCapitalLossCarryforwards: user.profile.taxCapitalLossCarryforwards.map(
+        (carryforward) => ({
+          ...carryforward,
+          amount: carryforward.amount.toString(),
+        }),
+      ),
       taxCapitalLossCarryforwardAmount:
         user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
     },

@@ -119,6 +119,8 @@ export default async function AccountDetailPage({
   const taxProfile = createPortfolioTaxProfile({
     taxCapitalLossCarryforwardAmount:
       currentProfile.profile.taxCapitalLossCarryforwardAmount,
+    taxCapitalLossCarryforwards:
+      currentProfile.profile.taxCapitalLossCarryforwards,
     taxCapitalLossCarryforwardTaxYear:
       currentProfile.profile.taxCapitalLossCarryforwardTaxYear,
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
