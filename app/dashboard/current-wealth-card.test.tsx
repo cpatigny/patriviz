@@ -115,6 +115,9 @@ describe('CurrentWealthCard', () => {
               accountId: 'account-pee',
               accountName: 'PEE partiel',
               afterTaxValueCents: 90000,
+              calculationInputs: [
+                { amountCents: 80000, label: 'Versements disponibles retenus' },
+              ],
               confidence: 'low',
               estimatedTaxCents: 10000,
               grossValueCents: 100000,
@@ -186,6 +189,9 @@ describe('CurrentWealthCard', () => {
               accountId: 'account-pee',
               accountName: 'PEE partiel',
               afterTaxValueCents: 90000,
+              calculationInputs: [
+                { amountCents: 80000, label: 'Versements disponibles retenus' },
+              ],
               confidence: 'low',
               estimatedTaxCents: 10000,
               grossValueCents: 100000,
@@ -214,6 +220,11 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
 
     expect(screen.getByText(/PEE\/PERCO en capital/i)).toBeInTheDocument();
+    expect(screen.getByText('Données utilisées')).toBeInTheDocument();
+    expect(
+      screen.getByText('Versements disponibles retenus'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('800,00 €')).toBeInTheDocument();
     expect(screen.queryByText('EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026')).toBeNull();
     expect(
       screen.getAllByRole('link', { name: /Service-Public - fiscalit/i }),

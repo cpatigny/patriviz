@@ -247,6 +247,9 @@ describe('UnrealizedGainLossCard', () => {
               accountId: 'account-av',
               accountName: 'Assurance-vie',
               afterTaxGainCents: 200000,
+              calculationInputs: [
+                { amountCents: 250000, label: 'Plus-value latente retenue' },
+              ],
               confidence: 'medium',
               estimatedTaxCents: 50000,
               grossGainCents: 250000,
@@ -290,6 +293,9 @@ describe('UnrealizedGainLossCard', () => {
     expect(
       screen.getByText(/Assurance-vie de plus de 8 ans/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('Données utilisées')).toBeInTheDocument();
+    expect(screen.getByText('Plus-value latente retenue')).toBeInTheDocument();
+    expect(screen.getAllByText('2 500,00 €').length).toBeGreaterThan(1);
     expect(
       screen.queryByText('ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS'),
     ).toBeNull();

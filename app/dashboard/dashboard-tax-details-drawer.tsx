@@ -26,10 +26,16 @@ export type DashboardTaxDetail = {
   amount?: string | undefined;
   amountLabel?: string | undefined;
   href?: string | null;
+  inputs?: readonly DashboardTaxDetailInput[] | undefined;
   label: string;
   reason: string;
   requirements?: readonly string[];
   rule?: DashboardTaxRuleDetail | undefined;
+};
+
+export type DashboardTaxDetailInput = {
+  label: string;
+  value: string;
 };
 
 export type DashboardTaxRuleDetail = {
@@ -106,6 +112,9 @@ export function DashboardTaxDetailsDrawer({
                       </ul>
                     </div>
                   ) : null}
+                  {detail.inputs && detail.inputs.length > 0 ? (
+                    <TaxDetailInputs inputs={detail.inputs} />
+                  ) : null}
                   {detail.rule ? <TaxRuleDetail rule={detail.rule} /> : null}
                   {getDashboardTaxDetailActions(detail).length > 0 ? (
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -135,6 +144,33 @@ export function DashboardTaxDetailsDrawer({
         </div>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+function TaxDetailInputs({
+  inputs,
+}: {
+  inputs: readonly DashboardTaxDetailInput[];
+}) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs leading-5">
+      <span className="font-medium uppercase tracking-[0.14em] text-zinc-100">
+        Données utilisées
+      </span>
+      <dl className="mt-1 space-y-1">
+        {inputs.map((input) => (
+          <div
+            className="flex items-start justify-between gap-3"
+            key={input.label}
+          >
+            <dt>{input.label}</dt>
+            <dd className="text-right font-mono font-medium tabular-nums text-zinc-100">
+              {input.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

@@ -371,6 +371,10 @@ function getPartialLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value après fiscalité estimée',
+      inputs: formatLatentGainTaxCalculationInputs(
+        estimate.calculationInputs,
+        currency,
+      ),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
@@ -403,6 +407,10 @@ function getNonEstimableLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value brute conservée',
+      inputs: formatLatentGainTaxCalculationInputs(
+        estimate.calculationInputs,
+        currency,
+      ),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
@@ -413,6 +421,19 @@ function getNonEstimableLatentGainDetails(
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
+}
+
+function formatLatentGainTaxCalculationInputs(
+  inputs: PortfolioUnrealizedGainTaxEstimateSummary['accountEstimates'][number]['calculationInputs'],
+  currency: string,
+) {
+  return (inputs ?? []).map((input) => ({
+    label: input.label,
+    value:
+      input.amountCents === null
+        ? 'Non disponible'
+        : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
+  }));
 }
 
 function UnrealizedGainLossRow({

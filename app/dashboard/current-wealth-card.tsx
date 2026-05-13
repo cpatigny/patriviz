@@ -293,6 +293,7 @@ function getNonEstimableAccountDetails(
         currency,
       ),
       amountLabel: 'Montant brut conservé',
+      inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
@@ -328,6 +329,7 @@ function getPartialAccountDetails(
         currency,
       ),
       amountLabel: 'Après fiscalité estimée',
+      inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
         getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
@@ -338,6 +340,19 @@ function getPartialAccountDetails(
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
+}
+
+function formatTaxCalculationInputs(
+  inputs: PortfolioTaxEstimateSummary['accountEstimates'][number]['calculationInputs'],
+  currency: string,
+) {
+  return (inputs ?? []).map((input) => ({
+    label: input.label,
+    value:
+      input.amountCents === null
+        ? 'Non disponible'
+        : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
+  }));
 }
 
 function getCurrentWealthBreakdownRows(
