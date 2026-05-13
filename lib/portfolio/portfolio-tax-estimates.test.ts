@@ -35,6 +35,7 @@ import {
 const estimateDate = new Date('2026-05-10T00:00:00.000Z');
 const singleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardBuckets: [],
   capitalLossCarryforwardCents: 0,
   capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
@@ -43,6 +44,7 @@ const singleTaxProfile = {
 } as const satisfies PortfolioTaxProfile;
 const coupleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardBuckets: [],
   capitalLossCarryforwardCents: 0,
   capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
@@ -51,6 +53,7 @@ const coupleTaxProfile = {
 } as const satisfies PortfolioTaxProfile;
 const tmi30TaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardBuckets: [],
   capitalLossCarryforwardCents: 0,
   capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
@@ -72,10 +75,47 @@ describe('portfolio tax estimates', () => {
         taxMarginalIncomeRate: 'RATE_30',
       }),
     ).toMatchObject({
+      capitalLossCarryforwardBuckets: [
+        {
+          amountCents: 123456,
+          taxYear: 2025,
+        },
+      ],
       capitalLossCarryforwardCents: 123456,
       capitalLossCarryforwardTaxYear: 2025,
       householdStatus: 'single',
       marginalIncomeTaxRate: 0.3,
+    });
+  });
+
+  it('builds the tax profile from yearly capital loss carryforward buckets', () => {
+    expect(
+      createPortfolioTaxProfile({
+        taxCapitalLossCarryforwardAmount: '999.99',
+        taxCapitalLossCarryforwards: [
+          { amount: '300.00', taxYear: 2024 },
+          { amount: '-100.00', taxYear: 2025 },
+          { amount: '150.25', taxYear: 2025 },
+        ],
+        taxCapitalLossCarryforwardTaxYear: 2023,
+      }),
+    ).toMatchObject({
+      capitalLossCarryforwardBuckets: [
+        {
+          amountCents: 30000,
+          taxYear: 2024,
+        },
+        {
+          amountCents: 0,
+          taxYear: 2025,
+        },
+        {
+          amountCents: 15025,
+          taxYear: 2025,
+        },
+      ],
+      capitalLossCarryforwardCents: 99999,
+      capitalLossCarryforwardTaxYear: 2023,
     });
   });
 
@@ -616,6 +656,51 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 0,
       status: 'partial',
       taxableGainCents: 0,
+    });
+  });
+
+  it('applies yearly profile capital loss carryforwards to measurable CTO gains', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1600.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxProfile: {
+          ...singleTaxProfile,
+          capitalLossCarryforwardBuckets: [
+            { amountCents: 30000, taxYear: 2024 },
+            { amountCents: 10000, taxYear: 2025 },
+          ],
+        },
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 156860,
+      calculationInputs: [
+        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 100000, label: 'Prix de revient retenu' },
+        {
+          amountCents: 30000,
+          label: 'Moins-values mobilières reportables 2024',
+        },
+        {
+          amountCents: 10000,
+          label: 'Moins-values mobilières reportables 2025',
+        },
+      ],
+      estimatedTaxCents: 3140,
+      status: 'partial',
+      taxableGainCents: 10000,
     });
   });
 

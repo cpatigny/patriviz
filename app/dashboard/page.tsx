@@ -218,6 +218,7 @@ export default async function DashboardPage() {
             ...accountTaxInput,
             taxProfile: {
               ...taxProfile,
+              capitalLossCarryforwardBuckets: [],
               capitalLossCarryforwardCents: 0,
             },
           })
@@ -238,6 +239,15 @@ export default async function DashboardPage() {
         ...accountTaxInput,
         taxProfile: {
           ...taxProfile,
+          capitalLossCarryforwardBuckets:
+            capitalLossCarryforwardCents > 0
+              ? [
+                  {
+                    amountCents: capitalLossCarryforwardCents,
+                    taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+                  },
+                ]
+              : [],
           capitalLossCarryforwardCents,
         },
       }),
@@ -352,6 +362,15 @@ export default async function DashboardPage() {
         taxLots: account.taxLots,
         taxProfile: {
           ...taxProfile,
+          capitalLossCarryforwardBuckets:
+            capitalLossCarryforwardCents > 0
+              ? [
+                  {
+                    amountCents: capitalLossCarryforwardCents,
+                    taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+                  },
+                ]
+              : [],
           capitalLossCarryforwardCents,
         },
         unrealizedGainLoss: accountUnrealizedGainLoss,

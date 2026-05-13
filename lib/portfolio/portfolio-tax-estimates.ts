@@ -51,9 +51,10 @@ import {
   subtractAlreadyPaidTax,
 } from './portfolio-tax-money';
 import {
-  allocateCapitalLossCarryforward,
-  getUsableCapitalLossCarryforwardCents,
+  allocateCapitalLossCarryforwards,
+  getUsableCapitalLossCarryforwardBuckets,
   isCapitalLossCarryforwardExpired,
+  type CapitalLossCarryforwardBucket,
 } from './portfolio-tax-carryforwards';
 import { calculatePortfolioNetCashContributions } from './portfolio-transactions';
 import {
@@ -98,6 +99,7 @@ export type TaxHouseholdStatus = 'single' | 'couple';
  */
 export type PortfolioTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax';
+  capitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
   capitalLossCarryforwardCents: number;
   capitalLossCarryforwardTaxYear: number | null;
   frenchTaxResident: true;
@@ -336,6 +338,7 @@ const TAX_ESTIMATE_SCENARIO: TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 
 export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardBuckets: [],
   capitalLossCarryforwardCents: 0,
   capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
@@ -351,6 +354,13 @@ export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
  */
 export function createPortfolioTaxProfile(input?: {
   taxCapitalLossCarryforwardAmount?: string | null | undefined;
+  taxCapitalLossCarryforwards?:
+    | readonly {
+        amount: string;
+        taxYear: number | null;
+      }[]
+    | null
+    | undefined;
   taxCapitalLossCarryforwardTaxYear?: number | null | undefined;
   taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
   taxMarginalIncomeRate?: TaxMarginalIncomeRate | null | undefined;
@@ -366,6 +376,12 @@ export function createPortfolioTaxProfile(input?: {
 
   return {
     ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+    capitalLossCarryforwardBuckets: createCapitalLossCarryforwardBuckets({
+      capitalLossCarryforwardCents,
+      taxCapitalLossCarryforwards: input?.taxCapitalLossCarryforwards,
+      taxCapitalLossCarryforwardTaxYear:
+        input?.taxCapitalLossCarryforwardTaxYear,
+    }),
     capitalLossCarryforwardCents,
     capitalLossCarryforwardTaxYear:
       input?.taxCapitalLossCarryforwardTaxYear ?? null,
@@ -374,6 +390,38 @@ export function createPortfolioTaxProfile(input?: {
     ),
     marginalIncomeTaxRate,
   };
+}
+
+function createCapitalLossCarryforwardBuckets(input: {
+  capitalLossCarryforwardCents: number;
+  taxCapitalLossCarryforwards?:
+    | readonly {
+        amount: string;
+        taxYear: number | null;
+      }[]
+    | null
+    | undefined;
+  taxCapitalLossCarryforwardTaxYear?: number | null | undefined;
+}): CapitalLossCarryforwardBucket[] {
+  if (input.taxCapitalLossCarryforwards) {
+    return input.taxCapitalLossCarryforwards.map((carryforward) => ({
+      amountCents: clampNonNegativeCents(
+        moneyAmountToCents(carryforward.amount),
+      ),
+      taxYear: carryforward.taxYear,
+    }));
+  }
+
+  if (input.capitalLossCarryforwardCents <= 0) {
+    return [];
+  }
+
+  return [
+    {
+      amountCents: input.capitalLossCarryforwardCents,
+      taxYear: input.taxCapitalLossCarryforwardTaxYear ?? null,
+    },
+  ];
 }
 
 function getPortfolioTaxProfileHouseholdStatus(
@@ -863,38 +911,38 @@ function addBrokerageCapitalLossCarryforwardCalculationInput(
   if (
     accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage ||
     !taxProfile ||
-    taxProfile.capitalLossCarryforwardCents <= 0
+    getCapitalLossCarryforwardBuckets(taxProfile).length === 0
   ) {
     return calculationInputs;
   }
 
   return [
     ...calculationInputs,
-    {
-      amountCents: taxProfile.capitalLossCarryforwardCents,
+    ...getCapitalLossCarryforwardBuckets(taxProfile).map((bucket) => ({
+      amountCents: bucket.amountCents,
       label: getCapitalLossCarryforwardCalculationInputLabel(
-        taxProfile,
+        bucket,
         estimatedAt,
       ),
-    },
+    })),
   ];
 }
 
 function getCapitalLossCarryforwardCalculationInputLabel(
-  taxProfile: PortfolioTaxProfile,
+  bucket: CapitalLossCarryforwardBucket,
   estimatedAt: Date | undefined,
 ) {
   if (
     isCapitalLossCarryforwardExpired({
       estimatedAt,
-      taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+      taxYear: bucket.taxYear,
     })
   ) {
-    return `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées`;
+    return `Moins-values mobilières reportables ${bucket.taxYear} ignorées`;
   }
 
-  if (taxProfile.capitalLossCarryforwardTaxYear) {
-    return `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear}`;
+  if (bucket.taxYear) {
+    return `Moins-values mobilières reportables ${bucket.taxYear}`;
   }
 
   return 'Moins-values mobilières reportables renseignées';
@@ -3395,14 +3443,13 @@ function calculateFlatTaxOnGain({
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
-  const usableCapitalLossCarryforwardCents =
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-      ? getUsableCapitalLossCarryforwardCents(taxProfile, estimatedAt)
-      : 0;
   const carryforwardAllocation =
     accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-      ? allocateCapitalLossCarryforward({
-          availableCents: usableCapitalLossCarryforwardCents,
+      ? allocateCapitalLossCarryforwards({
+          buckets: getUsableCapitalLossCarryforwardBuckets(
+            getCapitalLossCarryforwardBuckets(taxProfile),
+            estimatedAt,
+          ),
           taxableGainCents,
         })
       : null;
@@ -3450,17 +3497,40 @@ function getExpiredCapitalLossCarryforwardWarnings(
 ) {
   if (
     accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage ||
-    taxProfile.capitalLossCarryforwardCents <= 0 ||
-    !isCapitalLossCarryforwardExpired({
-      estimatedAt,
-      taxYear: taxProfile.capitalLossCarryforwardTaxYear,
-    })
+    getCapitalLossCarryforwardBuckets(taxProfile).length === 0
   ) {
     return [];
   }
 
+  return getCapitalLossCarryforwardBuckets(taxProfile)
+    .filter((bucket) =>
+      isCapitalLossCarryforwardExpired({
+        estimatedAt,
+        taxYear: bucket.taxYear,
+      }),
+    )
+    .map(
+      (bucket) =>
+        `Moins-values mobilières reportables ${bucket.taxYear} ignorées car leur délai de report est dépassé.`,
+    );
+}
+
+function getCapitalLossCarryforwardBuckets(
+  taxProfile: PortfolioTaxProfile,
+): CapitalLossCarryforwardBucket[] {
+  if (taxProfile.capitalLossCarryforwardBuckets.length > 0) {
+    return taxProfile.capitalLossCarryforwardBuckets;
+  }
+
+  if (taxProfile.capitalLossCarryforwardCents <= 0) {
+    return [];
+  }
+
   return [
-    `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées car leur délai de report est dépassé.`,
+    {
+      amountCents: taxProfile.capitalLossCarryforwardCents,
+      taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+    },
   ];
 }
 
