@@ -122,7 +122,8 @@ calcul ou d’UI fiscale.
    type importé.
 8. Sur `[Démo+] CTO Dividendes`, ouvrir `Voir le détail fiscal` et vérifier que
    la méthode mentionne `Prix de revient CTO calculé en FIFO` pour la vente
-   partielle Microsoft.
+   partielle Microsoft, puis affiche que les moins-values reportables hors
+   compte ne sont pas prises en compte.
 
 ## Import fiscal assurance-vie
 
