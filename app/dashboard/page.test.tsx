@@ -457,4 +457,104 @@ describe('DashboardPage', () => {
       ).estimatedAt,
     );
   });
+
+  it('allocates profile capital-loss carryforwards once across dashboard CTO estimates', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      profile: {
+        id: 'profile-1',
+        taxCapitalLossCarryforwardAmount: '300.00',
+      },
+    });
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createBrokerageAccount('brokerage-1', 'CTO 1'),
+      createBrokerageAccount('brokerage-2', 'CTO 2'),
+    ]);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition('position-1', 'brokerage-1'),
+      createPosition('position-2', 'brokerage-2'),
+    ]);
+    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
+      createBuyTransaction('transaction-1', 'brokerage-1', 'position-1'),
+      createBuyTransaction('transaction-2', 'brokerage-2', 'position-2'),
+    ]);
+    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
+      createSnapshot('snapshot-1', 'position-1', 'brokerage-1'),
+      createSnapshot('snapshot-2', 'position-2', 'brokerage-2'),
+    ]);
+    calculatePortfolioWealthValuationTimelineMock.mockReturnValue([
+      {
+        accounts: [
+          {
+            accountId: 'brokerage-1',
+            totalValue: '1500.00',
+          },
+          {
+            accountId: 'brokerage-2',
+            totalValue: '1500.00',
+          },
+        ],
+      },
+    ]);
+
+    const { default: DashboardPage } = await import('./page');
+
+    render(await DashboardPage());
+
+    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        taxEstimateSummary: expect.objectContaining({
+          estimatedAfterTaxValueForEstimableAccountsCents: 278020,
+        }),
+      }),
+    );
+  });
 });
+
+function createBrokerageAccount(id: string, name: string) {
+  return {
+    id,
+    kind: 'BROKERAGE',
+    name,
+    openedAt: new Date('2020-01-01T00:00:00.000Z'),
+  };
+}
+
+function createPosition(id: string, portfolioAccountId: string) {
+  return {
+    id,
+    assetType: 'STOCK',
+    isArchived: false,
+    portfolioAccountId,
+  };
+}
+
+function createBuyTransaction(
+  id: string,
+  portfolioAccountId: string,
+  portfolioPositionId: string,
+) {
+  return {
+    id,
+    amount: '1000.00',
+    createdAt: new Date('2024-01-01T00:00:00.000Z'),
+    executedAt: new Date('2024-01-01T00:00:00.000Z'),
+    kind: 'BUY',
+    portfolioAccountId,
+    portfolioPositionId,
+    quantity: '10.00000000',
+  };
+}
+
+function createSnapshot(
+  id: string,
+  portfolioPositionId: string,
+  portfolioAccountId: string,
+) {
+  return {
+    id,
+    portfolioAccountId,
+    portfolioPositionId,
+    value: '1500.00',
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+  };
+}
