@@ -25,6 +25,7 @@ const mockIncomeAndFeesCard = jest.fn<(props: unknown) => null>(() => null);
 const mockNetCashContributionsCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
+const mockCurrentWealthCard = jest.fn<(props: unknown) => null>(() => null);
 const mockUnrealizedGainLossCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
@@ -133,7 +134,7 @@ jest.mock('./asset-type-allocation-card', () => ({
 }));
 
 jest.mock('./current-wealth-card', () => ({
-  CurrentWealthCard: () => null,
+  CurrentWealthCard: mockCurrentWealthCard,
 }));
 
 jest.mock('./income-and-fees-card', () => ({
@@ -419,6 +420,11 @@ describe('DashboardPage', () => {
         ],
       }),
     );
+    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        estimatedAt: expect.any(Date),
+      }),
+    );
     expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         breakdownRows: [
@@ -436,6 +442,19 @@ describe('DashboardPage', () => {
           },
         ],
       }),
+    );
+    expect(
+      (
+        mockUnrealizedGainLossCard.mock.calls[0]?.[0] as {
+          estimatedAt?: Date;
+        }
+      ).estimatedAt,
+    ).toBe(
+      (
+        mockCurrentWealthCard.mock.calls[0]?.[0] as {
+          estimatedAt?: Date;
+        }
+      ).estimatedAt,
     );
   });
 });
