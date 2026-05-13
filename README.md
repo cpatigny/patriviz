@@ -134,6 +134,12 @@ shared presentation sources of truth are documented in
 npm run test:run
 ```
 
+### Fiscal rule checks
+
+```bash
+npm run check:tax-rules
+```
+
 ### Integration tests
 
 Database-backed integration tests use the dedicated test database from

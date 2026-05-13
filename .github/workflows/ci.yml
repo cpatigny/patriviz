@@ -54,6 +54,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Fiscal rule checks
+        run: npm run check:tax-rules
+
       - name: Unit tests
         run: npm run test:run
 
