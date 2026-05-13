@@ -54,6 +54,7 @@ type AccountSummaryCardsProps = {
   accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
+  estimatedAt: Date;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
   taxLots?: readonly PortfolioTaxLotSummary[];
 };
@@ -66,6 +67,7 @@ type AccountSummaryCardsProps = {
  * @param accountUnrealizedGainLoss Calculated latent gain/loss for positions.
  * @param accountUnrealizedGainTaxEstimate Tax estimate for the displayed
  * latent gain/loss.
+ * @param estimatedAt Date used for fiscal thresholds and availability checks.
  * @param latestAccountValuation Latest valuation timeline point, when present.
  * @returns Equal-height summary card grid.
  */
@@ -75,6 +77,7 @@ export function AccountSummaryCards({
   accountTaxEstimate,
   accountUnrealizedGainLoss,
   accountUnrealizedGainTaxEstimate,
+  estimatedAt,
   latestAccountValuation,
   taxLots = [],
 }: AccountSummaryCardsProps) {
@@ -142,6 +145,7 @@ export function AccountSummaryCards({
         account={account}
         accountTaxEstimate={accountTaxEstimate}
         currency={account.currency}
+        estimatedAt={estimatedAt}
         latestAccountValuation={latestAccountValuation}
         taxLots={taxLots}
       />
@@ -149,6 +153,7 @@ export function AccountSummaryCards({
       <AccountGainLossSummaryCard
         accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
         currency={account.currency}
+        estimatedAt={estimatedAt}
         taxLots={taxLots}
         unrealizedGainLoss={accountUnrealizedGainLoss}
       />
@@ -160,12 +165,14 @@ function AccountValuationSummaryCard({
   account,
   accountTaxEstimate,
   currency,
+  estimatedAt,
   latestAccountValuation,
   taxLots,
 }: {
   account: PortfolioAccountDetail;
   accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   currency: string;
+  estimatedAt: Date;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
@@ -191,6 +198,7 @@ function AccountValuationSummaryCard({
           {accountTaxEstimate ? (
             <AccountTaxEstimateSummary
               currency={currency}
+              estimatedAt={estimatedAt}
               taxEstimate={accountTaxEstimate}
               taxLots={taxLots}
             />
@@ -213,10 +221,12 @@ function AccountValuationSummaryCard({
 
 function AccountTaxEstimateSummary({
   currency,
+  estimatedAt,
   taxEstimate,
   taxLots,
 }: {
   currency: string;
+  estimatedAt: Date;
   taxEstimate: PortfolioAccountTaxEstimate;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
@@ -250,6 +260,7 @@ function AccountTaxEstimateSummary({
           )}
           currency={currency}
           description={taxEstimate.taxExplanation.description}
+          estimatedAt={estimatedAt}
           sourceNotes={getPortfolioTaxRuleSourceNotes(taxEstimate.ruleId)}
           taxLots={taxLots}
           title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
@@ -264,6 +275,7 @@ function TaxDetailsDrawer({
   calculationMethod,
   currency,
   description,
+  estimatedAt,
   sourceNotes = [],
   taxLots,
   title,
@@ -272,6 +284,7 @@ function TaxDetailsDrawer({
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
   description: string;
+  estimatedAt: Date;
   sourceNotes?: readonly PortfolioTaxRuleSourceNote[];
   taxLots: readonly PortfolioTaxLotSummary[];
   title: string;
@@ -317,6 +330,7 @@ function TaxDetailsDrawer({
             <TaxCalculationMethodSection
               calculationMethod={calculationMethod}
               currency={currency}
+              estimatedAt={estimatedAt}
               taxLots={taxLots}
             />
           </section>
@@ -369,10 +383,12 @@ const taxMethodValueClassName =
 function TaxCalculationMethodSection({
   calculationMethod,
   currency,
+  estimatedAt,
   taxLots,
 }: {
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
+  estimatedAt: Date;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
   const completionActions = getPortfolioTaxMissingInputActions({
@@ -480,7 +496,7 @@ function TaxCalculationMethodSection({
       ) : null}
       <span className="mt-1 block text-xs leading-5">
         Données fiscales utilisées pour l’estimation :{' '}
-        {formatTaxHistoryAvailability(taxLots)}
+        {formatTaxHistoryAvailability(taxLots, estimatedAt)}
       </span>
       {taxLots.length > 0 ? (
         <span className="mt-2 block rounded-lg border border-border/70">
@@ -547,11 +563,13 @@ function CryptoFiscalHistoryMethodSummary({
 function AccountGainLossSummaryCard({
   accountUnrealizedGainTaxEstimate,
   currency,
+  estimatedAt,
   taxLots,
   unrealizedGainLoss,
 }: {
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   currency: string;
+  estimatedAt: Date;
   taxLots: readonly PortfolioTaxLotSummary[];
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 }) {
@@ -599,11 +617,12 @@ function AccountGainLossSummaryCard({
                   calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
                     accountUnrealizedGainTaxEstimate,
                   )}
-                  taxLots={taxLots}
                   currency={currency}
                   description={
                     accountUnrealizedGainTaxEstimate.taxExplanation.description
                   }
+                  estimatedAt={estimatedAt}
+                  taxLots={taxLots}
                   sourceNotes={getPortfolioTaxRuleSourceNotes(
                     accountUnrealizedGainTaxEstimate.ruleId,
                   )}
@@ -770,13 +789,14 @@ function formatNullableMethodAmount(cents: number | null, currency: string) {
 
 function formatTaxHistoryAvailability(
   taxLots: readonly PortfolioTaxLotSummary[],
+  estimatedAt: Date,
 ) {
   if (taxLots.length === 0) {
     return 'aucun historique fiscal détaillé n’est encore disponible pour ce compte.';
   }
 
   const availableLots = taxLots.filter(
-    (taxLot) => taxLot.availableAt && taxLot.availableAt <= new Date(),
+    (taxLot) => taxLot.availableAt && taxLot.availableAt <= estimatedAt,
   ).length;
   const withCostBasis = taxLots.filter(
     (taxLot) => taxLot.costBasisAmount !== null,

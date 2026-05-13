@@ -318,6 +318,7 @@ function getPartialAccountDetails(
       amountLabel: 'Après fiscalité estimée',
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
+        getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
     }));

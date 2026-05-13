@@ -108,6 +108,7 @@ export default async function AccountDetailPage({
     }),
   ]);
   const accountCashBalance = calculatePortfolioAccountCashBalance(transactions);
+  const estimatedAt = new Date();
   const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
     transactions,
     valuationSnapshots,
@@ -124,6 +125,7 @@ export default async function AccountDetailPage({
         accountKind: account.kind,
         accountId: account.id,
         accountName: account.name,
+        estimatedAt,
         grossValue: latestAccountValuation.totalValue,
         openedAt: account.openedAt,
         perAnnuityStartAge: account.perAnnuityStartAge,
@@ -153,6 +155,7 @@ export default async function AccountDetailPage({
       accountId: account.id,
       accountKind: account.kind,
       accountName: account.name,
+      estimatedAt,
       openedAt: account.openedAt,
       perAnnuityStartAge: account.perAnnuityStartAge,
       perAnnuityType: account.perAnnuityType,
@@ -250,6 +253,7 @@ export default async function AccountDetailPage({
           accountTaxEstimate={accountTaxEstimate}
           accountUnrealizedGainLoss={accountUnrealizedGainLoss}
           accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+          estimatedAt={estimatedAt}
           latestAccountValuation={latestAccountValuation}
           taxLots={taxLots}
         />

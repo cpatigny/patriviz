@@ -174,6 +174,7 @@ export default async function DashboardPage() {
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
+  const estimatedAt = new Date();
   const taxEstimateSummary =
     latestWealthPoint && latestWealthPoint.accounts.length > 0
       ? calculatePortfolioTaxEstimate(
@@ -191,6 +192,7 @@ export default async function DashboardPage() {
                 accountKind: account.accountKind,
                 accountId: account.accountId,
                 accountName: account.accountName,
+                estimatedAt,
                 grossValue: latestAccountValue.totalValue,
                 openedAt: account.openedAt,
                 perAnnuityStartAge: account.perAnnuityStartAge,
@@ -247,6 +249,7 @@ export default async function DashboardPage() {
         accountId: account.accountId,
         accountKind: account.accountKind,
         accountName: account.accountName,
+        estimatedAt,
         openedAt: account.openedAt,
         perAnnuityStartAge: account.perAnnuityStartAge,
         perAnnuityType: account.perAnnuityType,

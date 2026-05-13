@@ -57,6 +57,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: 0,
           warnings: [],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -99,6 +100,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: 50000,
           warnings: ['Estimation hors cas particuliers.'],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
         taxLots={taxLotsFixture}
       />,
@@ -215,6 +217,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: 50000,
           warnings: ['Historique crypto partiel.'],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
         taxLots={[
           {
@@ -306,6 +309,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: null,
           warnings: ['Non estimable en v1.'],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -369,6 +373,7 @@ describe('AccountSummaryCards', () => {
             'Non estimable pour l’instant : renseignez le type de rente PER et l’âge au premier versement.',
           ],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -409,6 +414,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: null,
           warnings: [],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -451,6 +457,7 @@ describe('AccountSummaryCards', () => {
           taxableGainCents: null,
           warnings: ['Données fiscales incomplètes.'],
         }}
+        estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
@@ -471,6 +478,8 @@ describe('AccountSummaryCards', () => {
     ).toHaveAttribute('href', '#tax-history');
   });
 });
+
+const estimateDateFixture = new Date('2026-05-10T00:00:00.000Z');
 
 const accountFixture: PortfolioAccountDetail = {
   createdAt: new Date('2026-01-01T00:00:00.000Z'),

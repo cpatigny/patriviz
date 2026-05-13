@@ -1584,6 +1584,76 @@ test('employee savings estimates use availability history and explain annuity ga
   ).toBeVisible();
 });
 
+test('employee savings estimates explain missing availability dates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'employee-savings-missing-availability-e2e@example.com',
+    name: 'Employee Savings Missing Availability E2E',
+  });
+  const peeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEE availability missing E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    institution: 'Epsor',
+    openedAt: new Date('2018-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+  });
+  const peePosition = await seedPortfolioPosition({
+    accountId: peeAccount.id,
+    label: 'FCPE availability missing',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: peePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '800.00',
+  });
+  await seedPortfolioTaxLot({
+    accountId: peeAccount.id,
+    acquiredAt: new Date('2020-01-01T00:00:00.000Z'),
+    amount: '800.00',
+    availableAt: null,
+    kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+    positionId: peePosition.id,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+  });
+
+  await page.goto(getAccountRoute(peeAccount.id));
+  await expect(page.getByText(/Apr.s fiscalit. estim.e/).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: /Voir le d.tail fiscal/ })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/Donn.es manquantes : date de disponibilit/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Modifier' }).first(),
+  ).toHaveAttribute('href', '#tax-history');
+  await page.keyboard.press('Escape');
+
+  await page.goto(APP_ROUTES.dashboard);
+  const currentWealthCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  });
+  await currentWealthCard
+    .getByRole('button', { name: /Voir le d.tail/ })
+    .click();
+  const partialAccountsDrawer = page.getByLabel('Estimations partielles');
+
+  await expect(partialAccountsDrawer).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText('PEE availability missing E2E'),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/date de disponibilit/i),
+  ).toBeVisible();
+});
+
 test('after-tax estimate links missing fiscal assumptions to the account form', async ({
   context,
   page,

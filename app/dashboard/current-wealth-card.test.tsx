@@ -313,7 +313,9 @@ describe('CurrentWealthCard', () => {
     expect(
       screen.getAllByText(/Après fiscalité estimée/i).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText('Estimation partielle.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/taux marginal d.imposition non renseign/i),
+    ).toBeInTheDocument();
   });
 
   it('renders every useful dashboard completion action for multiple missing tax inputs', () => {
@@ -417,7 +419,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(
-      screen.getByText(/taux marginal d’imposition estimé/i),
+      screen.getByText(/taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
