@@ -169,7 +169,7 @@ export const PORTFOLIO_TAX_RULES = {
     effectiveFrom: '2026-01-01',
     id: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
     incomeTaxRate: 0.075,
-    label: 'Assurance-vie de plus de 8 ans, abattement personne seule',
+    label: 'Assurance-vie de plus de 8 ans, abattement annuel',
     socialContributionRate: 0.186,
     sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
   },
