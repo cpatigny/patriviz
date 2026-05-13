@@ -105,6 +105,9 @@ calcul ou d’UI fiscale.
    et que l’historique fiscal contient `Prix de revient de titres` ou
    `Cession de titres` ou `Transfert entrant avec prix de revient` selon le
    type importé.
+8. Sur `[Démo+] CTO Dividendes`, ouvrir `Voir le détail fiscal` et vérifier que
+   la méthode mentionne `Prix de revient CTO calculé en FIFO` pour la vente
+   partielle Microsoft.
 
 ## Import fiscal assurance-vie
 
