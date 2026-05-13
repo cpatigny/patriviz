@@ -262,13 +262,15 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText(/Cession crypto · crypto/i)).toBeInTheDocument();
     expect(screen.getByText(/Conversion crypto · crypto/i)).toBeInTheDocument();
     expect(screen.getByText('Cessions crypto')).toBeInTheDocument();
-    expect(screen.getByText(/Données manquantes/i)).toHaveTextContent(
+    expect(
+      screen.getByText(/Données à compléter/i).closest('div'),
+    ).toHaveTextContent(
       /assiette globale du portefeuille crypto apr.s cessions ou conversions/i,
     );
     expect(
       screen
-        .getByText(/Données manquantes/i)
-        .closest('span')
+        .getByText(/Données à compléter/i)
+        .closest('div')
         ?.querySelector('a[href="#tax-history"]')?.textContent,
     ).toBe('Modifier');
     expect(
@@ -333,13 +335,13 @@ describe('AccountSummaryCards', () => {
     fireEvent.click(
       screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
     );
-    expect(screen.getByText(/Données manquantes/i)).toHaveTextContent(
-      /mode de sortie/i,
-    );
+    expect(
+      screen.getByText(/Données à compléter/i).closest('div'),
+    ).toHaveTextContent(/mode de sortie/i);
     expect(
       screen
-        .getByText(/Données manquantes/i)
-        .closest('span')
+        .getByText(/Données à compléter/i)
+        .closest('div')
         ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
     ).toBe('Modifier');
     expect(

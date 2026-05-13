@@ -405,7 +405,7 @@ function TaxCalculationMethodSection({
   });
 
   return (
-    <span className="block">
+    <div>
       <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
         Méthode de calcul
       </span>
@@ -500,14 +500,21 @@ function TaxCalculationMethodSection({
         </span>
       ) : null}
       {calculationMethod.missingInputs.length > 0 ? (
-        <span className="mt-1 block text-xs leading-5">
-          Données manquantes :{' '}
-          {calculationMethod.missingInputs
-            .map(formatPortfolioTaxMissingInputRequirement)
-            .join(', ')}
-          .
-          <TaxCompletionLinks actions={completionActions} />
-        </span>
+        <div className="mt-2 rounded-lg border border-border/70 px-2 py-1.5 text-xs leading-5">
+          <span className="block font-medium uppercase tracking-[0.14em] text-zinc-100">
+            Données à compléter
+          </span>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            {calculationMethod.missingInputs.map((missingInput) => (
+              <li key={missingInput}>
+                {formatPortfolioTaxMissingInputRequirement(missingInput)}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2">
+            <TaxCompletionLinks actions={completionActions} />
+          </div>
+        </div>
       ) : null}
       <span className="mt-1 block text-xs leading-5">
         Données fiscales utilisées pour l’estimation :{' '}
@@ -529,7 +536,7 @@ function TaxCalculationMethodSection({
         </span>
       ) : null}
       <CryptoFiscalHistoryMethodSummary currency={currency} taxLots={taxLots} />
-    </span>
+    </div>
   );
 }
 
