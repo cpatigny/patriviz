@@ -46,6 +46,7 @@ Quand l’historique réel manque, l’estimation doit rester `partial` ou
 Pour un changement fiscal, lancer au minimum :
 
 ```bash
+npm run check:fiscal
 npm run check:tax-rules
 npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
 npm run typecheck

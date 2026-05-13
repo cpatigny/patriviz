@@ -178,6 +178,7 @@ calcul ou d’UI fiscale.
 npm run typecheck
 npm run lint
 npm run check:encoding
+npm run check:fiscal
 npm run check:tax-rules
 npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"

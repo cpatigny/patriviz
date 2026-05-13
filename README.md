@@ -140,6 +140,12 @@ npm run test:run
 npm run check:tax-rules
 ```
 
+### Fiscal feature checks
+
+```bash
+npm run check:fiscal
+```
+
 ### Integration tests
 
 Database-backed integration tests use the dedicated test database from

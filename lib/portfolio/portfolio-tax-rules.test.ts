@@ -125,6 +125,7 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('isPortfolioTaxRuleEffectiveOn');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
     expect(workflow).toContain('PortfolioTaxImportBatch');
+    expect(workflow).toContain('npm run check:fiscal');
     expect(workflow).toContain('npm run check:tax-rules');
     expect(workflow).toContain('Données à compléter');
     expect(workflow).toContain('npm run test:run');
@@ -142,6 +143,7 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('Données à compléter');
     expect(guide).toContain('effective à la date d’estimation');
     expect(guide).toContain('historique fiscal du compte');
+    expect(guide).toContain('npm run check:fiscal');
     expect(guide).toContain('npm run check:tax-rules');
     expect(guide).toContain('PEE/PERCO');
     expect(guide).toContain('npm run test:run');
