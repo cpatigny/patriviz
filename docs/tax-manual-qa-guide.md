@@ -78,6 +78,8 @@ reportables 2025` dans les données de calcul.
 2. Choisir `Fonds euros` puis `Unités de compte` sur les produits concernés.
 3. Enregistrer, modifier, puis supprimer une ligne.
 4. Vérifier que le drawer de méthode reflète les données ajoutées.
+5. Tester un montant, une quantité ou un prix unitaire égal à `0` : le
+   formulaire doit afficher une erreur et ne doit pas créer de donnée fiscale.
 
 ## Import fiscal crypto
 
