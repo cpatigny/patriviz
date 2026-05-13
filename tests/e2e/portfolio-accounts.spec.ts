@@ -1628,8 +1628,9 @@ test('employee savings estimates explain missing availability dates', async ({
     .getByRole('button', { name: /Voir le d.tail fiscal/ })
     .first()
     .click();
+  await expect(page.getByText(/Donn.es . compl.ter/i)).toBeVisible();
   await expect(
-    page.getByText(/Donn.es manquantes : date de disponibilit/i),
+    page.getByText(/date de disponibilit. des versements/i),
   ).toBeVisible();
   await expect(
     page.getByRole('link', { name: 'Modifier' }).first(),
@@ -1701,7 +1702,9 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   await page.goto(APP_ROUTES.dashboard);
 
   await openCurrentWealthNonEstimableDetails(page);
-  await expect(page.getByText('mode de sortie inconnu.')).toBeVisible();
+  await expect(
+    page.getByText(/Donn.es . compl.ter : mode de sortie et profil fiscal/i),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Modifier' }).click();
   await page.waitForURL(
     `${testBaseUrl}${getAccountRoute(perAccount.id)}#tax-assumptions`,
@@ -2520,6 +2523,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     accountId: brokerageAccount.id,
     acquiredAt: new Date('2025-01-03T00:00:00.000Z'),
     amount: '560.00',
+    costBasisAmount: '400.00',
     kind: 'SECURITY_DISPOSAL',
     positionId: brokeragePosition.id,
     productType: 'SECURITY',
@@ -2580,16 +2584,16 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('1 315,37 €')).toBeVisible();
+  await expect(page.getByText('1 317,88 €')).toBeVisible();
   await page
     .getByRole('button', { name: 'Voir le détail fiscal' })
     .first()
     .click();
   await expect(
     page.getByText(/Complétude des données fiscales/i),
-  ).toContainText('complète');
+  ).toContainText('partielle');
   await expect(
-    page.getByText(/Prix de revient CTO calculé en FIFO/i),
+    page.getByText(/Prix de revient issu de l.historique fiscal disponible/i),
   ).toBeVisible();
   await expect(
     page.getByText(/moins-values reportables renseignées dans le profil/i),
