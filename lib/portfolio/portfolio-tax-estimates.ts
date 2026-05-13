@@ -50,6 +50,11 @@ import {
   moneyAmountToCents,
   subtractAlreadyPaidTax,
 } from './portfolio-tax-money';
+import {
+  allocateCapitalLossCarryforward,
+  getUsableCapitalLossCarryforwardCents,
+  isCapitalLossCarryforwardExpired,
+} from './portfolio-tax-carryforwards';
 import { calculatePortfolioNetCashContributions } from './portfolio-transactions';
 import {
   getFrenchCryptoDisposalMissingInputs,
@@ -879,7 +884,12 @@ function getCapitalLossCarryforwardCalculationInputLabel(
   taxProfile: PortfolioTaxProfile,
   estimatedAt: Date | undefined,
 ) {
-  if (isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)) {
+  if (
+    isCapitalLossCarryforwardExpired({
+      estimatedAt,
+      taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+    })
+  ) {
     return `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées`;
   }
 
@@ -3389,12 +3399,16 @@ function calculateFlatTaxOnGain({
     accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
       ? getUsableCapitalLossCarryforwardCents(taxProfile, estimatedAt)
       : 0;
-  const taxableGainAfterCarryforwardCents =
+  const carryforwardAllocation =
     accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-      ? clampNonNegativeCents(
-          taxableGainCents - usableCapitalLossCarryforwardCents,
-        )
-      : taxableGainCents;
+      ? allocateCapitalLossCarryforward({
+          availableCents: usableCapitalLossCarryforwardCents,
+          taxableGainCents,
+        })
+      : null;
+  const taxableGainAfterCarryforwardCents =
+    carryforwardAllocation?.taxableGainAfterCarryforwardCents ??
+    taxableGainCents;
   const estimatedTaxCents = applyTaxRate(
     taxableGainAfterCarryforwardCents,
     rule.totalFlatTaxRate,
@@ -3408,7 +3422,7 @@ function calculateFlatTaxOnGain({
   const combinedWarnings =
     taxableGainAfterCarryforwardCents !== taxableGainCents
       ? [
-          `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(Math.min(taxableGainCents, usableCapitalLossCarryforwardCents))} €.`,
+          `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(carryforwardAllocation?.allocatedCents ?? 0)} €.`,
           ...warnings,
         ]
       : [...expiredCapitalLossCarryforwardWarnings, ...warnings];
@@ -3429,20 +3443,6 @@ function calculateFlatTaxOnGain({
   };
 }
 
-function getUsableCapitalLossCarryforwardCents(
-  taxProfile: PortfolioTaxProfile,
-  estimatedAt: Date | undefined,
-) {
-  if (
-    taxProfile.capitalLossCarryforwardCents <= 0 ||
-    isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)
-  ) {
-    return 0;
-  }
-
-  return taxProfile.capitalLossCarryforwardCents;
-}
-
 function getExpiredCapitalLossCarryforwardWarnings(
   accountKind: PortfolioAccountKind,
   taxProfile: PortfolioTaxProfile,
@@ -3451,7 +3451,10 @@ function getExpiredCapitalLossCarryforwardWarnings(
   if (
     accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage ||
     taxProfile.capitalLossCarryforwardCents <= 0 ||
-    !isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)
+    !isCapitalLossCarryforwardExpired({
+      estimatedAt,
+      taxYear: taxProfile.capitalLossCarryforwardTaxYear,
+    })
   ) {
     return [];
   }
@@ -3459,19 +3462,6 @@ function getExpiredCapitalLossCarryforwardWarnings(
   return [
     `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées car leur délai de report est dépassé.`,
   ];
-}
-
-function isCapitalLossCarryforwardExpired(
-  taxProfile: PortfolioTaxProfile,
-  estimatedAt: Date | undefined,
-) {
-  if (!taxProfile.capitalLossCarryforwardTaxYear) {
-    return false;
-  }
-
-  const estimateYear = (estimatedAt ?? new Date()).getFullYear();
-
-  return estimateYear > taxProfile.capitalLossCarryforwardTaxYear + 10;
 }
 
 function getFlatTaxRuleLabel(accountKind: PortfolioAccountKind) {
