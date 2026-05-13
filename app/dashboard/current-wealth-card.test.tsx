@@ -165,6 +165,59 @@ describe('CurrentWealthCard', () => {
     );
   });
 
+  it('shows public tax-rule metadata in partial estimate details', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={{
+          balanceValueTotal: '0.00',
+          cashBalance: '0.00',
+          positionValueTotal: '0.00',
+          supportValueTotal: '1000.00',
+          totalValue: '1000.00',
+          valuedAccountsCount: 1,
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        }}
+        taxEstimateSummary={{
+          accountEstimates: [
+            {
+              accountId: 'account-pee',
+              accountName: 'PEE partiel',
+              afterTaxValueCents: 90000,
+              confidence: 'low',
+              estimatedTaxCents: 10000,
+              grossValueCents: 100000,
+              missingInputs: ['missing_employee_savings_availability'],
+              notEstimableReason: null,
+              ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+              ruleLabel: 'PEE',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'partial',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PEE',
+              },
+              taxableGainCents: 10000,
+              warnings: ['Date de disponibilité manquante.'],
+            },
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 90000,
+          grossTotalValueCents: 100000,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+
+    expect(screen.getByText(/PEE\/PERCO en capital/i)).toBeInTheDocument();
+    expect(screen.queryByText('EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026')).toBeNull();
+    expect(
+      screen.getAllByRole('link', { name: /Service-Public - fiscalit/i }),
+    ).toHaveLength(2);
+  });
+
   it('does not show missing exit mode when a PER still is not estimable after assumptions are set', () => {
     render(
       <CurrentWealthCard

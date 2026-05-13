@@ -288,6 +288,15 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('Assurance-vie')).toBeInTheDocument();
     expect(
+      screen.getByText(/Assurance-vie de plus de 8 ans/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS'),
+    ).toBeNull();
+    expect(
+      screen.getAllByRole('link', { name: /Impots.gouv - assurance-vie/i }),
+    ).toHaveLength(2);
+    expect(
       screen.getByText(/Plus-value après fiscalité estimée/i),
     ).toBeInTheDocument();
     expect(

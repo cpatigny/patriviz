@@ -26,7 +26,10 @@ import {
   AccountMetricBreakdown,
   type DashboardAccountMetricBreakdownRow,
 } from './account-metric-breakdown';
-import { DashboardTaxDetailsDrawer } from './dashboard-tax-details-drawer';
+import {
+  DashboardTaxDetailsDrawer,
+  getDashboardTaxRuleDetail,
+} from './dashboard-tax-details-drawer';
 
 type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
@@ -376,6 +379,7 @@ function getPartialLatentGainDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
 }
 
@@ -407,6 +411,7 @@ function getNonEstimableLatentGainDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
 }
 

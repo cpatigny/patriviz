@@ -13,6 +13,10 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import {
+  getPortfolioTaxRuleConfig,
+  type PortfolioTaxRuleSourceNote,
+} from '@/lib/portfolio/portfolio-tax-rules';
 
 export type DashboardTaxDetail = {
   actions?: readonly {
@@ -25,6 +29,14 @@ export type DashboardTaxDetail = {
   label: string;
   reason: string;
   requirements?: readonly string[];
+  rule?: DashboardTaxRuleDetail | undefined;
+};
+
+export type DashboardTaxRuleDetail = {
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  label: string;
+  sourceNotes: readonly PortfolioTaxRuleSourceNote[];
 };
 
 /**
@@ -94,6 +106,7 @@ export function DashboardTaxDetailsDrawer({
                       </ul>
                     </div>
                   ) : null}
+                  {detail.rule ? <TaxRuleDetail rule={detail.rule} /> : null}
                   {getDashboardTaxDetailActions(detail).length > 0 ? (
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
                       {getDashboardTaxDetailActions(detail).map((action) => (
@@ -123,6 +136,81 @@ export function DashboardTaxDetailsDrawer({
       </DrawerContent>
     </Drawer>
   );
+}
+
+/**
+ * Converts an internal tax-rule id into display-safe dashboard metadata.
+ *
+ * @param ruleId Rule id returned by a tax estimate.
+ * @returns Rule metadata for drawer display, or undefined when no rule applies.
+ */
+export function getDashboardTaxRuleDetail(
+  ruleId: string | null,
+): DashboardTaxRuleDetail | undefined {
+  const rule = getPortfolioTaxRuleConfig(ruleId);
+
+  if (!rule) {
+    return undefined;
+  }
+
+  return {
+    effectiveFrom: rule.effectiveFrom,
+    effectiveTo: rule.effectiveTo ?? null,
+    label: rule.label,
+    sourceNotes: rule.sourceNotes,
+  };
+}
+
+function TaxRuleDetail({ rule }: { rule: DashboardTaxRuleDetail }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs leading-5">
+      <span className="font-medium uppercase tracking-[0.14em] text-zinc-100">
+        Règle fiscale
+      </span>
+      <p className="mt-1">
+        {rule.label}
+        {rule.effectiveFrom
+          ? ` depuis le ${formatRuleDate(rule.effectiveFrom)}`
+          : ''}
+        {rule.effectiveTo
+          ? ` jusqu’au ${formatRuleDate(rule.effectiveTo)}`
+          : ''}
+      </p>
+      {rule.sourceNotes.length > 0 ? (
+        <div className="mt-2 space-y-1">
+          <span className="font-medium text-zinc-100">Sources</span>
+          <ul className="space-y-1">
+            {rule.sourceNotes.map((sourceNote) => (
+              <li key={`${sourceNote.label}-${sourceNote.url}`}>
+                <a
+                  className="text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                  href={sourceNote.url}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  {sourceNote.label}
+                </a>
+                <span className="text-muted-foreground">
+                  {' '}
+                  consultée le {formatRuleDate(sourceNote.accessedAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function formatRuleDate(value: string) {
+  const [year, month, day] = value.split('-');
+
+  if (!year || !month || !day) {
+    return value;
+  }
+
+  return `${day}/${month}/${year}`;
 }
 
 function getDashboardTaxDetailActions(detail: DashboardTaxDetail) {

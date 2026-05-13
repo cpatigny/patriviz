@@ -21,7 +21,10 @@ import {
   type PortfolioTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
-import { DashboardTaxDetailsDrawer } from './dashboard-tax-details-drawer';
+import {
+  DashboardTaxDetailsDrawer,
+  getDashboardTaxRuleDetail,
+} from './dashboard-tax-details-drawer';
 
 type CurrentWealthCardProps = {
   currency: string;
@@ -298,6 +301,7 @@ function getNonEstimableAccountDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
 }
 
@@ -332,6 +336,7 @@ function getPartialAccountDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId),
     }));
 }
 
