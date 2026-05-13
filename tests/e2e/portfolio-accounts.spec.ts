@@ -3179,6 +3179,48 @@ test('CTO fiscal import rejects zero amounts and market data during review', asy
   ).not.toBeVisible();
 });
 
+test('CTO fiscal import rejects zero cost basis during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brokerage-tax-import-zero-cost-basis-e2e@example.com',
+    name: 'Brokerage Tax Import Zero Cost Basis E2E',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO import PRU nul E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await page.getByLabel('Nom du fichier').fill('cto-pru-nul-e2e.csv');
+  await page
+    .getByLabel(/CSV CTO/)
+    .fill(
+      [
+        'date;type;montant;prix de revient;frais;note',
+        '2026-05-12;vente;1000,00;0,00;12,50;PRU cédé nul',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/cto-pru-nul-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/prix de revient non reconnu ou nul/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
 test('assurance-vie fiscal import can be staged, reviewed and applied from an account', async ({
   context,
   page,

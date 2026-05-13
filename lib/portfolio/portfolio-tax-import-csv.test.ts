@@ -323,6 +323,31 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('rejects CTO rows with zero explicit cost basis', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Prix de revient;Frais',
+          '2026-01-10;Achat;1000,00;0,00;0,00',
+          '2026-01-11;Vente;500,00;0,00;0,00',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        errorMessage:
+          'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+        rowIndex: 1,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+      expect.objectContaining({
+        errorMessage:
+          'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+        rowIndex: 2,
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
   it('normalizes common broker English aliases', () => {
     expect(
       parseBrokerageTaxImportCsv({

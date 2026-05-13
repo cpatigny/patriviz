@@ -13,6 +13,7 @@ import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-reposito
 import {
   normalizeCsvDate,
   normalizeCsvMoney,
+  normalizeOptionalCsvPositiveMoney,
   normalizeCsvPositiveMoney,
   normalizeCsvToken,
   normalizeOptionalCsvPositiveDecimal,
@@ -64,9 +65,18 @@ function normalizeBrokerageTaxImportRecord(
     };
   }
 
-  const explicitCostBasisAmount = normalizeCsvMoney(
+  const explicitCostBasisAmount = normalizeOptionalCsvPositiveMoney(
     readFirstCsvValue(record, ['prix de revient', 'cost basis']),
   );
+  if (explicitCostBasisAmount === 'INVALID') {
+    return {
+      errorMessage: 'Ligne CTO invalide : prix de revient non reconnu ou nul.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
   const costBasisAmount =
     kind === PORTFOLIO_TAX_LOT_KINDS.securityAcquisition
       ? (explicitCostBasisAmount ?? amount)

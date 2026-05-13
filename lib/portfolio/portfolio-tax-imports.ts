@@ -718,6 +718,10 @@ function getGenericImportDataError(data: TaxImportNormalizedData) {
     return 'Donnée fiscale invalide : le prix unitaire doit être strictement positif.';
   }
 
+  if (isNonPositiveMoney(data.costBasisAmount)) {
+    return 'Donnée fiscale invalide : le prix de revient doit être strictement positif.';
+  }
+
   return null;
 }
 
@@ -757,4 +761,10 @@ function hasPositiveMoneyAmount(value: string | null | undefined) {
 
 function isNonPositiveDecimal(value: string | null | undefined) {
   return value ? Number(value) <= 0 : false;
+}
+
+function isNonPositiveMoney(value: string | null | undefined) {
+  const cents = moneyStringToCents(value);
+
+  return cents !== null && cents <= 0;
 }

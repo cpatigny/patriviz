@@ -93,6 +93,20 @@ export function normalizeCsvPositiveMoney(value: string) {
 }
 
 /**
+ * Normalizes an optional strictly positive money CSV value.
+ *
+ * @param value Raw CSV field value.
+ * @returns Decimal money string, null when absent, or `INVALID` when invalid.
+ */
+export function normalizeOptionalCsvPositiveMoney(value: string) {
+  if (!value) {
+    return null;
+  }
+
+  return normalizeCsvPositiveMoney(value) ?? 'INVALID';
+}
+
+/**
  * Normalizes one positive decimal CSV value with a configurable precision.
  *
  * @param value Raw CSV field value.
