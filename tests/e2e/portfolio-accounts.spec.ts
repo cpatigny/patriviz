@@ -2133,6 +2133,17 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
     value: '1500.00',
   });
+  await seedPortfolioTaxLot({
+    accountId: brokerageAccount.id,
+    acquiredAt: new Date('2023-01-03T00:00:00.000Z'),
+    amount: '1500.00',
+    costBasisAmount: null,
+    kind: 'TRANSFER_IN',
+    positionId: brokeragePosition.id,
+    productType: 'SECURITY',
+    quantity: '10',
+    taxRegime: 'CAPITAL_GAINS',
+  });
   await seedPortfolioValuationSnapshot({
     positionId: cryptoPosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
@@ -2165,7 +2176,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(
     page.getByText(/Sc.nario retenu : retrait total aujourd.hui/i),
   ).toBeVisible();
-  await expect(page.getByText(/prix de revient complet/i)).toBeVisible();
+  await expect(
+    page.getByText(/prix de revient complet dans l.historique fiscal/i),
+  ).toBeVisible();
   await expect(page.getByText(/Statut : partiel/i)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
     'href',
@@ -2240,7 +2253,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     nonEstimableAccountsDrawer.getByText('CTO incomplet E2E'),
   ).toBeVisible();
   await expect(
-    nonEstimableAccountsDrawer.getByText(/prix de revient incomplet/i),
+    nonEstimableAccountsDrawer.getByText(
+      /historique fiscal avec prix de revient incomplet/i,
+    ),
   ).toBeVisible();
   await expect(nonEstimableAccountsDrawer.getByText('Scénario')).toBeVisible();
   await expect(
@@ -2255,7 +2270,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     nonEstimableAccountsDrawer.getByText('Données à compléter'),
   ).toBeVisible();
   await expect(
-    nonEstimableAccountsDrawer.getByText('prix de revient complet'),
+    nonEstimableAccountsDrawer.getByText(
+      'prix de revient complet dans l’historique fiscal',
+    ),
   ).toBeVisible();
   await expect(
     nonEstimableAccountsDrawer.getByRole('link', { name: 'Modifier' }),
