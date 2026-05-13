@@ -109,4 +109,14 @@ describe('parseProfileTaxSettingsFormData', () => {
       ok: false,
     });
   });
+
+  it('rejects capital loss carryforward tax years without an amount', () => {
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardTaxYear', '2025');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR',
+      ok: false,
+    });
+  });
 });

@@ -242,8 +242,8 @@ export function ProfileTaxSettingsForm({
           id="taxCapitalLossCarryforwardTaxYear-help"
           className="text-sm text-muted-foreground"
         >
-          Une moins-value mobilière reportable est retenue jusqu’à la dixième
-          année suivant sa constatation.
+          Requise uniquement si un montant est renseigné. La moins-value est
+          retenue jusqu’à la dixième année suivant sa constatation.
         </p>
         {state.taxCapitalLossCarryforwardTaxYearError ? (
           <p

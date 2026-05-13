@@ -69,8 +69,10 @@ export function parseProfileTaxSettingsFormData(
 
   if (
     parsedTaxCapitalLossCarryforwardTaxYear === false ||
-    (parsedTaxCapitalLossCarryforwardAmount !== null &&
-      parsedTaxCapitalLossCarryforwardTaxYear === null)
+    !isValidCapitalLossCarryforwardPair(
+      parsedTaxCapitalLossCarryforwardAmount,
+      parsedTaxCapitalLossCarryforwardTaxYear,
+    )
   ) {
     return {
       code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR',
@@ -94,6 +96,16 @@ export function parseProfileTaxSettingsFormData(
     },
     ok: true,
   };
+}
+
+function isValidCapitalLossCarryforwardPair(
+  amount: string | null,
+  taxYear: number | null,
+) {
+  return (
+    (amount === null && taxYear === null) ||
+    (amount !== null && taxYear !== null)
+  );
 }
 
 function isOptionalTaxHouseholdStatus(rawValue: FormDataEntryValue | null) {
