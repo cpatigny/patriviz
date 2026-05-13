@@ -661,6 +661,12 @@ const taxImportNormalizedDataSchema = z.object({
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;
 
 function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
+  const genericMoneyError = getGenericImportDataError(data);
+
+  if (genericMoneyError) {
+    return genericMoneyError;
+  }
+
   const brokerageError = getBrokerageImportDataError(data);
 
   if (brokerageError) {
@@ -673,6 +679,10 @@ function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
     return employeeSavingsError;
   }
 
+  return getCryptoImportDataError(data);
+}
+
+function getCryptoImportDataError(data: TaxImportNormalizedData) {
   if (data.kind !== 'CRYPTO_DISPOSAL') {
     return null;
   }
@@ -693,6 +703,22 @@ function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
     globalPortfolioValueBeforeDisposalCents:
       globalPortfolioValueBeforeDisposalCents ?? -1,
   });
+}
+
+function getGenericImportDataError(data: TaxImportNormalizedData) {
+  if (!hasPositiveMoneyAmount(data.amount)) {
+    return 'Donnée fiscale invalide : renseignez un montant strictement positif.';
+  }
+
+  if (isNonPositiveDecimal(data.quantity)) {
+    return 'Donnée fiscale invalide : la quantité doit être strictement positive.';
+  }
+
+  if (isNonPositiveDecimal(data.unitPrice)) {
+    return 'Donnée fiscale invalide : le prix unitaire doit être strictement positif.';
+  }
+
+  return null;
 }
 
 function getBrokerageImportDataError(data: TaxImportNormalizedData) {
@@ -721,4 +747,14 @@ function moneyStringToCents(value: string | null | undefined) {
   }
 
   return Math.round(Number(value) * 100);
+}
+
+function hasPositiveMoneyAmount(value: string | null | undefined) {
+  const cents = moneyStringToCents(value);
+
+  return cents !== null && cents > 0;
+}
+
+function isNonPositiveDecimal(value: string | null | undefined) {
+  return value ? Number(value) <= 0 : false;
 }

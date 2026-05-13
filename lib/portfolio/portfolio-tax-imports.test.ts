@@ -1210,4 +1210,118 @@ describe('portfolio tax import services', () => {
       expect.objectContaining({ status: 'FAILED' }),
     );
   });
+
+  it('rejects ready rows with non-positive normalized amounts during apply', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'crypto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-zero-amount',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '0.00',
+              kind: 'CRYPTO_ACQUISITION',
+              productType: 'CRYPTO_ASSET',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Montant: '0.00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      appliedRows: 0,
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage:
+          'Donnée fiscale invalide : renseignez un montant strictement positif.',
+        rowIds: ['row-zero-amount'],
+        status: 'ERROR',
+      }),
+    );
+  });
+
+  it('rejects ready rows with non-positive normalized market data during apply', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'cto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-zero-quantity',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1000.00',
+              costBasisAmount: '1000.00',
+              kind: 'SECURITY_ACQUISITION',
+              productType: 'SECURITY',
+              quantity: '0',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Quantité: '0' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toMatchObject({
+      appliedRows: 0,
+      failedRows: 1,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        errorMessage:
+          'Donnée fiscale invalide : la quantité doit être strictement positive.',
+        rowIds: ['row-zero-quantity'],
+        status: 'ERROR',
+      }),
+    );
+  });
 });
