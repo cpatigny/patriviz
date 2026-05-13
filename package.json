@@ -27,7 +27,7 @@
     "test:run": "jest --runInBand --testPathIgnorePatterns=tests/e2e --testPathIgnorePatterns=tests/integration",
     "test:integration": "jest --runInBand tests/integration",
     "test:e2e": "playwright test",
-    "test:e2e:fiscal": "playwright test tests/e2e/portfolio-accounts.spec.ts -g \"changing household tax settings|mature assurance-vie|dashboard and account details expose partial tax scenarios|employee savings estimates|account fiscal drawers|crypto fiscal import|CTO fiscal import|assurance-vie fiscal import|employee savings fiscal import\""
+    "test:e2e:fiscal": "playwright test tests/e2e/portfolio-accounts.spec.ts -g \"after-tax estimates|PEL and CEL|employee savings estimates|missing fiscal assumptions|marginal income tax rate|household tax settings|capital loss carryforward|mature assurance-vie|latent gain tax estimate gaps|partial tax scenarios|account fiscal drawers|crypto fiscal import|CTO fiscal import|assurance-vie fiscal import|employee savings fiscal import\""
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,json,md,yml,yaml}": [
