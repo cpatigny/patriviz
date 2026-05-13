@@ -2146,6 +2146,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     .first()
     .click();
   await expect(page.getByText(/PER en capital/i)).toBeVisible();
+  await expect(
+    page.getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i),
+  ).toBeVisible();
   await expect(page.getByText(/Fiabilit. : moyenne/i)).toBeVisible();
 
   await page.goto(getAccountRoute(brokerageAccount.id));
@@ -2192,6 +2195,11 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText('Données utilisées'),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer
+      .getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i)
+      .first(),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText(/Valeur des positions retenue/i),
@@ -2247,6 +2255,11 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialGainsDrawer.getByText('Données utilisées').first(),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer
+      .getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i)
+      .first(),
   ).toBeVisible();
   await expect(
     partialGainsDrawer
