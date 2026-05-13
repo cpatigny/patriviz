@@ -231,6 +231,41 @@ describe('CurrentWealthCard', () => {
     ).toHaveLength(2);
   });
 
+  it('warns when dashboard tax details show a rule outside the estimate date', () => {
+    render(
+      <CurrentWealthCard
+        currency="EUR"
+        currentWealth={createCurrentWealthFixture()}
+        estimatedAt={new Date('2025-12-31T00:00:00.000Z')}
+        taxEstimateSummary={{
+          accountEstimates: [
+            createTaxEstimateFixture({
+              afterTaxValueCents: 113720,
+              estimatedTaxCents: 6280,
+              missingInputs: ['missing_marginal_income_tax_rate'],
+              notEstimableReason: null,
+              ruleId: 'PER_CAPITAL_GAIN_2026',
+              status: 'partial',
+              taxableGainCents: 20000,
+            }),
+          ],
+          estimatedAfterTaxValueForEstimableAccountsCents: 113720,
+          grossTotalValueCents: 120000,
+          grossValueForNotEstimableAccountsCents: 0,
+          hasPartialOrNonEstimableAccounts: true,
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Voir le d.tail/i }));
+
+    expect(
+      screen.getByText(
+        'Attention : cette règle n’est pas effective à la date d’estimation.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('does not show missing exit mode when a PER still is not estimable after assumptions are set', () => {
     render(
       <CurrentWealthCard

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/drawer';
 import {
   getPortfolioTaxRuleConfig,
+  isPortfolioTaxRuleEffectiveOn,
   type PortfolioTaxRuleSourceNote,
 } from '@/lib/portfolio/portfolio-tax-rules';
 
@@ -41,6 +42,7 @@ export type DashboardTaxDetailInput = {
 export type DashboardTaxRuleDetail = {
   effectiveFrom: string | null;
   effectiveTo: string | null;
+  isEffectiveOnEstimateDate: boolean | null;
   label: string;
   sourceNotes: readonly PortfolioTaxRuleSourceNote[];
 };
@@ -182,6 +184,7 @@ function TaxDetailInputs({
  */
 export function getDashboardTaxRuleDetail(
   ruleId: string | null,
+  estimatedAt?: Date | undefined,
 ): DashboardTaxRuleDetail | undefined {
   const rule = getPortfolioTaxRuleConfig(ruleId);
 
@@ -192,6 +195,9 @@ export function getDashboardTaxRuleDetail(
   return {
     effectiveFrom: rule.effectiveFrom,
     effectiveTo: rule.effectiveTo ?? null,
+    isEffectiveOnEstimateDate: estimatedAt
+      ? isPortfolioTaxRuleEffectiveOn(rule, estimatedAt)
+      : null,
     label: rule.label,
     sourceNotes: rule.sourceNotes,
   };
@@ -212,6 +218,11 @@ function TaxRuleDetail({ rule }: { rule: DashboardTaxRuleDetail }) {
           ? ` jusqu’au ${formatRuleDate(rule.effectiveTo)}`
           : ''}
       </p>
+      {rule.isEffectiveOnEstimateDate === false ? (
+        <p className="mt-2 text-amber-200">
+          Attention : cette règle n’est pas effective à la date d’estimation.
+        </p>
+      ) : null}
       {rule.sourceNotes.length > 0 ? (
         <div className="mt-2 space-y-1">
           <span className="font-medium text-zinc-100">Sources</span>

@@ -309,11 +309,13 @@ export default async function DashboardPage() {
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
+            estimatedAt={estimatedAt}
             taxEstimateSummary={taxEstimateSummary}
           />
           <UnrealizedGainLossCard
             breakdownRows={unrealizedGainLossBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            estimatedAt={estimatedAt}
             taxEstimateSummary={unrealizedGainTaxEstimateSummary}
             unrealizedGainLoss={unrealizedGainLoss}
           />

@@ -29,6 +29,7 @@ import {
 type CurrentWealthCardProps = {
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary | null;
+  estimatedAt?: Date | undefined;
   taxEstimateSummary?: PortfolioTaxEstimateSummary | null;
 };
 
@@ -52,6 +53,7 @@ const CURRENT_WEALTH_BREAKDOWN_HELP = {
 export function CurrentWealthCard({
   currency,
   currentWealth,
+  estimatedAt,
   taxEstimateSummary,
 }: CurrentWealthCardProps) {
   if (!currentWealth) {
@@ -89,6 +91,7 @@ export function CurrentWealthCard({
             {taxEstimateSummary ? (
               <CurrentWealthTaxRow
                 currency={currency}
+                estimatedAt={estimatedAt}
                 taxEstimateSummary={taxEstimateSummary}
               />
             ) : null}
@@ -114,9 +117,11 @@ export function CurrentWealthCard({
 
 function CurrentWealthTaxRow({
   currency,
+  estimatedAt,
   taxEstimateSummary,
 }: {
   currency: string;
+  estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
   return (
@@ -131,6 +136,7 @@ function CurrentWealthTaxRow({
       <dd className="mt-1.5 max-w-full text-xs leading-5 text-muted-foreground">
         <CurrentWealthTaxValue
           currency={currency}
+          estimatedAt={estimatedAt}
           taxEstimateSummary={taxEstimateSummary}
         />
       </dd>
@@ -140,9 +146,11 @@ function CurrentWealthTaxRow({
 
 function CurrentWealthTaxValue({
   currency,
+  estimatedAt,
   taxEstimateSummary,
 }: {
   currency: string;
+  estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
   const estimatedValue = formatMoneyCurrency(
@@ -169,6 +177,7 @@ function CurrentWealthTaxValue({
         <p className="mt-1">
           <PartialEstimateDetailsDrawer
             currency={currency}
+            estimatedAt={estimatedAt}
             taxEstimateSummary={taxEstimateSummary}
           />
         </p>
@@ -208,10 +217,12 @@ function CurrentWealthTaxValue({
       <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
         <PartialEstimateDetailsDrawer
           currency={currency}
+          estimatedAt={estimatedAt}
           taxEstimateSummary={taxEstimateSummary}
         />
         <NonEstimableDetailsDrawer
           currency={currency}
+          estimatedAt={estimatedAt}
           taxEstimateSummary={taxEstimateSummary}
         />
       </p>
@@ -229,12 +240,18 @@ function MoneyValue({ children }: { children: string }) {
 
 function NonEstimableDetailsDrawer({
   currency,
+  estimatedAt,
   taxEstimateSummary,
 }: {
   currency: string;
+  estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
-  const details = getNonEstimableAccountDetails(taxEstimateSummary, currency);
+  const details = getNonEstimableAccountDetails(
+    taxEstimateSummary,
+    currency,
+    estimatedAt,
+  );
 
   if (details.length === 0) {
     return null;
@@ -252,12 +269,18 @@ function NonEstimableDetailsDrawer({
 
 function PartialEstimateDetailsDrawer({
   currency,
+  estimatedAt,
   taxEstimateSummary,
 }: {
   currency: string;
+  estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary;
 }) {
-  const details = getPartialAccountDetails(taxEstimateSummary, currency);
+  const details = getPartialAccountDetails(
+    taxEstimateSummary,
+    currency,
+    estimatedAt,
+  );
 
   if (details.length === 0) {
     return null;
@@ -276,6 +299,7 @@ function PartialEstimateDetailsDrawer({
 function getNonEstimableAccountDetails(
   taxEstimateSummary: PortfolioTaxEstimateSummary,
   currency: string,
+  estimatedAt?: Date | undefined,
 ) {
   return taxEstimateSummary.accountEstimates
     .filter((estimate) => estimate.afterTaxValueCents === null)
@@ -302,13 +326,14 @@ function getNonEstimableAccountDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
-      rule: getDashboardTaxRuleDetail(estimate.ruleId),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
     }));
 }
 
 function getPartialAccountDetails(
   taxEstimateSummary: PortfolioTaxEstimateSummary,
   currency: string,
+  estimatedAt?: Date | undefined,
 ) {
   return taxEstimateSummary.accountEstimates
     .filter(
@@ -338,7 +363,7 @@ function getPartialAccountDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
-      rule: getDashboardTaxRuleDetail(estimate.ruleId),
+      rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
     }));
 }
 
