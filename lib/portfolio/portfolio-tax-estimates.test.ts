@@ -644,6 +644,14 @@ describe('portfolio tax estimates', () => {
 
     expect(estimate).toMatchObject({
       afterTaxValueCents: 144300,
+      calculationInputs: [
+        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 100000, label: 'Prix de revient retenu' },
+        {
+          amountCents: 50000,
+          label: 'Moins-values mobilières reportables 2015 ignorées',
+        },
+      ],
       estimatedTaxCents: 15700,
       status: 'partial',
       taxableGainCents: 50000,

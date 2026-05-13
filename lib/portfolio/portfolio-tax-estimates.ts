@@ -852,6 +852,7 @@ function createTaxCalculationMethod({
 function addBrokerageCapitalLossCarryforwardCalculationInput(
   calculationInputs: PortfolioTaxCalculationInput[],
   accountKind: PortfolioAccountKind,
+  estimatedAt: Date | undefined,
   taxProfile: PortfolioTaxProfile | undefined,
 ) {
   if (
@@ -866,11 +867,27 @@ function addBrokerageCapitalLossCarryforwardCalculationInput(
     ...calculationInputs,
     {
       amountCents: taxProfile.capitalLossCarryforwardCents,
-      label: taxProfile.capitalLossCarryforwardTaxYear
-        ? `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear}`
-        : 'Moins-values mobilières reportables renseignées',
+      label: getCapitalLossCarryforwardCalculationInputLabel(
+        taxProfile,
+        estimatedAt,
+      ),
     },
   ];
+}
+
+function getCapitalLossCarryforwardCalculationInputLabel(
+  taxProfile: PortfolioTaxProfile,
+  estimatedAt: Date | undefined,
+) {
+  if (isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)) {
+    return `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées`;
+  }
+
+  if (taxProfile.capitalLossCarryforwardTaxYear) {
+    return `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear}`;
+  }
+
+  return 'Moins-values mobilières reportables renseignées';
 }
 
 function getRuleIsEffectiveOnEstimateDate({
@@ -1542,6 +1559,7 @@ function createInvestmentMeasurableTaxEstimate({
     calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
       calculationInputs,
       input.accountKind,
+      input.estimatedAt,
       input.taxProfile,
     ),
     confidence:
@@ -3509,6 +3527,7 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
     calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
       getUnrealizedGainCalculationInputs(input.unrealizedGainLoss),
       input.accountKind,
+      input.estimatedAt,
       input.taxProfile,
     ),
     missingInputs: taxOnGain.missingInputs,
@@ -3595,6 +3614,7 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
       getUnrealizedGainCalculationInputs(input.unrealizedGainLoss),
       input.accountKind,
+      input.estimatedAt,
       input.taxProfile,
     ),
     missingInputs: taxOnGain.missingInputs,
