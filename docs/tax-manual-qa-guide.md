@@ -21,6 +21,9 @@ calcul ou d’UI fiscale.
 6. Pour un PRU incomplet, un historique crypto incomplet ou un historique
    assurance-vie incomplet, vérifier que `Modifier` renvoie vers la section
    `Données fiscales utilisées pour l’estimation` du compte concerné.
+7. Si un drawer dashboard affiche une règle fiscale qui n’est pas effective à
+   la date d’estimation, vérifier que l’avertissement de validité apparaît sans
+   afficher l’identifiant technique de la règle.
 
 ## Page Compte
 
