@@ -313,7 +313,9 @@ describe('AccountSummaryCards', () => {
             title: 'PER',
           },
           taxableGainCents: null,
-          warnings: ['Non estimable en v1.'],
+          warnings: [
+            'Non estimable : renseignez le mode de sortie prévu et le traitement fiscal des versements PER.',
+          ],
         }}
         estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
@@ -321,9 +323,9 @@ describe('AccountSummaryCards', () => {
     );
 
     expect(screen.getAllByText('Non estimable').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      screen.getAllByText(/renseignez le mode de sortie prévu/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(2);
     expect(
       screen.getAllByRole('link', { name: 'Modifier' })[0],
@@ -340,9 +342,9 @@ describe('AccountSummaryCards', () => {
         .closest('span')
         ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
     ).toBe('Modifier');
-    expect(screen.getAllByText('Non estimable en v1.').length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      screen.getAllByText(/traitement fiscal des versements PER/i).length,
+    ).toBeGreaterThan(0);
   });
 
   it('links PER annuity missing assumptions to the tax assumptions section', () => {
