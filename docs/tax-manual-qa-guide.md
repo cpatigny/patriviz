@@ -53,6 +53,19 @@ calcul ou d’UI fiscale.
    crypto ou aux versements assurance-vie, vérifier que `Modifier` renvoie vers
    l’historique fiscal du compte.
 
+## Paramètres fiscaux
+
+1. Ouvrir `/settings`.
+2. Renseigner `Moins-values mobilières reportables` avec un montant positif,
+   par exemple `300,00`, puis enregistrer.
+3. Ouvrir un CTO avec PRU complet et gain positif.
+4. Vérifier que `Dernière valorisation` et `Plus-value latente` utilisent une
+   fiscalité plus faible que sans moins-value reportable.
+5. Ouvrir `Voir le détail fiscal` et vérifier que le drawer affiche
+   `Moins-values mobilières reportables renseignées` dans les données de calcul.
+6. Effacer le montant dans `/settings`, enregistrer, puis vérifier que le CTO
+   revient au calcul sans moins-value reportable.
+
 ## Historique fiscal manuel
 
 1. Sur un compte assurance-vie, ajouter une prime, un produit taxable et des
@@ -124,6 +137,9 @@ calcul ou d’UI fiscale.
    la méthode mentionne `Prix de revient CTO calculé en FIFO` pour la vente
    partielle Microsoft, puis affiche que les moins-values reportables hors
    compte ne sont pas prises en compte.
+9. Renseigner une moins-value mobilière reportable dans `/settings`, revenir sur
+   le même CTO et vérifier que le drawer indique que cette moins-value
+   renseignée réduit l’assiette taxable estimée.
 
 ## Import fiscal assurance-vie
 
