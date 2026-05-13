@@ -169,6 +169,49 @@ describe('portfolio tax history actions', () => {
     expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
   });
 
+  it('rejects manual fiscal history rows with zero required amounts', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('costBasisAmount', '0.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toMatchObject({
+      amountError: 'Renseignez un montant valide.',
+      message: 'Renseignez un montant valide.',
+      status: 'error',
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects manual fiscal history rows with zero quantities', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('costBasisAmount', '1000.00');
+    formData.set('quantity', '0');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toMatchObject({
+      message: 'Renseignez une quantité valide.',
+      quantityError: 'Renseignez une quantité valide.',
+      status: 'error',
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+  });
+
   it('requires availability date for employee savings payments', async () => {
     const formData = new FormData();
 

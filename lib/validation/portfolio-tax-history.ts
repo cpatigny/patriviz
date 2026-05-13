@@ -30,6 +30,7 @@ const optionalMoneySchema = z
   .string()
   .trim()
   .regex(/^\d+(\.\d{1,2})?$/, 'INVALID_MONEY')
+  .refine((value) => Number(value) > 0, 'INVALID_MONEY')
   .optional()
   .or(z.literal(''))
   .transform((value) => (value ? value : null));
@@ -38,6 +39,7 @@ const optionalQuantitySchema = z
   .string()
   .trim()
   .regex(/^\d+(\.\d{1,8})?$/, 'INVALID_QUANTITY')
+  .refine((value) => Number(value) > 0, 'INVALID_QUANTITY')
   .optional()
   .or(z.literal(''))
   .transform((value) => (value ? value : null));
