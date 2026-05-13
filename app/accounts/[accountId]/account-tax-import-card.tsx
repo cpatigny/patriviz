@@ -748,23 +748,36 @@ function formatTaxImportFiscalDetails(
   normalizedData: ReturnType<typeof readNormalizedImportData>,
 ) {
   if (normalizedData.kind === 'CRYPTO_DISPOSAL') {
-    return [
-      normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
-      normalizedData.unitPrice
-        ? `Prix unitaire : ${normalizedData.unitPrice}`
-        : null,
-      normalizedData.globalAcquisitionCostAmount
-        ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
-        : null,
-      normalizedData.globalPortfolioValueBeforeDisposalAmount
-        ? `Valeur avant cession : ${normalizedData.globalPortfolioValueBeforeDisposalAmount}`
-        : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    return formatCryptoDisposalTaxImportFiscalDetails(normalizedData);
   }
 
+  return formatGenericTaxImportFiscalDetails(normalizedData);
+}
+
+function formatCryptoDisposalTaxImportFiscalDetails(
+  normalizedData: ReturnType<typeof readNormalizedImportData>,
+) {
+  return [
+    normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
+    normalizedData.unitPrice
+      ? `Prix unitaire : ${normalizedData.unitPrice}`
+      : null,
+    normalizedData.globalAcquisitionCostAmount
+      ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
+      : null,
+    normalizedData.globalPortfolioValueBeforeDisposalAmount
+      ? `Valeur avant cession : ${normalizedData.globalPortfolioValueBeforeDisposalAmount}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function formatGenericTaxImportFiscalDetails(
+  normalizedData: ReturnType<typeof readNormalizedImportData>,
+) {
   const details = [
+    formatMissingTransferInCostBasisDetail(normalizedData),
     normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
     normalizedData.unitPrice
       ? `Prix unitaire : ${normalizedData.unitPrice}`
@@ -781,6 +794,16 @@ function formatTaxImportFiscalDetails(
   ].filter(Boolean);
 
   return details.length > 0 ? details.join(' · ') : '—';
+}
+
+function formatMissingTransferInCostBasisDetail(
+  normalizedData: ReturnType<typeof readNormalizedImportData>,
+) {
+  if (normalizedData.kind !== 'TRANSFER_IN' || normalizedData.costBasisAmount) {
+    return null;
+  }
+
+  return 'PRU manquant : ce transfert entrant rendra l’estimation fiscale partielle';
 }
 
 function formatTaxImportRegime(taxRegime: string) {

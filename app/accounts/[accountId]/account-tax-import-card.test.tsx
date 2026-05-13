@@ -66,7 +66,9 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText('Import CSV CTO')).toBeTruthy();
     expect(screen.getByText('Transfert entrant')).toBeTruthy();
     expect(
-      screen.getByText('Quantité : 10 · Prix unitaire : 100.00'),
+      screen.getByText(
+        'PRU manquant : ce transfert entrant rendra l’estimation fiscale partielle · Quantité : 10 · Prix unitaire : 100.00',
+      ),
     ).toBeTruthy();
   });
 
