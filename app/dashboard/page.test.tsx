@@ -462,7 +462,12 @@ describe('DashboardPage', () => {
     getCurrentProfileMock.mockResolvedValue({
       profile: {
         id: 'profile-1',
-        taxCapitalLossCarryforwardAmount: '300.00',
+        taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwards: [
+          { amount: '100.00', notes: null, taxYear: 2024 },
+          { amount: '200.00', notes: null, taxYear: 2025 },
+        ],
+        taxCapitalLossCarryforwardTaxYear: null,
       },
     });
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
@@ -503,6 +508,13 @@ describe('DashboardPage', () => {
     expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         taxEstimateSummary: expect.objectContaining({
+          accountEstimates: expect.arrayContaining([
+            expect.objectContaining({
+              warnings: expect.arrayContaining([
+                expect.stringContaining('100.00 € imputés 2024'),
+              ]),
+            }),
+          ]),
           estimatedAfterTaxValueForEstimableAccountsCents: 278020,
         }),
       }),

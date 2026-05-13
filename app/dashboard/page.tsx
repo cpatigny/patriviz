@@ -24,10 +24,12 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioTaxProfile,
+  type PortfolioTaxProfile,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import {
-  allocateCapitalLossCarryforward,
-  getUsableCapitalLossCarryforwardCents,
+  allocateCapitalLossCarryforwards,
+  getUsableCapitalLossCarryforwardBuckets,
+  type CapitalLossCarryforwardBucket,
 } from '@/lib/portfolio/portfolio-tax-carryforwards';
 import { moneyAmountToCents } from '@/lib/portfolio/portfolio-tax-money';
 import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/portfolio-tax-lot-repository';
@@ -187,14 +189,17 @@ export default async function DashboardPage() {
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
   const estimatedAt = new Date();
-  const usableCapitalLossCarryforwardCents =
-    getUsableCapitalLossCarryforwardCents(taxProfile, estimatedAt);
+  const usableCapitalLossCarryforwardBuckets =
+    getUsableCapitalLossCarryforwardBuckets(
+      taxProfile.capitalLossCarryforwardBuckets,
+      estimatedAt,
+    );
   const createAccountTaxEstimateWithCarryforward = (
     account: (typeof accountAnalytics)[number],
     latestAccountValue: NonNullable<
       typeof latestWealthPoint
     >['accounts'][number],
-    remainingCapitalLossCarryforwardCents: number,
+    remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[],
   ) => {
     const accountTaxInput = {
       accountKind: account.accountKind,
@@ -215,7 +220,7 @@ export default async function DashboardPage() {
     };
     const baselineAccountTaxEstimate =
       account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
-      remainingCapitalLossCarryforwardCents > 0
+      remainingCapitalLossCarryforwardBuckets.length > 0
         ? calculatePortfolioAccountTaxEstimate({
             ...accountTaxInput,
             taxProfile: {
@@ -228,34 +233,22 @@ export default async function DashboardPage() {
     const capitalLossCarryforwardAllocation =
       baselineAccountTaxEstimate?.taxableGainCents !== null &&
       baselineAccountTaxEstimate?.taxableGainCents !== undefined
-        ? allocateCapitalLossCarryforward({
-            availableCents: remainingCapitalLossCarryforwardCents,
+        ? allocateCapitalLossCarryforwards({
+            buckets: remainingCapitalLossCarryforwardBuckets,
             taxableGainCents: baselineAccountTaxEstimate.taxableGainCents,
           })
         : null;
-    const capitalLossCarryforwardCents =
-      capitalLossCarryforwardAllocation?.allocatedCents ?? 0;
-
     return {
       estimate: calculatePortfolioAccountTaxEstimate({
         ...accountTaxInput,
-        taxProfile: {
-          ...taxProfile,
-          capitalLossCarryforwardBuckets:
-            capitalLossCarryforwardCents > 0
-              ? [
-                  {
-                    amountCents: capitalLossCarryforwardCents,
-                    taxYear: taxProfile.capitalLossCarryforwardTaxYear,
-                  },
-                ]
-              : [],
-          capitalLossCarryforwardCents,
-        },
+        taxProfile: createTaxProfileWithCarryforwardAllocation(
+          taxProfile,
+          capitalLossCarryforwardAllocation,
+        ),
       }),
-      remainingCapitalLossCarryforwardCents:
-        capitalLossCarryforwardAllocation?.remainingCents ??
-        remainingCapitalLossCarryforwardCents,
+      remainingCapitalLossCarryforwardBuckets:
+        capitalLossCarryforwardAllocation?.remainingBuckets ??
+        remainingCapitalLossCarryforwardBuckets,
     };
   };
   const taxEstimateSummary =
@@ -265,7 +258,7 @@ export default async function DashboardPage() {
             estimates: ReturnType<
               typeof calculatePortfolioAccountTaxEstimate
             >[];
-            remainingCapitalLossCarryforwardCents: number;
+            remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
           }>(
             (accumulator, account) => {
               const latestAccountValue = latestWealthAccountsById.get(
@@ -280,19 +273,19 @@ export default async function DashboardPage() {
                 createAccountTaxEstimateWithCarryforward(
                   account,
                   latestAccountValue,
-                  accumulator.remainingCapitalLossCarryforwardCents,
+                  accumulator.remainingCapitalLossCarryforwardBuckets,
                 );
 
-              accumulator.remainingCapitalLossCarryforwardCents =
-                accountTaxEstimate.remainingCapitalLossCarryforwardCents;
+              accumulator.remainingCapitalLossCarryforwardBuckets =
+                accountTaxEstimate.remainingCapitalLossCarryforwardBuckets;
               accumulator.estimates.push(accountTaxEstimate.estimate);
 
               return accumulator;
             },
             {
               estimates: [],
-              remainingCapitalLossCarryforwardCents:
-                usableCapitalLossCarryforwardCents,
+              remainingCapitalLossCarryforwardBuckets:
+                usableCapitalLossCarryforwardBuckets,
             },
           ).estimates,
         )
@@ -325,7 +318,7 @@ export default async function DashboardPage() {
         typeof calculatePortfolioUnrealizedGainLoss
       >;
     }[];
-    remainingCapitalLossCarryforwardCents: number;
+    remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
   }>(
     (accumulator, account) => {
       const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
@@ -340,8 +333,8 @@ export default async function DashboardPage() {
 
       const capitalLossCarryforwardAllocation =
         account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-          ? allocateCapitalLossCarryforward({
-              availableCents: accumulator.remainingCapitalLossCarryforwardCents,
+          ? allocateCapitalLossCarryforwards({
+              buckets: accumulator.remainingCapitalLossCarryforwardBuckets,
               taxableGainCents: moneyAmountToCents(
                 accountUnrealizedGainLoss?.amount ?? '0.00',
               ),
@@ -349,6 +342,11 @@ export default async function DashboardPage() {
           : null;
       const capitalLossCarryforwardCents =
         capitalLossCarryforwardAllocation?.allocatedCents ?? 0;
+      const taxProfileWithCarryforwardAllocation =
+        createTaxProfileWithCarryforwardAllocation(
+          taxProfile,
+          capitalLossCarryforwardAllocation,
+        );
       const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
         accountId: account.accountId,
         accountKind: account.accountKind,
@@ -362,19 +360,7 @@ export default async function DashboardPage() {
           account.perDeductedContributionShareBps,
         taxExitMode: account.taxExitMode,
         taxLots: account.taxLots,
-        taxProfile: {
-          ...taxProfile,
-          capitalLossCarryforwardBuckets:
-            capitalLossCarryforwardCents > 0
-              ? [
-                  {
-                    amountCents: capitalLossCarryforwardCents,
-                    taxYear: taxProfile.capitalLossCarryforwardTaxYear,
-                  },
-                ]
-              : [],
-          capitalLossCarryforwardCents,
-        },
+        taxProfile: taxProfileWithCarryforwardAllocation,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       });
 
@@ -382,8 +368,8 @@ export default async function DashboardPage() {
         account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
         capitalLossCarryforwardCents > 0
       ) {
-        accumulator.remainingCapitalLossCarryforwardCents =
-          capitalLossCarryforwardAllocation?.remainingCents ?? 0;
+        accumulator.remainingCapitalLossCarryforwardBuckets =
+          capitalLossCarryforwardAllocation?.remainingBuckets ?? [];
       }
 
       accumulator.estimates.push({
@@ -398,7 +384,8 @@ export default async function DashboardPage() {
     },
     {
       estimates: [],
-      remainingCapitalLossCarryforwardCents: usableCapitalLossCarryforwardCents,
+      remainingCapitalLossCarryforwardBuckets:
+        usableCapitalLossCarryforwardBuckets,
     },
   ).estimates;
   const unrealizedGainTaxEstimateSummary =
@@ -568,6 +555,31 @@ function filterPortfolioValuationSnapshotsByPositionIds(
   return snapshots.filter((snapshot) =>
     activePositionIds.has(snapshot.portfolioPositionId),
   );
+}
+
+/**
+ * Builds the account-scoped tax profile used after dashboard-level allocation
+ * of carryforwards, preserving the tax years retained in method details.
+ *
+ * @param taxProfile Base profile loaded from the user's tax settings.
+ * @param carryforwardAllocation Allocation consumed by the current account.
+ * @returns Tax profile scoped to the current account estimate.
+ */
+function createTaxProfileWithCarryforwardAllocation(
+  taxProfile: PortfolioTaxProfile,
+  carryforwardAllocation: ReturnType<
+    typeof allocateCapitalLossCarryforwards
+  > | null,
+): PortfolioTaxProfile {
+  return {
+    ...taxProfile,
+    capitalLossCarryforwardBuckets:
+      carryforwardAllocation?.allocations.map((allocation) => ({
+        amountCents: allocation.allocatedCents,
+        taxYear: allocation.taxYear,
+      })) ?? [],
+    capitalLossCarryforwardCents: carryforwardAllocation?.allocatedCents ?? 0,
+  };
 }
 
 /**
