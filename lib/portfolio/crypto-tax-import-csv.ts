@@ -1,0 +1,142 @@
+/**
+ * @fileoverview CSV parser for crypto fiscal-history imports.
+ */
+
+import {
+  PORTFOLIO_TAX_IMPORT_ROW_STATUSES,
+  PORTFOLIO_TAX_LOT_KINDS,
+  PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
+  PORTFOLIO_TAX_LOT_REGIMES,
+} from '@/lib/constants/portfolio';
+
+import { getCryptoDisposalImportValidationError } from './crypto-tax-import-validation';
+import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
+import {
+  moneyStringToCents,
+  normalizeCsvDate,
+  normalizeCsvMoney,
+  normalizeCsvToken,
+  parseCsvRecords,
+  readCsvValue,
+  type CsvRecord,
+  type ParsePortfolioTaxCsvInput,
+} from './tax-import-csv-shared';
+
+/**
+ * Parses a crypto fiscal-history CSV into import staging rows.
+ *
+ * @param input Raw CSV content and optional delimiter.
+ * @returns Staging rows containing raw data, normalized tax facts, or row-level
+ * validation errors.
+ */
+export function parseCryptoTaxImportCsv(
+  input: ParsePortfolioTaxCsvInput,
+): PortfolioTaxImportRowInput[] {
+  const records = parseCsvRecords(input);
+
+  return records.map((record, index) =>
+    normalizeCryptoTaxImportRecord(record, index + 1),
+  );
+}
+
+function normalizeCryptoTaxImportRecord(
+  record: CsvRecord,
+  rowIndex: number,
+): PortfolioTaxImportRowInput {
+  const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
+  const amount = normalizeCsvMoney(readCsvValue(record, 'montant'));
+  const kind = normalizeCryptoTaxLotKind(readCsvValue(record, 'type'));
+
+  if (!acquiredAt || !amount || !kind) {
+    return {
+      errorMessage:
+        'Ligne crypto invalide : date, type ou montant non reconnu.',
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const feeAmount = normalizeCsvMoney(readCsvValue(record, 'frais'));
+  const globalAcquisitionCostAmount = normalizeCsvMoney(
+    readCsvValue(record, 'prix total acquisition portefeuille'),
+  );
+  const globalPortfolioValueBeforeDisposalAmount = normalizeCsvMoney(
+    readCsvValue(record, 'valeur portefeuille avant cession'),
+  );
+  const cryptoDisposalError =
+    kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
+      ? getCryptoDisposalImportValidationError({
+          disposalFeeCents: moneyStringToCents(feeAmount) ?? 0,
+          disposalProceedsCents: moneyStringToCents(amount),
+          globalAcquisitionCostCents: moneyStringToCents(
+            globalAcquisitionCostAmount,
+          ),
+          globalPortfolioValueBeforeDisposalCents: moneyStringToCents(
+            globalPortfolioValueBeforeDisposalAmount,
+          ),
+        })
+      : null;
+
+  if (cryptoDisposalError) {
+    return {
+      errorMessage: cryptoDisposalError,
+      rawData: record,
+      rowIndex,
+      status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+    };
+  }
+
+  const normalizedData = {
+    acquiredAt,
+    amount,
+    feeAmount,
+    kind,
+    metadata:
+      kind === PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal
+        ? {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount,
+              globalPortfolioValueBeforeDisposalAmount,
+            },
+          }
+        : undefined,
+    notes: readCsvValue(record, 'note') || null,
+    positionLabel: readCsvValue(record, 'position') || null,
+    productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
+    taxRegime:
+      kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
+        ? PORTFOLIO_TAX_LOT_REGIMES.unknown
+        : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+  };
+
+  return {
+    normalizedData: {
+      ...normalizedData,
+      ...(kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition
+        ? { costBasisAmount: amount }
+        : {}),
+    },
+    rawData: record,
+    rowIndex,
+    status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+  };
+}
+
+function normalizeCryptoTaxLotKind(value: string) {
+  const normalizedValue = normalizeCsvToken(value);
+
+  if (normalizedValue.includes('acquisition') || normalizedValue === 'achat') {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition;
+  }
+
+  if (normalizedValue.includes('cession') || normalizedValue === 'vente') {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal;
+  }
+
+  if (normalizedValue.includes('conversion')) {
+    return PORTFOLIO_TAX_LOT_KINDS.cryptoConversion;
+  }
+
+  return null;
+}

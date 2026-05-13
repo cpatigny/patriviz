@@ -56,7 +56,8 @@ composant concerné et vérifier manuellement les drawers de méthode de calcul.
 Les imports CSV ne doivent pas créer directement des estimations fiscales. Ils
 créent seulement des faits fiscaux revus par l’utilisateur :
 
-1. parser le fichier dans `lib/portfolio/portfolio-tax-import-csv.ts` ;
+1. parser le fichier via le parseur dédié dans `lib/portfolio/*-tax-import-csv.ts`
+   et l’exporter depuis `lib/portfolio/portfolio-tax-import-csv.ts` ;
 2. stocker un batch et des lignes dans `PortfolioTaxImportBatch` /
    `PortfolioTaxImportRow` ;
 3. afficher les lignes normalisées sur la page du compte ;

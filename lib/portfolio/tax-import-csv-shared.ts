@@ -1,0 +1,151 @@
+/**
+ * @fileoverview Shared CSV parsing helpers for fiscal-history import parsers.
+ */
+
+import { parse } from 'csv-parse/sync';
+
+export type CsvRecord = Record<string, string>;
+
+export type ParsePortfolioTaxCsvInput = {
+  delimiter?: ',' | ';';
+  text: string;
+};
+
+/**
+ * Parses CSV content into normalized record objects with detected delimiter.
+ *
+ * @param input Raw CSV content and optional delimiter.
+ * @returns Parsed CSV records keyed by their original headers.
+ */
+export function parseCsvRecords(input: ParsePortfolioTaxCsvInput): CsvRecord[] {
+  return parse(input.text, {
+    bom: true,
+    columns: true,
+    delimiter: input.delimiter ?? detectCsvDelimiter(input.text),
+    relax_column_count: true,
+    skip_empty_lines: true,
+    trim: true,
+  });
+}
+
+/**
+ * Normalizes one CSV date in ISO or French day/month/year format.
+ *
+ * @param value Raw CSV field value.
+ * @returns ISO date string, or null when invalid.
+ */
+export function normalizeCsvDate(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
+
+  const frenchDateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+
+  if (!frenchDateMatch) {
+    return null;
+  }
+
+  const [, day, month, year] = frenchDateMatch;
+
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Normalizes one positive money CSV value to a fixed decimal string.
+ *
+ * @param value Raw CSV field value.
+ * @returns Decimal string with two fraction digits, or null when invalid.
+ */
+export function normalizeCsvMoney(value: string) {
+  if (!value) {
+    return null;
+  }
+
+  const normalizedValue = value.replace(/\s/g, '').replace(',', '.');
+
+  return /^\d+(\.\d{1,2})?$/.test(normalizedValue)
+    ? Number(normalizedValue).toFixed(2)
+    : null;
+}
+
+/**
+ * Converts a normalized money string to integer cents.
+ *
+ * @param value Normalized money string.
+ * @returns Amount in cents, or null when no value is provided.
+ */
+export function moneyStringToCents(value: string | null | undefined) {
+  if (!value) {
+    return null;
+  }
+
+  return Math.round(Number(value) * 100);
+}
+
+/**
+ * Reads a CSV field by comparing headers without accents or case.
+ *
+ * @param record Parsed CSV record.
+ * @param header Expected header label.
+ * @returns Trimmed field value, or an empty string when absent.
+ */
+export function readCsvValue(record: CsvRecord, header: string) {
+  const entry = Object.entries(record).find(
+    ([key]) => normalizeCsvToken(key) === normalizeCsvToken(header),
+  );
+
+  return entry?.[1]?.trim() ?? '';
+}
+
+/**
+ * Reads the first non-empty CSV field from a list of possible headers.
+ *
+ * @param record Parsed CSV record.
+ * @param headers Possible header labels.
+ * @returns Trimmed field value, or an empty string when absent.
+ */
+export function readFirstCsvValue(
+  record: CsvRecord,
+  headers: readonly string[],
+) {
+  for (const header of headers) {
+    const value = readCsvValue(record, header);
+
+    if (value) {
+      return value;
+    }
+  }
+
+  return '';
+}
+
+/**
+ * Normalizes a CSV type/header token for lenient matching.
+ *
+ * @param value Raw token.
+ * @returns Lowercase token without diacritics.
+ */
+export function normalizeCsvToken(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
+function detectCsvDelimiter(text: string): ',' | ';' {
+  const firstNonEmptyLine =
+    text
+      .split(/\r?\n/)
+      .find((line) => line.trim().length > 0)
+      ?.trim() ?? '';
+
+  const commaCount = countCharacter(firstNonEmptyLine, ',');
+  const semicolonCount = countCharacter(firstNonEmptyLine, ';');
+
+  return commaCount > semicolonCount ? ',' : ';';
+}
+
+function countCharacter(value: string, character: ',' | ';') {
+  return [...value].filter((current) => current === character).length;
+}
