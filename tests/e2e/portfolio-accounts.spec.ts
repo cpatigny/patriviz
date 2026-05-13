@@ -2824,6 +2824,53 @@ test('crypto fiscal import rejects incoherent disposal rows', async ({
   ).not.toBeVisible();
 });
 
+test('crypto fiscal import rejects zero amounts and market data during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'crypto-tax-import-zero-values-e2e@example.com',
+    name: 'Crypto Tax Import Zero Values E2E',
+  });
+  const cryptoAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import valeurs nulles E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+    institution: 'Ledger',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(cryptoAccount.id));
+  await page.getByLabel('Nom du fichier').fill('crypto-valeurs-nulles-e2e.csv');
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;quantité;prix unitaire;note',
+        '2026-05-12;achat;0,00;0,00;0,025;40000,00;Montant nul',
+        '2026-05-13;achat;1000,00;0,00;0;40000,00;Quantité nulle',
+        '2026-05-14;achat;1000,00;0,00;0,025;0;Prix nul',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/crypto-valeurs-nulles-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/date, type ou montant non reconnu/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/quantit. ou prix unitaire non reconnu/i).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
 test('crypto fiscal import rejects duplicate rows after a first apply', async ({
   context,
   page,
