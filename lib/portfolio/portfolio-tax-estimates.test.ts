@@ -1931,6 +1931,11 @@ describe('portfolio tax estimates', () => {
 
     expect(estimate).toMatchObject({
       afterTaxValueCents: 167936,
+      calculationInputs: [
+        { amountCents: 100000, label: 'Versements disponibles retenus' },
+        { amountCents: 50000, label: 'Versements encore bloqués' },
+        { amountCents: 12000, label: 'Produits taxables retenus' },
+      ],
       estimatedTaxCents: 2064,
       ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
       status: 'partial',

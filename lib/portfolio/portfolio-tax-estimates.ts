@@ -1997,6 +1997,10 @@ function calculateEmployeeSavingsTaxEstimate(
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs: getEmployeeSavingsCalculationInputs({
+      fiscalHistory,
+      transactions: input.transactions,
+    }),
     confidence: 'medium',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
@@ -2010,6 +2014,38 @@ function calculateEmployeeSavingsTaxEstimate(
     taxableGainCents: taxOnGain.taxableGainCents,
     warnings: taxOnGain.warnings,
   };
+}
+
+function getEmployeeSavingsCalculationInputs({
+  fiscalHistory,
+  transactions,
+}: {
+  fiscalHistory: EmployeeSavingsFiscalHistorySummary;
+  transactions: readonly PortfolioTransactionSummary[];
+}): PortfolioTaxCalculationInput[] {
+  if (fiscalHistory.totalPaymentCents === 0) {
+    return [
+      {
+        amountCents: calculatePortfolioTaxContributionBasisCents(transactions),
+        label: 'Versements retenus',
+      },
+    ];
+  }
+
+  return [
+    {
+      amountCents: fiscalHistory.availablePaymentCents,
+      label: 'Versements disponibles retenus',
+    },
+    {
+      amountCents: fiscalHistory.lockedPaymentCents,
+      label: 'Versements encore bloqués',
+    },
+    {
+      amountCents: fiscalHistory.productCents,
+      label: 'Produits taxables retenus',
+    },
+  ].filter((input) => input.amountCents !== 0);
 }
 
 export function summarizeEmployeeSavingsFiscalHistory(
