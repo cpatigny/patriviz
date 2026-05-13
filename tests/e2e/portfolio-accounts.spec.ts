@@ -2985,7 +2985,9 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
     timeout: 15_000,
   });
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Cession' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { exact: true, name: 'Cession' }),
+  ).toBeVisible();
   await expect(page.getByText('400.00')).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
@@ -3033,6 +3035,51 @@ test('CTO fiscal import flags unknown position labels during review', async ({
   await expect(page.getByText('ETF Inconnu')).toBeVisible();
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(page.getByText(/Position introuvable/i)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
+test('CTO fiscal import rejects disposals without cost basis during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'brokerage-tax-import-missing-cost-basis-e2e@example.com',
+    name: 'Brokerage Tax Import Missing Cost Basis E2E',
+  });
+  const brokerageAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'CTO import cession sans PRU E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    institution: 'Interactive Brokers',
+    openedAt: new Date('2022-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(brokerageAccount.id));
+  await page.getByLabel('Nom du fichier').fill('cto-cession-sans-pru-e2e.csv');
+  await page
+    .getByLabel(/CSV CTO/)
+    .fill(
+      [
+        'date;type;montant;frais;note',
+        '2026-05-12;vente;1000,00;12,50;Vente sans PRU',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/cto-cession-sans-pru-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(
+    page.getByRole('cell', { exact: true, name: 'Cession' }),
+  ).toBeVisible();
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/renseignez le prix de revient c.d. pour appliquer/i),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
   ).not.toBeVisible();
