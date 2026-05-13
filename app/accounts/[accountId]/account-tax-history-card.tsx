@@ -1220,6 +1220,13 @@ function getDefaultProductType(kind: string) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security;
   }
 
+  if (
+    kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment ||
+    kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct
+  ) {
+    return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.employeeSavingsUnit;
+  }
+
   if (supportsProductType(kind)) {
     return PORTFOLIO_TAX_LOT_PRODUCT_TYPES.unitLinked;
   }
@@ -1264,6 +1271,14 @@ function getTaxRegime(kind: string) {
 
   if (kind === PORTFOLIO_TAX_LOT_KINDS.perNonDeductedPayment) {
     return PORTFOLIO_TAX_LOT_REGIMES.nonDeductedContribution;
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment) {
+    return PORTFOLIO_TAX_LOT_REGIMES.employeeSavingsLocked;
+  }
+
+  if (kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct) {
+    return PORTFOLIO_TAX_LOT_REGIMES.socialContributionsOnly;
   }
 
   return '';

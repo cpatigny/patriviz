@@ -125,7 +125,7 @@ describe('AccountTaxHistoryCard', () => {
   });
 
   it('renders employee savings availability date fields', () => {
-    render(
+    const { container } = render(
       <AccountTaxHistoryCard
         account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.pee }}
         positions={[]}
@@ -141,6 +141,14 @@ describe('AccountTaxHistoryCard', () => {
       screen.getAllByLabelText(/Date de disponibilité/).length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue('2031-05-10').length).toBeGreaterThan(0);
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="productType"]')
+        ?.value,
+    ).toBe('EMPLOYEE_SAVINGS_UNIT');
+    expect(
+      container.querySelector<HTMLInputElement>('input[name="taxRegime"]')
+        ?.value,
+    ).toBe('EMPLOYEE_SAVINGS_LOCKED');
   });
 
   it('renders the life-insurance product type editor for product history', () => {
