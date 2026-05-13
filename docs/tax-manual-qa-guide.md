@@ -57,14 +57,18 @@ calcul ou d’UI fiscale.
 
 1. Ouvrir `/settings`.
 2. Renseigner `Moins-values mobilières reportables` avec un montant positif,
-   par exemple `300,00`, puis enregistrer.
+   par exemple `300,00`, renseigner `Année de la moins-value`, par exemple
+   `2025`, puis enregistrer.
 3. Ouvrir un CTO avec PRU complet et gain positif.
 4. Vérifier que `Dernière valorisation` et `Plus-value latente` utilisent une
    fiscalité plus faible que sans moins-value reportable.
 5. Ouvrir `Voir le détail fiscal` et vérifier que le drawer affiche
-   `Moins-values mobilières reportables renseignées` dans les données de calcul.
+   `Moins-values mobilières reportables 2025` dans les données de calcul.
 6. Effacer le montant dans `/settings`, enregistrer, puis vérifier que le CTO
    revient au calcul sans moins-value reportable.
+7. Renseigner une année dont le délai de report est dépassé, puis vérifier que
+   l’estimation ignore la moins-value et affiche un point d’attention indiquant
+   que le délai de report est dépassé.
 
 ## Historique fiscal manuel
 
@@ -139,7 +143,8 @@ calcul ou d’UI fiscale.
    compte ne sont pas prises en compte.
 9. Renseigner une moins-value mobilière reportable dans `/settings`, revenir sur
    le même CTO et vérifier que le drawer indique que cette moins-value
-   renseignée réduit l’assiette taxable estimée.
+   renseignée réduit l’assiette taxable estimée. Vérifier aussi que l’année de
+   moins-value apparaît dans les données de calcul.
 
 ## Import fiscal assurance-vie
 
