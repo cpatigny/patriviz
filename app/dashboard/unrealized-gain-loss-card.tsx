@@ -19,7 +19,6 @@ import {
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
   centsToMoneyAmount,
-  getPortfolioTaxDataCompleteness,
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioUnrealizedGainTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
@@ -29,7 +28,7 @@ import {
 } from './account-metric-breakdown';
 import {
   DashboardTaxDetailsDrawer,
-  getDashboardTaxRuleDetail,
+  getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
 
 type UnrealizedGainLossCardProps = {
@@ -393,7 +392,6 @@ function getPartialLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value après fiscalité estimée',
-      confidence: estimate.confidence,
       inputs: formatLatentGainTaxCalculationInputs(
         estimate.calculationInputs,
         currency,
@@ -406,12 +404,13 @@ function getPartialLatentGainDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
-      rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
-      scenario: estimate.scenario,
-      status: estimate.status,
-      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+      ...getDashboardTaxDetailAuditFields({
         afterTaxAmountCents: estimate.afterTaxGainCents,
+        confidence: estimate.confidence,
+        estimatedAt,
         missingInputs: estimate.missingInputs,
+        ruleId: estimate.ruleId,
+        scenario: estimate.scenario,
         status: estimate.status,
       }),
     }));
@@ -438,7 +437,6 @@ function getNonEstimableLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value brute conservée',
-      confidence: estimate.confidence,
       inputs: formatLatentGainTaxCalculationInputs(
         estimate.calculationInputs,
         currency,
@@ -451,12 +449,13 @@ function getNonEstimableLatentGainDetails(
       requirements: estimate.missingInputs.map(
         formatPortfolioTaxMissingInputRequirement,
       ),
-      rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
-      scenario: estimate.scenario,
-      status: estimate.status,
-      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+      ...getDashboardTaxDetailAuditFields({
         afterTaxAmountCents: estimate.afterTaxGainCents,
+        confidence: estimate.confidence,
+        estimatedAt,
         missingInputs: estimate.missingInputs,
+        ruleId: estimate.ruleId,
+        scenario: estimate.scenario,
         status: estimate.status,
       }),
     }));

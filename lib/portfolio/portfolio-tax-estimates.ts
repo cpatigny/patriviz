@@ -860,7 +860,7 @@ export function getPortfolioTaxDataCompleteness({
   status,
 }: {
   afterTaxAmountCents: number | null;
-  missingInputs: TaxEstimateMissingInput[];
+  missingInputs: readonly TaxEstimateMissingInput[];
   status: TaxEstimateStatus;
 }): TaxDataCompleteness {
   if (status === 'not_estimable' || afterTaxAmountCents === null) {

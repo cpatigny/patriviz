@@ -24,11 +24,13 @@ import {
   formatTaxEstimateScenario,
   formatTaxEstimateStatus,
 } from '@/lib/portfolio/portfolio-tax-display';
-import type {
-  TaxDataCompleteness,
-  TaxEstimateConfidence,
-  TaxEstimateScenario,
-  TaxEstimateStatus,
+import {
+  getPortfolioTaxDataCompleteness,
+  type TaxDataCompleteness,
+  type TaxEstimateConfidence,
+  type TaxEstimateMissingInput,
+  type TaxEstimateScenario,
+  type TaxEstimateStatus,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 
 export type DashboardTaxDetail = {
@@ -63,6 +65,11 @@ export type DashboardTaxRuleDetail = {
   label: string;
   sourceNotes: readonly PortfolioTaxRuleSourceNote[];
 };
+
+export type DashboardTaxDetailAuditFields = Pick<
+  DashboardTaxDetail,
+  'confidence' | 'rule' | 'scenario' | 'status' | 'taxDataCompleteness'
+>;
 
 /**
  * Opens a readable side drawer for dashboard tax estimate details.
@@ -261,6 +268,34 @@ export function getDashboardTaxRuleDetail(
       : null,
     label: rule.label,
     sourceNotes: rule.sourceNotes,
+  };
+}
+
+/**
+ * Builds the shared audit fields shown in dashboard fiscal detail drawers.
+ *
+ * @param input Tax estimate metadata and amount used to determine completeness.
+ * @returns Dashboard detail fields for rule, scenario, status, confidence, and completeness.
+ */
+export function getDashboardTaxDetailAuditFields(input: {
+  afterTaxAmountCents: number | null;
+  confidence: TaxEstimateConfidence;
+  estimatedAt?: Date | undefined;
+  missingInputs: readonly TaxEstimateMissingInput[];
+  ruleId: string | null;
+  scenario: TaxEstimateScenario;
+  status: TaxEstimateStatus;
+}): DashboardTaxDetailAuditFields {
+  return {
+    confidence: input.confidence,
+    rule: getDashboardTaxRuleDetail(input.ruleId, input.estimatedAt),
+    scenario: input.scenario,
+    status: input.status,
+    taxDataCompleteness: getPortfolioTaxDataCompleteness({
+      afterTaxAmountCents: input.afterTaxAmountCents,
+      missingInputs: input.missingInputs,
+      status: input.status,
+    }),
   };
 }
 
