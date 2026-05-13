@@ -61,6 +61,14 @@ describe('portfolio tax diagnostics', () => {
       'prix de revient incomplet.',
     );
     expect(
+      getPortfolioTaxMissingInputReason('missing_fiscal_history_cost_basis'),
+    ).toBe('historique fiscal avec prix de revient incomplet.');
+    expect(
+      formatPortfolioTaxMissingInputRequirement(
+        'missing_fiscal_history_cost_basis',
+      ),
+    ).toBe('prix de revient complet dans l’historique fiscal');
+    expect(
       getPortfolioTaxMissingInputReason('missing_crypto_disposal_history'),
     ).toBe('historique des cessions crypto incomplet.');
     expect(

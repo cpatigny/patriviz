@@ -104,6 +104,7 @@ export type PortfolioTaxProfile = {
  */
 export const TAX_ESTIMATE_MISSING_INPUTS = [
   'missing_cost_basis',
+  'missing_fiscal_history_cost_basis',
   'missing_crypto_disposal_history',
   'missing_crypto_liquidation_basis',
   'missing_employee_savings_availability',
@@ -1408,7 +1409,11 @@ function createIncompleteInvestmentCostBasisEstimate({
     confidence: 'low',
     estimatedTaxCents: null,
     grossValueCents,
-    missingInputs: partialMissingInputs,
+    missingInputs:
+      input.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
+      (input.taxLots ?? []).length > 0
+        ? ['missing_fiscal_history_cost_basis']
+        : partialMissingInputs,
     notEstimableReason: 'insufficient_history',
     ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
     ruleLabel: partialRuleLabel,
@@ -3404,7 +3409,7 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
         accountKind: input.accountKind,
         accountName: input.accountName,
         grossGainCents,
-        missingInputs: ['missing_cost_basis'],
+        missingInputs: ['missing_fiscal_history_cost_basis'],
         ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
         ruleLabel:
           'CTO : estimation partielle faute de prix de revient complet',

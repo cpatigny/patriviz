@@ -759,7 +759,7 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -989,7 +989,7 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -1021,7 +1021,7 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -1047,7 +1047,7 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -1082,7 +1082,7 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: null,
       estimatedTaxCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       status: 'partial',
       taxableGainCents: null,
     });
@@ -3037,7 +3037,7 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxGainCents: null,
       estimatedTaxCents: null,
-      missingInputs: ['missing_cost_basis'],
+      missingInputs: ['missing_fiscal_history_cost_basis'],
       ruleId: 'PFU_2026_CAPITAL_INCOME',
       status: 'partial',
     });
