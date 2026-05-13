@@ -384,9 +384,9 @@ const CTO_PARTIAL_WARNING =
 const CRYPTO_PARTIAL_WARNING =
   'La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
 const HOUSING_SAVINGS_STANDARD_WARNING =
-  'Les prélèvements sociaux peuvent avoir déjà été prélevés annuellement par l’établissement ; l’historique de ces prélèvements n’est pas encore modélisé.';
+  'Les prélèvements sociaux peuvent avoir déjà été prélevés annuellement par l’établissement ; si cet historique n’est pas renseigné, l’impôt estimé peut être surestimé.';
 const EMPLOYEE_SAVINGS_STANDARD_WARNING =
-  'Estimation simplifiée : les taux historiques de prélèvements sociaux et le détail gestionnaire des revenus du plan ne sont pas encore modélisés.';
+  'Estimation simplifiée : les taux historiques de prélèvements sociaux et le détail gestionnaire des revenus du plan ne sont pas détaillés.';
 const PER_CAPITAL_EXIT_STANDARD_WARNING =
   'Estimation simplifiée : les gains mesurables du PER sont taxés séparément de la part correspondant aux versements. La précision dépend du traitement fiscal des versements et des compartiments réels du PER.';
 const PER_DEDUCTED_CONTRIBUTIONS_MISSING_TMI_WARNING =
@@ -395,7 +395,7 @@ const PER_MIXED_CONTRIBUTIONS_WARNING =
   'Estimation partielle : la répartition entre versements déduits et non déduits n’est pas connue.';
 
 const PER_ANNUITY_STANDARD_WARNING =
-  'Estimation simplifiée : la conversion du capital PER en montant de rente réel n’est pas encore modélisée.';
+  'Estimation simplifiée : le montant de rente réel dépend des paramètres de rente viagère et peut différer de cette approximation.';
 
 const ACCOUNT_TAX_EXPLANATIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: {
