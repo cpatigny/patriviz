@@ -2413,14 +2413,16 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     page.getByRole('cell', { name: '1000.00' }).first(),
   ).toBeVisible();
   await expect(page.getByRole('cell', { name: '20.00' })).toBeVisible();
-  await expect(page.getByText('prête', { exact: true })).toBeVisible();
+  await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
   await page.reload();
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
-  await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('appliquée', { exact: true }).first(),
+  ).toBeVisible();
   await expect(page.getByText('Acquisition crypto').last()).toBeVisible();
   await expect(page.getByText(/1.?349,28/)).toBeVisible();
 });
@@ -2611,7 +2613,7 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
   await expect(page.getByText('1000.00')).toBeVisible();
   await expect(page.getByText('12.50')).toBeVisible();
-  await expect(page.getByText('prête', { exact: true })).toBeVisible();
+  await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
@@ -2855,6 +2857,124 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   await expect(page.getByText('Primes avant 27/09/2017')).toBeVisible();
   await expect(page.getByText('Produits taxables retenus')).toBeVisible();
   await expect(page.getByText('3 100,00 €').first()).toBeVisible();
+});
+
+test('employee savings fiscal import can be staged, reviewed and applied from an account', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'employee-savings-tax-import-e2e@example.com',
+    name: 'Employee Savings Tax Import E2E',
+  });
+  const peeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEE import fiscal E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    institution: 'Epsor',
+    openedAt: new Date('2019-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+  });
+  const peePosition = await seedPortfolioPosition({
+    accountId: peeAccount.id,
+    label: 'FCPE import fiscal',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.fund,
+  });
+
+  await seedPortfolioValuationSnapshot({
+    positionId: peePosition.id,
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '1500.00',
+  });
+
+  await page.goto(getAccountRoute(peeAccount.id));
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'Importer un historique fiscal épargne salariale',
+    }),
+  ).toBeVisible();
+  await page.getByLabel('Nom du fichier').fill('pee-e2e.csv');
+  await page
+    .getByLabel(/CSV épargne salariale/)
+    .fill(
+      [
+        'date;type;position;montant;date de disponibilité;note',
+        '2026-01-10;participation;FCPE import fiscal;1200,00;2031-01-10;Participation bloquée',
+        '2026-12-31;produit;FCPE import fiscal;180,00;;Gain latent',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/pee-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('cell', { name: 'Versement' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Produit' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'FCPE import fiscal' }).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/Disponible le : 2031-01-10/i)).toBeVisible();
+  await expect(
+    page.getByText(/Régime : épargne salariale bloquée/i),
+  ).toBeVisible();
+  await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/pee-e2e\.csv/)).toContainText('appliqué');
+  await expect(
+    page.getByText('appliquée', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Versement épargne salariale').last(),
+  ).toBeVisible();
+  await expect(page.getByText('Produits du plan').last()).toBeVisible();
+});
+
+test('employee savings fiscal import rejects payments without availability dates', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'employee-savings-tax-import-invalid-e2e@example.com',
+    name: 'Employee Savings Tax Import Invalid E2E',
+  });
+  const peeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEE import fiscal invalide E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    institution: 'Epsor',
+    openedAt: new Date('2019-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+  });
+
+  await page.goto(getAccountRoute(peeAccount.id));
+  await page.getByLabel('Nom du fichier').fill('pee-invalid-e2e.csv');
+  await page
+    .getByLabel(/CSV épargne salariale/)
+    .fill(
+      [
+        'date;type;montant;date de disponibilité;note',
+        '2026-01-10;versement;1200,00;;Disponibilité absente',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/pee-invalid-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(page.getByText(/date de disponibilit. requise/i)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
 });
 
 test('crypto fiscal import with invalid rows can be reviewed and ignored', async ({
