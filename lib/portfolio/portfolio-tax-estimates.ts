@@ -1289,7 +1289,11 @@ function calculateInvestmentCostBasisTaxEstimate({
       statusWhenMeasurable,
       taxableGainCents: clampPositiveTaxableGain(taxLotGain.gainCents),
       measurableMissingInputs: [],
-      warnings: ['Prix de revient issu de l’historique fiscal disponible.'],
+      warnings: [
+        taxLotGain.usedFifoCostBasis
+          ? 'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.'
+          : 'Prix de revient issu de l’historique fiscal disponible.',
+      ],
     });
   }
 
@@ -1410,6 +1414,7 @@ type TaxLotGainResult =
       gainCents: number;
       currentValueCents: number;
       status: 'complete';
+      usedFifoCostBasis: boolean;
     }
   | {
       status: 'incomplete';
@@ -1483,6 +1488,7 @@ function calculatePositionTaxLotGainCents({
     gainCents: currentValueCents - costBasisCents,
     currentValueCents,
     status: 'complete',
+    usedFifoCostBasis: costBasis.usedFifoCostBasis,
   };
 }
 
@@ -1548,6 +1554,7 @@ function calculateTransactionCostBasisGainCents({
     gainCents: currentValueCents - costBasisCents,
     currentValueCents,
     status: 'complete',
+    usedFifoCostBasis: false,
   };
 }
 
@@ -1573,6 +1580,7 @@ type SecurityTaxLotCostBasis = {
   hasIncompleteIncomingTransfer: boolean;
   hasIncoherentCostBasis: boolean;
   positionIds: Set<string>;
+  usedFifoCostBasis: boolean;
 };
 
 type SecurityTaxLotFifoLot = {
@@ -1596,6 +1604,7 @@ function buildPositionTaxLotCostBasis({
     hasIncompleteIncomingTransfer: false,
     hasIncoherentCostBasis: false,
     positionIds: new Set<string>(),
+    usedFifoCostBasis: false,
   };
 
   for (const taxLot of [...taxLots].sort(compareTaxLotsByDate)) {
@@ -1801,6 +1810,8 @@ function consumePositionTaxLotFifoCostBasis({
     return null;
   }
 
+  costBasis.usedFifoCostBasis = true;
+
   return consumedCostBasisCents;
 }
 
@@ -1965,6 +1976,7 @@ function calculateCryptoTaxLotLiquidationGainCents({
     gainCents: currentValueCents - remainingCostBasisCents,
     currentValueCents,
     status: 'complete',
+    usedFifoCostBasis: false,
   };
 }
 

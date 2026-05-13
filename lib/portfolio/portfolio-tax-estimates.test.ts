@@ -907,6 +907,9 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 9043,
       status: 'estimated',
       taxableGainCents: 28800,
+      warnings: [
+        'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.',
+      ],
     });
   });
 
