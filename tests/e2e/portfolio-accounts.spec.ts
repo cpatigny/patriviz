@@ -2710,7 +2710,7 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
     .fill(
       [
         'date;type;montant;frais;prix total acquisition portefeuille;valeur portefeuille avant cession;note',
-        '2026-05-12;cession;900,00;6,00;5800,00;7600,00;Cash-out partiel',
+        '2026-05-12;Cash-out;900,00;6,00;5800,00;7600,00;Cash-out partiel',
       ].join('\n'),
     );
   await page.getByRole('button', { name: /Préparer l’import/i }).click();
@@ -2722,6 +2722,9 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
   });
   await expect(
     page.getByRole('columnheader', { name: 'Données fiscales' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { exact: true, name: 'Cession' }),
   ).toBeVisible();
   await expect(
     page.getByText(
