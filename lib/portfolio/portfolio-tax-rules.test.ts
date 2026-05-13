@@ -151,6 +151,14 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('npm run test:e2e:fiscal');
   });
 
+  it('runs fiscal checks in CI', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+
+    expect(workflow).toContain('Fiscal feature checks');
+    expect(workflow).toContain('npm run check:fiscal');
+  });
+
   it('keeps PFU 2026 rate components consistent', () => {
     const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
 
