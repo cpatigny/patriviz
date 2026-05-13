@@ -2763,6 +2763,9 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   await expect(
     page.getByRole('cell', { name: 'Produit taxable' }),
   ).toBeVisible();
+  await expect(
+    page.getByText(/Régime : assurance-vie avant 27\/09\/2017/i),
+  ).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
