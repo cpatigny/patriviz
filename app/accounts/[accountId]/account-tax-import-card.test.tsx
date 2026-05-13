@@ -183,6 +183,24 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getAllByText('en erreur').length).toBeGreaterThan(0);
   });
 
+  it('shows invalid fiscal import amount errors without apply controls', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[createImportBatchWithInvalidAmountError()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /Appliquer/i })).toBeNull();
+    expect(
+      screen.getByText(
+        'Donnée fiscale invalide : renseignez un montant strictement positif.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText('en erreur').length).toBeGreaterThan(0);
+  });
+
   it('allows applying ready rows after other rows have been ignored', () => {
     render(
       <AccountTaxImportCard
@@ -278,6 +296,29 @@ function createImportBatchWithRowError(): PortfolioTaxImportBatchWithRows {
         id: 'row-error',
         normalizedData: null,
         rawData: { Date: 'bad-date' },
+        rowIndex: 1,
+        status: 'ERROR',
+      },
+    ],
+  };
+}
+
+function createImportBatchWithInvalidAmountError(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    rows: [
+      {
+        errorMessage:
+          'Donnée fiscale invalide : renseignez un montant strictement positif.',
+        id: 'row-invalid-amount',
+        normalizedData: {
+          acquiredAt: '2026-05-12',
+          amount: '0.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+          taxRegime: 'CAPITAL_GAINS',
+        },
+        rawData: { Montant: '0.00' },
         rowIndex: 1,
         status: 'ERROR',
       },
