@@ -131,23 +131,25 @@ reportables 2025` dans les données de calcul.
    drawer de méthode fiscale après application.
    Vérifier aussi que la revue affiche la quantité et le prix unitaire quand
    ces colonnes sont présentes.
-5. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
+5. Tester aussi les alias `Buy`, `Sell` et `Transfer in` : ils doivent être
+   reconnus comme acquisition, cession et transfert entrant.
+6. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
    acceptée comme donnée disponible mais laisser le calcul partiel tant que le
    PRU manque.
-6. Cliquer sur `Préparer l’import`, vérifier le batch `Import CSV CTO`, puis
+7. Cliquer sur `Préparer l’import`, vérifier le batch `Import CSV CTO`, puis
    cliquer sur `Appliquer`.
-7. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
+8. Vérifier que le batch passe en `appliqué`, que la ligne passe en `appliquée`
    et que l’historique fiscal contient `Prix de revient de titres` ou
    `Cession de titres` ou `Transfert entrant avec prix de revient` selon le
    type importé.
-8. Sur `[Démo+] CTO Dividendes`, ouvrir `Voir le détail fiscal` et vérifier que
+9. Sur `[Démo+] CTO Dividendes`, ouvrir `Voir le détail fiscal` et vérifier que
    la méthode mentionne `Prix de revient CTO calculé en FIFO` pour la vente
    partielle Microsoft, puis affiche que les moins-values reportables hors
    compte ne sont pas prises en compte.
-9. Renseigner une moins-value mobilière reportable dans `/settings`, revenir sur
-   le même CTO et vérifier que le drawer indique que cette moins-value
-   renseignée réduit l’assiette taxable estimée. Vérifier aussi que l’année de
-   moins-value apparaît dans les données de calcul.
+10. Renseigner une moins-value mobilière reportable dans `/settings`, revenir sur
+    le même CTO et vérifier que le drawer indique que cette moins-value
+    renseignée réduit l’assiette taxable estimée. Vérifier aussi que l’année de
+    moins-value apparaît dans les données de calcul.
 
 ## Import fiscal assurance-vie
 
@@ -157,12 +159,14 @@ reportables 2025` dans les données de calcul.
 3. Tester une ligne `Prime avant 2017`, une ligne `Prime depuis 2017`, une ligne
    `Produit taxable`, une ligne `Produit avant 2017` et une ligne
    `Prélèvements sociaux`.
-4. Vérifier que `Fonds euros` et `Unités de compte` sont correctement reconnus.
-5. Cliquer sur `Préparer l’import`, vérifier le batch
+4. Tester aussi les alias `Versement pre-2017`, `Versement post-2017`,
+   `Plus value` et `PS`.
+5. Vérifier que `Fonds euros` et `Unités de compte` sont correctement reconnus.
+6. Cliquer sur `Préparer l’import`, vérifier le batch
    `Import CSV assurance-vie`, puis cliquer sur `Appliquer`.
-6. Vérifier que l’historique fiscal contient les primes, produits taxables et
+7. Vérifier que l’historique fiscal contient les primes, produits taxables et
    prélèvements sociaux importés, et que le drawer de méthode les reprend.
-7. Sur un contrat de plus de 8 ans avec prime et produit `avant 2017`, vérifier
+8. Sur un contrat de plus de 8 ans avec prime et produit `avant 2017`, vérifier
    que l’estimation après fiscalité utilise l’historique importé au lieu de
    rester partielle uniquement à cause du régime historique.
 
@@ -174,15 +178,16 @@ reportables 2025` dans les données de calcul.
 3. Tester une ligne `Participation`, `Intéressement`, `Abondement` ou
    `Versement` avec date de disponibilité : elle doit être normalisée en
    `Versement`.
-4. Tester une ligne `Produit` ou `Gain` : elle doit être normalisée en
+4. Tester aussi l’alias `Prime` pour un versement.
+5. Tester une ligne `Produit`, `Gain` ou `Plus value` : elle doit être normalisée en
    `Produit` avec fiscalité limitée aux prélèvements sociaux.
-5. Cliquer sur `Préparer l’import`, vérifier le batch
+6. Cliquer sur `Préparer l’import`, vérifier le batch
    `Import CSV épargne salariale`, la date `Disponible le`, le régime et le
    support dans la colonne `Données fiscales`, puis cliquer sur `Appliquer`.
-6. Vérifier que l’historique fiscal contient la donnée importée et que le drawer
+7. Vérifier que l’historique fiscal contient la donnée importée et que le drawer
    de méthode utilise les dates de disponibilité pour distinguer sommes
    disponibles et bloquées.
-7. Tester un versement sans `date de disponibilité` : la ligne doit passer
+8. Tester un versement sans `date de disponibilité` : la ligne doit passer
    `en erreur` et le batch ne doit pas être applicable tant que cette ligne
    n’est pas ignorée ou corrigée.
 
