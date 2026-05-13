@@ -1228,6 +1228,7 @@ export async function updateProfileTaxHouseholdStatus(input: {
  */
 export async function updateProfileTaxSettings(input: {
   profileId: string;
+  taxCapitalLossCarryforwardAmount?: string | null;
   taxHouseholdStatus?: TaxHouseholdStatus | null;
   taxMarginalIncomeRate?: TaxMarginalIncomeRate | null;
 }) {
@@ -1235,12 +1236,14 @@ export async function updateProfileTaxSettings(input: {
     `UPDATE "Profile"
      SET "taxHouseholdStatus" = COALESCE($2::"TaxHouseholdStatus", "taxHouseholdStatus"),
          "taxMarginalIncomeRate" = COALESCE($3::"TaxMarginalIncomeRate", "taxMarginalIncomeRate"),
+         "taxCapitalLossCarryforwardAmount" = COALESCE($4::numeric, "taxCapitalLossCarryforwardAmount"),
          "updatedAt" = NOW()
      WHERE "id" = $1`,
     [
       input.profileId,
       input.taxHouseholdStatus ?? null,
       input.taxMarginalIncomeRate ?? null,
+      input.taxCapitalLossCarryforwardAmount ?? null,
     ],
   );
 }

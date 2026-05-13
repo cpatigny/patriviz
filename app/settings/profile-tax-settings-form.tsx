@@ -1,8 +1,11 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { Save } from 'lucide-react';
 
+import { ActionButton } from '@/components/ui/action';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
+import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   Select,
@@ -28,11 +31,13 @@ import {
 const INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE: ProfileTaxSettingsFormState = {
   message: null,
   status: 'idle',
+  taxCapitalLossCarryforwardAmountError: null,
   taxHouseholdStatusError: null,
   taxMarginalIncomeRateError: null,
 };
 
 type ProfileTaxSettingsFormProps = {
+  taxCapitalLossCarryforwardAmount: string | null;
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
   taxMarginalIncomeRate:
     | 'RATE_0'
@@ -50,6 +55,7 @@ type ProfileTaxSettingsFormProps = {
  * @returns Client form that updates the current profile's tax settings.
  */
 export function ProfileTaxSettingsForm({
+  taxCapitalLossCarryforwardAmount,
   taxHouseholdStatus,
   taxMarginalIncomeRate,
 }: ProfileTaxSettingsFormProps) {
@@ -58,6 +64,10 @@ export function ProfileTaxSettingsForm({
   );
   const [selectedTaxMarginalIncomeRate, setSelectedTaxMarginalIncomeRate] =
     useState(taxMarginalIncomeRate ?? '');
+  const [
+    taxCapitalLossCarryforwardAmountInput,
+    setTaxCapitalLossCarryforwardAmountInput,
+  ] = useState(taxCapitalLossCarryforwardAmount ?? '');
   const [state, formAction, pending] = useActionState(
     updateProfileTaxSettingsAction,
     INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE,
@@ -170,14 +180,54 @@ export function ProfileTaxSettingsForm({
         ) : null}
       </div>
 
-      <button
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="taxCapitalLossCarryforwardAmount">
+          Moins-values mobilières reportables
+        </FormFieldLabel>
+        <Input
+          id="taxCapitalLossCarryforwardAmount"
+          name="taxCapitalLossCarryforwardAmount"
+          inputMode="decimal"
+          value={taxCapitalLossCarryforwardAmountInput}
+          onChange={(event) =>
+            setTaxCapitalLossCarryforwardAmountInput(event.target.value)
+          }
+          placeholder="0,00"
+          aria-describedby="taxCapitalLossCarryforwardAmount-help taxCapitalLossCarryforwardAmount-error"
+          aria-invalid={Boolean(state.taxCapitalLossCarryforwardAmountError)}
+          disabled={pending}
+        />
+        <p
+          id="taxCapitalLossCarryforwardAmount-help"
+          className="text-sm text-muted-foreground"
+        >
+          Utilisées pour réduire l’assiette taxable estimée des CTO quand des
+          moins-values reportables existent hors Patriviz.
+        </p>
+        {state.taxCapitalLossCarryforwardAmountError ? (
+          <p
+            id="taxCapitalLossCarryforwardAmount-error"
+            className="text-sm text-destructive"
+          >
+            {state.taxCapitalLossCarryforwardAmountError}
+          </p>
+        ) : null}
+      </div>
+
+      <ActionButton
         type="submit"
+        variant="primary"
         disabled={pending}
-        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:cursor-not-allowed disabled:opacity-60"
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <Save aria-hidden="true" className="h-4 w-4" />
+          )
+        }
       >
-        {pending ? <LoadingSpinner /> : null}
         Enregistrer
-      </button>
+      </ActionButton>
     </form>
   );
 }

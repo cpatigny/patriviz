@@ -22,6 +22,7 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
         select: {
           displayName: true,
           id: true,
+          taxCapitalLossCarryforwardAmount: true,
           taxHouseholdStatus: true,
           taxMarginalIncomeRate: true,
         },
@@ -35,7 +36,11 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
 
   return {
     email: user.email,
-    profile: user.profile,
+    profile: {
+      ...user.profile,
+      taxCapitalLossCarryforwardAmount:
+        user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
+    },
     userId: user.id,
   };
 };

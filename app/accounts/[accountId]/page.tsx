@@ -117,6 +117,8 @@ export default async function AccountDetailPage({
   );
   const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const taxProfile = createPortfolioTaxProfile({
+    taxCapitalLossCarryforwardAmount:
+      currentProfile.profile.taxCapitalLossCarryforwardAmount,
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });

@@ -162,15 +162,16 @@ enum PortfolioTaxImportRowStatus {
 }
 
 model Profile {
-  id                    String                 @id @default(cuid())
-  displayName           String?
-  taxHouseholdStatus    TaxHouseholdStatus?
-  taxMarginalIncomeRate TaxMarginalIncomeRate?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
-  users                 User[]
-  portfolioAccounts     PortfolioAccount[]
-  portfolioTaxImports   PortfolioTaxImportBatch[]
+  id                               String                    @id @default(cuid())
+  displayName                      String?
+  taxHouseholdStatus               TaxHouseholdStatus?
+  taxMarginalIncomeRate            TaxMarginalIncomeRate?
+  taxCapitalLossCarryforwardAmount Decimal?                  @db.Decimal(20, 2)
+  createdAt                        DateTime                  @default(now())
+  updatedAt                        DateTime                  @updatedAt
+  users                            User[]
+  portfolioAccounts                PortfolioAccount[]
+  portfolioTaxImports              PortfolioTaxImportBatch[]
 }
 
 model User {

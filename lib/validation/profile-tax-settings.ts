@@ -12,13 +12,17 @@ import {
 export type ParseProfileTaxSettingsFormDataResult =
   | {
       data: {
+        taxCapitalLossCarryforwardAmount: string | null;
         taxHouseholdStatus: TaxHouseholdStatus | null;
         taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
       };
       ok: true;
     }
   | {
-      code: 'INVALID_TAX_HOUSEHOLD_STATUS' | 'INVALID_TAX_MARGINAL_INCOME_RATE';
+      code:
+        | 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD'
+        | 'INVALID_TAX_HOUSEHOLD_STATUS'
+        | 'INVALID_TAX_MARGINAL_INCOME_RATE';
       ok: false;
     };
 
@@ -33,6 +37,9 @@ export function parseProfileTaxSettingsFormData(
 ): ParseProfileTaxSettingsFormDataResult {
   const rawTaxHouseholdStatus = formData.get('taxHouseholdStatus');
   const rawTaxMarginalIncomeRate = formData.get('taxMarginalIncomeRate');
+  const parsedTaxCapitalLossCarryforwardAmount = parseOptionalMoneyAmount(
+    formData.get('taxCapitalLossCarryforwardAmount'),
+  );
 
   if (
     rawTaxHouseholdStatus !== null &&
@@ -56,8 +63,16 @@ export function parseProfileTaxSettingsFormData(
     };
   }
 
+  if (parsedTaxCapitalLossCarryforwardAmount === false) {
+    return {
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD',
+      ok: false,
+    };
+  }
+
   return {
     data: {
+      taxCapitalLossCarryforwardAmount: parsedTaxCapitalLossCarryforwardAmount,
       taxHouseholdStatus:
         rawTaxHouseholdStatus === null || rawTaxHouseholdStatus === ''
           ? null
@@ -69,4 +84,28 @@ export function parseProfileTaxSettingsFormData(
     },
     ok: true,
   };
+}
+
+function parseOptionalMoneyAmount(rawValue: FormDataEntryValue | null) {
+  if (rawValue === null) {
+    return null;
+  }
+
+  if (typeof rawValue !== 'string') {
+    return false;
+  }
+
+  const normalizedValue = rawValue.trim().replace(/\s/g, '').replace(',', '.');
+
+  if (normalizedValue === '') {
+    return null;
+  }
+
+  if (!/^\d+(\.\d{1,2})?$/.test(normalizedValue)) {
+    return false;
+  }
+
+  const [wholePart, decimalPart = ''] = normalizedValue.split('.');
+
+  return `${wholePart}.${decimalPart.padEnd(2, '0')}`;
 }

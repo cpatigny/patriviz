@@ -171,6 +171,8 @@ export default async function DashboardPage() {
     ]) ?? [],
   );
   const taxProfile = createPortfolioTaxProfile({
+    taxCapitalLossCarryforwardAmount:
+      currentProfile.profile.taxCapitalLossCarryforwardAmount,
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });

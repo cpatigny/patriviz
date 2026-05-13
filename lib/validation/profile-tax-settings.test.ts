@@ -14,6 +14,7 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
+        taxCapitalLossCarryforwardAmount: null,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
       },
@@ -27,6 +28,7 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
+        taxCapitalLossCarryforwardAmount: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.couple,
         taxMarginalIncomeRate: null,
       },
@@ -41,6 +43,7 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
+        taxCapitalLossCarryforwardAmount: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.single,
         taxMarginalIncomeRate: TAX_MARGINAL_INCOME_RATES.rate30,
       },
@@ -64,6 +67,30 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       code: 'INVALID_TAX_MARGINAL_INCOME_RATE',
+      ok: false,
+    });
+  });
+
+  it('normalizes optional capital loss carryforward amounts', () => {
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardAmount', '1 234,5');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      data: {
+        taxCapitalLossCarryforwardAmount: '1234.50',
+        taxHouseholdStatus: null,
+        taxMarginalIncomeRate: null,
+      },
+      ok: true,
+    });
+  });
+
+  it('rejects invalid capital loss carryforward amounts', () => {
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardAmount', '-10.00');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD',
       ok: false,
     });
   });

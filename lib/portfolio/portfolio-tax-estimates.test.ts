@@ -23,6 +23,7 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioAccountTaxCalculationMethod,
+  createPortfolioTaxProfile,
   createPortfolioUnrealizedGainTaxCalculationMethod,
   summarizeEmployeeSavingsFiscalHistory,
   summarizeCryptoFiscalHistory,
@@ -34,18 +35,21 @@ import {
 const estimateDate = new Date('2026-05-10T00:00:00.000Z');
 const singleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardCents: 0,
   frenchTaxResident: true,
   householdStatus: 'single',
   marginalIncomeTaxRate: null,
 } as const satisfies PortfolioTaxProfile;
 const coupleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardCents: 0,
   frenchTaxResident: true,
   householdStatus: 'couple',
   marginalIncomeTaxRate: null,
 } as const satisfies PortfolioTaxProfile;
 const tmi30TaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardCents: 0,
   frenchTaxResident: true,
   householdStatus: 'single',
   marginalIncomeTaxRate: 0.3,
@@ -56,6 +60,20 @@ const taxExplanationFixture = {
 };
 
 describe('portfolio tax estimates', () => {
+  it('builds the tax profile with normalized capital loss carryforwards', () => {
+    expect(
+      createPortfolioTaxProfile({
+        taxCapitalLossCarryforwardAmount: '1234.56',
+        taxHouseholdStatus: 'SINGLE',
+        taxMarginalIncomeRate: 'RATE_30',
+      }),
+    ).toMatchObject({
+      capitalLossCarryforwardCents: 123456,
+      householdStatus: 'single',
+      marginalIncomeTaxRate: 0.3,
+    });
+  });
+
   it('estimates PEA tax with PFU before five years', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
@@ -531,6 +549,66 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 15700,
       status: 'estimated',
       taxableGainCents: 50000,
+    });
+  });
+
+  it('applies profile capital loss carryforward to measurable CTO gains', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1600.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxProfile: {
+          ...singleTaxProfile,
+          capitalLossCarryforwardCents: 30000,
+        },
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 153720,
+      estimatedTaxCents: 6280,
+      status: 'estimated',
+      taxableGainCents: 20000,
+    });
+  });
+
+  it('clamps CTO tax to zero when capital loss carryforward covers the gain', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1600.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxProfile: {
+          ...singleTaxProfile,
+          capitalLossCarryforwardCents: 50000,
+        },
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 160000,
+      estimatedTaxCents: 0,
+      status: 'estimated',
+      taxableGainCents: 0,
     });
   });
 
@@ -3001,6 +3079,26 @@ describe('portfolio tax estimates', () => {
       afterTaxGainCents: 2086263,
       estimatedTaxCents: 954937,
       grossGainCents: 3041200,
+    });
+  });
+
+  it('applies profile capital loss carryforward to displayed CTO unrealized gains', () => {
+    expect(
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        openedAt: new Date('2021-01-01T00:00:00.000Z'),
+        taxProfile: {
+          ...singleTaxProfile,
+          capitalLossCarryforwardCents: 30000,
+        },
+        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+      }),
+    ).toMatchObject({
+      afterTaxGainCents: 43720,
+      estimatedTaxCents: 6280,
+      grossGainCents: 50000,
+      status: 'estimated',
     });
   });
 

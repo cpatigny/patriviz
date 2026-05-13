@@ -16,6 +16,7 @@ type RequireCurrentProfileMock = () => Promise<{
   profile: {
     displayName: string | null;
     id: string;
+    taxCapitalLossCarryforwardAmount: string | null;
     taxHouseholdStatus: TaxHouseholdStatus | null;
     taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
   };
@@ -23,6 +24,7 @@ type RequireCurrentProfileMock = () => Promise<{
 }>;
 type UpdateProfileTaxSettingsMock = (input: {
   profileId: string;
+  taxCapitalLossCarryforwardAmount: string | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
@@ -50,6 +52,7 @@ describe('updateProfileTaxSettingsAction', () => {
   const initialState: ProfileTaxSettingsFormState = {
     message: null,
     status: 'idle',
+    taxCapitalLossCarryforwardAmountError: null,
     taxHouseholdStatusError: null,
     taxMarginalIncomeRateError: null,
   };
@@ -61,19 +64,11 @@ describe('updateProfileTaxSettingsAction', () => {
   });
 
   it('updates the current profile tax settings', async () => {
-    requireCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-        taxHouseholdStatus: null,
-        taxMarginalIncomeRate: null,
-      },
-      userId: 'user-1',
-    });
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
     const formData = new FormData();
     formData.set('taxHouseholdStatus', 'COUPLE');
     formData.set('taxMarginalIncomeRate', 'RATE_30');
+    formData.set('taxCapitalLossCarryforwardAmount', '1234,50');
 
     const { updateProfileTaxSettingsAction } = await import('./actions');
 
@@ -82,11 +77,13 @@ describe('updateProfileTaxSettingsAction', () => {
     ).resolves.toMatchObject({
       message: 'Paramètres fiscaux mis à jour.',
       status: 'success',
+      taxCapitalLossCarryforwardAmountError: null,
       taxHouseholdStatusError: null,
       taxMarginalIncomeRateError: null,
     });
     expect(updateProfileTaxSettingsMock).toHaveBeenCalledWith({
       profileId: 'profile-1',
+      taxCapitalLossCarryforwardAmount: '1234.50',
       taxHouseholdStatus: 'COUPLE',
       taxMarginalIncomeRate: 'RATE_30',
     });
@@ -96,16 +93,7 @@ describe('updateProfileTaxSettingsAction', () => {
   });
 
   it('rejects invalid household statuses before writing', async () => {
-    requireCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-        taxHouseholdStatus: null,
-        taxMarginalIncomeRate: null,
-      },
-      userId: 'user-1',
-    });
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
     const formData = new FormData();
     formData.set('taxHouseholdStatus', 'FAMILY');
 
@@ -115,6 +103,7 @@ describe('updateProfileTaxSettingsAction', () => {
       updateProfileTaxSettingsAction(initialState, formData),
     ).resolves.toMatchObject({
       status: 'error',
+      taxCapitalLossCarryforwardAmountError: null,
       taxHouseholdStatusError: 'Sélectionnez une option valide.',
       taxMarginalIncomeRateError: null,
     });
@@ -122,16 +111,7 @@ describe('updateProfileTaxSettingsAction', () => {
   });
 
   it('rejects invalid marginal income tax rates before writing', async () => {
-    requireCurrentProfileMock.mockResolvedValue({
-      email: 'owner@example.com',
-      profile: {
-        displayName: 'Owner',
-        id: 'profile-1',
-        taxHouseholdStatus: null,
-        taxMarginalIncomeRate: null,
-      },
-      userId: 'user-1',
-    });
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
     const formData = new FormData();
     formData.set('taxMarginalIncomeRate', 'RATE_99');
 
@@ -141,9 +121,45 @@ describe('updateProfileTaxSettingsAction', () => {
       updateProfileTaxSettingsAction(initialState, formData),
     ).resolves.toMatchObject({
       status: 'error',
+      taxCapitalLossCarryforwardAmountError: null,
       taxHouseholdStatusError: null,
       taxMarginalIncomeRateError: 'Sélectionnez une option valide.',
     });
     expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
   });
+
+  it('rejects invalid capital loss carryforwards before writing', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardAmount', '12.345');
+
+    const { updateProfileTaxSettingsAction } = await import('./actions');
+
+    await expect(
+      updateProfileTaxSettingsAction(initialState, formData),
+    ).resolves.toMatchObject({
+      status: 'error',
+      taxCapitalLossCarryforwardAmountError:
+        'Saisissez un montant positif avec deux décimales au maximum.',
+      taxHouseholdStatusError: null,
+      taxMarginalIncomeRateError: null,
+    });
+    expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
+  });
 });
+
+function createCurrentProfileMock(): Awaited<
+  ReturnType<RequireCurrentProfileMock>
+> {
+  return {
+    email: 'owner@example.com',
+    profile: {
+      displayName: 'Owner',
+      id: 'profile-1',
+      taxCapitalLossCarryforwardAmount: null,
+      taxHouseholdStatus: null,
+      taxMarginalIncomeRate: null,
+    },
+    userId: 'user-1',
+  };
+}

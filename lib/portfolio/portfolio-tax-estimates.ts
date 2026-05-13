@@ -93,6 +93,7 @@ export type TaxHouseholdStatus = 'single' | 'couple';
  */
 export type PortfolioTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax';
+  capitalLossCarryforwardCents: number;
   frenchTaxResident: true;
   householdStatus: TaxHouseholdStatus | null;
   marginalIncomeTaxRate: number | null;
@@ -329,6 +330,7 @@ const TAX_ESTIMATE_SCENARIO: TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 
 export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
   capitalIncomeTaxRegime: 'flat_tax',
+  capitalLossCarryforwardCents: 0,
   frenchTaxResident: true,
   householdStatus: null,
   marginalIncomeTaxRate: null,
@@ -341,16 +343,23 @@ export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
  * @returns Minimal tax profile used by portfolio tax estimates.
  */
 export function createPortfolioTaxProfile(input?: {
+  taxCapitalLossCarryforwardAmount?: string | null | undefined;
   taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
   taxMarginalIncomeRate?: TaxMarginalIncomeRate | null | undefined;
 }): PortfolioTaxProfile {
   const marginalIncomeTaxRate = input?.taxMarginalIncomeRate
     ? getTaxMarginalIncomeRateValue(input.taxMarginalIncomeRate)
     : null;
+  const capitalLossCarryforwardCents = input?.taxCapitalLossCarryforwardAmount
+    ? clampNonNegativeCents(
+        moneyAmountToCents(input.taxCapitalLossCarryforwardAmount),
+      )
+    : 0;
 
   if (input?.taxHouseholdStatus === 'COUPLE') {
     return {
       ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+      capitalLossCarryforwardCents,
       householdStatus: 'couple',
       marginalIncomeTaxRate,
     };
@@ -359,6 +368,7 @@ export function createPortfolioTaxProfile(input?: {
   if (input?.taxHouseholdStatus === 'SINGLE') {
     return {
       ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+      capitalLossCarryforwardCents,
       householdStatus: 'single',
       marginalIncomeTaxRate,
     };
@@ -366,6 +376,7 @@ export function createPortfolioTaxProfile(input?: {
 
   return {
     ...DEFAULT_PORTFOLIO_TAX_PROFILE,
+    capitalLossCarryforwardCents,
     marginalIncomeTaxRate,
   };
 }
@@ -832,6 +843,28 @@ function createTaxCalculationMethod({
     taxableGainCents,
     warnings,
   };
+}
+
+function addBrokerageCapitalLossCarryforwardCalculationInput(
+  calculationInputs: PortfolioTaxCalculationInput[],
+  accountKind: PortfolioAccountKind,
+  taxProfile: PortfolioTaxProfile | undefined,
+) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage ||
+    !taxProfile ||
+    taxProfile.capitalLossCarryforwardCents <= 0
+  ) {
+    return calculationInputs;
+  }
+
+  return [
+    ...calculationInputs,
+    {
+      amountCents: taxProfile.capitalLossCarryforwardCents,
+      label: 'Moins-values mobilières reportables renseignées',
+    },
+  ];
 }
 
 function getRuleIsEffectiveOnEstimateDate({
@@ -1389,14 +1422,27 @@ function createInvestmentTaxLotCostBasisWarnings(
   input: PortfolioAccountTaxEstimateInput,
   taxLotGain: Extract<TaxLotGainResult, { status: 'complete' }>,
 ) {
+  const hasCapitalLossCarryforward =
+    (input.taxProfile?.capitalLossCarryforwardCents ?? 0) > 0;
+
   return [
     taxLotGain.usedFifoCostBasis
       ? 'Prix de revient CTO calculé en FIFO depuis l’historique fiscal disponible.'
       : 'Prix de revient issu de l’historique fiscal disponible.',
     hasBrokerageDisposalTaxLots(input)
-      ? 'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables hors compte ne sont pas prises en compte.'
+      ? getBrokerageDisposalTaxLotWarning(hasCapitalLossCarryforward)
       : null,
   ].filter((warning): warning is string => warning !== null);
+}
+
+function getBrokerageDisposalTaxLotWarning(
+  hasCapitalLossCarryforward: boolean,
+) {
+  if (hasCapitalLossCarryforward) {
+    return 'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables renseignées dans le profil réduisent l’assiette taxable estimée.';
+  }
+
+  return 'Les cessions CTO déjà renseignées ajustent le PRU restant ; les moins-values reportables hors compte ne sont pas prises en compte.';
 }
 
 function hasBrokerageDisposalTaxLots(input: PortfolioAccountTaxEstimateInput) {
@@ -1487,7 +1533,11 @@ function createInvestmentMeasurableTaxEstimate({
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
-    calculationInputs,
+    calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
+      calculationInputs,
+      input.accountKind,
+      input.taxProfile,
+    ),
     confidence:
       statusWhenMeasurable === 'partial' ? 'low' : taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -3289,6 +3339,7 @@ function calculateLifeInsuranceTaxOnGain({
 
 function calculateFlatTaxOnGain({
   accountKind,
+  taxProfile,
   taxableGainCents,
   warnings,
 }: Pick<
@@ -3298,8 +3349,14 @@ function calculateFlatTaxOnGain({
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
+  const taxableGainAfterCarryforwardCents =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
+      ? clampNonNegativeCents(
+          taxableGainCents - taxProfile.capitalLossCarryforwardCents,
+        )
+      : taxableGainCents;
   const estimatedTaxCents = applyTaxRate(
-    taxableGainCents,
+    taxableGainAfterCarryforwardCents,
     rule.totalFlatTaxRate,
   );
 
@@ -3314,8 +3371,14 @@ function calculateFlatTaxOnGain({
     ruleLabel: getFlatTaxRuleLabel(accountKind),
     status: warnings.length > 0 ? 'partial' : 'estimated',
     taxExplanation: getAccountTaxExplanation(accountKind),
-    taxableGainCents,
-    warnings,
+    taxableGainCents: taxableGainAfterCarryforwardCents,
+    warnings:
+      taxableGainAfterCarryforwardCents !== taxableGainCents
+        ? [
+            `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(Math.min(taxableGainCents, taxProfile.capitalLossCarryforwardCents))} €.`,
+            ...warnings,
+          ]
+        : warnings,
   };
 }
 
@@ -3369,8 +3432,10 @@ function calculateLifeInsuranceUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
-    calculationInputs: getUnrealizedGainCalculationInputs(
-      input.unrealizedGainLoss,
+    calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
+      getUnrealizedGainCalculationInputs(input.unrealizedGainLoss),
+      input.accountKind,
+      input.taxProfile,
     ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,
@@ -3453,8 +3518,10 @@ function calculateBrokerageUnrealizedGainTaxEstimate(
     confidence: taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossGainCents,
-    calculationInputs: getUnrealizedGainCalculationInputs(
-      input.unrealizedGainLoss,
+    calculationInputs: addBrokerageCapitalLossCarryforwardCalculationInput(
+      getUnrealizedGainCalculationInputs(input.unrealizedGainLoss),
+      input.accountKind,
+      input.taxProfile,
     ),
     missingInputs: taxOnGain.missingInputs,
     ruleId: taxOnGain.ruleId,

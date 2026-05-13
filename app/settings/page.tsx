@@ -153,6 +153,9 @@ export default async function SettingsPage() {
 
             <div className="px-6 py-6">
               <ProfileTaxSettingsForm
+                taxCapitalLossCarryforwardAmount={
+                  currentProfile.profile.taxCapitalLossCarryforwardAmount
+                }
                 taxHouseholdStatus={currentProfile.profile.taxHouseholdStatus}
                 taxMarginalIncomeRate={
                   currentProfile.profile.taxMarginalIncomeRate

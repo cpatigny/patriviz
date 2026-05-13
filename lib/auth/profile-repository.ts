@@ -11,6 +11,7 @@ import type {
 
 export type UpdateProfileTaxSettingsInput = {
   profileId: string;
+  taxCapitalLossCarryforwardAmount: string | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 };
@@ -29,11 +30,13 @@ export async function updatePrismaProfileTaxSettings(
       id: input.profileId,
     },
     data: {
+      taxCapitalLossCarryforwardAmount: input.taxCapitalLossCarryforwardAmount,
       taxHouseholdStatus: input.taxHouseholdStatus,
       taxMarginalIncomeRate: input.taxMarginalIncomeRate,
     },
     select: {
       id: true,
+      taxCapitalLossCarryforwardAmount: true,
       taxHouseholdStatus: true,
       taxMarginalIncomeRate: true,
     },

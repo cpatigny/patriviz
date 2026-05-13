@@ -44,6 +44,7 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
           select: {
             id: true,
             displayName: true,
+            taxCapitalLossCarryforwardAmount: true,
             taxHouseholdStatus: true,
             taxMarginalIncomeRate: true,
           },
@@ -62,7 +63,15 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
 
   return users.map((user) => ({
     accessState: resolveAccessState(user.email, allowlistedEmailSet),
-    ...user,
+    email: user.email,
+    id: user.id,
+    name: user.name,
+    profile: {
+      ...user.profile,
+      taxCapitalLossCarryforwardAmount:
+        user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
+    },
+    role: user.role,
   }));
 }
 
