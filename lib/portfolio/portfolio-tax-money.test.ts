@@ -5,6 +5,7 @@ import {
   centsToMoneyAmount,
   clampNonNegativeCents,
   clampPositiveTaxableGain,
+  decimalProductToCents,
   moneyAmountToCents,
   subtractAlreadyPaidTax,
 } from './portfolio-tax-money';
@@ -21,6 +22,12 @@ describe('portfolio tax money helpers', () => {
     expect(centsToMoneyAmount(12345)).toBe('123.45');
     expect(centsToMoneyAmount(12300)).toBe('123.00');
     expect(centsToMoneyAmount(-1007)).toBe('-10.07');
+  });
+
+  it('converts quantity and unit price products to cents', () => {
+    expect(decimalProductToCents('10', '123.45')).toBe(123450);
+    expect(decimalProductToCents('0.025', '40000.00')).toBe(100000);
+    expect(decimalProductToCents('3.33333333', '10.00')).toBe(3333);
   });
 
   it('rounds tax rates to the nearest cent', () => {

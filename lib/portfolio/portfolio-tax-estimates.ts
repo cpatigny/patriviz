@@ -44,6 +44,7 @@ import {
   centsToMoneyAmount,
   clampNonNegativeCents,
   clampPositiveTaxableGain,
+  decimalProductToCents,
   moneyAmountToCents,
   subtractAlreadyPaidTax,
 } from './portfolio-tax-money';
@@ -1635,19 +1636,24 @@ function addPositionTaxLotCostBasis({
 
   costBasis.positionIds.add(positionId);
 
-  if (taxLot.kind === 'TRANSFER_IN' && !taxLot.costBasisAmount) {
+  const taxLotCostBasisCents = getTaxLotCostBasisCents({
+    allowAmountFallback: taxLot.kind !== 'TRANSFER_IN',
+    taxLot,
+  });
+
+  if (taxLot.kind === 'TRANSFER_IN' && taxLotCostBasisCents === null) {
     costBasis.hasIncompleteIncomingTransfer = true;
     return;
   }
 
-  if (!taxLot.costBasisAmount) {
+  if (taxLotCostBasisCents === null) {
     return;
   }
 
   costBasis.byPositionId.set(
     positionId,
     (costBasis.byPositionId.get(positionId) ?? 0) +
-      moneyAmountToCents(taxLot.costBasisAmount) +
+      taxLotCostBasisCents +
       moneyAmountToCents(taxLot.feeAmount ?? '0.00'),
   );
 }
@@ -1669,14 +1675,18 @@ function subtractPositionTaxLotDisposalCostBasis({
 
   costBasis.positionIds.add(positionId);
 
-  if (!taxLot.costBasisAmount) {
+  const taxLotCostBasisCents = getTaxLotCostBasisCents({
+    allowAmountFallback: false,
+    taxLot,
+  });
+
+  if (taxLotCostBasisCents === null) {
     costBasis.hasIncompleteDisposal = true;
     return;
   }
 
   const nextCostBasisCents =
-    (costBasis.byPositionId.get(positionId) ?? 0) -
-    moneyAmountToCents(taxLot.costBasisAmount);
+    (costBasis.byPositionId.get(positionId) ?? 0) - taxLotCostBasisCents;
 
   if (nextCostBasisCents < 0) {
     costBasis.hasIncoherentCostBasis = true;
@@ -1684,6 +1694,26 @@ function subtractPositionTaxLotDisposalCostBasis({
   }
 
   costBasis.byPositionId.set(positionId, nextCostBasisCents);
+}
+
+function getTaxLotCostBasisCents({
+  allowAmountFallback,
+  taxLot,
+}: {
+  allowAmountFallback: boolean;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (taxLot.costBasisAmount) {
+    return moneyAmountToCents(taxLot.costBasisAmount);
+  }
+
+  if (taxLot.quantity && taxLot.unitPrice) {
+    return decimalProductToCents(taxLot.quantity, taxLot.unitPrice);
+  }
+
+  return allowAmountFallback && taxLot.amount
+    ? moneyAmountToCents(taxLot.amount)
+    : null;
 }
 
 function isActiveCostBasisTaxLot({

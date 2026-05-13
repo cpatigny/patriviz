@@ -676,6 +676,66 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('uses CTO fiscal history quantity and unit price when cost basis is missing', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1800.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '0.00',
+            costBasisAmount: null,
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '10',
+            unitPrice: '100.00',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 164928,
+      calculationInputs: [
+        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 102000, label: 'Prix de revient retenu' },
+      ],
+      estimatedTaxCents: 15072,
+      status: 'estimated',
+      taxableGainCents: 48000,
+    });
+  });
+
+  it('uses incoming transfer quantity and unit price as CTO cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1500.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '0.00',
+            costBasisAmount: null,
+            kind: 'TRANSFER_IN',
+            quantity: '10',
+            unitPrice: '100.00',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      estimatedTaxCents: 15700,
+      status: 'estimated',
+      taxableGainCents: 50000,
+    });
+  });
+
   it('ignores future CTO fiscal history when estimating current cost basis', () => {
     expect(
       calculatePortfolioAccountTaxEstimate({
@@ -762,6 +822,41 @@ describe('portfolio tax estimates', () => {
             quantity: null,
           }),
         ],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 129208,
+      estimatedTaxCents: 8792,
+      status: 'estimated',
+      taxableGainCents: 28000,
+    });
+  });
+
+  it('uses disposal quantity and unit price to reduce remaining CTO cost basis', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '480.00',
+            costBasisAmount: null,
+            kind: 'SECURITY_DISPOSAL',
+            quantity: '4',
+            unitPrice: '100.00',
+          }),
+        ],
+        transactions: [],
         valuationSnapshots: [createSnapshot({ value: '900.00' })],
       }),
     ).toMatchObject({

@@ -177,4 +177,5 @@ npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import d
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import flags unknown position"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import preserves historical"
+npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "employee savings fiscal import"
 ```

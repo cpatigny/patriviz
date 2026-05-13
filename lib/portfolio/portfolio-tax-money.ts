@@ -23,6 +23,20 @@ export function moneyAmountToCents(amount: string): number {
 }
 
 /**
+ * Converts a decimal quantity multiplied by a decimal unit price to cents.
+ *
+ * @param quantity Decimal quantity string.
+ * @param unitPrice Decimal unit price string.
+ * @returns Rounded product expressed in cents.
+ */
+export function decimalProductToCents(
+  quantity: string,
+  unitPrice: string,
+): number {
+  return Math.round(Number(quantity) * Number(unitPrice) * 100);
+}
+
+/**
  * Formats internal cents as the decimal money string used by UI formatters.
  *
  * @param cents Internal cent amount.
