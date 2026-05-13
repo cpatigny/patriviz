@@ -3312,6 +3312,52 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   await expect(page.getByText('3 100,00 €').first()).toBeVisible();
 });
 
+test('assurance-vie fiscal import rejects zero amounts during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'life-insurance-tax-import-zero-values-e2e@example.com',
+    name: 'Life Insurance Tax Import Zero Values E2E',
+  });
+  const lifeInsuranceAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie import valeurs nulles E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+    institution: 'Linxea',
+    openedAt: new Date('2017-01-01T00:00:00.000Z'),
+  });
+
+  await page.goto(getAccountRoute(lifeInsuranceAccount.id));
+  await page
+    .getByLabel('Nom du fichier')
+    .fill('assurance-vie-valeurs-nulles-e2e.csv');
+  await page
+    .getByLabel(/CSV assurance-vie/)
+    .fill(
+      [
+        'date;type;montant;support;note',
+        '2026-05-12;produit taxable;0,00;unités de compte;Montant nul',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(
+    page.getByText(/assurance-vie-valeurs-nulles-e2e\.csv/),
+  ).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/date, type ou montant non reconnu/i),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
 test('employee savings fiscal import can be staged, reviewed and applied from an account', async ({
   context,
   page,
@@ -3425,6 +3471,49 @@ test('employee savings fiscal import rejects payments without availability dates
   });
   await expect(page.getByText('en erreur').first()).toBeVisible();
   await expect(page.getByText(/date de disponibilit. requise/i)).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Appliquer' }),
+  ).not.toBeVisible();
+});
+
+test('employee savings fiscal import rejects zero amounts during review', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'employee-savings-tax-import-zero-values-e2e@example.com',
+    name: 'Employee Savings Tax Import Zero Values E2E',
+  });
+  const peeAccount = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEE import valeurs nulles E2E',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pee,
+    institution: 'Epsor',
+    openedAt: new Date('2019-01-01T00:00:00.000Z'),
+    taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+  });
+
+  await page.goto(getAccountRoute(peeAccount.id));
+  await page.getByLabel('Nom du fichier').fill('pee-valeurs-nulles-e2e.csv');
+  await page
+    .getByLabel(/CSV épargne salariale/)
+    .fill(
+      [
+        'date;type;montant;date de disponibilité;note',
+        '2026-01-10;versement;0,00;2031-01-10;Montant nul',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await page.waitForTimeout(1000);
+  await page.reload();
+
+  await expect(page.getByText(/pee-valeurs-nulles-e2e\.csv/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('en erreur').first()).toBeVisible();
+  await expect(
+    page.getByText(/date, type ou montant non reconnu/i),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
   ).not.toBeVisible();
