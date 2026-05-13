@@ -176,6 +176,14 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getAllByText(/Source consultée le 11\/05\/2026/i).length,
     ).toBeGreaterThan(0);
+
+    fireEvent.click(taxDetailsButtons[1]!);
+    expect(
+      screen.getAllByText('Valeur retenue des positions et supports').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('Prix de revient retenu').length,
+    ).toBeGreaterThan(0);
   });
 
   it('uses specific fiscal history labels in method drawers', () => {
@@ -555,6 +563,13 @@ const accountUnrealizedGainLossFixture = {
 const accountUnrealizedGainTaxEstimateFixture: PortfolioUnrealizedGainTaxEstimate =
   {
     afterTaxGainCents: 40000,
+    calculationInputs: [
+      {
+        amountCents: 120000,
+        label: 'Valeur retenue des positions et supports',
+      },
+      { amountCents: 70000, label: 'Prix de revient retenu' },
+    ],
     confidence: 'medium',
     estimatedTaxCents: 10000,
     grossGainCents: 50000,
