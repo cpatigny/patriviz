@@ -129,6 +129,7 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('npm run check:tax-rules');
     expect(workflow).toContain('Données à compléter');
     expect(workflow).toContain('npm run test:run');
+    expect(workflow).toContain('npm run test:e2e:fiscal');
   });
 
   it('documents manual fiscal QA scenarios', async () => {
@@ -147,6 +148,7 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('npm run check:tax-rules');
     expect(guide).toContain('PEE/PERCO');
     expect(guide).toContain('npm run test:run');
+    expect(guide).toContain('npm run test:e2e:fiscal');
   });
 
   it('keeps PFU 2026 rate components consistent', () => {

@@ -49,6 +49,7 @@ Pour un changement fiscal, lancer au minimum :
 npm run check:fiscal
 npm run check:tax-rules
 npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
+npm run test:e2e:fiscal
 npm run typecheck
 npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio-tax-rules.ts
 ```

@@ -3055,7 +3055,7 @@ test('crypto fiscal import with invalid rows can be reviewed and ignored', async
   await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toContainText(
     'ignoré',
   );
-  await expect(page.getByText('ignorée')).toBeVisible();
+  await expect(page.getByText('ignorée', { exact: true })).toBeVisible();
 });
 
 test('crypto fiscal import can ignore one invalid row and apply remaining ready rows', async ({
@@ -3104,7 +3104,7 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
   await page.waitForTimeout(1000);
   await page.reload();
 
-  await expect(page.getByText('ignorée')).toBeVisible();
+  await expect(page.getByText('ignorée', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
   await page.reload();
@@ -3112,6 +3112,6 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
   await expect(page.getByText(/crypto-mixed-e2e\.csv/)).toContainText(
     'appliqué',
   );
-  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
   await expect(page.getByText('Acquisition crypto').nth(1)).toBeVisible();
 });

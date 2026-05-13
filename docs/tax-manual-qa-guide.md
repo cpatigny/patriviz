@@ -181,6 +181,7 @@ npm run check:encoding
 npm run check:fiscal
 npm run check:tax-rules
 npm run test:run
+npm run test:e2e:fiscal
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"

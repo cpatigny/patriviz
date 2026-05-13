@@ -144,6 +144,7 @@ npm run check:tax-rules
 
 ```bash
 npm run check:fiscal
+npm run test:e2e:fiscal
 ```
 
 ### Integration tests
