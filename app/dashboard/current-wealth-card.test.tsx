@@ -311,7 +311,7 @@ describe('CurrentWealthCard', () => {
               },
               taxableGainCents: null,
               warnings: [
-                'Non estimable pour l’instant : la sortie en rente PER n’est pas encore modélisée. Le calcul dépend notamment du type de rente, de l’âge au moment de la sortie et du régime fiscal des versements.',
+                'Non estimable : la sortie en rente PER nécessite les paramètres réels de rente viagère, l’âge au premier versement et le régime fiscal des versements.',
               ],
             },
           ],
@@ -327,7 +327,7 @@ describe('CurrentWealthCard', () => {
 
     expect(screen.queryByText(/mode de sortie inconnu/i)).toBeNull();
     expect(
-      screen.getByText(/la sortie en rente PER n’est pas encore modélisée/i),
+      screen.getByText(/sortie en rente PER nécessite les paramètres réels/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });
@@ -576,7 +576,7 @@ describe('CurrentWealthCard', () => {
               afterTaxValueCents: null,
               missingInputs: [],
               warnings: [
-                'Non estimable pour l’instant : la sortie PER n’est pas encore modélisée.',
+                'Non estimable : ce mode de sortie PER nécessite des règles de sortie plus précises.',
               ],
             }),
           ],
@@ -590,7 +590,7 @@ describe('CurrentWealthCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(
-      screen.getByText(/la sortie PER n’est pas encore modélisée/i),
+      screen.getByText(/mode de sortie PER nécessite des règles de sortie/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
   });

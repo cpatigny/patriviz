@@ -3194,7 +3194,7 @@ describe('portfolio tax estimates', () => {
       status: 'not_estimable',
     });
     expect(estimate.warnings.join(' ')).toContain(
-      'ce type de sortie en rente PER n’est pas encore modélisé',
+      'sortie en rente PER nécessite les paramètres réels de rente viagère',
     );
   });
 

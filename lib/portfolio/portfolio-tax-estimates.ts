@@ -4114,10 +4114,10 @@ function getNotEstimableWarning(
 
     if (missingInputs.length === 0) {
       if (input.taxExitMode === PORTFOLIO_TAX_EXIT_MODES.annuity) {
-        return 'Non estimable pour l’instant : ce type de sortie en rente PER n’est pas encore modélisé.';
+        return 'Non estimable : la sortie en rente PER nécessite les paramètres réels de rente viagère, l’âge au premier versement et le régime fiscal des versements.';
       }
 
-      return 'Non estimable pour l’instant : ce mode de sortie PER n’est pas encore modélisé.';
+      return 'Non estimable : ce mode de sortie PER nécessite des règles de sortie plus précises.';
     }
 
     if (
