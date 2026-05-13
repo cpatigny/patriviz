@@ -128,6 +128,9 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('Scénario retenu : retrait total aujourd’hui.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Méthode de calcul')).toBeInTheDocument();
     expect(
       screen.getByText('Date d’estimation : 10/05/2026'),
