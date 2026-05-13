@@ -15,13 +15,15 @@ calcul ou d’UI fiscale.
 4. Ouvrir `Voir pourquoi` ou `Voir le détail` et vérifier que les comptes
    concernés ont une raison compréhensible et un lien utile quand une action est
    possible.
-5. Vérifier que le drawer affiche `Données à compléter` quand le moteur connaît
+5. Vérifier que le drawer affiche `Fiabilité`, `Statut` et
+   `Complétude des données fiscales` pour chaque compte ou gain listé.
+6. Vérifier que le drawer affiche `Données à compléter` quand le moteur connaît
    précisément l’information manquante : PRU, mode de sortie, TMI, historique
    fiscal ou date de disponibilité.
-6. Pour un PRU incomplet, un historique crypto incomplet ou un historique
+7. Pour un PRU incomplet, un historique crypto incomplet ou un historique
    assurance-vie incomplet, vérifier que `Modifier` renvoie vers la section
    `Données fiscales utilisées pour l’estimation` du compte concerné.
-7. Si un drawer dashboard affiche une règle fiscale qui n’est pas effective à
+8. Si un drawer dashboard affiche une règle fiscale qui n’est pas effective à
    la date d’estimation, vérifier que l’avertissement de validité apparaît sans
    afficher l’identifiant technique de la règle.
 
@@ -40,6 +42,8 @@ calcul ou d’UI fiscale.
    - les entrées de calcul (`Valeur retenue`, `Prix de revient`, `Versements`,
      `Abattement`, `TMI` selon le type de compte) ;
    - les paramètres fiscaux ;
+   - la date d’estimation ;
+   - le statut, la fiabilité et la complétude ;
    - les données fiscales utilisées ;
    - les points d’attention ;
    - les sources officielles et leur date de consultation.

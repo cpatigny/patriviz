@@ -242,6 +242,9 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('Import fiscal crypto');
     expect(guide).toContain('Données fiscales utilisées pour l’estimation');
     expect(guide).toContain('Données à compléter');
+    expect(guide).toContain('Fiabilité');
+    expect(guide).toContain('Complétude des données fiscales');
+    expect(guide).toContain('date d’estimation');
     expect(guide).toContain('effective à la date d’estimation');
     expect(guide).toContain('historique fiscal du compte');
     expect(guide).toContain('npm run check:fiscal');
