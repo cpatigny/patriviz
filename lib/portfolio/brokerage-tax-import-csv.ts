@@ -85,27 +85,59 @@ function normalizeBrokerageTaxImportRecord(
 
 function normalizeBrokerageTaxLotKind(value: string) {
   const normalizedValue = normalizeCsvToken(value);
+  const compactValue = normalizedValue.replace(/[\s_-]/g, '');
 
-  if (
-    normalizedValue.includes('acquisition') ||
-    normalizedValue.includes('achat')
-  ) {
+  if (isBrokerageAcquisitionType(normalizedValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.securityAcquisition;
   }
 
-  if (
-    normalizedValue.includes('cession') ||
-    normalizedValue.includes('vente')
-  ) {
+  if (isBrokerageDisposalType(normalizedValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.securityDisposal;
   }
 
-  if (
-    normalizedValue.includes('transfert entrant') ||
-    normalizedValue.includes('apport de titres')
-  ) {
+  if (isBrokerageTransferInType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.transferIn;
   }
 
   return null;
+}
+
+function isBrokerageAcquisitionType(normalizedValue: string) {
+  return (
+    hasAnyBrokerageTypeToken(normalizedValue, [
+      'acquisition',
+      'achat',
+      'purchase',
+    ]) || normalizedValue === 'buy'
+  );
+}
+
+function isBrokerageDisposalType(normalizedValue: string) {
+  return (
+    hasAnyBrokerageTypeToken(normalizedValue, [
+      'cession',
+      'vente',
+      'disposal',
+    ]) || normalizedValue === 'sell'
+  );
+}
+
+function isBrokerageTransferInType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasAnyBrokerageTypeToken(normalizedValue, [
+      'transfert entrant',
+      'apport de titres',
+      'incoming transfer',
+    ]) || compactValue === 'transferin'
+  );
+}
+
+function hasAnyBrokerageTypeToken(
+  normalizedValue: string,
+  tokens: readonly string[],
+) {
+  return tokens.some((token) => normalizedValue.includes(token));
 }

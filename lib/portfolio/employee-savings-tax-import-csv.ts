@@ -98,24 +98,48 @@ function normalizeEmployeeSavingsTaxImportRecord(
 
 function normalizeEmployeeSavingsTaxLotKind(value: string) {
   const normalizedValue = normalizeCsvToken(value);
+  const compactValue = normalizedValue.replace(/[\s_-]/g, '');
 
-  if (
-    normalizedValue.includes('versement') ||
-    normalizedValue.includes('abondement') ||
-    normalizedValue.includes('participation') ||
-    normalizedValue.includes('interessement')
-  ) {
+  if (isEmployeeSavingsPaymentType(normalizedValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment;
   }
 
-  if (
-    normalizedValue.includes('produit') ||
-    normalizedValue.includes('gain') ||
-    normalizedValue.includes('plus-value') ||
-    normalizedValue.includes('interet')
-  ) {
+  if (isEmployeeSavingsProductType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct;
   }
 
   return null;
+}
+
+function isEmployeeSavingsPaymentType(normalizedValue: string) {
+  return hasAnyEmployeeSavingsTypeToken(normalizedValue, [
+    'versement',
+    'abondement',
+    'participation',
+    'interessement',
+    'prime',
+  ]);
+}
+
+function isEmployeeSavingsProductType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasAnyEmployeeSavingsTypeToken(normalizedValue, [
+      'produit',
+      'gain',
+      'plus-value',
+      'plus value',
+      'interet',
+      'revenu',
+    ]) || compactValue.includes('plusvalue')
+  );
+}
+
+function hasAnyEmployeeSavingsTypeToken(
+  normalizedValue: string,
+  tokens: readonly string[],
+) {
+  return tokens.some((token) => normalizedValue.includes(token));
 }

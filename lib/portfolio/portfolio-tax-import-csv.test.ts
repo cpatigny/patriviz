@@ -255,6 +255,38 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('normalizes common broker English aliases', () => {
+    expect(
+      parseBrokerageTaxImportCsv({
+        text: [
+          'Date;Type;Position;Montant;Prix de revient;Note',
+          '18/03/2026;Buy;ETF World;1200,00;1180,00;"Achat courtier"',
+          '19/03/2026;Sell;ETF World;480,00;400,00;"Vente courtier"',
+          '20/03/2026;Transfer in;ETF World;700,00;650,00;"Transfert courtier"',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityDisposal,
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.transferIn,
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('keeps CTO incoming transfers without cost basis as usable but incomplete facts', () => {
     expect(
       parseBrokerageTaxImportCsv({
@@ -372,6 +404,49 @@ describe('portfolio tax import CSV parsers', () => {
     ]);
   });
 
+  it('normalizes common assurance-vie aliases', () => {
+    expect(
+      parseLifeInsuranceTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Support;Note',
+          '2017-09-01;Versement pre-2017;5000,00;Fonds euros;Versement ancien',
+          '2026-03-18;Versement post-2017;1000,00;UC;Versement récent',
+          '2026-03-19;Plus value;800,00;UC;Gain',
+          '2026-03-20;PS;120,00;Fonds euros;Prélèvements sociaux',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium,
+          taxRegime: 'LIFE_INSURANCE_POST_2017',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct,
+          taxableProductAmount: '800.00',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid,
+          socialContributionsPaidAmount: '120.00',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+    ]);
+  });
+
   it('keeps invalid assurance-vie rows in error state with raw data', () => {
     expect(
       parseLifeInsuranceTaxImportCsv({
@@ -446,6 +521,34 @@ describe('portfolio tax import CSV parsers', () => {
           'Ligne épargne salariale invalide : date de disponibilité requise pour un versement.',
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+      }),
+    ]);
+  });
+
+  it('normalizes common employee savings aliases', () => {
+    expect(
+      parseEmployeeSavingsTaxImportCsv({
+        text: [
+          'Date;Type;Montant;Date de disponibilité;Position;Note',
+          '2026-01-10;Prime;1200,00;2031-01-10;PEE World;Prime bloquée',
+          '2026-12-31;Plus value;180,00;;PEE World;Gain estimé',
+        ].join('\n'),
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment,
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
+      }),
+      expect.objectContaining({
+        normalizedData: expect.objectContaining({
+          kind: PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct,
+          taxableProductAmount: '180.00',
+          taxRegime: 'SOCIAL_CONTRIBUTIONS_ONLY',
+        }),
+        status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
       }),
     ]);
   });

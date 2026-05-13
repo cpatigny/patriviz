@@ -82,36 +82,88 @@ function normalizeLifeInsuranceTaxImportRecord(
 
 function normalizeLifeInsuranceTaxLotKind(value: string) {
   const normalizedValue = normalizeCsvToken(value);
+  const compactValue = normalizedValue.replace(/[\s_-]/g, '');
 
-  if (normalizedValue.includes('prime') && normalizedValue.includes('avant')) {
+  if (isLifeInsurancePre2017PremiumType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium;
   }
 
-  if (
-    normalizedValue.includes('prime') &&
-    (normalizedValue.includes('apres') ||
-      normalizedValue.includes('depuis') ||
-      normalizedValue.includes('post'))
-  ) {
+  if (isLifeInsurancePost2017PremiumType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium;
   }
 
-  if (
-    normalizedValue.includes('produit') ||
-    normalizedValue.includes('gain') ||
-    normalizedValue.includes('interet')
-  ) {
+  if (isLifeInsuranceProductType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct;
   }
 
-  if (
-    normalizedValue.includes('prelevement') ||
-    normalizedValue.includes('social')
-  ) {
+  if (isLifeInsuranceSocialContributionType(normalizedValue, compactValue)) {
     return PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid;
   }
 
   return null;
+}
+
+function isLifeInsurancePre2017PremiumType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasLifeInsurancePremiumToken(normalizedValue) &&
+    (normalizedValue.includes('avant') || compactValue.includes('pre2017'))
+  );
+}
+
+function isLifeInsurancePost2017PremiumType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasLifeInsurancePremiumToken(normalizedValue) &&
+    (hasAnyLifeInsuranceTypeToken(normalizedValue, [
+      'apres',
+      'depuis',
+      'post',
+    ]) ||
+      compactValue.includes('post2017'))
+  );
+}
+
+function isLifeInsuranceProductType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasAnyLifeInsuranceTypeToken(normalizedValue, [
+      'produit',
+      'gain',
+      'interet',
+      'plus value',
+    ]) || compactValue.includes('plusvalue')
+  );
+}
+
+function isLifeInsuranceSocialContributionType(
+  normalizedValue: string,
+  compactValue: string,
+) {
+  return (
+    hasAnyLifeInsuranceTypeToken(normalizedValue, [
+      'prelevement',
+      'social',
+      'csg',
+    ]) || compactValue === 'ps'
+  );
+}
+
+function hasLifeInsurancePremiumToken(normalizedValue: string) {
+  return hasAnyLifeInsuranceTypeToken(normalizedValue, ['prime', 'versement']);
+}
+
+function hasAnyLifeInsuranceTypeToken(
+  normalizedValue: string,
+  tokens: readonly string[],
+) {
+  return tokens.some((token) => normalizedValue.includes(token));
 }
 
 function normalizeLifeInsuranceProductType(value: string) {
