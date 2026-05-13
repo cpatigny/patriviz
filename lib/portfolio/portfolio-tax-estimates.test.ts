@@ -660,31 +660,31 @@ describe('portfolio tax estimates', () => {
   });
 
   it('applies yearly profile capital loss carryforwards to measurable CTO gains', () => {
-    expect(
-      calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
-        estimatedAt: estimateDate,
-        grossValue: '1600.00',
-        openedAt: new Date('2020-01-01T00:00:00.000Z'),
-        positions: [createPosition()],
-        taxProfile: {
-          ...singleTaxProfile,
-          capitalLossCarryforwardBuckets: [
-            { amountCents: 30000, taxYear: 2024 },
-            { amountCents: 10000, taxYear: 2025 },
-          ],
-        },
-        transactions: [
-          createTransaction({
-            amount: '1000.00',
-            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
-            portfolioPositionId: 'position-1',
-            quantity: '10.00000000',
-          }),
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      estimatedAt: estimateDate,
+      grossValue: '1600.00',
+      openedAt: new Date('2020-01-01T00:00:00.000Z'),
+      positions: [createPosition()],
+      taxProfile: {
+        ...singleTaxProfile,
+        capitalLossCarryforwardBuckets: [
+          { amountCents: 30000, taxYear: 2024 },
+          { amountCents: 10000, taxYear: 2025 },
         ],
-        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
-      }),
-    ).toMatchObject({
+      },
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '10.00000000',
+        }),
+      ],
+      valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+    });
+
+    expect(estimate).toMatchObject({
       afterTaxValueCents: 156860,
       calculationInputs: [
         { amountCents: 150000, label: 'Valeur des positions retenue' },
@@ -702,6 +702,9 @@ describe('portfolio tax estimates', () => {
       status: 'partial',
       taxableGainCents: 10000,
     });
+    expect(estimate.warnings.join(' ')).toContain(
+      'Moins-values mobilières reportables retenues : 300.00 € imputés 2024 ; 100.00 € imputés 2025.',
+    );
   });
 
   it('ignores expired profile capital loss carryforwards for CTO gains', () => {
@@ -3217,24 +3220,27 @@ describe('portfolio tax estimates', () => {
   });
 
   it('applies profile capital loss carryforward to displayed CTO unrealized gains', () => {
-    expect(
-      calculatePortfolioUnrealizedGainTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
-        estimatedAt: estimateDate,
-        openedAt: new Date('2021-01-01T00:00:00.000Z'),
-        taxProfile: {
-          ...singleTaxProfile,
-          capitalLossCarryforwardCents: 30000,
-          capitalLossCarryforwardTaxYear: 2025,
-        },
-        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
-      }),
-    ).toMatchObject({
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      taxProfile: {
+        ...singleTaxProfile,
+        capitalLossCarryforwardCents: 30000,
+        capitalLossCarryforwardTaxYear: 2025,
+      },
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(estimate).toMatchObject({
       afterTaxGainCents: 43720,
       estimatedTaxCents: 6280,
       grossGainCents: 50000,
       status: 'partial',
     });
+    expect(estimate.warnings.join(' ')).toContain(
+      'Moins-values mobilières reportables retenues : 300.00 € imputés 2025.',
+    );
   });
 
   it('marks unrealized gain tax estimate partial when the source gain is partial', () => {

@@ -3469,7 +3469,9 @@ function calculateFlatTaxOnGain({
   const combinedWarnings =
     taxableGainAfterCarryforwardCents !== taxableGainCents
       ? [
-          `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(carryforwardAllocation?.allocatedCents ?? 0)} €.`,
+          ...getCapitalLossCarryforwardAllocationWarnings(
+            carryforwardAllocation,
+          ),
           ...warnings,
         ]
       : [...expiredCapitalLossCarryforwardWarnings, ...warnings];
@@ -3488,6 +3490,32 @@ function calculateFlatTaxOnGain({
     taxableGainCents: taxableGainAfterCarryforwardCents,
     warnings: combinedWarnings,
   };
+}
+
+function getCapitalLossCarryforwardAllocationWarnings(
+  carryforwardAllocation: ReturnType<
+    typeof allocateCapitalLossCarryforwards
+  > | null,
+) {
+  if (!carryforwardAllocation || carryforwardAllocation.allocatedCents <= 0) {
+    return [];
+  }
+
+  const allocationDetails = carryforwardAllocation.allocations
+    .map((allocation) => {
+      const yearLabel = allocation.taxYear ? ` ${allocation.taxYear}` : '';
+      const remainingLabel =
+        allocation.remainingCents > 0
+          ? `, ${centsToMoneyAmount(allocation.remainingCents)} € restant`
+          : '';
+
+      return `${centsToMoneyAmount(allocation.allocatedCents)} € imputés${yearLabel}${remainingLabel}`;
+    })
+    .join(' ; ');
+
+  return [
+    `Moins-values mobilières reportables retenues : ${allocationDetails}.`,
+  ];
 }
 
 function getExpiredCapitalLossCarryforwardWarnings(
