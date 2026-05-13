@@ -219,6 +219,23 @@ describe('AccountTaxImportCard', () => {
       ),
     ).toBeTruthy();
   });
+
+  it('warns when a crypto disposal import row misses global portfolio values', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[createIncompleteCryptoDisposalImportBatch()]}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('Cession')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Données crypto incomplètes : indiquez le prix total d’acquisition et la valeur du portefeuille avant cession pour éviter une estimation partielle',
+      ),
+    ).toBeTruthy();
+  });
 });
 
 function createImportBatch(): PortfolioTaxImportBatchWithRows {
@@ -301,6 +318,34 @@ function createCryptoDisposalImportBatch(): PortfolioTaxImportBatchWithRows {
             cryptoDisposal: {
               globalAcquisitionCostAmount: '5800.00',
               globalPortfolioValueBeforeDisposalAmount: '7600.00',
+            },
+          },
+          positionLabel: 'Bitcoin',
+        },
+        rawData: { Montant: '900.00' },
+        rowIndex: 1,
+        status: 'READY',
+      },
+    ],
+  };
+}
+
+function createIncompleteCryptoDisposalImportBatch(): PortfolioTaxImportBatchWithRows {
+  return {
+    ...createImportBatch(),
+    rows: [
+      {
+        errorMessage: null,
+        id: 'row-incomplete-disposal',
+        normalizedData: {
+          acquiredAt: '2026-03-18',
+          amount: '900.00',
+          feeAmount: '6.00',
+          kind: 'CRYPTO_DISPOSAL',
+          metadata: {
+            cryptoDisposal: {
+              globalAcquisitionCostAmount: null,
+              globalPortfolioValueBeforeDisposalAmount: null,
             },
           },
           positionLabel: 'Bitcoin',

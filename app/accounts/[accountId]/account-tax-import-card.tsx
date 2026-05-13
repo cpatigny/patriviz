@@ -758,6 +758,7 @@ function formatCryptoDisposalTaxImportFiscalDetails(
   normalizedData: ReturnType<typeof readNormalizedImportData>,
 ) {
   return [
+    formatMissingCryptoDisposalPortfolioDetail(normalizedData),
     normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
     normalizedData.unitPrice
       ? `Prix unitaire : ${normalizedData.unitPrice}`
@@ -771,6 +772,20 @@ function formatCryptoDisposalTaxImportFiscalDetails(
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function formatMissingCryptoDisposalPortfolioDetail(
+  normalizedData: ReturnType<typeof readNormalizedImportData>,
+) {
+  if (
+    normalizedData.kind !== 'CRYPTO_DISPOSAL' ||
+    (normalizedData.globalAcquisitionCostAmount &&
+      normalizedData.globalPortfolioValueBeforeDisposalAmount)
+  ) {
+    return null;
+  }
+
+  return 'Données crypto incomplètes : indiquez le prix total d’acquisition et la valeur du portefeuille avant cession pour éviter une estimation partielle';
 }
 
 function formatGenericTaxImportFiscalDetails(
