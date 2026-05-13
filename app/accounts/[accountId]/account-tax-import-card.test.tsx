@@ -99,6 +99,11 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByLabelText(/CSV assurance-vie/)).toBeTruthy();
     expect(screen.getByText('Import CSV assurance-vie')).toBeTruthy();
     expect(screen.getByText('Produit taxable')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Régime : assurance-vie avant 27/09/2017 · Support : unités de compte',
+      ),
+    ).toBeTruthy();
   });
 
   it('hides unsupported account kinds', () => {
@@ -346,6 +351,7 @@ function createLifeInsuranceImportBatch(): PortfolioTaxImportBatchWithRows {
           kind: 'LIFE_INSURANCE_PRODUCT',
           productType: 'UNIT_LINKED',
           taxableProductAmount: '800.00',
+          taxRegime: 'LIFE_INSURANCE_PRE_2017',
         },
         rawData: { Montant: '800.00' },
         rowIndex: 1,

@@ -701,6 +701,8 @@ function readNormalizedImportData(value: unknown) {
       globalPortfolioValueBeforeDisposalAmount: null,
       kind: null,
       positionLabel: null,
+      productType: null,
+      taxRegime: null,
     };
   }
   const cryptoDisposalMetadata = readCryptoDisposalMetadata(value.metadata);
@@ -718,26 +720,89 @@ function readNormalizedImportData(value: unknown) {
     ),
     kind: readStringValue(value.kind),
     positionLabel: readStringValue(value.positionLabel),
+    productType: readStringValue(value.productType),
+    taxRegime: readStringValue(value.taxRegime),
   };
 }
 
 function formatTaxImportFiscalDetails(
   normalizedData: ReturnType<typeof readNormalizedImportData>,
 ) {
-  if (normalizedData.kind !== 'CRYPTO_DISPOSAL') {
-    return '—';
+  if (normalizedData.kind === 'CRYPTO_DISPOSAL') {
+    return [
+      normalizedData.globalAcquisitionCostAmount
+        ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
+        : null,
+      normalizedData.globalPortfolioValueBeforeDisposalAmount
+        ? `Valeur avant cession : ${normalizedData.globalPortfolioValueBeforeDisposalAmount}`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
-  return [
-    normalizedData.globalAcquisitionCostAmount
-      ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
+  const details = [
+    normalizedData.taxRegime
+      ? `Régime : ${formatTaxImportRegime(normalizedData.taxRegime)}`
       : null,
-    normalizedData.globalPortfolioValueBeforeDisposalAmount
-      ? `Valeur avant cession : ${normalizedData.globalPortfolioValueBeforeDisposalAmount}`
+    normalizedData.productType
+      ? `Support : ${formatTaxImportProductType(normalizedData.productType)}`
       : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  ].filter(Boolean);
+
+  return details.length > 0 ? details.join(' · ') : '—';
+}
+
+function formatTaxImportRegime(taxRegime: string) {
+  switch (taxRegime) {
+    case 'CAPITAL_GAINS':
+      return 'plus-values';
+    case 'DEDUCTED_CONTRIBUTION':
+      return 'versements déduits';
+    case 'EMPLOYEE_SAVINGS_LOCKED':
+      return 'épargne salariale bloquée';
+    case 'EXEMPT':
+      return 'exonéré';
+    case 'LIFE_INSURANCE_POST_2017':
+      return 'assurance-vie depuis 27/09/2017';
+    case 'LIFE_INSURANCE_PRE_2017':
+      return 'assurance-vie avant 27/09/2017';
+    case 'NON_DEDUCTED_CONTRIBUTION':
+      return 'versements non déduits';
+    case 'PFU':
+      return 'PFU';
+    case 'SOCIAL_CONTRIBUTIONS_ONLY':
+      return 'prélèvements sociaux seuls';
+    case 'UNKNOWN':
+      return 'inconnu';
+    default:
+      return taxRegime;
+  }
+}
+
+function formatTaxImportProductType(productType: string) {
+  switch (productType) {
+    case 'CRYPTO_ASSET':
+      return 'crypto';
+    case 'EMPLOYEE_SAVINGS_UNIT':
+      return 'épargne salariale';
+    case 'EURO_FUND':
+      return 'fonds euros';
+    case 'FUND':
+      return 'fonds';
+    case 'RETIREMENT_COMPARTMENT':
+      return 'compartiment retraite';
+    case 'SECURITY':
+      return 'titres';
+    case 'UNIT_LINKED':
+      return 'unités de compte';
+    case 'CASH':
+      return 'espèces';
+    case 'OTHER':
+      return 'autre';
+    default:
+      return productType;
+  }
 }
 
 function readCryptoDisposalMetadata(value: unknown) {
