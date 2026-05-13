@@ -175,6 +175,15 @@ function getCreateTaxHistoryErrorState(
     });
   }
 
+  if (code === CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredDate) {
+    return actionErrorState({
+      amountError: null,
+      dateError: 'Renseignez une date de disponibilité.',
+      message: 'Renseignez une date de disponibilité.',
+      quantityError: null,
+    });
+  }
+
   if (
     code === CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidAmount ||
     code === CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredAmount

@@ -55,6 +55,30 @@ describe('portfolio tax history validation', () => {
     });
   });
 
+  it('requires availability date for employee savings payments', () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'EMPLOYEE_SAVINGS_PAYMENT');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('amount', '1000.00');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredDate,
+      ok: false,
+    });
+
+    formData.set('availableAt', '2031-05-10');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(formData)).toEqual({
+      data: expect.objectContaining({
+        availableAt: new Date('2031-05-10T00:00:00.000Z'),
+        kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+      }),
+      ok: true,
+    });
+  });
+
   it('rejects invalid dates and quantities', () => {
     const invalidDateFormData = new FormData();
 

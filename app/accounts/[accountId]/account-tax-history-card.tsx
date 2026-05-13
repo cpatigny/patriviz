@@ -148,6 +148,7 @@ function AccountTaxHistoryForm({
     getDefaultProductType(kindOptions[0]?.kind ?? ''),
   );
   const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
+  const [availableAt, setAvailableAt] = useState('');
   const [amount, setAmount] = useState('');
   const [feeAmount, setFeeAmount] = useState('');
   const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
@@ -172,6 +173,7 @@ function AccountTaxHistoryForm({
     onSuccess: () => {
       queueMicrotask(() => {
         setAmount('');
+        setAvailableAt('');
         setFeeAmount('');
         setGlobalAcquisitionCostAmount('');
         setGlobalPortfolioValueBeforeDisposalAmount('');
@@ -218,6 +220,7 @@ function AccountTaxHistoryForm({
           setSelectedKind(nextKind);
           setSelectedProductType(getDefaultProductType(nextKind));
           setAmount('');
+          setAvailableAt('');
           setFeeAmount('');
           setGlobalAcquisitionCostAmount('');
           setGlobalPortfolioValueBeforeDisposalAmount('');
@@ -244,6 +247,14 @@ function AccountTaxHistoryForm({
           {state.dateError}
         </p>
       ) : null}
+
+      <AvailabilityDateField
+        dateError={state.dateError}
+        disabled={disabled}
+        kind={selectedKind}
+        onValueChange={setAvailableAt}
+        value={availableAt}
+      />
 
       {requiresPosition(selectedKind) ? (
         <PositionField
@@ -678,6 +689,49 @@ function QuantityField({
   );
 }
 
+function AvailabilityDateField({
+  dateError,
+  disabled,
+  kind,
+  onValueChange,
+  value,
+}: {
+  dateError: string | null;
+  disabled: boolean;
+  kind: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  const availabilityDateId = useId();
+
+  if (!requiresAvailabilityDate(kind)) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2">
+      <PortfolioDateField
+        ariaLabel="Date de disponibilité"
+        describedBy={dateError ? `${availabilityDateId}-error` : undefined}
+        disabled={disabled}
+        hiddenInputName="availableAt"
+        invalid={Boolean(dateError)}
+        label="Date de disponibilité"
+        value={value}
+        onChange={onValueChange}
+      />
+      {dateError ? (
+        <p
+          id={`${availabilityDateId}-error`}
+          className="text-sm text-destructive"
+        >
+          {dateError}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function AccountTaxHistoryList({
   accountId,
   readOnly,
@@ -784,6 +838,9 @@ function EditTaxHistoryForm({
   const [acquiredAt, setAcquiredAt] = useState(
     getDateInputValue(taxLot.acquiredAt),
   );
+  const [availableAt, setAvailableAt] = useState(
+    taxLot.availableAt ? getDateInputValue(taxLot.availableAt) : '',
+  );
   const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
   const [feeAmount, setFeeAmount] = useState(taxLot.feeAmount ?? '');
   const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
@@ -856,6 +913,14 @@ function EditTaxHistoryForm({
           {state.dateError}
         </p>
       ) : null}
+
+      <AvailabilityDateField
+        dateError={state.dateError}
+        disabled={pending}
+        kind={taxLot.kind}
+        onValueChange={setAvailableAt}
+        value={availableAt}
+      />
 
       <AmountField
         disabled={pending}
@@ -1121,6 +1186,10 @@ function requiresQuantity(kind: string) {
     kind === PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition ||
     kind === PORTFOLIO_TAX_LOT_KINDS.transferIn
   );
+}
+
+function requiresAvailabilityDate(kind: string) {
+  return kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment;
 }
 
 function supportsFeeAmount(kind: string) {

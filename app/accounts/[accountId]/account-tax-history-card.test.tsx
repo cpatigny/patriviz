@@ -124,6 +124,25 @@ describe('AccountTaxHistoryCard', () => {
     expect(screen.getAllByDisplayValue('30000.00').length).toBeGreaterThan(0);
   });
 
+  it('renders employee savings availability date fields', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.pee }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[createEmployeeSavingsPaymentTaxLot()]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Versement épargne salariale').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByLabelText(/Date de disponibilité/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue('2031-05-10').length).toBeGreaterThan(0);
+  });
+
   it('renders the life-insurance product type editor for product history', () => {
     render(
       <AccountTaxHistoryCard
@@ -244,5 +263,22 @@ function createCryptoDisposalTaxLot(): PortfolioTaxLotSummary {
     productType: 'CRYPTO_ASSET',
     quantity: null,
     taxRegime: 'CAPITAL_GAINS',
+  };
+}
+
+function createEmployeeSavingsPaymentTaxLot(): PortfolioTaxLotSummary {
+  return {
+    ...createTaxLot(),
+    amount: '1000.00',
+    availableAt: new Date('2031-05-10T00:00:00.000Z'),
+    costBasisAmount: null,
+    feeAmount: null,
+    id: 'employee-payment-1',
+    kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+    notes: null,
+    portfolioPositionId: null,
+    productType: 'EMPLOYEE_SAVINGS_UNIT',
+    quantity: null,
+    taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
   };
 }

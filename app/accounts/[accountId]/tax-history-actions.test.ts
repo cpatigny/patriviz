@@ -169,6 +169,27 @@ describe('portfolio tax history actions', () => {
     expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
   });
 
+  it('requires availability date for employee savings payments', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'EMPLOYEE_SAVINGS_PAYMENT');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('amount', '1000.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toMatchObject({
+      dateError: 'Renseignez une date de disponibilité.',
+      message: 'Renseignez une date de disponibilité.',
+      status: 'error',
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+  });
+
   it('stores crypto disposal formula inputs as metadata facts', async () => {
     createPrismaPortfolioTaxLotMock.mockResolvedValue(createTaxLot());
     const formData = new FormData();

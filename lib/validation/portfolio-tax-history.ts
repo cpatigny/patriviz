@@ -111,6 +111,7 @@ export const CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS = {
   invalidNotes: 'INVALID_NOTES',
   invalidQuantity: 'INVALID_QUANTITY',
   missingRequiredAmount: 'MISSING_REQUIRED_AMOUNT',
+  missingRequiredDate: 'MISSING_REQUIRED_DATE',
 } as const;
 
 export type CreatePortfolioTaxHistoryFormErrorCode =
@@ -149,6 +150,13 @@ export function parseCreatePortfolioTaxHistoryFormData(
     };
   }
 
+  if (!hasRequiredDateForTaxLotKind(parsed.data)) {
+    return {
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredDate,
+      ok: false,
+    };
+  }
+
   return { data: parsed.data, ok: true };
 }
 
@@ -175,6 +183,13 @@ export function parseUpdatePortfolioTaxHistoryFormData(
   if (!hasRequiredAmountForTaxLotKind(parsed.data)) {
     return {
       code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredAmount,
+      ok: false,
+    };
+  }
+
+  if (!hasRequiredDateForTaxLotKind(parsed.data)) {
+    return {
+      code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.missingRequiredDate,
       ok: false,
     };
   }
@@ -251,6 +266,14 @@ function hasRequiredAmountForTaxLotKind(
   }
 
   return Boolean(data.amount);
+}
+
+function hasRequiredDateForTaxLotKind(data: CreatePortfolioTaxHistoryFormData) {
+  if (data.kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment) {
+    return Boolean(data.availableAt);
+  }
+
+  return true;
 }
 
 function getCreateTaxHistoryFormPayload(formData: FormData) {
