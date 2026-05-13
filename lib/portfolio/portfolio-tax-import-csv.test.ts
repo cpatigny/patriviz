@@ -102,7 +102,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseCryptoTaxImportCsv({
         text: [
-          'Date,Type,Amount,Fees,Quantity,Unit price,Notes,Asset',
+          'Operation date,Operation,Amount,Fees,Quantity,Unit price,Notes,Asset',
           '2026-01-10,Achat,1000.00,12.50,0.025,40000.00,BTC',
         ].join('\n'),
       }),
@@ -260,7 +260,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseBrokerageTaxImportCsv({
         text: [
-          'Date;Type;Asset;Amount;Cost basis;Notes',
+          'Transaction date;Transaction type;Asset;Amount;Cost basis;Notes',
           '18/03/2026;Buy;ETF World;1200,00;1180,00;"Achat courtier"',
           '19/03/2026;Sell;ETF World;480,00;400,00;"Vente courtier"',
           '20/03/2026;Transfer in;ETF World;700,00;650,00;"Transfert courtier"',
@@ -410,7 +410,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseLifeInsuranceTaxImportCsv({
         text: [
-          'Date;Type;Amount;Asset type;Notes',
+          'Executed at;Operation type;Amount;Asset type;Notes',
           '2017-09-01;Versement pre-2017;5000,00;Fonds euros;Versement ancien',
           '2026-03-18;Versement post-2017;1000,00;UC;Versement récent',
           '2026-03-19;Plus value;800,00;UC;Gain',
@@ -531,7 +531,7 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseEmployeeSavingsTaxImportCsv({
         text: [
-          'Date;Type;Amount;Available at;Asset;Notes',
+          'Transaction date;Operation;Amount;Available at;Asset;Notes',
           '2026-01-10;Prime;1200,00;2031-01-10;PEE World;Prime bloquée',
           '2026-12-31;Plus value;180,00;;PEE World;Gain estimé',
         ].join('\n'),

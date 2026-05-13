@@ -160,6 +160,36 @@ export function readCsvMoneyValue(record: CsvRecord) {
 }
 
 /**
+ * Reads an operation date from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw date field value, or an empty string when absent.
+ */
+export function readCsvDateValue(record: CsvRecord) {
+  return readFirstCsvValue(record, [
+    'date',
+    'operation date',
+    'transaction date',
+    'executed at',
+  ]);
+}
+
+/**
+ * Reads an operation type from common French or English CSV headers.
+ *
+ * @param record Parsed CSV record.
+ * @returns Raw type field value, or an empty string when absent.
+ */
+export function readCsvTypeValue(record: CsvRecord) {
+  return readFirstCsvValue(record, [
+    'type',
+    'operation',
+    'operation type',
+    'transaction type',
+  ]);
+}
+
+/**
  * Reads direct fees from common French or English CSV headers.
  *
  * @param record Parsed CSV record.

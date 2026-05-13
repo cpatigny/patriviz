@@ -16,14 +16,15 @@ import {
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
+  readCsvDateValue,
   readCsvFeeValue,
   readCsvMoneyValue,
   readCsvNoteValue,
   readCsvPositionValue,
   readCsvQuantityValue,
+  readCsvTypeValue,
   readCsvUnitPriceValue,
   readFirstCsvValue,
-  readCsvValue,
   type CsvRecord,
   type ParsePortfolioTaxCsvInput,
 } from './tax-import-csv-shared';
@@ -49,9 +50,9 @@ function normalizeBrokerageTaxImportRecord(
   record: CsvRecord,
   rowIndex: number,
 ): PortfolioTaxImportRowInput {
-  const acquiredAt = normalizeCsvDate(readCsvValue(record, 'date'));
+  const acquiredAt = normalizeCsvDate(readCsvDateValue(record));
   const amount = normalizeCsvMoney(readCsvMoneyValue(record));
-  const kind = normalizeBrokerageTaxLotKind(readCsvValue(record, 'type'));
+  const kind = normalizeBrokerageTaxLotKind(readCsvTypeValue(record));
 
   if (!acquiredAt || !amount || !kind) {
     return {
