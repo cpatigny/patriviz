@@ -2502,7 +2502,11 @@ describe('portfolio tax estimates', () => {
       valuationSnapshots: [],
     });
 
-    expect(createPortfolioAccountTaxCalculationMethod(estimate)).toEqual({
+    expect(
+      createPortfolioAccountTaxCalculationMethod(estimate, {
+        estimatedAt: estimateDate,
+      }),
+    ).toEqual({
       afterTaxAmountCents: 113720,
       calculationInputs: [
         { amountCents: 100000, label: 'Versements nets retenus' },
@@ -2525,6 +2529,7 @@ describe('portfolio tax estimates', () => {
       ruleEffectiveTo: null,
       ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
       ruleId: 'PFU_2026_CAPITAL_INCOME',
+      ruleIsEffectiveOnEstimateDate: true,
       ruleLabel: 'PEA de moins de 5 ans : PFU estimé sur les gains',
       scenario: 'FULL_LIQUIDATION_TODAY',
       status: 'estimated',
@@ -2552,43 +2557,73 @@ describe('portfolio tax estimates', () => {
       },
     });
 
-    expect(createPortfolioUnrealizedGainTaxCalculationMethod(estimate)).toEqual(
-      {
-        afterTaxAmountCents: 40700,
-        calculationInputs: [
-          {
-            amountCents: 150000,
-            label: 'Valeur retenue des positions et supports',
-          },
-          { amountCents: 100000, label: 'Prix de revient retenu' },
-        ],
-        confidence: 'medium',
-        estimatedTaxCents: 9300,
-        grossAmountCents: 50000,
-        missingInputs: [],
-        ruleInputs: [
-          { label: 'Taux forfaitaire total', value: '31,4 %' },
-          { label: 'Impôt sur le revenu', value: '12,8 %' },
-          { label: 'Prélèvements sociaux', value: '18,6 %' },
-        ],
-        ruleSourceNotes: expect.arrayContaining([
-          expect.objectContaining({
-            label: 'Impots.gouv - valeurs mobilières, PFU 2026',
-          }),
-        ]),
-        ruleEffectiveFrom: '2026-01-01',
-        ruleEffectiveTo: null,
-        ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
-        ruleId: 'PFU_2026_CAPITAL_INCOME',
-        ruleLabel:
-          'PEA de plus de 5 ans : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains',
-        scenario: 'FULL_LIQUIDATION_TODAY',
-        status: 'estimated',
-        taxDataCompleteness: 'complete',
-        taxableGainCents: 50000,
-        warnings: expect.any(Array),
-      },
-    );
+    expect(
+      createPortfolioUnrealizedGainTaxCalculationMethod(estimate, {
+        estimatedAt: estimateDate,
+      }),
+    ).toEqual({
+      afterTaxAmountCents: 40700,
+      calculationInputs: [
+        {
+          amountCents: 150000,
+          label: 'Valeur retenue des positions et supports',
+        },
+        { amountCents: 100000, label: 'Prix de revient retenu' },
+      ],
+      confidence: 'medium',
+      estimatedTaxCents: 9300,
+      grossAmountCents: 50000,
+      missingInputs: [],
+      ruleInputs: [
+        { label: 'Taux forfaitaire total', value: '31,4 %' },
+        { label: 'Impôt sur le revenu', value: '12,8 %' },
+        { label: 'Prélèvements sociaux', value: '18,6 %' },
+      ],
+      ruleSourceNotes: expect.arrayContaining([
+        expect.objectContaining({
+          label: 'Impots.gouv - valeurs mobilières, PFU 2026',
+        }),
+      ]),
+      ruleEffectiveFrom: '2026-01-01',
+      ruleEffectiveTo: null,
+      ruleDisplayLabel: 'PFU 2026 sur revenus et plus-values mobilières',
+      ruleId: 'PFU_2026_CAPITAL_INCOME',
+      ruleIsEffectiveOnEstimateDate: true,
+      ruleLabel:
+        'PEA de plus de 5 ans : impôt sur le revenu estimé à 0 €, prélèvements sociaux estimés sur les gains',
+      scenario: 'FULL_LIQUIDATION_TODAY',
+      status: 'estimated',
+      taxDataCompleteness: 'complete',
+      taxableGainCents: 50000,
+      warnings: expect.any(Array),
+    });
+  });
+
+  it('flags calculation methods when the rule is outside the estimate date', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      estimatedAt: estimateDate,
+      grossValue: '1200.00',
+      openedAt: new Date('2022-05-10T00:00:00.000Z'),
+      positions: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [],
+    });
+
+    expect(
+      createPortfolioAccountTaxCalculationMethod(estimate, {
+        estimatedAt: new Date('2025-12-31T00:00:00.000Z'),
+      }).ruleIsEffectiveOnEstimateDate,
+    ).toBe(false);
+    expect(
+      createPortfolioAccountTaxCalculationMethod(estimate)
+        .ruleIsEffectiveOnEstimateDate,
+    ).toBeNull();
   });
 
   it('keeps PEL and CEL out of non-estimable portfolio summary buckets', () => {

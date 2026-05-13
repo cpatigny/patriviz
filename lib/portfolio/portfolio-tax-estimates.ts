@@ -36,6 +36,7 @@ import {
 } from './portfolio-cost-basis';
 import {
   getPortfolioTaxRuleConfig,
+  isPortfolioTaxRuleEffectiveOn,
   PORTFOLIO_TAX_RULES,
   type PortfolioTaxRuleConfig,
   type PortfolioTaxRuleSourceNote,
@@ -221,6 +222,7 @@ export type PortfolioTaxCalculationMethod = {
   ruleEffectiveTo: string | null;
   ruleDisplayLabel: string;
   ruleId: string | null;
+  ruleIsEffectiveOnEstimateDate: boolean | null;
   ruleLabel: string;
   scenario: TaxEstimateScenario;
   status: TaxEstimateStatus;
@@ -721,6 +723,7 @@ export { centsToMoneyAmount };
  */
 export function createPortfolioAccountTaxCalculationMethod(
   estimate: PortfolioAccountTaxEstimate,
+  options: { estimatedAt?: Date | undefined } = {},
 ): PortfolioTaxCalculationMethod {
   return createTaxCalculationMethod({
     afterTaxAmountCents: estimate.afterTaxValueCents,
@@ -731,6 +734,7 @@ export function createPortfolioAccountTaxCalculationMethod(
     missingInputs: estimate.missingInputs,
     ruleId: estimate.ruleId,
     ruleLabel: estimate.ruleLabel,
+    estimatedAt: options.estimatedAt,
     scenario: estimate.scenario,
     status: estimate.status,
     taxableGainCents: estimate.taxableGainCents,
@@ -747,6 +751,7 @@ export function createPortfolioAccountTaxCalculationMethod(
  */
 export function createPortfolioUnrealizedGainTaxCalculationMethod(
   estimate: PortfolioUnrealizedGainTaxEstimate,
+  options: { estimatedAt?: Date | undefined } = {},
 ): PortfolioTaxCalculationMethod {
   return createTaxCalculationMethod({
     afterTaxAmountCents: estimate.afterTaxGainCents,
@@ -757,6 +762,7 @@ export function createPortfolioUnrealizedGainTaxCalculationMethod(
     missingInputs: estimate.missingInputs,
     ruleId: estimate.ruleId,
     ruleLabel: estimate.ruleLabel,
+    estimatedAt: options.estimatedAt,
     scenario: estimate.scenario,
     status: estimate.status,
     taxableGainCents: estimate.grossGainCents > 0 ? estimate.grossGainCents : 0,
@@ -773,6 +779,7 @@ function createTaxCalculationMethod({
   missingInputs,
   ruleId,
   ruleLabel,
+  estimatedAt,
   scenario,
   status,
   taxableGainCents,
@@ -786,6 +793,7 @@ function createTaxCalculationMethod({
   missingInputs: TaxEstimateMissingInput[];
   ruleId: string | null;
   ruleLabel: string;
+  estimatedAt?: Date | undefined;
   scenario: TaxEstimateScenario;
   status: TaxEstimateStatus;
   taxableGainCents: number | null;
@@ -806,6 +814,10 @@ function createTaxCalculationMethod({
     ruleEffectiveTo: rule?.effectiveTo ?? null,
     ruleDisplayLabel: rule?.label ?? ruleLabel,
     ruleId,
+    ruleIsEffectiveOnEstimateDate:
+      rule && estimatedAt
+        ? isPortfolioTaxRuleEffectiveOn(rule, estimatedAt)
+        : null,
     ruleLabel,
     scenario,
     status,

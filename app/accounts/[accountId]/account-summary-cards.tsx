@@ -253,6 +253,7 @@ function AccountTaxEstimateSummary({
         <TaxDetailsDrawer
           calculationMethod={createPortfolioAccountTaxCalculationMethod(
             taxEstimate,
+            { estimatedAt },
           )}
           currency={currency}
           description={taxEstimate.taxExplanation.description}
@@ -466,6 +467,11 @@ function TaxCalculationMethodSection({
             : ''}
         </span>
       ) : null}
+      {calculationMethod.ruleIsEffectiveOnEstimateDate === false ? (
+        <span className="mt-1 block text-xs leading-5 text-amber-200">
+          Attention : cette règle n’est pas effective à la date d’estimation.
+        </span>
+      ) : null}
       {calculationMethod.ruleInputs.length > 0 ? (
         <span className="mt-2 block rounded-lg border border-border/70">
           <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
@@ -611,6 +617,7 @@ function AccountGainLossSummaryCard({
                 <TaxDetailsDrawer
                   calculationMethod={createPortfolioUnrealizedGainTaxCalculationMethod(
                     accountUnrealizedGainTaxEstimate,
+                    { estimatedAt },
                   )}
                   currency={currency}
                   description={
