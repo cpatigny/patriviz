@@ -43,6 +43,7 @@ Quand l’historique réel manque, l’estimation doit rester `partial` ou
 Pour un changement fiscal, lancer au minimum :
 
 ```bash
+npm run check:tax-rules
 npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
 npm run typecheck
 npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio-tax-rules.ts
@@ -50,6 +51,9 @@ npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio
 
 Si le changement touche le dashboard ou la page compte, ajouter le test de
 composant concerné et vérifier manuellement les drawers de méthode de calcul.
+Les drawers qui expliquent un calcul partiel doivent afficher une raison courte,
+la section `Données à compléter` quand un `missingInput` structuré existe, puis
+les liens de correction vers le compte, le profil fiscal ou l’historique fiscal.
 
 ## Imports fiscaux
 

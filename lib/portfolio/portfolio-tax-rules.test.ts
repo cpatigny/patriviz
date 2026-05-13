@@ -82,6 +82,8 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
     expect(workflow).toContain('PortfolioTaxImportBatch');
+    expect(workflow).toContain('npm run check:tax-rules');
+    expect(workflow).toContain('Données à compléter');
     expect(workflow).toContain('npm run test:run');
   });
 
@@ -94,7 +96,9 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('Historique fiscal manuel');
     expect(guide).toContain('Import fiscal crypto');
     expect(guide).toContain('Données fiscales utilisées pour l’estimation');
+    expect(guide).toContain('Données à compléter');
     expect(guide).toContain('historique fiscal du compte');
+    expect(guide).toContain('npm run check:tax-rules');
     expect(guide).toContain('PEE/PERCO');
     expect(guide).toContain('npm run test:run');
   });

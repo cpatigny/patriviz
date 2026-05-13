@@ -15,7 +15,10 @@ calcul ou d’UI fiscale.
 4. Ouvrir `Voir pourquoi` ou `Voir le détail` et vérifier que les comptes
    concernés ont une raison compréhensible et un lien utile quand une action est
    possible.
-5. Pour un PRU incomplet, un historique crypto incomplet ou un historique
+5. Vérifier que le drawer affiche `Données à compléter` quand le moteur connaît
+   précisément l’information manquante : PRU, mode de sortie, TMI, historique
+   fiscal ou date de disponibilité.
+6. Pour un PRU incomplet, un historique crypto incomplet ou un historique
    assurance-vie incomplet, vérifier que `Modifier` renvoie vers la section
    `Données fiscales utilisées pour l’estimation` du compte concerné.
 
@@ -172,6 +175,8 @@ calcul ou d’UI fiscale.
 ```bash
 npm run typecheck
 npm run lint
+npm run check:encoding
+npm run check:tax-rules
 npm run test:run
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
 npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
