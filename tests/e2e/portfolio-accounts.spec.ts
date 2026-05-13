@@ -2477,6 +2477,9 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   await expect(
     page.getByText(/Prix de revient CTO calculé en FIFO/i),
   ).toBeVisible();
+  await expect(
+    page.getByText(/moins-values reportables hors compte/i),
+  ).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText('17 584,10 €')).toBeVisible();
