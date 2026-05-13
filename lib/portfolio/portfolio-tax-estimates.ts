@@ -2165,8 +2165,7 @@ export function summarizeCryptoFiscalHistory(
         }
       }
 
-      summary.hasTaxableEvents =
-        summary.conversionCount > 0 || summary.disposalCount > 0;
+      summary.hasTaxableEvents = summary.disposalCount > 0;
 
       return summary;
     },

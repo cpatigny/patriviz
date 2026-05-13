@@ -1579,6 +1579,30 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('does not treat crypto-to-crypto conversions as taxable events', () => {
+    expect(
+      summarizeCryptoFiscalHistory([
+        createTaxLot({
+          amount: '1000.00',
+          costBasisAmount: '1020.00',
+          kind: 'CRYPTO_ACQUISITION',
+          productType: 'CRYPTO_ASSET',
+        }),
+        createTaxLot({
+          amount: '200.00',
+          kind: 'CRYPTO_CONVERSION',
+          productType: 'CRYPTO_ASSET',
+        }),
+      ]),
+    ).toMatchObject({
+      completeDisposalCount: 0,
+      conversionCount: 1,
+      disposalCount: 0,
+      hasTaxableEvents: false,
+      incompleteDisposalCount: 0,
+    });
+  });
+
   it('calculates a French crypto disposal taxable gain from global portfolio inputs', () => {
     expect(
       calculateFrenchCryptoDisposalTaxableGain({
