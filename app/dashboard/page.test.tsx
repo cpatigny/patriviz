@@ -508,6 +508,99 @@ describe('DashboardPage', () => {
       }),
     );
   });
+
+  it('ignores expired profile capital-loss carryforwards on dashboard CTO estimates', async () => {
+    getCurrentProfileMock.mockResolvedValue({
+      profile: {
+        id: 'profile-1',
+        taxCapitalLossCarryforwardAmount: '300.00',
+        taxCapitalLossCarryforwardTaxYear: 2015,
+      },
+    });
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createBrokerageAccount('brokerage-1', 'CTO 1'),
+      createBrokerageAccount('brokerage-2', 'CTO 2'),
+    ]);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      createPosition('position-1', 'brokerage-1'),
+      createPosition('position-2', 'brokerage-2'),
+    ]);
+    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
+      createBuyTransaction('transaction-1', 'brokerage-1', 'position-1'),
+      createBuyTransaction('transaction-2', 'brokerage-2', 'position-2'),
+    ]);
+    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
+      createSnapshot('snapshot-1', 'position-1', 'brokerage-1'),
+      createSnapshot('snapshot-2', 'position-2', 'brokerage-2'),
+    ]);
+    calculatePortfolioWealthValuationTimelineMock.mockReturnValue([
+      {
+        accounts: [
+          {
+            accountId: 'brokerage-1',
+            totalValue: '1500.00',
+          },
+          {
+            accountId: 'brokerage-2',
+            totalValue: '1500.00',
+          },
+        ],
+      },
+    ]);
+    calculatePortfolioUnrealizedGainLossMock
+      .mockReturnValueOnce({
+        amount: '1000.00',
+        costBasisTotal: '2000.00',
+        currentValueTotal: '3000.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      })
+      .mockReturnValueOnce({
+        amount: '500.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1500.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      })
+      .mockReturnValueOnce({
+        amount: '500.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1500.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      });
+
+    const { default: DashboardPage } = await import('./page');
+
+    render(await DashboardPage());
+
+    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        taxEstimateSummary: expect.objectContaining({
+          estimatedAfterTaxValueForEstimableAccountsCents: 268600,
+        }),
+      }),
+    );
+    expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        taxEstimateSummary: expect.objectContaining({
+          afterTaxGainForEstimableAccountsCents: 68600,
+        }),
+      }),
+    );
+  });
 });
 
 function createBrokerageAccount(id: string, name: string) {
