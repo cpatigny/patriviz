@@ -1919,12 +1919,15 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   await expect(page.getByText('343,00 €')).toHaveCount(2);
 
   await page.goto(APP_ROUTES.settings);
-  await page.getByLabel('Moins-values mobilières reportables').fill('300,00');
-  await page.getByLabel('Année de la moins-value').fill('2025');
+  await page.getByLabel('Montant').fill('100,00');
+  await page.getByLabel('Année').fill('2024');
+  await page.getByRole('button', { name: 'Ajouter une année' }).click();
+  await page.getByLabel('Montant').nth(1).fill('200,00');
+  await page.getByLabel('Année').nth(1).fill('2025');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(
-    page.getByLabel('Moins-values mobilières reportables'),
-  ).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByLabel('Montant').first()).toBeEnabled({
+    timeout: 30_000,
+  });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('437,20 €')).toHaveCount(2);
@@ -1932,6 +1935,9 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
     .getByRole('button', { name: 'Voir le détail fiscal' })
     .first()
     .click();
+  await expect(
+    page.getByText(/Moins-values mobilières reportables 2024/i),
+  ).toBeVisible();
   await expect(
     page.getByText(/Moins-values mobilières reportables 2025/i),
   ).toBeVisible();

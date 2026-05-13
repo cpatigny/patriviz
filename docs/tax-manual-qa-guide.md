@@ -56,15 +56,16 @@ calcul ou d’UI fiscale.
 ## Paramètres fiscaux
 
 1. Ouvrir `/settings`.
-2. Renseigner `Moins-values mobilières reportables` avec un montant positif,
-   par exemple `300,00`, renseigner `Année de la moins-value`, par exemple
-   `2025`, puis enregistrer.
+2. Dans `Moins-values mobilières reportables`, renseigner une ligne par année,
+   par exemple `100,00` pour `2024`, cliquer sur `Ajouter une année`, puis
+   renseigner `200,00` pour `2025` et enregistrer.
 3. Ouvrir un CTO avec PRU complet et gain positif.
 4. Vérifier que `Dernière valorisation` et `Plus-value latente` utilisent une
    fiscalité plus faible que sans moins-value reportable.
 5. Ouvrir `Voir le détail fiscal` et vérifier que le drawer affiche
-   `Moins-values mobilières reportables 2025` dans les données de calcul.
-6. Effacer le montant dans `/settings`, enregistrer, puis vérifier que le CTO
+   `Moins-values mobilières reportables 2024` et `Moins-values mobilières
+reportables 2025` dans les données de calcul.
+6. Supprimer les lignes dans `/settings`, enregistrer, puis vérifier que le CTO
    revient au calcul sans moins-value reportable.
 7. Renseigner une année dont le délai de report est dépassé, puis vérifier que
    l’estimation ignore la moins-value et affiche un point d’attention indiquant
