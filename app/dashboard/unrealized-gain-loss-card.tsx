@@ -11,6 +11,7 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import {
+  formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
@@ -372,6 +373,9 @@ function getPartialLatentGainDetails(
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
     }));
 }
 
@@ -400,6 +404,9 @@ function getNonEstimableLatentGainDetails(
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
     }));
 }
 

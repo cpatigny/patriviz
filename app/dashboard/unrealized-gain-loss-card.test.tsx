@@ -224,6 +224,12 @@ describe('UnrealizedGainLossCard', () => {
         /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'assiette globale du portefeuille crypto après cessions ou conversions',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
       '/accounts/account-crypto#tax-history',
@@ -287,6 +293,8 @@ describe('UnrealizedGainLossCard', () => {
     expect(
       screen.getByText(/Taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(screen.getByText('taux marginal d’imposition')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
       '/settings',

@@ -24,6 +24,7 @@ export type DashboardTaxDetail = {
   href?: string | null;
   label: string;
   reason: string;
+  requirements?: readonly string[];
 };
 
 /**
@@ -70,22 +71,45 @@ export function DashboardTaxDetailsDrawer({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
           <ul className="space-y-3 text-sm leading-6 text-muted-foreground">
             {details.map((detail) => (
-              <li key={detail.label}>
-                <div>
-                  <span className="font-medium text-white">{detail.label}</span>
-                  <span className="ml-1">{detail.reason}</span>
-                  {getDashboardTaxDetailActions(detail).map((action) => (
-                    <a
-                      href={action.href}
-                      key={action.href}
-                      className="ml-2 font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                    >
-                      {action.label}
-                    </a>
-                  ))}
+              <li
+                className="rounded-lg border border-border/70 bg-muted/10 px-3 py-3"
+                key={detail.label}
+              >
+                <div className="space-y-2">
+                  <div>
+                    <span className="font-medium text-white">
+                      {detail.label}
+                    </span>
+                    <p className="mt-1 text-sm leading-6">{detail.reason}</p>
+                  </div>
+                  {detail.requirements && detail.requirements.length > 0 ? (
+                    <div className="text-xs leading-5">
+                      <span className="font-medium uppercase tracking-[0.14em] text-zinc-100">
+                        Données à compléter
+                      </span>
+                      <ul className="mt-1 list-disc space-y-1 pl-4">
+                        {detail.requirements.map((requirement) => (
+                          <li key={requirement}>{requirement}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {getDashboardTaxDetailActions(detail).length > 0 ? (
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                      {getDashboardTaxDetailActions(detail).map((action) => (
+                        <a
+                          href={action.href}
+                          key={action.href}
+                          className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                        >
+                          {action.label}
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
                 {detail.amount && detail.amountLabel ? (
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  <p className="mt-3 border-t border-border/60 pt-2 text-xs leading-5 text-muted-foreground">
                     {detail.amountLabel} :{' '}
                     <span className="font-mono font-medium tabular-nums text-zinc-100">
                       {detail.amount}

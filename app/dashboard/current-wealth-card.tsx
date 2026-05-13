@@ -9,6 +9,7 @@ import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
 import {
+  formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
   getPortfolioTaxMissingInputHref,
   getPortfolioTaxMissingInputReason,
@@ -294,6 +295,9 @@ function getNonEstimableAccountDetails(
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
     }));
 }
 
@@ -325,6 +329,9 @@ function getPartialAccountDetails(
         getPortfolioTaxMissingInputReason(estimate.missingInputs[0]) ??
         estimate.warnings[0] ??
         'Estimation calculée avec des hypothèses simplifiées.',
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
     }));
 }
 

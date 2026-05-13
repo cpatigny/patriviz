@@ -156,6 +156,9 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(screen.getByText(/Montant brut conservé/i)).toBeInTheDocument();
     expect(screen.getByText(/mode de sortie inconnu/i)).toBeInTheDocument();
+    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(screen.getByText('mode de sortie')).toBeInTheDocument();
+    expect(screen.getByText('profil fiscal du foyer')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
       'href',
       '/accounts/account-per#tax-assumptions',
@@ -334,9 +337,11 @@ describe('CurrentWealthCard', () => {
     expect(
       screen.getAllByText(/Après fiscalité estimée/i).length,
     ).toBeGreaterThan(0);
+    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
     expect(
       screen.getByText(/taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();
+    expect(screen.getByText('taux marginal d’imposition')).toBeInTheDocument();
   });
 
   it('renders every useful dashboard completion action for multiple missing tax inputs', () => {
