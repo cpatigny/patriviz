@@ -1343,6 +1343,16 @@ function calculateInvestmentCostBasisTaxEstimate({
     });
   }
 
+  if ((input.taxLots ?? []).length > 0) {
+    return createIncompleteInvestmentCostBasisEstimate({
+      grossValueCents,
+      input,
+      partialMissingInputs,
+      partialRuleLabel,
+      partialWarning,
+    });
+  }
+
   const transactionCostBasisGain = calculateTransactionCostBasisGainCents({
     accountKind: input.accountKind,
     estimatedAt: input.estimatedAt,
@@ -1352,23 +1362,13 @@ function calculateInvestmentCostBasisTaxEstimate({
   });
 
   if (transactionCostBasisGain.status === 'incomplete') {
-    return {
-      afterTaxValueCents: null,
-      accountId: input.accountId,
-      accountName: input.accountName,
-      confidence: 'low',
-      estimatedTaxCents: null,
+    return createIncompleteInvestmentCostBasisEstimate({
       grossValueCents,
-      missingInputs: partialMissingInputs,
-      notEstimableReason: 'insufficient_history',
-      ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
-      ruleLabel: partialRuleLabel,
-      scenario: TAX_ESTIMATE_SCENARIO,
-      status: 'partial',
-      taxExplanation: getAccountTaxExplanation(input.accountKind),
-      taxableGainCents: null,
-      warnings: [partialWarning],
-    };
+      input,
+      partialMissingInputs,
+      partialRuleLabel,
+      partialWarning,
+    });
   }
 
   return createInvestmentMeasurableTaxEstimate({
@@ -1386,6 +1386,38 @@ function calculateInvestmentCostBasisTaxEstimate({
     measurableMissingInputs: partialMissingInputs,
     warnings: ['Prix de revient calculé depuis l’historique des opérations.'],
   });
+}
+
+function createIncompleteInvestmentCostBasisEstimate({
+  grossValueCents,
+  input,
+  partialMissingInputs,
+  partialRuleLabel,
+  partialWarning,
+}: {
+  grossValueCents: number;
+  input: PortfolioAccountTaxEstimateInput;
+  partialMissingInputs: TaxEstimateMissingInput[];
+  partialRuleLabel: string;
+  partialWarning: string;
+}): PortfolioAccountTaxEstimate {
+  return {
+    afterTaxValueCents: null,
+    accountId: input.accountId,
+    accountName: input.accountName,
+    confidence: 'low',
+    estimatedTaxCents: null,
+    grossValueCents,
+    missingInputs: partialMissingInputs,
+    notEstimableReason: 'insufficient_history',
+    ruleId: PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.id,
+    ruleLabel: partialRuleLabel,
+    scenario: TAX_ESTIMATE_SCENARIO,
+    status: 'partial',
+    taxExplanation: getAccountTaxExplanation(input.accountKind),
+    taxableGainCents: null,
+    warnings: [partialWarning],
+  };
 }
 
 function createInvestmentMeasurableTaxEstimate({

@@ -1053,6 +1053,41 @@ describe('portfolio tax estimates', () => {
     });
   });
 
+  it('does not fall back to transaction PRU when CTO fiscal history is incomplete', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1500.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '0.00',
+            costBasisAmount: null,
+            kind: 'TRANSFER_IN',
+            quantity: '10',
+          }),
+        ],
+        transactions: [
+          createTransaction({
+            amount: '1000.00',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '10.00000000',
+          }),
+        ],
+        valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      estimatedTaxCents: null,
+      missingInputs: ['missing_cost_basis'],
+      status: 'partial',
+      taxableGainCents: null,
+    });
+  });
+
   it('returns a partial crypto estimate with a warning', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
