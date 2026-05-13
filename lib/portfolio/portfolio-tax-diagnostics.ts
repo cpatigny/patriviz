@@ -21,8 +21,27 @@ const TAX_HISTORY_MISSING_INPUTS = new Set<TaxEstimateMissingInput>([
   'missing_cost_basis',
   'missing_crypto_disposal_history',
   'missing_crypto_liquidation_basis',
+  'missing_employee_savings_availability',
   'missing_life_insurance_premium_history',
 ]);
+
+const TAX_MISSING_INPUT_REASONS = {
+  missing_cost_basis: 'prix de revient incomplet.',
+  missing_crypto_disposal_history: 'historique des cessions crypto incomplet.',
+  missing_crypto_liquidation_basis:
+    'assiette globale crypto après cessions ou conversions non reconstruite.',
+  missing_employee_savings_availability:
+    'date de disponibilité de l’épargne salariale manquante.',
+  missing_exit_mode: 'mode de sortie inconnu.',
+  missing_life_insurance_premium_history:
+    'historique fiscal du contrat incomplet.',
+  missing_marginal_income_tax_rate: 'taux marginal d’imposition non renseigné.',
+  missing_per_annuity_start_age:
+    'âge au premier versement de la rente PER non renseigné.',
+  missing_per_annuity_type: 'type de rente PER non renseigné.',
+  missing_per_contribution_split: 'répartition des versements PER inconnue.',
+  missing_tax_profile: 'foyer fiscal non renseigné.',
+} as const satisfies Record<TaxEstimateMissingInput, string>;
 
 export type PortfolioTaxMissingInputAction = {
   href: string;
@@ -38,30 +57,7 @@ export type PortfolioTaxMissingInputAction = {
 export function getPortfolioTaxMissingInputReason(
   missingInput: TaxEstimateMissingInput | undefined,
 ): string | null {
-  switch (missingInput) {
-    case 'missing_cost_basis':
-      return 'prix de revient incomplet.';
-    case 'missing_crypto_disposal_history':
-      return 'historique des cessions crypto incomplet.';
-    case 'missing_crypto_liquidation_basis':
-      return 'assiette globale crypto après cessions ou conversions non reconstruite.';
-    case 'missing_exit_mode':
-      return 'mode de sortie inconnu.';
-    case 'missing_life_insurance_premium_history':
-      return 'historique fiscal du contrat incomplet.';
-    case 'missing_marginal_income_tax_rate':
-      return 'taux marginal d’imposition non renseigné.';
-    case 'missing_per_annuity_start_age':
-      return 'âge au premier versement de la rente PER non renseigné.';
-    case 'missing_per_annuity_type':
-      return 'type de rente PER non renseigné.';
-    case 'missing_per_contribution_split':
-      return 'répartition des versements PER inconnue.';
-    case 'missing_tax_profile':
-      return 'foyer fiscal non renseigné.';
-    case undefined:
-      return null;
-  }
+  return missingInput ? TAX_MISSING_INPUT_REASONS[missingInput] : null;
 }
 
 /**
@@ -80,6 +76,8 @@ export function formatPortfolioTaxMissingInputRequirement(
       return 'historique complet des cessions crypto';
     case 'missing_crypto_liquidation_basis':
       return 'assiette globale du portefeuille crypto après cessions ou conversions';
+    case 'missing_employee_savings_availability':
+      return 'date de disponibilité des versements d’épargne salariale';
     case 'missing_exit_mode':
       return 'mode de sortie';
     case 'missing_life_insurance_premium_history':

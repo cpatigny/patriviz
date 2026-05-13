@@ -22,6 +22,11 @@ describe('portfolio tax diagnostics', () => {
       'assiette globale crypto après cessions ou conversions non reconstruite.',
     );
     expect(
+      getPortfolioTaxMissingInputReason(
+        'missing_employee_savings_availability',
+      ),
+    ).toBe('date de disponibilité de l’épargne salariale manquante.');
+    expect(
       formatPortfolioTaxMissingInputRequirement(
         'missing_crypto_liquidation_basis',
       ),
@@ -33,6 +38,11 @@ describe('portfolio tax diagnostics', () => {
         'missing_life_insurance_premium_history',
       ),
     ).toBe('historique fiscal des versements assurance-vie');
+    expect(
+      formatPortfolioTaxMissingInputRequirement(
+        'missing_employee_savings_availability',
+      ),
+    ).toBe('date de disponibilité des versements d’épargne salariale');
   });
 
   it('routes missing settings and account assumptions to the right screens', () => {
@@ -70,6 +80,12 @@ describe('portfolio tax diagnostics', () => {
       getPortfolioTaxMissingInputHref({
         accountId: 'account-1',
         missingInputs: ['missing_crypto_liquidation_basis'],
+      }),
+    ).toBe('/accounts/account-1#tax-history');
+    expect(
+      getPortfolioTaxMissingInputHref({
+        accountId: 'account-1',
+        missingInputs: ['missing_employee_savings_availability'],
       }),
     ).toBe('/accounts/account-1#tax-history');
     expect(

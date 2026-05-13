@@ -101,6 +101,7 @@ export type TaxEstimateMissingInput =
   | 'missing_cost_basis'
   | 'missing_crypto_disposal_history'
   | 'missing_crypto_liquidation_basis'
+  | 'missing_employee_savings_availability'
   | 'missing_exit_mode'
   | 'missing_life_insurance_premium_history'
   | 'missing_marginal_income_tax_rate'
@@ -1022,6 +1023,7 @@ export type EmployeeSavingsFiscalHistorySummary = {
   lockedPaymentCents: number;
   productCents: number;
   totalPaymentCents: number;
+  unknownAvailabilityPaymentCents: number;
 };
 
 export type CryptoFiscalHistorySummary = {
@@ -2054,7 +2056,10 @@ function calculateEmployeeSavingsTaxEstimate(
     confidence: 'medium',
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
     grossValueCents,
-    missingInputs: taxOnGain.missingInputs,
+    missingInputs: mergeMissingInputs(
+      taxOnGain.missingInputs,
+      getEmployeeSavingsFiscalHistoryMissingInputs(fiscalHistory),
+    ),
     notEstimableReason: taxOnGain.notEstimableReason,
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
@@ -2092,6 +2097,10 @@ function getEmployeeSavingsCalculationInputs({
       label: 'Versements encore bloqués',
     },
     {
+      amountCents: fiscalHistory.unknownAvailabilityPaymentCents,
+      label: 'Versements sans date de disponibilité',
+    },
+    {
       amountCents: fiscalHistory.productCents,
       label: 'Produits taxables retenus',
     },
@@ -2108,10 +2117,9 @@ export function summarizeEmployeeSavingsFiscalHistory(
         const amountCents = moneyAmountToCents(taxLot.amount ?? '0.00');
 
         summary.totalPaymentCents += amountCents;
-        if (
-          !taxLot.availableAt ||
-          isDateOnOrBefore(taxLot.availableAt, estimatedAt)
-        ) {
+        if (!taxLot.availableAt) {
+          summary.unknownAvailabilityPaymentCents += amountCents;
+        } else if (isDateOnOrBefore(taxLot.availableAt, estimatedAt)) {
           summary.availablePaymentCents += amountCents;
         } else {
           summary.lockedPaymentCents += amountCents;
@@ -2131,6 +2139,7 @@ export function summarizeEmployeeSavingsFiscalHistory(
       lockedPaymentCents: 0,
       productCents: 0,
       totalPaymentCents: 0,
+      unknownAvailabilityPaymentCents: 0,
     },
   );
 }
@@ -2177,7 +2186,18 @@ function getEmployeeSavingsTaxWarnings({
     fiscalHistory.lockedPaymentCents > 0
       ? 'Une partie de l’épargne salariale a une date de disponibilité future : l’estimation reste partielle.'
       : null,
+    fiscalHistory.unknownAvailabilityPaymentCents > 0
+      ? 'Une partie de l’épargne salariale n’a pas de date de disponibilité : l’estimation reste partielle.'
+      : null,
   ].filter((warning): warning is string => warning !== null);
+}
+
+function getEmployeeSavingsFiscalHistoryMissingInputs(
+  fiscalHistory: EmployeeSavingsFiscalHistorySummary,
+): TaxEstimateMissingInput[] {
+  return fiscalHistory.unknownAvailabilityPaymentCents > 0
+    ? ['missing_employee_savings_availability']
+    : [];
 }
 
 function calculatePerTaxEstimate(
@@ -3292,10 +3312,26 @@ function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
     };
   }
 
+  const fiscalHistory = summarizeEmployeeSavingsFiscalHistory(
+    input.taxLots ?? [],
+    input.estimatedAt,
+  );
   const taxOnGain = calculateEmployeeSavingsTaxOnGain({
     accountKind: input.accountKind,
     taxableGainCents: grossGainCents,
-    warnings: getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+    warnings: [
+      ...getEmployeeSavingsTaxWarnings({
+        fiscalHistory,
+        taxableGainCents: grossGainCents,
+        taxExitMode: input.taxExitMode,
+      }).filter(
+        (warning) =>
+          !warning.startsWith(
+            'Estimation limitée : aucun gain positif mesurable',
+          ) && !warning.startsWith('Versements d’épargne salariale issus'),
+      ),
+      ...getUnrealizedGainReliabilityWarnings(input.unrealizedGainLoss),
+    ],
   });
 
   return createUnrealizedGainTaxEstimate({
@@ -3308,7 +3344,10 @@ function calculateEmployeeSavingsUnrealizedGainTaxEstimate(
     calculationInputs: getUnrealizedGainCalculationInputs(
       input.unrealizedGainLoss,
     ),
-    missingInputs: taxOnGain.missingInputs,
+    missingInputs: mergeMissingInputs(
+      taxOnGain.missingInputs,
+      getEmployeeSavingsFiscalHistoryMissingInputs(fiscalHistory),
+    ),
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     status: taxOnGain.status,

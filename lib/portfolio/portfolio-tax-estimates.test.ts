@@ -1890,6 +1890,13 @@ describe('portfolio tax estimates', () => {
             taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
           }),
           createTaxLot({
+            amount: '250.00',
+            availableAt: null,
+            kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+            productType: 'EMPLOYEE_SAVINGS_UNIT',
+            taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+          }),
+          createTaxLot({
             kind: 'EMPLOYEE_SAVINGS_PRODUCT',
             productType: 'EMPLOYEE_SAVINGS_UNIT',
             taxableProductAmount: '120.00',
@@ -1902,7 +1909,8 @@ describe('portfolio tax estimates', () => {
       availablePaymentCents: 100000,
       lockedPaymentCents: 50000,
       productCents: 12000,
-      totalPaymentCents: 150000,
+      totalPaymentCents: 175000,
+      unknownAvailabilityPaymentCents: 25000,
     });
   });
 
@@ -1955,6 +1963,41 @@ describe('portfolio tax estimates', () => {
     expect(estimate.warnings.join(' ')).toContain(
       'date de disponibilité future',
     );
+  });
+
+  it('keeps employee savings partial when availability dates are missing', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      estimatedAt: estimateDate,
+      grossValue: '1300.00',
+      openedAt: new Date('2015-01-01T00:00:00.000Z'),
+      positions: [],
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          availableAt: null,
+          kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+      ],
+      transactions: [],
+      valuationSnapshots: [],
+    });
+
+    expect(estimate).toMatchObject({
+      calculationInputs: [
+        {
+          amountCents: 100000,
+          label: 'Versements sans date de disponibilité',
+        },
+      ],
+      missingInputs: ['missing_employee_savings_availability'],
+      status: 'partial',
+      taxableGainCents: 30000,
+    });
+    expect(estimate.warnings.join(' ')).toContain('date de disponibilité');
   });
 
   it('does not estimate PEE account tax for a capital exit mode', () => {
@@ -2801,6 +2844,31 @@ describe('portfolio tax estimates', () => {
       ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
       status: 'estimated',
     });
+  });
+
+  it('marks PEE unrealized gain tax partial when availability dates are missing', () => {
+    const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pee,
+      estimatedAt: estimateDate,
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      taxExitMode: PORTFOLIO_TAX_EXIT_MODES.standardUnlocking,
+      taxLots: [
+        createTaxLot({
+          amount: '1000.00',
+          availableAt: null,
+          kind: 'EMPLOYEE_SAVINGS_PAYMENT',
+          productType: 'EMPLOYEE_SAVINGS_UNIT',
+          taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
+        }),
+      ],
+      unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+    });
+
+    expect(estimate).toMatchObject({
+      missingInputs: ['missing_employee_savings_availability'],
+      status: 'partial',
+    });
+    expect(estimate.warnings.join(' ')).toContain('date de disponibilité');
   });
 
   it.each([
