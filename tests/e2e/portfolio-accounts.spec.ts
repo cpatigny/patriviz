@@ -2343,14 +2343,14 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     page.getByRole('cell', { name: '1000.00' }).first(),
   ).toBeVisible();
   await expect(page.getByRole('cell', { name: '20.00' })).toBeVisible();
-  await expect(page.getByText('prête')).toBeVisible();
+  await expect(page.getByText('prête', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
   await page.reload();
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
-  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
   await expect(page.getByText('Acquisition crypto').last()).toBeVisible();
   await expect(page.getByText(/1.?349,28/)).toBeVisible();
 });
@@ -2541,14 +2541,14 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
   await expect(page.getByText('1000.00')).toBeVisible();
   await expect(page.getByText('12.50')).toBeVisible();
-  await expect(page.getByText('prête')).toBeVisible();
+  await expect(page.getByText('prête', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
   await page.reload();
 
   await expect(page.getByText(/cto-e2e\.csv/)).toContainText('appliqué');
-  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
   await expect(
     page.getByText('Prix de revient de titres').last(),
   ).toBeVisible();
@@ -2697,7 +2697,7 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
     page.getByRole('cell', { name: 'Produit taxable' }),
   ).toBeVisible();
   await expect(page.getByText('800.00')).toBeVisible();
-  await expect(page.getByText('prête')).toBeVisible();
+  await expect(page.getByText('prête', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();
   await page.waitForTimeout(1000);
@@ -2706,7 +2706,7 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
   await expect(page.getByText(/assurance-vie-e2e\.csv/)).toContainText(
     'appliqué',
   );
-  await expect(page.getByText('appliquée')).toBeVisible();
+  await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
   await expect(page.getByText('Produit taxable').last()).toBeVisible();
 });
 
