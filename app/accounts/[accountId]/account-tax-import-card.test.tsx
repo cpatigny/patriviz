@@ -65,6 +65,9 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByLabelText(/CSV CTO/)).toBeTruthy();
     expect(screen.getByText('Import CSV CTO')).toBeTruthy();
     expect(screen.getByText('Transfert entrant')).toBeTruthy();
+    expect(
+      screen.getByText('Quantité : 10 · Prix unitaire : 100.00'),
+    ).toBeTruthy();
   });
 
   it('renders CTO disposal rows in import review', () => {
@@ -325,6 +328,8 @@ function createBrokerageImportBatch(): PortfolioTaxImportBatchWithRows {
           costBasisAmount: null,
           feeAmount: null,
           kind: 'TRANSFER_IN',
+          quantity: '10',
+          unitPrice: '100.00',
         },
         rawData: { Montant: '1000.00' },
         rowIndex: 1,

@@ -12,6 +12,7 @@ import {
 import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-repository';
 import {
   normalizeCsvDate,
+  normalizeCsvDecimal,
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
@@ -72,7 +73,9 @@ function normalizeBrokerageTaxImportRecord(
       notes: readCsvValue(record, 'note') || null,
       positionLabel: readCsvValue(record, 'position') || null,
       productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.security,
+      quantity: normalizeCsvDecimal(readCsvValue(record, 'quantité')),
       taxRegime: PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+      unitPrice: normalizeCsvDecimal(readCsvValue(record, 'prix unitaire')),
     },
     rawData: record,
     rowIndex,

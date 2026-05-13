@@ -69,6 +69,24 @@ export function normalizeCsvMoney(value: string) {
 }
 
 /**
+ * Normalizes one positive decimal CSV value with a configurable precision.
+ *
+ * @param value Raw CSV field value.
+ * @param fractionDigits Maximum number of fraction digits to preserve.
+ * @returns Decimal string, or null when invalid.
+ */
+export function normalizeCsvDecimal(value: string, fractionDigits = 8) {
+  if (!value) {
+    return null;
+  }
+
+  const normalizedValue = value.replace(/\s/g, '').replace(',', '.');
+  const decimalPattern = new RegExp(`^\\d+(\\.\\d{1,${fractionDigits}})?$`);
+
+  return decimalPattern.test(normalizedValue) ? normalizedValue : null;
+}
+
+/**
  * Converts a normalized money string to integer cents.
  *
  * @param value Normalized money string.

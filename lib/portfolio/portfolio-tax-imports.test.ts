@@ -463,7 +463,9 @@ describe('portfolio tax import services', () => {
               kind: 'CRYPTO_ACQUISITION',
               positionLabel: 'Bitcoin',
               productType: 'CRYPTO_ASSET',
+              quantity: '0.025',
               taxRegime: 'CAPITAL_GAINS',
+              unitPrice: '40000.00',
             },
             rawData: { Montant: '1000,00' },
             rowIndex: 1,
@@ -490,12 +492,12 @@ describe('portfolio tax import services', () => {
       portfolioAccountId: 'account-1',
       portfolioPositionId: null,
       productType: 'CRYPTO_ASSET',
-      quantity: null,
+      quantity: '0.025',
       socialContributionsPaidAmount: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'CAPITAL_GAINS',
-      unitPrice: null,
+      unitPrice: '40000.00',
       updatedAt: new Date('2026-05-12T00:00:00.000Z'),
     });
     findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockResolvedValueOnce(
@@ -525,6 +527,8 @@ describe('portfolio tax import services', () => {
         portfolioAccountId: 'account-1',
         portfolioPositionId: 'position-btc',
         profileId: 'profile-1',
+        quantity: '0.025',
+        unitPrice: '40000.00',
       }),
     );
     expect(

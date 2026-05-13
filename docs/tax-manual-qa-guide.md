@@ -88,12 +88,14 @@ calcul ou d’UI fiscale.
 
 1. Ouvrir un compte CTO.
 2. Coller un CSV avec les colonnes `date`, `type`, `position`, `montant`,
-   `prix de revient`, `frais` et `note`.
+   `prix de revient`, `frais`, `quantité`, `prix unitaire` et `note`.
 3. Tester une ligne `Achat` avec prix de revient et frais : elle doit être
    normalisée en `Acquisition`.
 4. Tester une ligne `Vente` / `Cession` avec prix de revient cédé : elle doit
    être normalisée en `Cession`, puis réduire le PRU restant utilisé dans le
    drawer de méthode fiscale après application.
+   Vérifier aussi que la revue affiche la quantité et le prix unitaire quand
+   ces colonnes sont présentes.
 5. Tester une ligne `Transfert entrant` sans prix de revient : elle doit être
    acceptée comme donnée disponible mais laisser le calcul partiel tant que le
    PRU manque.

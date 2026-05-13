@@ -525,11 +525,9 @@ async function getTaxLotInputFromImportData({
 
   return {
     input: {
-      acquiredAt: new Date(`${data.acquiredAt}T00:00:00.000Z`),
+      acquiredAt: importDateStringToDate(data.acquiredAt),
       amount: data.amount ?? null,
-      availableAt: data.availableAt
-        ? new Date(`${data.availableAt}T00:00:00.000Z`)
-        : null,
+      availableAt: importOptionalDateStringToDate(data.availableAt),
       costBasisAmount: data.costBasisAmount ?? null,
       feeAmount: data.feeAmount ?? null,
       kind: data.kind,
@@ -539,12 +537,22 @@ async function getTaxLotInputFromImportData({
       portfolioPositionId,
       productType: data.productType,
       profileId,
+      quantity: data.quantity ?? null,
       socialContributionsPaidAmount: data.socialContributionsPaidAmount ?? null,
       taxableProductAmount: data.taxableProductAmount ?? null,
       taxRegime: data.taxRegime,
+      unitPrice: data.unitPrice ?? null,
     },
     status: 'ready' as const,
   };
+}
+
+function importDateStringToDate(value: string) {
+  return new Date(`${value}T00:00:00.000Z`);
+}
+
+function importOptionalDateStringToDate(value: string | null | undefined) {
+  return value ? importDateStringToDate(value) : null;
 }
 
 /**
@@ -628,6 +636,11 @@ const taxImportNormalizedDataSchema = z.object({
       'EMPLOYEE_SAVINGS_UNIT',
     ])
     .nullable(),
+  quantity: z
+    .string()
+    .regex(/^\d+(\.\d{1,8})?$/)
+    .nullable()
+    .optional(),
   socialContributionsPaidAmount: nullableMoneySchema,
   taxableProductAmount: nullableMoneySchema,
   taxRegime: z.enum([
@@ -638,6 +651,11 @@ const taxImportNormalizedDataSchema = z.object({
     'SOCIAL_CONTRIBUTIONS_ONLY',
     'EMPLOYEE_SAVINGS_LOCKED',
   ]),
+  unitPrice: z
+    .string()
+    .regex(/^\d+(\.\d{1,8})?$/)
+    .nullable()
+    .optional(),
 });
 
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;

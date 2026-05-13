@@ -14,6 +14,7 @@ import type { PortfolioTaxImportRowInput } from './portfolio-tax-import-reposito
 import {
   moneyStringToCents,
   normalizeCsvDate,
+  normalizeCsvDecimal,
   normalizeCsvMoney,
   normalizeCsvToken,
   parseCsvRecords,
@@ -104,10 +105,12 @@ function normalizeCryptoTaxImportRecord(
     notes: readCsvValue(record, 'note') || null,
     positionLabel: readCsvValue(record, 'position') || null,
     productType: PORTFOLIO_TAX_LOT_PRODUCT_TYPES.cryptoAsset,
+    quantity: normalizeCsvDecimal(readCsvValue(record, 'quantité')),
     taxRegime:
       kind === PORTFOLIO_TAX_LOT_KINDS.cryptoConversion
         ? PORTFOLIO_TAX_LOT_REGIMES.unknown
         : PORTFOLIO_TAX_LOT_REGIMES.capitalGains,
+    unitPrice: normalizeCsvDecimal(readCsvValue(record, 'prix unitaire')),
   };
 
   return {

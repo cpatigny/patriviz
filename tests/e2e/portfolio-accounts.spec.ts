@@ -2599,8 +2599,8 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
     .getByLabel(/CSV CTO/)
     .fill(
       [
-        'date;type;position;montant;prix de revient;frais;note',
-        '2026-05-12;achat;ETF World;1000,00;980,00;12,50;ETF World',
+        'date;type;position;montant;prix de revient;frais;quantité;prix unitaire;note',
+        '2026-05-12;achat;ETF World;1000,00;980,00;12,50;10;100,00;ETF World',
       ].join('\n'),
     );
   await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
@@ -2613,6 +2613,8 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
   await expect(page.getByText('1000.00')).toBeVisible();
   await expect(page.getByText('12.50')).toBeVisible();
+  await expect(page.getByText(/Quantit. : 10/)).toBeVisible();
+  await expect(page.getByText(/Prix unitaire : 100.00/)).toBeVisible();
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Appliquer' }).click();

@@ -715,7 +715,9 @@ function readNormalizedImportData(value: unknown) {
       kind: null,
       positionLabel: null,
       productType: null,
+      quantity: null,
       taxRegime: null,
+      unitPrice: null,
       availableAt: null,
     };
   }
@@ -735,7 +737,9 @@ function readNormalizedImportData(value: unknown) {
     kind: readStringValue(value.kind),
     positionLabel: readStringValue(value.positionLabel),
     productType: readStringValue(value.productType),
+    quantity: readStringValue(value.quantity),
     taxRegime: readStringValue(value.taxRegime),
+    unitPrice: readStringValue(value.unitPrice),
     availableAt: readStringValue(value.availableAt),
   };
 }
@@ -745,6 +749,10 @@ function formatTaxImportFiscalDetails(
 ) {
   if (normalizedData.kind === 'CRYPTO_DISPOSAL') {
     return [
+      normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
+      normalizedData.unitPrice
+        ? `Prix unitaire : ${normalizedData.unitPrice}`
+        : null,
       normalizedData.globalAcquisitionCostAmount
         ? `Prix total d'acquisition : ${normalizedData.globalAcquisitionCostAmount}`
         : null,
@@ -757,6 +765,10 @@ function formatTaxImportFiscalDetails(
   }
 
   const details = [
+    normalizedData.quantity ? `Quantité : ${normalizedData.quantity}` : null,
+    normalizedData.unitPrice
+      ? `Prix unitaire : ${normalizedData.unitPrice}`
+      : null,
     normalizedData.availableAt
       ? `Disponible le : ${normalizedData.availableAt}`
       : null,

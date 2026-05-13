@@ -75,8 +75,8 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseCryptoTaxImportCsv({
         text: [
-          'Date,Type,Montant,Frais,Note',
-          '2026-01-10,Achat,1000.00,12.50,BTC',
+          'Date,Type,Montant,Frais,Quantité,Prix unitaire,Note',
+          '2026-01-10,Achat,1000.00,12.50,0.025,40000.00,BTC',
         ].join('\n'),
       }),
     ).toEqual([
@@ -87,6 +87,8 @@ describe('portfolio tax import CSV parsers', () => {
           feeAmount: '12.50',
           kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
           notes: 'BTC',
+          quantity: '0.025',
+          unitPrice: '40000.00',
         }),
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
       }),
@@ -153,8 +155,8 @@ describe('portfolio tax import CSV parsers', () => {
     expect(
       parseBrokerageTaxImportCsv({
         text: [
-          'Date;Type;Position;Montant;Prix de revient;Frais;Note',
-          '18/03/2026;Achat;ETF World;1200,00;1180,00;8,50;"ETF World"',
+          'Date;Type;Position;Montant;Prix de revient;Frais;Quantité;Prix unitaire;Note',
+          '18/03/2026;Achat;ETF World;1200,00;1180,00;8,50;10;120,00;"ETF World"',
         ].join('\n'),
       }),
     ).toEqual([
@@ -167,6 +169,8 @@ describe('portfolio tax import CSV parsers', () => {
           kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
           notes: 'ETF World',
           positionLabel: 'ETF World',
+          quantity: '10',
+          unitPrice: '120.00',
         }),
         rowIndex: 1,
         status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready,
