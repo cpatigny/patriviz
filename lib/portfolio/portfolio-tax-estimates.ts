@@ -1273,6 +1273,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 
   if (taxLotGain.status === 'complete') {
     return createInvestmentMeasurableTaxEstimate({
+      calculationInputs: createInvestmentCalculationInputs(taxLotGain),
       grossValueCents,
       input,
       partialMissingInputs,
@@ -1313,6 +1314,9 @@ function calculateInvestmentCostBasisTaxEstimate({
   }
 
   return createInvestmentMeasurableTaxEstimate({
+    calculationInputs: createInvestmentCalculationInputs(
+      transactionCostBasisGain,
+    ),
     grossValueCents,
     input,
     partialMissingInputs,
@@ -1327,6 +1331,7 @@ function calculateInvestmentCostBasisTaxEstimate({
 }
 
 function createInvestmentMeasurableTaxEstimate({
+  calculationInputs,
   grossValueCents,
   input,
   measurableMissingInputs,
@@ -1336,6 +1341,7 @@ function createInvestmentMeasurableTaxEstimate({
   taxableGainCents,
   warnings = [],
 }: {
+  calculationInputs: PortfolioTaxCalculationInput[];
   grossValueCents: number;
   input: PortfolioAccountTaxEstimateInput;
   measurableMissingInputs?: TaxEstimateMissingInput[];
@@ -1367,6 +1373,7 @@ function createInvestmentMeasurableTaxEstimate({
     afterTaxValueCents: grossValueCents - taxOnGain.estimatedTaxCents,
     accountId: input.accountId,
     accountName: input.accountName,
+    calculationInputs,
     confidence:
       statusWhenMeasurable === 'partial' ? 'low' : taxOnGain.confidence,
     estimatedTaxCents: taxOnGain.estimatedTaxCents,
@@ -1391,7 +1398,9 @@ function createInvestmentMeasurableTaxEstimate({
 
 type TaxLotGainResult =
   | {
+      costBasisCents: number;
       gainCents: number;
+      currentValueCents: number;
       status: 'complete';
     }
   | {
@@ -1462,7 +1471,9 @@ function calculatePositionTaxLotGainCents({
   }
 
   return {
+    costBasisCents,
     gainCents: currentValueCents - costBasisCents,
+    currentValueCents,
     status: 'complete',
   };
 }
@@ -1523,9 +1534,26 @@ function calculateTransactionCostBasisGainCents({
   }
 
   return {
+    costBasisCents,
     gainCents: currentValueCents - costBasisCents,
+    currentValueCents,
     status: 'complete',
   };
+}
+
+function createInvestmentCalculationInputs(
+  gain: Extract<TaxLotGainResult, { status: 'complete' }>,
+): PortfolioTaxCalculationInput[] {
+  return [
+    {
+      amountCents: gain.currentValueCents,
+      label: 'Valeur des positions retenue',
+    },
+    {
+      amountCents: gain.costBasisCents,
+      label: 'Prix de revient retenu',
+    },
+  ];
 }
 
 type SecurityTaxLotCostBasis = {
@@ -1764,7 +1792,9 @@ function calculateCryptoTaxLotLiquidationGainCents({
   }
 
   return {
+    costBasisCents: remainingCostBasisCents,
     gainCents: currentValueCents - remainingCostBasisCents,
+    currentValueCents,
     status: 'complete',
   };
 }

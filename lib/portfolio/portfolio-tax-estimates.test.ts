@@ -666,6 +666,10 @@ describe('portfolio tax estimates', () => {
       }),
     ).toMatchObject({
       afterTaxValueCents: 164928,
+      calculationInputs: [
+        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 102000, label: 'Prix de revient retenu' },
+      ],
       estimatedTaxCents: 15072,
       status: 'estimated',
       taxableGainCents: 48000,
@@ -943,6 +947,10 @@ describe('portfolio tax estimates', () => {
 
     expect(estimate).toMatchObject({
       afterTaxValueCents: 128020,
+      calculationInputs: [
+        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 80000, label: 'Prix de revient retenu' },
+      ],
       estimatedTaxCents: 21980,
       missingInputs: [],
       status: 'partial',
