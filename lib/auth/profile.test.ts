@@ -36,6 +36,7 @@ describe('resolveCurrentProfile', () => {
         displayName: 'Owner',
         id: 'profile-id',
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
       },

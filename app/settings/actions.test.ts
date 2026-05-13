@@ -17,6 +17,7 @@ type RequireCurrentProfileMock = () => Promise<{
     displayName: string | null;
     id: string;
     taxCapitalLossCarryforwardAmount: string | null;
+    taxCapitalLossCarryforwardTaxYear: number | null;
     taxHouseholdStatus: TaxHouseholdStatus | null;
     taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
   };
@@ -25,6 +26,7 @@ type RequireCurrentProfileMock = () => Promise<{
 type UpdateProfileTaxSettingsMock = (input: {
   profileId: string;
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
@@ -47,6 +49,7 @@ describe('updateProfileTaxSettingsAction', () => {
     message: null,
     status: 'idle',
     taxCapitalLossCarryforwardAmountError: null,
+    taxCapitalLossCarryforwardTaxYearError: null,
     taxHouseholdStatusError: null,
     taxMarginalIncomeRateError: null,
   };
@@ -62,6 +65,7 @@ describe('updateProfileTaxSettingsAction', () => {
     formData.set('taxHouseholdStatus', 'COUPLE');
     formData.set('taxMarginalIncomeRate', 'RATE_30');
     formData.set('taxCapitalLossCarryforwardAmount', '1234,50');
+    formData.set('taxCapitalLossCarryforwardTaxYear', '2025');
 
     const { updateProfileTaxSettingsAction } = await import('./actions');
 
@@ -71,12 +75,14 @@ describe('updateProfileTaxSettingsAction', () => {
       message: 'Paramètres fiscaux mis à jour.',
       status: 'success',
       taxCapitalLossCarryforwardAmountError: null,
+      taxCapitalLossCarryforwardTaxYearError: null,
       taxHouseholdStatusError: null,
       taxMarginalIncomeRateError: null,
     });
     expect(updateProfileTaxSettingsMock).toHaveBeenCalledWith({
       profileId: 'profile-1',
       taxCapitalLossCarryforwardAmount: '1234.50',
+      taxCapitalLossCarryforwardTaxYear: 2025,
       taxHouseholdStatus: 'COUPLE',
       taxMarginalIncomeRate: 'RATE_30',
     });
@@ -94,6 +100,7 @@ describe('updateProfileTaxSettingsAction', () => {
     ).resolves.toMatchObject({
       status: 'error',
       taxCapitalLossCarryforwardAmountError: null,
+      taxCapitalLossCarryforwardTaxYearError: null,
       taxHouseholdStatusError: 'Sélectionnez une option valide.',
       taxMarginalIncomeRateError: null,
     });
@@ -112,6 +119,7 @@ describe('updateProfileTaxSettingsAction', () => {
     ).resolves.toMatchObject({
       status: 'error',
       taxCapitalLossCarryforwardAmountError: null,
+      taxCapitalLossCarryforwardTaxYearError: null,
       taxHouseholdStatusError: null,
       taxMarginalIncomeRateError: 'Sélectionnez une option valide.',
     });
@@ -131,6 +139,27 @@ describe('updateProfileTaxSettingsAction', () => {
       status: 'error',
       taxCapitalLossCarryforwardAmountError:
         'Saisissez un montant positif avec deux décimales au maximum.',
+      taxCapitalLossCarryforwardTaxYearError: null,
+      taxHouseholdStatusError: null,
+      taxMarginalIncomeRateError: null,
+    });
+    expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing capital loss carryforward tax years before writing', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardAmount', '300.00');
+
+    const { updateProfileTaxSettingsAction } = await import('./actions');
+
+    await expect(
+      updateProfileTaxSettingsAction(initialState, formData),
+    ).resolves.toMatchObject({
+      status: 'error',
+      taxCapitalLossCarryforwardAmountError: null,
+      taxCapitalLossCarryforwardTaxYearError:
+        'Renseignez une année valide pour appliquer cette moins-value.',
       taxHouseholdStatusError: null,
       taxMarginalIncomeRateError: null,
     });
@@ -147,6 +176,7 @@ function createCurrentProfileMock(): Awaited<
       displayName: 'Owner',
       id: 'profile-1',
       taxCapitalLossCarryforwardAmount: null,
+      taxCapitalLossCarryforwardTaxYear: null,
       taxHouseholdStatus: null,
       taxMarginalIncomeRate: null,
     },

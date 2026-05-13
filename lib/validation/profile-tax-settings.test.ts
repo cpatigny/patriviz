@@ -15,6 +15,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
       },
@@ -29,6 +30,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.couple,
         taxMarginalIncomeRate: null,
       },
@@ -44,6 +46,7 @@ describe('parseProfileTaxSettingsFormData', () => {
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: null,
+        taxCapitalLossCarryforwardTaxYear: null,
         taxHouseholdStatus: TAX_HOUSEHOLD_STATUSES.single,
         taxMarginalIncomeRate: TAX_MARGINAL_INCOME_RATES.rate30,
       },
@@ -74,10 +77,12 @@ describe('parseProfileTaxSettingsFormData', () => {
   it('normalizes optional capital loss carryforward amounts', () => {
     const formData = new FormData();
     formData.set('taxCapitalLossCarryforwardAmount', '1 234,5');
+    formData.set('taxCapitalLossCarryforwardTaxYear', '2025');
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       data: {
         taxCapitalLossCarryforwardAmount: '1234.50',
+        taxCapitalLossCarryforwardTaxYear: 2025,
         taxHouseholdStatus: null,
         taxMarginalIncomeRate: null,
       },
@@ -91,6 +96,16 @@ describe('parseProfileTaxSettingsFormData', () => {
 
     expect(parseProfileTaxSettingsFormData(formData)).toEqual({
       code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD',
+      ok: false,
+    });
+  });
+
+  it('rejects capital loss carryforwards without a tax year', () => {
+    const formData = new FormData();
+    formData.set('taxCapitalLossCarryforwardAmount', '300.00');
+
+    expect(parseProfileTaxSettingsFormData(formData)).toEqual({
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR',
       ok: false,
     });
   });

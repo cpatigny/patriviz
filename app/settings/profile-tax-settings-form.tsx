@@ -32,12 +32,14 @@ const INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE: ProfileTaxSettingsFormState = {
   message: null,
   status: 'idle',
   taxCapitalLossCarryforwardAmountError: null,
+  taxCapitalLossCarryforwardTaxYearError: null,
   taxHouseholdStatusError: null,
   taxMarginalIncomeRateError: null,
 };
 
 type ProfileTaxSettingsFormProps = {
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
   taxMarginalIncomeRate:
     | 'RATE_0'
@@ -56,6 +58,7 @@ type ProfileTaxSettingsFormProps = {
  */
 export function ProfileTaxSettingsForm({
   taxCapitalLossCarryforwardAmount,
+  taxCapitalLossCarryforwardTaxYear,
   taxHouseholdStatus,
   taxMarginalIncomeRate,
 }: ProfileTaxSettingsFormProps) {
@@ -68,6 +71,10 @@ export function ProfileTaxSettingsForm({
     taxCapitalLossCarryforwardAmountInput,
     setTaxCapitalLossCarryforwardAmountInput,
   ] = useState(taxCapitalLossCarryforwardAmount ?? '');
+  const [
+    taxCapitalLossCarryforwardTaxYearInput,
+    setTaxCapitalLossCarryforwardTaxYearInput,
+  ] = useState(taxCapitalLossCarryforwardTaxYear?.toString() ?? '');
   const [state, formAction, pending] = useActionState(
     updateProfileTaxSettingsAction,
     INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE,
@@ -210,6 +217,40 @@ export function ProfileTaxSettingsForm({
             className="text-sm text-destructive"
           >
             {state.taxCapitalLossCarryforwardAmountError}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="taxCapitalLossCarryforwardTaxYear">
+          Année de la moins-value
+        </FormFieldLabel>
+        <Input
+          id="taxCapitalLossCarryforwardTaxYear"
+          name="taxCapitalLossCarryforwardTaxYear"
+          inputMode="numeric"
+          value={taxCapitalLossCarryforwardTaxYearInput}
+          onChange={(event) =>
+            setTaxCapitalLossCarryforwardTaxYearInput(event.target.value)
+          }
+          placeholder="2025"
+          aria-describedby="taxCapitalLossCarryforwardTaxYear-help taxCapitalLossCarryforwardTaxYear-error"
+          aria-invalid={Boolean(state.taxCapitalLossCarryforwardTaxYearError)}
+          disabled={pending}
+        />
+        <p
+          id="taxCapitalLossCarryforwardTaxYear-help"
+          className="text-sm text-muted-foreground"
+        >
+          Une moins-value mobilière reportable est retenue jusqu’à la dixième
+          année suivant sa constatation.
+        </p>
+        {state.taxCapitalLossCarryforwardTaxYearError ? (
+          <p
+            id="taxCapitalLossCarryforwardTaxYear-error"
+            className="text-sm text-destructive"
+          >
+            {state.taxCapitalLossCarryforwardTaxYearError}
           </p>
         ) : null}
       </div>

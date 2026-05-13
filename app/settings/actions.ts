@@ -12,6 +12,7 @@ export type ProfileTaxSettingsFormState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
   taxCapitalLossCarryforwardAmountError: string | null;
+  taxCapitalLossCarryforwardTaxYearError: string | null;
   taxHouseholdStatusError: string | null;
   taxMarginalIncomeRateError: string | null;
 };
@@ -36,6 +37,20 @@ export async function updateProfileTaxSettingsAction(
         message: 'La moins-value reportable renseignée est invalide.',
         taxCapitalLossCarryforwardAmountError:
           'Saisissez un montant positif avec deux décimales au maximum.',
+        taxCapitalLossCarryforwardTaxYearError: null,
+        taxHouseholdStatusError: null,
+        taxMarginalIncomeRateError: null,
+      });
+    }
+
+    if (
+      parsedFormData.code === 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR'
+    ) {
+      return actionErrorState({
+        message: 'L’année de moins-value reportable est invalide.',
+        taxCapitalLossCarryforwardAmountError: null,
+        taxCapitalLossCarryforwardTaxYearError:
+          'Renseignez une année valide pour appliquer cette moins-value.',
         taxHouseholdStatusError: null,
         taxMarginalIncomeRateError: null,
       });
@@ -45,6 +60,7 @@ export async function updateProfileTaxSettingsAction(
       return actionErrorState({
         message: 'Le taux marginal d’imposition sélectionné est invalide.',
         taxCapitalLossCarryforwardAmountError: null,
+        taxCapitalLossCarryforwardTaxYearError: null,
         taxHouseholdStatusError: null,
         taxMarginalIncomeRateError: 'Sélectionnez une option valide.',
       });
@@ -53,6 +69,7 @@ export async function updateProfileTaxSettingsAction(
     return actionErrorState({
       message: 'Le foyer fiscal sélectionné est invalide.',
       taxCapitalLossCarryforwardAmountError: null,
+      taxCapitalLossCarryforwardTaxYearError: null,
       taxHouseholdStatusError: 'Sélectionnez une option valide.',
       taxMarginalIncomeRateError: null,
     });
@@ -62,6 +79,8 @@ export async function updateProfileTaxSettingsAction(
     profileId: currentProfile.profile.id,
     taxCapitalLossCarryforwardAmount:
       parsedFormData.data.taxCapitalLossCarryforwardAmount,
+    taxCapitalLossCarryforwardTaxYear:
+      parsedFormData.data.taxCapitalLossCarryforwardTaxYear,
     taxHouseholdStatus: parsedFormData.data.taxHouseholdStatus,
     taxMarginalIncomeRate: parsedFormData.data.taxMarginalIncomeRate,
   });
@@ -69,6 +88,7 @@ export async function updateProfileTaxSettingsAction(
   return actionSuccessState({
     message: 'Paramètres fiscaux mis à jour.',
     taxCapitalLossCarryforwardAmountError: null,
+    taxCapitalLossCarryforwardTaxYearError: null,
     taxHouseholdStatusError: null,
     taxMarginalIncomeRateError: null,
   });

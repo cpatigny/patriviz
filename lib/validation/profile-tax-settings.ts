@@ -13,6 +13,7 @@ export type ParseProfileTaxSettingsFormDataResult =
   | {
       data: {
         taxCapitalLossCarryforwardAmount: string | null;
+        taxCapitalLossCarryforwardTaxYear: number | null;
         taxHouseholdStatus: TaxHouseholdStatus | null;
         taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
       };
@@ -21,6 +22,7 @@ export type ParseProfileTaxSettingsFormDataResult =
   | {
       code:
         | 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD'
+        | 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR'
         | 'INVALID_TAX_HOUSEHOLD_STATUS'
         | 'INVALID_TAX_MARGINAL_INCOME_RATE';
       ok: false;
@@ -40,23 +42,18 @@ export function parseProfileTaxSettingsFormData(
   const parsedTaxCapitalLossCarryforwardAmount = parseOptionalMoneyAmount(
     formData.get('taxCapitalLossCarryforwardAmount'),
   );
+  const parsedTaxCapitalLossCarryforwardTaxYear = parseOptionalTaxYear(
+    formData.get('taxCapitalLossCarryforwardTaxYear'),
+  );
 
-  if (
-    rawTaxHouseholdStatus !== null &&
-    rawTaxHouseholdStatus !== '' &&
-    !isTaxHouseholdStatus(rawTaxHouseholdStatus)
-  ) {
+  if (!isOptionalTaxHouseholdStatus(rawTaxHouseholdStatus)) {
     return {
       code: 'INVALID_TAX_HOUSEHOLD_STATUS',
       ok: false,
     };
   }
 
-  if (
-    rawTaxMarginalIncomeRate !== null &&
-    rawTaxMarginalIncomeRate !== '' &&
-    !isTaxMarginalIncomeRate(rawTaxMarginalIncomeRate)
-  ) {
+  if (!isOptionalTaxMarginalIncomeRate(rawTaxMarginalIncomeRate)) {
     return {
       code: 'INVALID_TAX_MARGINAL_INCOME_RATE',
       ok: false,
@@ -70,9 +67,22 @@ export function parseProfileTaxSettingsFormData(
     };
   }
 
+  if (
+    parsedTaxCapitalLossCarryforwardTaxYear === false ||
+    (parsedTaxCapitalLossCarryforwardAmount !== null &&
+      parsedTaxCapitalLossCarryforwardTaxYear === null)
+  ) {
+    return {
+      code: 'INVALID_TAX_CAPITAL_LOSS_CARRYFORWARD_TAX_YEAR',
+      ok: false,
+    };
+  }
+
   return {
     data: {
       taxCapitalLossCarryforwardAmount: parsedTaxCapitalLossCarryforwardAmount,
+      taxCapitalLossCarryforwardTaxYear:
+        parsedTaxCapitalLossCarryforwardTaxYear,
       taxHouseholdStatus:
         rawTaxHouseholdStatus === null || rawTaxHouseholdStatus === ''
           ? null
@@ -84,6 +94,45 @@ export function parseProfileTaxSettingsFormData(
     },
     ok: true,
   };
+}
+
+function isOptionalTaxHouseholdStatus(rawValue: FormDataEntryValue | null) {
+  return rawValue === null || rawValue === '' || isTaxHouseholdStatus(rawValue);
+}
+
+function isOptionalTaxMarginalIncomeRate(rawValue: FormDataEntryValue | null) {
+  return (
+    rawValue === null || rawValue === '' || isTaxMarginalIncomeRate(rawValue)
+  );
+}
+
+function parseOptionalTaxYear(rawValue: FormDataEntryValue | null) {
+  if (rawValue === null) {
+    return null;
+  }
+
+  if (typeof rawValue !== 'string') {
+    return false;
+  }
+
+  const normalizedValue = rawValue.trim();
+
+  if (normalizedValue === '') {
+    return null;
+  }
+
+  if (!/^\d{4}$/.test(normalizedValue)) {
+    return false;
+  }
+
+  const taxYear = Number(normalizedValue);
+  const currentYear = new Date().getFullYear();
+
+  if (taxYear < 2000 || taxYear > currentYear) {
+    return false;
+  }
+
+  return taxYear;
 }
 
 function parseOptionalMoneyAmount(rawValue: FormDataEntryValue | null) {

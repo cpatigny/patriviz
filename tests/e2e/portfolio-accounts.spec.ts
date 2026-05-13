@@ -1920,6 +1920,7 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
 
   await page.goto(APP_ROUTES.settings);
   await page.getByLabel('Moins-values mobilières reportables').fill('300,00');
+  await page.getByLabel('Année de la moins-value').fill('2025');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(
     page.getByLabel('Moins-values mobilières reportables'),
@@ -1932,7 +1933,7 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
     .first()
     .click();
   await expect(
-    page.getByText(/Moins-values mobilières reportables renseignées/i),
+    page.getByText(/Moins-values mobilières reportables 2025/i),
   ).toBeVisible();
 });
 
@@ -2440,6 +2441,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   await updateProfileTaxSettings({
     profileId: user.profileId,
     taxCapitalLossCarryforwardAmount: '300.00',
+    taxCapitalLossCarryforwardTaxYear: 2025,
     taxHouseholdStatus: 'COUPLE',
   });
   await seedPortfolioValuationSnapshot({
@@ -2538,7 +2540,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     page.getByText(/moins-values reportables renseignées dans le profil/i),
   ).toBeVisible();
   await expect(
-    page.getByText(/Moins-values mobilières reportables renseignées/i),
+    page.getByText(/Moins-values mobilières reportables 2025/i),
   ).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));

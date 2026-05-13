@@ -22,6 +22,7 @@ describe('buildProfiledUserCreateData', () => {
         create: {
           displayName: 'Owner',
           taxCapitalLossCarryforwardAmount: null,
+          taxCapitalLossCarryforwardTaxYear: null,
           taxHouseholdStatus: null,
           taxMarginalIncomeRate: null,
         },
@@ -43,6 +44,7 @@ describe('buildProfiledUserCreateData', () => {
         create: {
           displayName: null,
           taxCapitalLossCarryforwardAmount: null,
+          taxCapitalLossCarryforwardTaxYear: null,
           taxHouseholdStatus: null,
           taxMarginalIncomeRate: null,
         },

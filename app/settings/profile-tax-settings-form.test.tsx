@@ -18,6 +18,7 @@ describe('ProfileTaxSettingsForm', () => {
     render(
       <ProfileTaxSettingsForm
         taxCapitalLossCarryforwardAmount="1234.50"
+        taxCapitalLossCarryforwardTaxYear={2025}
         taxHouseholdStatus="SINGLE"
         taxMarginalIncomeRate="RATE_30"
       />,
@@ -28,6 +29,9 @@ describe('ProfileTaxSettingsForm', () => {
     expect(
       screen.getByLabelText('Moins-values mobilières reportables'),
     ).toHaveValue('1234.50');
+    expect(screen.getByLabelText('Année de la moins-value')).toHaveValue(
+      '2025',
+    );
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveClass(
       'bg-white',
     );

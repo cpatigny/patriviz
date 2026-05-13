@@ -40,6 +40,7 @@ describe('createProfiledAuthAdapter', () => {
         create: {
           displayName: 'Owner',
           taxCapitalLossCarryforwardAmount: null,
+          taxCapitalLossCarryforwardTaxYear: null,
           taxHouseholdStatus: null,
           taxMarginalIncomeRate: null,
         },

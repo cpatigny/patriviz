@@ -36,6 +36,7 @@ const estimateDate = new Date('2026-05-10T00:00:00.000Z');
 const singleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
   capitalLossCarryforwardCents: 0,
+  capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
   householdStatus: 'single',
   marginalIncomeTaxRate: null,
@@ -43,6 +44,7 @@ const singleTaxProfile = {
 const coupleTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
   capitalLossCarryforwardCents: 0,
+  capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
   householdStatus: 'couple',
   marginalIncomeTaxRate: null,
@@ -50,6 +52,7 @@ const coupleTaxProfile = {
 const tmi30TaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax',
   capitalLossCarryforwardCents: 0,
+  capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
   householdStatus: 'single',
   marginalIncomeTaxRate: 0.3,
@@ -64,11 +67,13 @@ describe('portfolio tax estimates', () => {
     expect(
       createPortfolioTaxProfile({
         taxCapitalLossCarryforwardAmount: '1234.56',
+        taxCapitalLossCarryforwardTaxYear: 2025,
         taxHouseholdStatus: 'SINGLE',
         taxMarginalIncomeRate: 'RATE_30',
       }),
     ).toMatchObject({
       capitalLossCarryforwardCents: 123456,
+      capitalLossCarryforwardTaxYear: 2025,
       householdStatus: 'single',
       marginalIncomeTaxRate: 0.3,
     });
@@ -563,6 +568,7 @@ describe('portfolio tax estimates', () => {
         taxProfile: {
           ...singleTaxProfile,
           capitalLossCarryforwardCents: 30000,
+          capitalLossCarryforwardTaxYear: 2025,
         },
         transactions: [
           createTransaction({
@@ -577,7 +583,7 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: 153720,
       estimatedTaxCents: 6280,
-      status: 'estimated',
+      status: 'partial',
       taxableGainCents: 20000,
     });
   });
@@ -593,6 +599,7 @@ describe('portfolio tax estimates', () => {
         taxProfile: {
           ...singleTaxProfile,
           capitalLossCarryforwardCents: 50000,
+          capitalLossCarryforwardTaxYear: 2025,
         },
         transactions: [
           createTransaction({
@@ -607,9 +614,43 @@ describe('portfolio tax estimates', () => {
     ).toMatchObject({
       afterTaxValueCents: 160000,
       estimatedTaxCents: 0,
-      status: 'estimated',
+      status: 'partial',
       taxableGainCents: 0,
     });
+  });
+
+  it('ignores expired profile capital loss carryforwards for CTO gains', () => {
+    const estimate = calculatePortfolioAccountTaxEstimate({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      estimatedAt: estimateDate,
+      grossValue: '1600.00',
+      openedAt: new Date('2020-01-01T00:00:00.000Z'),
+      positions: [createPosition()],
+      taxProfile: {
+        ...singleTaxProfile,
+        capitalLossCarryforwardCents: 50000,
+        capitalLossCarryforwardTaxYear: 2015,
+      },
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+          quantity: '10.00000000',
+        }),
+      ],
+      valuationSnapshots: [createSnapshot({ value: '1500.00' })],
+    });
+
+    expect(estimate).toMatchObject({
+      afterTaxValueCents: 144300,
+      estimatedTaxCents: 15700,
+      status: 'partial',
+      taxableGainCents: 50000,
+    });
+    expect(estimate.warnings.join(' ')).toContain(
+      'Moins-values mobilières reportables 2015 ignorées',
+    );
   });
 
   it('estimates CTO tax from remaining cost basis after a partial sell', () => {
@@ -3091,6 +3132,7 @@ describe('portfolio tax estimates', () => {
         taxProfile: {
           ...singleTaxProfile,
           capitalLossCarryforwardCents: 30000,
+          capitalLossCarryforwardTaxYear: 2025,
         },
         unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
       }),
@@ -3098,7 +3140,7 @@ describe('portfolio tax estimates', () => {
       afterTaxGainCents: 43720,
       estimatedTaxCents: 6280,
       grossGainCents: 50000,
-      status: 'estimated',
+      status: 'partial',
     });
   });
 

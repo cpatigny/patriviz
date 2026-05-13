@@ -45,6 +45,7 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
             id: true,
             displayName: true,
             taxCapitalLossCarryforwardAmount: true,
+            taxCapitalLossCarryforwardTaxYear: true,
             taxHouseholdStatus: true,
             taxMarginalIncomeRate: true,
           },

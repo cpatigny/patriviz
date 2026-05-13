@@ -12,6 +12,7 @@ import type {
 export type UpdateProfileTaxSettingsInput = {
   profileId: string;
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwardTaxYear: number | null;
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 };
@@ -31,12 +32,15 @@ export async function updatePrismaProfileTaxSettings(
     },
     data: {
       taxCapitalLossCarryforwardAmount: input.taxCapitalLossCarryforwardAmount,
+      taxCapitalLossCarryforwardTaxYear:
+        input.taxCapitalLossCarryforwardTaxYear,
       taxHouseholdStatus: input.taxHouseholdStatus,
       taxMarginalIncomeRate: input.taxMarginalIncomeRate,
     },
     select: {
       id: true,
       taxCapitalLossCarryforwardAmount: true,
+      taxCapitalLossCarryforwardTaxYear: true,
       taxHouseholdStatus: true,
       taxMarginalIncomeRate: true,
     },

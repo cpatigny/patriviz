@@ -19,6 +19,7 @@ export type ProfileSummary = {
     | 'RATE_45'
     | null;
   taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwardTaxYear: number | null;
 };
 
 export type AllowlistEntry = {

@@ -156,6 +156,9 @@ export default async function SettingsPage() {
                 taxCapitalLossCarryforwardAmount={
                   currentProfile.profile.taxCapitalLossCarryforwardAmount
                 }
+                taxCapitalLossCarryforwardTaxYear={
+                  currentProfile.profile.taxCapitalLossCarryforwardTaxYear
+                }
                 taxHouseholdStatus={currentProfile.profile.taxHouseholdStatus}
                 taxMarginalIncomeRate={
                   currentProfile.profile.taxMarginalIncomeRate

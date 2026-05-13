@@ -94,6 +94,7 @@ export type TaxHouseholdStatus = 'single' | 'couple';
 export type PortfolioTaxProfile = {
   capitalIncomeTaxRegime: 'flat_tax';
   capitalLossCarryforwardCents: number;
+  capitalLossCarryforwardTaxYear: number | null;
   frenchTaxResident: true;
   householdStatus: TaxHouseholdStatus | null;
   marginalIncomeTaxRate: number | null;
@@ -331,6 +332,7 @@ const TAX_ESTIMATE_SCENARIO: TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
 export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
   capitalIncomeTaxRegime: 'flat_tax',
   capitalLossCarryforwardCents: 0,
+  capitalLossCarryforwardTaxYear: null,
   frenchTaxResident: true,
   householdStatus: null,
   marginalIncomeTaxRate: null,
@@ -344,6 +346,7 @@ export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
  */
 export function createPortfolioTaxProfile(input?: {
   taxCapitalLossCarryforwardAmount?: string | null | undefined;
+  taxCapitalLossCarryforwardTaxYear?: number | null | undefined;
   taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
   taxMarginalIncomeRate?: TaxMarginalIncomeRate | null | undefined;
 }): PortfolioTaxProfile {
@@ -356,29 +359,30 @@ export function createPortfolioTaxProfile(input?: {
       )
     : 0;
 
-  if (input?.taxHouseholdStatus === 'COUPLE') {
-    return {
-      ...DEFAULT_PORTFOLIO_TAX_PROFILE,
-      capitalLossCarryforwardCents,
-      householdStatus: 'couple',
-      marginalIncomeTaxRate,
-    };
-  }
-
-  if (input?.taxHouseholdStatus === 'SINGLE') {
-    return {
-      ...DEFAULT_PORTFOLIO_TAX_PROFILE,
-      capitalLossCarryforwardCents,
-      householdStatus: 'single',
-      marginalIncomeTaxRate,
-    };
-  }
-
   return {
     ...DEFAULT_PORTFOLIO_TAX_PROFILE,
     capitalLossCarryforwardCents,
+    capitalLossCarryforwardTaxYear:
+      input?.taxCapitalLossCarryforwardTaxYear ?? null,
+    householdStatus: getPortfolioTaxProfileHouseholdStatus(
+      input?.taxHouseholdStatus,
+    ),
     marginalIncomeTaxRate,
   };
+}
+
+function getPortfolioTaxProfileHouseholdStatus(
+  taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null | undefined,
+): TaxHouseholdStatus | null {
+  if (taxHouseholdStatus === 'COUPLE') {
+    return 'couple';
+  }
+
+  if (taxHouseholdStatus === 'SINGLE') {
+    return 'single';
+  }
+
+  return null;
 }
 
 export const TAX_ESTIMATE_HELP_TEXT =
@@ -862,7 +866,9 @@ function addBrokerageCapitalLossCarryforwardCalculationInput(
     ...calculationInputs,
     {
       amountCents: taxProfile.capitalLossCarryforwardCents,
-      label: 'Moins-values mobilières reportables renseignées',
+      label: taxProfile.capitalLossCarryforwardTaxYear
+        ? `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear}`
+        : 'Moins-values mobilières reportables renseignées',
     },
   ];
 }
@@ -1553,11 +1559,21 @@ function createInvestmentMeasurableTaxEstimate({
     ruleId: taxOnGain.ruleId,
     ruleLabel: taxOnGain.ruleLabel,
     scenario: TAX_ESTIMATE_SCENARIO,
-    status: statusWhenMeasurable,
+    status:
+      statusWhenMeasurable === 'partial' ||
+      hasCapitalLossCarryforwardWarning(taxOnGain.warnings)
+        ? 'partial'
+        : 'estimated',
     taxExplanation: taxOnGain.taxExplanation,
     taxableGainCents: taxOnGain.taxableGainCents,
     warnings: taxOnGain.warnings,
   };
+}
+
+function hasCapitalLossCarryforwardWarning(warnings: readonly string[]) {
+  return warnings.some((warning) =>
+    warning.includes('Moins-values mobilières reportables'),
+  );
 }
 
 type TaxLotGainResult =
@@ -3153,6 +3169,7 @@ function calculateTaxOnGainEstimate({
 
   return calculateFlatTaxOnGain({
     accountKind,
+    estimatedAt,
     taxProfile,
     taxableGainCents,
     warnings,
@@ -3339,26 +3356,44 @@ function calculateLifeInsuranceTaxOnGain({
 
 function calculateFlatTaxOnGain({
   accountKind,
+  estimatedAt,
   taxProfile,
   taxableGainCents,
   warnings,
 }: Pick<
   TaxOnGainEstimateInput,
-  'accountKind' | 'taxProfile' | 'taxableGainCents'
+  'accountKind' | 'estimatedAt' | 'taxProfile' | 'taxableGainCents'
 > & {
   warnings: string[];
 }): TaxOnGainEstimate {
   const rule = PORTFOLIO_TAX_RULES.pfu2026CapitalIncome;
+  const usableCapitalLossCarryforwardCents =
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
+      ? getUsableCapitalLossCarryforwardCents(taxProfile, estimatedAt)
+      : 0;
   const taxableGainAfterCarryforwardCents =
     accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
       ? clampNonNegativeCents(
-          taxableGainCents - taxProfile.capitalLossCarryforwardCents,
+          taxableGainCents - usableCapitalLossCarryforwardCents,
         )
       : taxableGainCents;
   const estimatedTaxCents = applyTaxRate(
     taxableGainAfterCarryforwardCents,
     rule.totalFlatTaxRate,
   );
+  const expiredCapitalLossCarryforwardWarnings =
+    getExpiredCapitalLossCarryforwardWarnings(
+      accountKind,
+      taxProfile,
+      estimatedAt,
+    );
+  const combinedWarnings =
+    taxableGainAfterCarryforwardCents !== taxableGainCents
+      ? [
+          `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(Math.min(taxableGainCents, usableCapitalLossCarryforwardCents))} €.`,
+          ...warnings,
+        ]
+      : [...expiredCapitalLossCarryforwardWarnings, ...warnings];
 
   return {
     afterTaxGainCents: taxableGainCents - estimatedTaxCents,
@@ -3369,17 +3404,56 @@ function calculateFlatTaxOnGain({
     notEstimableReason: null,
     ruleId: rule.id,
     ruleLabel: getFlatTaxRuleLabel(accountKind),
-    status: warnings.length > 0 ? 'partial' : 'estimated',
+    status: combinedWarnings.length > 0 ? 'partial' : 'estimated',
     taxExplanation: getAccountTaxExplanation(accountKind),
     taxableGainCents: taxableGainAfterCarryforwardCents,
-    warnings:
-      taxableGainAfterCarryforwardCents !== taxableGainCents
-        ? [
-            `Moins-values mobilières reportables retenues : ${centsToMoneyAmount(Math.min(taxableGainCents, taxProfile.capitalLossCarryforwardCents))} €.`,
-            ...warnings,
-          ]
-        : warnings,
+    warnings: combinedWarnings,
   };
+}
+
+function getUsableCapitalLossCarryforwardCents(
+  taxProfile: PortfolioTaxProfile,
+  estimatedAt: Date | undefined,
+) {
+  if (
+    taxProfile.capitalLossCarryforwardCents <= 0 ||
+    isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)
+  ) {
+    return 0;
+  }
+
+  return taxProfile.capitalLossCarryforwardCents;
+}
+
+function getExpiredCapitalLossCarryforwardWarnings(
+  accountKind: PortfolioAccountKind,
+  taxProfile: PortfolioTaxProfile,
+  estimatedAt: Date | undefined,
+) {
+  if (
+    accountKind !== PORTFOLIO_ACCOUNT_KINDS.brokerage ||
+    taxProfile.capitalLossCarryforwardCents <= 0 ||
+    !isCapitalLossCarryforwardExpired(taxProfile, estimatedAt)
+  ) {
+    return [];
+  }
+
+  return [
+    `Moins-values mobilières reportables ${taxProfile.capitalLossCarryforwardTaxYear} ignorées car leur délai de report est dépassé.`,
+  ];
+}
+
+function isCapitalLossCarryforwardExpired(
+  taxProfile: PortfolioTaxProfile,
+  estimatedAt: Date | undefined,
+) {
+  if (!taxProfile.capitalLossCarryforwardTaxYear) {
+    return false;
+  }
+
+  const estimateYear = (estimatedAt ?? new Date()).getFullYear();
+
+  return estimateYear > taxProfile.capitalLossCarryforwardTaxYear + 10;
 }
 
 function getFlatTaxRuleLabel(accountKind: PortfolioAccountKind) {
