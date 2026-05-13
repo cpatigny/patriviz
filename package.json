@@ -10,7 +10,7 @@
     "start": "next start",
     "start:test:e2e": "next start --port 3001",
     "check:encoding": "node scripts/check-mojibake.js",
-    "check:fiscal": "npm run check:encoding && npm run check:tax-rules && jest --runInBand --runTestsByPath lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-diagnostics.test.ts app/dashboard/current-wealth-card.test.tsx app/dashboard/unrealized-gain-loss-card.test.tsx app/accounts/[accountId]/account-summary-cards.test.tsx",
+    "check:fiscal": "npm run check:encoding && npm run check:tax-rules && npm run check:tax-freshness && jest --runInBand --runTestsByPath lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-diagnostics.test.ts app/dashboard/current-wealth-card.test.tsx app/dashboard/unrealized-gain-loss-card.test.tsx app/accounts/[accountId]/account-summary-cards.test.tsx",
     "check:tax-freshness": "node --no-warnings --require ts-node/register/transpile-only scripts/check-tax-rule-freshness.js",
     "check:tax-rules": "jest --runInBand --runTestsByPath lib/portfolio/portfolio-tax-rules.test.ts",
     "lint": "eslint",
