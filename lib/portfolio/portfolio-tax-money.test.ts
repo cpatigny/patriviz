@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   applyTaxRate,
   centsToMoneyAmount,
+  clampNonNegativeCents,
   clampPositiveTaxableGain,
   moneyAmountToCents,
   subtractAlreadyPaidTax,
@@ -29,6 +30,9 @@ describe('portfolio tax money helpers', () => {
   });
 
   it('clamps taxable gains and already-paid tax at zero', () => {
+    expect(clampNonNegativeCents(1)).toBe(1);
+    expect(clampNonNegativeCents(0)).toBe(0);
+    expect(clampNonNegativeCents(-1)).toBe(0);
     expect(clampPositiveTaxableGain(1)).toBe(1);
     expect(clampPositiveTaxableGain(0)).toBe(0);
     expect(clampPositiveTaxableGain(-1)).toBe(0);

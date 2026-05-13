@@ -49,13 +49,23 @@ export function applyTaxRate(valueCents: number, rate?: number): number {
 }
 
 /**
+ * Clamps an internal cent amount to zero when it is negative.
+ *
+ * @param valueCents Internal cent amount.
+ * @returns The original amount when non-negative, otherwise zero.
+ */
+export function clampNonNegativeCents(valueCents: number): number {
+  return Math.max(0, valueCents);
+}
+
+/**
  * Keeps only positive taxable gains.
  *
  * @param valueCents Raw gain amount.
  * @returns The gain when positive, otherwise zero.
  */
 export function clampPositiveTaxableGain(valueCents: number): number {
-  return Math.max(0, valueCents);
+  return clampNonNegativeCents(valueCents);
 }
 
 /**
@@ -70,5 +80,5 @@ export function subtractAlreadyPaidTax(
   grossTaxCents: number,
   alreadyPaidCents: number,
 ): number {
-  return Math.max(0, grossTaxCents - alreadyPaidCents);
+  return clampNonNegativeCents(grossTaxCents - alreadyPaidCents);
 }

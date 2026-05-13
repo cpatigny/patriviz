@@ -42,6 +42,7 @@ import {
 import {
   applyTaxRate,
   centsToMoneyAmount,
+  clampNonNegativeCents,
   clampPositiveTaxableGain,
   moneyAmountToCents,
   subtractAlreadyPaidTax,
@@ -1285,7 +1286,7 @@ function calculateInvestmentCostBasisTaxEstimate({
       partialMissingInputs,
       partialWarning,
       statusWhenMeasurable,
-      taxableGainCents: Math.max(0, taxLotGain.gainCents),
+      taxableGainCents: clampPositiveTaxableGain(taxLotGain.gainCents),
       measurableMissingInputs: [],
       warnings: ['Prix de revient issu de l’historique fiscal disponible.'],
     });
@@ -2342,7 +2343,7 @@ function calculatePerCapitalTax({
       : calculatePortfolioTaxContributionBasisCents(transactions);
   const capitalPartCents = Math.min(
     grossValueCents,
-    Math.max(0, contributionBasisCents),
+    clampNonNegativeCents(contributionBasisCents),
   );
   const gainTaxCents = applyTaxRate(taxableGainCents, rule.totalFlatTaxRate);
   const warnings = getPerCapitalInitialWarnings({
@@ -3516,7 +3517,9 @@ function calculateMatureLifeInsuranceTax(
   taxProfile: PortfolioTaxProfile,
 ) {
   const allowanceCents = getLifeInsuranceAllowanceCents(rule, taxProfile);
-  const incomeTaxableGainCents = Math.max(0, taxableGainCents - allowanceCents);
+  const incomeTaxableGainCents = clampPositiveTaxableGain(
+    taxableGainCents - allowanceCents,
+  );
 
   return (
     applyTaxRate(incomeTaxableGainCents, rule.incomeTaxRate) +
