@@ -1650,7 +1650,15 @@ test('employee savings estimates explain missing availability dates', async ({
     partialAccountsDrawer.getByText('PEE availability missing E2E'),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText(/date de disponibilit/i),
+    partialAccountsDrawer.getByText(
+      /^date de disponibilité de l’épargne salariale manquante\.$/,
+    ),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText('Données à compléter'),
+  ).toBeVisible();
+  await expect(
+    partialAccountsDrawer.getByText(/date de disponibilit. des versements/i),
   ).toBeVisible();
 });
 
@@ -2026,14 +2034,14 @@ test('dashboard explains latent gain tax estimate gaps', async ({
   await expect(latentGainCard).toContainText('Après fiscalité estimée');
   await expect(latentGainCard).toContainText('Estimation partielle');
   await latentGainCard.getByRole('button', { name: 'Voir pourquoi' }).click();
-  const nonEstimableGainsPopover = page.getByLabel('Gains non estimables');
+  const nonEstimableGainsDrawer = page.getByLabel('Gains non estimables');
 
-  await expect(nonEstimableGainsPopover).toBeVisible();
+  await expect(nonEstimableGainsDrawer).toBeVisible();
   await expect(
-    nonEstimableGainsPopover.getByText('PER rente E2E'),
+    nonEstimableGainsDrawer.getByText('PER rente E2E'),
   ).toBeVisible();
   await expect(
-    nonEstimableGainsPopover.getByText(/sortie en rente PER/i),
+    nonEstimableGainsDrawer.getByText(/sortie en rente PER/i),
   ).toBeVisible();
 });
 
@@ -2174,17 +2182,23 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await currentWealthCard
     .getByRole('button', { name: 'Voir pourquoi' })
     .click();
-  const nonEstimableAccountsPopover = page.getByLabel('Comptes non estimables');
+  const nonEstimableAccountsDrawer = page.getByLabel('Comptes non estimables');
 
-  await expect(nonEstimableAccountsPopover).toBeVisible();
+  await expect(nonEstimableAccountsDrawer).toBeVisible();
   await expect(
-    nonEstimableAccountsPopover.getByText('CTO incomplet E2E'),
+    nonEstimableAccountsDrawer.getByText('CTO incomplet E2E'),
   ).toBeVisible();
   await expect(
-    nonEstimableAccountsPopover.getByText(/prix de revient incomplet/i),
+    nonEstimableAccountsDrawer.getByText(/prix de revient incomplet/i),
   ).toBeVisible();
   await expect(
-    nonEstimableAccountsPopover.getByRole('link', { name: 'Modifier' }),
+    nonEstimableAccountsDrawer.getByText('Données à compléter'),
+  ).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByText('prix de revient complet'),
+  ).toBeVisible();
+  await expect(
+    nonEstimableAccountsDrawer.getByRole('link', { name: 'Modifier' }),
   ).toHaveAttribute(
     'href',
     `${getAccountRoute(brokerageAccount.id)}#tax-history`,
@@ -2198,14 +2212,20 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await latentGainCard
     .getByRole('button', { name: /^Voir le d.tail$/i })
     .click();
-  const partialGainsPopover = page.getByLabel('Estimations partielles');
+  const partialGainsDrawer = page.getByLabel('Estimations partielles');
 
-  await expect(partialGainsPopover).toBeVisible();
+  await expect(partialGainsDrawer).toBeVisible();
   await expect(
-    partialGainsPopover.getByText('Crypto partielle E2E'),
+    partialGainsDrawer.getByText('Crypto partielle E2E'),
   ).toBeVisible();
   await expect(
-    partialGainsPopover.getByText(/historique complet du portefeuille/i),
+    partialGainsDrawer.getByText(/historique des cessions crypto incomplet/i),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText('Données à compléter'),
+  ).toBeVisible();
+  await expect(
+    partialGainsDrawer.getByText(/historique complet des cessions crypto/i),
   ).toBeVisible();
 });
 
