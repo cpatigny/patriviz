@@ -240,7 +240,11 @@ function AfterTaxLatentGainPanelValue({
         <MoneyValue>{nonEstimableGain}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
-      <p className="mt-1">
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <PartialLatentGainDetailsDrawer
+          currency={currency}
+          taxEstimateSummary={taxEstimateSummary}
+        />
         <NonEstimableLatentGainDetailsDrawer
           currency={currency}
           taxEstimateSummary={taxEstimateSummary}

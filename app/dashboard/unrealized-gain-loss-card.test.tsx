@@ -170,6 +170,25 @@ describe('UnrealizedGainLossCard', () => {
               },
               warnings: ['Historique crypto incomplet.'],
             },
+            {
+              accountId: 'account-pea',
+              accountName: 'PEA partiel',
+              afterTaxGainCents: 200000,
+              confidence: 'low',
+              estimatedTaxCents: 50000,
+              grossGainCents: 250000,
+              missingInputs: ['missing_cost_basis'],
+              notEstimableReason: null,
+              ruleId: 'PFU_2026_CAPITAL_INCOME',
+              ruleLabel: 'PEA',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'partial',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PEA',
+              },
+              warnings: ['Prix de revient partiel.'],
+            },
           ],
           afterTaxGainForEstimableAccountsCents: 200000,
           grossGainForNotEstimableAccountsCents: 50000,
@@ -195,6 +214,7 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Voir le détail' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
     expect(screen.getByText('Crypto')).toBeInTheDocument();

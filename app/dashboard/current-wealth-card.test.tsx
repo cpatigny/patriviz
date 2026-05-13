@@ -111,6 +111,26 @@ describe('CurrentWealthCard', () => {
                 'Fiscalité dépendante du mode de sortie et du profil fiscal.',
               ],
             },
+            {
+              accountId: 'account-pee',
+              accountName: 'PEE partiel',
+              afterTaxValueCents: 90000,
+              confidence: 'low',
+              estimatedTaxCents: 10000,
+              grossValueCents: 100000,
+              missingInputs: ['missing_employee_savings_availability'],
+              notEstimableReason: null,
+              ruleId: 'EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026',
+              ruleLabel: 'PEE',
+              scenario: 'FULL_LIQUIDATION_TODAY',
+              status: 'partial',
+              taxExplanation: {
+                description: 'Fiscalité de test.',
+                title: 'PEE',
+              },
+              taxableGainCents: 10000,
+              warnings: ['Date de disponibilité manquante.'],
+            },
           ],
           estimatedAfterTaxValueForEstimableAccountsCents: 90000,
           grossTotalValueCents: 150000,
@@ -130,6 +150,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('900,00 €')).toBeInTheDocument();
     expect(screen.getAllByText('500,00 €').length).toBeGreaterThan(0);
     expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Voir le détail' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
     expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();

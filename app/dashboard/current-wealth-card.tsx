@@ -201,7 +201,11 @@ function CurrentWealthTaxValue({
         <MoneyValue>{nonEstimableValue}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
-      <p className="mt-1">
+      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <PartialEstimateDetailsDrawer
+          currency={currency}
+          taxEstimateSummary={taxEstimateSummary}
+        />
         <NonEstimableDetailsDrawer
           currency={currency}
           taxEstimateSummary={taxEstimateSummary}
