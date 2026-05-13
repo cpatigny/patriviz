@@ -254,6 +254,24 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('npm run test:e2e:fiscal');
   });
 
+  it('keeps technical tax rule ids out of runtime UI source', async () => {
+    const ruleIds = Object.values(PORTFOLIO_TAX_RULES).map((rule) => rule.id);
+    const files = await listRuntimeUiSourceFiles(['app', 'components']);
+    const offenders: string[] = [];
+
+    for (const file of files) {
+      const contents = await readTextFile(file);
+
+      for (const ruleId of ruleIds) {
+        if (contents.includes(ruleId)) {
+          offenders.push(`${file}: ${ruleId}`);
+        }
+      }
+    }
+
+    expect(offenders).toEqual([]);
+  });
+
   it('runs fiscal checks in CI', async () => {
     const { readFile } = await import('node:fs/promises');
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -298,3 +316,44 @@ describe('portfolio tax rules', () => {
     expect(getPortfolioTaxRuleConfig(undefined)).toBeNull();
   });
 });
+
+async function listRuntimeUiSourceFiles(
+  roots: readonly string[],
+): Promise<string[]> {
+  const { readdir } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const files: string[] = [];
+
+  for (const root of roots) {
+    const entries = await readdir(root, { withFileTypes: true });
+
+    for (const entry of entries) {
+      const path = join(root, entry.name);
+
+      if (entry.isDirectory()) {
+        files.push(...(await listRuntimeUiSourceFiles([path])));
+        continue;
+      }
+
+      if (isRuntimeUiSourceFile(path)) {
+        files.push(path);
+      }
+    }
+  }
+
+  return files;
+}
+
+function isRuntimeUiSourceFile(path: string): boolean {
+  if (!/\.(ts|tsx)$/.test(path)) {
+    return false;
+  }
+
+  return !/(\.test\.|\.spec\.|__tests__)/.test(path);
+}
+
+async function readTextFile(path: string): Promise<string> {
+  const { readFile } = await import('node:fs/promises');
+
+  return readFile(path, 'utf8');
+}
