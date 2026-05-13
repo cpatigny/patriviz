@@ -1568,10 +1568,16 @@ function createInvestmentCalculationInputs(
 
 type SecurityTaxLotCostBasis = {
   byPositionId: Map<string, number>;
+  fifoLotsByPositionId: Map<string, SecurityTaxLotFifoLot[]>;
   hasIncompleteDisposal: boolean;
   hasIncompleteIncomingTransfer: boolean;
   hasIncoherentCostBasis: boolean;
   positionIds: Set<string>;
+};
+
+type SecurityTaxLotFifoLot = {
+  remainingCostBasisCents: number;
+  remainingQuantity: bigint;
 };
 
 function buildPositionTaxLotCostBasis({
@@ -1585,13 +1591,14 @@ function buildPositionTaxLotCostBasis({
 }): SecurityTaxLotCostBasis {
   const costBasis: SecurityTaxLotCostBasis = {
     byPositionId: new Map<string, number>(),
+    fifoLotsByPositionId: new Map<string, SecurityTaxLotFifoLot[]>(),
     hasIncompleteDisposal: false,
     hasIncompleteIncomingTransfer: false,
     hasIncoherentCostBasis: false,
     positionIds: new Set<string>(),
   };
 
-  for (const taxLot of taxLots) {
+  for (const taxLot of [...taxLots].sort(compareTaxLotsByDate)) {
     addPositionTaxLotCostBasis({
       accountKind,
       costBasis,
@@ -1650,12 +1657,19 @@ function addPositionTaxLotCostBasis({
     return;
   }
 
+  const feeInclusiveCostBasisCents =
+    taxLotCostBasisCents + moneyAmountToCents(taxLot.feeAmount ?? '0.00');
+
   costBasis.byPositionId.set(
     positionId,
-    (costBasis.byPositionId.get(positionId) ?? 0) +
-      taxLotCostBasisCents +
-      moneyAmountToCents(taxLot.feeAmount ?? '0.00'),
+    (costBasis.byPositionId.get(positionId) ?? 0) + feeInclusiveCostBasisCents,
   );
+  addPositionTaxLotFifoCostBasis({
+    costBasis,
+    costBasisCents: feeInclusiveCostBasisCents,
+    positionId,
+    taxLot,
+  });
 }
 
 function subtractPositionTaxLotDisposalCostBasis({
@@ -1675,10 +1689,11 @@ function subtractPositionTaxLotDisposalCostBasis({
 
   costBasis.positionIds.add(positionId);
 
-  const taxLotCostBasisCents = getTaxLotCostBasisCents({
-    allowAmountFallback: false,
-    taxLot,
-  });
+  const taxLotCostBasisCents =
+    getTaxLotCostBasisCents({
+      allowAmountFallback: false,
+      taxLot,
+    }) ?? consumePositionTaxLotFifoCostBasis({ costBasis, positionId, taxLot });
 
   if (taxLotCostBasisCents === null) {
     costBasis.hasIncompleteDisposal = true;
@@ -1694,6 +1709,99 @@ function subtractPositionTaxLotDisposalCostBasis({
   }
 
   costBasis.byPositionId.set(positionId, nextCostBasisCents);
+}
+
+function addPositionTaxLotFifoCostBasis({
+  costBasis,
+  costBasisCents,
+  positionId,
+  taxLot,
+}: {
+  costBasis: SecurityTaxLotCostBasis;
+  costBasisCents: number;
+  positionId: string;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (!taxLot.quantity) {
+    return;
+  }
+
+  const quantity = scaledDecimalToBigInt(taxLot.quantity, 8);
+
+  if (quantity <= BigInt(0)) {
+    return;
+  }
+
+  const existingLots = costBasis.fifoLotsByPositionId.get(positionId) ?? [];
+
+  costBasis.fifoLotsByPositionId.set(positionId, [
+    ...existingLots,
+    {
+      remainingCostBasisCents: costBasisCents,
+      remainingQuantity: quantity,
+    },
+  ]);
+}
+
+function consumePositionTaxLotFifoCostBasis({
+  costBasis,
+  positionId,
+  taxLot,
+}: {
+  costBasis: SecurityTaxLotCostBasis;
+  positionId: string;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  if (!taxLot.quantity) {
+    return null;
+  }
+
+  const lots = costBasis.fifoLotsByPositionId.get(positionId);
+
+  if (!lots || lots.length === 0) {
+    return null;
+  }
+
+  let quantityToConsume = scaledDecimalToBigInt(taxLot.quantity, 8);
+  let consumedCostBasisCents = 0;
+
+  if (quantityToConsume <= BigInt(0)) {
+    return null;
+  }
+
+  for (const lot of lots) {
+    if (quantityToConsume === BigInt(0)) {
+      break;
+    }
+
+    if (lot.remainingQuantity <= BigInt(0)) {
+      continue;
+    }
+
+    const consumedQuantity =
+      quantityToConsume > lot.remainingQuantity
+        ? lot.remainingQuantity
+        : quantityToConsume;
+    const consumedLotCostBasisCents =
+      consumedQuantity === lot.remainingQuantity
+        ? lot.remainingCostBasisCents
+        : Number(
+            (BigInt(lot.remainingCostBasisCents) * consumedQuantity) /
+              lot.remainingQuantity,
+          );
+
+    lot.remainingQuantity -= consumedQuantity;
+    lot.remainingCostBasisCents -= consumedLotCostBasisCents;
+    quantityToConsume -= consumedQuantity;
+    consumedCostBasisCents += consumedLotCostBasisCents;
+  }
+
+  if (quantityToConsume > BigInt(0)) {
+    costBasis.hasIncoherentCostBasis = true;
+    return null;
+  }
+
+  return consumedCostBasisCents;
 }
 
 function getTaxLotCostBasisCents({
@@ -1714,6 +1822,27 @@ function getTaxLotCostBasisCents({
   return allowAmountFallback && taxLot.amount
     ? moneyAmountToCents(taxLot.amount)
     : null;
+}
+
+function scaledDecimalToBigInt(value: string, scale: number) {
+  const [integerPart = '0', decimalPart = ''] = value.split('.');
+  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
+
+  return (
+    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
+    BigInt(normalizedDecimalPart || '0')
+  );
+}
+
+function compareTaxLotsByDate(
+  left: PortfolioTaxLotSummary,
+  right: PortfolioTaxLotSummary,
+) {
+  return (
+    left.acquiredAt.getTime() - right.acquiredAt.getTime() ||
+    left.createdAt.getTime() - right.createdAt.getTime() ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 function isActiveCostBasisTaxLot({

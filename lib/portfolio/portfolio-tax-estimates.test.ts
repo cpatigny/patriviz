@@ -648,6 +648,7 @@ describe('portfolio tax estimates', () => {
         positions: [createPosition()],
         taxLots: [
           createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
             amount: '1000.00',
             costBasisAmount: '1000.00',
             feeAmount: '20.00',
@@ -801,6 +802,7 @@ describe('portfolio tax estimates', () => {
         positions: [createPosition()],
         taxLots: [
           createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
             amount: '1000.00',
             costBasisAmount: '1000.00',
             feeAmount: '20.00',
@@ -842,6 +844,7 @@ describe('portfolio tax estimates', () => {
         positions: [createPosition()],
         taxLots: [
           createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
             amount: '1000.00',
             costBasisAmount: '1000.00',
             feeAmount: '20.00',
@@ -864,6 +867,128 @@ describe('portfolio tax estimates', () => {
       estimatedTaxCents: 8792,
       status: 'estimated',
       taxableGainCents: 28000,
+    });
+  });
+
+  it('uses FIFO fiscal lots to price CTO disposals when disposed PRU is missing', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            feeAmount: '20.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '10',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '480.00',
+            costBasisAmount: null,
+            kind: 'SECURITY_DISPOSAL',
+            quantity: '4',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: 128957,
+      calculationInputs: [
+        { amountCents: 90000, label: 'Valeur des positions retenue' },
+        { amountCents: 61200, label: 'Prix de revient retenu' },
+      ],
+      estimatedTaxCents: 9043,
+      status: 'estimated',
+      taxableGainCents: 28800,
+    });
+  });
+
+  it('uses FIFO across multiple CTO fiscal lots for partial disposals', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            acquiredAt: new Date('2023-01-01T00:00:00.000Z'),
+            amount: '400.00',
+            costBasisAmount: '400.00',
+            id: 'lot-1',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '4',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2024-01-01T00:00:00.000Z'),
+            amount: '720.00',
+            costBasisAmount: '720.00',
+            id: 'lot-2',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '6',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '650.00',
+            costBasisAmount: null,
+            id: 'sell-1',
+            kind: 'SECURITY_DISPOSAL',
+            quantity: '5',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      calculationInputs: [
+        { amountCents: 90000, label: 'Valeur des positions retenue' },
+        { amountCents: 60000, label: 'Prix de revient retenu' },
+      ],
+      estimatedTaxCents: 9420,
+      status: 'estimated',
+      taxableGainCents: 30000,
+    });
+  });
+
+  it('keeps CTO partial when FIFO disposals exceed available quantities', () => {
+    expect(
+      calculatePortfolioAccountTaxEstimate({
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+        estimatedAt: estimateDate,
+        grossValue: '1380.00',
+        openedAt: new Date('2020-01-01T00:00:00.000Z'),
+        positions: [createPosition()],
+        taxLots: [
+          createTaxLot({
+            amount: '1000.00',
+            costBasisAmount: '1000.00',
+            kind: 'SECURITY_ACQUISITION',
+            quantity: '4',
+          }),
+          createTaxLot({
+            acquiredAt: new Date('2025-01-01T00:00:00.000Z'),
+            amount: '800.00',
+            costBasisAmount: null,
+            kind: 'SECURITY_DISPOSAL',
+            quantity: '5',
+          }),
+        ],
+        transactions: [],
+        valuationSnapshots: [createSnapshot({ value: '900.00' })],
+      }),
+    ).toMatchObject({
+      afterTaxValueCents: null,
+      missingInputs: ['missing_cost_basis'],
+      status: 'partial',
+      taxableGainCents: null,
     });
   });
 
