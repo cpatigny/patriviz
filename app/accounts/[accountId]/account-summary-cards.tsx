@@ -26,6 +26,11 @@ import {
   getPortfolioTaxNotEstimableReasonText,
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
+  formatTaxDataCompleteness,
+  formatTaxEstimateConfidence,
+  formatTaxEstimateStatus,
+} from '@/lib/portfolio/portfolio-tax-display';
+import {
   centsToMoneyAmount,
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
@@ -904,45 +909,4 @@ const TAX_HISTORY_KIND_LABELS: Partial<
 
 function formatRuleDate(value: string) {
   return new Intl.DateTimeFormat('fr-FR').format(new Date(`${value}T00:00:00`));
-}
-
-function formatTaxEstimateStatus(
-  status: PortfolioTaxCalculationMethod['status'],
-) {
-  switch (status) {
-    case 'estimated':
-      return 'estimé';
-    case 'partial':
-      return 'partiel';
-    case 'exempt':
-      return 'exonéré';
-    case 'not_estimable':
-      return 'non estimable';
-  }
-}
-
-function formatTaxEstimateConfidence(
-  confidence: PortfolioTaxCalculationMethod['confidence'],
-) {
-  switch (confidence) {
-    case 'high':
-      return 'haute';
-    case 'medium':
-      return 'moyenne';
-    case 'low':
-      return 'basse';
-  }
-}
-
-function formatTaxDataCompleteness(
-  completeness: PortfolioTaxCalculationMethod['taxDataCompleteness'],
-) {
-  switch (completeness) {
-    case 'complete':
-      return 'complète';
-    case 'partial':
-      return 'partielle';
-    case 'insufficient':
-      return 'insuffisante';
-  }
 }

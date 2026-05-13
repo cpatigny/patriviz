@@ -823,7 +823,7 @@ function createTaxCalculationMethod({
     ruleLabel,
     scenario,
     status,
-    taxDataCompleteness: getTaxDataCompleteness({
+    taxDataCompleteness: getPortfolioTaxDataCompleteness({
       afterTaxAmountCents,
       missingInputs,
       status,
@@ -847,7 +847,14 @@ function getRuleIsEffectiveOnEstimateDate({
   return isPortfolioTaxRuleEffectiveOn(rule, estimatedAt);
 }
 
-function getTaxDataCompleteness({
+/**
+ * Classifies whether an estimate is backed by complete, partial, or insufficient
+ * fiscal data.
+ *
+ * @param input Estimate amount, status, and missing inputs.
+ * @returns Fiscal data completeness state for audit displays.
+ */
+export function getPortfolioTaxDataCompleteness({
   afterTaxAmountCents,
   missingInputs,
   status,

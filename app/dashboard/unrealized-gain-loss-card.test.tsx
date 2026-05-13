@@ -219,6 +219,12 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
     expect(screen.getByText('Crypto')).toBeInTheDocument();
     expect(screen.getByText(/Plus-value brute conservée/i)).toBeInTheDocument();
+    expect(screen.getByText('Fiabilité')).toBeInTheDocument();
+    expect(screen.getByText('Statut : non estimable')).toBeInTheDocument();
+    expect(screen.getByText('Fiabilité : basse')).toBeInTheDocument();
+    expect(
+      screen.getByText('Complétude des données fiscales : insuffisante'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,

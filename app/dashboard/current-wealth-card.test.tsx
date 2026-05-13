@@ -225,6 +225,12 @@ describe('CurrentWealthCard', () => {
       screen.getByText('Versements disponibles retenus'),
     ).toBeInTheDocument();
     expect(screen.getByText('800,00 €')).toBeInTheDocument();
+    expect(screen.getByText('Fiabilité')).toBeInTheDocument();
+    expect(screen.getByText('Statut : partiel')).toBeInTheDocument();
+    expect(screen.getByText('Fiabilité : basse')).toBeInTheDocument();
+    expect(
+      screen.getByText('Complétude des données fiscales : partielle'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026')).toBeNull();
     expect(
       screen.getAllByRole('link', { name: /Service-Public - fiscalit/i }),

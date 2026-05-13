@@ -19,6 +19,7 @@ import {
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
   centsToMoneyAmount,
+  getPortfolioTaxDataCompleteness,
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioUnrealizedGainTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
@@ -392,6 +393,7 @@ function getPartialLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value après fiscalité estimée',
+      confidence: estimate.confidence,
       inputs: formatLatentGainTaxCalculationInputs(
         estimate.calculationInputs,
         currency,
@@ -405,6 +407,12 @@ function getPartialLatentGainDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      status: estimate.status,
+      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+        afterTaxAmountCents: estimate.afterTaxGainCents,
+        missingInputs: estimate.missingInputs,
+        status: estimate.status,
+      }),
     }));
 }
 
@@ -429,6 +437,7 @@ function getNonEstimableLatentGainDetails(
         currency,
       ),
       amountLabel: 'Plus-value brute conservée',
+      confidence: estimate.confidence,
       inputs: formatLatentGainTaxCalculationInputs(
         estimate.calculationInputs,
         currency,
@@ -442,6 +451,12 @@ function getNonEstimableLatentGainDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      status: estimate.status,
+      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+        afterTaxAmountCents: estimate.afterTaxGainCents,
+        missingInputs: estimate.missingInputs,
+        status: estimate.status,
+      }),
     }));
 }
 

@@ -17,6 +17,7 @@ import {
 } from '@/lib/portfolio/portfolio-tax-diagnostics';
 import {
   centsToMoneyAmount,
+  getPortfolioTaxDataCompleteness,
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
@@ -317,6 +318,7 @@ function getNonEstimableAccountDetails(
         currency,
       ),
       amountLabel: 'Montant brut conservé',
+      confidence: estimate.confidence,
       inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
@@ -327,6 +329,12 @@ function getNonEstimableAccountDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      status: estimate.status,
+      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+        afterTaxAmountCents: estimate.afterTaxValueCents,
+        missingInputs: estimate.missingInputs,
+        status: estimate.status,
+      }),
     }));
 }
 
@@ -354,6 +362,7 @@ function getPartialAccountDetails(
         currency,
       ),
       amountLabel: 'Après fiscalité estimée',
+      confidence: estimate.confidence,
       inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
@@ -364,6 +373,12 @@ function getPartialAccountDetails(
         formatPortfolioTaxMissingInputRequirement,
       ),
       rule: getDashboardTaxRuleDetail(estimate.ruleId, estimatedAt),
+      status: estimate.status,
+      taxDataCompleteness: getPortfolioTaxDataCompleteness({
+        afterTaxAmountCents: estimate.afterTaxValueCents,
+        missingInputs: estimate.missingInputs,
+        status: estimate.status,
+      }),
     }));
 }
 

@@ -18,6 +18,16 @@ import {
   isPortfolioTaxRuleEffectiveOn,
   type PortfolioTaxRuleSourceNote,
 } from '@/lib/portfolio/portfolio-tax-rules';
+import {
+  formatTaxDataCompleteness,
+  formatTaxEstimateConfidence,
+  formatTaxEstimateStatus,
+} from '@/lib/portfolio/portfolio-tax-display';
+import type {
+  TaxDataCompleteness,
+  TaxEstimateConfidence,
+  TaxEstimateStatus,
+} from '@/lib/portfolio/portfolio-tax-estimates';
 
 export type DashboardTaxDetail = {
   actions?: readonly {
@@ -26,12 +36,15 @@ export type DashboardTaxDetail = {
   }[];
   amount?: string | undefined;
   amountLabel?: string | undefined;
+  confidence?: TaxEstimateConfidence | undefined;
   href?: string | null;
   inputs?: readonly DashboardTaxDetailInput[] | undefined;
   label: string;
   reason: string;
   requirements?: readonly string[];
   rule?: DashboardTaxRuleDetail | undefined;
+  status?: TaxEstimateStatus | undefined;
+  taxDataCompleteness?: TaxDataCompleteness | undefined;
 };
 
 export type DashboardTaxDetailInput = {
@@ -118,6 +131,7 @@ export function DashboardTaxDetailsDrawer({
                   {detail.inputs && detail.inputs.length > 0 ? (
                     <TaxDetailInputs inputs={detail.inputs} />
                   ) : null}
+                  <TaxDetailReliability detail={detail} />
                   {detail.rule ? <TaxRuleDetail rule={detail.rule} /> : null}
                   {getDashboardTaxDetailActions(detail).length > 0 ? (
                     <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -173,6 +187,34 @@ function TaxDetailInputs({
           </div>
         ))}
       </dl>
+    </div>
+  );
+}
+
+function TaxDetailReliability({ detail }: { detail: DashboardTaxDetail }) {
+  if (!detail.status && !detail.confidence && !detail.taxDataCompleteness) {
+    return null;
+  }
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs leading-5">
+      <span className="font-medium uppercase tracking-[0.14em] text-zinc-100">
+        Fiabilité
+      </span>
+      <div className="mt-1 space-y-1">
+        {detail.status ? (
+          <p>Statut : {formatTaxEstimateStatus(detail.status)}</p>
+        ) : null}
+        {detail.confidence ? (
+          <p>Fiabilité : {formatTaxEstimateConfidence(detail.confidence)}</p>
+        ) : null}
+        {detail.taxDataCompleteness ? (
+          <p>
+            Complétude des données fiscales :{' '}
+            {formatTaxDataCompleteness(detail.taxDataCompleteness)}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
