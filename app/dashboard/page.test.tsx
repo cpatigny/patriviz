@@ -500,6 +500,40 @@ describe('DashboardPage', () => {
         ],
       },
     ]);
+    calculatePortfolioUnrealizedGainLossMock
+      .mockReturnValueOnce({
+        amount: '1000.00',
+        costBasisTotal: '2000.00',
+        currentValueTotal: '3000.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      })
+      .mockReturnValueOnce({
+        amount: '500.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1500.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      })
+      .mockReturnValueOnce({
+        amount: '500.00',
+        costBasisTotal: '1000.00',
+        currentValueTotal: '1500.00',
+        excludedCashAccountNames: [],
+        excludedCashValueTotal: '0.00',
+        excludedUnmeasurablePositions: [],
+        excludedUnmeasurablePositionsCount: 0,
+        excludedUnmeasurableValueTotal: '0.00',
+        rate: 0.5,
+      });
 
     const { default: DashboardPage } = await import('./page');
 
@@ -516,6 +550,19 @@ describe('DashboardPage', () => {
             }),
           ]),
           estimatedAfterTaxValueForEstimableAccountsCents: 278020,
+        }),
+      }),
+    );
+    expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        taxEstimateSummary: expect.objectContaining({
+          accountEstimates: expect.arrayContaining([
+            expect.objectContaining({
+              warnings: expect.arrayContaining([
+                expect.stringContaining('100.00 € imputés 2024'),
+              ]),
+            }),
+          ]),
         }),
       }),
     );
