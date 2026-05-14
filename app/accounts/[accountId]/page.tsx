@@ -1,5 +1,6 @@
-﻿import { ArrowLeft } from 'lucide-react';
+﻿import { ArrowLeft, Building2, CalendarDays } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -36,11 +37,13 @@ import {
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
 import { AccountDetailContent } from './account-detail-content';
-import { getAccountDetailDescription } from './account-detail-formatters';
+import {
+  formatDate,
+  getAccountDetailDescription,
+} from './account-detail-formatters';
 import { AccountSummaryCards } from './account-summary-cards';
 import { AccountTaxAssumptionsCard } from './account-tax-assumptions-card';
 import { AccountTaxHistoryCard } from './account-tax-history-card';
-import { AccountTaxImportCard } from './account-tax-import-card';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -210,6 +213,10 @@ export default async function AccountDetailPage({
                 <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                   {account.name}
                 </h1>
+                <AccountHeaderMetadata
+                  institution={account.institution}
+                  openedAt={account.openedAt}
+                />
               </div>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
@@ -271,15 +278,10 @@ export default async function AccountDetailPage({
 
         <AccountTaxHistoryCard
           account={account}
+          importBatches={taxImportBatches}
           positions={positionShells}
           readOnly={account.isArchived}
           taxLots={taxLots}
-        />
-
-        <AccountTaxImportCard
-          account={account}
-          importBatches={taxImportBatches}
-          readOnly={account.isArchived}
         />
 
         <AccountDetailContent
@@ -293,5 +295,46 @@ export default async function AccountDetailPage({
         />
       </AppPage>
     </AppShell>
+  );
+}
+
+function AccountHeaderMetadata({
+  institution,
+  openedAt,
+}: {
+  institution: string | null;
+  openedAt: Date;
+}) {
+  return (
+    <dl className="flex flex-wrap gap-2 pt-1 text-xs">
+      <AccountHeaderMetadataItem
+        icon={<Building2 aria-hidden="true" className="h-3.5 w-3.5" />}
+        label="Établissement"
+        value={institution ?? 'Non renseigné'}
+      />
+      <AccountHeaderMetadataItem
+        icon={<CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />}
+        label="Date d’ouverture"
+        value={formatDate(openedAt)}
+      />
+    </dl>
+  );
+}
+
+function AccountHeaderMetadataItem({
+  icon,
+  label,
+  value,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-3 py-1.5">
+      <span className="text-muted-foreground">{icon}</span>
+      <dt className="font-medium text-app-text-subtle">{label}</dt>
+      <dd className="text-zinc-100">{value}</dd>
+    </div>
   );
 }

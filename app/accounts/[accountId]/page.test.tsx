@@ -205,6 +205,10 @@ describe('AccountDetailPage', () => {
     expect(
       screen.getByRole('button', { name: 'Type verrouillé' }),
     ).toBeVisible();
+    expect(screen.getByText('Établissement')).toBeVisible();
+    expect(screen.getByText('Non renseigné')).toBeVisible();
+    expect(screen.getByText('Date d’ouverture')).toBeVisible();
+    expect(screen.getByText('12/04/2021')).toBeVisible();
     expect(
       countPrismaPortfolioAccountDeletionBlockingDataMock,
     ).not.toHaveBeenCalled();

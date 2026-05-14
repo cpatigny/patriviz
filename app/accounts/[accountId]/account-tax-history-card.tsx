@@ -5,11 +5,26 @@
  */
 
 import { useActionState, useId, useState } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
+  AlertDialog,
+  AlertDialogCancelButton,
+  AlertDialogContent,
+  AlertDialogDangerHeader,
+  AlertDialogFooter,
+} from '@/components/ui/alert-dialog';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { DialogFormHeader } from '@/components/ui/dialog-form';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -32,9 +47,14 @@ import type {
   PortfolioTaxLotKind,
   PortfolioTaxLotSummary,
 } from '@/lib/types/portfolio';
+import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/portfolio-tax-import-repository';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import { formatDate } from './account-detail-formatters';
+import {
+  AccountTaxImportContent,
+  getTaxImportConfig,
+} from './account-tax-import-card';
 import {
   PortfolioDateField,
   getTodayDateInputValue,
@@ -68,6 +88,7 @@ type TaxHistoryKindOption = {
 
 type AccountTaxHistoryCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
@@ -81,19 +102,21 @@ type AccountTaxHistoryCardProps = {
  */
 export function AccountTaxHistoryCard({
   account,
+  importBatches = [],
   positions,
   readOnly,
   taxLots,
 }: AccountTaxHistoryCardProps) {
   const kindOptions = getTaxHistoryKindOptions(account.kind);
+  const importConfig = getTaxImportConfig(account.kind);
 
-  if (kindOptions.length === 0) {
+  if (kindOptions.length === 0 && !importConfig) {
     return null;
   }
 
   return (
     <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="space-y-2">
           <CardLabel>Fiscalité</CardLabel>
           <CardTitle size="lg">
@@ -108,21 +131,100 @@ export function AccountTaxHistoryCard({
           </CardDescription>
         </div>
 
-        {readOnly ? null : (
-          <AccountTaxHistoryForm
-            accountId={account.id}
-            kindOptions={kindOptions}
-            positions={positions}
-          />
-        )}
+        <TaxHistorySummary taxLots={taxLots} />
 
-        <AccountTaxHistoryList
-          accountId={account.id}
-          readOnly={readOnly}
-          taxLots={taxLots}
-        />
+        <Accordion className="gap-2">
+          <AccordionItem
+            className="rounded-xl border border-border/70 bg-muted/20 px-4"
+            value="history"
+          >
+            <AccordionTrigger className="py-3 hover:no-underline">
+              <span className="flex flex-col gap-1">
+                <span>Données déjà utilisées</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {formatTaxHistorySummary(taxLots)}
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <AccountTaxHistoryList
+                accountId={account.id}
+                readOnly={readOnly}
+                taxLots={taxLots}
+              />
+            </AccordionContent>
+          </AccordionItem>
+
+          {readOnly ? null : (
+            <AccordionItem
+              className="rounded-xl border border-border/70 bg-muted/20 px-4"
+              value="form"
+            >
+              <AccordionTrigger className="py-3 hover:no-underline">
+                <span className="flex flex-col gap-1">
+                  <span>Compléter l’historique fiscal</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    À utiliser seulement si certaines données ne peuvent pas
+                    être reconstruites automatiquement.
+                  </span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
+                <AccountTaxHistoryForm
+                  accountId={account.id}
+                  kindOptions={kindOptions}
+                  positions={positions}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          )}
+
+          {importConfig ? (
+            <AccordionItem
+              className="rounded-xl border border-border/70 bg-muted/20 px-4"
+              value="import"
+            >
+              <AccordionTrigger className="py-3 hover:no-underline">
+                <span className="flex flex-col gap-1">
+                  <span>Importer un fichier</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {importConfig.title}
+                  </span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
+                <AccountTaxImportContent
+                  account={account}
+                  importBatches={importBatches}
+                  readOnly={readOnly}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          ) : null}
+        </Accordion>
       </div>
     </Card>
+  );
+}
+
+function TaxHistorySummary({
+  taxLots,
+}: {
+  taxLots: readonly PortfolioTaxLotSummary[];
+}) {
+  const chips = getTaxHistorySummaryChips(taxLots);
+
+  return (
+    <div className="flex flex-wrap gap-2 text-xs">
+      {chips.map((chip) => (
+        <span
+          className="rounded-full bg-muted px-3 py-1 font-medium text-muted-foreground"
+          key={chip}
+        >
+          {chip}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -753,37 +855,155 @@ function AccountTaxHistoryList({
   }
 
   return (
-    <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+    <ul className="space-y-3">
       {taxLots.map((taxLot) => (
-        <li key={taxLot.id} className="space-y-4 px-4 py-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-white">
+        <li
+          key={taxLot.id}
+          className="relative overflow-hidden rounded-xl border border-border/80 bg-app-surface-raised/70 shadow-sm shadow-black/10"
+        >
+          <div className="absolute inset-y-0 left-0 w-1 bg-accent/55" />
+          <div className="flex flex-col gap-3 border-b border-border/70 bg-card/70 px-4 py-4 pl-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-white">
                 {getTaxLotKindLabel(taxLot.kind)}
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                {formatDate(taxLot.acquiredAt)} · {formatTaxLotAmounts(taxLot)}
+                Date de référence : {formatDate(taxLot.acquiredAt)}
               </p>
-              {taxLot.notes ? (
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {taxLot.notes}
-                </p>
-              ) : null}
             </div>
             {readOnly ? null : (
-              <DeleteTaxHistoryButton
-                accountId={accountId}
-                taxLotId={taxLot.id}
-              />
+              <div className="flex flex-wrap gap-2">
+                <EditTaxHistoryDialog accountId={accountId} taxLot={taxLot} />
+                <DeleteTaxHistoryButton
+                  accountId={accountId}
+                  taxLotId={taxLot.id}
+                />
+              </div>
             )}
           </div>
-          {readOnly ? null : (
-            <EditTaxHistoryForm accountId={accountId} taxLot={taxLot} />
-          )}
+
+          <div className="px-4 py-4 pl-5">
+            <TaxLotAmountSummary taxLot={taxLot} />
+
+            {taxLot.notes ? (
+              <p className="mt-3 rounded-lg border border-border/60 bg-app-surface-raised/80 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                {taxLot.notes}
+              </p>
+            ) : null}
+          </div>
         </li>
       ))}
     </ul>
   );
+}
+
+function EditTaxHistoryDialog({
+  accountId,
+  taxLot,
+}: {
+  accountId: string;
+  taxLot: PortfolioTaxLotSummary;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <ActionButton
+            type="button"
+            variant="subtle"
+            size="compact"
+            iconStart={<Pencil aria-hidden="true" className="h-4 w-4" />}
+          >
+            Modifier
+          </ActionButton>
+        }
+      />
+      <DialogContent className="w-[min(92vw,44rem)]">
+        <DialogFormHeader
+          label="Fiscalité"
+          title="Modifier la donnée fiscale"
+          description="Ajustez uniquement cette donnée d’historique fiscal. Le calcul fiscal sera recalculé à partir des informations enregistrées."
+        />
+        <div className="mt-6">
+          <EditTaxHistoryForm accountId={accountId} taxLot={taxLot} />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TaxLotAmountSummary({ taxLot }: { taxLot: PortfolioTaxLotSummary }) {
+  const items = getTaxLotAmountSummaryItems(taxLot);
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return (
+    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+      {items.map((item) => (
+        <div
+          className="rounded-lg border border-border/70 bg-app-surface-raised/70 px-3 py-2"
+          key={item.label}
+        >
+          <dt className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+            {item.label}
+          </dt>
+          <dd className="mt-1 font-mono text-sm font-semibold tabular-nums text-zinc-100">
+            {item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function formatTaxHistorySummary(taxLots: readonly PortfolioTaxLotSummary[]) {
+  if (taxLots.length === 0) {
+    return 'Aucune donnée fiscale détaillée renseignée.';
+  }
+
+  return `${taxLots.length} élément${taxLots.length > 1 ? 's' : ''} d’historique fiscal utilisé${taxLots.length > 1 ? 's' : ''}.`;
+}
+
+function getTaxHistorySummaryChips(taxLots: readonly PortfolioTaxLotSummary[]) {
+  if (taxLots.length === 0) {
+    return ['Aucune donnée fiscale détaillée'];
+  }
+
+  const chips = [formatTaxHistorySummary(taxLots)];
+  const costBasisCount = taxLots.filter(
+    (taxLot) => taxLot.costBasisAmount !== null,
+  ).length;
+  const taxableProductCount = taxLots.filter(
+    (taxLot) => taxLot.taxableProductAmount !== null,
+  ).length;
+  const socialContributionsPaidCount = taxLots.filter(
+    (taxLot) => taxLot.socialContributionsPaidAmount !== null,
+  ).length;
+  const availableCount = taxLots.filter(
+    (taxLot) => taxLot.availableAt !== null,
+  ).length;
+
+  if (costBasisCount > 0) {
+    chips.push(`${costBasisCount} prix de revient`);
+  }
+
+  if (taxableProductCount > 0) {
+    chips.push(`${taxableProductCount} produits taxables`);
+  }
+
+  if (socialContributionsPaidCount > 0) {
+    chips.push(`${socialContributionsPaidCount} prélèvements déjà payés`);
+  }
+
+  if (availableCount > 0) {
+    chips.push(
+      `${availableCount} date${availableCount > 1 ? 's' : ''} de disponibilité`,
+    );
+  }
+
+  return chips;
 }
 
 function DeleteTaxHistoryButton({
@@ -793,33 +1013,58 @@ function DeleteTaxHistoryButton({
   accountId: string;
   taxLotId: string;
 }) {
+  const [requestedOpen, setRequestedOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     deletePortfolioTaxHistoryAction,
     INITIAL_DELETE_TAX_HISTORY_STATE,
   );
+  const open = requestedOpen && state.status !== 'success';
 
   useActionStateFeedback(state);
 
   return (
-    <form action={formAction}>
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="taxLotId" value={taxLotId} />
+    <AlertDialog open={open} onOpenChange={setRequestedOpen}>
       <ActionButton
-        type="submit"
-        variant="subtle"
+        type="button"
+        variant="destructive"
         size="compact"
-        disabled={pending}
-        iconStart={
-          pending ? (
-            <LoadingSpinner />
-          ) : (
-            <Trash2 aria-hidden="true" className="h-4 w-4" />
-          )
-        }
+        onClick={() => setRequestedOpen(true)}
+        iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
       >
         Supprimer
       </ActionButton>
-    </form>
+
+      <AlertDialogContent>
+        <AlertDialogDangerHeader
+          title="Supprimer cette donnée fiscale ?"
+          description="Cette donnée ne sera plus utilisée dans l’estimation fiscale de ce compte."
+        />
+
+        <AlertDialogFooter>
+          <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
+
+          <form action={formAction}>
+            <input type="hidden" name="accountId" value={accountId} />
+            <input type="hidden" name="taxLotId" value={taxLotId} />
+            <ActionButton
+              type="submit"
+              variant="destructive"
+              className="w-full sm:w-auto"
+              disabled={pending}
+              iconStart={
+                pending ? (
+                  <LoadingSpinner className="text-red-200" />
+                ) : (
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                )
+              }
+            >
+              {pending ? 'Suppression...' : 'Confirmer'}
+            </ActionButton>
+          </form>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -1332,22 +1577,39 @@ function getDateInputValue(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-function formatTaxLotAmounts(taxLot: PortfolioTaxLotSummary) {
+function getTaxLotAmountSummaryItems(taxLot: PortfolioTaxLotSummary) {
   return [
-    taxLot.amount ? `montant ${taxLot.amount} ${taxLot.currency}` : null,
-    taxLot.costBasisAmount
-      ? `prix de revient ${taxLot.costBasisAmount} ${taxLot.currency}`
+    taxLot.amount
+      ? { label: 'Montant', value: `${taxLot.amount} ${taxLot.currency}` }
       : null,
-    taxLot.feeAmount ? `frais ${taxLot.feeAmount} ${taxLot.currency}` : null,
+    taxLot.costBasisAmount
+      ? {
+          label: 'Prix de revient',
+          value: `${taxLot.costBasisAmount} ${taxLot.currency}`,
+        }
+      : null,
+    taxLot.feeAmount
+      ? { label: 'Frais', value: `${taxLot.feeAmount} ${taxLot.currency}` }
+      : null,
     taxLot.taxableProductAmount
-      ? `produits taxables ${taxLot.taxableProductAmount} ${taxLot.currency}`
+      ? {
+          label: 'Produits taxables',
+          value: `${taxLot.taxableProductAmount} ${taxLot.currency}`,
+        }
       : null,
     taxLot.socialContributionsPaidAmount
-      ? `prélèvements déjà payés ${taxLot.socialContributionsPaidAmount} ${taxLot.currency}`
+      ? {
+          label: 'Prélèvements déjà payés',
+          value: `${taxLot.socialContributionsPaidAmount} ${taxLot.currency}`,
+        }
       : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    taxLot.quantity
+      ? {
+          label: 'Quantité',
+          value: taxLot.quantity,
+        }
+      : null,
+  ].filter((item): item is { label: string; value: string } => item !== null);
 }
 
 const ALL_KIND_OPTIONS = [

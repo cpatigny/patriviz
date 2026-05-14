@@ -7,7 +7,7 @@ describe('AccountDetailLoading', () => {
     const { container } = render(<AccountDetailLoading />);
 
     const summarySkeletonGrid = container.querySelector(
-      'section.grid.items-stretch.gap-4.lg\\:grid-cols-2',
+      'section.grid.items-stretch.gap-4.lg\\:grid-cols-4',
     );
 
     expect(summarySkeletonGrid).not.toBeNull();

@@ -1,4 +1,4 @@
-import { BadgeEuro, Building2, CalendarDays, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -49,7 +49,6 @@ import type {
   PortfolioTaxLotSummary,
 } from '@/lib/types/portfolio';
 
-import { PortfolioAccountKindIcon } from '../portfolio-account-kind-icon';
 import { formatCurrency, formatDate } from './account-detail-formatters';
 
 type AccountSummaryCardsProps = {
@@ -64,7 +63,7 @@ type AccountSummaryCardsProps = {
 };
 
 /**
- * Top account summary cards for identity, cash, and latest valuation.
+ * Top account summary cards for cash, latest valuation, and latent gain.
  *
  * @param account Account being viewed.
  * @param accountCashBalance Calculated cash balance for the account.
@@ -73,7 +72,7 @@ type AccountSummaryCardsProps = {
  * latent gain/loss.
  * @param estimatedAt Date used for fiscal thresholds and availability checks.
  * @param latestAccountValuation Latest valuation timeline point, when present.
- * @returns Equal-height summary card grid.
+ * @returns Equal-height metric card grid.
  */
 export function AccountSummaryCards({
   account,
@@ -89,41 +88,27 @@ export function AccountSummaryCards({
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
   return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-2">
-      <Card className="h-full px-6 py-6">
-        <div className="space-y-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-2">
-              <CardLabel>Compte</CardLabel>
-              <CardTitle size="lg">{account.name}</CardTitle>
-            </div>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-              <PortfolioAccountKindIcon
-                kind={account.kind}
-                aria-hidden="true"
-                className="h-4.5 w-4.5"
-              />
-            </span>
-          </div>
+    <section className="grid items-stretch gap-4 lg:grid-cols-4">
+      <AccountValuationSummaryCard
+        account={account}
+        currency={account.currency}
+        latestAccountValuation={latestAccountValuation}
+      />
 
-          <div className="space-y-3">
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <Building2 aria-hidden="true" className="h-4 w-4" />
-              <span>
-                {account.institution ?? 'Établissement non renseigné'}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <BadgeEuro aria-hidden="true" className="h-4 w-4" />
-              <span>{account.currency}</span>
-            </div>
-            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-              <CalendarDays aria-hidden="true" className="h-4 w-4" />
-              <span>Ouvert le {formatDate(account.openedAt)}</span>
-            </div>
-          </div>
-        </div>
-      </Card>
+      <AccountAfterTaxEstimateCard
+        accountTaxEstimate={accountTaxEstimate}
+        currency={account.currency}
+        estimatedAt={estimatedAt}
+        taxLots={taxLots}
+      />
+
+      <AccountGainLossSummaryCard
+        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+        currency={account.currency}
+        estimatedAt={estimatedAt}
+        taxLots={taxLots}
+        unrealizedGainLoss={accountUnrealizedGainLoss}
+      />
 
       <Card className="h-full px-6 py-6">
         <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>
@@ -144,41 +129,18 @@ export function AccountSummaryCards({
           />
         ) : null}
       </Card>
-
-      <AccountValuationSummaryCard
-        account={account}
-        accountTaxEstimate={accountTaxEstimate}
-        currency={account.currency}
-        estimatedAt={estimatedAt}
-        latestAccountValuation={latestAccountValuation}
-        taxLots={taxLots}
-      />
-
-      <AccountGainLossSummaryCard
-        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
-        currency={account.currency}
-        estimatedAt={estimatedAt}
-        taxLots={taxLots}
-        unrealizedGainLoss={accountUnrealizedGainLoss}
-      />
     </section>
   );
 }
 
 function AccountValuationSummaryCard({
   account,
-  accountTaxEstimate,
   currency,
-  estimatedAt,
   latestAccountValuation,
-  taxLots,
 }: {
   account: PortfolioAccountDetail;
-  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   currency: string;
-  estimatedAt: Date;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
-  taxLots: readonly PortfolioTaxLotSummary[];
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
@@ -199,14 +161,6 @@ function AccountValuationSummaryCard({
               singleBalance,
             })}
           </CardDescription>
-          {accountTaxEstimate ? (
-            <AccountTaxEstimateSummary
-              currency={currency}
-              estimatedAt={estimatedAt}
-              taxEstimate={accountTaxEstimate}
-              taxLots={taxLots}
-            />
-          ) : null}
         </>
       ) : (
         <>
@@ -223,55 +177,73 @@ function AccountValuationSummaryCard({
   );
 }
 
-function AccountTaxEstimateSummary({
+function AccountAfterTaxEstimateCard({
+  accountTaxEstimate,
   currency,
   estimatedAt,
-  taxEstimate,
   taxLots,
 }: {
+  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   currency: string;
   estimatedAt: Date;
-  taxEstimate: PortfolioAccountTaxEstimate;
   taxLots: readonly PortfolioTaxLotSummary[];
 }) {
+  if (!accountTaxEstimate) {
+    return (
+      <Card className="h-full px-6 py-6">
+        <CardLabel>Après fiscalité estimée</CardLabel>
+        <CardTitle size="lg" className="mt-3">
+          Aucune estimation
+        </CardTitle>
+        <CardDescription className="mt-3">
+          Ajoutez une valorisation pour calculer une estimation fiscale.
+        </CardDescription>
+      </Card>
+    );
+  }
+
   const estimateLabel =
-    taxEstimate.afterTaxValueCents === null
+    accountTaxEstimate.afterTaxValueCents === null
       ? 'Non estimable'
       : formatCurrency(
-          centsToMoneyAmount(taxEstimate.afterTaxValueCents),
+          centsToMoneyAmount(accountTaxEstimate.afterTaxValueCents),
           currency,
         );
-  const notEstimableReason = getNotEstimableSummary(taxEstimate);
+  const notEstimableReason = getNotEstimableSummary(accountTaxEstimate);
 
   return (
-    <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
-      <div className="flex items-start justify-between gap-4 text-sm">
-        <span className="text-muted-foreground">Après fiscalité estimée</span>
-        <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
-          {estimateLabel}
-        </span>
-      </div>
+    <Card className="h-full px-6 py-6">
+      <CardLabel>Après fiscalité estimée</CardLabel>
+      <CardTitle
+        size={accountTaxEstimate.afterTaxValueCents === null ? 'lg' : 'xl'}
+        className="mt-3"
+      >
+        {estimateLabel}
+      </CardTitle>
+      <CardDescription className="mt-3">
+        Estimation en cas de retrait total aujourd’hui.
+      </CardDescription>
       {notEstimableReason ? (
         <NotEstimableReason
           reason={notEstimableReason}
-          taxEstimate={taxEstimate}
+          taxEstimate={accountTaxEstimate}
         />
       ) : null}
-      <div className="flex items-start justify-start text-xs">
+      <div className="mt-3 flex items-start justify-start text-xs">
         <TaxDetailsDrawer
           calculationMethod={createPortfolioAccountTaxCalculationMethod(
-            taxEstimate,
+            accountTaxEstimate,
             { estimatedAt },
           )}
           currency={currency}
-          description={taxEstimate.taxExplanation.description}
+          description={accountTaxEstimate.taxExplanation.description}
           estimatedAt={estimatedAt}
           taxLots={taxLots}
-          title={`Fiscalité ${taxEstimate.taxExplanation.title}`}
-          warnings={taxEstimate.warnings}
+          title={`Fiscalité ${accountTaxEstimate.taxExplanation.title}`}
+          warnings={accountTaxEstimate.warnings}
         />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -293,7 +265,7 @@ function TaxDetailsDrawer({
   warnings?: readonly string[];
 }) {
   const sectionTitleClassName =
-    'block text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle';
+    'block text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-zinc-100';
 
   return (
     <Drawer direction="right">
@@ -427,8 +399,8 @@ function TaxMethodMetric({
   value: string;
 }) {
   return (
-    <div className="rounded-lg border border-border/80 bg-card/60 px-3 py-2">
-      <span className="inline-flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+    <div className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-3 py-2">
+      <span className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
         <span>{formatTaxMethodMetricLabel(label)}</span>
         {isCostBasisMetric(label) ? (
           <ResponsiveHelp
@@ -469,7 +441,7 @@ function TaxMethodAssumptionList({
   ];
 
   return (
-    <div className="mt-4 rounded-lg border border-border/80 bg-card/50 px-4 py-3">
+    <div className="mt-4 rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3">
       <span className="text-sm font-semibold text-zinc-100">
         Hypothèses appliquées
       </span>
@@ -536,7 +508,7 @@ function TaxCalculationMethodSection({
   });
 
   return (
-    <section className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-4">
+    <section className="rounded-lg border border-border/80 bg-card/60 px-4 py-4">
       <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
         Méthode de calcul
       </h3>
@@ -577,10 +549,10 @@ function TaxCalculationMethodSection({
       />
       {calculationMethod.calculationInputs.length > 0 ? (
         <div className="mt-4">
-          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-zinc-100">
             Données utilisées
           </span>
-          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2">
             {calculationMethod.calculationInputs.map((input) => (
               <TaxMethodMetric
                 key={input.label}
@@ -609,10 +581,10 @@ function TaxCalculationMethodSection({
       ) : null}
       {calculationMethod.ruleInputs.length > 0 ? (
         <div className="mt-4">
-          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-zinc-100">
             Paramètres fiscaux
           </span>
-          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2">
             {calculationMethod.ruleInputs.map((input) => (
               <TaxMethodMetric
                 key={input.label}
@@ -625,7 +597,7 @@ function TaxCalculationMethodSection({
       ) : null}
       {calculationMethod.missingInputs.length > 0 ? (
         <div className="mt-3 border-l-2 border-amber-300/70 bg-amber-300/5 px-3 py-2 text-xs leading-5">
-          <span className="block font-medium uppercase tracking-[0.14em] text-amber-100">
+          <span className="block font-semibold uppercase tracking-[0.14em] text-amber-50">
             Données à compléter
           </span>
           <ul className="mt-1 list-disc space-y-1 pl-4">
@@ -646,10 +618,10 @@ function TaxCalculationMethodSection({
       </span>
       {taxLots.length > 0 ? (
         <div className="mt-4">
-          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-zinc-100">
             Données fiscales utilisées
           </span>
-          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2">
             {taxLots.map((taxLot) => (
               <TaxMethodMetric
                 key={taxLot.id}
@@ -680,7 +652,7 @@ function CryptoFiscalHistoryMethodSummary({
 
   return (
     <span className="mt-3 block divide-y divide-border/50 border-t border-border/60 pt-2">
-      <span className="block pb-1.5 text-xs font-medium uppercase tracking-[0.14em] text-accent">
+      <span className="block pb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-100">
         Cessions crypto
       </span>
       <span className={taxMethodRowClassName}>

@@ -180,7 +180,7 @@ function DashboardReliabilitySummaryPanel({
 
 function TaxDetailPanel({ detail }: { detail: DashboardTaxDetail }) {
   return (
-    <article className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-4">
+    <article className="rounded-lg border border-border/80 bg-card/60 px-4 py-4">
       <div className="space-y-4">
         <div className="space-y-2">
           <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
@@ -252,7 +252,7 @@ function TaxDetailRequirements({
 }) {
   return (
     <div className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-4 py-3 text-xs leading-5">
-      <span className="font-semibold uppercase tracking-[0.16em] text-amber-100">
+      <span className="font-semibold uppercase tracking-[0.16em] text-amber-50">
         Données à compléter
       </span>
       <ul className="mt-2 list-disc space-y-1 pl-4">
@@ -271,16 +271,16 @@ function TaxDetailInputs({
 }) {
   return (
     <div>
-      <span className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
+      <span className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-zinc-100">
         Données utilisées
       </span>
-      <dl className="mt-2 grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+      <dl className="mt-2 grid grid-cols-1 gap-2">
         {inputs.map((input) => (
           <div
-            className="rounded-lg border border-border/80 bg-card/60 px-3 py-2"
+            className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-3 py-2"
             key={input.label}
           >
-            <dt className="inline-flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+            <dt className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
               <span>{formatTaxDetailInputLabel(input.label)}</span>
               {isCostBasisInput(input.label) ? (
                 <ResponsiveHelp
@@ -308,7 +308,7 @@ function TaxDetailAssumptions({ detail }: { detail: DashboardTaxDetail }) {
   }
 
   return (
-    <div className="rounded-lg border border-border/80 bg-card/50 px-4 py-3">
+    <div className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3">
       <span className="text-sm font-semibold text-zinc-100">
         Hypothèses appliquées
       </span>
@@ -384,7 +384,7 @@ export function getDashboardTaxDetailAuditFields(input: {
 
 function TaxRuleSources({ rule }: { rule: DashboardTaxRuleDetail }) {
   return (
-    <div className="rounded-lg border border-border/80 bg-card/50 px-4 py-3 text-xs leading-5">
+    <div className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3 text-xs leading-5">
       <span className="text-sm font-semibold text-zinc-100">
         Sources consultées
       </span>

@@ -14,6 +14,16 @@ jest.mock('./tax-history-actions', () => ({
   updatePortfolioTaxHistoryAction: jest.fn(),
 }));
 
+jest.mock('./tax-import-actions', () => ({
+  applyPortfolioTaxImportBatchAction: jest.fn(),
+  rejectPortfolioTaxImportBatchAction: jest.fn(),
+  rejectPortfolioTaxImportRowAction: jest.fn(),
+  stageBrokerageTaxImportCsvAction: jest.fn(),
+  stageCryptoTaxImportCsvAction: jest.fn(),
+  stageEmployeeSavingsTaxImportCsvAction: jest.fn(),
+  stageLifeInsuranceTaxImportCsvAction: jest.fn(),
+}));
+
 describe('AccountTaxHistoryCard', () => {
   it('renders fiscal history entries and delete controls', () => {
     render(
@@ -31,11 +41,39 @@ describe('AccountTaxHistoryCard', () => {
       }),
     ).toBeTruthy();
     expect(
+      screen.getAllByText('1 élément d’historique fiscal utilisé.').length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText('1 prix de revient')).toBeTruthy();
+
+    openFiscalHistoryList();
+
+    expect(
       screen.getAllByText('Prix de revient de titres').length,
     ).toBeGreaterThan(0);
+    expect(screen.getByText('Date de référence : 10/05/2026')).toBeTruthy();
+    expect(screen.getByText('Prix de revient')).toBeTruthy();
+    expect(screen.getByText('1000.00 EUR')).toBeTruthy();
+    expect(screen.getByText('Frais')).toBeTruthy();
+    expect(screen.getByText('12.50 EUR')).toBeTruthy();
+    expect(screen.getByText('Quantité')).toBeTruthy();
+    expect(screen.getByText('10.00000000')).toBeTruthy();
+    expect(screen.getByText('Relevé annuel')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Enregistrer/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Supprimer/i }));
+
     expect(
-      screen.getByText(/prix de revient 1000.00 EUR.*frais 12.50 EUR/),
+      screen.getByRole('alertdialog', {
+        name: 'Supprimer cette donnée fiscale ?',
+      }),
     ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirmer' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+
+    openTaxHistoryEditor();
+
     expect(screen.getAllByDisplayValue('1000.00').length).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue('12.50').length).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue('10.00000000').length).toBeGreaterThan(
@@ -44,7 +82,6 @@ describe('AccountTaxHistoryCard', () => {
     expect(screen.getAllByLabelText(/Frais/).length).toBeGreaterThan(0);
     expect(screen.getByDisplayValue('Relevé annuel')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Enregistrer/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Supprimer/i })).toBeTruthy();
   });
 
   it('prevents zero manual fiscal-history amounts and quantities client-side', () => {
@@ -56,6 +93,8 @@ describe('AccountTaxHistoryCard', () => {
         taxLots={[]}
       />,
     );
+
+    openFiscalHistoryForm();
 
     const decimalInputs = Array.from(
       container.querySelectorAll<HTMLInputElement>(
@@ -83,6 +122,8 @@ describe('AccountTaxHistoryCard', () => {
       />,
     );
 
+    openFiscalHistoryForm();
+
     expect(screen.getByText('Prime avant 27/09/2017')).toBeTruthy();
     expect(screen.getByLabelText(/Montant/)).toBeTruthy();
 
@@ -98,6 +139,32 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeTruthy();
   });
 
+  it('embeds supported fiscal imports in the fiscal history accordion', () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{
+          id: 'account-1',
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /Importer un fichier.*Importer un historique fiscal assurance-vie/i,
+      }),
+    );
+
+    expect(screen.getByText(/export CSV assurance-vie/i)).toBeTruthy();
+    expect(screen.getByLabelText(/CSV assurance-vie/i)).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: /Préparer l’import/i }),
+    ).toBeTruthy();
+  });
+
   it('renders crypto taxable event choices', () => {
     render(
       <AccountTaxHistoryCard
@@ -110,6 +177,8 @@ describe('AccountTaxHistoryCard', () => {
         taxLots={[]}
       />,
     );
+
+    openFiscalHistoryForm();
 
     expect(screen.getByText('Acquisition crypto')).toBeTruthy();
 
@@ -134,6 +203,9 @@ describe('AccountTaxHistoryCard', () => {
       />,
     );
 
+    openFiscalHistoryList();
+    openTaxHistoryEditor();
+
     expect(
       screen.getAllByLabelText(
         /Prix total d’acquisition du portefeuille crypto/,
@@ -148,7 +220,7 @@ describe('AccountTaxHistoryCard', () => {
   });
 
   it('renders employee savings availability date fields', () => {
-    const { container } = render(
+    render(
       <AccountTaxHistoryCard
         account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.pee }}
         positions={[]}
@@ -156,6 +228,9 @@ describe('AccountTaxHistoryCard', () => {
         taxLots={[createEmployeeSavingsPaymentTaxLot()]}
       />,
     );
+
+    openFiscalHistoryList();
+    openTaxHistoryEditor();
 
     expect(
       screen.getAllByText('Versement épargne salariale').length,
@@ -165,11 +240,11 @@ describe('AccountTaxHistoryCard', () => {
     ).toBeGreaterThan(0);
     expect(screen.getAllByDisplayValue('2031-05-10').length).toBeGreaterThan(0);
     expect(
-      container.querySelector<HTMLInputElement>('input[name="productType"]')
+      document.querySelector<HTMLInputElement>('input[name="productType"]')
         ?.value,
     ).toBe('EMPLOYEE_SAVINGS_UNIT');
     expect(
-      container.querySelector<HTMLInputElement>('input[name="taxRegime"]')
+      document.querySelector<HTMLInputElement>('input[name="taxRegime"]')
         ?.value,
     ).toBe('EMPLOYEE_SAVINGS_LOCKED');
   });
@@ -186,6 +261,9 @@ describe('AccountTaxHistoryCard', () => {
         taxLots={[createLifeInsuranceProductTaxLot()]}
       />,
     );
+
+    openFiscalHistoryList();
+    openTaxHistoryEditor();
 
     expect(screen.getByText('Support du contrat')).toBeTruthy();
     expect(screen.getAllByText('Fonds euros').length).toBeGreaterThan(0);
@@ -205,6 +283,22 @@ describe('AccountTaxHistoryCard', () => {
     expect(container.childElementCount).toBe(0);
   });
 });
+
+function openFiscalHistoryList() {
+  fireEvent.click(
+    screen.getByRole('button', { name: /Données déjà utilisées/i }),
+  );
+}
+
+function openFiscalHistoryForm() {
+  fireEvent.click(
+    screen.getByRole('button', { name: /Compléter l’historique fiscal/i }),
+  );
+}
+
+function openTaxHistoryEditor() {
+  fireEvent.click(screen.getByRole('button', { name: /Modifier/i }));
+}
 
 function createPosition(
   overrides: Partial<PortfolioPositionSummary> = {},

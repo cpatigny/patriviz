@@ -82,24 +82,61 @@ export function AccountTaxImportCard({
 
   return (
     <Card id="tax-imports" className="scroll-mt-24 px-6 py-6">
-      <div className="space-y-5">
+      <AccountTaxImportContent
+        account={account}
+        importBatches={importBatches}
+        readOnly={readOnly}
+        showHeader
+      />
+    </Card>
+  );
+}
+
+/**
+ * Renders fiscal import controls without an outer card, for embedding inside
+ * the account fiscal-history accordion.
+ *
+ * @param props Account, read-only flag, recent import batches, and header mode.
+ * @returns Import form and staged batch list, or null for unsupported accounts.
+ */
+export function AccountTaxImportContent({
+  account,
+  importBatches,
+  readOnly,
+  showHeader = false,
+}: AccountTaxImportCardProps & {
+  showHeader?: boolean | undefined;
+}) {
+  const config = getTaxImportConfig(account.kind);
+
+  if (!config) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-5">
+      {showHeader ? (
         <div className="space-y-2">
           <CardLabel>Import fiscal</CardLabel>
           <CardTitle size="lg">{config.title}</CardTitle>
           <CardDescription>{config.description}</CardDescription>
         </div>
+      ) : (
+        <p className="text-sm leading-6 text-muted-foreground">
+          {config.description}
+        </p>
+      )}
 
-        {readOnly ? null : (
-          <TaxImportForm accountId={account.id} config={config} />
-        )}
+      {readOnly ? null : (
+        <TaxImportForm accountId={account.id} config={config} />
+      )}
 
-        <TaxImportBatchList
-          accountId={account.id}
-          importBatches={importBatches}
-          readOnly={readOnly}
-        />
-      </div>
-    </Card>
+      <TaxImportBatchList
+        accountId={account.id}
+        importBatches={importBatches}
+        readOnly={readOnly}
+      />
+    </div>
   );
 }
 
@@ -183,7 +220,7 @@ function TaxImportForm({
   );
 }
 
-function getTaxImportConfig(
+export function getTaxImportConfig(
   accountKind: PortfolioAccountSummary['kind'],
 ): TaxImportConfig | null {
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
@@ -247,9 +284,15 @@ function TaxImportBatchList({
 }) {
   if (importBatches.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Aucun import fiscal n’est encore préparé pour ce compte.
-      </p>
+      <div className="rounded-lg border border-dashed border-border/80 bg-app-surface-raised/50 px-4 py-3">
+        <p className="text-sm font-medium text-zinc-100">
+          Aucun fichier importé pour le moment.
+        </p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+          Les imports préparés apparaîtront ici avant d’être utilisés dans
+          l’estimation.
+        </p>
+      </div>
     );
   }
 
