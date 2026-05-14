@@ -224,6 +224,11 @@ describe('portfolio tax rules', () => {
     expect(workflow).toContain('isPortfolioTaxRuleEffectiveOn');
     expect(workflow).toContain('getPortfolioTaxRuleFreshnessDiagnostics');
     expect(workflow).toContain('FULL_LIQUIDATION_TODAY');
+    expect(workflow).toContain('Critères production');
+    expect(workflow).toContain('pas de table ni de champ');
+    expect(workflow).toContain('date d’estimation explicite');
+    expect(workflow).toContain('raison structurée');
+    expect(workflow).toContain('docs/tax-manual-qa-guide.md');
     expect(workflow).toContain('PortfolioTaxImportBatch');
     expect(workflow).toContain('npm run check:fiscal');
     expect(workflow).toContain('npm run check:tax-rules');

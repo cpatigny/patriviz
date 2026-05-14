@@ -47,6 +47,29 @@ aide à la déclaration.
 Quand l’historique réel manque, l’estimation doit rester `partial` ou
 `not_estimable`, avec une raison précise et une action possible dans l’UI.
 
+## Critères production
+
+Une évolution fiscale est prête à partir en production seulement si ces points
+sont vrais :
+
+1. Les montants calculés restent non persistés : pas de table ni de champ
+   `estimatedTax`, `afterTaxValue`, `taxableGain` ou équivalent dans Prisma.
+2. Les règles fiscales actives ont un libellé public, une période de validité,
+   des sources officielles et une date d’accès récente.
+3. Les calculateurs utilisent une date d’estimation explicite et les tests
+   couvrent les seuils exacts : PEA 5 ans, assurance-vie 8 ans, PEL 12 ans et
+   règles avant/après 2018 quand elles s’appliquent.
+4. Les comptes partiels ou non estimables exposent une raison structurée, les
+   données manquantes et un lien vers la bonne section quand l’utilisateur peut
+   corriger l’information.
+5. Les imports fiscaux ne créent que des faits fiscaux audités, jamais de
+   snapshots d’estimation, et la revue affiche les données utilisées avant
+   application.
+6. Les comptes demo listés dans `docs/tax-manual-qa-guide.md` couvrent les
+   scénarios estimable, partiel, non estimable et exempt.
+7. `npm run check:fiscal`, `npm run test:run`, `npm run test:e2e:fiscal`,
+   `npm run typecheck` et `npm run lint` passent.
+
 ## Validation avant commit
 
 Pour un changement fiscal, lancer au minimum :
