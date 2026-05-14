@@ -327,11 +327,16 @@ describe('DashboardPage', () => {
 
     const { default: DashboardPage } = await import('./page');
 
-    render(await DashboardPage());
+    const { container } = render(await DashboardPage());
+
+    const kpiStrip = container.querySelector(
+      'section.grid.overflow-hidden.border.border-border.bg-card.md\\:grid-cols-2.xl\\:grid-cols-4',
+    );
 
     expect(
       listPrismaActivePortfolioAccountsByProfileIdMock,
     ).toHaveBeenCalledWith('profile-1');
+    expect(kpiStrip?.classList.contains('rounded-[1.5rem]')).toBe(true);
     expect(listPrismaPortfolioPositionsByProfileIdMock).toHaveBeenCalledWith(
       'profile-1',
     );
