@@ -8,11 +8,15 @@ const badgeVariants = cva('inline-flex items-center gap-2 rounded-full', {
       accent: 'bg-app-accent-muted text-app-accent-soft',
       neutral: 'bg-muted text-muted-foreground',
       danger: 'bg-[#241315] text-red-400',
+      reliabilityHigh: 'bg-accent/10 text-accent',
+      reliabilityMedium: 'bg-sky-400/10 text-sky-400',
+      reliabilityLow: 'bg-amber-400/10 text-amber-400',
       surface: 'border border-input bg-secondary text-zinc-300',
     },
     size: {
       default: 'px-3 py-1 text-xs font-medium',
       pill: 'px-3 py-2 text-xs font-medium uppercase tracking-[0.14em]',
+      status: 'px-2 py-0.5 text-xs font-semibold',
     },
   },
   defaultVariants: {

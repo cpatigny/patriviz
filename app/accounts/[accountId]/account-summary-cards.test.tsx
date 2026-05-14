@@ -129,11 +129,11 @@ describe('AccountSummaryCards', () => {
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Scénario retenu : retrait total aujourd’hui.'),
+      screen.getByText(/Scénario : retrait total aujourd’hui/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Méthode de calcul')).toBeInTheDocument();
     expect(
-      screen.getByText('Date d’estimation : 10/05/2026'),
+      screen.getByText(/Date d’estimation : 10\/05\/2026/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Montant brut retenu')).toBeInTheDocument();
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
@@ -181,17 +181,11 @@ describe('AccountSummaryCards', () => {
       'href',
       'https://www.impots.gouv.fr/particulier/questions/jai-des-valeurs-mobilieres-comment-sont-elles-imposees',
     );
-    expect(
-      screen.getAllByText(/Source consultée le 11\/05\/2026/i).length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('11/05/2026').length).toBeGreaterThan(0);
 
     fireEvent.click(taxDetailsButtons[1]!);
-    expect(
-      screen.getAllByText('Valeur retenue des positions et supports').length,
-    ).toBeGreaterThan(0);
-    expect(
-      screen.getAllByText('Prix de revient retenu').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Valeur retenue').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
   });
 
   it('uses specific fiscal history labels in method drawers', () => {

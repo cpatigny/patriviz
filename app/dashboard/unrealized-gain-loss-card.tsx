@@ -176,7 +176,7 @@ function AfterTaxLatentGainPanel({
   );
 
   return (
-    <div className="rounded-lg border border-border/70 bg-muted px-3 py-2.5">
+    <div className="rounded-lg border border-border/70 bg-muted px-3 py-2.5 text-sm">
       <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
         <span>Après fiscalité estimée</span>
         <ResponsiveHelp
@@ -253,17 +253,20 @@ function AfterTaxLatentGainPanelValue({
         <MoneyValue>{nonEstimableGain}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
-      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        <PartialLatentGainDetailsDrawer
-          currency={currency}
-          estimatedAt={estimatedAt}
-          taxEstimateSummary={taxEstimateSummary}
-        />
-        <NonEstimableLatentGainDetailsDrawer
-          currency={currency}
-          estimatedAt={estimatedAt}
-          taxEstimateSummary={taxEstimateSummary}
-        />
+      <p className="mt-1">
+        {hasPartialEstimableLatentGain(taxEstimateSummary) ? (
+          <MixedLatentGainDetailsDrawer
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        ) : (
+          <NonEstimableLatentGainDetailsDrawer
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        )}
       </p>
     </div>
   );
@@ -300,6 +303,15 @@ function PartialLatentGainDetailsDrawer({
     <LatentGainDetailsDrawer
       description="Ces plus-values sont calculées avec des hypothèses simplifiées."
       details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.afterTaxGainForEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Plus-value nette estimée',
+      }}
       title="Estimations partielles"
       triggerLabel="Voir le détail"
     />
@@ -329,9 +341,68 @@ function NonEstimableLatentGainDetailsDrawer({
     <LatentGainDetailsDrawer
       description="Ces gains restent affichés en brut dans l’estimation fiscale."
       details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.grossGainForNotEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Plus-value brute non estimable',
+      }}
       title="Gains non estimables"
       triggerLabel="Voir pourquoi"
     />
+  );
+}
+
+function MixedLatentGainDetailsDrawer({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
+}) {
+  const details = [
+    ...getPartialLatentGainDetails(taxEstimateSummary, currency, estimatedAt),
+    ...getNonEstimableLatentGainDetails(
+      taxEstimateSummary,
+      currency,
+      estimatedAt,
+    ),
+  ];
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <LatentGainDetailsDrawer
+      description="Ce détail regroupe les gains estimés avec des hypothèses simplifiées et les gains conservés en brut car non estimables."
+      details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.afterTaxGainForEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Plus-value nette estimée',
+      }}
+      title="Détail de l’estimation"
+      triggerLabel="Voir le détail"
+    />
+  );
+}
+
+function hasPartialEstimableLatentGain(
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+) {
+  return taxEstimateSummary.accountEstimates.some(
+    (estimate) =>
+      estimate.status === 'partial' && estimate.afterTaxGainCents !== null,
   );
 }
 
@@ -350,11 +421,16 @@ type LatentGainDetail = {
 function LatentGainDetailsDrawer({
   description,
   details,
+  summary,
   title,
   triggerLabel,
 }: {
   description: string;
   details: readonly LatentGainDetail[];
+  summary?: {
+    amount: string;
+    amountLabel: string;
+  };
   title: string;
   triggerLabel: string;
 }) {
@@ -362,6 +438,7 @@ function LatentGainDetailsDrawer({
     <DashboardTaxDetailsDrawer
       description={description}
       details={details}
+      summary={summary}
       title={title}
       triggerLabel={triggerLabel}
     />

@@ -214,34 +214,49 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Voir le détail' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
-    expect(screen.getByText('Gains non estimables')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
+    expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Le calcul donne un ordre de grandeur exploitable, mais il reste limité par l'historique incomplet des versements et des cessions/i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Crypto')).toBeInTheDocument();
     expect(screen.getByText(/Plus-value brute conservée/i)).toBeInTheDocument();
-    expect(screen.getByText('Scénario')).toBeInTheDocument();
-    expect(screen.getByText('retrait total aujourd’hui')).toBeInTheDocument();
-    expect(screen.getByText('Fiabilité')).toBeInTheDocument();
-    expect(screen.getByText('Statut : non estimable')).toBeInTheDocument();
-    expect(screen.getByText('Fiabilité : basse')).toBeInTheDocument();
     expect(
-      screen.getByText('Complétude des données fiscales : insuffisante'),
-    ).toBeInTheDocument();
+      screen.getAllByText(/Scénario : retrait total aujourd’hui/i).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Statut : non estimable/i).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Fiabilité : basse/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Complétude des données fiscales : insuffisante/i)
+        .length,
+    ).toBeGreaterThan(0);
     expect(
       screen.getByText(
         /assiette globale crypto apr.s cessions ou conversions non reconstruite/i,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(screen.getAllByText('Données à compléter').length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.getByText(
         'assiette globale du portefeuille crypto après cessions ou conversions',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
-      'href',
-      '/accounts/account-crypto#tax-history',
-    );
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Modifier' })
+        .some(
+          (link) =>
+            link.getAttribute('href') ===
+            '/accounts/account-crypto#tax-history',
+        ),
+    ).toBe(true);
   });
 
   it('shows partial latent gain details when all gains remain estimable', () => {
@@ -299,8 +314,8 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('Assurance-vie')).toBeInTheDocument();
     expect(
-      screen.getByText(/Assurance-vie de plus de 8 ans/i),
-    ).toBeInTheDocument();
+      screen.getAllByText(/Assurance-vie de plus de 8 ans/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Données utilisées')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente retenue')).toBeInTheDocument();
     expect(screen.getAllByText('2 500,00 €').length).toBeGreaterThan(1);
@@ -374,7 +389,7 @@ describe('UnrealizedGainLossCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Voir le d.tail/i }));
 
     expect(
-      screen.getByText('Date d’estimation : 31/12/2025'),
+      screen.getByText(/Date d’estimation : 31\/12\/2025/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

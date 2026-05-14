@@ -5,6 +5,7 @@ import { Badge } from './badge';
 import { Card, CardDescription, CardHeader, CardTitle } from './card';
 import { CardLabel } from './card-label';
 import { CurrencyInput } from './currency-input';
+import { ReliabilitySummaryCard } from './reliability-summary-card';
 
 describe('shared UI primitives', () => {
   it('renders the badge variants', () => {
@@ -100,5 +101,48 @@ describe('shared UI primitives', () => {
     expect(input).toHaveAttribute('inputmode', 'decimal');
     expect(input.className).toContain('pr-12');
     expect(screen.getByText('\u20ac')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('renders reliability summary without a separator when there is no description', () => {
+    render(
+      <ReliabilitySummaryCard
+        amountLabel="Plus-value nette estimée"
+        amountValue="2 092,30 €"
+        reliability="low"
+        reliabilityLabel="Fiabilité basse"
+      />,
+    );
+
+    const amountLabel = screen.getByText('Plus-value nette estimée');
+    const amountBlock = amountLabel.parentElement;
+
+    expect(screen.getByText('Fiabilité basse').className).toContain(
+      'bg-amber-400/10',
+    );
+    expect(amountBlock?.className).not.toContain('border-t');
+  });
+
+  it('renders reliability summary with a separator when there is a description', () => {
+    render(
+      <ReliabilitySummaryCard
+        amountLabel="Après fiscalité estimée"
+        amountValue="9 058,00 €"
+        reliability="medium"
+        reliabilityLabel="Fiabilité moyenne"
+      >
+        Le calcul donne un ordre de grandeur exploitable.
+      </ReliabilitySummaryCard>,
+    );
+
+    const amountLabel = screen.getByText('Après fiscalité estimée');
+    const amountBlock = amountLabel.parentElement;
+
+    expect(
+      screen.getByText('Le calcul donne un ordre de grandeur exploitable.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Fiabilité moyenne').className).toContain(
+      'bg-sky-400/10',
+    );
+    expect(amountBlock?.className).toContain('border-t');
   });
 });

@@ -12,6 +12,8 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ReliabilitySummaryCard } from '@/components/ui/reliability-summary-card';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
   PORTFOLIO_TAX_LOT_KINDS,
@@ -36,7 +38,6 @@ import {
   createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
   summarizeCryptoFiscalHistory,
-  TAX_ESTIMATE_HELP_TEXT,
   type PortfolioAccountTaxEstimate,
   type PortfolioTaxCalculationMethod,
   type PortfolioUnrealizedGainTaxEstimate,
@@ -291,18 +292,21 @@ function TaxDetailsDrawer({
   warnings?: readonly string[];
 }) {
   const sectionTitleClassName =
-    'block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100';
+    'block text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle';
 
   return (
     <Drawer direction="right">
       <DrawerTrigger className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
         Voir le détail fiscal
       </DrawerTrigger>
-      <DrawerContent className="w-full max-w-[min(100vw,34rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[34rem]">
+      <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
         <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-2">
-              <DrawerTitle className="text-lg font-semibold text-zinc-100">
+            <div className="space-y-3">
+              <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+                {formatAccountTaxDrawerEyebrow(calculationMethod.status)}
+              </p>
+              <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
                 {title}
               </DrawerTitle>
               <DrawerDescription className="leading-6 text-muted-foreground">
@@ -317,41 +321,38 @@ function TaxDetailsDrawer({
             </DrawerClose>
           </div>
         </DrawerHeader>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm leading-6 text-muted-foreground">
-          <section className="space-y-2">
-            <span className={sectionTitleClassName}>Scénario</span>
-            <p>
-              Scénario retenu :{' '}
-              {formatTaxEstimateScenario(calculationMethod.scenario)}.
-            </p>
-            <p>{TAX_ESTIMATE_HELP_TEXT}</p>
-          </section>
-          <section className="space-y-2">
-            <span className={sectionTitleClassName}>Règle appliquée</span>
-            <p>{description}</p>
-          </section>
-          <section className="space-y-2">
-            <TaxCalculationMethodSection
-              calculationMethod={calculationMethod}
-              currency={currency}
-              estimatedAt={estimatedAt}
-              taxLots={taxLots}
-            />
-          </section>
+        <ScrollArea
+          className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+          contentClassName="min-w-0 space-y-5 px-5 py-5 text-sm leading-6 text-muted-foreground"
+          viewportClassName="pr-5"
+        >
+          <AccountTaxSummaryPanel
+            calculationMethod={calculationMethod}
+            currency={currency}
+            description={description}
+          />
+          <TaxCalculationMethodSection
+            calculationMethod={calculationMethod}
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxLots={taxLots}
+          />
           {warnings.length > 0 ? (
-            <section className="space-y-2">
+            <section className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-4 py-3">
               <span className={sectionTitleClassName}>Points d’attention</span>
-              <p>{warnings.join(' ')}</p>
+              <p className="mt-2">{warnings.join(' ')}</p>
             </section>
           ) : null}
           {calculationMethod.ruleSourceNotes.length > 0 ? (
-            <section className="space-y-2">
-              <span className={sectionTitleClassName}>Sources</span>
+            <section className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3">
+              <span className="text-sm font-semibold text-zinc-100">
+                Sources consultées
+              </span>
               <div className="space-y-2">
                 {calculationMethod.ruleSourceNotes.map((sourceNote) => (
                   <div
                     key={`${sourceNote.label}-${sourceNote.url}`}
-                    className="space-y-1 rounded-lg border border-border/60 bg-muted/20 px-3 py-2"
+                    className="flex items-center justify-between gap-3 border-t border-border/60 py-2 first:mt-2 first:border-t-0"
                   >
                     <a
                       className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
@@ -361,17 +362,44 @@ function TaxDetailsDrawer({
                     >
                       {sourceNote.label}
                     </a>
-                    <p className="text-xs text-muted-foreground">
-                      Source consultée le {formatSourceAccessDate(sourceNote)}
-                    </p>
+                    <span className="shrink-0 text-xs text-app-text-subtle">
+                      {formatSourceAccessDate(sourceNote)}
+                    </span>
                   </div>
                 ))}
               </div>
             </section>
           ) : null}
-        </div>
+          <ScrollBar />
+        </ScrollArea>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+function AccountTaxSummaryPanel({
+  calculationMethod,
+  currency,
+  description,
+}: {
+  calculationMethod: PortfolioTaxCalculationMethod;
+  currency: string;
+  description: string;
+}) {
+  return (
+    <ReliabilitySummaryCard
+      amountLabel="Après fiscalité estimée"
+      amountValue={formatNullableMethodAmount(
+        calculationMethod.afterTaxAmountCents,
+        currency,
+      )}
+      reliability={calculationMethod.confidence}
+      reliabilityLabel={`Fiabilité ${formatTaxEstimateConfidence(
+        calculationMethod.confidence,
+      )}`}
+    >
+      {description}
+    </ReliabilitySummaryCard>
   );
 }
 
@@ -382,9 +410,98 @@ function formatSourceAccessDate(
 }
 
 const taxMethodRowClassName =
-  'flex items-start justify-between gap-3 border-t border-border/60 px-2 py-1.5';
+  'flex items-start justify-between gap-3 border-t border-border/50 py-1.5';
 const taxMethodValueClassName =
   'text-right font-mono text-[0.6875rem] font-medium tabular-nums text-zinc-100';
+
+function TaxMethodMetric({
+  label,
+  tone = 'default',
+  value,
+}: {
+  label: string;
+  tone?: 'danger' | 'default';
+  value: string;
+}) {
+  return (
+    <div className="rounded-lg border border-border/80 bg-card/60 px-3 py-2">
+      <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+        {formatTaxMethodMetricLabel(label)}
+      </span>
+      <span
+        className={
+          tone === 'danger'
+            ? 'mt-2 font-mono text-sm font-semibold tabular-nums text-red-300'
+            : 'mt-2 font-mono text-sm font-semibold tabular-nums text-zinc-100'
+        }
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function TaxMethodAssumptionList({
+  calculationMethod,
+  estimatedAt,
+}: {
+  calculationMethod: PortfolioTaxCalculationMethod;
+  estimatedAt: Date;
+}) {
+  const items = [
+    `Scénario : ${formatTaxEstimateScenario(calculationMethod.scenario)}.`,
+    `Statut : ${formatTaxEstimateStatus(calculationMethod.status)}.`,
+    `Fiabilité : ${formatTaxEstimateConfidence(calculationMethod.confidence)}.`,
+    `Date d’estimation : ${formatDate(estimatedAt)}.`,
+    `Complétude des données fiscales : ${formatTaxDataCompleteness(
+      calculationMethod.taxDataCompleteness,
+    )}.`,
+  ];
+
+  return (
+    <div className="mt-4 rounded-lg border border-border/80 bg-card/50 px-4 py-3">
+      <span className="text-sm font-semibold text-zinc-100">
+        Hypothèses appliquées
+      </span>
+      <ol className="mt-3 space-y-3 text-xs leading-5">
+        {items.map((item, index) => (
+          <li className="flex gap-3" key={item}>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-app-divider-accent-soft bg-card/80 font-mono text-[0.68rem] font-semibold text-accent">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function formatAccountTaxDrawerEyebrow(
+  status: PortfolioTaxCalculationMethod['status'],
+) {
+  if (status === 'not_estimable') {
+    return 'Non estimable';
+  }
+
+  if (status === 'partial') {
+    return 'Estimation partielle';
+  }
+
+  return 'Estimation fiscale';
+}
+
+function formatTaxMethodMetricLabel(label: string) {
+  if (label === 'Valeur retenue des positions et supports') {
+    return 'Valeur retenue';
+  }
+
+  if (label === 'Prix de revient retenu') {
+    return 'Prix de revient';
+  }
+
+  return label;
+}
 
 function TaxCalculationMethodSection({
   calculationMethod,
@@ -405,70 +522,60 @@ function TaxCalculationMethodSection({
   });
 
   return (
-    <div>
-      <span className="block text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+    <section className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-4">
+      <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
         Méthode de calcul
-      </span>
-      <span className="mt-1 block rounded-lg border border-border/70">
-        <span className="flex items-start justify-between gap-3 px-2 py-1.5">
-          <span>Montant brut retenu</span>
-          <span className={taxMethodValueClassName}>
-            {formatMethodAmount(calculationMethod.grossAmountCents, currency)}
-          </span>
-        </span>
-        <span className={taxMethodRowClassName}>
-          <span>Gain taxable estimé</span>
-          <span className={taxMethodValueClassName}>
-            {formatNullableMethodAmount(
-              calculationMethod.taxableGainCents,
-              currency,
-            )}
-          </span>
-        </span>
-        <span className={taxMethodRowClassName}>
-          <span>Fiscalité estimée</span>
-          <span className={taxMethodValueClassName}>
-            {formatNullableMethodAmount(
-              calculationMethod.estimatedTaxCents,
-              currency,
-            )}
-          </span>
-        </span>
-        <span className={taxMethodRowClassName}>
-          <span>Après fiscalité estimée</span>
-          <span className={taxMethodValueClassName}>
-            {formatNullableMethodAmount(
-              calculationMethod.afterTaxAmountCents,
-              currency,
-            )}
-          </span>
-        </span>
-      </span>
-      <span className="mt-2 block text-xs leading-5">
-        Statut : {formatTaxEstimateStatus(calculationMethod.status)} · Fiabilité
-        : {formatTaxEstimateConfidence(calculationMethod.confidence)}
-      </span>
-      <span className="mt-1 block text-xs leading-5">
-        Date d’estimation : {formatDate(methodEstimatedAt)}
-      </span>
-      <span className="mt-1 block text-xs leading-5">
-        Complétude des données fiscales :{' '}
-        {formatTaxDataCompleteness(calculationMethod.taxDataCompleteness)}
-      </span>
+      </h3>
+      <div className="mt-3 grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+        <TaxMethodMetric
+          label="Montant brut retenu"
+          value={formatMethodAmount(
+            calculationMethod.grossAmountCents,
+            currency,
+          )}
+        />
+        <TaxMethodMetric
+          label="Gain taxable estimé"
+          value={formatNullableMethodAmount(
+            calculationMethod.taxableGainCents,
+            currency,
+          )}
+        />
+        <TaxMethodMetric
+          label="Fiscalité estimée"
+          tone="danger"
+          value={formatNullableMethodAmount(
+            calculationMethod.estimatedTaxCents,
+            currency,
+          )}
+        />
+        <TaxMethodMetric
+          label="Après fiscalité estimée"
+          value={formatNullableMethodAmount(
+            calculationMethod.afterTaxAmountCents,
+            currency,
+          )}
+        />
+      </div>
+      <TaxMethodAssumptionList
+        calculationMethod={calculationMethod}
+        estimatedAt={methodEstimatedAt}
+      />
       {calculationMethod.calculationInputs.length > 0 ? (
-        <span className="mt-2 block rounded-lg border border-border/70">
-          <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+        <div className="mt-4">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
             Données utilisées
           </span>
-          {calculationMethod.calculationInputs.map((input) => (
-            <span className={taxMethodRowClassName} key={input.label}>
-              <span>{input.label}</span>
-              <span className={taxMethodValueClassName}>
-                {formatNullableMethodAmount(input.amountCents, currency)}
-              </span>
-            </span>
-          ))}
-        </span>
+          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+            {calculationMethod.calculationInputs.map((input) => (
+              <TaxMethodMetric
+                key={input.label}
+                label={input.label}
+                value={formatNullableMethodAmount(input.amountCents, currency)}
+              />
+            ))}
+          </div>
+        </div>
       ) : null}
       {calculationMethod.ruleId ? (
         <span className="mt-1 block text-xs leading-5">
@@ -487,21 +594,24 @@ function TaxCalculationMethodSection({
         </span>
       ) : null}
       {calculationMethod.ruleInputs.length > 0 ? (
-        <span className="mt-2 block rounded-lg border border-border/70">
-          <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+        <div className="mt-4">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
             Paramètres fiscaux
           </span>
-          {calculationMethod.ruleInputs.map((input) => (
-            <span className={taxMethodRowClassName} key={input.label}>
-              <span>{input.label}</span>
-              <span className={taxMethodValueClassName}>{input.value}</span>
-            </span>
-          ))}
-        </span>
+          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+            {calculationMethod.ruleInputs.map((input) => (
+              <TaxMethodMetric
+                key={input.label}
+                label={input.label}
+                value={input.value}
+              />
+            ))}
+          </div>
+        </div>
       ) : null}
       {calculationMethod.missingInputs.length > 0 ? (
-        <div className="mt-2 rounded-lg border border-border/70 px-2 py-1.5 text-xs leading-5">
-          <span className="block font-medium uppercase tracking-[0.14em] text-zinc-100">
+        <div className="mt-3 border-l-2 border-amber-300/70 bg-amber-300/5 px-3 py-2 text-xs leading-5">
+          <span className="block font-medium uppercase tracking-[0.14em] text-amber-100">
             Données à compléter
           </span>
           <ul className="mt-1 list-disc space-y-1 pl-4">
@@ -516,27 +626,28 @@ function TaxCalculationMethodSection({
           </div>
         </div>
       ) : null}
-      <span className="mt-1 block text-xs leading-5">
+      <span className="mt-3 block text-xs leading-5">
         Données fiscales utilisées pour l’estimation :{' '}
         {formatTaxHistoryAvailability(taxLots, methodEstimatedAt)}
       </span>
       {taxLots.length > 0 ? (
-        <span className="mt-2 block rounded-lg border border-border/70">
-          <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+        <div className="mt-4">
+          <span className="block pb-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-app-text-subtle">
             Données fiscales utilisées
           </span>
-          {taxLots.map((taxLot) => (
-            <span className={taxMethodRowClassName} key={taxLot.id}>
-              <span>{formatTaxHistoryMethodLabel(taxLot)}</span>
-              <span className={taxMethodValueClassName}>
-                {formatTaxHistoryMethodValue(taxLot, currency)}
-              </span>
-            </span>
-          ))}
-        </span>
+          <div className="grid grid-cols-1 gap-2 min-[28rem]:grid-cols-2">
+            {taxLots.map((taxLot) => (
+              <TaxMethodMetric
+                key={taxLot.id}
+                label={formatTaxHistoryMethodLabel(taxLot)}
+                value={formatTaxHistoryMethodValue(taxLot, currency)}
+              />
+            ))}
+          </div>
+        </div>
       ) : null}
       <CryptoFiscalHistoryMethodSummary currency={currency} taxLots={taxLots} />
-    </div>
+    </section>
   );
 }
 
@@ -554,8 +665,8 @@ function CryptoFiscalHistoryMethodSummary({
   }
 
   return (
-    <span className="mt-2 block rounded-lg border border-border/70">
-      <span className="block px-2 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-zinc-100">
+    <span className="mt-3 block divide-y divide-border/50 border-t border-border/60 pt-2">
+      <span className="block pb-1.5 text-xs font-medium uppercase tracking-[0.14em] text-accent">
         Cessions crypto
       </span>
       <span className={taxMethodRowClassName}>

@@ -214,17 +214,20 @@ function CurrentWealthTaxValue({
         <MoneyValue>{nonEstimableValue}</MoneyValue>{' '}
         <span className="ml-1">bruts non estimables.</span>
       </p>
-      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        <PartialEstimateDetailsDrawer
-          currency={currency}
-          estimatedAt={estimatedAt}
-          taxEstimateSummary={taxEstimateSummary}
-        />
-        <NonEstimableDetailsDrawer
-          currency={currency}
-          estimatedAt={estimatedAt}
-          taxEstimateSummary={taxEstimateSummary}
-        />
+      <p className="mt-1">
+        {hasPartialEstimableAccount(taxEstimateSummary) ? (
+          <MixedEstimateDetailsDrawer
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        ) : (
+          <NonEstimableDetailsDrawer
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        )}
       </p>
     </div>
   );
@@ -261,6 +264,15 @@ function NonEstimableDetailsDrawer({
     <DashboardTaxDetailsDrawer
       description="Ces comptes restent affichés en brut dans l’estimation fiscale."
       details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur brute non estimable',
+      }}
       title="Comptes non estimables"
       triggerLabel="Voir pourquoi"
     />
@@ -290,9 +302,65 @@ function PartialEstimateDetailsDrawer({
     <DashboardTaxDetailsDrawer
       description="Ces comptes sont calculés avec des hypothèses simplifiées."
       details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur après fiscalité estimée',
+      }}
       title="Estimations partielles"
       triggerLabel="Voir le détail"
     />
+  );
+}
+
+function MixedEstimateDetailsDrawer({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+}) {
+  const details = [
+    ...getPartialAccountDetails(taxEstimateSummary, currency, estimatedAt),
+    ...getNonEstimableAccountDetails(taxEstimateSummary, currency, estimatedAt),
+  ];
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <DashboardTaxDetailsDrawer
+      description="Ce détail regroupe les comptes estimés avec des hypothèses simplifiées et les comptes conservés en brut car non estimables."
+      details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents +
+              taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur affichée après fiscalité estimée',
+      }}
+      title="Détail de l’estimation"
+      triggerLabel="Voir le détail"
+    />
+  );
+}
+
+function hasPartialEstimableAccount(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+) {
+  return taxEstimateSummary.accountEstimates.some(
+    (estimate) =>
+      estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
   );
 }
 

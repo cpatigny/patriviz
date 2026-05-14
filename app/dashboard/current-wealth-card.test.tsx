@@ -153,21 +153,27 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('900,00 €')).toBeInTheDocument();
     expect(screen.getAllByText('500,00 €').length).toBeGreaterThan(0);
     expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Voir le détail' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir pourquoi' }));
-    expect(screen.getByText('Comptes non estimables')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(screen.getByText(/Montant brut conservé/i)).toBeInTheDocument();
     expect(
       screen.getByText(/mode de sortie.*profil fiscal/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Données à compléter')).toBeInTheDocument();
+    expect(screen.getAllByText('Données à compléter').length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getByText('mode de sortie')).toBeInTheDocument();
     expect(screen.getByText('profil fiscal du foyer')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
-      'href',
-      '/accounts/account-per#tax-assumptions',
-    );
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Modifier' })
+        .some(
+          (link) =>
+            link.getAttribute('href') ===
+            '/accounts/account-per#tax-assumptions',
+        ),
+    ).toBe(true);
   });
 
   it('shows public tax-rule metadata in partial estimate details', () => {
@@ -219,19 +225,21 @@ describe('CurrentWealthCard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
 
-    expect(screen.getByText(/PEE\/PERCO en capital/i)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/PEE\/PERCO en capital/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Données utilisées')).toBeInTheDocument();
     expect(
       screen.getByText('Versements disponibles retenus'),
     ).toBeInTheDocument();
     expect(screen.getByText('800,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Scénario')).toBeInTheDocument();
-    expect(screen.getByText('retrait total aujourd’hui')).toBeInTheDocument();
-    expect(screen.getByText('Fiabilité')).toBeInTheDocument();
-    expect(screen.getByText('Statut : partiel')).toBeInTheDocument();
-    expect(screen.getByText('Fiabilité : basse')).toBeInTheDocument();
     expect(
-      screen.getByText('Complétude des données fiscales : partielle'),
+      screen.getByText(/Scénario : retrait total aujourd’hui/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Statut : partiel/i)).toBeInTheDocument();
+    expect(screen.getByText(/Fiabilité : basse/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Complétude des données fiscales : partielle/i),
     ).toBeInTheDocument();
     expect(screen.queryByText('EMPLOYEE_SAVINGS_CAPITAL_GAIN_2026')).toBeNull();
     expect(
@@ -268,7 +276,7 @@ describe('CurrentWealthCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Voir le d.tail/i }));
 
     expect(
-      screen.getByText('Date d’estimation : 31/12/2025'),
+      screen.getByText(/Date d’estimation : 31\/12\/2025/i),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
