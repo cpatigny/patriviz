@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
+import {
+  UnrealizedGainLossCard,
+  UnrealizedGainLossTaxSummary,
+} from './unrealized-gain-loss-card';
 
 describe('UnrealizedGainLossCard', () => {
   beforeAll(() => {
@@ -32,31 +35,6 @@ describe('UnrealizedGainLossCard', () => {
           },
         ]}
         currency="EUR"
-        taxEstimateSummary={{
-          accountEstimates: [
-            {
-              afterTaxGainCents: 200000,
-              confidence: 'medium',
-              estimatedTaxCents: 50000,
-              grossGainCents: 250000,
-              missingInputs: [],
-              notEstimableReason: null,
-              ruleId: 'PFU_2026_CAPITAL_INCOME',
-              ruleLabel: 'PFU',
-              scenario: 'FULL_LIQUIDATION_TODAY',
-              status: 'estimated',
-              taxExplanation: {
-                description: 'Fiscalité de test.',
-                title: 'Test',
-              },
-              warnings: [],
-            },
-          ],
-          afterTaxGainForEstimableAccountsCents: 200000,
-          grossGainForNotEstimableAccountsCents: 0,
-          grossGainTotalCents: 250000,
-          hasPartialOrNonEstimableAccounts: false,
-        }}
         unrealizedGainLoss={{
           amount: '2500.00',
           costBasisTotal: '10000.00',
@@ -74,24 +52,9 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
     expect(screen.getByText('+25 %')).toBeInTheDocument();
+    expect(screen.queryByText(/Net estim/i)).not.toBeInTheDocument();
     expect(
-      screen.getByText('Valeur retenue des positions et supports'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Aide : Valeur retenue des positions et supports'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('12 500,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Prix de revient retenu')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Aide : Prix de revient retenu'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('10 000,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
-    expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Hors liquidités et soldes d’épargne bancaire. Compare uniquement les positions et supports valorisés dont l’historique permet de retrouver un prix de revient fiable.',
-      ),
+      screen.getByText('Hors liquidités et soldes d’épargne bancaire.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Plus-value par compte')).toBeInTheDocument();
     fireEvent.click(
@@ -146,8 +109,7 @@ describe('UnrealizedGainLossCard', () => {
 
   it('clarifies when the after-tax latent gain estimate keeps non-estimable gains gross', () => {
     render(
-      <UnrealizedGainLossCard
-        breakdownRows={[]}
+      <UnrealizedGainLossTaxSummary
         currency="EUR"
         taxEstimateSummary={{
           accountEstimates: [
@@ -195,28 +157,17 @@ describe('UnrealizedGainLossCard', () => {
           grossGainTotalCents: 300000,
           hasPartialOrNonEstimableAccounts: true,
         }}
-        unrealizedGainLoss={{
-          amount: '3000.00',
-          costBasisTotal: '10000.00',
-          currentValueTotal: '13000.00',
-          excludedCashAccountNames: [],
-          excludedCashValueTotal: '0.00',
-          excludedUnmeasurablePositions: [],
-          excludedUnmeasurablePositionsCount: 0,
-          excludedUnmeasurableValueTotal: '0.00',
-          rate: 0.3,
-        }}
       />,
     );
 
     expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
     expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
-    expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
-    expect(screen.getByText('500,00 €')).toBeInTheDocument();
-    expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
+    expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
-    expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Plus-value nette estimée').length,
+    ).toBeGreaterThan(1);
     expect(
       screen.getByText(
         /Le calcul donne un ordre de grandeur exploitable, mais il reste limité par l'historique incomplet des versements et des cessions/i,
@@ -261,8 +212,7 @@ describe('UnrealizedGainLossCard', () => {
 
   it('shows partial latent gain details when all gains remain estimable', () => {
     render(
-      <UnrealizedGainLossCard
-        breakdownRows={[]}
+      <UnrealizedGainLossTaxSummary
         currency="EUR"
         taxEstimateSummary={{
           accountEstimates: [
@@ -294,17 +244,6 @@ describe('UnrealizedGainLossCard', () => {
           grossGainTotalCents: 250000,
           hasPartialOrNonEstimableAccounts: true,
         }}
-        unrealizedGainLoss={{
-          amount: '2500.00',
-          costBasisTotal: '10000.00',
-          currentValueTotal: '12500.00',
-          excludedCashAccountNames: [],
-          excludedCashValueTotal: '0.00',
-          excludedUnmeasurablePositions: [],
-          excludedUnmeasurablePositionsCount: 0,
-          excludedUnmeasurableValueTotal: '0.00',
-          rate: 0.25,
-        }}
       />,
     );
 
@@ -318,7 +257,7 @@ describe('UnrealizedGainLossCard', () => {
     ).toBeGreaterThan(0);
     expect(screen.getByText('Données utilisées')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente retenue')).toBeInTheDocument();
-    expect(screen.getAllByText('2 500,00 €').length).toBeGreaterThan(1);
+    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
     expect(
       screen.queryByText('ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS'),
     ).toBeNull();
@@ -341,8 +280,7 @@ describe('UnrealizedGainLossCard', () => {
 
   it('warns when latent gain tax details show a rule outside the estimate date', () => {
     render(
-      <UnrealizedGainLossCard
-        breakdownRows={[]}
+      <UnrealizedGainLossTaxSummary
         currency="EUR"
         estimatedAt={new Date('2025-12-31T00:00:00.000Z')}
         taxEstimateSummary={{
@@ -372,17 +310,6 @@ describe('UnrealizedGainLossCard', () => {
           grossGainTotalCents: 250000,
           hasPartialOrNonEstimableAccounts: true,
         }}
-        unrealizedGainLoss={{
-          amount: '2500.00',
-          costBasisTotal: '10000.00',
-          currentValueTotal: '12500.00',
-          excludedCashAccountNames: [],
-          excludedCashValueTotal: '0.00',
-          excludedUnmeasurablePositions: [],
-          excludedUnmeasurablePositionsCount: 0,
-          excludedUnmeasurableValueTotal: '0.00',
-          rate: 0.25,
-        }}
       />,
     );
 
@@ -400,8 +327,7 @@ describe('UnrealizedGainLossCard', () => {
 
   it('falls back to structured non-estimable reasons in latent gain details', () => {
     render(
-      <UnrealizedGainLossCard
-        breakdownRows={[]}
+      <UnrealizedGainLossTaxSummary
         currency="EUR"
         taxEstimateSummary={{
           accountEstimates: [
@@ -429,17 +355,6 @@ describe('UnrealizedGainLossCard', () => {
           grossGainForNotEstimableAccountsCents: 50000,
           grossGainTotalCents: 300000,
           hasPartialOrNonEstimableAccounts: true,
-        }}
-        unrealizedGainLoss={{
-          amount: '3000.00',
-          costBasisTotal: '10000.00',
-          currentValueTotal: '13000.00',
-          excludedCashAccountNames: [],
-          excludedCashValueTotal: '0.00',
-          excludedUnmeasurablePositions: [],
-          excludedUnmeasurablePositionsCount: 0,
-          excludedUnmeasurableValueTotal: '0.00',
-          rate: 0.3,
         }}
       />,
     );

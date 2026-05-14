@@ -191,7 +191,7 @@ function AccountAfterTaxEstimateCard({
   if (!accountTaxEstimate) {
     return (
       <Card className="h-full px-6 py-6">
-        <CardLabel>Après fiscalité estimée</CardLabel>
+        <CardLabel>Valeur nette estimée</CardLabel>
         <CardTitle size="lg" className="mt-3">
           Aucune estimation
         </CardTitle>
@@ -213,7 +213,7 @@ function AccountAfterTaxEstimateCard({
 
   return (
     <Card className="h-full px-6 py-6">
-      <CardLabel>Après fiscalité estimée</CardLabel>
+      <CardLabel>Valeur nette estimée</CardLabel>
       <CardTitle
         size={accountTaxEstimate.afterTaxValueCents === null ? 'lg' : 'xl'}
         className="mt-3"
@@ -235,6 +235,7 @@ function AccountAfterTaxEstimateCard({
             accountTaxEstimate,
             { estimatedAt },
           )}
+          amountLabel="Valeur nette estimée"
           currency={currency}
           description={accountTaxEstimate.taxExplanation.description}
           estimatedAt={estimatedAt}
@@ -248,6 +249,7 @@ function AccountAfterTaxEstimateCard({
 }
 
 function TaxDetailsDrawer({
+  amountLabel,
   calculationMethod,
   currency,
   description,
@@ -256,6 +258,7 @@ function TaxDetailsDrawer({
   title,
   warnings = [],
 }: {
+  amountLabel: string;
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
   description: string;
@@ -300,11 +303,13 @@ function TaxDetailsDrawer({
           viewportClassName="pr-5"
         >
           <AccountTaxSummaryPanel
+            amountLabel={amountLabel}
             calculationMethod={calculationMethod}
             currency={currency}
             description={description}
           />
           <TaxCalculationMethodSection
+            afterTaxAmountLabel={amountLabel}
             calculationMethod={calculationMethod}
             currency={currency}
             estimatedAt={estimatedAt}
@@ -351,17 +356,19 @@ function TaxDetailsDrawer({
 }
 
 function AccountTaxSummaryPanel({
+  amountLabel,
   calculationMethod,
   currency,
   description,
 }: {
+  amountLabel: string;
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
   description: string;
 }) {
   return (
     <ReliabilitySummaryCard
-      amountLabel="Après fiscalité estimée"
+      amountLabel={amountLabel}
       amountValue={formatNullableMethodAmount(
         calculationMethod.afterTaxAmountCents,
         currency,
@@ -490,11 +497,13 @@ function isCostBasisMetric(label: string) {
 }
 
 function TaxCalculationMethodSection({
+  afterTaxAmountLabel,
   calculationMethod,
   currency,
   estimatedAt,
   taxLots,
 }: {
+  afterTaxAmountLabel: string;
   calculationMethod: PortfolioTaxCalculationMethod;
   currency: string;
   estimatedAt: Date;
@@ -536,7 +545,7 @@ function TaxCalculationMethodSection({
           )}
         />
         <TaxMethodMetric
-          label="Après fiscalité estimée"
+          label={afterTaxAmountLabel}
           value={formatNullableMethodAmount(
             calculationMethod.afterTaxAmountCents,
             currency,
@@ -718,7 +727,7 @@ function AccountGainLossSummaryCard({
           <div className="mt-4 space-y-2 border-t border-border/70 pt-3">
             <div className="flex items-start justify-between gap-4 text-sm">
               <span className="text-muted-foreground">
-                Après fiscalité estimée
+                Plus-value nette estimée
               </span>
               <span className="text-right font-mono text-xs font-medium tabular-nums text-white">
                 {afterTaxGainLabel}
@@ -737,6 +746,7 @@ function AccountGainLossSummaryCard({
                     accountUnrealizedGainTaxEstimate,
                     { estimatedAt },
                   )}
+                  amountLabel="Plus-value nette estimée"
                   currency={currency}
                   description={
                     accountUnrealizedGainTaxEstimate.taxExplanation.description

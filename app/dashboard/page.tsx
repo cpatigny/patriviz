@@ -63,7 +63,11 @@ import { AccountAllocationCard } from './account-allocation-card';
 import { AccountTypeAllocationCard } from './account-type-allocation-card';
 import { AssetTypeAllocationCard } from './asset-type-allocation-card';
 import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
-import { CurrentWealthCard } from './current-wealth-card';
+import {
+  AfterTaxWealthCard,
+  CashBalanceCard,
+  CurrentWealthCard,
+} from './current-wealth-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
 import { InvestmentValueChart } from './investment-value-chart';
 import { NetCashContributionsCard } from './net-cash-contributions-card';
@@ -429,8 +433,12 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid items-stretch gap-4 lg:grid-cols-2">
+        <section className="grid items-stretch gap-4 md:grid-cols-2">
           <CurrentWealthCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            currentWealth={currentWealth}
+          />
+          <AfterTaxWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
             estimatedAt={estimatedAt}
@@ -443,6 +451,13 @@ export default async function DashboardPage() {
             taxEstimateSummary={unrealizedGainTaxEstimateSummary}
             unrealizedGainLoss={unrealizedGainLoss}
           />
+          <CashBalanceCard
+            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            currentWealth={currentWealth}
+          />
+        </section>
+
+        <section className="grid items-stretch gap-4 lg:grid-cols-2">
           <IncomeAndFeesCard
             breakdownRows={incomeBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}

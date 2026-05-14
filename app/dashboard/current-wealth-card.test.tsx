@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
 
-import { CurrentWealthCard } from './current-wealth-card';
+import { AfterTaxWealthCard, CurrentWealthCard } from './current-wealth-card';
 
 describe('CurrentWealthCard', () => {
   beforeAll(() => {
@@ -22,32 +22,40 @@ describe('CurrentWealthCard', () => {
   });
 
   it('renders the latest consolidated wealth value', () => {
+    const currentWealth = {
+      balanceValueTotal: '3000.00',
+      cashBalance: '23456.78',
+      positionValueTotal: '100000.00',
+      supportValueTotal: '20000.00',
+      totalValue: '123456.78',
+      valuedAccountsCount: 3,
+      valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+    };
+
     render(
-      <CurrentWealthCard
-        currency="EUR"
-        currentWealth={{
-          balanceValueTotal: '3000.00',
-          cashBalance: '23456.78',
-          positionValueTotal: '100000.00',
-          supportValueTotal: '20000.00',
-          totalValue: '123456.78',
-          valuedAccountsCount: 3,
-          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
-        }}
-        taxEstimateSummary={{
-          accountEstimates: [],
-          estimatedAfterTaxValueForEstimableAccountsCents: 12000000,
-          grossTotalValueCents: 12345678,
-          grossValueForNotEstimableAccountsCents: 0,
-          hasPartialOrNonEstimableAccounts: false,
-        }}
-      />,
+      <>
+        <CurrentWealthCard currency="EUR" currentWealth={currentWealth} />
+        <AfterTaxWealthCard
+          currency="EUR"
+          currentWealth={currentWealth}
+          taxEstimateSummary={{
+            accountEstimates: [],
+            estimatedAfterTaxValueForEstimableAccountsCents: 12000000,
+            grossTotalValueCents: 12345678,
+            grossValueForNotEstimableAccountsCents: 0,
+            hasPartialOrNonEstimableAccounts: false,
+          }}
+        />
+      </>,
     );
 
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
-    expect(screen.getByText('Après fiscalité estimée')).toBeInTheDocument();
+    expect(screen.getByText('Patrimoine net estimé')).toBeInTheDocument();
     expect(screen.getByText('120 000,00 €')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Détail du patrimoine' }),
+    );
     expect(screen.getByText('Titres et positions')).toBeInTheDocument();
     expect(
       screen.getByLabelText('Aide : Titres et positions'),
@@ -76,7 +84,7 @@ describe('CurrentWealthCard', () => {
 
   it('renders partial tax estimate wording when some accounts are not estimable', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '0.00',
@@ -146,15 +154,12 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
     expect(screen.getByText('1 400,00 €')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /au total, dont fiscalité estimée seulement sur les comptes estimables/i,
-      ),
+      screen.getByText(/comptes non calculables conservés en brut/i),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Détail fiscal' }));
+    expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
     expect(screen.getByText('900,00 €')).toBeInTheDocument();
     expect(screen.getAllByText('500,00 €').length).toBeGreaterThan(0);
-    expect(screen.getByText(/bruts non estimables/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
-    expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(screen.getByText(/Montant brut conservé/i)).toBeInTheDocument();
     expect(
@@ -178,7 +183,7 @@ describe('CurrentWealthCard', () => {
 
   it('shows public tax-rule metadata in partial estimate details', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '0.00',
@@ -223,7 +228,7 @@ describe('CurrentWealthCard', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Détail fiscal' }));
 
     expect(
       screen.getAllByText(/PEE\/PERCO en capital/i).length,
@@ -249,7 +254,7 @@ describe('CurrentWealthCard', () => {
 
   it('warns when dashboard tax details show a rule outside the estimate date', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={createCurrentWealthFixture()}
         estimatedAt={new Date('2025-12-31T00:00:00.000Z')}
@@ -273,7 +278,7 @@ describe('CurrentWealthCard', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Voir le d.tail/i }));
+    fireEvent.click(screen.getByRole('button', { name: /D.tail fiscal/i }));
 
     expect(
       screen.getByText(/Date d’estimation : 31\/12\/2025/i),
@@ -287,7 +292,7 @@ describe('CurrentWealthCard', () => {
 
   it('does not show missing exit mode when a PER still is not estimable after assumptions are set', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '0.00',
@@ -342,7 +347,7 @@ describe('CurrentWealthCard', () => {
 
   it('links PER annuity missing assumptions to the account tax assumptions section', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '0.00',
@@ -402,7 +407,7 @@ describe('CurrentWealthCard', () => {
 
   it('does not render zero non-estimable gross detail for partial estimates', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '0.00',
@@ -447,15 +452,15 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
     expect(screen.getByText('1 137,20 €')).toBeInTheDocument();
     expect(
-      screen.getByText(/en tenant compte des estimations partielles/i),
+      screen.getByText(/fiscalité estimée sur les comptes calculables/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/bruts non estimables/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Détail fiscal' }));
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Après fiscalité estimée/i).length,
+      screen.getAllByText(/Patrimoine net estimé/i).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText('Données à compléter')).toBeInTheDocument();
     expect(
@@ -466,7 +471,7 @@ describe('CurrentWealthCard', () => {
 
   it('renders every useful dashboard completion action for multiple missing tax inputs', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={createCurrentWealthFixture()}
         taxEstimateSummary={{
@@ -505,7 +510,7 @@ describe('CurrentWealthCard', () => {
 
   it('distinguishes missing, capital, and annuity PER tax states in dashboard wording', () => {
     const { rerender } = render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={createCurrentWealthFixture()}
         taxEstimateSummary={{
@@ -534,7 +539,7 @@ describe('CurrentWealthCard', () => {
     );
 
     rerender(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={createCurrentWealthFixture()}
         taxEstimateSummary={{
@@ -565,7 +570,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('1 137,20 €')).toBeInTheDocument();
     expect(screen.queryByText(/bruts non estimables/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voir pourquoi' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Détail fiscal' }));
     expect(
       screen.getByText(/taux marginal d.imposition non renseign/i),
     ).toBeInTheDocument();
@@ -575,7 +580,7 @@ describe('CurrentWealthCard', () => {
     );
 
     rerender(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={createCurrentWealthFixture()}
         taxEstimateSummary={{
@@ -605,7 +610,7 @@ describe('CurrentWealthCard', () => {
 
   it('does not list PEL or CEL opening-regime reasons as non-estimable', () => {
     render(
-      <CurrentWealthCard
+      <AfterTaxWealthCard
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '1200.00',
@@ -675,7 +680,7 @@ function createCurrentWealthFixture() {
 function createTaxEstimateFixture(
   overrides: Partial<
     NonNullable<
-      React.ComponentProps<typeof CurrentWealthCard>['taxEstimateSummary']
+      React.ComponentProps<typeof AfterTaxWealthCard>['taxEstimateSummary']
     >['accountEstimates'][number]
   > = {},
 ) {
@@ -700,6 +705,6 @@ function createTaxEstimateFixture(
     warnings: ['Non estimable.'],
     ...overrides,
   } satisfies NonNullable<
-    React.ComponentProps<typeof CurrentWealthCard>['taxEstimateSummary']
+    React.ComponentProps<typeof AfterTaxWealthCard>['taxEstimateSummary']
   >['accountEstimates'][number];
 }

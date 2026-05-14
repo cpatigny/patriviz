@@ -109,7 +109,8 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Liquidités')).toBeInTheDocument();
     expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
     expect(screen.getByText(/1 000,00 € en positions/i)).toBeInTheDocument();
-    expect(screen.getAllByText('Après fiscalité estimée')).toHaveLength(2);
+    expect(screen.getByText('Valeur nette estimée')).toBeInTheDocument();
+    expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     expect(screen.getByText('1 100,00 €')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();

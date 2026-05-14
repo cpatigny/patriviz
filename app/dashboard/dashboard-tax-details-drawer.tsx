@@ -2,7 +2,7 @@
  * @fileoverview Shared dashboard drawer for portfolio tax estimate details.
  */
 
-import { X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 
 import {
   Drawer,
@@ -95,17 +95,28 @@ export function DashboardTaxDetailsDrawer({
   summary,
   title,
   triggerLabel,
+  triggerVariant = 'action',
 }: {
   description: string;
   details: readonly DashboardTaxDetail[];
   summary?: DashboardTaxDetailsSummary | undefined;
   title: string;
   triggerLabel: string;
+  triggerVariant?: 'action' | 'inline';
 }) {
   return (
     <Drawer direction="right">
-      <DrawerTrigger className="font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
-        {triggerLabel}
+      <DrawerTrigger
+        className={
+          triggerVariant === 'inline'
+            ? 'inline font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60'
+            : 'flex w-full items-center justify-between rounded-xl px-0 py-2 text-sm font-medium text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[popup-open]:text-white'
+        }
+      >
+        <span>{triggerLabel}</span>
+        {triggerVariant === 'action' ? (
+          <ArrowRight aria-hidden="true" className="size-4" />
+        ) : null}
       </DrawerTrigger>
       <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
         <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">

@@ -26,6 +26,8 @@ const mockNetCashContributionsCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
 const mockCurrentWealthCard = jest.fn<(props: unknown) => null>(() => null);
+const mockAfterTaxWealthCard = jest.fn<(props: unknown) => null>(() => null);
+const mockCashBalanceCard = jest.fn<(props: unknown) => null>(() => null);
 const mockUnrealizedGainLossCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
@@ -134,6 +136,8 @@ jest.mock('./asset-type-allocation-card', () => ({
 }));
 
 jest.mock('./current-wealth-card', () => ({
+  AfterTaxWealthCard: mockAfterTaxWealthCard,
+  CashBalanceCard: mockCashBalanceCard,
   CurrentWealthCard: mockCurrentWealthCard,
 }));
 
@@ -420,7 +424,7 @@ describe('DashboardPage', () => {
         ],
       }),
     );
-    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+    expect(mockAfterTaxWealthCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         estimatedAt: expect.any(Date),
       }),
@@ -451,7 +455,7 @@ describe('DashboardPage', () => {
       ).estimatedAt,
     ).toBe(
       (
-        mockCurrentWealthCard.mock.calls[0]?.[0] as {
+        mockAfterTaxWealthCard.mock.calls[0]?.[0] as {
           estimatedAt?: Date;
         }
       ).estimatedAt,
@@ -539,7 +543,7 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
-    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+    expect(mockAfterTaxWealthCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         taxEstimateSummary: expect.objectContaining({
           accountEstimates: expect.arrayContaining([
@@ -645,7 +649,7 @@ describe('DashboardPage', () => {
 
     render(await DashboardPage());
 
-    expect(mockCurrentWealthCard.mock.calls[0]?.[0]).toEqual(
+    expect(mockAfterTaxWealthCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         taxEstimateSummary: expect.objectContaining({
           estimatedAfterTaxValueForEstimableAccountsCents: 268600,

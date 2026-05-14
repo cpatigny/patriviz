@@ -2,8 +2,6 @@
  * @fileoverview Unrealized gain/loss dashboard metric.
  */
 
-import type { ReactNode } from 'react';
-
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ResponsiveHelp } from '@/components/ui/help';
@@ -35,15 +33,14 @@ type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
   estimatedAt?: Date | undefined;
-  taxEstimateSummary?: PortfolioUnrealizedGainTaxEstimateSummary | null;
+  taxEstimateSummary?:
+    | PortfolioUnrealizedGainTaxEstimateSummary
+    | null
+    | undefined;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
 };
 
 const MAX_EXCLUDED_POSITION_DETAILS = 3;
-const CURRENT_VALUE_HELP =
-  'Somme des dernières valorisations retenues pour les positions et supports dont le prix de revient est exploitable. Les liquidités et soldes d’épargne bancaire sont exclus.';
-const COST_BASIS_HELP =
-  'Montant investi restant sur ces mêmes positions et supports, calculé depuis les achats, soldes initiaux et ventes. Il sert de base à la plus-value latente.';
 
 /**
  * Shows unrealized gain/loss for currently held valued positions.
@@ -81,7 +78,7 @@ export function UnrealizedGainLossCard({
 
   return (
     <Card className="h-full px-6 py-6">
-      <div className="space-y-3">
+      <div className="flex h-full flex-col gap-4">
         <div className="space-y-2">
           <CardLabel>Plus-value latente</CardLabel>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -96,42 +93,22 @@ export function UnrealizedGainLossCard({
               </span>
             )}
           </div>
+          <CardDescription>
+            Hors liquidités et soldes d’épargne bancaire.
+          </CardDescription>
         </div>
-        <dl className="grid gap-2 text-sm">
-          <UnrealizedGainLossRow
-            helpDescription={CURRENT_VALUE_HELP}
-            label="Valeur retenue des positions et supports"
-            value={formatMoneyCurrency(
-              unrealizedGainLoss.currentValueTotal,
-              currency,
-            )}
-          />
-          <UnrealizedGainLossRow
-            helpDescription={COST_BASIS_HELP}
-            label="Prix de revient retenu"
-            value={formatMoneyCurrency(
-              unrealizedGainLoss.costBasisTotal,
-              currency,
-            )}
-          />
-        </dl>
-        {taxEstimateSummary ? (
-          <AfterTaxLatentGainPanel
-            currency={currency}
-            estimatedAt={estimatedAt}
-            taxEstimateSummary={taxEstimateSummary}
-          />
-        ) : null}
-        <CardDescription>
-          Hors liquidités et soldes d’épargne bancaire. Compare uniquement les
-          positions et supports valorisés dont l’historique permet de retrouver
-          un prix de revient fiable.
-        </CardDescription>
-        <AccountMetricBreakdown
+        <UnrealizedGainLossTaxSummary
           currency={currency}
-          rows={breakdownRows}
-          title="Plus-value par compte"
+          estimatedAt={estimatedAt}
+          taxEstimateSummary={taxEstimateSummary}
         />
+        <div className="mt-auto">
+          <AccountMetricBreakdown
+            currency={currency}
+            rows={breakdownRows}
+            title="Plus-value par compte"
+          />
+        </div>
         {exclusionWarning ? (
           <StatusAlert
             className="mt-4 rounded-xl"
@@ -145,15 +122,64 @@ export function UnrealizedGainLossCard({
   );
 }
 
-function AfterTaxLatentGainPanel({
+/**
+ * Shows a compact after-tax latent gain estimate inside the KPI card.
+ *
+ * @param currency Currency used by portfolio valuations.
+ * @param estimatedAt Date used to audit fiscal estimate assumptions.
+ * @param taxEstimateSummary Aggregated unrealized gain tax estimate.
+ * @returns A compact fiscal estimate summary or nothing when unavailable.
+ */
+export function UnrealizedGainLossTaxSummary({
   currency,
   estimatedAt,
   taxEstimateSummary,
 }: {
   currency: string;
   estimatedAt?: Date | undefined;
-  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
+  taxEstimateSummary?:
+    | PortfolioUnrealizedGainTaxEstimateSummary
+    | null
+    | undefined;
 }) {
+  if (!taxEstimateSummary) {
+    return null;
+  }
+
+  const display = getAfterTaxLatentGainDisplay(taxEstimateSummary, currency);
+
+  return (
+    <div className="rounded-lg border border-border/70 bg-muted px-3 py-2.5 text-xs">
+      <dl className="flex items-start justify-between gap-3">
+        <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+          <span>Plus-value nette estimée</span>
+          <ResponsiveHelp
+            description={TAX_ESTIMATE_HELP_TEXT}
+            label="Plus-value nette estimée"
+          />
+        </dt>
+        <dd className="text-right">
+          <span className="block font-mono text-sm font-medium text-white tabular-nums">
+            {display.amount}
+          </span>
+        </dd>
+      </dl>
+      <div className="mt-1 text-muted-foreground">
+        <span>{display.status}</span>
+        <AfterTaxLatentGainDetailsTrigger
+          currency={currency}
+          estimatedAt={estimatedAt}
+          taxEstimateSummary={taxEstimateSummary}
+        />
+      </div>
+    </div>
+  );
+}
+
+function getAfterTaxLatentGainDisplay(
+  taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary,
+  currency: string,
+) {
   const estimatedGain = formatMoneyCurrency(
     centsToMoneyAmount(
       taxEstimateSummary.afterTaxGainForEstimableAccountsCents,
@@ -161,122 +187,79 @@ function AfterTaxLatentGainPanel({
     currency,
   );
 
-  const nonEstimableGain = formatMoneyCurrency(
-    centsToMoneyAmount(
-      taxEstimateSummary.grossGainForNotEstimableAccountsCents,
-    ),
-    currency,
-  );
-  const mixedTotalGain = formatMoneyCurrency(
-    centsToMoneyAmount(
-      taxEstimateSummary.afterTaxGainForEstimableAccountsCents +
-        taxEstimateSummary.grossGainForNotEstimableAccountsCents,
-    ),
-    currency,
-  );
+  if (!taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
+    return {
+      amount: estimatedGain,
+      status: 'Estimation complète',
+      description: 'Sur les gains retenus.',
+    };
+  }
 
-  return (
-    <div className="rounded-lg border border-border/70 bg-muted px-3 py-2.5 text-sm">
-      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
-        <span>Après fiscalité estimée</span>
-        <ResponsiveHelp
-          description={TAX_ESTIMATE_HELP_TEXT}
-          label="Après fiscalité estimée"
-        />
-      </dt>
-      <dd className="mt-1.5 max-w-full text-xs leading-5 text-muted-foreground">
-        <AfterTaxLatentGainPanelValue
-          currency={currency}
-          estimatedAt={estimatedAt}
-          estimatedGain={estimatedGain}
-          mixedTotalGain={mixedTotalGain}
-          nonEstimableGain={nonEstimableGain}
-          taxEstimateSummary={taxEstimateSummary}
-        />
-      </dd>
-    </div>
-  );
+  if (taxEstimateSummary.grossGainForNotEstimableAccountsCents > 0) {
+    return {
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(
+          taxEstimateSummary.afterTaxGainForEstimableAccountsCents +
+            taxEstimateSummary.grossGainForNotEstimableAccountsCents,
+        ),
+        currency,
+      ),
+      status: 'Estimation partielle',
+      description: 'Avec gains non estimables en brut.',
+    };
+  }
+
+  return {
+    amount: estimatedGain,
+    status: 'Estimation partielle',
+    description: 'Sur les gains estimables.',
+  };
 }
 
-function AfterTaxLatentGainPanelValue({
+function AfterTaxLatentGainDetailsTrigger({
   currency,
   estimatedAt,
-  estimatedGain,
-  mixedTotalGain,
-  nonEstimableGain,
   taxEstimateSummary,
 }: {
   currency: string;
   estimatedAt?: Date | undefined;
-  estimatedGain: string;
-  mixedTotalGain: string;
-  nonEstimableGain: string;
   taxEstimateSummary: PortfolioUnrealizedGainTaxEstimateSummary;
 }) {
   if (!taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
-    return <MoneyValue>{estimatedGain}</MoneyValue>;
+    return null;
   }
 
   if (taxEstimateSummary.grossGainForNotEstimableAccountsCents === 0) {
     return (
-      <div className="space-y-1">
-        <p>Estimation partielle</p>
-        <p>
-          <MoneyValue>{estimatedGain}</MoneyValue>{' '}
-          <span className="ml-1">
-            après fiscalité estimée sur les gains estimables.
-          </span>
-        </p>
-        <p className="mt-1">
-          <PartialLatentGainDetailsDrawer
-            currency={currency}
-            estimatedAt={estimatedAt}
-            taxEstimateSummary={taxEstimateSummary}
-          />
-        </p>
-      </div>
+      <>
+        <span> · </span>
+        <PartialLatentGainDetailsDrawer
+          currency={currency}
+          estimatedAt={estimatedAt}
+          taxEstimateSummary={taxEstimateSummary}
+        />
+      </>
     );
   }
 
-  return (
-    <div className="space-y-1">
-      <p>Estimation partielle</p>
-      <p>
-        <MoneyValue>{mixedTotalGain}</MoneyValue>{' '}
-        <span className="ml-1">
-          au total, dont fiscalité estimée seulement sur les gains estimables.
-        </span>
-      </p>
-      <p>
-        Détail : <MoneyValue>{estimatedGain}</MoneyValue>{' '}
-        <span className="ml-1">après fiscalité estimée</span> +{' '}
-        <MoneyValue>{nonEstimableGain}</MoneyValue>{' '}
-        <span className="ml-1">bruts non estimables.</span>
-      </p>
-      <p className="mt-1">
-        {hasPartialEstimableLatentGain(taxEstimateSummary) ? (
-          <MixedLatentGainDetailsDrawer
-            currency={currency}
-            estimatedAt={estimatedAt}
-            taxEstimateSummary={taxEstimateSummary}
-          />
-        ) : (
-          <NonEstimableLatentGainDetailsDrawer
-            currency={currency}
-            estimatedAt={estimatedAt}
-            taxEstimateSummary={taxEstimateSummary}
-          />
-        )}
-      </p>
-    </div>
-  );
-}
-
-function MoneyValue({ children }: { children: string }) {
-  return (
-    <span className="font-mono font-medium text-white tabular-nums">
-      {children}
-    </span>
+  return hasPartialEstimableLatentGain(taxEstimateSummary) ? (
+    <>
+      <span> · </span>
+      <MixedLatentGainDetailsDrawer
+        currency={currency}
+        estimatedAt={estimatedAt}
+        taxEstimateSummary={taxEstimateSummary}
+      />
+    </>
+  ) : (
+    <>
+      <span> · </span>
+      <NonEstimableLatentGainDetailsDrawer
+        currency={currency}
+        estimatedAt={estimatedAt}
+        taxEstimateSummary={taxEstimateSummary}
+      />
+    </>
   );
 }
 
@@ -314,6 +297,7 @@ function PartialLatentGainDetailsDrawer({
       }}
       title="Estimations partielles"
       triggerLabel="Voir le détail"
+      triggerVariant="inline"
     />
   );
 }
@@ -352,6 +336,7 @@ function NonEstimableLatentGainDetailsDrawer({
       }}
       title="Gains non estimables"
       triggerLabel="Voir pourquoi"
+      triggerVariant="inline"
     />
   );
 }
@@ -393,6 +378,7 @@ function MixedLatentGainDetailsDrawer({
       }}
       title="Détail de l’estimation"
       triggerLabel="Voir le détail"
+      triggerVariant="inline"
     />
   );
 }
@@ -424,6 +410,7 @@ function LatentGainDetailsDrawer({
   summary,
   title,
   triggerLabel,
+  triggerVariant = 'action',
 }: {
   description: string;
   details: readonly LatentGainDetail[];
@@ -433,6 +420,7 @@ function LatentGainDetailsDrawer({
   };
   title: string;
   triggerLabel: string;
+  triggerVariant?: 'action' | 'inline';
 }) {
   return (
     <DashboardTaxDetailsDrawer
@@ -441,6 +429,7 @@ function LatentGainDetailsDrawer({
       summary={summary}
       title={title}
       triggerLabel={triggerLabel}
+      triggerVariant={triggerVariant}
     />
   );
 }
@@ -549,30 +538,6 @@ function formatLatentGainTaxCalculationInputs(
         ? 'Non disponible'
         : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
   }));
-}
-
-function UnrealizedGainLossRow({
-  helpDescription,
-  label,
-  value,
-}: {
-  helpDescription: string;
-  label: string;
-  value: ReactNode;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
-        <span>{label}</span>
-        <ResponsiveHelp
-          description={helpDescription}
-          label={label}
-          contentClassName="normal-case tracking-normal"
-        />
-      </dt>
-      <dd className="max-w-[60%] text-right text-xs leading-5">{value}</dd>
-    </div>
-  );
 }
 
 function formatExclusionWarning(
