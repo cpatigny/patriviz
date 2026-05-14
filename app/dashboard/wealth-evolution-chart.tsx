@@ -23,6 +23,7 @@ import {
   type ChartSelectableSeries,
 } from '@/components/ui/chart-series-selector';
 import {
+  DEFAULT_MONEY_CHART_TIME_RANGE,
   filterMoneyChartTimelineByRange,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
@@ -91,7 +92,7 @@ export function WealthEvolutionChart({
     () => defaultSelectedAccountIds,
   );
   const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>('ALL');
+    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
   const [customTimeRange, setCustomTimeRange] = useState<
     DateRange | undefined
   >();

@@ -71,6 +71,7 @@ export const MONEY_LINE_CHART_TOOLTIP_CURSOR = {
 export const MONEY_LINE_CHART_LINE_TYPE: CurveType = 'monotone';
 
 export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
+export const DEFAULT_MONEY_CHART_TIME_RANGE: MoneyChartTimeRange = '1Y';
 
 type MoneyChartTimelinePoint = {
   valuedAt: Date;

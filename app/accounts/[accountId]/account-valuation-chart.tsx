@@ -19,6 +19,7 @@ import { CardLabel } from '@/components/ui/card-label';
 import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
   filterMoneyChartTimelineByRange,
+  DEFAULT_MONEY_CHART_TIME_RANGE,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartLegend,
@@ -89,7 +90,7 @@ export function AccountValuationChart({
 }: AccountValuationChartProps) {
   const { getLineHoverProps } = useChartLineHover();
   const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>('ALL');
+    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
   const [customTimeRange, setCustomTimeRange] = useState<
     DateRange | undefined
   >();

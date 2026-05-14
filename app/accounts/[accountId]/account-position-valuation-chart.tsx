@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/chart-series-selector';
 import {
   filterMoneyChartTimelineByRange,
+  DEFAULT_MONEY_CHART_TIME_RANGE,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartLegend,
@@ -95,7 +96,7 @@ export function AccountPositionValuationChart({
     () => defaultSelectedPositionIds,
   );
   const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>('ALL');
+    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
   const [customTimeRange, setCustomTimeRange] = useState<
     DateRange | undefined
   >();
