@@ -240,6 +240,31 @@ reportables 2025` dans les données de calcul.
     raison explicite.
 11. PEL/CEL avant/après 2018 et seuil 12 ans : règle différente attendue.
 
+## Comptes demo à vérifier
+
+Les scripts demo doivent couvrir au moins les comptes suivants pour une passe
+manuelle rapide :
+
+| Compte                             | Scénario fiscal à vérifier                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `[Démo] PEA`                       | Seuil PEA et prélèvements sociaux sur gains.                                                      |
+| `[Démo] Assurance-vie`             | Assurance-vie de moins de 8 ans avec historique fiscal post-2017.                                 |
+| `[Démo+] Assurance-vie Durable`    | Assurance-vie de plus de 8 ans, abattement personne seule / couple et changement de foyer fiscal. |
+| `[Démo+] Assurance-vie Historique` | Historique avant 2017, produits historiques et prélèvements sociaux déjà payés.                   |
+| `[Démo] CTO`                       | CTO avec PRU explicite et transfert entrant incomplet.                                            |
+| `[Démo+] CTO Dividendes`           | Vente partielle, PRU FIFO et moins-values reportables renseignées dans `/settings`.               |
+| `[Démo] Crypto`                    | Acquisitions, conversion, cession crypto-fiat et estimation partielle documentée.                 |
+| `[Démo+] PER Retraite`             | Sortie en capital, TMI, versements déduits et données fiscales PER utilisées.                     |
+| `[Démo+] PER Mixte`                | Répartition versements déduits / non déduits.                                                     |
+| `[Démo+] PEE Entreprise`           | Date de disponibilité, produits d’épargne salariale et déblocage en capital.                      |
+| `[Démo+] PERCO / PERECO`           | Sortie en capital, part disponible / bloquée et produits taxés aux prélèvements sociaux.          |
+| `[Démo+] PEL`                      | Régime PEL selon date d’ouverture et seuil 12 ans.                                                |
+| `[Démo+] CEL`                      | Régime CEL selon date d’ouverture.                                                                |
+
+Après relance des données demo, vérifier aussi que les drawers n’affichent pas
+d’identifiant technique de règle fiscale et que les liens `Modifier` pointent
+vers la section qui permet réellement de compléter la donnée manquante.
+
 ## Commandes minimales
 
 ```bash

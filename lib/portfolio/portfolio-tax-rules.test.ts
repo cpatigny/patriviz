@@ -248,6 +248,13 @@ describe('portfolio tax rules', () => {
     expect(guide).toContain('effective à la date d’estimation');
     expect(guide).toContain('historique fiscal du compte');
     expect(guide).toContain('historique fiscal avec prix de revient incomplet');
+    expect(guide).toContain('Comptes demo à vérifier');
+    expect(guide).toContain('[Démo+] Assurance-vie Durable');
+    expect(guide).toContain('[Démo+] Assurance-vie Historique');
+    expect(guide).toContain('[Démo+] CTO Dividendes');
+    expect(guide).toContain('[Démo+] PER Mixte');
+    expect(guide).toContain('[Démo+] PEE Entreprise');
+    expect(guide).toContain('[Démo+] PERCO / PERECO');
     expect(guide).toContain('npm run check:fiscal');
     expect(guide).toContain('npm run check:tax-rules');
     expect(guide).toContain('PEE/PERCO');
