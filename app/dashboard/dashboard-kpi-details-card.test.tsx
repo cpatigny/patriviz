@@ -79,8 +79,10 @@ describe('DashboardKpiDetailsCard', () => {
           {
             accountId: 'account-1',
             accountName: 'PEA',
+            afterTaxGainCents: 35000,
+            grossValue: '500.00',
             secondaryLabel: 'PEA',
-            value: '500.00',
+            status: 'estimated',
           },
         ]}
         unrealizedGainTaxEstimateSummary={{

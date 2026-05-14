@@ -18,15 +18,15 @@ import {
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
 import {
-  AccountMetricBreakdown,
-  type DashboardAccountMetricBreakdownRow,
-} from './account-metric-breakdown';
-import {
   CurrentWealthBreakdownDialog,
   CurrentWealthTaxDetailsTrigger,
   getCurrentWealthTaxDisplay,
 } from './current-wealth-card';
 import { UnrealizedGainLossTaxSummary } from './unrealized-gain-loss-card';
+import {
+  UnrealizedGainLossAccountBreakdown,
+  type DashboardUnrealizedGainLossBreakdownRow,
+} from './unrealized-gain-loss-account-breakdown';
 
 type DashboardKpiDetailsCardProps = {
   currency: string;
@@ -34,7 +34,7 @@ type DashboardKpiDetailsCardProps = {
   estimatedAt?: Date | undefined;
   taxEstimateSummary: PortfolioTaxEstimateSummary | null;
   unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
-  unrealizedGainLossBreakdown: readonly DashboardAccountMetricBreakdownRow[];
+  unrealizedGainLossBreakdown: readonly DashboardUnrealizedGainLossBreakdownRow[];
   unrealizedGainTaxEstimateSummary:
     | PortfolioUnrealizedGainTaxEstimateSummary
     | null
@@ -137,10 +137,9 @@ export function DashboardKpiDetailsCard({
               estimatedAt={estimatedAt}
               taxEstimateSummary={unrealizedGainTaxEstimateSummary}
             />
-            <AccountMetricBreakdown
+            <UnrealizedGainLossAccountBreakdown
               currency={currency}
               rows={unrealizedGainLossBreakdown}
-              title="Plus-value par compte"
             />
           </div>
         </div>

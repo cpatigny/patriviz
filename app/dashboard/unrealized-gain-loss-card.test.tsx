@@ -30,8 +30,10 @@ describe('UnrealizedGainLossCard', () => {
           {
             accountId: 'account-1',
             accountName: 'Assurance-vie',
+            afterTaxGainCents: 200000,
+            grossValue: '2500.00',
             secondaryLabel: 'Assurance-vie',
-            value: '2500.00',
+            status: 'estimated',
           },
         ]}
         currency="EUR"
@@ -63,6 +65,10 @@ describe('UnrealizedGainLossCard', () => {
       }),
     );
     expect(screen.getAllByText('Assurance-vie')).toHaveLength(2);
+    expect(screen.getByText('Brut')).toBeInTheDocument();
+    expect(screen.getByText('Net estimé')).toBeInTheDocument();
+    expect(screen.getByText('2 000,00 €')).toBeInTheDocument();
+    expect(screen.getByText('100 %')).toBeInTheDocument();
   });
 
   it('renders the compact strip version without secondary detail triggers', () => {
@@ -72,8 +78,10 @@ describe('UnrealizedGainLossCard', () => {
           {
             accountId: 'account-1',
             accountName: 'Assurance-vie',
+            afterTaxGainCents: 200000,
+            grossValue: '2500.00',
             secondaryLabel: 'Assurance-vie',
-            value: '2500.00',
+            status: 'estimated',
           },
         ]}
         currency="EUR"

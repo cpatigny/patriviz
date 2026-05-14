@@ -22,16 +22,16 @@ import {
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import { cn } from '@/lib/utils';
 import {
-  AccountMetricBreakdown,
-  type DashboardAccountMetricBreakdownRow,
-} from './account-metric-breakdown';
-import {
   DashboardTaxDetailsDrawer,
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
+import {
+  UnrealizedGainLossAccountBreakdown,
+  type DashboardUnrealizedGainLossBreakdownRow,
+} from './unrealized-gain-loss-account-breakdown';
 
 type UnrealizedGainLossCardProps = {
-  breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
+  breakdownRows: readonly DashboardUnrealizedGainLossBreakdownRow[];
   currency: string;
   estimatedAt?: Date | undefined;
   presentation?: 'card' | 'strip';
@@ -122,10 +122,9 @@ export function UnrealizedGainLossCard({
           taxEstimateSummary={taxEstimateSummary}
         />
         <div className="mt-auto">
-          <AccountMetricBreakdown
+          <UnrealizedGainLossAccountBreakdown
             currency={currency}
             rows={breakdownRows}
-            title="Plus-value par compte"
           />
         </div>
         {exclusionWarning ? (

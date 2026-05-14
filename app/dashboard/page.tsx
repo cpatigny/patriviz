@@ -63,6 +63,7 @@ import { AccountAllocationCard } from './account-allocation-card';
 import { AccountTypeAllocationCard } from './account-type-allocation-card';
 import { AssetTypeAllocationCard } from './asset-type-allocation-card';
 import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
+import type { DashboardUnrealizedGainLossBreakdownRow } from './unrealized-gain-loss-account-breakdown';
 import {
   AfterTaxWealthCard,
   CashBalanceCard,
@@ -404,15 +405,17 @@ export default async function DashboardPage() {
           (estimate) => estimate.accountId === account.accountId,
         );
 
-      return createDashboardAccountMetricBreakdownRow(
+      return createDashboardUnrealizedGainLossBreakdownRow(
         account.accountId,
         account.accountKind,
         account.accountName,
         accountUnrealizedGainTaxEstimate?.unrealizedGainLoss?.amount ?? '0.00',
+        accountUnrealizedGainTaxEstimate?.estimate.afterTaxGainCents ?? null,
+        accountUnrealizedGainTaxEstimate?.estimate.status ?? 'not_estimable',
       );
     })
-    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
-    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+    .filter(isNonZeroDashboardUnrealizedGainLossBreakdownRow)
+    .sort(compareDashboardUnrealizedGainLossBreakdownRowsByAbsoluteValue);
 
   return (
     <AppShell user={user}>
@@ -633,6 +636,61 @@ function createDashboardAccountMetricBreakdownRow(
     secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
     value,
   };
+}
+
+/**
+ * Builds one unrealized gain/loss row with gross and after-tax account values.
+ *
+ * @param accountId Stable account identifier used as the row key.
+ * @param accountKind Account type used for the secondary label.
+ * @param accountName User-facing account name.
+ * @param grossValue Account-level unrealized gain/loss before tax.
+ * @param afterTaxGainCents Account-level after-tax gain/loss, when estimable.
+ * @param status Reliability status of the after-tax estimate.
+ * @returns A compact row consumed by unrealized gain/loss detail dialogs.
+ */
+function createDashboardUnrealizedGainLossBreakdownRow(
+  accountId: string,
+  accountKind: PortfolioAccountKind,
+  accountName: string,
+  grossValue: string,
+  afterTaxGainCents: number | null,
+  status: DashboardUnrealizedGainLossBreakdownRow['status'],
+): DashboardUnrealizedGainLossBreakdownRow {
+  return {
+    accountId,
+    accountName,
+    afterTaxGainCents,
+    grossValue,
+    secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
+    status,
+  };
+}
+
+/**
+ * Keeps zero-value accounts out of unrealized gain/loss breakdowns.
+ *
+ * @param row Account row derived for unrealized gain/loss.
+ * @returns True when the row contributes a non-zero gross amount.
+ */
+function isNonZeroDashboardUnrealizedGainLossBreakdownRow(
+  row: DashboardUnrealizedGainLossBreakdownRow,
+) {
+  return Number(row.grossValue) !== 0;
+}
+
+/**
+ * Orders unrealized gain/loss contributors by the largest gross impact.
+ *
+ * @param left First account metric row.
+ * @param right Second account metric row.
+ * @returns Sort order for descending absolute gross contribution.
+ */
+function compareDashboardUnrealizedGainLossBreakdownRowsByAbsoluteValue(
+  left: DashboardUnrealizedGainLossBreakdownRow,
+  right: DashboardUnrealizedGainLossBreakdownRow,
+) {
+  return Math.abs(Number(right.grossValue)) - Math.abs(Number(left.grossValue));
 }
 
 /**
