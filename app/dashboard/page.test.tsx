@@ -31,6 +31,9 @@ const mockCashBalanceCard = jest.fn<(props: unknown) => null>(() => null);
 const mockUnrealizedGainLossCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
+const mockDashboardKpiDetailsCard = jest.fn<(props: unknown) => null>(
+  () => null,
+);
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -143,6 +146,10 @@ jest.mock('./current-wealth-card', () => ({
 
 jest.mock('./income-and-fees-card', () => ({
   IncomeAndFeesCard: mockIncomeAndFeesCard,
+}));
+
+jest.mock('./dashboard-kpi-details-card', () => ({
+  DashboardKpiDetailsCard: mockDashboardKpiDetailsCard,
 }));
 
 jest.mock('./investment-value-chart', () => ({
@@ -432,6 +439,24 @@ describe('DashboardPage', () => {
     expect(mockUnrealizedGainLossCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         breakdownRows: [
+          {
+            accountId: 'account-3',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '-350.00',
+          },
+          {
+            accountId: 'account-2',
+            accountName: 'CTO',
+            secondaryLabel: 'CTO',
+            value: '200.00',
+          },
+        ],
+      }),
+    );
+    expect(mockDashboardKpiDetailsCard.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        unrealizedGainLossBreakdown: [
           {
             accountId: 'account-3',
             accountName: 'Assurance-vie',

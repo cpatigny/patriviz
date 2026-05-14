@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, CircleQuestionMark } from 'lucide-react';
 import { MetricShareBar } from './metric-share-bar';
 
 /**
@@ -30,6 +30,7 @@ type AccountMetricBreakdownProps = {
   currency: string;
   rows: readonly DashboardAccountMetricBreakdownRow[];
   title: string;
+  triggerVariant?: 'action' | 'icon';
 };
 
 /**
@@ -44,27 +45,42 @@ export function AccountMetricBreakdown({
   currency,
   rows,
   title,
+  triggerVariant = 'action',
 }: AccountMetricBreakdownProps) {
   if (rows.length === 0) {
     return null;
   }
 
+  const isIconTrigger = triggerVariant === 'icon';
+
   return (
-    <div className="border-t border-border/70 pt-3">
+    <div
+      className={isIconTrigger ? undefined : 'border-t border-border/70 pt-3'}
+    >
       <Dialog>
         <DialogTrigger
           render={
             <Button
               aria-label={`Voir le détail : ${title}`}
-              size="default"
+              size={isIconTrigger ? 'icon-xs' : 'default'}
               type="button"
               variant="ghost"
-              className="w-full justify-between rounded-xl px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-white aria-expanded:bg-transparent aria-expanded:text-white"
+              className={
+                isIconTrigger
+                  ? 'text-muted-foreground hover:text-foreground aria-expanded:text-foreground'
+                  : 'w-full justify-between rounded-xl px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-white aria-expanded:bg-transparent aria-expanded:text-white'
+              }
             />
           }
         >
-          <span>{title}</span>
-          <ArrowRight aria-hidden="true" className="size-4" />
+          {isIconTrigger ? (
+            <CircleQuestionMark aria-hidden="true" className="size-3.5" />
+          ) : (
+            <>
+              <span>{title}</span>
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </>
+          )}
         </DialogTrigger>
         <DialogContent className="w-[min(92vw,30rem)]">
           <DialogHeader className="mb-4">

@@ -65,6 +65,46 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getAllByText('Assurance-vie')).toHaveLength(2);
   });
 
+  it('renders the compact strip version without secondary detail triggers', () => {
+    render(
+      <UnrealizedGainLossCard
+        breakdownRows={[
+          {
+            accountId: 'account-1',
+            accountName: 'Assurance-vie',
+            secondaryLabel: 'Assurance-vie',
+            value: '2500.00',
+          },
+        ]}
+        currency="EUR"
+        presentation="strip"
+        unrealizedGainLoss={{
+          amount: '2500.00',
+          costBasisTotal: '10000.00',
+          currentValueTotal: '12500.00',
+          excludedCashAccountNames: [],
+          excludedCashValueTotal: '0.00',
+          excludedUnmeasurablePositions: [],
+          excludedUnmeasurablePositionsCount: 0,
+          excludedUnmeasurableValueTotal: '0.00',
+          rate: 0.25,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
+    expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('+25 %')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Hors liquidités et soldes d’épargne bancaire.'),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Voir le détail : Plus-value par compte',
+      }),
+    ).toBeNull();
+  });
+
   it('warns only when valued lines have no usable cost basis', () => {
     render(
       <UnrealizedGainLossCard

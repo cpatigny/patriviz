@@ -68,6 +68,7 @@ import {
   CashBalanceCard,
   CurrentWealthCard,
 } from './current-wealth-card';
+import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
 import { IncomeAndFeesCard } from './income-and-fees-card';
 import { InvestmentValueChart } from './investment-value-chart';
 import { NetCashContributionsCard } from './net-cash-contributions-card';
@@ -433,29 +434,43 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid items-stretch gap-4 md:grid-cols-2">
+        <section className="grid overflow-hidden rounded-lg border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
           <CurrentWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
+            presentation="strip"
           />
           <AfterTaxWealthCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
             estimatedAt={estimatedAt}
+            presentation="strip"
             taxEstimateSummary={taxEstimateSummary}
           />
           <UnrealizedGainLossCard
             breakdownRows={unrealizedGainLossBreakdown}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             estimatedAt={estimatedAt}
+            presentation="strip"
             taxEstimateSummary={unrealizedGainTaxEstimateSummary}
             unrealizedGainLoss={unrealizedGainLoss}
           />
           <CashBalanceCard
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
             currentWealth={currentWealth}
+            presentation="strip"
           />
         </section>
+
+        <DashboardKpiDetailsCard
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={currentWealth}
+          estimatedAt={estimatedAt}
+          taxEstimateSummary={taxEstimateSummary}
+          unrealizedGainLoss={unrealizedGainLoss}
+          unrealizedGainLossBreakdown={unrealizedGainLossBreakdown}
+          unrealizedGainTaxEstimateSummary={unrealizedGainTaxEstimateSummary}
+        />
 
         <section className="grid items-stretch gap-4 lg:grid-cols-2">
           <IncomeAndFeesCard

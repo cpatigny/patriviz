@@ -663,6 +663,41 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Aucune valorisation')).toBeInTheDocument();
     expect(screen.getByText('Valoriser un compte')).toBeInTheDocument();
   });
+
+  it('renders compact strip cells without secondary detail triggers', () => {
+    const currentWealth = createCurrentWealthFixture();
+
+    render(
+      <>
+        <CurrentWealthCard
+          currency="EUR"
+          currentWealth={currentWealth}
+          presentation="strip"
+        />
+        <AfterTaxWealthCard
+          currency="EUR"
+          currentWealth={currentWealth}
+          presentation="strip"
+          taxEstimateSummary={{
+            accountEstimates: [createTaxEstimateFixture()],
+            estimatedAfterTaxValueForEstimableAccountsCents: 120000,
+            grossTotalValueCents: 120000,
+            grossValueForNotEstimableAccountsCents: 0,
+            hasPartialOrNonEstimableAccounts: true,
+          }}
+        />
+      </>,
+    );
+
+    expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
+    expect(screen.getAllByText('1 200,00 €')).toHaveLength(2);
+    expect(screen.getByText('Patrimoine net estimé')).toBeInTheDocument();
+    expect(screen.queryByText('Montant brut, avant fiscalité.')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Détail du patrimoine' }),
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Détail fiscal' })).toBeNull();
+  });
 });
 
 function createCurrentWealthFixture() {

@@ -2,7 +2,7 @@
  * @fileoverview Shared dashboard drawer for portfolio tax estimate details.
  */
 
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, CircleQuestionMark, X } from 'lucide-react';
 
 import {
   Drawer,
@@ -102,18 +102,27 @@ export function DashboardTaxDetailsDrawer({
   summary?: DashboardTaxDetailsSummary | undefined;
   title: string;
   triggerLabel: string;
-  triggerVariant?: 'action' | 'inline';
+  triggerVariant?: 'action' | 'icon' | 'inline';
 }) {
+  const isIconTrigger = triggerVariant === 'icon';
+
   return (
     <Drawer direction="right">
       <DrawerTrigger
+        aria-label={isIconTrigger ? triggerLabel : undefined}
         className={
-          triggerVariant === 'inline'
-            ? 'inline font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60'
-            : 'flex w-full items-center justify-between rounded-xl px-0 py-2 text-sm font-medium text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[popup-open]:text-white'
+          isIconTrigger
+            ? 'inline-flex size-6 items-center justify-center rounded-[min(var(--radius-md),0.625rem)] text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:bg-muted data-[popup-open]:text-foreground'
+            : triggerVariant === 'inline'
+              ? 'inline font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60'
+              : 'flex w-full items-center justify-between rounded-xl px-0 py-2 text-sm font-medium text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 data-[popup-open]:text-white'
         }
       >
-        <span>{triggerLabel}</span>
+        {isIconTrigger ? (
+          <CircleQuestionMark aria-hidden="true" className="size-3.5" />
+        ) : (
+          <span>{triggerLabel}</span>
+        )}
         {triggerVariant === 'action' ? (
           <ArrowRight aria-hidden="true" className="size-4" />
         ) : null}

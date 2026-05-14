@@ -20,6 +20,7 @@ import {
   TAX_ESTIMATE_HELP_TEXT,
   type PortfolioUnrealizedGainTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
+import { cn } from '@/lib/utils';
 import {
   AccountMetricBreakdown,
   type DashboardAccountMetricBreakdownRow,
@@ -33,6 +34,7 @@ type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
   estimatedAt?: Date | undefined;
+  presentation?: 'card' | 'strip';
   taxEstimateSummary?:
     | PortfolioUnrealizedGainTaxEstimateSummary
     | null
@@ -54,9 +56,19 @@ export function UnrealizedGainLossCard({
   breakdownRows,
   currency,
   estimatedAt,
+  presentation = 'card',
   taxEstimateSummary,
   unrealizedGainLoss,
 }: UnrealizedGainLossCardProps) {
+  if (presentation === 'strip') {
+    return (
+      <UnrealizedGainLossStripCell
+        currency={currency}
+        unrealizedGainLoss={unrealizedGainLoss}
+      />
+    );
+  }
+
   if (!unrealizedGainLoss) {
     return (
       <Card className="h-full px-6 py-6">
@@ -119,6 +131,50 @@ export function UnrealizedGainLossCard({
         ) : null}
       </div>
     </Card>
+  );
+}
+
+function UnrealizedGainLossStripCell({
+  currency,
+  unrealizedGainLoss,
+}: {
+  currency: string;
+  unrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
+}) {
+  const amount = unrealizedGainLoss?.amount ?? null;
+  const numericAmount = amount == null ? null : Number(amount);
+  const amountToneClassName =
+    numericAmount == null
+      ? 'text-white'
+      : numericAmount > 0
+        ? 'text-emerald-300'
+        : numericAmount < 0
+          ? 'text-red-300'
+          : 'text-white';
+
+  return (
+    <div className="flex min-h-[5.5rem] min-w-0 flex-col justify-center gap-2 px-5 py-4">
+      <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+        <span className="min-w-0 truncate">Plus-value latente</span>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <p
+          className={cn(
+            'truncate font-mono text-2xl font-semibold tabular-nums',
+            amountToneClassName,
+          )}
+        >
+          {amount == null
+            ? 'Non disponible'
+            : formatMoneyCurrency(amount, currency)}
+        </p>
+        {unrealizedGainLoss?.rate == null ? null : (
+          <span className="font-mono text-sm font-medium tabular-nums text-muted-foreground">
+            {formatUnrealizedGainLossRate(unrealizedGainLoss.rate)}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
