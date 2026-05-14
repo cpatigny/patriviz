@@ -28,6 +28,7 @@ const REQUIRED_FISCAL_CHECK_PATHS = [
   'app/accounts/[accountId]/account-tax-history-card.test.tsx',
   'app/accounts/[accountId]/account-tax-import-card.test.tsx',
   'app/accounts/[accountId]/tax-history-actions.test.ts',
+  'tests/architecture/ci-fiscal-workflow.test.ts',
   'tests/architecture/fiscal-check-script.test.ts',
   'tests/architecture/fiscal-e2e-script.test.ts',
   'tests/architecture/tax-persistence.test.ts',

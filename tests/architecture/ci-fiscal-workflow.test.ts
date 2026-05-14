@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from '@jest/globals';
+
+const CI_WORKFLOW_PATH = join(process.cwd(), '.github', 'workflows', 'ci.yml');
+
+describe('CI fiscal workflow coverage', () => {
+  it('runs fiscal checks and browser E2E coverage in CI', () => {
+    const workflow = readFileSync(CI_WORKFLOW_PATH, 'utf8');
+
+    expect(workflow).toContain('npm run check:fiscal');
+    expect(workflow).toContain('npm run test:run');
+    expect(workflow).toContain('npm run test:integration');
+    expect(workflow).toContain('npm run test:e2e');
+    expect(workflow).toContain('npx prisma migrate deploy');
+  });
+});
