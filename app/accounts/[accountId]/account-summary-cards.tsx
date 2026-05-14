@@ -20,6 +20,7 @@ import {
   PORTFOLIO_TAX_LOT_KINDS,
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
 } from '@/lib/constants/portfolio';
+import { cn } from '@/lib/utils';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { moneyAmountToCents } from '@/lib/portfolio/portfolio-tax-money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
@@ -88,7 +89,12 @@ export function AccountSummaryCards({
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
 
   return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-4">
+    <section
+      className={cn(
+        'grid items-stretch gap-4',
+        singleBalance ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+      )}
+    >
       <AccountValuationSummaryCard
         account={account}
         currency={account.currency}
@@ -102,13 +108,15 @@ export function AccountSummaryCards({
         taxLots={taxLots}
       />
 
-      <AccountGainLossSummaryCard
-        accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
-        currency={account.currency}
-        estimatedAt={estimatedAt}
-        taxLots={taxLots}
-        unrealizedGainLoss={accountUnrealizedGainLoss}
-      />
+      {singleBalance ? null : (
+        <AccountGainLossSummaryCard
+          accountUnrealizedGainTaxEstimate={accountUnrealizedGainTaxEstimate}
+          currency={account.currency}
+          estimatedAt={estimatedAt}
+          taxLots={taxLots}
+          unrealizedGainLoss={accountUnrealizedGainLoss}
+        />
+      )}
 
       <Card className="h-full px-6 py-6">
         <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>

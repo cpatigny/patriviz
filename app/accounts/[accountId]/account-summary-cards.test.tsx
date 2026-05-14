@@ -65,6 +65,7 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Solde calculé')).toBeInTheDocument();
     expect(screen.getByText('Dernier solde valorisé')).toBeInTheDocument();
     expect(screen.getByText('Solde saisi au 02/05/2026.')).toBeInTheDocument();
+    expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
     expect(screen.queryByText(/en positions et/i)).not.toBeInTheDocument();
   });
