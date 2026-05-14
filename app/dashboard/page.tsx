@@ -184,6 +184,17 @@ export default async function DashboardPage() {
       account,
     ]) ?? [],
   );
+  const cashBalanceBreakdown = (latestWealthPoint?.accounts ?? [])
+    .filter((account) => Number(account.cashBalance) !== 0)
+    .map((account) =>
+      createDashboardAccountMetricBreakdownRow(
+        account.accountId,
+        account.accountKind,
+        account.accountName,
+        account.cashBalance,
+      ),
+    )
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const taxProfile = createPortfolioTaxProfile({
     taxCapitalLossCarryforwardAmount:
       currentProfile.profile.taxCapitalLossCarryforwardAmount,
@@ -466,6 +477,7 @@ export default async function DashboardPage() {
         </section>
 
         <DashboardKpiDetailsCard
+          cashBalanceBreakdown={cashBalanceBreakdown}
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           currentWealth={currentWealth}
           estimatedAt={estimatedAt}

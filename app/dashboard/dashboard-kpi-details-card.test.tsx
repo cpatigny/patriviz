@@ -23,6 +23,14 @@ describe('DashboardKpiDetailsCard', () => {
   it('keeps secondary KPI details visible below the compact strip', () => {
     render(
       <DashboardKpiDetailsCard
+        cashBalanceBreakdown={[
+          {
+            accountId: 'account-1',
+            accountName: 'PEA',
+            secondaryLabel: 'PEA',
+            value: '300.00',
+          },
+        ]}
         currency="EUR"
         currentWealth={{
           balanceValueTotal: '100.00',
@@ -105,6 +113,11 @@ describe('DashboardKpiDetailsCard', () => {
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Détail du patrimoine' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Voir le détail : Liquidités par compte',
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Méthode fiscale' }),

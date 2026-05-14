@@ -10,25 +10,30 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
-import { cn } from '@/lib/utils';
 import {
   centsToMoneyAmount,
   type PortfolioTaxEstimateSummary,
   type PortfolioUnrealizedGainTaxEstimateSummary,
 } from '@/lib/portfolio/portfolio-tax-estimates';
 import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
+import { cn } from '@/lib/utils';
+import {
+  AccountMetricBreakdown,
+  type DashboardAccountMetricBreakdownRow,
+} from './account-metric-breakdown';
 import {
   CurrentWealthBreakdownDialog,
   CurrentWealthTaxDetailsTrigger,
   getCurrentWealthTaxDisplay,
 } from './current-wealth-card';
-import { UnrealizedGainLossTaxSummary } from './unrealized-gain-loss-card';
 import {
   UnrealizedGainLossAccountBreakdown,
   type DashboardUnrealizedGainLossBreakdownRow,
 } from './unrealized-gain-loss-account-breakdown';
+import { UnrealizedGainLossTaxSummary } from './unrealized-gain-loss-card';
 
 type DashboardKpiDetailsCardProps = {
+  cashBalanceBreakdown: readonly DashboardAccountMetricBreakdownRow[];
   currency: string;
   currentWealth: PortfolioCurrentWealthValueSummary | null;
   estimatedAt?: Date | undefined;
@@ -48,6 +53,7 @@ type DashboardKpiDetailsCardProps = {
  * @returns A single detail card with visible secondary metrics and actions.
  */
 export function DashboardKpiDetailsCard({
+  cashBalanceBreakdown,
   currency,
   currentWealth,
   estimatedAt,
@@ -70,10 +76,21 @@ export function DashboardKpiDetailsCard({
           <DashboardKpiDetailPanel
             action={
               currentWealth ? (
-                <CurrentWealthBreakdownDialog
-                  currency={currency}
-                  currentWealth={currentWealth}
-                />
+                <>
+                  <div
+                    className={cn(cashBalanceBreakdown.length > 0 && 'pb-3')}
+                  >
+                    <CurrentWealthBreakdownDialog
+                      currency={currency}
+                      currentWealth={currentWealth}
+                    />
+                  </div>
+                  <AccountMetricBreakdown
+                    currency={currency}
+                    rows={cashBalanceBreakdown}
+                    title="Liquidités par compte"
+                  />
+                </>
               ) : null
             }
             description="Répartition entre titres, supports, soldes bancaires et liquidités."
