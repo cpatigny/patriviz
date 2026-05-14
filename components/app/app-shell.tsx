@@ -59,21 +59,23 @@ export function AppShell({ children, user }: AppShellProps) {
             {APP_SHELL_COPY.appName}
           </Link>
 
-          <AppShellNav
-            isAdmin={user.isAdmin}
-            mode="desktop"
-            items={navigationItems}
-            signOutButton={
-              <SignOutButton
-                kind="minimal"
-                className="w-full justify-start rounded-xl px-0 text-zinc-300 hover:bg-transparent hover:text-white"
-              />
-            }
-            userEmail={user.email}
-            userName={user.name}
-          />
+          <div className="hidden flex-1 justify-center md:flex">
+            <AppShellNav
+              isAdmin={user.isAdmin}
+              mode="desktop"
+              items={navigationItems}
+              signOutButton={
+                <SignOutButton
+                  kind="minimal"
+                  className="w-full justify-start rounded-xl px-0 text-zinc-300 hover:bg-transparent hover:text-white"
+                />
+              }
+              userEmail={user.email}
+              userName={user.name}
+            />
+          </div>
 
-          <div className="ml-auto hidden items-center gap-3 md:flex">
+          <div className="ml-auto hidden items-center justify-end gap-3 md:flex">
             <AppUserMenu
               isAdmin={user.isAdmin}
               signOutButton={<SignOutMenuItem />}
