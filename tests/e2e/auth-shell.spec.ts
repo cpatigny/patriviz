@@ -300,10 +300,18 @@ test('admins can open shared mobile navigation and reach the admin hub', async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(APP_ROUTES.dashboard);
 
-  await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
   const mobileNavigation = page.getByRole('dialog', {
     name: APP_SHELL_COPY.navigationTitle,
   });
+  const mobileMenuButton = page.getByRole('button', {
+    name: APP_SHELL_COPY.openMenu,
+  });
+
+  await expect(mobileMenuButton).toBeVisible();
+  await expect(async () => {
+    await mobileMenuButton.click();
+    await expect(mobileNavigation).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
   await expect(mobileNavigation).toBeVisible();
   await expect(
     mobileNavigation.getByRole('link', {

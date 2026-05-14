@@ -60,7 +60,7 @@ async function selectFilterDateRange(
   page: Page,
   input: { fromDay: string; toDay: string },
 ) {
-  await page.getByRole('button', { name: /^Période/ }).click();
+  await page.getByRole('button', { name: /^Période :/ }).click();
   await page.getByRole('gridcell', { name: input.fromDay }).first().click();
   await page.getByRole('gridcell', { name: input.toDay }).first().click();
 }
@@ -314,7 +314,7 @@ test('authenticated users can filter valuations by search, position and period',
   await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
-  await page.getByRole('combobox', { name: 'Position' }).click();
+  await page.getByRole('combobox', { exact: true, name: 'Position' }).click();
   await page.getByRole('option', { name: /Air Liquide/ }).click();
   await expect(
     page.getByRole('row', { name: /Air Liquide/ }).first(),
