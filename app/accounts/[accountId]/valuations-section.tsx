@@ -295,7 +295,7 @@ export function ValuationHistorySection({
                                   snapshot,
                                 ) || '-'}
                               </TableCell>
-                              <TableCell className="px-4 py-4 text-right text-sm font-medium text-white">
+                              <TableCell className="px-4 py-4 text-right font-mono text-sm font-medium tabular-nums text-white">
                                 {formatCurrency(snapshot.value, currency)}
                               </TableCell>
                               {showsActionsColumn ? (
@@ -379,7 +379,7 @@ export function ValuationHistorySection({
                                   />
                                 ) : null}
                               </div>
-                              <p className="shrink-0 text-right text-sm font-medium text-white">
+                              <p className="shrink-0 text-right font-mono text-sm font-medium tabular-nums text-white">
                                 {formatCurrency(snapshot.value, currency)}
                               </p>
                             </div>

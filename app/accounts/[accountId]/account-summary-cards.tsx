@@ -112,7 +112,7 @@ export function AccountSummaryCards({
 
       <Card className="h-full px-6 py-6">
         <CardLabel>{singleBalance ? 'Solde calculé' : 'Liquidités'}</CardLabel>
-        <CardTitle size="xl" className="mt-3">
+        <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
           {formatCurrency(accountCashBalance, account.currency)}
         </CardTitle>
         <CardDescription className="mt-3">
@@ -151,7 +151,7 @@ function AccountValuationSummaryCard({
       </CardLabel>
       {latestAccountValuation ? (
         <>
-          <CardTitle size="xl" className="mt-3">
+          <CardTitle size="xl" className="mt-3 font-mono tabular-nums">
             {formatCurrency(latestAccountValuation.totalValue, currency)}
           </CardTitle>
           <CardDescription className="mt-3">
@@ -216,7 +216,11 @@ function AccountAfterTaxEstimateCard({
       <CardLabel>Valeur nette estimée</CardLabel>
       <CardTitle
         size={accountTaxEstimate.afterTaxValueCents === null ? 'lg' : 'xl'}
-        className="mt-3"
+        className={
+          accountTaxEstimate.afterTaxValueCents === null
+            ? 'mt-3'
+            : 'mt-3 font-mono tabular-nums'
+        }
       >
         {estimateLabel}
       </CardTitle>
@@ -715,7 +719,7 @@ function AccountGainLossSummaryCard({
       {unrealizedGainLoss?.amount ? (
         <>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <CardTitle size="xl">
+            <CardTitle size="xl" className="font-mono tabular-nums">
               {formatCurrency(unrealizedGainLoss.amount, currency)}
             </CardTitle>
             {unrealizedGainLoss.rate === null ? null : (

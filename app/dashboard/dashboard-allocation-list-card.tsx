@@ -124,7 +124,7 @@ function AllocationRows({
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-4">
         <p className="text-sm text-muted-foreground">{totalLabel}</p>
-        <p className="text-right text-xl font-semibold text-white">
+        <p className="text-right font-mono text-xl font-semibold tabular-nums text-white">
           {formatMoneyCurrency(totalValue.toFixed(2), currency)}
         </p>
       </div>
@@ -164,7 +164,7 @@ function AllocationListItem({
             </span>
           </div>
         </div>
-        <p className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-zinc-300">
+        <p className="shrink-0 whitespace-nowrap font-mono text-sm font-medium tabular-nums text-zinc-300">
           {formatAllocationPercentage(row.percentage)}
         </p>
       </div>

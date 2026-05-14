@@ -124,7 +124,7 @@ export function AccountValuationChart({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <CardLabel size="md">{chartCopy.title}</CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(
               headerPoint.totalValue.toFixed(2),
               currency,

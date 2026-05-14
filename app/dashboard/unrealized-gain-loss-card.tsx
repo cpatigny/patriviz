@@ -94,7 +94,14 @@ export function UnrealizedGainLossCard({
         <div className="space-y-2">
           <CardLabel>Plus-value latente</CardLabel>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <CardTitle size="xl">
+            <CardTitle
+              size="xl"
+              className={
+                unrealizedGainLoss.amount == null
+                  ? undefined
+                  : 'font-mono tabular-nums'
+              }
+            >
               {unrealizedGainLoss.amount == null
                 ? 'Non disponible'
                 : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}

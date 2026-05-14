@@ -105,7 +105,7 @@ export function CurrentWealthCard({
       <div className="flex h-full flex-col gap-4">
         <div className="space-y-2">
           <CardLabel>Valeur du patrimoine</CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyCurrency(currentWealth.totalValue, currency)}
           </CardTitle>
           <CardDescription>Montant brut, avant fiscalité.</CardDescription>
@@ -175,7 +175,9 @@ export function AfterTaxWealthCard({
               label="Patrimoine net estimé"
             />
           </div>
-          <CardTitle size="xl">{display.amount}</CardTitle>
+          <CardTitle size="xl" className="font-mono tabular-nums">
+            {display.amount}
+          </CardTitle>
           <CardDescription>
             <span className="block">{display.status}</span>
             <span>{display.description}</span>
@@ -219,7 +221,10 @@ export function CashBalanceCard({
     <Card className="h-full px-6 py-6">
       <div className="space-y-2">
         <CardLabel>Liquidités</CardLabel>
-        <CardTitle size="xl">
+        <CardTitle
+          size="xl"
+          className={currentWealth ? 'font-mono tabular-nums' : undefined}
+        >
           {currentWealth
             ? formatMoneyCurrency(currentWealth.cashBalance, currency)
             : 'Non disponible'}

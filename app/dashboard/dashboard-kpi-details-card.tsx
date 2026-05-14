@@ -4,11 +4,13 @@
  * @fileoverview Readable dashboard details for the compact top KPI block.
  */
 
+import type { ReactNode } from 'react';
+
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioUnrealizedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
-import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import {
   centsToMoneyAmount,
   type PortfolioTaxEstimateSummary,
@@ -76,6 +78,7 @@ export function DashboardKpiDetailsCard({
             }
             description="Répartition entre titres, supports, soldes bancaires et liquidités."
             title="Composition"
+            valueIsAmount={currentWealth !== null}
             value={
               currentWealth
                 ? formatMoneyCurrency(currentWealth.totalValue, currency)
@@ -97,6 +100,7 @@ export function DashboardKpiDetailsCard({
               currency,
             )}
             title="Fiscalité du patrimoine"
+            valueIsAmount={taxEstimateSummary !== null}
             value={
               taxEstimateSummary
                 ? getCurrentWealthTaxDisplay(taxEstimateSummary, currency)
@@ -114,7 +118,14 @@ export function DashboardKpiDetailsCard({
             <dl className="grid gap-2 text-sm">
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-muted-foreground">Brut</dt>
-                <dd className="font-mono font-medium tabular-nums text-white">
+                <dd
+                  className={cn(
+                    'font-medium text-white',
+                    unrealizedGainLoss?.amount == null
+                      ? null
+                      : 'font-mono tabular-nums',
+                  )}
+                >
                   {unrealizedGainLoss?.amount == null
                     ? 'Non disponible'
                     : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}
@@ -143,11 +154,13 @@ function DashboardKpiDetailPanel({
   description,
   title,
   value,
+  valueIsAmount,
 }: {
   action: ReactNode;
   description: string;
   title: string;
   value: string;
+  valueIsAmount: boolean;
 }) {
   return (
     <div className="min-w-0 space-y-3 border-t border-border/70 pt-5 first:border-t-0 first:pt-0 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5 lg:first:border-l-0 lg:first:pl-0">
@@ -155,7 +168,12 @@ function DashboardKpiDetailPanel({
         <CardTitle size="lg">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </div>
-      <p className="truncate font-mono text-xl font-semibold tabular-nums text-white">
+      <p
+        className={cn(
+          'truncate text-xl font-semibold text-white',
+          valueIsAmount ? 'font-mono tabular-nums' : null,
+        )}
+      >
         {value}
       </p>
       {action ? (

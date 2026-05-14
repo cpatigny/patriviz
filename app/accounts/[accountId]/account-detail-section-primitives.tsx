@@ -125,7 +125,9 @@ export function AccountHistoryGroupHeader({
             {description}
           </p>
         </div>
-        <p className="text-right text-sm font-medium text-white">{total}</p>
+        <p className="text-right font-mono text-sm font-medium tabular-nums text-white">
+          {total}
+        </p>
       </div>
       {children ? <div className="mt-3">{children}</div> : null}
     </div>

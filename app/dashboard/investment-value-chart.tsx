@@ -101,7 +101,7 @@ export function InvestmentValueChart({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <CardLabel size="md">Investi vs valeur</CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(gainLossAmount.toFixed(2), currency)}
           </CardTitle>
           <CardDescription>

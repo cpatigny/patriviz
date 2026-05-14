@@ -55,7 +55,10 @@ export function EstimatedGainLossCard({
       <div className="space-y-3">
         <div className="space-y-2">
           <CardLabel>Résultat estimé</CardLabel>
-          <CardTitle size="xl" className={cn(resultToneClassName)}>
+          <CardTitle
+            size="xl"
+            className={cn('font-mono tabular-nums', resultToneClassName)}
+          >
             {formatMoneyCurrency(estimatedGainLoss.amount, currency)}
           </CardTitle>
         </div>

@@ -226,7 +226,7 @@ function AccountTypeAllocationItem({
             {formatMoneyCurrency(row.totalValue.toFixed(2), currency)}
           </p>
         </div>
-        <p className="shrink-0 text-sm font-medium tabular-nums text-zinc-300">
+        <p className="shrink-0 font-mono text-sm font-medium tabular-nums text-zinc-300">
           {formatAllocationPercentage(row.percentage)}
         </p>
       </div>

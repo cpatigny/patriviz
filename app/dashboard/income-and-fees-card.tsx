@@ -48,7 +48,7 @@ export function IncomeAndFeesCard({
       <div className="space-y-4">
         <div className="space-y-2">
           <CardLabel>Revenus et frais</CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyCurrency(incomeAndFees.incomeTotal, currency)}
           </CardTitle>
         </div>

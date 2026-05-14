@@ -176,7 +176,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               >
                 <div>
                   <CardLabel>Synthèse patrimoniale</CardLabel>
-                  <CardTitle className="mt-3 text-3xl [font-variant-numeric:tabular-nums]">
+                  <CardTitle className="mt-3 font-mono text-3xl tabular-nums">
                     1,84 M€
                   </CardTitle>
                 </div>
@@ -205,7 +205,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         </p>
                       </div>
                     </div>
-                    <p className="text-sm font-medium text-white [font-variant-numeric:tabular-nums]">
+                    <p className="font-mono text-sm font-medium text-white tabular-nums">
                       {value}
                     </p>
                   </div>

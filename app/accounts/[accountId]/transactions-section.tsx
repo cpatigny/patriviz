@@ -295,7 +295,7 @@ export function TransactionsSection({
                                   {transaction.description ?? '—'}
                                 </TableCell>
                                 <TableCell
-                                  className={`px-4 py-4 text-right font-medium ${getTransactionAmountTone(
+                                  className={`px-4 py-4 text-right font-mono font-medium tabular-nums ${getTransactionAmountTone(
                                     transaction,
                                   )}`}
                                 >
@@ -484,7 +484,7 @@ function TransactionMobileAccordionItem({
         </div>
         <div className="shrink-0">
           <p
-            className={`pt-0.5 text-right text-sm font-medium ${getTransactionAmountTone(
+            className={`pt-0.5 text-right font-mono text-sm font-medium tabular-nums ${getTransactionAmountTone(
               transaction,
             )}`}
           >

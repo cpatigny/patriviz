@@ -34,7 +34,7 @@ export function NetCashContributionsCard({
       <div className="space-y-3">
         <div className="space-y-2">
           <CardLabel>Apports nets</CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyCurrency(netCashContributions, currency)}
           </CardTitle>
         </div>

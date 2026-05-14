@@ -504,7 +504,7 @@ function PositionGroupEntries({
                   <TableCell className="px-4 py-4 text-right">
                     {latestValuation ? (
                       <div className="space-y-1">
-                        <p className="text-sm font-medium text-white">
+                        <p className="font-mono text-sm font-medium tabular-nums text-white">
                           {formatCurrency(latestValuation.value, currency)}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -885,7 +885,7 @@ function MobilePositionMetrics({
         <dd>
           {latestValuation ? (
             <span className="space-y-1">
-              <span className="block text-sm font-medium text-white">
+              <span className="block font-mono text-sm font-medium tabular-nums text-white">
                 {formatCurrency(latestValuation.value, currency)}
               </span>
               <span className="block text-xs text-muted-foreground">

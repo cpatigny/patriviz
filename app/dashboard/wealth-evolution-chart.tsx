@@ -146,7 +146,7 @@ export function WealthEvolutionChart({
           <CardLabel size="md" className="whitespace-nowrap">
             Évolution du patrimoine
           </CardLabel>
-          <CardTitle size="xl">
+          <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(
               latestPoint.totalValue.toFixed(2),
               currency,
