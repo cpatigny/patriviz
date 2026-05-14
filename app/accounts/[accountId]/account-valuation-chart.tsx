@@ -23,6 +23,7 @@ import {
   formatMoneyChartFullDate,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
@@ -194,7 +195,7 @@ export function AccountValuationChart({
                 name="Positions"
                 stroke="var(--color-positionValueTotal)"
                 strokeDasharray="4 6"
-                type="linear"
+                type={MONEY_LINE_CHART_LINE_TYPE}
               />
               <Line
                 activeDot={{ r: 5 }}
@@ -205,7 +206,7 @@ export function AccountValuationChart({
                 name="Liquidités"
                 stroke="var(--color-cashBalance)"
                 strokeDasharray="2 6"
-                type="linear"
+                type={MONEY_LINE_CHART_LINE_TYPE}
               />
             </>
           ) : null}
@@ -221,7 +222,7 @@ export function AccountValuationChart({
             name={chartCopy.totalLabel}
             stroke="var(--color-totalValue)"
             strokeWidth={2}
-            type="linear"
+            type={MONEY_LINE_CHART_LINE_TYPE}
           />
         </MoneyLineChartFrame>
       ) : (

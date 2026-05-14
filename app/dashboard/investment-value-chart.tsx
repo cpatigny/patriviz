@@ -21,6 +21,7 @@ import {
   formatMoneyChartFullDate,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
@@ -138,7 +139,7 @@ export function InvestmentValueChart({
             name="Valeur des investissements"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
-            type="linear"
+            type={MONEY_LINE_CHART_LINE_TYPE}
           />
           <Line
             activeDot={{ r: 5 }}
@@ -149,7 +150,7 @@ export function InvestmentValueChart({
             stroke="var(--color-investedValue)"
             strokeDasharray="4 6"
             strokeWidth={1.75}
-            type="linear"
+            type={MONEY_LINE_CHART_LINE_TYPE}
           />
         </MoneyLineChartFrame>
       ) : (

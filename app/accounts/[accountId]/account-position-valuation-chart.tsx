@@ -27,6 +27,7 @@ import {
   formatMoneyChartFullDate,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
@@ -214,7 +215,7 @@ export function AccountPositionValuationChart({
               name={series.label}
               stroke={`var(--color-${series.dataKey})`}
               strokeWidth={1.5}
-              type="linear"
+              type={MONEY_LINE_CHART_LINE_TYPE}
             />
           ))}
         </MoneyLineChartFrame>

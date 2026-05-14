@@ -30,6 +30,7 @@ import {
   MoneyChartTimeRangeSelector,
   MoneyChartLegend,
   MoneyChartLegendItem,
+  MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   type MoneyChartTimeRange,
@@ -211,7 +212,7 @@ export function WealthEvolutionChart({
             name="Patrimoine total"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
-            type="linear"
+            type={MONEY_LINE_CHART_LINE_TYPE}
           />
           {accountSeries.map((series) => (
             <Line
@@ -224,7 +225,7 @@ export function WealthEvolutionChart({
               name={series.label}
               stroke={`var(--color-${series.dataKey})`}
               strokeDasharray="4 6"
-              type="linear"
+              type={MONEY_LINE_CHART_LINE_TYPE}
             />
           ))}
         </MoneyLineChartFrame>

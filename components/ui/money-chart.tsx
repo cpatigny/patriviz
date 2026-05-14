@@ -18,6 +18,7 @@ import {
   formatMoneyCurrency,
 } from '@/lib/formatters/money';
 import { cn } from '@/lib/utils';
+import type { CurveType } from 'recharts/types/shape/Curve';
 
 /**
  * Shared palette for optional money-chart lines that can be selected by users.
@@ -67,6 +68,7 @@ export const MONEY_LINE_CHART_TOOLTIP_CURSOR = {
   stroke: 'var(--border)',
   strokeDasharray: '4 6',
 } as const;
+export const MONEY_LINE_CHART_LINE_TYPE: CurveType = 'monotone';
 
 export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
 
