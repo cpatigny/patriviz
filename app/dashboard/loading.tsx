@@ -13,14 +13,17 @@ export default function DashboardLoading() {
   return (
     <AppLoadingShell pageClassName="gap-4 lg:gap-4">
       <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" />
-      <section className="grid items-start gap-4 md:grid-cols-2">
-        <DashboardMetricCardSkeleton />
-        <DashboardMetricCardSkeleton />
-        <DashboardMetricCardSkeleton />
-        <DashboardMetricCardSkeleton />
+      <DashboardKpiStripSkeleton />
+      <DashboardKpiDetailsSkeleton />
+      <section className="grid items-stretch gap-4 lg:grid-cols-2">
+        <DashboardSmallMetricCardSkeleton />
+        <DashboardSmallMetricCardSkeleton />
       </section>
       <DashboardChartSkeleton />
+      <DashboardChartSkeleton />
       <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <DashboardAllocationCardSkeleton />
+        <DashboardAllocationCardSkeleton />
         <DashboardAllocationCardSkeleton />
         <DashboardAccountsCardSkeleton />
       </section>
@@ -28,7 +31,95 @@ export default function DashboardLoading() {
   );
 }
 
-function DashboardMetricCardSkeleton() {
+function DashboardKpiStripSkeleton() {
+  return (
+    <section className="grid overflow-hidden rounded-lg border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="min-w-0 px-5 py-4">
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-36 rounded-full" />
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <Skeleton className="h-7 w-44 rounded-full" />
+              {index === 2 ? (
+                <Skeleton className="h-4 w-14 rounded-full" />
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function DashboardKpiDetailsSkeleton() {
+  return (
+    <Card className="px-6 py-5">
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-44 rounded-full" />
+          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          <DashboardKpiDetailPanelSkeleton actions={2} />
+          <DashboardKpiDetailPanelSkeleton actions={1} />
+          <div className="min-w-0 space-y-4 border-t border-border/70 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-44 rounded-full" />
+              <Skeleton className="h-4 w-64 max-w-full rounded-full" />
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <Skeleton className="h-4 w-12 rounded-full" />
+                <Skeleton className="h-5 w-32 rounded-full" />
+              </div>
+              <div className="rounded-xl border border-border/70 px-3 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <Skeleton className="h-4 w-40 rounded-full" />
+                  <Skeleton className="h-5 w-28 rounded-full" />
+                </div>
+                <Skeleton className="mt-2 h-4 w-36 rounded-full" />
+              </div>
+              <div className="border-t border-border/70 pt-3">
+                <div className="flex items-center justify-between gap-4">
+                  <Skeleton className="h-4 w-40 rounded-full" />
+                  <Skeleton className="h-4 w-4 rounded-full" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function DashboardKpiDetailPanelSkeleton({ actions }: { actions: number }) {
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-36 rounded-full" />
+        <Skeleton className="h-4 w-full rounded-full" />
+        <Skeleton className="h-4 w-4/5 rounded-full" />
+      </div>
+      <Skeleton className="h-7 w-40 rounded-full" />
+      <div className="space-y-0 border-t border-border/70 pt-3">
+        {Array.from({ length: actions }, (_, index) => (
+          <div
+            key={index}
+            className={index === 0 ? 'pb-3' : 'border-t border-border/70 pt-3'}
+          >
+            <div className="flex items-center justify-between gap-4 py-2">
+              <Skeleton className="h-4 w-40 rounded-full" />
+              <Skeleton className="h-4 w-4 rounded-full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DashboardSmallMetricCardSkeleton() {
   return (
     <Card className="px-6 py-6">
       <div className="space-y-3">
@@ -37,8 +128,14 @@ function DashboardMetricCardSkeleton() {
           <Skeleton className="h-8 w-44 rounded-full" />
         </div>
         <div className="space-y-2">
-          <Skeleton className="h-4 w-full rounded-full" />
           <Skeleton className="h-4 w-4/5 rounded-full" />
+          <Skeleton className="h-4 w-2/3 rounded-full" />
+        </div>
+        <div className="border-t border-border/70 pt-3">
+          <div className="flex items-center justify-between gap-4">
+            <Skeleton className="h-4 w-36 rounded-full" />
+            <Skeleton className="h-4 w-4 rounded-full" />
+          </div>
         </div>
       </div>
     </Card>

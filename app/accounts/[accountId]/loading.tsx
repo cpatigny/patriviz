@@ -35,19 +35,11 @@ export default function AccountDetailLoading() {
         {Array.from({ length: 4 }, (_, index) => (
           <Card key={index} className="px-6 py-6">
             {index === 0 ? (
-              <div className="space-y-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-24 rounded-full" />
-                    <Skeleton className="h-7 w-44 rounded-full" />
-                  </div>
-                  <Skeleton className="h-11 w-11 rounded-full" />
-                </div>
-                <div className="space-y-3">
-                  <Skeleton className="h-4 w-52 max-w-full rounded-full" />
-                  <Skeleton className="h-4 w-20 rounded-full" />
-                  <Skeleton className="h-4 w-40 rounded-full" />
-                </div>
+              <div className="space-y-4">
+                <Skeleton className="h-4 w-36 rounded-full" />
+                <Skeleton className="h-8 w-44 rounded-full" />
+                <Skeleton className="h-4 w-full rounded-full" />
+                <Skeleton className="h-4 w-4/5 rounded-full" />
               </div>
             ) : index === 1 ? (
               <div className="space-y-4">
@@ -120,7 +112,7 @@ export default function AccountDetailLoading() {
           className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
         >
           <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
-          <Skeleton className="h-5 w-[4.5rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5.7rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[6.8rem] sm:rounded-xl" />
+          <Skeleton className="h-5 w-[4.9rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.1rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.4rem] sm:rounded-xl" />
           <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
         </div>
 
@@ -167,11 +159,12 @@ export default function AccountDetailLoading() {
               {Array.from({ length: 4 }, (_, index) => (
                 <div
                   key={index}
-                  className="grid gap-3 rounded-xl border border-border px-4 py-4 md:grid-cols-[minmax(0,1fr)_8rem_8rem]"
+                  className="grid gap-3 rounded-xl border border-border px-4 py-4 md:grid-cols-[minmax(0,1fr)_7rem_7rem_5rem]"
                 >
                   <Skeleton className="h-5 w-48 max-w-full rounded-full" />
                   <Skeleton className="h-4 w-24 rounded-full" />
-                  <Skeleton className="h-4 w-20 rounded-full md:justify-self-end" />
+                  <Skeleton className="h-4 w-20 rounded-full" />
+                  <Skeleton className="h-4 w-16 rounded-full md:justify-self-end" />
                 </div>
               ))}
             </div>
