@@ -12,6 +12,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { ReliabilitySummaryCard } from '@/components/ui/reliability-summary-card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { StatusAlert } from '@/components/ui/status-alert';
@@ -413,6 +414,8 @@ const taxMethodRowClassName =
   'flex items-start justify-between gap-3 border-t border-border/50 py-1.5';
 const taxMethodValueClassName =
   'text-right font-mono text-[0.6875rem] font-medium tabular-nums text-zinc-100';
+const COST_BASIS_HELP =
+  'Coût d’acquisition retenu pour calculer la plus-value : achats encore détenus, frais inclus si connus, ajusté après les ventes partielles.';
 
 function TaxMethodMetric({
   label,
@@ -425,8 +428,15 @@ function TaxMethodMetric({
 }) {
   return (
     <div className="rounded-lg border border-border/80 bg-card/60 px-3 py-2">
-      <span className="block text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
-        {formatTaxMethodMetricLabel(label)}
+      <span className="inline-flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+        <span>{formatTaxMethodMetricLabel(label)}</span>
+        {isCostBasisMetric(label) ? (
+          <ResponsiveHelp
+            description={COST_BASIS_HELP}
+            label={formatTaxMethodMetricLabel(label)}
+            contentClassName="normal-case tracking-normal"
+          />
+        ) : null}
       </span>
       <span
         className={
@@ -501,6 +511,10 @@ function formatTaxMethodMetricLabel(label: string) {
   }
 
   return label;
+}
+
+function isCostBasisMetric(label: string) {
+  return label === 'Prix de revient retenu' || label === 'Prix de revient';
 }
 
 function TaxCalculationMethodSection({

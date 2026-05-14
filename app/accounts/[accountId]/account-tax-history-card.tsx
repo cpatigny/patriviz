@@ -101,7 +101,10 @@ export function AccountTaxHistoryCard({
           </CardTitle>
           <CardDescription>
             Ajoutez uniquement les informations que Patriviz ne peut pas
-            reconstruire depuis les opérations du compte.
+            reconstruire depuis les opérations du compte. Pour un PEA ou un CTO
+            suivi entièrement dans Patriviz, ces données sont normalement
+            déduites automatiquement ; renseignez-les surtout si l’historique
+            d’achat est incomplet, par exemple après un transfert entrant.
           </CardDescription>
         </div>
 
@@ -1019,17 +1022,17 @@ function getTaxHistoryKindOptions(
   ) {
     return [
       {
-        help: 'Prix de revient total de la ligne, frais inclus si connus.',
+        help: 'Coût d’acquisition des titres pour cette ligne, frais inclus si connus. À renseigner seulement si l’achat n’est pas déjà présent dans l’historique Patriviz.',
         kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
         label: 'Prix de revient de titres',
       },
       {
-        help: 'Prix de revient consommé par une vente partielle ou totale.',
+        help: 'Part du coût d’acquisition consommée par une vente partielle ou totale, utile quand la vente vient d’un historique importé incomplet.',
         kind: PORTFOLIO_TAX_LOT_KINDS.securityDisposal,
         label: 'Cession de titres',
       },
       {
-        help: 'Prix de revient communiqué lors d’un transfert entrant.',
+        help: 'Coût d’acquisition communiqué par l’établissement d’origine lors d’un transfert entrant.',
         kind: PORTFOLIO_TAX_LOT_KINDS.transferIn,
         label: 'Transfert entrant avec prix de revient',
       },

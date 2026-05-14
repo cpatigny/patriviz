@@ -13,6 +13,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { ReliabilitySummaryCard } from '@/components/ui/reliability-summary-card';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
@@ -34,6 +35,9 @@ import {
   type TaxEstimateScenario,
   type TaxEstimateStatus,
 } from '@/lib/portfolio/portfolio-tax-estimates';
+
+const COST_BASIS_HELP =
+  'Coût d’acquisition retenu pour calculer la plus-value : achats encore détenus, frais inclus si connus, ajusté après les ventes partielles.';
 
 export type DashboardTaxDetail = {
   actions?: readonly {
@@ -276,8 +280,15 @@ function TaxDetailInputs({
             className="rounded-lg border border-border/80 bg-card/60 px-3 py-2"
             key={input.label}
           >
-            <dt className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
-              {formatTaxDetailInputLabel(input.label)}
+            <dt className="inline-flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-app-text-subtle">
+              <span>{formatTaxDetailInputLabel(input.label)}</span>
+              {isCostBasisInput(input.label) ? (
+                <ResponsiveHelp
+                  description={COST_BASIS_HELP}
+                  label={formatTaxDetailInputLabel(input.label)}
+                  contentClassName="normal-case tracking-normal"
+                />
+              ) : null}
             </dt>
             <dd className="mt-2 font-mono text-sm font-semibold tabular-nums text-zinc-100">
               {input.value}
@@ -501,6 +512,10 @@ function formatTaxDetailInputLabel(label: string) {
   }
 
   return label;
+}
+
+function isCostBasisInput(label: string) {
+  return label === 'Prix de revient retenu' || label === 'Prix de revient';
 }
 
 function formatRuleDate(value: string) {
