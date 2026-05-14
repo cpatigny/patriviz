@@ -430,6 +430,28 @@ describe('AccountSummaryCards', () => {
     ).toBeInTheDocument();
   });
 
+  it('uses support wording in valuation summaries for amount-based wrappers', () => {
+    render(
+      <AccountSummaryCards
+        account={{
+          ...accountFixture,
+          kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+          name: 'Assurance-vie',
+        }}
+        accountCashBalance="200.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={
+          accountUnrealizedGainTaxEstimateFixture
+        }
+        accountTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText(/1 000,00 € en supports/i)).toBeInTheDocument();
+  });
+
   it('renders every useful completion action for multiple missing tax inputs', () => {
     render(
       <AccountSummaryCards

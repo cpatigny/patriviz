@@ -37,12 +37,18 @@ import {
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
-import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioAccountValuationTimelinePoint,
+} from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
+
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
 const MAX_VISIBLE_POSITION_SERIES = 5;
 
 type AccountPositionValuationChartProps = {
+  accountKind: PortfolioAccountKind;
   currency: string;
   positionIds: string[];
   timeline: PortfolioAccountValuationTimelinePoint[];
@@ -70,16 +76,19 @@ type PositionValuationSeriesValue = PositionValuationSeries & {
 /**
  * Renders tracked positions as separate valuation lines.
  *
+ * @param accountKind Account kind used to adapt position/support copy.
  * @param currency Account currency code.
  * @param positionIds Positions allowed in the active tab chart.
  * @param timeline Account valuation timeline sorted newest first.
  * @returns A position-level valuation chart or nothing without position data.
  */
 export function AccountPositionValuationChart({
+  accountKind,
   currency,
   positionIds,
   timeline,
 }: AccountPositionValuationChartProps) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const allPositionSeries = useMemo(
     () => getPositionValuationSeries(timeline, positionIds),
     [positionIds, timeline],
@@ -145,22 +154,28 @@ export function AccountPositionValuationChart({
   }
 
   if (!latestUnfilteredPoint || allPositionSeries.length === 0) {
-    return <PositionValuationEmptyState />;
+    return <PositionValuationEmptyState subjectCopy={subjectCopy} />;
   }
 
   return (
     <Card className="px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">Valorisation par position</CardLabel>
-          <CardTitle size="xl">Positions suivies</CardTitle>
+          <CardLabel size="md">
+            Valorisation par {subjectCopy.singular}
+          </CardLabel>
+          <CardTitle size="xl">
+            {formatFollowedSubjectsTitle(subjectCopy)}
+          </CardTitle>
           <CardDescription>
-            Évolution individuelle des positions valorisées sur ce compte.
+            Évolution individuelle des{' '}
+            {formatValuedPlural(subjectCopy.singular, subjectCopy.plural)} sur
+            ce compte.
           </CardDescription>
         </div>
         <MoneyChartTimeRangeSelector
           customRange={customTimeRange}
-          label="Période du graphique par position"
+          label={`Période du graphique par ${subjectCopy.singular}`}
           onCustomRangeChange={setCustomTimeRange}
           onRangeChange={setSelectedTimeRange}
           range={selectedTimeRange}
@@ -173,15 +188,15 @@ export function AccountPositionValuationChart({
           availableSeries={allPositionSeries}
           className="mt-4"
           description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
-          emptyMessage="Aucune position trouvée."
+          emptyMessage={formatNoSubjectFound(subjectCopy.singular)}
           maxSelected={MAX_VISIBLE_POSITION_SERIES}
           onSelectedSeriesIdsChange={setSelectedPositionIds}
-          searchLabel="Rechercher une position"
-          searchPlaceholder="Rechercher une position"
+          searchLabel={`Rechercher ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`}
+          searchPlaceholder={`Rechercher ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`}
           selectedSeries={positionSeries}
           selectedSeriesIds={effectiveSelectedPositionIds}
-          title="Choisir les positions"
-          triggerLabel="Positions affichées"
+          title={`Choisir les ${subjectCopy.plural}`}
+          triggerLabel={formatDisplayedSubjectsTrigger(subjectCopy)}
         />
       ) : null}
 
@@ -190,7 +205,7 @@ export function AccountPositionValuationChart({
           className="mt-4 rounded-xl"
           variant="warning"
           title="Données incomplètes"
-          description="Certaines positions sélectionnées n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible."
+          description={`${formatSomeSelectedSubjects(subjectCopy.singular, subjectCopy.plural)} n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible.`}
         />
       ) : null}
 
@@ -237,23 +252,82 @@ export function AccountPositionValuationChart({
   );
 }
 
-function PositionValuationEmptyState() {
+function PositionValuationEmptyState({
+  subjectCopy,
+}: {
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
   return (
     <Card className="px-5 py-5 sm:px-6">
       <div className="space-y-2">
-        <CardLabel size="md">Valorisation par position</CardLabel>
-        <CardTitle size="xl">Aucune position valorisée</CardTitle>
+        <CardLabel size="md">Valorisation par {subjectCopy.singular}</CardLabel>
+        <CardTitle size="xl">
+          {formatNoValuedSubjectTitle(subjectCopy.singular)}
+        </CardTitle>
         <CardDescription>
           Ajoutez une valorisation pour afficher l’évolution individuelle de vos
-          positions.
+          {` ${subjectCopy.plural}.`}
         </CardDescription>
       </div>
       <div className="mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
-        Les lignes apparaîtront dès qu’au moins une position aura une valeur
-        enregistrée.
+        Les lignes apparaîtront dès qu’au moins{' '}
+        {subjectCopy.singular === 'position' ? 'une' : 'un'}{' '}
+        {subjectCopy.singular} aura une valeur enregistrée.
       </div>
     </Card>
   );
+}
+
+function formatNoValuedSubjectTitle(subject: string) {
+  if (subject === 'position') {
+    return 'Aucune position valorisée';
+  }
+
+  return `Aucun ${subject} valorisé`;
+}
+
+function formatNoSubjectFound(subject: string) {
+  if (subject === 'position') {
+    return 'Aucune position trouvée.';
+  }
+
+  return `Aucun ${subject} trouvé.`;
+}
+
+function formatFollowedSubjectsTitle(
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
+) {
+  if (subjectCopy.singular === 'position') {
+    return 'Positions suivies';
+  }
+
+  return `${subjectCopy.capitalizedPlural} suivis`;
+}
+
+function formatDisplayedSubjectsTrigger(
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
+) {
+  if (subjectCopy.singular === 'position') {
+    return 'Positions affichées';
+  }
+
+  return `${subjectCopy.capitalizedPlural} affichés`;
+}
+
+function formatValuedPlural(subject: string, plural: string) {
+  if (subject === 'position') {
+    return 'positions valorisées';
+  }
+
+  return `${plural} valorisés`;
+}
+
+function formatSomeSelectedSubjects(subject: string, plural: string) {
+  if (subject === 'position') {
+    return 'Certaines positions sélectionnées';
+  }
+
+  return `Certains ${plural} sélectionnés`;
 }
 
 function PositionValuationTooltip({

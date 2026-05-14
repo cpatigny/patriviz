@@ -26,10 +26,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
-import {
-  isEmployeeSavingsPortfolioAccountKind,
-  isSingleBalancePortfolioAccountKind,
-} from '@/lib/portfolio/portfolio-account-behavior';
+import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -62,8 +59,6 @@ import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
 const POSITION_FOLLOWED_HELP =
   'Quantité détenue pour les titres et cryptos, montant investi pour les supports suivis en euros.';
-const POSITION_VALUED_HELP =
-  'Dernière valeur saisie manuellement pour cette position.';
 
 type PositionsSectionProps = {
   accountId: string;
@@ -108,9 +103,8 @@ export function PositionsSection({
     'active',
   );
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
-  const employeeSavings = isEmployeeSavingsPortfolioAccountKind(accountKind);
-  const copy = getPositionsSectionCopy(singleBalance, employeeSavings);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const copy = getPositionsSectionCopy(subjectCopy.singular);
   const activePositions = positions.filter((position) => !position.isArchived);
   const archivedPositions = positions.filter((position) => position.isArchived);
 
@@ -166,6 +160,7 @@ export function PositionsSection({
           <div className="space-y-8">
             {singleBalance ? null : (
               <AccountPositionValuationChart
+                accountKind={accountKind}
                 currency={currency}
                 positionIds={activePositions.map((position) => position.id)}
                 timeline={accountValuationTimeline}
@@ -197,8 +192,8 @@ export function PositionsSection({
                 latestPositionValuations={latestPositionValuations}
                 positions={activePositions}
                 readOnly={readOnly}
-                employeeSavings={employeeSavings}
                 singleBalance={singleBalance}
+                subjectCopy={subjectCopy}
                 subjectColumnLabel={subjectCopy.positionColumnLabel}
                 onPositionCreated={onPositionCreated}
                 onPositionDeleted={onPositionDeleted}
@@ -219,8 +214,8 @@ export function PositionsSection({
             latestPositionValuations={latestPositionValuations}
             positions={archivedPositions}
             readOnly={readOnly}
-            employeeSavings={employeeSavings}
             singleBalance={singleBalance}
+            subjectCopy={subjectCopy}
             subjectColumnLabel={subjectCopy.positionColumnLabel}
             onPositionUpdated={onPositionUpdated}
           />
@@ -245,8 +240,8 @@ function PositionList({
   onTransactionCreated,
   positions,
   readOnly,
-  employeeSavings,
   singleBalance,
+  subjectCopy,
   subjectColumnLabel,
 }: {
   accountId: string;
@@ -272,8 +267,8 @@ function PositionList({
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
-  employeeSavings: boolean;
   singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
 }) {
   if (positions.length === 0) {
@@ -303,7 +298,7 @@ function PositionList({
       {singleBalance ? null : (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <p className="text-sm whitespace-nowrap text-muted-foreground">
-            {formatPositionCount(positions.length, singleBalance)}
+            {formatPositionCount(positions.length, subjectCopy)}
           </p>
           {canCreatePosition ? (
             <AddPortfolioPositionDialog
@@ -323,7 +318,7 @@ function PositionList({
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
                 {group.description} ·{' '}
-                {formatPositionCount(group.positions.length, singleBalance)}
+                {formatPositionCount(group.positions.length, subjectCopy)}
               </p>
             </div>
           </div>
@@ -337,8 +332,8 @@ function PositionList({
             positions={group.positions}
             readOnly={readOnly}
             referencePositions={positions}
-            employeeSavings={employeeSavings}
             singleBalance={singleBalance}
+            subjectCopy={subjectCopy}
             subjectColumnLabel={subjectColumnLabel}
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
@@ -362,8 +357,8 @@ function PositionGroupEntries({
   positions,
   readOnly,
   referencePositions,
-  employeeSavings,
   singleBalance,
+  subjectCopy,
   subjectColumnLabel,
 }: {
   accountId: string;
@@ -384,8 +379,8 @@ function PositionGroupEntries({
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   referencePositions: PortfolioPositionHoldingSummary[];
-  employeeSavings: boolean;
   singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
 }) {
   return (
@@ -405,8 +400,8 @@ function PositionGroupEntries({
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
-              employeeSavings={employeeSavings}
               singleBalance={singleBalance}
+              subjectCopy={subjectCopy}
               onPositionDeleted={onPositionDeleted}
               onPositionUpdated={onPositionUpdated}
               onTransactionCreated={onTransactionCreated}
@@ -454,7 +449,7 @@ function PositionGroupEntries({
                     description={
                       singleBalance
                         ? 'Dernier solde saisi manuellement pour ce compte.'
-                        : POSITION_VALUED_HELP
+                        : getPositionValuedHelp(subjectCopy.singular)
                     }
                   />
                 </div>
@@ -486,6 +481,7 @@ function PositionGroupEntries({
                         archived={archived}
                         position={position}
                         readOnly={readOnly}
+                        subjectCopy={subjectCopy}
                       />
                     </div>
                   </TableCell>
@@ -651,11 +647,8 @@ function getVisiblePositionGroups(
   })).filter((group) => group.positions.length > 0);
 }
 
-function getPositionsSectionCopy(
-  singleBalance: boolean,
-  employeeSavings: boolean,
-) {
-  if (singleBalance) {
+function getPositionsSectionCopy(subject: string) {
+  if (subject === 'solde') {
     return {
       activeSectionTitle: 'Solde du compte',
       activeTabLabel: 'Solde',
@@ -669,7 +662,7 @@ function getPositionsSectionCopy(
     };
   }
 
-  if (employeeSavings) {
+  if (subject === 'support') {
     return {
       activeSectionTitle: 'Supports suivis',
       activeTabLabel: 'Supports',
@@ -696,12 +689,11 @@ function getPositionsSectionCopy(
   };
 }
 
-function formatPositionCount(count: number, singleBalance: boolean) {
-  if (singleBalance) {
-    return `${count} solde${count > 1 ? 's' : ''}`;
-  }
-
-  return `${count} position${count > 1 ? 's' : ''}`;
+function formatPositionCount(
+  count: number,
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
+) {
+  return `${count} ${count > 1 ? subjectCopy.plural : subjectCopy.singular}`;
 }
 
 function PositionMobileAccordionItem({
@@ -713,8 +705,8 @@ function PositionMobileAccordionItem({
   position,
   positions,
   readOnly,
-  employeeSavings,
   singleBalance,
+  subjectCopy,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -734,8 +726,8 @@ function PositionMobileAccordionItem({
   position: PortfolioPositionHoldingSummary;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
-  employeeSavings: boolean;
   singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   return (
     <AccordionItem value={position.id} className="border-border px-5 py-4">
@@ -747,6 +739,7 @@ function PositionMobileAccordionItem({
             archived={archived}
             position={position}
             readOnly={readOnly}
+            subjectCopy={subjectCopy}
           />
         </div>
         <MobilePositionMetrics
@@ -754,12 +747,13 @@ function PositionMobileAccordionItem({
           latestValuation={latestValuation}
           position={position}
           singleBalance={singleBalance}
+          subjectCopy={subjectCopy}
         />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4">
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-          {employeeSavings ? 'Détails du support' : 'Détails de la position'}
+          {`Détails ${subjectCopy.singular === 'position' ? 'de la' : 'du'} ${subjectCopy.singular}`}
         </AccordionTrigger>
         {readOnly || singleBalance ? null : (
           <div className="shrink-0">
@@ -849,11 +843,13 @@ function MobilePositionMetrics({
   latestValuation,
   position,
   singleBalance,
+  subjectCopy,
 }: {
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
   position: PortfolioPositionHoldingSummary;
   singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   const followedLabel = singleBalance
     ? 'Mouvements nets'
@@ -864,7 +860,7 @@ function MobilePositionMetrics({
   const valuedLabel = singleBalance ? 'Solde valorisé' : 'Valorisé';
   const valuedHelp = singleBalance
     ? 'Dernier solde saisi manuellement pour ce compte.'
-    : POSITION_VALUED_HELP;
+    : getPositionValuedHelp(subjectCopy.singular);
 
   return (
     <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
@@ -905,10 +901,12 @@ function PositionArchiveHint({
   archived,
   position,
   readOnly,
+  subjectCopy,
 }: {
   archived: boolean;
   position: PortfolioPositionHoldingSummary;
   readOnly: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   if (archived || readOnly || !isSoldOrClearedPosition(position)) {
     return null;
@@ -916,10 +914,29 @@ function PositionArchiveHint({
 
   return (
     <p className="text-xs text-[#f3b228]">
-      Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi
-      courant.
+      {formatArchiveHint(subjectCopy.singular)}
     </p>
   );
+}
+
+function formatArchiveHint(subject: string) {
+  if (subject === 'position') {
+    return 'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.';
+  }
+
+  return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
+}
+
+function getPositionValuedHelp(subject: string) {
+  if (subject === 'support') {
+    return 'Dernière valeur saisie manuellement pour ce support.';
+  }
+
+  return 'Dernière valeur saisie manuellement pour cette position.';
+}
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function PositionTypeMetadata({

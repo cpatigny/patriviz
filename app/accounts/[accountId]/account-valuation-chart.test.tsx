@@ -76,6 +76,23 @@ describe('AccountValuationChart', () => {
       screen.queryByText('Valorisations partielles'),
     ).not.toBeInTheDocument();
   });
+
+  it('uses support breakdown copy for amount-based wrappers', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        timeline={incompleteAccountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
+    expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
+    expect(screen.getAllByText('Supports').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Positions')).not.toBeInTheDocument();
+  });
 });
 
 function mockResizeObserver() {

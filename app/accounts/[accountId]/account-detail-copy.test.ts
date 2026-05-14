@@ -14,7 +14,9 @@ describe('account detail copy policy', () => {
     expect(
       getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.livretA),
     ).toMatchObject({
+      capitalizedPlural: 'Soldes',
       fieldLabel: 'Solde concerné',
+      plural: 'soldes',
       positionColumnLabel: 'Solde',
     });
     expect(
@@ -29,7 +31,9 @@ describe('account detail copy policy', () => {
     expect(
       getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.pee),
     ).toMatchObject({
+      capitalizedPlural: 'Supports',
       fieldLabel: 'Support concerné',
+      plural: 'supports',
       positionColumnLabel: 'Support',
     });
     expect(
@@ -51,7 +55,9 @@ describe('account detail copy policy', () => {
     expect(
       getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.brokerage),
     ).toMatchObject({
+      capitalizedPlural: 'Positions',
       fieldLabel: 'Position concernée',
+      plural: 'positions',
       positionColumnLabel: 'Position',
     });
     expect(

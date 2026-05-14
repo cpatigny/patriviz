@@ -587,9 +587,8 @@ function getValuationHistoryCopy(
   }
 
   return {
-    emptyDescription:
-      'Une valorisation doit être rattachée à une position suivie. Ajoutez une position, puis revenez ici pour enregistrer sa valeur à une date donnée.',
-    emptyTitle: "Ajoutez d'abord une position",
+    emptyDescription: `Une valorisation doit être rattachée à ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular} suivi. Ajoutez ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}, puis revenez ici pour enregistrer sa valeur à une date donnée.`,
+    emptyTitle: `Ajoutez d'abord ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`,
   };
 }
 

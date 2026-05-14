@@ -4,7 +4,9 @@ import { type ReactNode } from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import {
   ACCOUNT_DETAIL_TAB_VALUES,
   type AccountDetailTabValue,
@@ -12,6 +14,7 @@ import {
 import { useAccountDetailTab } from './use-account-detail-tab';
 
 type AccountDetailTabsProps = {
+  accountKind: PortfolioAccountKind;
   positions: ReactNode;
   transactions: ReactNode;
   valuations: ReactNode;
@@ -20,17 +23,20 @@ type AccountDetailTabsProps = {
 /**
  * Client-side tab shell for the account detail page content areas.
  *
+ * @param accountKind Account kind used to adapt position/support labels.
  * @param positions Full positions table/list panel.
  * @param transactions Full transaction table/list panel.
  * @param valuations Full valuation history panel.
  * @returns Accessible account detail tabs with server-rendered panel content.
  */
 export function AccountDetailTabs({
+  accountKind,
   positions,
   transactions,
   valuations,
 }: AccountDetailTabsProps) {
   const { activeTab, selectTab } = useAccountDetailTab();
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   if (!activeTab) {
     return <AccountDetailTabsSkeleton />;
@@ -50,7 +56,7 @@ export function AccountDetailTabs({
             value={ACCOUNT_DETAIL_TAB_VALUES.positions}
             data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
           >
-            Positions
+            {subjectCopy.capitalizedPlural}
           </TabsTrigger>
           <TabsTrigger
             value={ACCOUNT_DETAIL_TAB_VALUES.transactions}

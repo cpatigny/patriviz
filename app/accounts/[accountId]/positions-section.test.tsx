@@ -394,6 +394,38 @@ describe('PositionsSection', () => {
     ).toBeTruthy();
   });
 
+  it('uses support wording for amount-based wrappers', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '12000.00',
+            id: 'support-euro',
+            label: 'Fonds euro',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('tab', { name: /Supports 1/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Supports suivis' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 support')).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Détails du support');
+  });
+
   it('uses balance wording and hides manual position creation for bank savings', () => {
     render(
       <PositionsSection

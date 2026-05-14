@@ -51,6 +51,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { formatCurrency, formatDate } from './account-detail-formatters';
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
 type AccountSummaryCardsProps = {
   account: PortfolioAccountDetail;
@@ -151,6 +152,7 @@ function AccountValuationSummaryCard({
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
+  const subjectCopy = getAccountDetailSubjectCopy(account.kind);
 
   return (
     <Card className="h-full px-6 py-6">
@@ -167,6 +169,7 @@ function AccountValuationSummaryCard({
               currency,
               latestAccountValuation,
               singleBalance,
+              subjectPlural: subjectCopy.plural,
             })}
           </CardDescription>
         </>
@@ -901,10 +904,12 @@ function getLatestValuationDescription({
   currency,
   latestAccountValuation,
   singleBalance,
+  subjectPlural,
 }: {
   currency: string;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint;
   singleBalance: boolean;
+  subjectPlural: string;
 }) {
   if (singleBalance) {
     return `Solde saisi au ${formatDate(latestAccountValuation.valuedAt)}.`;
@@ -913,7 +918,7 @@ function getLatestValuationDescription({
   return `Au ${formatDate(latestAccountValuation.valuedAt)} · ${formatCurrency(
     latestAccountValuation.positionValueTotal,
     currency,
-  )} en positions et ${formatCurrency(
+  )} en ${subjectPlural} et ${formatCurrency(
     latestAccountValuation.cashBalance,
     currency,
   )} en liquidités.`;

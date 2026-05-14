@@ -32,7 +32,10 @@ import {
   AccountDialogFormActions,
   PortfolioValuationBasisHelp,
 } from './account-detail-section-primitives';
-import { getPortfolioValuationFormCopy } from './account-detail-copy';
+import {
+  getAccountDetailSubjectCopy,
+  getPortfolioValuationFormCopy,
+} from './account-detail-copy';
 import { type PortfolioValuationFormState } from './portfolio-valuation-form-state';
 
 const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
@@ -96,6 +99,7 @@ export function AddPortfolioValuationForm({
     ? positions
     : positionsWithCurrentHolding;
   const valuationCopy = getPortfolioValuationFormCopy(accountKind);
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const displayedCashPositionsCount = displayedPositions.filter(
     (position) => position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash,
@@ -194,8 +198,13 @@ export function AddPortfolioValuationForm({
             className="rounded-xl"
             description={getUnheldPositionsWarningDescription(
               unheldPositions.length,
+              subjectCopy.singular,
+              subjectCopy.plural,
             )}
-            title="Positions vendues ou soldées"
+            title={formatUnheldPositionsWarningTitle(
+              subjectCopy.singular,
+              subjectCopy.capitalizedPlural,
+            )}
             variant="warning"
           />
         ) : null}
@@ -210,7 +219,10 @@ export function AddPortfolioValuationForm({
             />
             <span className="grid gap-1">
               <span className="font-medium">
-                Inclure les positions vendues ou soldées
+                {formatIncludeUnheldPositionsLabel(
+                  subjectCopy.singular,
+                  subjectCopy.plural,
+                )}
               </span>
               <span className="text-muted-foreground">
                 {valuationCopy.includeUnheldDescription}
@@ -326,12 +338,43 @@ function shouldShowPositionByDefault(
   return Number(position.holdingValue) > 0;
 }
 
-function getUnheldPositionsWarningDescription(positionCount: number) {
+function getUnheldPositionsWarningDescription(
+  positionCount: number,
+  singular: string,
+  plural: string,
+) {
   if (positionCount === 1) {
-    return "1 position vendue ou soldée d'après les opérations enregistrées est masquée par défaut. Si elle ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des positions.";
+    if (singular === 'position') {
+      return "1 position vendue ou soldée d'après les opérations enregistrées est masquée par défaut. Si elle ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des positions.";
+    }
+
+    return `1 ${singular} vendu ou soldé d'après les opérations enregistrées est masqué par défaut. S’il ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des ${plural}.`;
   }
 
-  return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
+  if (singular === 'position') {
+    return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
+  }
+
+  return `${positionCount} ${plural} vendus ou soldés d'après les opérations enregistrées sont masqués par défaut. S’ils ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des ${plural}.`;
+}
+
+function formatUnheldPositionsWarningTitle(
+  singular: string,
+  capitalizedPlural: string,
+) {
+  if (singular === 'position') {
+    return 'Positions vendues ou soldées';
+  }
+
+  return `${capitalizedPlural} vendus ou soldés`;
+}
+
+function formatIncludeUnheldPositionsLabel(singular: string, plural: string) {
+  if (singular === 'position') {
+    return 'Inclure les positions vendues ou soldées';
+  }
+
+  return `Inclure les ${plural} vendus ou soldés`;
 }
 
 function shouldShowUnheldStatus(position: PortfolioPositionHoldingSummary) {

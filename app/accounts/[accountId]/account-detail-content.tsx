@@ -59,6 +59,7 @@ export function AccountDetailContent({
 
   return (
     <AccountDetailTabs
+      accountKind={accountKind}
       positions={
         <PositionsSection
           accountId={accountId}

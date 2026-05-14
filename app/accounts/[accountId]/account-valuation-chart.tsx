@@ -110,6 +110,7 @@ export function AccountValuationChart({
   const latestPoint = chartData.at(-1);
   const latestUnfilteredPoint = timeline.at(0);
   const chartCopy = getAccountValuationChartCopy(accountKind);
+  const chartConfig = getAccountValuationChartConfig(chartCopy);
   const hasIncompleteCoverage = chartData.some(
     (point) => !point.valuationCoverage.isComplete,
   );
@@ -164,7 +165,7 @@ export function AccountValuationChart({
 
       {latestPoint ? (
         <MoneyLineChartFrame
-          config={accountValuationChartConfig}
+          config={chartConfig}
           currency={currency}
           data={chartData}
         >
@@ -193,7 +194,7 @@ export function AccountValuationChart({
                 dot={false}
                 {...getLineHoverProps('positionValueTotal')}
                 isAnimationActive={false}
-                name="Positions"
+                name={chartCopy.breakdownLabel}
                 stroke="var(--color-positionValueTotal)"
                 strokeDasharray="4 6"
                 type={MONEY_LINE_CHART_LINE_TYPE}
@@ -272,7 +273,7 @@ function AccountValuationChartLegend({
         <>
           <MoneyChartLegendItem
             color={POSITION_VALUE_CHART_COLOR}
-            label="Positions"
+            label={chartCopy.breakdownLabel}
             dashed
           />
           <MoneyChartLegendItem
@@ -327,7 +328,7 @@ function AccountValuationTooltip({
           <>
             <TooltipMetric
               color="var(--color-positionValueTotal)"
-              label="Positions"
+              label={chartCopy.breakdownLabel}
               value={formatMoneyChartCurrency(
                 point.positionValueTotal.toFixed(2),
                 currency,
@@ -429,6 +430,7 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
 
   if (subjectCopy.singular === 'solde') {
     return {
+      breakdownLabel: subjectCopy.capitalizedPlural,
       emptyChartDescription:
         'Le graphique apparaîtra dès qu’un premier solde sera disponible.',
       emptyDescription:
@@ -442,6 +444,7 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
 
   if (subjectCopy.singular === 'support') {
     return {
+      breakdownLabel: subjectCopy.capitalizedPlural,
       emptyChartDescription:
         'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
       emptyDescription:
@@ -455,6 +458,7 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
   }
 
   return {
+    breakdownLabel: subjectCopy.capitalizedPlural,
     emptyChartDescription:
       'Le graphique apparaîtra dès qu’un premier point de valorisation sera disponible.',
     emptyDescription:
@@ -465,4 +469,20 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
     title: 'Évolution du compte',
     totalLabel: 'Total du compte',
   };
+}
+
+function getAccountValuationChartConfig(
+  chartCopy: ReturnType<typeof getAccountValuationChartCopy>,
+) {
+  return {
+    ...accountValuationChartConfig,
+    totalValue: {
+      ...accountValuationChartConfig.totalValue,
+      label: chartCopy.totalLabel,
+    },
+    positionValueTotal: {
+      ...accountValuationChartConfig.positionValueTotal,
+      label: chartCopy.breakdownLabel,
+    },
+  } satisfies ChartConfig;
 }

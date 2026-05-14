@@ -28,8 +28,10 @@ const PORTFOLIO_POSITION_LABEL_PLACEHOLDERS = {
  */
 export type AccountDetailSubjectCopy = {
   archivedLabel: string;
+  capitalizedPlural: string;
   emptyTitle: string;
   fieldLabel: string;
+  plural: string;
   positionColumnLabel: string;
   rowHeaderLabel: string;
   singular: string;
@@ -49,8 +51,10 @@ export function getAccountDetailSubjectCopy(
   if (behavior.presentationFamily === 'balance') {
     return {
       archivedLabel: 'Solde archivé',
+      capitalizedPlural: 'Soldes',
       emptyTitle: 'Aucun solde disponible',
       fieldLabel: 'Solde concerné',
+      plural: 'soldes',
       positionColumnLabel: 'Solde',
       rowHeaderLabel: 'Solde',
       singular: 'solde',
@@ -60,8 +64,10 @@ export function getAccountDetailSubjectCopy(
   if (behavior.presentationFamily === 'support') {
     return {
       archivedLabel: 'Support archivé',
+      capitalizedPlural: 'Supports',
       emptyTitle: 'Aucun support disponible',
       fieldLabel: 'Support concerné',
+      plural: 'supports',
       positionColumnLabel: 'Support',
       rowHeaderLabel: 'Support',
       singular: 'support',
@@ -70,8 +76,10 @@ export function getAccountDetailSubjectCopy(
 
   return {
     archivedLabel: 'Position archivée',
+    capitalizedPlural: 'Positions',
     emptyTitle: 'Aucune position disponible',
     fieldLabel: 'Position concernée',
+    plural: 'positions',
     positionColumnLabel: 'Position',
     rowHeaderLabel: 'Position',
     singular: 'position',

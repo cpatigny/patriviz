@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
@@ -11,6 +12,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world', 'position-euro']}
         timeline={accountTimelineFixture}
@@ -29,6 +31,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world']}
         timeline={accountTimelineFixture}
@@ -42,6 +45,7 @@ describe('AccountPositionValuationChart', () => {
   it('shows an empty chart state when active positions have no valuations', () => {
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world']}
         timeline={[]}
@@ -59,6 +63,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world', 'position-euro']}
         timeline={gappedAccountTimelineFixture}
@@ -73,6 +78,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world', 'position-euro']}
         timeline={oldGappedAccountTimelineFixture}
@@ -91,6 +97,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={['position-world', 'position-later']}
         timeline={laterPositionAccountTimelineFixture}
@@ -105,6 +112,7 @@ describe('AccountPositionValuationChart', () => {
 
     render(
       <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
         currency="EUR"
         positionIds={[
           'position-1',
@@ -129,6 +137,25 @@ describe('AccountPositionValuationChart', () => {
     fireEvent.click(screen.getByText('Position 6'));
 
     expect(screen.getAllByText('Position 6').length).toBeGreaterThan(0);
+  });
+
+  it('uses support wording for amount-based wrappers', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        positionIds={['position-world', 'position-euro']}
+        timeline={accountTimelineFixture}
+      />,
+    );
+
+    expect(screen.getByText('Valorisation par support')).toBeInTheDocument();
+    expect(screen.getByText('Supports suivis')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Évolution individuelle des supports valorisés/i),
+    ).toBeInTheDocument();
   });
 });
 
