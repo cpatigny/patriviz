@@ -4,7 +4,7 @@
  * @fileoverview Drawer explaining position allocation and performance indicators.
  */
 
-import { CircleQuestionMark, X } from 'lucide-react';
+import { BookOpenText, X } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -16,63 +16,99 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 const POSITION_INDICATOR_DETAILS = [
   {
     label: 'Poids',
+    fullName: 'Poids dans la poche investie valorisée',
     purpose:
-      'Mesure la part de cette position dans la dernière valorisation totale du compte.',
+      'Mesure la concentration de cette ligne par rapport aux autres positions valorisées du compte, liquidités exclues.',
     reading:
-      'Un poids de 25 % signifie qu’un quart du compte dépend de cette ligne.',
+      'Plus le poids est élevé, plus une variation de cette position influence la valeur investie du compte. C’est un indicateur de répartition et de concentration, pas de performance.',
+    example:
+      'Si les positions valorisées totalisent 20 000 € et que cette ligne vaut 5 000 €, son poids est de 25 %.',
     caveat:
-      'Le chiffre dépend de la dernière valorisation saisie. Si une position n’a pas de valeur récente, le poids peut être absent.',
+      'Le chiffre exclut les liquidités et dépend des dernières valorisations saisies. Si une position n’a pas de valeur récente, le poids peut être absent.',
   },
   {
     label: 'PRU',
+    fullName: 'Prix de revient unitaire',
     purpose:
-      'Prix de revient unitaire moyen des titres encore détenus, calculé à partir des achats et ventes connus.',
+      'Indique le coût moyen d’acquisition d’une unité encore détenue, calculé à partir des achats et ventes connus.',
     reading:
-      'Il sert surtout à comparer le coût moyen d’achat avec la valeur actuelle ou le prix de marché.',
+      'Il sert à comparer votre prix moyen d’entrée avec la valeur actuelle. Si la valeur actuelle est au-dessus du PRU, la position est en plus-value latente avant fiscalité et frais non modélisés.',
+    example:
+      'Si vous avez acheté 10 titres à 100 € puis 10 titres à 200 €, le PRU est de 150 € par titre avant frais et ventes partielles.',
     caveat:
       'Il n’est pas affiché pour les supports suivis uniquement en montant, car il n’y a pas de quantité unitaire fiable.',
   },
   {
     label: 'TWR',
+    fullName: 'Time Weighted Return',
     purpose:
-      'Performance du support en neutralisant l’effet des versements et retraits.',
+      'Mesure la performance du support en découpant l’historique entre les flux, puis en chaînant les performances de chaque période.',
     reading:
-      'C’est l’indicateur le plus utile pour comparer deux supports entre eux, même si les montants investis sont différents.',
+      'Il neutralise le calendrier de vos apports et retraits. C’est donc l’indicateur le plus adapté pour comparer deux supports, car il mesure surtout ce que le support a produit.',
+    example:
+      'Si un support passe de 1 000 € à 1 100 €, puis que vous ajoutez 900 €, sa valeur devient 2 000 €. Le gain du support reste +10 % : le TWR ignore l’apport de 900 €.',
     caveat:
       'Il demande des valorisations cohérentes dans le temps. Avec trop peu d’historique, le calcul reste vide.',
   },
   {
     label: 'TRI',
+    fullName: 'Taux de rendement interne',
     purpose:
-      'Rendement annualisé personnel, calculé avec les dates exactes des achats, ventes, revenus et la dernière valorisation.',
+      'Mesure votre rendement annualisé personnel en tenant compte des montants investis, des retraits, des revenus, de la dernière valorisation et surtout de leurs dates.',
     reading:
-      'Il répond plutôt à la question : “combien cette position m’a rapporté selon mon calendrier d’investissement ?”.',
+      'Il répond à la question : “à quel taux annuel équivalent mes flux auraient-ils produit la valeur actuelle ?”. Il dépend donc fortement du moment où vous avez investi ou vendu.',
+    example:
+      'Si vous investissez 1 000 € le 1er janvier et que la position vaut 1 100 € un an plus tard, le TRI est proche de 10 %. Si les 1 000 € ont été investis seulement un mois avant la valorisation, le TRI annualisé devient beaucoup plus élevé.',
     caveat:
-      'Il peut différer fortement du TWR si les achats ou ventes ont eu lieu à des moments très différents.',
+      'Il peut différer fortement du TWR si les achats ou ventes ont eu lieu à des moments très différents. Comme il est annualisé, un historique inférieur à un an peut produire des valeurs très élevées ou peu représentatives.',
   },
 ] as const;
+
+type PositionIndicatorLabel =
+  (typeof POSITION_INDICATOR_DETAILS)[number]['label'];
+
+type PositionIndicatorsHelpDrawerProps = {
+  indicator?: PositionIndicatorLabel;
+  triggerVariant?: 'button' | 'icon';
+};
 
 /**
  * Opens a readable side drawer with detailed explanations for position metrics.
  *
+ * @param props Optional focused indicator and trigger style.
  * @returns Drawer trigger and content for position indicator education.
  */
-export function PositionIndicatorsHelpDrawer() {
+export function PositionIndicatorsHelpDrawer({
+  indicator,
+  triggerVariant = 'button',
+}: PositionIndicatorsHelpDrawerProps) {
+  const isIconTrigger = triggerVariant === 'icon';
+  const details = getPositionIndicatorDetails(indicator);
+  const drawerTitle = getDrawerTitle(indicator);
+  const drawerDescription = getDrawerDescription(indicator, details[0]);
+  const framedDetails = !indicator;
+
   return (
     <Drawer direction="right">
       <DrawerTrigger
+        aria-label={isIconTrigger ? `Comprendre ${indicator}` : undefined}
         className={cn(
-          buttonVariants({ variant: 'surfaceGhost', size: 'sm' }),
-          'text-muted-foreground',
+          isIconTrigger
+            ? 'inline rounded-sm text-[0.68rem] font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60'
+            : buttonVariants({ variant: 'surfaceGhost', size: 'sm' }),
+          !isIconTrigger && 'text-muted-foreground',
         )}
       >
-        <CircleQuestionMark aria-hidden="true" className="size-3.5" />
-        Comprendre les indicateurs
+        {isIconTrigger ? null : (
+          <BookOpenText aria-hidden="true" className="size-3.5" />
+        )}
+        {isIconTrigger ? 'aide' : 'Comprendre les indicateurs'}
       </DrawerTrigger>
       <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
         <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
@@ -82,13 +118,10 @@ export function PositionIndicatorsHelpDrawer() {
                 Positions
               </p>
               <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
-                Comprendre les indicateurs
+                {drawerTitle}
               </DrawerTitle>
               <DrawerDescription className="leading-6 text-muted-foreground">
-                Ces calculs aident à lire la composition, le coût de revient et
-                la performance d’une position. Ils ne remplacent pas les valeurs
-                saisies : ils les interprètent à partir de l’historique
-                disponible.
+                {drawerDescription}
               </DrawerDescription>
             </div>
             <DrawerClose
@@ -99,48 +132,130 @@ export function PositionIndicatorsHelpDrawer() {
             </DrawerClose>
           </div>
         </DrawerHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-          <div className="mb-5 rounded-lg border border-border/80 bg-app-fill px-4 py-4 text-sm leading-6 text-muted-foreground">
-            <p>
-              En pratique, comparez les supports avec le TWR, regardez votre
-              expérience personnelle avec le TRI, puis utilisez le PRU et le
-              poids pour comprendre le risque et le point d’entrée.
-            </p>
-          </div>
-          <div className="space-y-4">
-            {POSITION_INDICATOR_DETAILS.map((detail) => (
-              <article
+        <ScrollArea
+          className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+          contentClassName="min-w-0 px-5 py-5"
+          viewportClassName="pr-5"
+        >
+          {framedDetails ? <PositionIndicatorsSummaryPanel /> : null}
+          <div className={cn(framedDetails ? 'space-y-5' : 'space-y-0')}>
+            {details.map((detail) => (
+              <PositionIndicatorDetailPanel
                 key={detail.label}
-                className="rounded-lg border border-border/80 bg-card/60 px-4 py-4"
-              >
-                <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
-                  {detail.label}
-                </h3>
-                <dl className="mt-3 space-y-3 text-sm leading-6">
-                  <div>
-                    <dt className="font-medium text-zinc-200">
-                      À quoi ça sert
-                    </dt>
-                    <dd className="text-muted-foreground">{detail.purpose}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-zinc-200">
-                      Comment le lire
-                    </dt>
-                    <dd className="text-muted-foreground">{detail.reading}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium text-zinc-200">
-                      Quand rester prudent
-                    </dt>
-                    <dd className="text-muted-foreground">{detail.caveat}</dd>
-                  </div>
-                </dl>
-              </article>
+                detail={detail}
+                framed={framedDetails}
+              />
             ))}
           </div>
-        </div>
+          <ScrollBar />
+        </ScrollArea>
       </DrawerContent>
     </Drawer>
   );
+}
+
+function PositionIndicatorsSummaryPanel() {
+  return (
+    <div className="mb-5 rounded-lg border border-app-accent/30 bg-app-accent-muted/15 px-4 py-4 text-sm leading-6 text-muted-foreground">
+      <p className="font-medium text-zinc-100">
+        Lecture rapide des indicateurs
+      </p>
+      <p className="mt-2">
+        Comparez les supports avec le TWR, regardez votre expérience personnelle
+        avec le TRI, puis utilisez le PRU et le poids pour comprendre le risque
+        et le point d’entrée.
+      </p>
+    </div>
+  );
+}
+
+function PositionIndicatorDetailPanel({
+  detail,
+  framed,
+}: {
+  detail: (typeof POSITION_INDICATOR_DETAILS)[number];
+  framed: boolean;
+}) {
+  const content = (
+    <>
+      <div
+        className={cn(
+          framed ? 'border-b border-border/70 bg-app-fill px-4 py-3' : 'pb-4',
+        )}
+      >
+        <h3 className="text-lg font-semibold tracking-tight text-zinc-100">
+          {detail.label}
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">{detail.fullName}</p>
+      </div>
+      <dl
+        className={cn(
+          'space-y-4 text-sm leading-6',
+          framed ? 'px-4 py-4' : 'pt-1',
+        )}
+      >
+        <div>
+          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+            À quoi ça sert
+          </dt>
+          <dd className="mt-1 text-muted-foreground">{detail.purpose}</dd>
+        </div>
+        <div>
+          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+            Comment le lire
+          </dt>
+          <dd className="mt-1 text-muted-foreground">{detail.reading}</dd>
+        </div>
+        <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-3 py-3">
+          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+            Exemple
+          </dt>
+          <dd className="mt-1 text-zinc-200">{detail.example}</dd>
+        </div>
+        <div>
+          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+            Quand rester prudent
+          </dt>
+          <dd className="mt-1 text-muted-foreground">{detail.caveat}</dd>
+        </div>
+      </dl>
+    </>
+  );
+
+  if (!framed) {
+    return <article>{content}</article>;
+  }
+
+  return (
+    <article className="overflow-hidden rounded-lg border border-border/80 bg-card/60">
+      {content}
+    </article>
+  );
+}
+
+function getPositionIndicatorDetails(
+  indicator: PositionIndicatorLabel | undefined,
+) {
+  if (!indicator) {
+    return POSITION_INDICATOR_DETAILS;
+  }
+
+  return POSITION_INDICATOR_DETAILS.filter(
+    (detail) => detail.label === indicator,
+  );
+}
+
+function getDrawerTitle(indicator: PositionIndicatorLabel | undefined) {
+  return indicator ? `Comprendre ${indicator}` : 'Comprendre les indicateurs';
+}
+
+function getDrawerDescription(
+  indicator: PositionIndicatorLabel | undefined,
+  focusedDetail: (typeof POSITION_INDICATOR_DETAILS)[number] | undefined,
+) {
+  if (indicator && focusedDetail) {
+    return focusedDetail.purpose;
+  }
+
+  return 'Ces calculs aident à lire la composition, le coût de revient et la performance d’une position. Ils ne remplacent pas les valeurs saisies : ils les interprètent à partir de l’historique disponible.';
 }

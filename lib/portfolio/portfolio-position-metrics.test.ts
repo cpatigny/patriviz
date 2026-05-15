@@ -14,13 +14,13 @@ import type {
 import { calculatePortfolioPositionMetrics } from './portfolio-position-metrics';
 
 describe('portfolio position metrics', () => {
-  it('calculates position weight from the latest valuation and account total', () => {
+  it('calculates position weight from active position valuations only', () => {
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      accountTotalValue: '10000.00',
       positions: [
         createPosition({ id: 'position-1' }),
         createPosition({ id: 'position-2' }),
+        createPosition({ id: 'position-3' }),
       ],
       transactions: [],
       valuationSnapshots: [
@@ -36,45 +36,60 @@ describe('portfolio position metrics', () => {
           value: '2500.00',
           valuedAt: new Date('2026-02-01T00:00:00.000Z'),
         }),
+        createValuation({
+          id: 'position-2-latest',
+          portfolioPositionId: 'position-2',
+          value: '2500.00',
+          valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+        }),
       ],
     });
 
-    expect(metrics.get('position-1')?.weight).toBe(0.25);
-    expect(metrics.get('position-2')?.weight).toBeNull();
+    expect(metrics.get('position-1')?.weight).toBe(0.5);
+    expect(metrics.get('position-2')?.weight).toBe(0.5);
+    expect(metrics.get('position-3')?.weight).toBeNull();
   });
 
-  it('does not calculate position weight when the account total is missing or zero', () => {
+  it('does not calculate position weight for single-balance or archived positions', () => {
     const position = createPosition({ id: 'position-1' });
+    const archivedPosition = createPosition({
+      id: 'position-archived',
+      isArchived: true,
+    });
     const valuation = createValuation({
       portfolioPositionId: position.id,
+      value: '2500.00',
+    });
+    const archivedValuation = createValuation({
+      id: 'archived-valuation',
+      portfolioPositionId: archivedPosition.id,
       value: '2500.00',
     });
 
     expect(
       calculatePortfolioPositionMetrics({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        accountTotalValue: null,
+        accountKind: PORTFOLIO_ACCOUNT_KINDS.livretA,
         positions: [position],
         transactions: [],
         valuationSnapshots: [valuation],
       }).get(position.id)?.weight,
     ).toBeNull();
-    expect(
-      calculatePortfolioPositionMetrics({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        accountTotalValue: '0.00',
-        positions: [position],
-        transactions: [],
-        valuationSnapshots: [valuation],
-      }).get(position.id)?.weight,
-    ).toBeNull();
+
+    const archivedMetrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      positions: [position, archivedPosition],
+      transactions: [],
+      valuationSnapshots: [valuation, archivedValuation],
+    });
+
+    expect(archivedMetrics.get(position.id)?.weight).toBe(1);
+    expect(archivedMetrics.get(archivedPosition.id)?.weight).toBeNull();
   });
 
   it('calculates PRU for quantity-tracked holdings after buys and partial sells', () => {
     const position = createPosition({ id: 'position-1' });
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      accountTotalValue: '3000.00',
       positions: [position],
       transactions: [
         createTransaction({
@@ -114,7 +129,6 @@ describe('portfolio position metrics', () => {
     const seededPosition = createPosition({ id: 'seeded-position' });
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
-      accountTotalValue: '10000.00',
       positions: [support, seededPosition],
       transactions: [
         createTransaction({
@@ -140,7 +154,6 @@ describe('portfolio position metrics', () => {
     const position = createPosition({ id: 'position-1' });
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      accountTotalValue: '1800.00',
       positions: [position],
       transactions: [
         createTransaction({
@@ -178,7 +191,6 @@ describe('portfolio position metrics', () => {
     const position = createPosition({ id: 'position-1' });
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      accountTotalValue: '1200.00',
       positions: [position],
       transactions: [],
       valuationSnapshots: [
@@ -364,7 +376,6 @@ describe('portfolio position metrics', () => {
     const secondPosition = createPosition({ id: 'position-2' });
     const metrics = calculatePortfolioPositionMetrics({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-      accountTotalValue: '3000.00',
       positions: [firstPosition, secondPosition],
       transactions: [
         createTransaction({

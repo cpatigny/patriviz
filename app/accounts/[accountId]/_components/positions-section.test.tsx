@@ -333,6 +333,9 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('PRU');
     expect(document.body).toHaveTextContent('TWR');
     expect(document.body).toHaveTextContent('TRI');
+    expect(
+      screen.getAllByRole('button', { name: 'Comprendre Poids' }).length,
+    ).toBeGreaterThan(0);
     expect(document.body).toHaveTextContent('25 %');
     expect(document.body).toHaveTextContent('150,00 €');
     expect(document.body).toHaveTextContent('+40 %');
@@ -341,7 +344,7 @@ describe('PositionsSection', () => {
       screen.getByRole('cell', {
         name: (name) =>
           normalizeRenderedText(name).includes(
-            '2 500,00 € 02/05/2026 Poids 25 %',
+            '2 500,00 € 02/05/2026 Poids aide 25 %',
           ),
       }),
     ).toBeInTheDocument();
@@ -413,8 +416,71 @@ describe('PositionsSection', () => {
         /comparez les supports avec le TWR, regardez votre expérience personnelle avec le TRI/i,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Prix de revient unitaire')).toBeInTheDocument();
     expect(
-      screen.getByText(/Prix de revient unitaire moyen/i),
+      screen.getByText(/10 titres à 100 € puis 10 titres à 200 €/i),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the indicator drawer from technical metric labels', async () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-stock',
+              {
+                portfolioPositionId: 'position-stock',
+                value: '2500.00',
+                valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+              },
+            ],
+          ])
+        }
+        positionMetrics={
+          new Map([
+            [
+              'position-stock',
+              {
+                averageCost: 150,
+                internalRateOfReturn: 0.1,
+                portfolioPositionId: 'position-stock',
+                timeWeightedReturn: 0.4,
+                weight: 1,
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+        ]}
+      />,
+    );
+
+    const pruHelpButton = screen.getAllByRole('button', {
+      name: 'Comprendre PRU',
+    })[0];
+
+    if (!pruHelpButton) {
+      throw new Error('Missing PRU indicator help button.');
+    }
+
+    fireEvent.click(pruHelpButton);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Comprendre PRU' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Prix de revient unitaire')).toBeInTheDocument();
+    expect(
+      screen.getByText(/10 titres à 100 € puis 10 titres à 200 €/i),
     ).toBeInTheDocument();
   });
 

@@ -600,7 +600,7 @@ function DesktopHoldingMetric({
       {metrics?.averageCost === null ||
       metrics?.averageCost === undefined ? null : (
         <p className="text-xs font-normal text-muted-foreground">
-          PRU{' '}
+          <IndicatorHelpLabel label="PRU" />{' '}
           <span className="font-mono tabular-nums text-zinc-300">
             {formatPositionAverageCost(metrics, currency)}
           </span>
@@ -633,7 +633,7 @@ function DesktopValuationMetric({
       </p>
       {metrics?.weight === null || metrics?.weight === undefined ? null : (
         <p className="text-xs text-muted-foreground">
-          Poids{' '}
+          <IndicatorHelpLabel label="Poids" />{' '}
           <span className="font-mono tabular-nums text-zinc-300">
             {formatPositionWeight(metrics)}
           </span>
@@ -666,16 +666,41 @@ function DesktopPerformanceMetric({
   label,
   value,
 }: {
-  label: string;
+  label: 'TWR' | 'TRI';
   value: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="text-muted-foreground">
+        <IndicatorHelpLabel label={label} />
+      </dt>
       <dd className="font-mono text-sm font-medium tabular-nums text-white">
         {value}
       </dd>
     </div>
+  );
+}
+
+function IndicatorHelpLabel({
+  label,
+}: {
+  label: 'Poids' | 'PRU' | 'TWR' | 'TRI';
+}) {
+  return (
+    <span className="inline-flex items-baseline gap-1.5">
+      <span>{label}</span>
+      <IndicatorHelpTrigger label={label} />
+    </span>
+  );
+}
+
+function IndicatorHelpTrigger({
+  label,
+}: {
+  label: 'Poids' | 'PRU' | 'TWR' | 'TRI';
+}) {
+  return (
+    <PositionIndicatorsHelpDrawer indicator={label} triggerVariant="icon" />
   );
 }
 
@@ -1013,24 +1038,28 @@ function MobilePositionMetrics({
       <MobileMetricBlock
         align="left"
         description={POSITION_WEIGHT_HELP}
+        indicator="Poids"
         label="Poids"
         value={formatPositionWeight(metrics)}
       />
       <MobileMetricBlock
         align="right"
         description={POSITION_AVERAGE_COST_HELP}
+        indicator="PRU"
         label="PRU"
         value={formatPositionAverageCost(metrics, currency)}
       />
       <MobileMetricBlock
         align="left"
         description={POSITION_TWR_HELP}
+        indicator="TWR"
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
       <MobileMetricBlock
         align="right"
         description={POSITION_IRR_HELP}
+        indicator="TRI"
         label="TRI"
         value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
       />
@@ -1041,11 +1070,13 @@ function MobilePositionMetrics({
 function MobileMetricBlock({
   align,
   description,
+  indicator,
   label,
   value,
 }: {
   align: 'left' | 'right';
   description: string;
+  indicator?: 'Poids' | 'PRU' | 'TWR' | 'TRI';
   label: string;
   value: ReactNode;
 }) {
@@ -1058,7 +1089,11 @@ function MobileMetricBlock({
         )}
       >
         <span>{label}</span>
-        <HelpPopover label={label} description={description} />
+        {indicator ? (
+          <IndicatorHelpTrigger label={indicator} />
+        ) : (
+          <HelpPopover label={label} description={description} />
+        )}
       </dt>
       <dd className="text-sm font-medium text-white">{value}</dd>
     </div>
@@ -1125,11 +1160,14 @@ function PositionIdentityMetadata({
   ].filter(isPositionMetadataItem);
 
   return (
-    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <dl className="space-y-1 text-xs text-muted-foreground">
       {metadataItems.map((item) => (
-        <div key={item.label} className="inline-flex gap-1">
-          <dt>{item.label}</dt>
-          <dd className="text-zinc-300">{item.value}</dd>
+        <div
+          key={item.label}
+          className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2"
+        >
+          <dt className="whitespace-nowrap">{item.label}</dt>
+          <dd className="min-w-0 text-zinc-300">{item.value}</dd>
         </div>
       ))}
     </dl>

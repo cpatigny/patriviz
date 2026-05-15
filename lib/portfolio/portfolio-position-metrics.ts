@@ -11,6 +11,7 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
+import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 import {
   calculatePortfolioAccountPositionCostBasis,
   isHeldCostBasis,
@@ -34,10 +35,9 @@ export type PortfolioPositionMetricsSummary = {
 
 type CalculatePortfolioPositionMetricsInput = {
   accountKind: PortfolioAccountKind;
-  accountTotalValue?: string | null;
   positions: readonly Pick<
     PortfolioPositionSummary,
-    'assetType' | 'id' | 'label'
+    'assetType' | 'id' | 'isArchived' | 'label'
   >[];
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
@@ -51,13 +51,12 @@ type PositionCashFlow = {
 /**
  * Calculates display-ready numeric metrics for each position in one account.
  *
- * @param input Account positions, transactions, latest total value, and
- * valuation snapshots used to derive allocation, PRU, TWR, and TRI.
+ * @param input Account positions, transactions, and valuation snapshots used
+ * to derive allocation, PRU, TWR, and TRI.
  * @returns Metrics keyed by position id in a stable map.
  */
 export function calculatePortfolioPositionMetrics({
   accountKind,
-  accountTotalValue,
   positions,
   transactions,
   valuationSnapshots,
@@ -72,9 +71,14 @@ export function calculatePortfolioPositionMetrics({
     positions,
     transactions,
   );
-  const accountTotalValueCents = accountTotalValue
-    ? moneyAmountToCents(accountTotalValue)
-    : 0;
+  const positionValueTotalCents = isSingleBalancePortfolioAccountKind(
+    accountKind,
+  )
+    ? 0
+    : calculateActivePositionValueTotalCents(
+        positions,
+        latestValuationsByPositionId,
+      );
   const metricsByPositionId = new Map<
     string,
     PortfolioPositionMetricsSummary
@@ -99,22 +103,47 @@ export function calculatePortfolioPositionMetrics({
         positionTransactions,
         positionValuations,
       ),
-      weight: calculatePositionWeight(latestValuation, accountTotalValueCents),
+      weight: calculatePositionWeight(
+        position,
+        latestValuation,
+        positionValueTotalCents,
+      ),
     });
   }
 
   return metricsByPositionId;
 }
 
-function calculatePositionWeight(
-  latestValuation: PortfolioValuationSnapshotSummary | undefined,
-  accountTotalValueCents: number,
+function calculateActivePositionValueTotalCents(
+  positions: readonly Pick<PortfolioPositionSummary, 'id' | 'isArchived'>[],
+  latestValuationsByPositionId: ReadonlyMap<
+    string,
+    PortfolioValuationSnapshotSummary
+  >,
 ) {
-  if (!latestValuation || accountTotalValueCents <= 0) {
+  return positions.reduce((total, position) => {
+    if (position.isArchived) {
+      return total;
+    }
+
+    const latestValuation = latestValuationsByPositionId.get(position.id);
+
+    return latestValuation
+      ? total + moneyAmountToCents(latestValuation.value)
+      : total;
+  }, 0);
+}
+
+function calculatePositionWeight(
+  position: Pick<PortfolioPositionSummary, 'isArchived'>,
+  latestValuation: PortfolioValuationSnapshotSummary | undefined,
+  positionValueTotalCents: number,
+) {
+  if (position.isArchived || !latestValuation || positionValueTotalCents <= 0) {
     return null;
   }
 
-  return moneyAmountToCents(latestValuation.value) / accountTotalValueCents;
+  return moneyAmountToCents(latestValuation.value) / positionValueTotalCents;
 }
 
 function calculateAverageCost(costBasis: PortfolioPositionCostBasis | null) {

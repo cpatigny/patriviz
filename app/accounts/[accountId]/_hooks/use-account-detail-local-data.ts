@@ -80,18 +80,11 @@ export function useAccountDetailLocalData({
     () =>
       calculatePortfolioPositionMetrics({
         accountKind,
-        accountTotalValue: accountValuationTimeline[0]?.totalValue ?? null,
         positions: positionShells,
         transactions,
         valuationSnapshots,
       }),
-    [
-      accountKind,
-      accountValuationTimeline,
-      positionShells,
-      transactions,
-      valuationSnapshots,
-    ],
+    [accountKind, positionShells, transactions, valuationSnapshots],
   );
   const activePositionShells = useMemo(
     () => positionShells.filter((position) => !position.isArchived),
