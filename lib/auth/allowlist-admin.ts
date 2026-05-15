@@ -36,6 +36,7 @@ export const CREATE_ALLOWLIST_ENTRY_ERRORS = {
 
 export const REMOVE_ALLOWLIST_ENTRY_ERRORS = {
   notFound: 'not_found',
+  selfRemoval: 'self_removal',
 } as const;
 
 type CreateAllowlistEntryErrorCode =
@@ -159,9 +160,10 @@ export async function createAllowlistEntry(
  */
 export async function removeAllowlistEntry(
   repository: AllowlistRepository,
-  input: { id?: string | null },
+  input: { id?: string | null; currentAdminEmail?: string | null },
 ): Promise<RemoveAllowlistEntryResult> {
   const id = input.id?.trim() ?? '';
+  const currentAdminEmail = normalizeEmail(input.currentAdminEmail);
 
   if (!id) {
     return {
@@ -176,6 +178,13 @@ export async function removeAllowlistEntry(
     return {
       ok: false,
       code: REMOVE_ALLOWLIST_ENTRY_ERRORS.notFound,
+    };
+  }
+
+  if (currentAdminEmail && existingEntry.email === currentAdminEmail) {
+    return {
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.selfRemoval,
     };
   }
 

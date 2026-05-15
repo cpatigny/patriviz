@@ -233,6 +233,22 @@ describe('allowlist auth integration', () => {
     );
   });
 
+  it('keeps the current admin allowlist entry during removal', async () => {
+    const seededEntry = await seedAllowedUser(adminEmail, 'Owner access');
+
+    await expect(
+      removeAllowlistEntry(createAllowlistAdminDb(), {
+        currentAdminEmail: ' Owner@Example.com ',
+        id: seededEntry.id,
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.selfRemoval,
+    });
+
+    await expect(countAllowedUsersByEmail(adminEmail)).resolves.toBe(1);
+  });
+
   it('reports when an allowlist entry is already missing during removal', async () => {
     await expect(
       removeAllowlistEntry(createAllowlistAdminDb(), {

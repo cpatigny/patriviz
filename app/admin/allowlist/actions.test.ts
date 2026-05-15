@@ -25,6 +25,7 @@ type RemoveAllowlistRepositoryResult =
   | { ok: false; code: string }
   | { ok: true; entry: { email: string } };
 type RemovePrismaAllowlistEntryMock = (input: {
+  currentAdminEmail?: string | null;
   id?: string | null;
 }) => Promise<RemoveAllowlistRepositoryResult>;
 
@@ -48,6 +49,10 @@ jest.mock('@/lib/auth/allowlist-admin', () => ({
   CREATE_ALLOWLIST_ENTRY_ERRORS: {
     duplicate: 'duplicate',
     invalidEmail: 'invalid_email',
+  },
+  REMOVE_ALLOWLIST_ENTRY_ERRORS: {
+    notFound: 'not_found',
+    selfRemoval: 'self_removal',
   },
 }));
 
@@ -225,6 +230,34 @@ describe('allowlist admin actions', () => {
     });
   });
 
+  it('returns a dedicated error when an admin tries to remove their own allowlist entry', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'owner@example.com',
+      },
+    });
+    requireAdminAccessMock.mockResolvedValue('ADMIN');
+    removePrismaAllowlistEntryMock.mockResolvedValue({
+      ok: false,
+      code: 'self_removal',
+    });
+
+    const { removeAllowlistEntryAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('entryId', 'owner-entry');
+
+    await expect(
+      removeAllowlistEntryAction(initialRemoveState, formData),
+    ).resolves.toEqual({
+      message: 'Vous ne pouvez pas retirer votre propre accès autorisé',
+      status: 'error',
+    });
+    expect(removePrismaAllowlistEntryMock).toHaveBeenCalledWith({
+      currentAdminEmail: 'owner@example.com',
+      id: 'owner-entry',
+    });
+  });
+
   it('returns a success state after removing an allowlist entry', async () => {
     authMock.mockResolvedValue({
       user: {
@@ -250,6 +283,7 @@ describe('allowlist admin actions', () => {
       status: 'success',
     });
     expect(removePrismaAllowlistEntryMock).toHaveBeenCalledWith({
+      currentAdminEmail: 'owner@example.com',
       id: 'entry-1',
     });
   });

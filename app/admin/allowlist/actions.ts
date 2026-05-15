@@ -5,7 +5,10 @@
  */
 
 import { auth } from '@/auth';
-import { CREATE_ALLOWLIST_ENTRY_ERRORS } from '@/lib/auth/allowlist-admin';
+import {
+  CREATE_ALLOWLIST_ENTRY_ERRORS,
+  REMOVE_ALLOWLIST_ENTRY_ERRORS,
+} from '@/lib/auth/allowlist-admin';
 import { requireAdminAccess } from '@/lib/auth/admin-runtime';
 import {
   actionErrorState,
@@ -125,10 +128,17 @@ export async function removeAllowlistEntryAction(
   }
 
   const result = await removePrismaAllowlistEntry({
+    currentAdminEmail: session?.user?.email ?? null,
     id: parsedFormData.data.entryId,
   });
 
   if (!result.ok) {
+    if (result.code === REMOVE_ALLOWLIST_ENTRY_ERRORS.selfRemoval) {
+      return actionErrorState({
+        message: 'Vous ne pouvez pas retirer votre propre accès autorisé',
+      });
+    }
+
     return actionErrorState({
       message: 'Cette adresse n’est plus présente dans les accès autorisés',
     });

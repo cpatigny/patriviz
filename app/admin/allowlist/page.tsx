@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
+import { normalizeEmail } from '@/lib/auth/email';
 import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 
 import { AddAllowlistEntryDialog } from './add-allowlist-entry-dialog';
@@ -35,6 +36,7 @@ function formatAdminDate(date: Date) {
 
 export default async function AdminAllowlistPage() {
   const user = await requireAuthenticatedAdminAppUser();
+  const currentAdminEmail = normalizeEmail(user.email);
   const entries = await listAllowlistEntries();
 
   return (
@@ -69,7 +71,12 @@ export default async function AdminAllowlistPage() {
                     key={entry.id}
                     value={entry.id}
                     detailLabel="Détails de l’accès"
-                    actions={<RemoveAllowlistEntryButton entryId={entry.id} />}
+                    actions={
+                      <RemoveAllowlistEntryButton
+                        entryId={entry.id}
+                        isCurrentAdminEntry={entry.email === currentAdminEmail}
+                      />
+                    }
                     rowClassName="items-center"
                     summaryClassName="flex min-h-9 items-center"
                     summary={
@@ -147,7 +154,12 @@ export default async function AdminAllowlistPage() {
                         </TableCell>
                         <TableCell className="px-6 py-4 whitespace-nowrap">
                           <div className="flex justify-end">
-                            <RemoveAllowlistEntryButton entryId={entry.id} />
+                            <RemoveAllowlistEntryButton
+                              entryId={entry.id}
+                              isCurrentAdminEntry={
+                                entry.email === currentAdminEmail
+                              }
+                            />
                           </div>
                         </TableCell>
                       </TableRow>

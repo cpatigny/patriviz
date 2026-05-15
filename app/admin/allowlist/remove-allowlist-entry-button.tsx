@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactElement } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Trash2 } from 'lucide-react';
@@ -17,6 +17,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { cn } from '@/lib/utils';
 
@@ -29,9 +34,12 @@ const INITIAL_REMOVE_ALLOWLIST_ENTRY_STATE: RemoveAllowlistEntryState = {
   message: null,
   status: 'idle',
 };
+const SELF_REMOVAL_DISABLED_MESSAGE =
+  'Vous ne pouvez pas retirer votre propre accès autorisé.';
 
 type RemoveAllowlistEntryButtonProps = {
   entryId: string;
+  isCurrentAdminEntry?: boolean;
 };
 
 /**
@@ -39,6 +47,7 @@ type RemoveAllowlistEntryButtonProps = {
  */
 export function RemoveAllowlistEntryButton({
   entryId,
+  isCurrentAdminEntry = false,
 }: RemoveAllowlistEntryButtonProps) {
   const { refresh } = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
@@ -47,6 +56,13 @@ export function RemoveAllowlistEntryButton({
     INITIAL_REMOVE_ALLOWLIST_ENTRY_STATE,
   );
   const open = requestedOpen && state.status !== 'success';
+  const openRemoveDialog = () => {
+    if (isCurrentAdminEntry) {
+      return;
+    }
+
+    setRequestedOpen(true);
+  };
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -55,27 +71,44 @@ export function RemoveAllowlistEntryButton({
     showErrorToast: true,
   });
 
+  const mobileButton = (
+    <button
+      type="button"
+      className={cn(
+        'inline-flex h-7 w-7 items-center justify-center rounded-md bg-app-danger-surface text-app-danger-text transition-colors hover:bg-app-danger-surface-hover hover:text-app-danger-text-hover sm:hidden',
+        isCurrentAdminEntry &&
+          'cursor-not-allowed opacity-55 hover:bg-app-danger-surface hover:text-app-danger-text',
+      )}
+      aria-disabled={isCurrentAdminEntry}
+      aria-label="Supprimer cette adresse autorisée"
+      onClick={openRemoveDialog}
+    >
+      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+    </button>
+  );
+  const desktopButton = (
+    <ActionButton
+      type="button"
+      variant="destructive"
+      size="compact"
+      className={cn(
+        'hidden sm:inline-flex',
+        isCurrentAdminEntry &&
+          'cursor-not-allowed opacity-55 hover:bg-app-danger-surface hover:text-app-danger-text',
+      )}
+      aria-disabled={isCurrentAdminEntry}
+      onClick={openRemoveDialog}
+      iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
+    >
+      Supprimer
+    </ActionButton>
+  );
+
   return (
     <AlertDialog open={open} onOpenChange={setRequestedOpen}>
       <>
-        <button
-          type="button"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-app-danger-surface text-app-danger-text transition-colors hover:bg-app-danger-surface-hover hover:text-app-danger-text-hover sm:hidden"
-          aria-label="Supprimer cette adresse autorisée"
-          onClick={() => setRequestedOpen(true)}
-        >
-          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-        </button>
-        <ActionButton
-          type="button"
-          variant="destructive"
-          size="compact"
-          className="hidden sm:inline-flex"
-          onClick={() => setRequestedOpen(true)}
-          iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
-        >
-          Supprimer
-        </ActionButton>
+        {renderRemoveTrigger(mobileButton, isCurrentAdminEntry)}
+        {renderRemoveTrigger(desktopButton, isCurrentAdminEntry)}
       </>
 
       <AlertDialogContent>
@@ -122,5 +155,21 @@ export function RemoveAllowlistEntryButton({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+function renderRemoveTrigger(
+  button: ReactElement,
+  isCurrentAdminEntry: boolean,
+) {
+  if (!isCurrentAdminEntry) {
+    return button;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent>{SELF_REMOVAL_DISABLED_MESSAGE}</TooltipContent>
+    </Tooltip>
   );
 }

@@ -2,10 +2,12 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   CREATE_ALLOWLIST_ENTRY_ERRORS,
+  REMOVE_ALLOWLIST_ENTRY_ERRORS,
   createAllowlistEntry,
   isValidAllowlistEmail,
   normalizeAllowlistEmail,
   normalizeAllowlistNote,
+  removeAllowlistEntry,
 } from './allowlist-admin';
 
 type AllowlistRepository = Parameters<typeof createAllowlistEntry>[0];
@@ -90,5 +92,44 @@ describe('allowlist admin helpers', () => {
     });
 
     expect(createAllowlistEntrySpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects removing the current admin allowlist entry', async () => {
+    const createAllowlistEntrySpy = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['createAllowlistEntry']
+    >;
+    const findAllowlistEntryByEmail = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryByEmail']
+    >;
+    const deleteAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['deleteAllowlistEntryById']
+    >;
+    const findAllowlistEntryById = jest.fn() as jest.MockedFunction<
+      AllowlistRepository['findAllowlistEntryById']
+    >;
+    findAllowlistEntryById.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'owner-entry',
+    });
+
+    await expect(
+      removeAllowlistEntry(
+        {
+          createAllowlistEntry: createAllowlistEntrySpy,
+          deleteAllowlistEntryById,
+          findAllowlistEntryByEmail,
+          findAllowlistEntryById,
+        },
+        {
+          currentAdminEmail: ' Owner@Example.com ',
+          id: 'owner-entry',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: REMOVE_ALLOWLIST_ENTRY_ERRORS.selfRemoval,
+    });
+
+    expect(deleteAllowlistEntryById).not.toHaveBeenCalled();
   });
 });

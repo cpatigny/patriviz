@@ -82,6 +82,7 @@ export async function createPrismaAllowlistEntry(input: {
  * @returns The normalized service result for remove allowlist entry.
  */
 export async function removePrismaAllowlistEntry(input: {
+  currentAdminEmail?: string | null;
   id?: string | null;
 }): Promise<RemoveAllowlistEntryResult> {
   return removeAllowlistEntry(allowlistRepository, input);
