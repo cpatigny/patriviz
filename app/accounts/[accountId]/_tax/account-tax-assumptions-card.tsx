@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useId, useState, type ReactNode } from 'react';
 import { Save } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
@@ -64,6 +64,7 @@ type AccountTaxAssumptionsCardProps = {
     | 'perDeductedContributionShareBps'
     | 'taxExitMode'
   >;
+  embedded?: boolean;
   readOnly: boolean;
 };
 
@@ -76,6 +77,7 @@ type AccountTaxAssumptionsCardProps = {
  */
 export function AccountTaxAssumptionsCard({
   account,
+  embedded = false,
   readOnly,
 }: AccountTaxAssumptionsCardProps) {
   const support = getPortfolioAccountTaxAssumptionSupport(account.kind);
@@ -90,6 +92,7 @@ export function AccountTaxAssumptionsCard({
       perContributionDeductibilityModes={
         support.perContributionDeductibilityModes
       }
+      embedded={embedded}
       readOnly={readOnly}
       taxExitModes={support.taxExitModes}
     />
@@ -103,6 +106,7 @@ type AccountTaxAssumptionsFormProps = AccountTaxAssumptionsCardProps & {
 
 function AccountTaxAssumptionsForm({
   account,
+  embedded = false,
   perContributionDeductibilityModes,
   readOnly,
   taxExitModes,
@@ -135,104 +139,153 @@ function AccountTaxAssumptionsForm({
 
   useActionStateFeedback(state);
 
-  return (
-    <Card id="tax-assumptions" className="scroll-mt-24 px-6 py-6">
-      <div className="space-y-5">
-        <div className="space-y-2">
-          <CardLabel>Fiscalité</CardLabel>
-          <CardTitle size="lg">Paramètres fiscaux du compte</CardTitle>
-          <CardDescription>
-            Ces paramètres décrivent le mode de sortie prévu pour les
-            estimations fiscales du compte.
-          </CardDescription>
+  const content = (
+    <div className="space-y-5">
+      <AccountTaxAssumptionsHeader embedded={embedded} />
+      <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+        <input type="hidden" name="accountId" value={account.id} />
+        <input type="hidden" name="taxExitMode" value={selectedTaxExitMode} />
+        <input
+          type="hidden"
+          name="perAnnuityType"
+          value={selectedPerAnnuityType}
+        />
+        <input
+          type="hidden"
+          name="perAnnuityStartAge"
+          value={perAnnuityStartAge}
+        />
+        <input
+          type="hidden"
+          name="perContributionDeductibility"
+          value={selectedPerContributionDeductibility}
+        />
+        <input
+          type="hidden"
+          name="perDeductedContributionShare"
+          value={perDeductedContributionShare}
+        />
+
+        <TaxExitModeField
+          disabled={disabled}
+          error={state.taxExitModeError}
+          id={taxExitModeId}
+          modes={taxExitModes}
+          onValueChange={setSelectedTaxExitMode}
+          value={selectedTaxExitMode}
+        />
+
+        <PerContributionDeductibilityField
+          disabled={disabled}
+          error={state.perContributionDeductibilityError}
+          id={perContributionDeductibilityId}
+          modes={perContributionDeductibilityModes}
+          onValueChange={setSelectedPerContributionDeductibility}
+          value={selectedPerContributionDeductibility}
+        />
+
+        <PerDeductedContributionShareField
+          disabled={disabled}
+          error={state.perDeductedContributionShareError ?? null}
+          id={perDeductedContributionShareId}
+          onValueChange={setPerDeductedContributionShare}
+          selectedPerContributionDeductibility={
+            selectedPerContributionDeductibility
+          }
+          value={perDeductedContributionShare}
+        />
+
+        <PerAnnuityAssumptionFields
+          accountKind={account.kind}
+          disabled={disabled}
+          perAnnuityStartAge={perAnnuityStartAge}
+          perAnnuityStartAgeError={state.perAnnuityStartAgeError ?? null}
+          perAnnuityStartAgeId={perAnnuityStartAgeId}
+          perAnnuityType={selectedPerAnnuityType}
+          perAnnuityTypeError={state.perAnnuityTypeError ?? null}
+          perAnnuityTypeId={perAnnuityTypeId}
+          selectedTaxExitMode={selectedTaxExitMode}
+          setPerAnnuityStartAge={setPerAnnuityStartAge}
+          setPerAnnuityType={setSelectedPerAnnuityType}
+        />
+
+        <div className="flex items-end lg:col-span-2">
+          <TaxAssumptionsSubmitButton disabled={disabled} pending={pending} />
         </div>
+      </form>
+    </div>
+  );
 
-        <form action={formAction} className="grid gap-4 lg:grid-cols-2">
-          <input type="hidden" name="accountId" value={account.id} />
-          <input type="hidden" name="taxExitMode" value={selectedTaxExitMode} />
-          <input
-            type="hidden"
-            name="perAnnuityType"
-            value={selectedPerAnnuityType}
-          />
-          <input
-            type="hidden"
-            name="perAnnuityStartAge"
-            value={perAnnuityStartAge}
-          />
-          <input
-            type="hidden"
-            name="perContributionDeductibility"
-            value={selectedPerContributionDeductibility}
-          />
-          <input
-            type="hidden"
-            name="perDeductedContributionShare"
-            value={perDeductedContributionShare}
-          />
+  return (
+    <AccountTaxAssumptionsShell embedded={embedded}>
+      {content}
+    </AccountTaxAssumptionsShell>
+  );
+}
 
-          <TaxExitModeField
-            disabled={disabled}
-            error={state.taxExitModeError}
-            id={taxExitModeId}
-            modes={taxExitModes}
-            onValueChange={setSelectedTaxExitMode}
-            value={selectedTaxExitMode}
-          />
+function AccountTaxAssumptionsShell({
+  children,
+  embedded,
+}: {
+  children: ReactNode;
+  embedded: boolean;
+}) {
+  return (
+    <>
+      {embedded ? (
+        <section id="tax-assumptions" className="scroll-mt-24">
+          {children}
+        </section>
+      ) : (
+        <Card id="tax-assumptions" className="scroll-mt-24 px-6 py-6">
+          {children}
+        </Card>
+      )}
+    </>
+  );
+}
 
-          <PerContributionDeductibilityField
-            disabled={disabled}
-            error={state.perContributionDeductibilityError}
-            id={perContributionDeductibilityId}
-            modes={perContributionDeductibilityModes}
-            onValueChange={setSelectedPerContributionDeductibility}
-            value={selectedPerContributionDeductibility}
-          />
+function TaxAssumptionsSubmitButton({
+  disabled,
+  pending,
+}: {
+  disabled: boolean;
+  pending: boolean;
+}) {
+  return (
+    <ActionButton
+      type="submit"
+      variant="primary"
+      disabled={disabled}
+      iconStart={
+        pending ? (
+          <LoadingSpinner />
+        ) : (
+          <Save aria-hidden="true" className="h-4 w-4" />
+        )
+      }
+    >
+      Enregistrer
+    </ActionButton>
+  );
+}
 
-          <PerDeductedContributionShareField
-            disabled={disabled}
-            error={state.perDeductedContributionShareError ?? null}
-            id={perDeductedContributionShareId}
-            onValueChange={setPerDeductedContributionShare}
-            selectedPerContributionDeductibility={
-              selectedPerContributionDeductibility
-            }
-            value={perDeductedContributionShare}
-          />
-
-          <PerAnnuityAssumptionFields
-            accountKind={account.kind}
-            disabled={disabled}
-            perAnnuityStartAge={perAnnuityStartAge}
-            perAnnuityStartAgeError={state.perAnnuityStartAgeError ?? null}
-            perAnnuityStartAgeId={perAnnuityStartAgeId}
-            perAnnuityType={selectedPerAnnuityType}
-            perAnnuityTypeError={state.perAnnuityTypeError ?? null}
-            perAnnuityTypeId={perAnnuityTypeId}
-            selectedTaxExitMode={selectedTaxExitMode}
-            setPerAnnuityStartAge={setPerAnnuityStartAge}
-            setPerAnnuityType={setSelectedPerAnnuityType}
-          />
-
-          <div className="flex items-end lg:col-span-2">
-            <ActionButton
-              type="submit"
-              variant="primary"
-              disabled={pending || readOnly}
-              iconStart={
-                pending ? (
-                  <LoadingSpinner />
-                ) : (
-                  <Save aria-hidden="true" className="h-4 w-4" />
-                )
-              }
-            >
-              Enregistrer
-            </ActionButton>
-          </div>
-        </form>
-      </div>
-    </Card>
+function AccountTaxAssumptionsHeader({ embedded }: { embedded: boolean }) {
+  return (
+    <div className="space-y-2">
+      {embedded ? null : <CardLabel>Fiscalité</CardLabel>}
+      {embedded ? (
+        <h3 className="text-lg font-semibold tracking-tight text-white">
+          Paramètres fiscaux du compte
+        </h3>
+      ) : (
+        <CardTitle size="lg">Paramètres fiscaux du compte</CardTitle>
+      )}
+      <CardDescription>
+        Ces paramètres décrivent le mode de sortie prévu pour les estimations
+        fiscales du compte.
+      </CardDescription>
+    </div>
   );
 }
 

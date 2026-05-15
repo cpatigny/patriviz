@@ -122,16 +122,8 @@ jest.mock('./_components/account-summary-cards', () => ({
   AccountSummaryCards: () => <section>Résumé du compte</section>,
 }));
 
-jest.mock('./_tax/account-tax-assumptions-card', () => ({
-  AccountTaxAssumptionsCard: () => (
-    <section>Paramètres fiscaux du compte</section>
-  ),
-}));
-
-jest.mock('./_tax/account-tax-history-card', () => ({
-  AccountTaxHistoryCard: () => (
-    <section>Données fiscales utilisées pour l’estimation</section>
-  ),
+jest.mock('./_tax/account-fiscal-card', () => ({
+  AccountFiscalCard: () => <section>Fiscalité du compte</section>,
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({

@@ -89,6 +89,7 @@ type TaxHistoryKindOption = {
 
 type AccountTaxHistoryCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  embedded?: boolean;
   importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
@@ -105,6 +106,7 @@ const EMPTY_IMPORT_BATCHES: readonly PortfolioTaxImportBatchWithRows[] = [];
  */
 export function AccountTaxHistoryCard({
   account,
+  embedded = false,
   importBatches = EMPTY_IMPORT_BATCHES,
   positions,
   readOnly,
@@ -117,96 +119,135 @@ export function AccountTaxHistoryCard({
     return null;
   }
 
-  return (
-    <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <CardLabel>Fiscalité</CardLabel>
-          <CardTitle size="lg">
-            Données fiscales utilisées pour l’estimation
-          </CardTitle>
-          <CardDescription>
-            Ajoutez uniquement les informations que Patriviz ne peut pas
-            reconstruire depuis les opérations du compte. Pour un PEA ou un CTO
-            suivi entièrement dans Patriviz, ces données sont normalement
-            déduites automatiquement ; renseignez-les surtout si l’historique
-            d’achat est incomplet, par exemple après un transfert entrant.
-          </CardDescription>
-        </div>
+  const content = (
+    <div className="space-y-4">
+      <AccountTaxHistoryHeader embedded={embedded} />
 
-        <TaxHistorySummary taxLots={taxLots} />
+      <TaxHistorySummary taxLots={taxLots} />
 
-        <Accordion className="gap-2">
+      <Accordion className="gap-2">
+        <AccordionItem
+          className="rounded-xl border border-border/70 bg-muted/20 px-4"
+          value="history"
+        >
+          <AccordionTrigger className="py-3 hover:no-underline">
+            <span className="flex flex-col gap-1">
+              <span>Données déjà utilisées</span>
+              <span className="text-xs font-normal text-muted-foreground">
+                {formatTaxHistorySummary(taxLots)}
+              </span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="pb-4">
+            <AccountTaxHistoryList
+              accountId={account.id}
+              readOnly={readOnly}
+              taxLots={taxLots}
+            />
+          </AccordionContent>
+        </AccordionItem>
+
+        {readOnly ? null : (
           <AccordionItem
             className="rounded-xl border border-border/70 bg-muted/20 px-4"
-            value="history"
+            value="form"
           >
             <AccordionTrigger className="py-3 hover:no-underline">
               <span className="flex flex-col gap-1">
-                <span>Données déjà utilisées</span>
+                <span>Compléter l’historique fiscal</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  {formatTaxHistorySummary(taxLots)}
+                  À utiliser seulement si certaines données ne peuvent pas être
+                  reconstruites automatiquement.
                 </span>
               </span>
             </AccordionTrigger>
             <AccordionContent className="pb-4">
-              <AccountTaxHistoryList
+              <AccountTaxHistoryForm
                 accountId={account.id}
-                readOnly={readOnly}
-                taxLots={taxLots}
+                kindOptions={kindOptions}
+                positions={positions}
               />
             </AccordionContent>
           </AccordionItem>
+        )}
 
-          {readOnly ? null : (
-            <AccordionItem
-              className="rounded-xl border border-border/70 bg-muted/20 px-4"
-              value="form"
-            >
-              <AccordionTrigger className="py-3 hover:no-underline">
-                <span className="flex flex-col gap-1">
-                  <span>Compléter l’historique fiscal</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    À utiliser seulement si certaines données ne peuvent pas
-                    être reconstruites automatiquement.
-                  </span>
+        {importConfig ? (
+          <AccordionItem
+            className="rounded-xl border border-border/70 bg-muted/20 px-4"
+            value="import"
+          >
+            <AccordionTrigger className="py-3 hover:no-underline">
+              <span className="flex flex-col gap-1">
+                <span>Importer un fichier</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {importConfig.title}
                 </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-4">
-                <AccountTaxHistoryForm
-                  accountId={account.id}
-                  kindOptions={kindOptions}
-                  positions={positions}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          )}
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="pb-4">
+              <AccountTaxImportContent
+                account={account}
+                importBatches={importBatches}
+                readOnly={readOnly}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
+      </Accordion>
+    </div>
+  );
 
-          {importConfig ? (
-            <AccordionItem
-              className="rounded-xl border border-border/70 bg-muted/20 px-4"
-              value="import"
-            >
-              <AccordionTrigger className="py-3 hover:no-underline">
-                <span className="flex flex-col gap-1">
-                  <span>Importer un fichier</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {importConfig.title}
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="pb-4">
-                <AccountTaxImportContent
-                  account={account}
-                  importBatches={importBatches}
-                  readOnly={readOnly}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          ) : null}
-        </Accordion>
-      </div>
+  if (embedded) {
+    return (
+      <section id="tax-history" className="scroll-mt-24">
+        {content}
+      </section>
+    );
+  }
+
+  return (
+    <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
+      {content}
     </Card>
+  );
+}
+
+/**
+ * Checks whether the account kind has fiscal history or import surfaces.
+ *
+ * @param accountKind Account wrapper kind.
+ * @returns True when the fiscal-history card can render content.
+ */
+export function supportsPortfolioAccountTaxHistory(
+  accountKind: PortfolioAccountSummary['kind'],
+) {
+  return (
+    getTaxHistoryKindOptions(accountKind).length > 0 ||
+    Boolean(getTaxImportConfig(accountKind))
+  );
+}
+
+function AccountTaxHistoryHeader({ embedded }: { embedded: boolean }) {
+  return (
+    <div className="space-y-2">
+      {embedded ? null : <CardLabel>Fiscalité</CardLabel>}
+      {embedded ? (
+        <h3 className="text-lg font-semibold tracking-tight text-white">
+          Données fiscales utilisées pour l’estimation
+        </h3>
+      ) : (
+        <CardTitle size="lg">
+          Données fiscales utilisées pour l’estimation
+        </CardTitle>
+      )}
+      <CardDescription>
+        Ajoutez uniquement les informations que Patriviz ne peut pas
+        reconstruire depuis les opérations du compte. Pour un PEA ou un CTO
+        suivi entièrement dans Patriviz, ces données sont normalement déduites
+        automatiquement ; renseignez-les surtout si l’historique d’achat est
+        incomplet, par exemple après un transfert entrant.
+      </CardDescription>
+    </div>
   );
 }
 
