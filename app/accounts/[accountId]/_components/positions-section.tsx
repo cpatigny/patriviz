@@ -54,6 +54,7 @@ import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
+import { PositionIndicatorsHelpDrawer } from './position-indicators-help-drawer';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 
 const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
@@ -193,10 +194,11 @@ export function PositionsSection({
             )}
             <div className="space-y-4">
               {singleBalance ? null : (
-                <div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-lg font-semibold text-white">
                     {copy.activeSectionTitle}
                   </h3>
+                  <PositionIndicatorsHelpDrawer />
                 </div>
               )}
               <PositionList

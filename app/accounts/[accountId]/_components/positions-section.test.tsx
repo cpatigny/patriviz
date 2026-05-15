@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeAll, describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
@@ -25,6 +25,22 @@ jest.mock('./portfolio-position-row-actions', () => ({
 }));
 
 describe('PositionsSection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn((query: string) => ({
+        addEventListener: jest.fn(),
+        addListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: jest.fn(),
+        removeListener: jest.fn(),
+      })),
+    });
+  });
+
   it('suggests archiving active positions sold or cleared through history', () => {
     render(
       <PositionsSection
@@ -355,6 +371,43 @@ describe('PositionsSection', () => {
     ]);
     expect(desktopColumnLabels).not.toContain('Symbole');
     expect(desktopColumnLabels).not.toContain('ISIN');
+  });
+
+  it('opens detailed explanations for technical position indicators', async () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre les indicateurs' }),
+    );
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Comprendre les indicateurs',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /comparez les supports avec le TWR, regardez votre expérience personnelle avec le TRI/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Prix de revient unitaire moyen/i),
+    ).toBeInTheDocument();
   });
 
   it('keeps advanced metrics empty when the position data is insufficient', () => {
