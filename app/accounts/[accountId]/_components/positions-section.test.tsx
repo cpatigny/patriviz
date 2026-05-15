@@ -270,6 +270,95 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('800,00 €');
   });
 
+  it('shows allocation, PRU, TWR, and TRI metrics when they are calculable', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={
+          new Map([
+            [
+              'position-stock',
+              {
+                portfolioPositionId: 'position-stock',
+                value: '2500.00',
+                valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+              },
+            ],
+          ])
+        }
+        positionMetrics={
+          new Map([
+            [
+              'position-stock',
+              {
+                averageCost: 150,
+                internalRateOfReturn: 0.1,
+                portfolioPositionId: 'position-stock',
+                timeWeightedReturn: 0.4,
+                weight: 0.25,
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('Poids');
+    expect(document.body).toHaveTextContent('PRU');
+    expect(document.body).toHaveTextContent('TWR');
+    expect(document.body).toHaveTextContent('TRI');
+    expect(document.body).toHaveTextContent('25 %');
+    expect(document.body).toHaveTextContent('150,00 €');
+    expect(document.body).toHaveTextContent('+40 %');
+    expect(document.body).toHaveTextContent('+10 %');
+  });
+
+  it('keeps advanced metrics empty when the position data is insufficient', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positionMetrics={
+          new Map([
+            [
+              'position-stock',
+              {
+                averageCost: null,
+                internalRateOfReturn: null,
+                portfolioPositionId: 'position-stock',
+                timeWeightedReturn: null,
+                weight: null,
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('PRU');
+    expect(document.body).toHaveTextContent('—');
+  });
+
   it('groups followed positions by practical asset family', () => {
     render(
       <PositionsSection

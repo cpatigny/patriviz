@@ -1,0 +1,436 @@
+/**
+ * @fileoverview Pure position-level allocation, cost, and return metrics for
+ * account detail views.
+ */
+
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
+
+import {
+  calculatePortfolioAccountPositionCostBasis,
+  isHeldCostBasis,
+  type PortfolioPositionCostBasis,
+} from './tax/estimates/portfolio-cost-basis';
+import { moneyAmountToCents } from './tax/shared/portfolio-tax-money';
+
+const DAYS_PER_YEAR = 365;
+const IRR_MIN_RATE = -0.9999;
+const IRR_MAX_RATE = 1000;
+const IRR_MAX_ITERATIONS = 100;
+const IRR_TOLERANCE = 0.0000001;
+
+export type PortfolioPositionMetricsSummary = {
+  averageCost: number | null;
+  internalRateOfReturn: number | null;
+  portfolioPositionId: string;
+  timeWeightedReturn: number | null;
+  weight: number | null;
+};
+
+type CalculatePortfolioPositionMetricsInput = {
+  accountKind: PortfolioAccountKind;
+  accountTotalValue?: string | null;
+  positions: readonly Pick<
+    PortfolioPositionSummary,
+    'assetType' | 'id' | 'label'
+  >[];
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+};
+
+type PositionCashFlow = {
+  amount: number;
+  occurredAt: Date;
+};
+
+/**
+ * Calculates display-ready numeric metrics for each position in one account.
+ *
+ * @param input Account positions, transactions, latest total value, and
+ * valuation snapshots used to derive allocation, PRU, TWR, and TRI.
+ * @returns Metrics keyed by position id in a stable map.
+ */
+export function calculatePortfolioPositionMetrics({
+  accountKind,
+  accountTotalValue,
+  positions,
+  transactions,
+  valuationSnapshots,
+}: CalculatePortfolioPositionMetricsInput) {
+  const latestValuationsByPositionId =
+    getLatestValuationsByPositionId(valuationSnapshots);
+  const valuationSnapshotsByPositionId =
+    groupValuationSnapshotsByPositionId(valuationSnapshots);
+  const transactionsByPositionId = groupTransactionsByPositionId(transactions);
+  const costBasisByPositionId = calculatePortfolioAccountPositionCostBasis(
+    accountKind,
+    positions,
+    transactions,
+  );
+  const accountTotalValueCents = accountTotalValue
+    ? moneyAmountToCents(accountTotalValue)
+    : 0;
+  const metricsByPositionId = new Map<
+    string,
+    PortfolioPositionMetricsSummary
+  >();
+
+  for (const position of positions) {
+    const latestValuation = latestValuationsByPositionId.get(position.id);
+    const positionTransactions =
+      transactionsByPositionId.get(position.id) ?? [];
+    const positionValuations =
+      valuationSnapshotsByPositionId.get(position.id) ?? [];
+    const costBasis = costBasisByPositionId.get(position.id) ?? null;
+
+    metricsByPositionId.set(position.id, {
+      averageCost: calculateAverageCost(costBasis),
+      internalRateOfReturn: calculateInternalRateOfReturn(
+        positionTransactions,
+        latestValuation,
+      ),
+      portfolioPositionId: position.id,
+      timeWeightedReturn: calculateTimeWeightedReturn(
+        positionTransactions,
+        positionValuations,
+      ),
+      weight: calculatePositionWeight(latestValuation, accountTotalValueCents),
+    });
+  }
+
+  return metricsByPositionId;
+}
+
+function calculatePositionWeight(
+  latestValuation: PortfolioValuationSnapshotSummary | undefined,
+  accountTotalValueCents: number,
+) {
+  if (!latestValuation || accountTotalValueCents <= 0) {
+    return null;
+  }
+
+  return moneyAmountToCents(latestValuation.value) / accountTotalValueCents;
+}
+
+function calculateAverageCost(costBasis: PortfolioPositionCostBasis | null) {
+  if (
+    !costBasis ||
+    !isHeldCostBasis(costBasis) ||
+    costBasis.quantity === null ||
+    costBasis.quantity <= BigInt(0)
+  ) {
+    return null;
+  }
+
+  return costBasis.costBasisCents / 100 / (Number(costBasis.quantity) / 1e8);
+}
+
+function calculateTimeWeightedReturn(
+  transactions: readonly PortfolioTransactionSummary[],
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  const sortedValuations = [...valuationSnapshots].sort(compareSnapshots);
+
+  if (sortedValuations.length < 2) {
+    return null;
+  }
+
+  let compoundedReturn = 1;
+
+  for (let index = 1; index < sortedValuations.length; index += 1) {
+    const startValuation = sortedValuations[index - 1];
+    const endValuation = sortedValuations[index];
+
+    if (!startValuation || !endValuation) {
+      return null;
+    }
+
+    const startValue = moneyAmountToCents(startValuation.value);
+    const endValue = moneyAmountToCents(endValuation.value);
+
+    if (startValue <= 0) {
+      return null;
+    }
+
+    const netFlow = transactions
+      .filter(
+        (transaction) =>
+          transaction.executedAt.getTime() >
+            startValuation.valuedAt.getTime() &&
+          transaction.executedAt.getTime() <= endValuation.valuedAt.getTime(),
+      )
+      .reduce(
+        (total, transaction) =>
+          total + getTimeWeightedReturnFlowAmount(transaction),
+        0,
+      );
+    const periodFactor = (endValue - netFlow) / startValue;
+
+    if (periodFactor < 0) {
+      return null;
+    }
+
+    compoundedReturn *= periodFactor;
+  }
+
+  return compoundedReturn - 1;
+}
+
+function calculateInternalRateOfReturn(
+  transactions: readonly PortfolioTransactionSummary[],
+  latestValuation: PortfolioValuationSnapshotSummary | undefined,
+) {
+  if (!latestValuation) {
+    return null;
+  }
+
+  const cashFlows = transactions
+    .map(getInternalRateOfReturnCashFlow)
+    .filter(isPositionCashFlow);
+  const terminalValue = moneyAmountToCents(latestValuation.value);
+
+  if (terminalValue > 0) {
+    cashFlows.push({
+      amount: terminalValue,
+      occurredAt: latestValuation.valuedAt,
+    });
+  }
+
+  if (
+    cashFlows.length < 2 ||
+    !cashFlows.some((cashFlow) => cashFlow.amount < 0) ||
+    !cashFlows.some((cashFlow) => cashFlow.amount > 0)
+  ) {
+    return null;
+  }
+
+  return solveAnnualizedInternalRateOfReturn(cashFlows);
+}
+
+function solveAnnualizedInternalRateOfReturn(cashFlows: PositionCashFlow[]) {
+  const sortedCashFlows = [...cashFlows].sort(
+    (left, right) => left.occurredAt.getTime() - right.occurredAt.getTime(),
+  );
+  const firstCashFlowDate = sortedCashFlows[0]?.occurredAt;
+
+  if (!firstCashFlowDate) {
+    return null;
+  }
+
+  let lowRate = IRR_MIN_RATE;
+  let highRate = 1;
+  let lowValue = calculateNetPresentValue(
+    sortedCashFlows,
+    firstCashFlowDate,
+    lowRate,
+  );
+  let highValue = calculateNetPresentValue(
+    sortedCashFlows,
+    firstCashFlowDate,
+    highRate,
+  );
+
+  while (lowValue * highValue > 0 && highRate < IRR_MAX_RATE) {
+    highRate *= 2;
+    highValue = calculateNetPresentValue(
+      sortedCashFlows,
+      firstCashFlowDate,
+      highRate,
+    );
+  }
+
+  if (lowValue * highValue > 0) {
+    return null;
+  }
+
+  for (let index = 0; index < IRR_MAX_ITERATIONS; index += 1) {
+    const midRate = (lowRate + highRate) / 2;
+    const midValue = calculateNetPresentValue(
+      sortedCashFlows,
+      firstCashFlowDate,
+      midRate,
+    );
+
+    if (Math.abs(midValue) < IRR_TOLERANCE) {
+      return midRate;
+    }
+
+    if (lowValue * midValue <= 0) {
+      highRate = midRate;
+      continue;
+    }
+
+    lowRate = midRate;
+    lowValue = midValue;
+  }
+
+  return (lowRate + highRate) / 2;
+}
+
+function calculateNetPresentValue(
+  cashFlows: readonly PositionCashFlow[],
+  firstCashFlowDate: Date,
+  rate: number,
+) {
+  return cashFlows.reduce((total, cashFlow) => {
+    const years =
+      (cashFlow.occurredAt.getTime() - firstCashFlowDate.getTime()) /
+      (DAYS_PER_YEAR * 24 * 60 * 60 * 1000);
+
+    return total + cashFlow.amount / (1 + rate) ** years;
+  }, 0);
+}
+
+function getTimeWeightedReturnFlowAmount(
+  transaction: PortfolioTransactionSummary,
+) {
+  if (isPositionIncreasingFlow(transaction.kind)) {
+    return moneyAmountToCents(transaction.amount);
+  }
+
+  if (isPositionDecreasingFlow(transaction.kind)) {
+    return -moneyAmountToCents(transaction.amount);
+  }
+
+  return 0;
+}
+
+function getInternalRateOfReturnCashFlow(
+  transaction: PortfolioTransactionSummary,
+): PositionCashFlow | null {
+  if (isPositionIncreasingFlow(transaction.kind)) {
+    return {
+      amount: -moneyAmountToCents(transaction.amount),
+      occurredAt: transaction.executedAt,
+    };
+  }
+
+  if (isPositionDecreasingFlow(transaction.kind)) {
+    return {
+      amount: moneyAmountToCents(transaction.amount),
+      occurredAt: transaction.executedAt,
+    };
+  }
+
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
+    return {
+      amount: -moneyAmountToCents(transaction.amount),
+      occurredAt: transaction.executedAt,
+    };
+  }
+
+  return null;
+}
+
+function isPositionIncreasingFlow(kind: PortfolioTransactionSummary['kind']) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
+  );
+}
+
+function isPositionDecreasingFlow(kind: PortfolioTransactionSummary['kind']) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+  );
+}
+
+function groupTransactionsByPositionId(
+  transactions: readonly PortfolioTransactionSummary[],
+) {
+  const transactionsByPositionId = new Map<
+    string,
+    PortfolioTransactionSummary[]
+  >();
+
+  for (const transaction of transactions) {
+    if (!transaction.portfolioPositionId) {
+      continue;
+    }
+
+    transactionsByPositionId.set(transaction.portfolioPositionId, [
+      ...(transactionsByPositionId.get(transaction.portfolioPositionId) ?? []),
+      transaction,
+    ]);
+  }
+
+  return transactionsByPositionId;
+}
+
+function groupValuationSnapshotsByPositionId(
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  const valuationSnapshotsByPositionId = new Map<
+    string,
+    PortfolioValuationSnapshotSummary[]
+  >();
+
+  for (const valuationSnapshot of valuationSnapshots) {
+    valuationSnapshotsByPositionId.set(valuationSnapshot.portfolioPositionId, [
+      ...(valuationSnapshotsByPositionId.get(
+        valuationSnapshot.portfolioPositionId,
+      ) ?? []),
+      valuationSnapshot,
+    ]);
+  }
+
+  return valuationSnapshotsByPositionId;
+}
+
+function getLatestValuationsByPositionId(
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+) {
+  const latestValuationsByPositionId = new Map<
+    string,
+    PortfolioValuationSnapshotSummary
+  >();
+
+  for (const valuationSnapshot of [...valuationSnapshots].sort(
+    compareSnapshotsDescending,
+  )) {
+    if (
+      latestValuationsByPositionId.has(valuationSnapshot.portfolioPositionId)
+    ) {
+      continue;
+    }
+
+    latestValuationsByPositionId.set(
+      valuationSnapshot.portfolioPositionId,
+      valuationSnapshot,
+    );
+  }
+
+  return latestValuationsByPositionId;
+}
+
+function compareSnapshots(
+  left: PortfolioValuationSnapshotSummary,
+  right: PortfolioValuationSnapshotSummary,
+) {
+  return (
+    left.valuedAt.getTime() - right.valuedAt.getTime() ||
+    left.createdAt.getTime() - right.createdAt.getTime() ||
+    left.id.localeCompare(right.id)
+  );
+}
+
+function compareSnapshotsDescending(
+  left: PortfolioValuationSnapshotSummary,
+  right: PortfolioValuationSnapshotSummary,
+) {
+  return -compareSnapshots(left, right);
+}
+
+function isPositionCashFlow(
+  value: PositionCashFlow | null,
+): value is PositionCashFlow {
+  return value !== null && value.amount !== 0;
+}

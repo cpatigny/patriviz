@@ -4,7 +4,7 @@
  * @fileoverview Position tab UI for the account detail route.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   Accordion,
@@ -27,6 +27,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import { cn } from '@/lib/utils';
 import type {
   PortfolioAccountKind,
@@ -59,6 +60,29 @@ import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
 const POSITION_FOLLOWED_HELP =
   'Quantité détenue pour les titres et cryptos, montant investi pour les supports suivis en euros.';
+const POSITION_WEIGHT_HELP =
+  'Part de la dernière valorisation du compte représentée par cette ligne, liquidités incluses.';
+const POSITION_AVERAGE_COST_HELP =
+  'Prix de revient unitaire moyen calculé sur la quantité encore détenue. Indisponible pour les supports suivis uniquement en montant.';
+const POSITION_TWR_HELP =
+  'Rendement pondéré par le temps. Il neutralise les apports et retraits pour comparer la performance du support.';
+const POSITION_IRR_HELP =
+  'Taux de rendement interne annualisé. Il tient compte du calendrier des achats, ventes, revenus et de la dernière valorisation.';
+const POSITION_WEIGHT_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  style: 'percent',
+});
+const POSITION_RETURN_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+const EMPTY_POSITION_METRICS = new Map<
+  string,
+  PortfolioPositionMetricsSummary
+>();
 
 type PositionsSectionProps = {
   accountId: string;
@@ -79,6 +103,7 @@ type PositionsSectionProps = {
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  positionMetrics?: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly?: boolean;
 };
@@ -96,6 +121,7 @@ export function PositionsSection({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  positionMetrics = EMPTY_POSITION_METRICS,
   positions,
   readOnly = false,
 }: PositionsSectionProps) {
@@ -190,6 +216,7 @@ export function PositionsSection({
                     : copy.emptyActiveTitle
                 }
                 latestPositionValuations={latestPositionValuations}
+                positionMetrics={positionMetrics}
                 positions={activePositions}
                 readOnly={readOnly}
                 singleBalance={singleBalance}
@@ -212,6 +239,7 @@ export function PositionsSection({
             emptyLabel="Archives"
             emptyTitle={copy.emptyArchivedTitle}
             latestPositionValuations={latestPositionValuations}
+            positionMetrics={positionMetrics}
             positions={archivedPositions}
             readOnly={readOnly}
             singleBalance={singleBalance}
@@ -238,6 +266,7 @@ function PositionList({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  positionMetrics,
   positions,
   readOnly,
   singleBalance,
@@ -265,6 +294,7 @@ function PositionList({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
@@ -329,6 +359,7 @@ function PositionList({
             archived={archived}
             currency={currency}
             latestPositionValuations={latestPositionValuations}
+            positionMetrics={positionMetrics}
             positions={group.positions}
             readOnly={readOnly}
             referencePositions={positions}
@@ -354,6 +385,7 @@ function PositionGroupEntries({
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
+  positionMetrics,
   positions,
   readOnly,
   referencePositions,
@@ -376,6 +408,7 @@ function PositionGroupEntries({
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
+  positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   referencePositions: PortfolioPositionHoldingSummary[];
@@ -397,6 +430,7 @@ function PositionGroupEntries({
               latestValuation={
                 latestPositionValuations.get(position.id) ?? null
               }
+              metrics={positionMetrics.get(position.id) ?? null}
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
@@ -441,7 +475,7 @@ function PositionGroupEntries({
                 />
               </TableHead>
               <TableHead
-                className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                className={`w-[15%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
               >
                 <div className="flex justify-end">
                   <PositionColumnHelp
@@ -453,6 +487,12 @@ function PositionGroupEntries({
                     }
                   />
                 </div>
+              </TableHead>
+              <TableHead className={`w-[15%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+                <PositionColumnHelp
+                  label="Indicateurs"
+                  description="Poids, PRU, TWR et TRI calculés lorsque les données disponibles sont suffisantes."
+                />
               </TableHead>
               {readOnly ? null : (
                 <TableHead
@@ -467,6 +507,7 @@ function PositionGroupEntries({
             {positions.map((position) => {
               const latestValuation =
                 latestPositionValuations.get(position.id) ?? null;
+              const metrics = positionMetrics.get(position.id) ?? null;
 
               return (
                 <TableRow key={position.id} className="border-border">
@@ -510,6 +551,12 @@ function PositionGroupEntries({
                     ) : (
                       <span className="text-sm text-muted-foreground">—</span>
                     )}
+                  </TableCell>
+                  <TableCell className="px-4 py-4">
+                    <PositionMetricsList
+                      currency={currency}
+                      metrics={metrics}
+                    />
                   </TableCell>
                   {readOnly || singleBalance ? null : (
                     <TableCell
@@ -560,6 +607,61 @@ function PositionColumnHelp({
       <span>{label}</span>
       <HelpTooltip label={label} description={description} />
     </span>
+  );
+}
+
+function PositionMetricsList({
+  currency,
+  metrics,
+}: {
+  currency: string;
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+      <PositionMetricItem
+        description={POSITION_WEIGHT_HELP}
+        label="Poids"
+        value={formatPositionWeight(metrics)}
+      />
+      <PositionMetricItem
+        description={POSITION_AVERAGE_COST_HELP}
+        label="PRU"
+        value={formatPositionAverageCost(metrics, currency)}
+      />
+      <PositionMetricItem
+        description={POSITION_TWR_HELP}
+        label="TWR"
+        value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
+      />
+      <PositionMetricItem
+        description={POSITION_IRR_HELP}
+        label="TRI"
+        value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
+      />
+    </dl>
+  );
+}
+
+function PositionMetricItem({
+  description,
+  label,
+  value,
+}: {
+  description: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt className="inline-flex items-center gap-1 text-muted-foreground">
+        <span>{label}</span>
+        <HelpTooltip label={label} description={description} />
+      </dt>
+      <dd className="font-mono text-sm font-medium tabular-nums text-white">
+        {value}
+      </dd>
+    </div>
   );
 }
 
@@ -702,6 +804,7 @@ function PositionMobileAccordionItem({
   archived,
   currency,
   latestValuation,
+  metrics,
   position,
   positions,
   readOnly,
@@ -716,6 +819,7 @@ function PositionMobileAccordionItem({
   archived: boolean;
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
+  metrics: PortfolioPositionMetricsSummary | null;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
   onPositionUpdated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -745,6 +849,7 @@ function PositionMobileAccordionItem({
         <MobilePositionMetrics
           currency={currency}
           latestValuation={latestValuation}
+          metrics={metrics}
           position={position}
           singleBalance={singleBalance}
           subjectCopy={subjectCopy}
@@ -841,12 +946,14 @@ function PositionMobileAccordionItem({
 function MobilePositionMetrics({
   currency,
   latestValuation,
+  metrics,
   position,
   singleBalance,
   subjectCopy,
 }: {
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
+  metrics: PortfolioPositionMetricsSummary | null;
   position: PortfolioPositionHoldingSummary;
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
@@ -864,22 +971,18 @@ function MobilePositionMetrics({
 
   return (
     <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
-      <div className="min-w-0 space-y-1">
-        <dt className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span>{followedLabel}</span>
-          <HelpPopover label={followedLabel} description={followedHelp} />
-        </dt>
-        <dd className="text-sm font-medium text-white">
-          {formatPositionFollowedValue(position, currency)}
-        </dd>
-      </div>
-      <div className="min-w-0 space-y-1 text-right">
-        <dt className="inline-flex items-center justify-end gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <span>{valuedLabel}</span>
-          <HelpPopover label={valuedLabel} description={valuedHelp} />
-        </dt>
-        <dd>
-          {latestValuation ? (
+      <MobileMetricBlock
+        align="left"
+        description={followedHelp}
+        label={followedLabel}
+        value={formatPositionFollowedValue(position, currency)}
+      />
+      <MobileMetricBlock
+        align="right"
+        description={valuedHelp}
+        label={valuedLabel}
+        value={
+          latestValuation ? (
             <span className="space-y-1">
               <span className="block font-mono text-sm font-medium tabular-nums text-white">
                 {formatCurrency(latestValuation.value, currency)}
@@ -889,11 +992,62 @@ function MobilePositionMetrics({
               </span>
             </span>
           ) : (
-            <span className="text-sm text-muted-foreground">—</span>
-          )}
-        </dd>
-      </div>
+            '—'
+          )
+        }
+      />
+      <MobileMetricBlock
+        align="left"
+        description={POSITION_WEIGHT_HELP}
+        label="Poids"
+        value={formatPositionWeight(metrics)}
+      />
+      <MobileMetricBlock
+        align="right"
+        description={POSITION_AVERAGE_COST_HELP}
+        label="PRU"
+        value={formatPositionAverageCost(metrics, currency)}
+      />
+      <MobileMetricBlock
+        align="left"
+        description={POSITION_TWR_HELP}
+        label="TWR"
+        value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
+      />
+      <MobileMetricBlock
+        align="right"
+        description={POSITION_IRR_HELP}
+        label="TRI"
+        value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
+      />
     </dl>
+  );
+}
+
+function MobileMetricBlock({
+  align,
+  description,
+  label,
+  value,
+}: {
+  align: 'left' | 'right';
+  description: string;
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className={cn('min-w-0 space-y-1', align === 'right' && 'text-right')}>
+      <dt
+        className={cn(
+          'inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground',
+          align === 'right' && 'justify-end',
+        )}
+      >
+        <span>{label}</span>
+        <HelpPopover label={label} description={description} />
+      </dt>
+      <dd className="text-sm font-medium text-white">{value}</dd>
+    </div>
   );
 }
 
@@ -1128,6 +1282,27 @@ function formatPositionFollowedValue(
   }
 
   return formattedQuantity;
+}
+
+function formatPositionWeight(metrics: PortfolioPositionMetricsSummary | null) {
+  return metrics?.weight === null || metrics?.weight === undefined
+    ? '—'
+    : POSITION_WEIGHT_FORMATTER.format(metrics.weight);
+}
+
+function formatPositionAverageCost(
+  metrics: PortfolioPositionMetricsSummary | null,
+  currency: string,
+) {
+  return metrics?.averageCost === null || metrics?.averageCost === undefined
+    ? '—'
+    : formatCurrency(metrics.averageCost.toFixed(4), currency);
+}
+
+function formatPositionReturn(value: number | null | undefined) {
+  return value === null || value === undefined
+    ? '—'
+    : POSITION_RETURN_FORMATTER.format(value);
 }
 
 function isInvestedAmountPosition(position: PortfolioPositionHoldingSummary) {

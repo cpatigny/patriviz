@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
+import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
 import {
   calculateLatestPortfolioPositionValuations,
   calculatePortfolioAccountValuationTimeline,
@@ -75,6 +76,23 @@ export function useAccountDetailLocalData({
       ),
     [accountKind, positionShells, transactions, valuationSnapshots],
   );
+  const positionMetrics = useMemo(
+    () =>
+      calculatePortfolioPositionMetrics({
+        accountKind,
+        accountTotalValue: accountValuationTimeline[0]?.totalValue ?? null,
+        positions: positionShells,
+        transactions,
+        valuationSnapshots,
+      }),
+    [
+      accountKind,
+      accountValuationTimeline,
+      positionShells,
+      transactions,
+      valuationSnapshots,
+    ],
+  );
   const activePositionShells = useMemo(
     () => positionShells.filter((position) => !position.isArchived),
     [positionShells],
@@ -89,6 +107,7 @@ export function useAccountDetailLocalData({
     activePositions,
     activePositionShells,
     latestPositionValuations,
+    positionMetrics,
     positionShells,
     positions,
     transactions,

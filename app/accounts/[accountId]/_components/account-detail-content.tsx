@@ -67,6 +67,7 @@ export function AccountDetailContent({
           accountValuationTimeline={accountData.accountValuationTimeline}
           currency={currency}
           latestPositionValuations={accountData.latestPositionValuations}
+          positionMetrics={accountData.positionMetrics}
           positions={accountData.positions}
           readOnly={readOnly}
           onPositionCreated={accountData.handlePositionCreated}
