@@ -11,6 +11,20 @@ ajoutées à l’historique d’un compte.
 Les règles versionnées sont définies dans
 `lib/portfolio/tax/rules/portfolio-tax-rules.ts`.
 
+Avant de modifier le moteur, identifier le niveau de changement :
+
+- Si la loi change seulement un taux, un seuil, un abattement, une date pivot,
+  une période de validité ou une source officielle, modifier la règle concernée
+  dans `PORTFOLIO_TAX_RULES`. Le calculateur doit continuer à lire la valeur
+  depuis la règle, sans nouveau littéral fiscal dans le code applicatif.
+- Si la loi change la méthode de calcul, les conditions d’éligibilité, les
+  données nécessaires ou le scénario utilisateur expliqué dans l’UI, modifier
+  aussi le calculateur dans `lib/portfolio/tax/estimates/`, les imports CSV si
+  les faits fiscaux attendus changent, les textes d’explication et les tests.
+- Si le nouveau régime doit coexister avec l’ancien, ajouter une nouvelle règle
+  versionnée avec ses propres bornes `effectiveFrom` / `effectiveTo` au lieu de
+  remplacer silencieusement l’ancienne règle.
+
 Pour modifier une règle :
 
 1. Créer une nouvelle règle ou mettre à jour la règle active avec un `id`
