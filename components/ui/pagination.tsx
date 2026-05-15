@@ -153,6 +153,7 @@ function PaginationControl({
   pageCount,
 }: PaginationControlProps) {
   const pages = getPaginationPages(currentPage, pageCount);
+  let ellipsisCount = 0;
 
   if (pageCount <= 1) {
     return null;
@@ -168,9 +169,9 @@ function PaginationControl({
           />
         </PaginationItem>
 
-        {pages.map((page, index) =>
+        {pages.map((page) =>
           page === 'ellipsis' ? (
-            <PaginationItem key={`ellipsis-${index}`}>
+            <PaginationItem key={`ellipsis-${++ellipsisCount}`}>
               <PaginationEllipsis />
             </PaginationItem>
           ) : (

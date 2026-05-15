@@ -55,7 +55,7 @@ export function DeletePortfolioValuationButton({
   snapshotId,
   snapshotLabel,
 }: DeletePortfolioValuationButtonProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     deletePortfolioValuationSnapshotAction,
@@ -73,7 +73,7 @@ export function DeletePortfolioValuationButton({
       }
 
       preserveAccountDetailTabBeforeRefresh();
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });

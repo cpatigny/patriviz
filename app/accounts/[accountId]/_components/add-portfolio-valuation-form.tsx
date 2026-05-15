@@ -73,10 +73,11 @@ export function AddPortfolioValuationForm({
   onSuccess,
   positions,
 }: AddPortfolioValuationFormProps) {
+  const includeUnheldPositionsId = React.useId();
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const valueInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const [valuedAt, setValuedAt] = useState(
-    initialValues.valuedAt || getTodayDateInputValue(),
+    () => initialValues.valuedAt || getTodayDateInputValue(),
   );
   const [valuesByPositionId, setValuesByPositionId] = useState<
     Record<string, string>
@@ -210,8 +211,12 @@ export function AddPortfolioValuationForm({
         ) : null}
 
         {unheldPositions.length > 0 ? (
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3 py-3 text-sm text-white transition-colors hover:bg-muted/60">
+          <label
+            htmlFor={includeUnheldPositionsId}
+            className="flex cursor-pointer items-start gap-3 rounded-xl border border-border px-3 py-3 text-sm text-white transition-colors hover:bg-muted/60"
+          >
             <Checkbox
+              id={includeUnheldPositionsId}
               checked={includeUnheldPositions}
               onCheckedChange={(checked) =>
                 setIncludeUnheldPositions(checked === true)

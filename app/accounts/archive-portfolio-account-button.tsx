@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useActionState, useState } from 'react';
 
@@ -37,7 +37,7 @@ type ArchivePortfolioAccountButtonProps = {
 export function ArchivePortfolioAccountButton({
   accountId,
 }: ArchivePortfolioAccountButtonProps) {
-  const router = useRouter();
+  const { push, refresh } = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     archivePortfolioAccountAction,
@@ -46,8 +46,8 @@ export function ArchivePortfolioAccountButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      router.push(APP_ROUTES.accounts);
-      router.refresh();
+      push(APP_ROUTES.accounts);
+      refresh();
     },
     showErrorToast: true,
     showSuccessToast: false,

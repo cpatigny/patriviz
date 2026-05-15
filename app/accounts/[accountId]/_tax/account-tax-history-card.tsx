@@ -94,6 +94,8 @@ type AccountTaxHistoryCardProps = {
   taxLots: readonly PortfolioTaxLotSummary[];
 };
 
+const EMPTY_IMPORT_BATCHES: readonly PortfolioTaxImportBatchWithRows[] = [];
+
 /**
  * Renders manual fiscal-history entries that can improve account tax estimates.
  *
@@ -102,7 +104,7 @@ type AccountTaxHistoryCardProps = {
  */
 export function AccountTaxHistoryCard({
   account,
-  importBatches = [],
+  importBatches = EMPTY_IMPORT_BATCHES,
   positions,
   readOnly,
   taxLots,
@@ -249,10 +251,10 @@ function AccountTaxHistoryForm({
   const notesId = useId();
   const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
   const [selectedPositionId, setSelectedPositionId] = useState('');
-  const [selectedProductType, setSelectedProductType] = useState(
+  const [selectedProductType, setSelectedProductType] = useState(() =>
     getDefaultProductType(kindOptions[0]?.kind ?? ''),
   );
-  const [acquiredAt, setAcquiredAt] = useState(getTodayDateInputValue());
+  const [acquiredAt, setAcquiredAt] = useState(() => getTodayDateInputValue());
   const [availableAt, setAvailableAt] = useState('');
   const [amount, setAmount] = useState('');
   const [feeAmount, setFeeAmount] = useState('');
@@ -1083,22 +1085,22 @@ function EditTaxHistoryForm({
   const quantityId = useId();
   const productTypeId = useId();
   const notesId = useId();
-  const [acquiredAt, setAcquiredAt] = useState(
+  const [acquiredAt, setAcquiredAt] = useState(() =>
     getDateInputValue(taxLot.acquiredAt),
   );
-  const [availableAt, setAvailableAt] = useState(
+  const [availableAt, setAvailableAt] = useState(() =>
     taxLot.availableAt ? getDateInputValue(taxLot.availableAt) : '',
   );
-  const [amount, setAmount] = useState(getTaxLotAmountValue(taxLot));
+  const [amount, setAmount] = useState(() => getTaxLotAmountValue(taxLot));
   const [feeAmount, setFeeAmount] = useState(taxLot.feeAmount ?? '');
   const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
-    useState(
+    useState(() =>
       getCryptoDisposalMetadataValue(taxLot, 'globalAcquisitionCostAmount'),
     );
   const [
     globalPortfolioValueBeforeDisposalAmount,
     setGlobalPortfolioValueBeforeDisposalAmount,
-  ] = useState(
+  ] = useState(() =>
     getCryptoDisposalMetadataValue(
       taxLot,
       'globalPortfolioValueBeforeDisposalAmount',
@@ -1106,7 +1108,7 @@ function EditTaxHistoryForm({
   );
   const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
   const [selectedProductType, setSelectedProductType] = useState(
-    taxLot.productType ?? getDefaultProductType(taxLot.kind),
+    () => taxLot.productType ?? getDefaultProductType(taxLot.kind),
   );
   const [notes, setNotes] = useState(taxLot.notes ?? '');
   const [state, formAction, pending] = useActionState(

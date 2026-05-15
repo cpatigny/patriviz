@@ -43,6 +43,12 @@ type UnrealizedGainLossCardProps = {
 };
 
 const MAX_EXCLUDED_POSITION_DETAILS = 3;
+const UNREALIZED_GAIN_LOSS_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
 
 /**
  * Shows unrealized gain/loss for currently held valued positions.
@@ -680,10 +686,5 @@ function formatList(parts: string[]) {
 }
 
 function formatUnrealizedGainLossRate(rate: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    signDisplay: 'exceptZero',
-    style: 'percent',
-  }).format(rate);
+  return UNREALIZED_GAIN_LOSS_RATE_FORMATTER.format(rate);
 }

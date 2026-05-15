@@ -13,6 +13,13 @@ type EstimatedGainLossCardProps = {
   estimatedGainLoss: PortfolioEstimatedGainLossSummary | null;
 };
 
+const ESTIMATED_GAIN_LOSS_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+
 /**
  * Shows the difference between current value and net cash contributions.
  *
@@ -74,10 +81,5 @@ export function EstimatedGainLossCard({
 }
 
 function formatEstimatedGainLossRate(rate: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    signDisplay: 'exceptZero',
-    style: 'percent',
-  }).format(rate);
+  return ESTIMATED_GAIN_LOSS_RATE_FORMATTER.format(rate);
 }

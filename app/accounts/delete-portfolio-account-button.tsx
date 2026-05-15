@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * @fileoverview Confirmation button used to permanently delete an empty
@@ -67,7 +67,7 @@ export function DeletePortfolioAccountButton({
   showLinkedDataWarning = true,
   size = 'compact',
 }: DeletePortfolioAccountButtonProps) {
-  const router = useRouter();
+  const { push, refresh } = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
   const [confirmationName, setConfirmationName] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -93,10 +93,10 @@ export function DeletePortfolioAccountButton({
       setConfirmationName('');
 
       if (redirectToArchivedAccounts) {
-        router.push(ARCHIVED_ACCOUNTS_ROUTE);
+        push(ARCHIVED_ACCOUNTS_ROUTE);
       }
 
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });
@@ -234,7 +234,7 @@ export function DeletePortfolioAccountLinkedDataWarning({
     <StatusAlert
       variant="warning"
       title="Suppression impossible"
-      description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l’historique consultable."
+      description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l'historique consultable."
       className={`rounded-xl !px-4 !py-4 ${className ?? ''}`}
     />
   );

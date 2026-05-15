@@ -42,7 +42,7 @@ const ChartContext = React.createContext<ChartContextValue | null>(null);
  * @throws When used outside of a ChartContainer.
  */
 function useChart() {
-  const context = React.useContext(ChartContext);
+  const context = React.use(ChartContext);
 
   if (!context) {
     throw new Error('useChart must be used within a <ChartContainer />');
@@ -69,7 +69,7 @@ export function ChartContainer({
   config: ChartConfig;
 }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id ?? uniqueId.replace(/:/g, '')}`;
+  const chartId = `chart-${sanitizeChartIdentifier(id ?? uniqueId)}`;
   const containerRef = React.useRef<HTMLDivElement>(null);
   const renderableSize = useRenderableChartSize(containerRef);
 
@@ -161,22 +161,36 @@ const ChartStyle = ({ config, id }: { config: ChartConfig; id: string }) => {
     return null;
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([, prefix]) => `${prefix} [data-chart=${id}] {
+  return <style>{getChartStyleText(id, colorConfig)}</style>;
+};
+
+function getChartStyleText(
+  id: string,
+  colorConfig: [string, { color?: string; label?: React.ReactNode }][],
+) {
+  return Object.entries(THEMES)
+    .map(
+      ([, prefix]) => `${prefix} [data-chart="${id}"] {
 ${colorConfig
-  .map(([key, itemConfig]) => `  --color-${key}: ${itemConfig.color};`)
+  .map(
+    ([key, itemConfig]) =>
+      `  --color-${sanitizeChartIdentifier(key)}: ${sanitizeChartColor(
+        itemConfig.color ?? '',
+      )};`,
+  )
   .join('\n')}
 }`,
-          )
-          .join('\n'),
-      }}
-    />
-  );
-};
+    )
+    .join('\n');
+}
+
+function sanitizeChartIdentifier(value: string) {
+  return value.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+function sanitizeChartColor(value: string) {
+  return value.replace(/[;{}\n\r]/g, '');
+}
 
 /**
  * Recharts tooltip primitive exported from the shared chart module.

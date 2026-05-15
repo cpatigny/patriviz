@@ -55,7 +55,7 @@ export function DeletePortfolioTransactionButton({
   transactionId,
   transactionLabel,
 }: DeletePortfolioTransactionButtonProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     deletePortfolioTransactionAction,
@@ -73,7 +73,7 @@ export function DeletePortfolioTransactionButton({
       }
 
       preserveAccountDetailTabBeforeRefresh();
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });

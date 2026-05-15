@@ -40,7 +40,7 @@ type RemoveAllowlistEntryButtonProps = {
 export function RemoveAllowlistEntryButton({
   entryId,
 }: RemoveAllowlistEntryButtonProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [requestedOpen, setRequestedOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     removeAllowlistEntryAction,
@@ -50,7 +50,7 @@ export function RemoveAllowlistEntryButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });

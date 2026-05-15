@@ -1,12 +1,9 @@
-import * as React from 'react';
+import type { ComponentProps } from 'react';
 
 import { appFormControlClassName } from '@/lib/styles/form-controls';
 import { cn } from '@/lib/utils';
 
-const Textarea = React.forwardRef<
-  HTMLTextAreaElement,
-  React.ComponentProps<'textarea'>
->(({ className, ...props }, ref) => {
+function Textarea({ className, ref, ...props }: ComponentProps<'textarea'>) {
   return (
     <textarea
       ref={ref}
@@ -18,8 +15,6 @@ const Textarea = React.forwardRef<
       {...props}
     />
   );
-});
-
-Textarea.displayName = 'Textarea';
+}
 
 export { Textarea };

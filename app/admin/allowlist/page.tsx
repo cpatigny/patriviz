@@ -24,11 +24,13 @@ import { listAllowlistEntries } from '@/lib/auth/allowlist-admin-repository';
 import { AddAllowlistEntryDialog } from './add-allowlist-entry-dialog';
 import { RemoveAllowlistEntryButton } from './remove-allowlist-entry-button';
 
+const ADMIN_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 function formatAdminDate(date: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  return ADMIN_DATE_FORMATTER.format(date);
 }
 
 export default async function AdminAllowlistPage() {

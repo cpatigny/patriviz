@@ -37,6 +37,9 @@ const ACCOUNT_CATEGORY_ORDER = [
   PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings,
   PORTFOLIO_ACCOUNT_CATEGORIES.crypto,
 ] as const;
+const ACCOUNT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'medium',
+});
 
 type AccountsPageProps = {
   searchParams: Promise<{
@@ -267,7 +270,5 @@ function PortfolioAccountCard({
 }
 
 function formatAccountDate(date: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    dateStyle: 'medium',
-  }).format(date);
+  return ACCOUNT_DATE_FORMATTER.format(date);
 }

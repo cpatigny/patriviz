@@ -19,7 +19,7 @@ import { createPortfolioAccountAction } from './actions';
  * Client-side dialog trigger and container for the portfolio account form.
  */
 export function AddPortfolioAccountDialog() {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -47,7 +47,7 @@ export function AddPortfolioAccountDialog() {
             onCancel={() => setOpen(false)}
             onSuccess={() => {
               setOpen(false);
-              router.refresh();
+              refresh();
             }}
           />
         </div>

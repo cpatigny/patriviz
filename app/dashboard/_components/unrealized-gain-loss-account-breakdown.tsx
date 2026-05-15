@@ -20,6 +20,12 @@ import { cn } from '@/lib/utils';
 
 import { MetricShareBar } from './metric-share-bar';
 
+const METRIC_SHARE_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  style: 'percent',
+});
+
 /**
  * One account contribution to the unrealized gain/loss dashboard metric.
  */
@@ -299,9 +305,5 @@ function getEstimatedNetGainSurfaceClassName(
 }
 
 function formatMetricSharePercentage(value: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    style: 'percent',
-  }).format(value / 100);
+  return METRIC_SHARE_PERCENTAGE_FORMATTER.format(value / 100);
 }

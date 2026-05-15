@@ -11,6 +11,12 @@ import { formatMoneyCurrency } from '@/lib/formatters/money';
 
 import { MetricShareBar } from './metric-share-bar';
 
+const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  style: 'percent',
+});
+
 export type DashboardAllocationListRow = {
   detail: string;
   id: string;
@@ -207,9 +213,5 @@ function AllocationUnavailableState({
 }
 
 function formatAllocationPercentage(value: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    style: 'percent',
-  }).format(value / 100);
+  return ALLOCATION_PERCENTAGE_FORMATTER.format(value / 100);
 }

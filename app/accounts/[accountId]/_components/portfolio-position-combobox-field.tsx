@@ -45,6 +45,7 @@ type PortfolioPositionComboboxFieldProps = {
   required?: boolean;
   selectedPositionId: string;
   showAlertDescription?: boolean;
+  ref?: React.Ref<HTMLInputElement>;
   onValueChange: (positionId: string) => void;
 };
 
@@ -56,28 +57,23 @@ const EMPTY_POSITION_EMPTY_STATE = 'Aucune position disponible';
  * Shared searchable position picker with the same UX contract across account
  * transaction and valuation forms.
  */
-export const PortfolioPositionComboboxField = React.forwardRef<
-  HTMLInputElement,
-  PortfolioPositionComboboxFieldProps
->(function PortfolioPositionComboboxField(
-  {
-    alertId,
-    ariaLabel,
-    describedBy,
-    disabled = false,
-    emptyDescription = null,
-    id,
-    label,
-    name = 'positionId',
-    placeholder = 'Rechercher une position',
-    positions,
-    required = false,
-    selectedPositionId,
-    showAlertDescription = false,
-    onValueChange,
-  },
+export function PortfolioPositionComboboxField({
+  alertId,
+  ariaLabel,
+  describedBy,
+  disabled = false,
+  emptyDescription = null,
+  id,
+  label,
+  name = 'positionId',
+  placeholder = 'Rechercher une position',
+  positions,
   ref,
-) {
+  required = false,
+  selectedPositionId,
+  showAlertDescription = false,
+  onValueChange,
+}: PortfolioPositionComboboxFieldProps) {
   const positionOptions = React.useMemo(
     () => buildPositionComboboxOptions(positions),
     [positions],
@@ -163,7 +159,7 @@ export const PortfolioPositionComboboxField = React.forwardRef<
       ) : null}
     </div>
   );
-});
+}
 
 function buildPositionComboboxOptions(positions: PortfolioPositionSummary[]) {
   return positions.map((position) => ({

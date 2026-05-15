@@ -129,7 +129,7 @@ function AddPortfolioArbitrageForm({
   const sourcePositionInputRef = useRef<HTMLInputElement>(null);
   const targetPositionInputRef = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState('');
-  const [executedAt, setExecutedAt] = useState(getTodayDateInputValue());
+  const [executedAt, setExecutedAt] = useState(() => getTodayDateInputValue());
   const [sourcePositionId, setSourcePositionId] = useState('');
   const [targetPositionId, setTargetPositionId] = useState('');
   const [state, formAction, pending] = useActionState(

@@ -52,7 +52,7 @@ export function DeletePortfolioPositionButton({
   positionId,
   positionLabel,
 }: DeletePortfolioPositionButtonProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     deletePortfolioPositionAction,
@@ -69,7 +69,7 @@ export function DeletePortfolioPositionButton({
         onPositionDeleted?.(state.deletedPositionId);
       }
 
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });

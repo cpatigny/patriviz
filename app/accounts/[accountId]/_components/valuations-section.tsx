@@ -81,6 +81,7 @@ type ValuationHistorySectionProps = {
 };
 
 const VALUATION_GROUPS_PAGE_SIZE = 3;
+const EMPTY_TRANSACTIONS: PortfolioTransactionSummary[] = [];
 
 /**
  * Renders grouped valuation snapshots for desktop and mobile layouts.
@@ -105,7 +106,7 @@ export function ValuationHistorySection({
   onPositionCreated,
   positions,
   coveragePositions,
-  transactions = [],
+  transactions = EMPTY_TRANSACTIONS,
   valuationSnapshots,
 }: ValuationHistorySectionProps) {
   const valuationCoveragePositions = coveragePositions ?? positions;

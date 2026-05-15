@@ -43,7 +43,7 @@ export function EditPortfolioPositionDialog({
   open,
   position,
 }: EditPortfolioPositionDialogProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = open !== undefined && onOpenChange !== undefined;
   const dialogOpen = controlled ? open : internalOpen;
@@ -82,7 +82,7 @@ export function EditPortfolioPositionDialog({
               }
 
               setDialogOpen(false);
-              router.refresh();
+              refresh();
             }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"

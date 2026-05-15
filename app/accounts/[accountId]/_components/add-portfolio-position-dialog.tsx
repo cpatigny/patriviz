@@ -33,7 +33,7 @@ export function AddPortfolioPositionDialog({
   accountKind,
   onPositionCreated,
 }: AddPortfolioPositionDialogProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [open, setOpen] = useState(false);
   const copy = getAddPortfolioPositionDialogCopy(accountKind);
 
@@ -79,7 +79,7 @@ export function AddPortfolioPositionDialog({
               }
 
               setOpen(false);
-              router.refresh();
+              refresh();
             }}
           />
         </div>

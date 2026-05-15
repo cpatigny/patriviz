@@ -38,7 +38,7 @@ export function RestorePortfolioAccountButton({
   accountId,
   size = 'compact',
 }: RestorePortfolioAccountButtonProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [state, formAction, pending] = useActionState(
     restorePortfolioAccountAction,
     INITIAL_RESTORE_PORTFOLIO_ACCOUNT_STATE,
@@ -46,7 +46,7 @@ export function RestorePortfolioAccountButton({
 
   useActionStateFeedback(state, {
     onSuccess: () => {
-      router.refresh();
+      refresh();
     },
     showErrorToast: true,
   });

@@ -15,6 +15,10 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+const MONTH_LABEL_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  month: 'short',
+});
+
 /**
  * Shared calendar primitive used by date-picking popovers across the app shell.
  */
@@ -258,9 +262,7 @@ function CalendarDayButton({
 }
 
 function formatMonthLabel(monthIndex: number) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    month: 'short',
-  }).format(new Date(2026, monthIndex, 1));
+  return MONTH_LABEL_FORMATTER.format(new Date(2026, monthIndex, 1));
 }
 
 function isOpenRangeStartSelection(

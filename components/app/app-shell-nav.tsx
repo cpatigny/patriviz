@@ -158,9 +158,7 @@ function AppShellMobileMenu({
               </div>
 
               <div className="border-t border-border pt-4">
-                <div className="rounded-xl" onClick={() => setOpen(false)}>
-                  {signOutButton}
-                </div>
+                <div className="rounded-xl">{signOutButton}</div>
               </div>
             </div>
           </div>

@@ -126,7 +126,7 @@ function AccountTaxAssumptionsForm({
     setSelectedPerContributionDeductibility,
   ] = useState(account.perContributionDeductibility ?? '');
   const [perDeductedContributionShare, setPerDeductedContributionShare] =
-    useState(getInitialPerDeductedContributionShare(account));
+    useState(() => getInitialPerDeductedContributionShare(account));
   const [state, formAction, pending] = useActionState(
     updatePortfolioAccountTaxAssumptionsAction,
     INITIAL_TAX_ASSUMPTIONS_FORM_STATE,

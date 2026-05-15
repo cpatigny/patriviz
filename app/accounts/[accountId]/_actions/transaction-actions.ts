@@ -56,11 +56,11 @@ export type DeletePortfolioTransactionState = {
   status: 'error' | 'idle' | 'success';
 };
 
-const INITIAL_DELETE_PORTFOLIO_TRANSACTION_STATE: DeletePortfolioTransactionState =
-  {
+const getInitialDeletePortfolioTransactionState =
+  (): DeletePortfolioTransactionState => ({
     message: null,
     status: 'idle',
-  };
+  });
 
 const INVALID_TRANSACTION_KIND_MESSAGE = 'Le type d’opération est invalide';
 const INVALID_EXECUTED_AT_MESSAGE = 'La date de l’opération est invalide';
@@ -205,7 +205,7 @@ export async function createPortfolioArbitrageAction(
  * message.
  */
 export async function deletePortfolioTransactionAction(
-  previousState: DeletePortfolioTransactionState = INITIAL_DELETE_PORTFOLIO_TRANSACTION_STATE,
+  previousState: DeletePortfolioTransactionState = getInitialDeletePortfolioTransactionState(),
   formData: FormData,
 ): Promise<DeletePortfolioTransactionState> {
   void previousState;

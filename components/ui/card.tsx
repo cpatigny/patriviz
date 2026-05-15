@@ -93,6 +93,7 @@ export function CardHeader({
  * Shared card title.
  */
 export function CardTitle({
+  children,
   className,
   size,
   ...props
@@ -103,7 +104,9 @@ export function CardTitle({
       data-slot="card-title"
       className={cn(cardTitleVariants({ size }), className)}
       {...props}
-    />
+    >
+      {children}
+    </h2>
   );
 }
 

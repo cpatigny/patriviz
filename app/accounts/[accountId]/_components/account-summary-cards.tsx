@@ -53,6 +53,16 @@ import type {
 import { formatCurrency, formatDate } from './account-detail-formatters';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
+const ACCOUNT_GAIN_LOSS_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+const ACCOUNT_RULE_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR');
+const EMPTY_TAX_LOTS: readonly PortfolioTaxLotSummary[] = [];
+const EMPTY_WARNINGS: readonly string[] = [];
+
 type AccountSummaryCardsProps = {
   account: PortfolioAccountDetail;
   accountCashBalance: string;
@@ -84,7 +94,7 @@ export function AccountSummaryCards({
   accountUnrealizedGainTaxEstimate,
   estimatedAt,
   latestAccountValuation,
-  taxLots = [],
+  taxLots = EMPTY_TAX_LOTS,
 }: AccountSummaryCardsProps) {
   const hasNegativeCashBalance = Number(accountCashBalance) < 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(account.kind);
@@ -271,7 +281,7 @@ function TaxDetailsDrawer({
   estimatedAt,
   taxLots,
   title,
-  warnings = [],
+  warnings = EMPTY_WARNINGS,
 }: {
   amountLabel: string;
   calculationMethod: PortfolioTaxCalculationMethod;
@@ -892,12 +902,7 @@ function formatAccountAfterTaxGain(
 }
 
 function formatGainLossRate(rate: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    signDisplay: 'exceptZero',
-    style: 'percent',
-  }).format(rate);
+  return ACCOUNT_GAIN_LOSS_RATE_FORMATTER.format(rate);
 }
 
 function getLatestValuationDescription({
@@ -1044,5 +1049,5 @@ const TAX_HISTORY_KIND_LABELS: Partial<
 };
 
 function formatRuleDate(value: string) {
-  return new Intl.DateTimeFormat('fr-FR').format(new Date(`${value}T00:00:00`));
+  return ACCOUNT_RULE_DATE_FORMATTER.format(new Date(`${value}T00:00:00`));
 }

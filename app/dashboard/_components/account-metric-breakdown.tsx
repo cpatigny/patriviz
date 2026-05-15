@@ -16,6 +16,12 @@ import { formatMoneyCurrency } from '@/lib/formatters/money';
 import { ArrowRight, CircleQuestionMark } from 'lucide-react';
 import { MetricShareBar } from './metric-share-bar';
 
+const METRIC_SHARE_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  style: 'percent',
+});
+
 /**
  * One account contribution to a dashboard metric.
  */
@@ -162,9 +168,5 @@ function AccountMetricBreakdownRow({
 }
 
 function formatMetricSharePercentage(value: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    style: 'percent',
-  }).format(value / 100);
+  return METRIC_SHARE_PERCENTAGE_FORMATTER.format(value / 100);
 }

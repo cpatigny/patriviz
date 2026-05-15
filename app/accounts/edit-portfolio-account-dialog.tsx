@@ -25,7 +25,7 @@ export function EditPortfolioAccountDialog({
   account,
   hasLinkedData = false,
 }: EditPortfolioAccountDialogProps) {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -61,7 +61,7 @@ export function EditPortfolioAccountDialog({
             onCancel={() => setOpen(false)}
             onSuccess={() => {
               setOpen(false);
-              router.refresh();
+              refresh();
             }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"

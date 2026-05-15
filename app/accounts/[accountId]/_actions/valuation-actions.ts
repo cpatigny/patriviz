@@ -41,15 +41,15 @@ export type DeletePortfolioValuationState = {
   status: 'error' | 'idle' | 'success';
 };
 
-const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState =
+const getInitialPortfolioValuationFormState = (): PortfolioValuationFormState =>
   actionIdleState({
     focusField: null,
     message: null,
     valueError: null,
   });
 
-const INITIAL_DELETE_PORTFOLIO_VALUATION_STATE: DeletePortfolioValuationState =
-  actionIdleState({ message: null });
+const getInitialDeletePortfolioValuationState =
+  (): DeletePortfolioValuationState => actionIdleState({ message: null });
 
 const INVALID_VALUED_AT_MESSAGE = 'La date de valorisation est invalide';
 const INVALID_VALUE_MESSAGE =
@@ -71,7 +71,7 @@ const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
  * success or error message.
  */
 export async function createPortfolioValuationSnapshotAction(
-  previousState: PortfolioValuationFormState = INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
+  previousState: PortfolioValuationFormState = getInitialPortfolioValuationFormState(),
   formData: FormData,
 ): Promise<PortfolioValuationFormState> {
   void previousState;
@@ -119,7 +119,7 @@ export async function createPortfolioValuationSnapshotAction(
  * success or error message.
  */
 export async function updatePortfolioValuationSnapshotAction(
-  previousState: PortfolioValuationFormState = INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
+  previousState: PortfolioValuationFormState = getInitialPortfolioValuationFormState(),
   formData: FormData,
 ): Promise<PortfolioValuationFormState> {
   void previousState;
@@ -164,7 +164,7 @@ export async function updatePortfolioValuationSnapshotAction(
  * message.
  */
 export async function deletePortfolioValuationSnapshotAction(
-  previousState: DeletePortfolioValuationState = INITIAL_DELETE_PORTFOLIO_VALUATION_STATE,
+  previousState: DeletePortfolioValuationState = getInitialDeletePortfolioValuationState(),
   formData: FormData,
 ): Promise<DeletePortfolioValuationState> {
   void previousState;

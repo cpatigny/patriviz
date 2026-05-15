@@ -3,6 +3,30 @@
  * server-rendered portfolio summaries.
  */
 
+const moneyCurrencyFormatters = new Map<string, Intl.NumberFormat>();
+const compactMoneyCurrencyFormatters = new Map<string, Intl.NumberFormat>();
+
+const COMPACT_UTC_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: '2-digit',
+  timeZone: 'UTC',
+});
+const FULL_UTC_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const UTC_MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const PORTFOLIO_QUANTITY_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 8,
+});
+
 /**
  * Formats a money amount with the requested account currency.
  *
@@ -11,10 +35,7 @@
  * @returns Localized currency amount.
  */
 export function formatMoneyCurrency(amount: number | string, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    currency,
-    style: 'currency',
-  }).format(Number(amount));
+  return getMoneyCurrencyFormatter(currency).format(Number(amount));
 }
 
 /**
@@ -45,13 +66,7 @@ export function formatSignedMoneyCurrency(amount: number, currency: string) {
  * @returns Localized compact currency amount.
  */
 export function formatCompactMoneyCurrency(value: number, currency: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    compactDisplay: 'short',
-    currency,
-    maximumFractionDigits: 1,
-    notation: 'compact',
-    style: 'currency',
-  }).format(value);
+  return getCompactMoneyCurrencyFormatter(currency).format(value);
 }
 
 /**
@@ -61,12 +76,7 @@ export function formatCompactMoneyCurrency(value: number, currency: string) {
  * @returns Localized day/month/two-digit-year label.
  */
 export function formatCompactUtcDate(timestamp: number) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(timestamp));
+  return COMPACT_UTC_DATE_FORMATTER.format(new Date(timestamp));
 }
 
 /**
@@ -76,12 +86,7 @@ export function formatCompactUtcDate(timestamp: number) {
  * @returns Localized day/month/year label.
  */
 export function formatFullUtcDate(value: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(value);
+  return FULL_UTC_DATE_FORMATTER.format(value);
 }
 
 /**
@@ -91,11 +96,7 @@ export function formatFullUtcDate(value: Date) {
  * @returns Localized month/year display text.
  */
 export function formatUtcMonthYear(date: Date) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
+  return UTC_MONTH_YEAR_FORMATTER.format(date);
 }
 
 /**
@@ -105,7 +106,40 @@ export function formatUtcMonthYear(date: Date) {
  * @returns Localized quantity display text.
  */
 export function formatPortfolioQuantity(quantity: string) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 8,
-  }).format(Number(quantity));
+  return PORTFOLIO_QUANTITY_FORMATTER.format(Number(quantity));
+}
+
+function getMoneyCurrencyFormatter(currency: string) {
+  const existingFormatter = moneyCurrencyFormatters.get(currency);
+
+  if (existingFormatter) {
+    return existingFormatter;
+  }
+
+  const formatter = new Intl.NumberFormat('fr-FR', {
+    currency,
+    style: 'currency',
+  });
+  moneyCurrencyFormatters.set(currency, formatter);
+
+  return formatter;
+}
+
+function getCompactMoneyCurrencyFormatter(currency: string) {
+  const existingFormatter = compactMoneyCurrencyFormatters.get(currency);
+
+  if (existingFormatter) {
+    return existingFormatter;
+  }
+
+  const formatter = new Intl.NumberFormat('fr-FR', {
+    compactDisplay: 'short',
+    currency,
+    maximumFractionDigits: 1,
+    notation: 'compact',
+    style: 'currency',
+  });
+  compactMoneyCurrencyFormatters.set(currency, formatter);
+
+  return formatter;
 }

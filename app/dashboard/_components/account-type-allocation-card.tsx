@@ -70,6 +70,12 @@ const ACCOUNT_TYPE_ALLOCATION_DETAILS = {
   retirement: 'PER individuel',
 } as const satisfies Record<AccountTypeAllocationFamily, string>;
 
+const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+  style: 'percent',
+});
+
 /**
  * Shows the latest consolidated wealth split by account family.
  *
@@ -380,9 +386,5 @@ function getAccountTypeAllocationChartConfig(
 }
 
 function formatAllocationPercentage(value: number) {
-  return new Intl.NumberFormat('fr-FR', {
-    maximumFractionDigits: 1,
-    minimumFractionDigits: 0,
-    style: 'percent',
-  }).format(value / 100);
+  return ALLOCATION_PERCENTAGE_FORMATTER.format(value / 100);
 }

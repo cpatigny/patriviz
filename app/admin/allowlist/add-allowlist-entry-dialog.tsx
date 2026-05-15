@@ -17,7 +17,7 @@ import { AddAllowlistEntryForm } from './add-allowlist-entry-form';
  * Client-side dialog trigger and container for the allowlist add form.
  */
 export function AddAllowlistEntryDialog() {
-  const router = useRouter();
+  const { refresh } = useRouter();
   const [open, setOpen] = useState(false);
 
   return (
@@ -39,7 +39,7 @@ export function AddAllowlistEntryDialog() {
           <AddAllowlistEntryForm
             onSuccess={() => {
               setOpen(false);
-              router.refresh();
+              refresh();
             }}
           />
         </div>
