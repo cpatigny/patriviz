@@ -5,6 +5,7 @@ import { Badge } from './badge';
 import { Card, CardDescription, CardHeader, CardTitle } from './card';
 import { CardLabel } from './card-label';
 import { CurrencyInput } from './currency-input';
+import { Skeleton } from './skeleton';
 import { ReliabilitySummaryCard } from '../app/reliability-summary-card';
 
 describe('shared UI primitives', () => {
@@ -90,6 +91,22 @@ describe('shared UI primitives', () => {
 
     expect(header).toHaveAttribute('data-slot', 'card-header');
     expect(header?.className).toContain('justify-between');
+  });
+
+  it('renders skeletons as phrasing-safe block placeholders', () => {
+    render(
+      <p>
+        Chargement
+        <Skeleton className="h-4 w-16" />
+      </p>,
+    );
+
+    const skeleton = screen
+      .getByText('Chargement')
+      .querySelector('[data-slot="skeleton"]');
+
+    expect(skeleton?.tagName).toBe('SPAN');
+    expect(skeleton?.className).toContain('block');
   });
 
   it('renders currency inputs as numeric fields with a trailing symbol', () => {
