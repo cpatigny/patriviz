@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import type { Adapter, AdapterUser } from '@auth/core/adapters';
+import type { Adapter, AdapterAccount, AdapterUser } from '@auth/core/adapters';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/profiled-adapter';
 
@@ -51,5 +51,43 @@ describe('createProfiledAuthAdapter', () => {
       email: 'owner@example.com',
     });
     expect(adapter.deleteSession).toBe(deleteSession);
+  });
+
+  it('strips OAuth bearer tokens before linking provider accounts', async () => {
+    const createUserSpy = jest.fn() as jest.MockedFunction<
+      Parameters<typeof createProfiledAuthAdapter>[1]
+    >;
+    const linkAccount = jest.fn(
+      async (linkedAccount: AdapterAccount) => linkedAccount,
+    );
+    const baseAdapter: Adapter = {
+      linkAccount,
+    };
+    const adapter = createProfiledAuthAdapter(baseAdapter, createUserSpy);
+    const account: AdapterAccount = {
+      access_token: 'access-token',
+      expires_at: 1_800_000_000,
+      id_token: 'id-token',
+      provider: 'google',
+      providerAccountId: 'google-owner-id',
+      refresh_token: 'refresh-token',
+      scope: 'openid email profile',
+      token_type: 'bearer',
+      type: 'oauth',
+      userId: 'user-id',
+    };
+
+    await adapter.linkAccount!(account);
+
+    expect(linkAccount).toHaveBeenCalledTimes(1);
+    expect(linkAccount.mock.calls[0]?.[0]).toEqual({
+      expires_at: 1_800_000_000,
+      provider: 'google',
+      providerAccountId: 'google-owner-id',
+      scope: 'openid email profile',
+      token_type: 'bearer',
+      type: 'oauth',
+      userId: 'user-id',
+    });
   });
 });

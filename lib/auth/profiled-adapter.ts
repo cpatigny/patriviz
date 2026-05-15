@@ -3,7 +3,7 @@
  * provisioned with a linked Profile owner row.
  */
 
-import type { Adapter, AdapterUser } from '@auth/core/adapters';
+import type { Adapter, AdapterAccount, AdapterUser } from '@auth/core/adapters';
 
 import { buildProfiledUserCreateData } from '@/lib/auth/profile-user';
 
@@ -29,5 +29,25 @@ export function createProfiledAuthAdapter(
     createUser(user) {
       return persistProfiledUser(buildProfiledUserCreateData(user));
     },
+    linkAccount(account) {
+      return baseAdapter.linkAccount?.(stripProviderTokens(account));
+    },
   };
+}
+
+/**
+ * Drops OAuth bearer tokens that are not needed for Patriviz's database-backed
+ * session flow before the account link is persisted.
+ *
+ * @param account Full provider account payload received from Auth.js.
+ * @returns Account payload containing only non-secret link metadata.
+ */
+function stripProviderTokens(account: AdapterAccount): AdapterAccount {
+  const accountWithoutProviderTokens = { ...account };
+
+  delete accountWithoutProviderTokens.access_token;
+  delete accountWithoutProviderTokens.id_token;
+  delete accountWithoutProviderTokens.refresh_token;
+
+  return accountWithoutProviderTokens;
 }
