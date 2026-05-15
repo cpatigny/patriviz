@@ -13,6 +13,10 @@ import type {
   StageEmployeeSavingsTaxImportCsvInput,
   StageLifeInsuranceTaxImportCsvInput,
 } from '@/lib/portfolio/portfolio-tax-imports';
+import {
+  PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE,
+  PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS,
+} from '@/lib/portfolio/portfolio-tax-import-limits';
 import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/portfolio-tax-import-repository';
 
 import type { PortfolioTaxImportFormState } from './tax-import-actions';
@@ -267,6 +271,28 @@ describe('portfolio tax import actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
+  it('rejects CSV staging payloads over the explicit import limits', async () => {
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set(
+      'csvText',
+      createCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
+    );
+
+    const { stageCryptoTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageCryptoTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE,
+      status: 'error',
+    });
+    expect(stageCryptoTaxImportCsvMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
   it('returns an error when the staged CSV account is inaccessible', async () => {
     stageCryptoTaxImportCsvMock.mockResolvedValue(null);
     const formData = new FormData();
@@ -506,4 +532,15 @@ function createImportBatch(): PortfolioTaxImportBatchSummary {
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
   };
+}
+
+function createCsvWithDataRows(rowCount: number) {
+  return [
+    'date;type;montant',
+    ...Array.from(
+      { length: rowCount },
+      (_, index) =>
+        `2026-01-${String((index % 28) + 1).padStart(2, '0')};achat;100`,
+    ),
+  ].join('\n');
 }

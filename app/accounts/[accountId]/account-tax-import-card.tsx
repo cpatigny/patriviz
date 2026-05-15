@@ -17,6 +17,13 @@ import { StatusAlert } from '@/components/ui/status-alert';
 import { Textarea } from '@/components/ui/textarea';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import {
+  countPortfolioTaxImportCsvDataRows,
+  getPortfolioTaxImportCsvLimitError,
+  getPortfolioTaxImportCsvSizeBytes,
+  PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT,
+  PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES,
+} from '@/lib/portfolio/portfolio-tax-import-limits';
 import type {
   PortfolioAccountSummary,
   PortfolioTaxImportKind,
@@ -153,6 +160,11 @@ function TaxImportForm({
     config.action,
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
+  const csvLimitError = getPortfolioTaxImportCsvLimitError(csvText);
+  const csvDataRowCount = countPortfolioTaxImportCsvDataRows(csvText);
+  const csvSizeKilobytes = Math.ceil(
+    getPortfolioTaxImportCsvSizeBytes(csvText) / 1024,
+  );
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -190,9 +202,26 @@ function TaxImportForm({
           onChange={(event) => setCsvText(event.target.value)}
           placeholder={config.placeholder}
           disabled={pending}
+          maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
+          aria-describedby="tax-import-csv-limit"
           className="min-h-36 font-mono text-xs"
         />
+        <p
+          id="tax-import-csv-limit"
+          className="text-xs leading-5 text-muted-foreground"
+        >
+          {PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
+          {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
+          {csvSizeKilobytes > 1 ? 's' : ''}.
+        </p>
       </div>
+      {csvLimitError ? (
+        <StatusAlert
+          variant="error"
+          description={csvLimitError}
+          className="lg:col-span-2"
+        />
+      ) : null}
       {state.status === 'error' && state.message ? (
         <StatusAlert
           variant="error"
@@ -204,7 +233,7 @@ function TaxImportForm({
         <ActionButton
           type="submit"
           variant="primary"
-          disabled={pending}
+          disabled={pending || Boolean(csvLimitError)}
           iconStart={
             pending ? (
               <LoadingSpinner />

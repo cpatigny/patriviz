@@ -17,6 +17,7 @@ import {
   stageEmployeeSavingsTaxImportCsv,
   stageLifeInsuranceTaxImportCsv,
 } from '@/lib/portfolio/portfolio-tax-imports';
+import { getPortfolioTaxImportCsvLimitError } from '@/lib/portfolio/portfolio-tax-import-limits';
 
 export type PortfolioTaxImportFormState = {
   message: string | null;
@@ -24,6 +25,20 @@ export type PortfolioTaxImportFormState = {
 };
 
 const MIN_CSV_TEXT_LENGTH = 10;
+
+function getCsvStagingValidationError({
+  csvText,
+  invalidMessage,
+}: {
+  csvText: string;
+  invalidMessage: string;
+}) {
+  if (csvText.length < MIN_CSV_TEXT_LENGTH) {
+    return invalidMessage;
+  }
+
+  return getPortfolioTaxImportCsvLimitError(csvText);
+}
 
 /**
  * Stages a crypto fiscal-history CSV for review on the current account.
@@ -41,9 +56,14 @@ export async function stageCryptoTaxImportCsvAction(
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
-  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+  const csvValidationError = getCsvStagingValidationError({
+    csvText,
+    invalidMessage: 'Collez un CSV crypto valide avant de lancer l’import.',
+  });
+
+  if (!accountId || csvValidationError) {
     return actionErrorState({
-      message: 'Collez un CSV crypto valide avant de lancer l’import.',
+      message: csvValidationError ?? 'Ce compte est introuvable.',
     });
   }
 
@@ -90,9 +110,14 @@ export async function stageBrokerageTaxImportCsvAction(
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
-  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+  const csvValidationError = getCsvStagingValidationError({
+    csvText,
+    invalidMessage: 'Collez un CSV CTO valide avant de lancer l’import.',
+  });
+
+  if (!accountId || csvValidationError) {
     return actionErrorState({
-      message: 'Collez un CSV CTO valide avant de lancer l’import.',
+      message: csvValidationError ?? 'Ce compte est introuvable.',
     });
   }
 
@@ -139,9 +164,15 @@ export async function stageLifeInsuranceTaxImportCsvAction(
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
-  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+  const csvValidationError = getCsvStagingValidationError({
+    csvText,
+    invalidMessage:
+      'Collez un CSV assurance-vie valide avant de lancer l’import.',
+  });
+
+  if (!accountId || csvValidationError) {
     return actionErrorState({
-      message: 'Collez un CSV assurance-vie valide avant de lancer l’import.',
+      message: csvValidationError ?? 'Ce compte est introuvable.',
     });
   }
 
@@ -188,10 +219,15 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
-  if (!accountId || csvText.length < MIN_CSV_TEXT_LENGTH) {
+  const csvValidationError = getCsvStagingValidationError({
+    csvText,
+    invalidMessage:
+      'Collez un CSV épargne salariale valide avant de lancer l’import.',
+  });
+
+  if (!accountId || csvValidationError) {
     return actionErrorState({
-      message:
-        'Collez un CSV épargne salariale valide avant de lancer l’import.',
+      message: csvValidationError ?? 'Ce compte est introuvable.',
     });
   }
 

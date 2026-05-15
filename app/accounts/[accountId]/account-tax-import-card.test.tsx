@@ -1,6 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE,
+  PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT,
+  PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES,
+  PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS,
+} from '@/lib/portfolio/portfolio-tax-import-limits';
 import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/portfolio-tax-import-repository';
 import { AccountTaxImportCard } from './account-tax-import-card';
 
@@ -50,6 +56,38 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getByText('12.50')).toBeTruthy();
     expect(screen.getByText('prête')).toBeTruthy();
     expect(screen.getAllByText('prêtes').length).toBeGreaterThan(0);
+  });
+
+  it('shows and enforces pasted CSV import limits before submit', () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[]}
+        readOnly={false}
+      />,
+    );
+
+    const csvTextarea = screen.getByLabelText(/CSV crypto/);
+
+    expect(csvTextarea.getAttribute('maxLength')).toBe(
+      String(PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES),
+    );
+    expect(screen.getByText(new RegExp(PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT)));
+
+    fireEvent.change(csvTextarea, {
+      target: {
+        value: createCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
+      },
+    });
+
+    expect(screen.getByText(PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE));
+    expect(
+      (
+        screen.getByRole('button', {
+          name: /Préparer l’import/i,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
   });
 
   it('renders CTO CSV staging controls for brokerage accounts', () => {
@@ -285,6 +323,17 @@ function createImportBatch(): PortfolioTaxImportBatchWithRows {
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
   };
+}
+
+function createCsvWithDataRows(rowCount: number) {
+  return [
+    'date;type;montant',
+    ...Array.from(
+      { length: rowCount },
+      (_, index) =>
+        `2026-01-${String((index % 28) + 1).padStart(2, '0')};achat;100`,
+    ),
+  ].join('\n');
 }
 
 function createImportBatchWithRowError(): PortfolioTaxImportBatchWithRows {
