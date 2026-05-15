@@ -99,4 +99,25 @@ describe('portfolio tax lot persistence', () => {
 
     expect(recreatedUser.profileId).toBeTruthy();
   });
+
+  it('rejects negative tax-lot amounts at the database boundary', async () => {
+    const user = await seedUser({
+      email: 'negative-tax-lot@example.com',
+      name: 'Negative Tax Lot',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'CTO protégé',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
+
+    await expect(
+      seedPortfolioTaxLot({
+        accountId: account.id,
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        amount: '-1.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+      }),
+    ).rejects.toThrow();
+  });
 });

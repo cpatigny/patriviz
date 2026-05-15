@@ -391,6 +391,7 @@ model PortfolioTaxImportBatch {
   rows               PortfolioTaxImportRow[]
 
   @@index([profileId, createdAt])
+  @@index([profileId, status])
   @@index([portfolioAccountId, createdAt])
   @@index([kind, status])
 }
@@ -410,4 +411,5 @@ model PortfolioTaxImportRow {
 
   @@unique([batchId, rowIndex])
   @@index([batchId, status])
+  @@index([batchId, status, rowIndex])
 }
