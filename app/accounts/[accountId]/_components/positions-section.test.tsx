@@ -227,12 +227,12 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Valorisé');
     expect(
       screen.getAllByRole('button', {
-        name: /Quantité \/ investi : Quantité détenue pour les titres et cryptos/i,
+        name: 'Aide : Quantité / investi',
       }).length,
     ).toBeGreaterThan(0);
     expect(
       screen.getAllByRole('button', {
-        name: /Valorisé : Dernière valeur saisie manuellement/i,
+        name: 'Aide : Valorisé',
       }).length,
     ).toBeGreaterThan(0);
     const followedHelpButton = screen.getAllByRole('button', {
@@ -321,6 +321,40 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('150,00 €');
     expect(document.body).toHaveTextContent('+40 %');
     expect(document.body).toHaveTextContent('+10 %');
+  });
+
+  it('groups desktop position columns around identity, holding, valuation, and performance', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-stock',
+            label: 'Air Liquide',
+          },
+        ]}
+      />,
+    );
+
+    const desktopColumnLabels = screen
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent?.trim())
+      .filter(Boolean);
+
+    expect(desktopColumnLabels).toEqual([
+      'Position',
+      'Détention',
+      'Valorisation',
+      'Performance',
+      'Actions',
+    ]);
+    expect(desktopColumnLabels).not.toContain('Symbole');
+    expect(desktopColumnLabels).not.toContain('ISIN');
   });
 
   it('keeps advanced metrics empty when the position data is insufficient', () => {

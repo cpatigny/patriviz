@@ -47,7 +47,6 @@ import {
   ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS,
   ACCOUNT_TABLE_HEAD_CLASS,
   ACCOUNT_TABLE_LEADING_HEAD_CLASS,
-  ACCOUNT_TABLE_MUTED_CELL_CLASS,
   AccountTabEmptyState,
 } from './account-detail-section-primitives';
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
@@ -449,49 +448,38 @@ function PositionGroupEntries({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead
-                className={`w-[22%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                className={`w-[34%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
                 {subjectColumnLabel}
               </TableHead>
-              <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
-                Type
-              </TableHead>
-              <TableHead className={`w-[10%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
-                Symbole
-              </TableHead>
-              <TableHead className={`w-[6.5rem] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
-                ISIN
-              </TableHead>
-              <TableHead className={`w-[14%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+              <TableHead className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
-                  label={
-                    singleBalance ? 'Mouvements nets' : POSITION_FOLLOWED_LABEL
-                  }
+                  label={singleBalance ? 'Mouvements nets' : 'Détention'}
                   description={
                     singleBalance
                       ? 'Solde calculé depuis les versements, retraits et intérêts saisis.'
-                      : POSITION_FOLLOWED_HELP
+                      : `${POSITION_FOLLOWED_HELP} Le PRU est affiché quand la position est suivie en quantité.`
                   }
                 />
               </TableHead>
               <TableHead
-                className={`w-[15%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
               >
                 <div className="flex justify-end">
                   <PositionColumnHelp
-                    label={singleBalance ? 'Solde valorisé' : 'Valorisé'}
+                    label={singleBalance ? 'Solde valorisé' : 'Valorisation'}
                     description={
                       singleBalance
                         ? 'Dernier solde saisi manuellement pour ce compte.'
-                        : getPositionValuedHelp(subjectCopy.singular)
+                        : `${getPositionValuedHelp(subjectCopy.singular)} Le poids indique sa part dans la valorisation totale du compte.`
                     }
                   />
                 </div>
               </TableHead>
               <TableHead className={`w-[15%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
-                  label="Indicateurs"
-                  description="Poids, PRU, TWR et TRI calculés lorsque les données disponibles sont suffisantes."
+                  label="Performance"
+                  description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
                 />
               </TableHead>
               {readOnly ? null : (
@@ -514,7 +502,7 @@ function PositionGroupEntries({
                   <TableCell className="px-6 py-4 whitespace-normal">
                     <div className="space-y-1">
                       <p className="font-medium text-white">{position.label}</p>
-                      <PositionTypeMetadata
+                      <PositionIdentityMetadata
                         position={position}
                         currency={currency}
                       />
@@ -526,37 +514,22 @@ function PositionGroupEntries({
                       />
                     </div>
                   </TableCell>
-                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
-                    {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
-                  </TableCell>
-                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
-                    {position.symbol ?? '—'}
-                  </TableCell>
-                  <TableCell className={ACCOUNT_TABLE_MUTED_CELL_CLASS}>
-                    {position.isin ?? '—'}
-                  </TableCell>
                   <TableCell className="px-4 py-4 font-medium text-white">
-                    {formatPositionFollowedValue(position, currency)}
-                  </TableCell>
-                  <TableCell className="px-4 py-4 text-right">
-                    {latestValuation ? (
-                      <div className="space-y-1">
-                        <p className="font-mono text-sm font-medium tabular-nums text-white">
-                          {formatCurrency(latestValuation.value, currency)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDate(latestValuation.valuedAt)}
-                        </p>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="px-4 py-4">
-                    <PositionMetricsList
+                    <DesktopHoldingMetric
                       currency={currency}
                       metrics={metrics}
+                      position={position}
                     />
+                  </TableCell>
+                  <TableCell className="px-4 py-4 text-right">
+                    <DesktopValuationMetric
+                      currency={currency}
+                      latestValuation={latestValuation}
+                      metrics={metrics}
+                    />
+                  </TableCell>
+                  <TableCell className="px-4 py-4">
+                    <DesktopPerformanceMetrics metrics={metrics} />
                   </TableCell>
                   {readOnly || singleBalance ? null : (
                     <TableCell
@@ -610,32 +583,71 @@ function PositionColumnHelp({
   );
 }
 
-function PositionMetricsList({
+function DesktopHoldingMetric({
   currency,
   metrics,
+  position,
 }: {
   currency: string;
   metrics: PortfolioPositionMetricsSummary | null;
+  position: PortfolioPositionHoldingSummary;
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-      <PositionMetricItem
-        description={POSITION_WEIGHT_HELP}
-        label="Poids"
-        value={formatPositionWeight(metrics)}
-      />
-      <PositionMetricItem
-        description={POSITION_AVERAGE_COST_HELP}
-        label="PRU"
-        value={formatPositionAverageCost(metrics, currency)}
-      />
-      <PositionMetricItem
-        description={POSITION_TWR_HELP}
+    <div className="space-y-1">
+      <p>{formatPositionFollowedValue(position, currency)}</p>
+      {metrics?.averageCost === null ||
+      metrics?.averageCost === undefined ? null : (
+        <p className="text-xs font-normal text-muted-foreground">
+          PRU{' '}
+          <span className="font-mono tabular-nums text-zinc-300">
+            {formatPositionAverageCost(metrics, currency)}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function DesktopValuationMetric({
+  currency,
+  latestValuation,
+  metrics,
+}: {
+  currency: string;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  if (!latestValuation) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
+
+  return (
+    <div className="space-y-1">
+      <p className="font-mono text-sm font-medium tabular-nums text-white">
+        {formatCurrency(latestValuation.value, currency)}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {formatDate(latestValuation.valuedAt)}
+        {metrics?.weight === null || metrics?.weight === undefined
+          ? null
+          : ` · ${formatPositionWeight(metrics)}`}
+      </p>
+    </div>
+  );
+}
+
+function DesktopPerformanceMetrics({
+  metrics,
+}: {
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  return (
+    <dl className="space-y-1 text-xs">
+      <DesktopPerformanceMetric
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
-      <PositionMetricItem
-        description={POSITION_IRR_HELP}
+      <DesktopPerformanceMetric
         label="TRI"
         value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
       />
@@ -643,21 +655,16 @@ function PositionMetricsList({
   );
 }
 
-function PositionMetricItem({
-  description,
+function DesktopPerformanceMetric({
   label,
   value,
 }: {
-  description: string;
   label: string;
   value: string;
 }) {
   return (
-    <div className="min-w-0">
-      <dt className="inline-flex items-center gap-1 text-muted-foreground">
-        <span>{label}</span>
-        <HelpTooltip label={label} description={description} />
-      </dt>
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className="font-mono text-sm font-medium tabular-nums text-white">
         {value}
       </dd>
@@ -1091,6 +1098,35 @@ function getPositionValuedHelp(subject: string) {
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function PositionIdentityMetadata({
+  currency,
+  position,
+}: {
+  currency: string;
+  position: PortfolioPositionHoldingSummary;
+}) {
+  const metadataItems = [
+    createPositionMetadataItem(
+      'Type',
+      PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
+    ),
+    createPositionMetadataItem('Symbole', position.symbol),
+    createPositionMetadataItem('ISIN', position.isin),
+    ...getPositionTypeMetadataItems(position, currency),
+  ].filter(isPositionMetadataItem);
+
+  return (
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {metadataItems.map((item) => (
+        <div key={item.label} className="inline-flex gap-1">
+          <dt>{item.label}</dt>
+          <dd className="text-zinc-300">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 function PositionTypeMetadata({
