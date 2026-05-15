@@ -114,6 +114,16 @@ export async function createPrismaPortfolioTaxLot(
       return null;
     }
 
+    const hasAccessibleRelations = await hasAccessibleTaxLotRelations(
+      transaction,
+      input,
+      account.id,
+    );
+
+    if (!hasAccessibleRelations) {
+      return null;
+    }
+
     const taxLot = await transaction.portfolioTaxLot.create({
       data: getPortfolioTaxLotWriteData(input, account.id),
       select: portfolioTaxLotSelect,
@@ -168,6 +178,16 @@ export async function updatePrismaPortfolioTaxLot(
     });
 
     if (!taxLot) {
+      return null;
+    }
+
+    const hasAccessibleRelations = await hasAccessibleTaxLotRelations(
+      transaction,
+      input,
+      taxLot.portfolioAccountId,
+    );
+
+    if (!hasAccessibleRelations) {
       return null;
     }
 
@@ -279,6 +299,74 @@ function normalizePortfolioTaxLotMetadata(
 
 function decimalToString(value: { toString: () => string } | null) {
   return value?.toString() ?? null;
+}
+
+async function hasAccessibleTaxLotRelations(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+  portfolioAccountId: string,
+) {
+  const [hasAccessiblePosition, hasAccessibleSourceTransaction] =
+    await Promise.all([
+      hasAccessiblePortfolioPositionRelation(
+        transaction,
+        input,
+        portfolioAccountId,
+      ),
+      hasAccessibleSourceTransactionRelation(
+        transaction,
+        input,
+        portfolioAccountId,
+      ),
+    ]);
+
+  return hasAccessiblePosition && hasAccessibleSourceTransaction;
+}
+
+async function hasAccessiblePortfolioPositionRelation(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+  portfolioAccountId: string,
+) {
+  if (!input.portfolioPositionId) {
+    return true;
+  }
+
+  const position = await transaction.portfolioPosition.findFirst({
+    select: { id: true },
+    where: {
+      id: input.portfolioPositionId,
+      portfolioAccountId,
+      portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+        input.profileId,
+      ),
+    },
+  });
+
+  return Boolean(position);
+}
+
+async function hasAccessibleSourceTransactionRelation(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+  portfolioAccountId: string,
+) {
+  if (!input.sourceTransactionId) {
+    return true;
+  }
+
+  const sourceTransaction = await transaction.portfolioTransaction.findFirst({
+    select: { id: true },
+    where: {
+      id: input.sourceTransactionId,
+      portfolioAccountId,
+      portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+        input.profileId,
+      ),
+    },
+  });
+
+  return Boolean(sourceTransaction);
 }
 
 function getPortfolioTaxLotWriteData(

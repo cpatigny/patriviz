@@ -31,6 +31,7 @@ const {
   createPrismaPortfolioTaxLot,
   findPrismaDuplicatePortfolioTaxLotForProfile,
   listPrismaPortfolioTaxLotsByAccountIdForProfile,
+  updatePrismaPortfolioTaxLot,
 } = jest.requireActual<typeof PortfolioTaxLotRepositoryModule>(
   './portfolio-tax-lot-repository',
 );
@@ -47,8 +48,12 @@ type TransactionMock = (
   callback: (client: unknown) => unknown,
 ) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<{ id: string } | null>;
+type FindFirstTaxLotForUpdateMock = (
+  args: unknown,
+) => Promise<{ id: string; portfolioAccountId: string } | null>;
 type FindFirstTaxLotMock = (args: unknown) => Promise<unknown | null>;
 type CreateTaxLotMock = (args: unknown) => Promise<unknown>;
+type UpdateTaxLotMock = (args: unknown) => Promise<unknown>;
 
 describe('portfolio tax lot repository', () => {
   beforeEach(() => {
@@ -144,6 +149,141 @@ describe('portfolio tax lot repository', () => {
         }),
       }),
     );
+  });
+
+  it('does not create a tax lot when the submitted position is inaccessible', async () => {
+    const transaction = {
+      portfolioAccount: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce({ id: 'account-1' }),
+      },
+      portfolioPosition: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce(null),
+      },
+      portfolioTaxLot: {
+        create: jest.fn() as jest.MockedFunction<CreateTaxLotMock>,
+      },
+    };
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      createPrismaPortfolioTaxLot({
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        costBasisAmount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        portfolioAccountId: 'account-1',
+        portfolioPositionId: 'position-from-another-account',
+        profileId: 'profile-1',
+        quantity: '10',
+      }),
+    ).resolves.toBeNull();
+    expect(transaction.portfolioPosition.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'position-from-another-account',
+          portfolioAccount: expect.objectContaining({
+            isArchived: false,
+            profileId: 'profile-1',
+          }),
+          portfolioAccountId: 'account-1',
+        }),
+      }),
+    );
+    expect(transaction.portfolioTaxLot.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create a tax lot when the submitted source transaction is inaccessible', async () => {
+    const transaction = {
+      portfolioAccount: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce({ id: 'account-1' }),
+      },
+      portfolioTaxLot: {
+        create: jest.fn() as jest.MockedFunction<CreateTaxLotMock>,
+      },
+      portfolioTransaction: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce(null),
+      },
+    };
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      createPrismaPortfolioTaxLot({
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        amount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.cashContribution,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        sourceTransactionId: 'transaction-from-another-account',
+      }),
+    ).resolves.toBeNull();
+    expect(transaction.portfolioTransaction.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'transaction-from-another-account',
+          portfolioAccount: expect.objectContaining({
+            isArchived: false,
+            profileId: 'profile-1',
+          }),
+          portfolioAccountId: 'account-1',
+        }),
+      }),
+    );
+    expect(transaction.portfolioTaxLot.create).not.toHaveBeenCalled();
+  });
+
+  it('does not update a tax lot when the submitted position is inaccessible', async () => {
+    const transaction = {
+      portfolioPosition: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce(null),
+      },
+      portfolioTaxLot: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstTaxLotForUpdateMock>
+        ).mockResolvedValueOnce({
+          id: 'tax-lot-1',
+          portfolioAccountId: 'account-1',
+        }),
+        update: jest.fn() as jest.MockedFunction<UpdateTaxLotMock>,
+      },
+    };
+    prismaMock.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      updatePrismaPortfolioTaxLot({
+        acquiredAt: new Date('2025-01-02T00:00:00.000Z'),
+        costBasisAmount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        portfolioAccountId: 'account-1',
+        portfolioPositionId: 'position-from-another-account',
+        profileId: 'profile-1',
+        quantity: '10',
+        taxLotId: 'tax-lot-1',
+      }),
+    ).resolves.toBeNull();
+    expect(transaction.portfolioPosition.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'position-from-another-account',
+          portfolioAccountId: 'account-1',
+        }),
+      }),
+    );
+    expect(transaction.portfolioTaxLot.update).not.toHaveBeenCalled();
   });
 
   it('finds a duplicate tax lot within an owned account', async () => {
