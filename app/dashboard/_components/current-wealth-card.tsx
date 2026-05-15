@@ -3,6 +3,7 @@
  */
 
 import { ArrowRight, CircleQuestionMark } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ActionArrowLink } from '@/components/ui/action';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -34,6 +35,7 @@ import {
   DashboardTaxDetailsDrawer,
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
+import { DashboardEmptyValue } from './dashboard-empty-value';
 
 type DashboardKpiPresentation = 'card' | 'strip';
 
@@ -72,9 +74,11 @@ export function CurrentWealthCard({
       <DashboardKpiStripCell
         label="Valeur du patrimoine"
         value={
-          currentWealth
-            ? formatMoneyCurrency(currentWealth.totalValue, currency)
-            : 'Non disponible'
+          currentWealth ? (
+            formatMoneyCurrency(currentWealth.totalValue, currency)
+          ) : (
+            <DashboardEmptyValue />
+          )
         }
       />
     );
@@ -143,7 +147,7 @@ export function AfterTaxWealthCard({
     return (
       <DashboardKpiStripCell
         label="Patrimoine net estimé"
-        value={display ? display.amount : 'Non disponible'}
+        value={display ? display.amount : <DashboardEmptyValue />}
       />
     );
   }
@@ -153,7 +157,9 @@ export function AfterTaxWealthCard({
       <Card className="h-full px-6 py-6">
         <div className="space-y-2">
           <CardLabel>Patrimoine net estimé</CardLabel>
-          <CardTitle size="xl">Non disponible</CardTitle>
+          <CardTitle size="xl">
+            <DashboardEmptyValue />
+          </CardTitle>
           <CardDescription>
             Ajoutez des valorisations pour estimer la fiscalité.
           </CardDescription>
@@ -209,9 +215,11 @@ export function CashBalanceCard({
       <DashboardKpiStripCell
         label="Liquidités"
         value={
-          currentWealth
-            ? formatMoneyCurrency(currentWealth.cashBalance, currency)
-            : 'Non disponible'
+          currentWealth ? (
+            formatMoneyCurrency(currentWealth.cashBalance, currency)
+          ) : (
+            <DashboardEmptyValue />
+          )
         }
       />
     );
@@ -225,9 +233,11 @@ export function CashBalanceCard({
           size="xl"
           className={currentWealth ? 'font-mono tabular-nums' : undefined}
         >
-          {currentWealth
-            ? formatMoneyCurrency(currentWealth.cashBalance, currency)
-            : 'Non disponible'}
+          {currentWealth ? (
+            formatMoneyCurrency(currentWealth.cashBalance, currency)
+          ) : (
+            <DashboardEmptyValue />
+          )}
         </CardTitle>
         <CardDescription>
           Liquidités des comptes d’investissement, hors soldes bancaires.
@@ -242,7 +252,7 @@ function DashboardKpiStripCell({
   value,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
 }) {
   return (
     <div className="flex min-h-[5.5rem] min-w-0 flex-col justify-center gap-2 px-5 py-4">
@@ -693,9 +703,11 @@ function formatTaxCalculationInputs(
   return (inputs ?? []).map((input) => ({
     label: input.label,
     value:
-      input.amountCents === null
-        ? 'Non disponible'
-        : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
+      input.amountCents === null ? (
+        <DashboardEmptyValue className="justify-end" />
+      ) : (
+        formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency)
+      ),
   }));
 }
 

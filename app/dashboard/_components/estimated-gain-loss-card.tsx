@@ -7,6 +7,7 @@ import { CardLabel } from '@/components/ui/card-label';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioEstimatedGainLossSummary } from '@/lib/portfolio/portfolio-performance';
 import { cn } from '@/lib/utils';
+import { DashboardEmptyValue } from './dashboard-empty-value';
 
 type EstimatedGainLossCardProps = {
   currency: string;
@@ -38,7 +39,9 @@ export function EstimatedGainLossCard({
         <div className="space-y-3">
           <div className="space-y-2">
             <CardLabel>Résultat estimé</CardLabel>
-            <CardTitle size="xl">Non disponible</CardTitle>
+            <CardTitle size="xl">
+              <DashboardEmptyValue />
+            </CardTitle>
           </div>
           <CardDescription>
             Ajoutez une valeur actuelle pour comparer votre patrimoine aux

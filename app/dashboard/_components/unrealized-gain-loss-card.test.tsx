@@ -446,7 +446,7 @@ describe('UnrealizedGainLossCard', () => {
       />,
     );
 
-    expect(screen.getByText('Non disponible')).toBeInTheDocument();
+    expect(screen.getByLabelText('Valeur à renseigner')).toBeInTheDocument();
     expect(
       screen.getByText(/calculer leur plus-value latente/i),
     ).toBeInTheDocument();
@@ -476,7 +476,7 @@ describe('UnrealizedGainLossCard', () => {
       />,
     );
 
-    expect(screen.getByText('Non disponible')).toBeInTheDocument();
+    expect(screen.getByLabelText('Valeur à renseigner')).toBeInTheDocument();
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
     expect(screen.getByText(/1 position valoris.e/i)).toBeInTheDocument();
     expect(

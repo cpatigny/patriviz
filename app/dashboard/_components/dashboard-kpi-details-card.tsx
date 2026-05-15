@@ -26,6 +26,7 @@ import {
   CurrentWealthTaxDetailsTrigger,
   getCurrentWealthTaxDisplay,
 } from './current-wealth-card';
+import { DashboardEmptyValue } from './dashboard-empty-value';
 import {
   UnrealizedGainLossAccountBreakdown,
   type DashboardUnrealizedGainLossBreakdownRow,
@@ -97,9 +98,11 @@ export function DashboardKpiDetailsCard({
             title="Composition"
             valueIsAmount={currentWealth !== null}
             value={
-              currentWealth
-                ? formatMoneyCurrency(currentWealth.totalValue, currency)
-                : 'Non disponible'
+              currentWealth ? (
+                formatMoneyCurrency(currentWealth.totalValue, currency)
+              ) : (
+                <DashboardEmptyValue />
+              )
             }
           />
           <DashboardKpiDetailPanel
@@ -119,10 +122,11 @@ export function DashboardKpiDetailsCard({
             title="Fiscalité du patrimoine"
             valueIsAmount={taxEstimateSummary !== null}
             value={
-              taxEstimateSummary
-                ? getCurrentWealthTaxDisplay(taxEstimateSummary, currency)
-                    .amount
-                : 'Non disponible'
+              taxEstimateSummary ? (
+                getCurrentWealthTaxDisplay(taxEstimateSummary, currency).amount
+              ) : (
+                <DashboardEmptyValue />
+              )
             }
           />
           <div className="min-w-0 space-y-3 border-t border-border/70 pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
@@ -143,9 +147,11 @@ export function DashboardKpiDetailsCard({
                       : 'font-mono tabular-nums',
                   )}
                 >
-                  {unrealizedGainLoss?.amount == null
-                    ? 'Non disponible'
-                    : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}
+                  {unrealizedGainLoss?.amount == null ? (
+                    <DashboardEmptyValue />
+                  ) : (
+                    formatMoneyCurrency(unrealizedGainLoss.amount, currency)
+                  )}
                 </dd>
               </div>
             </dl>
@@ -175,7 +181,7 @@ function DashboardKpiDetailPanel({
   action: ReactNode;
   description: string;
   title: string;
-  value: string;
+  value: ReactNode;
   valueIsAmount: boolean;
 }) {
   return (

@@ -27,7 +27,7 @@ describe('EstimatedGainLossCard', () => {
   it('renders an unavailable state without a current value', () => {
     render(<EstimatedGainLossCard currency="EUR" estimatedGainLoss={null} />);
 
-    expect(screen.getByText('Non disponible')).toBeInTheDocument();
+    expect(screen.getByLabelText('Valeur à renseigner')).toBeInTheDocument();
     expect(
       screen.getByText(/comparer votre patrimoine aux apports nets/i),
     ).toBeInTheDocument();

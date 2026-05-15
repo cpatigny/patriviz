@@ -2,6 +2,8 @@
  * @fileoverview Shared dashboard drawer for portfolio tax estimate details.
  */
 
+import type { ReactNode } from 'react';
+
 import { ArrowRight, CircleQuestionMark, X } from 'lucide-react';
 
 import {
@@ -60,7 +62,7 @@ export type DashboardTaxDetail = {
 
 export type DashboardTaxDetailInput = {
   label: string;
-  value: string;
+  value: ReactNode;
 };
 
 export type DashboardTaxRuleDetail = {

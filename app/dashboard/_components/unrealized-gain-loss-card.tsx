@@ -25,6 +25,7 @@ import {
   DashboardTaxDetailsDrawer,
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
+import { DashboardEmptyValue } from './dashboard-empty-value';
 import {
   UnrealizedGainLossAccountBreakdown,
   type DashboardUnrealizedGainLossBreakdownRow,
@@ -81,7 +82,9 @@ export function UnrealizedGainLossCard({
         <div className="space-y-3">
           <div className="space-y-2">
             <CardLabel>Plus-value latente</CardLabel>
-            <CardTitle size="xl">Non disponible</CardTitle>
+            <CardTitle size="xl">
+              <DashboardEmptyValue />
+            </CardTitle>
           </div>
           <CardDescription>
             Ajoutez des opérations et valorisations sur vos positions ou
@@ -108,9 +111,11 @@ export function UnrealizedGainLossCard({
                   : 'font-mono tabular-nums'
               }
             >
-              {unrealizedGainLoss.amount == null
-                ? 'Non disponible'
-                : formatMoneyCurrency(unrealizedGainLoss.amount, currency)}
+              {unrealizedGainLoss.amount == null ? (
+                <DashboardEmptyValue />
+              ) : (
+                formatMoneyCurrency(unrealizedGainLoss.amount, currency)
+              )}
             </CardTitle>
             {unrealizedGainLoss.rate == null ? null : (
               <span className="font-mono text-sm font-medium tabular-nums text-muted-foreground">
@@ -176,9 +181,11 @@ function UnrealizedGainLossStripCell({
             amountToneClassName,
           )}
         >
-          {amount == null
-            ? 'Non disponible'
-            : formatMoneyCurrency(amount, currency)}
+          {amount == null ? (
+            <DashboardEmptyValue />
+          ) : (
+            formatMoneyCurrency(amount, currency)
+          )}
         </p>
         {unrealizedGainLoss?.rate == null ? null : (
           <span className="font-mono text-sm font-medium tabular-nums text-muted-foreground">
@@ -602,9 +609,11 @@ function formatLatentGainTaxCalculationInputs(
   return (inputs ?? []).map((input) => ({
     label: input.label,
     value:
-      input.amountCents === null
-        ? 'Non disponible'
-        : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
+      input.amountCents === null ? (
+        <DashboardEmptyValue className="justify-end" />
+      ) : (
+        formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency)
+      ),
   }));
 }
 
