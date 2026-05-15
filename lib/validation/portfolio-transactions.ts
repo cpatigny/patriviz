@@ -25,6 +25,7 @@ import {
   isPortfolioAccountLevelTransactionKind,
   isPortfolioPositionLinkedTransactionKind,
 } from '@/lib/portfolio/portfolio-transaction-kind-policy';
+import { isValidDateOnlyString } from '@/lib/validation/date-only';
 
 export const MAX_PORTFOLIO_TRANSACTION_DESCRIPTION_LENGTH = 160;
 
@@ -132,22 +133,18 @@ const positiveIntegerQuantitySchema = z
 
 const requiredPositionIdSchema = z.string().trim().min(1);
 
+const dateOnlySchema = z.string().trim().refine(isValidDateOnlyString);
+
 const accountPortfolioTransactionFieldsSchema = z.object({
   kind: z.enum(ACCOUNT_LEVEL_PORTFOLIO_TRANSACTION_KINDS),
-  executedAt: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/),
+  executedAt: dateOnlySchema,
   amount: positiveMoneyAmountSchema,
   description: optionalDescriptionSchema,
 });
 
 const positionAmountPortfolioTransactionFieldsSchema = z.object({
   kind: z.literal(PORTFOLIO_TRANSACTION_KINDS.dividend),
-  executedAt: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/),
+  executedAt: dateOnlySchema,
   positionId: requiredPositionIdSchema,
   amount: positiveMoneyAmountSchema,
   description: optionalDescriptionSchema,
@@ -156,30 +153,21 @@ const positionAmountPortfolioTransactionFieldsSchema = z.object({
 const positionOpeningPortfolioTransactionFieldsSchemas = {
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity]: z.object({
     kind: z.literal(PORTFOLIO_TRANSACTION_KINDS.positionOpening),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveIntegerQuantitySchema,
     description: optionalDescriptionSchema,
   }),
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity]: z.object({
     kind: z.literal(PORTFOLIO_TRANSACTION_KINDS.positionOpening),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveScaledQuantitySchema,
     description: optionalDescriptionSchema,
   }),
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly]: z.object({
     kind: z.literal(PORTFOLIO_TRANSACTION_KINDS.positionOpening),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     amount: positiveMoneyAmountSchema,
     description: optionalDescriptionSchema,
@@ -197,10 +185,7 @@ const optionalFeeAmountSchema = z
 const positionTradePortfolioTransactionFieldsSchemas = {
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity]: z.object({
     kind: z.enum(positionTradePortfolioTransactionKindValues),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveIntegerQuantitySchema,
     unitPrice: positiveMoneyAmountSchema,
@@ -209,10 +194,7 @@ const positionTradePortfolioTransactionFieldsSchemas = {
   }),
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.scaledQuantity]: z.object({
     kind: z.enum(positionTradePortfolioTransactionKindValues),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     quantity: positiveScaledQuantitySchema,
     unitPrice: positiveScaledQuantitySchema,
@@ -221,10 +203,7 @@ const positionTradePortfolioTransactionFieldsSchemas = {
   }),
   [PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly]: z.object({
     kind: z.enum(positionTradePortfolioTransactionKindValues),
-    executedAt: z
-      .string()
-      .trim()
-      .regex(/^\d{4}-\d{2}-\d{2}$/),
+    executedAt: dateOnlySchema,
     positionId: requiredPositionIdSchema,
     amount: positiveMoneyAmountSchema,
     feeAmount: optionalFeeAmountSchema,
@@ -322,10 +301,7 @@ export function parseCreatePortfolioArbitrageFormData(
     .object({
       amount: positiveMoneyAmountSchema,
       description: optionalDescriptionSchema,
-      executedAt: z
-        .string()
-        .trim()
-        .regex(/^\d{4}-\d{2}-\d{2}$/),
+      executedAt: z.string().trim().refine(isValidDateOnlyString),
       feeAmount: optionalFeeAmountSchema,
       sourcePositionId: requiredPositionIdSchema,
       targetPositionId: requiredPositionIdSchema,

@@ -14,6 +14,7 @@ import type {
   PortfolioTaxLotProductType,
   PortfolioTaxLotRegime,
 } from '@/lib/types/portfolio';
+import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 const portfolioTaxLotKindValues = Object.values(PORTFOLIO_TAX_LOT_KINDS) as [
   PortfolioTaxLotKind,
@@ -47,18 +48,22 @@ const optionalQuantitySchema = z
 const optionalDateSchema = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE')
+  .refine((value) => value === '' || parseDateOnlyToUtcDate(value) !== null, {
+    message: 'INVALID_DATE',
+  })
   .optional()
   .or(z.literal(''))
-  .transform((value) => (value ? new Date(`${value}T00:00:00.000Z`) : null));
+  .transform((value) => (value ? parseDateOnlyToUtcDate(value) : null));
 
 const createTaxHistorySchema = z.object({
   accountId: z.string().trim().min(1),
   acquiredAt: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'INVALID_DATE')
-    .transform((value) => new Date(`${value}T00:00:00.000Z`)),
+    .refine((value) => parseDateOnlyToUtcDate(value) !== null, {
+      message: 'INVALID_DATE',
+    })
+    .transform((value) => parseDateOnlyToUtcDate(value)!),
   amount: optionalMoneySchema,
   availableAt: optionalDateSchema,
   costBasisAmount: optionalMoneySchema,

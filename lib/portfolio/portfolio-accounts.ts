@@ -11,6 +11,7 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
 } from '@/lib/types/portfolio';
+import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
@@ -498,14 +499,7 @@ function normalizeOptionalDateOnly(value?: string | null) {
     return null;
   }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedValue)) {
-    return undefined;
-  }
-
-  const date = new Date(`${normalizedValue}T00:00:00.000Z`);
-  const roundTrippedDate = date.toISOString().slice(0, 10);
-
-  return roundTrippedDate === normalizedValue ? date : undefined;
+  return parseDateOnlyToUtcDate(normalizedValue) ?? undefined;
 }
 
 /**

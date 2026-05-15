@@ -245,6 +245,25 @@ describe('portfolio account services', () => {
     expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
+  it('rejects an impossible account opening date on creation', async () => {
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-1',
+        kind: 'PEA',
+        name: 'PEA',
+        openedAt: '2026-02-31',
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+    });
+
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
   it('rejects an invalid account kind on update', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;

@@ -15,6 +15,7 @@ import type {
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
+import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
@@ -199,26 +200,12 @@ export async function createPortfolioPosition(
   persistPortfolioPosition: PersistPortfolioPosition,
   input: CreatePortfolioPositionInput,
 ): Promise<CreatePortfolioPositionResult> {
-  const normalizedLabel = input.label?.trim() ?? '';
+  const validatedInput = validatePortfolioPositionInput(input);
 
-  if (!normalizedLabel) {
+  if (!validatedInput.ok) {
     return {
       ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.missingLabel,
-    };
-  }
-
-  if (!isPortfolioPositionAssetType(input.assetType)) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
-    };
-  }
-
-  if (!hasRequiredPositionMetadata(input.assetType, input)) {
-    return {
-      ok: false,
-      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS[validatedInput.code],
     };
   }
 
@@ -237,7 +224,7 @@ export async function createPortfolioPosition(
   if (
     !isPortfolioPositionAssetTypeAllowedForAccountKind(
       accessibleAccount.kind,
-      input.assetType,
+      validatedInput.assetType,
     )
   ) {
     return {
@@ -256,10 +243,10 @@ export async function createPortfolioPosition(
   const position = await persistPortfolioPosition({
     portfolioAccountId: accessibleAccount.id,
     profileId: input.profileId,
-    assetType: input.assetType,
+    assetType: validatedInput.assetType,
     ...normalizePositionMetadata(input),
     isin: normalizeOptionalIsin(input.isin),
-    label: normalizedLabel,
+    label: validatedInput.normalizedLabel,
     symbol: normalizeOptionalText(input.symbol),
   });
 
@@ -286,26 +273,12 @@ export async function updatePortfolioPosition(
   persistPortfolioPosition: UpdatePersistPortfolioPosition,
   input: UpdatePortfolioPositionInput,
 ): Promise<UpdatePortfolioPositionResult> {
-  const normalizedLabel = input.label?.trim() ?? '';
+  const validatedInput = validatePortfolioPositionInput(input);
 
-  if (!normalizedLabel) {
+  if (!validatedInput.ok) {
     return {
       ok: false,
-      code: UPDATE_PORTFOLIO_POSITION_ERRORS.missingLabel,
-    };
-  }
-
-  if (!isPortfolioPositionAssetType(input.assetType)) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidAssetType,
-    };
-  }
-
-  if (!hasRequiredPositionMetadata(input.assetType, input)) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS[validatedInput.code],
     };
   }
 
@@ -325,7 +298,7 @@ export async function updatePortfolioPosition(
   if (
     !isPortfolioPositionAssetTypeAllowedForAccountKind(
       accessiblePosition.accountKind,
-      input.assetType,
+      validatedInput.assetType,
     )
   ) {
     return {
@@ -337,7 +310,7 @@ export async function updatePortfolioPosition(
   if (
     await isChangingLockedPositionAssetType(
       accessiblePosition,
-      input.assetType,
+      validatedInput.assetType,
       countLinkedPortfolioTransactions,
       countLinkedPortfolioValuationSnapshots,
     )
@@ -355,10 +328,10 @@ export async function updatePortfolioPosition(
       profileId: input.profileId,
       positionId: accessiblePosition.id,
       portfolioAccountId: accessiblePosition.portfolioAccountId,
-      assetType: input.assetType,
+      assetType: validatedInput.assetType,
       ...normalizePositionMetadata(input),
       isin: normalizeOptionalIsin(input.isin),
-      label: normalizedLabel,
+      label: validatedInput.normalizedLabel,
       symbol: normalizeOptionalText(input.symbol),
     });
   } catch (error) {
@@ -593,8 +566,44 @@ function hasRequiredPositionMetadata(
   );
 }
 
+function validatePortfolioPositionInput(input: CreatePortfolioPositionInput):
+  | {
+      assetType: PortfolioPositionAssetType;
+      normalizedLabel: string;
+      ok: true;
+    }
+  | {
+      code: 'invalidAssetType' | 'invalidMetadata' | 'missingLabel';
+      ok: false;
+    } {
+  const normalizedLabel = input.label?.trim() ?? '';
+
+  if (!normalizedLabel) {
+    return { code: 'missingLabel', ok: false };
+  }
+
+  if (!isPortfolioPositionAssetType(input.assetType)) {
+    return { code: 'invalidAssetType', ok: false };
+  }
+
+  if (
+    !hasRequiredPositionMetadata(input.assetType, input) ||
+    hasInvalidOptionalPositionDate(input)
+  ) {
+    return { code: 'invalidMetadata', ok: false };
+  }
+
+  return { assetType: input.assetType, normalizedLabel, ok: true };
+}
+
+function hasInvalidOptionalPositionDate(input: CreatePortfolioPositionInput) {
+  const normalizedValue = normalizeOptionalText(input.bondMaturityDate);
+
+  return Boolean(normalizedValue && !parseDateOnlyToUtcDate(normalizedValue));
+}
+
 function normalizeOptionalDate(value?: string | null) {
   const normalizedValue = normalizeOptionalText(value);
 
-  return normalizedValue ? new Date(`${normalizedValue}T00:00:00.000Z`) : null;
+  return normalizedValue ? parseDateOnlyToUtcDate(normalizedValue) : null;
 }

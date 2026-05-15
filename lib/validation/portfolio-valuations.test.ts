@@ -61,4 +61,17 @@ describe('portfolio valuation validation', () => {
       code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidEntries,
     });
   });
+
+  it('rejects an impossible valuation date', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('valuedAt', '2026-02-31');
+    formData.append('positionIds', 'position-1');
+    formData.append('positionValues', '500');
+
+    expect(parseCreatePortfolioValuationFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_VALUATION_FORM_ERRORS.invalidValuedAt,
+    });
+  });
 });

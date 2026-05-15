@@ -101,6 +101,18 @@ describe('portfolio account form validation', () => {
     });
   });
 
+  it('rejects an impossible account opening date', () => {
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2026-02-31');
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
+    });
+  });
+
   it('rejects a missing account opening date', () => {
     const formData = new FormData();
     formData.set('name', 'PEA principal');

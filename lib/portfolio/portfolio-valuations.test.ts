@@ -79,6 +79,33 @@ describe('portfolio valuations', () => {
     });
   });
 
+  it('rejects an impossible shared valuation date', async () => {
+    const findAccessiblePortfolioPosition = async () => ({
+      assetType: 'ETF' as const,
+      id: 'position-1',
+      isin: null,
+      label: 'Position',
+      symbol: null,
+    });
+    const upsertPortfolioValuationSnapshots = async () => [];
+
+    await expect(
+      createPortfolioValuationSnapshots(
+        findAccessiblePortfolioPosition,
+        upsertPortfolioValuationSnapshots,
+        {
+          accountId: 'account-1',
+          profileId: 'profile-1',
+          valuedAt: '2026-02-31',
+          entries: [{ positionId: 'position-1', value: '500' }],
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: 'INVALID_VALUED_AT',
+    });
+  });
+
   it('does not persist a batch when a later valuation entry is inaccessible', async () => {
     const persistedInputs: unknown[] = [];
     const findAccessiblePortfolioPosition = async (

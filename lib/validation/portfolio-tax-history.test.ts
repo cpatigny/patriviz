@@ -141,6 +141,15 @@ describe('portfolio tax history validation', () => {
       },
     );
 
+    invalidDateFormData.set('acquiredAt', '2026-02-31');
+
+    expect(parseCreatePortfolioTaxHistoryFormData(invalidDateFormData)).toEqual(
+      {
+        code: CREATE_PORTFOLIO_TAX_HISTORY_FORM_ERRORS.invalidDate,
+        ok: false,
+      },
+    );
+
     const invalidQuantityFormData = new FormData();
 
     invalidQuantityFormData.set('accountId', 'account-1');

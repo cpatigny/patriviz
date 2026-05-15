@@ -5,6 +5,8 @@
 
 import { z } from 'zod';
 
+import { isValidDateOnlyString } from '@/lib/validation/date-only';
+
 export const CREATE_PORTFOLIO_VALUATION_FORM_ERRORS = {
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidEntries: 'INVALID_ENTRIES',
@@ -45,7 +47,7 @@ export type UpdatePortfolioValuationFormData = {
 const createPortfolioValuationDateSchema = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/);
+  .refine(isValidDateOnlyString);
 
 const createPortfolioValuationValueSchema = z
   .string()

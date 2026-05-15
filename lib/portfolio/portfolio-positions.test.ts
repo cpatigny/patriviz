@@ -137,6 +137,35 @@ describe('portfolio position services', () => {
     expect(persistPortfolioPosition).not.toHaveBeenCalled();
   });
 
+  it('rejects impossible date metadata on creation', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.bond,
+          label: 'Obligation',
+          bondIssuer: 'Etat',
+          bondMaturityDate: '2026-02-31',
+          bondNominalValue: '1000.00',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata,
+    });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
+    expect(persistPortfolioPosition).not.toHaveBeenCalled();
+  });
+
   it('rejects an inaccessible account on creation', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;

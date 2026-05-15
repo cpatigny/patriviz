@@ -5,6 +5,10 @@
 import { z } from 'zod';
 
 import { PORTFOLIO_TAX_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import {
+  isValidDateOnlyString,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioPositionByLabelForProfileAndAccount } from '../../portfolio-position-repository';
 import {
@@ -548,7 +552,13 @@ async function getTaxLotInputFromImportData({
 }
 
 function importDateStringToDate(value: string) {
-  return new Date(`${value}T00:00:00.000Z`);
+  const date = parseDateOnlyToUtcDate(value);
+
+  if (!date) {
+    throw new Error('Invalid normalized import date');
+  }
+
+  return date;
 }
 
 function importOptionalDateStringToDate(value: string | null | undefined) {
@@ -592,13 +602,9 @@ const nullableMoneySchema = z
   .optional();
 
 const taxImportNormalizedDataSchema = z.object({
-  acquiredAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  acquiredAt: z.string().refine(isValidDateOnlyString),
   amount: nullableMoneySchema,
-  availableAt: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .nullable()
-    .optional(),
+  availableAt: z.string().refine(isValidDateOnlyString).nullable().optional(),
   costBasisAmount: nullableMoneySchema,
   feeAmount: nullableMoneySchema,
   kind: z.enum([

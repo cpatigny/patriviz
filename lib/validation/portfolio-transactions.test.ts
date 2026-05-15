@@ -141,6 +141,19 @@ describe('portfolio transaction form validation', () => {
     });
   });
 
+  it('returns an invalid date error when the operation date cannot exist', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2026-02-31');
+    formData.set('amount', '500');
+
+    expect(parseCreatePortfolioTransactionFormData(formData, 'PEA')).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_FORM_ERRORS.invalidExecutedAt,
+    });
+  });
+
   it('returns an invalid position error when a linked operation omits it', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');

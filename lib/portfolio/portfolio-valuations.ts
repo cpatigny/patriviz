@@ -19,6 +19,7 @@ import type {
   PortfolioValuationSnapshotSummary,
   PortfolioValuationSource,
 } from '@/lib/types/portfolio';
+import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
@@ -933,15 +934,7 @@ function isPositionHoldingTransaction(
  * Parses a form date into the UTC day used by valuation snapshots.
  */
 function normalizeValuationDate(value?: string | null) {
-  const normalizedValue = value?.trim() ?? '';
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalizedValue)) {
-    return null;
-  }
-
-  const date = new Date(`${normalizedValue}T00:00:00.000Z`);
-
-  return Number.isNaN(date.getTime()) ? null : date;
+  return parseDateOnlyToUtcDate(value);
 }
 
 /**
