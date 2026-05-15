@@ -349,6 +349,7 @@ function createTaxLot(): PortfolioTaxLotSummary {
     productType: null,
     quantity: null,
     socialContributionsPaidAmount: null,
+    sourceImportRowId: null,
     sourceTransactionId: null,
     taxableProductAmount: null,
     taxRegime: 'UNKNOWN',

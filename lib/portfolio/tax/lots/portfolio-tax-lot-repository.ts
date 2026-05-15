@@ -33,6 +33,7 @@ export type PersistPortfolioTaxLotInput = {
   profileId: string;
   quantity?: string | null;
   socialContributionsPaidAmount?: string | null;
+  sourceImportRowId?: string | null;
   sourceTransactionId?: string | null;
   taxableProductAmount?: string | null;
   taxRegime?: PortfolioTaxLotRegime;
@@ -134,6 +135,48 @@ export async function createPrismaPortfolioTaxLot(
 }
 
 /**
+ * Creates one tax lot inside an existing transaction for an active account
+ * owned by a profile.
+ *
+ * @param transaction Prisma transaction client that owns the surrounding lock.
+ * @param input Normalized tax-lot payload.
+ * @returns Created tax lot, or `null` when scoped relations are inaccessible.
+ */
+export async function createPrismaPortfolioTaxLotInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+): Promise<PortfolioTaxLotSummary | null> {
+  const account = await transaction.portfolioAccount.findFirst({
+    select: { id: true },
+    where: {
+      id: input.portfolioAccountId,
+      ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+    },
+  });
+
+  if (!account) {
+    return null;
+  }
+
+  const hasAccessibleRelations = await hasAccessibleTaxLotRelations(
+    transaction,
+    input,
+    account.id,
+  );
+
+  if (!hasAccessibleRelations) {
+    return null;
+  }
+
+  const taxLot = await transaction.portfolioTaxLot.create({
+    data: getPortfolioTaxLotWriteData(input, account.id),
+    select: portfolioTaxLotSelect,
+  });
+
+  return mapPortfolioTaxLot(taxLot);
+}
+
+/**
  * Finds an existing tax lot that represents the same persisted fiscal fact.
  *
  * @param input Normalized tax-lot payload to compare within an owned account.
@@ -144,6 +187,30 @@ export async function findPrismaDuplicatePortfolioTaxLotForProfile(
   input: PersistPortfolioTaxLotInput,
 ): Promise<PortfolioTaxLotSummary | null> {
   const taxLot = await prisma.portfolioTaxLot.findFirst({
+    select: portfolioTaxLotSelect,
+    where: {
+      ...getPortfolioTaxLotDuplicateWhere(input),
+      portfolioAccount: getActivePortfolioAccountOwnershipFilter(
+        input.profileId,
+      ),
+    },
+  });
+
+  return taxLot ? mapPortfolioTaxLot(taxLot) : null;
+}
+
+/**
+ * Finds an existing duplicate fiscal fact inside an existing transaction.
+ *
+ * @param transaction Prisma transaction client used by the import apply flow.
+ * @param input Normalized tax-lot payload to compare within an owned account.
+ * @returns Matching tax lot, or `null` when none exists.
+ */
+export async function findPrismaDuplicatePortfolioTaxLotForProfileInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+): Promise<PortfolioTaxLotSummary | null> {
+  const taxLot = await transaction.portfolioTaxLot.findFirst({
     select: portfolioTaxLotSelect,
     where: {
       ...getPortfolioTaxLotDuplicateWhere(input),
@@ -255,6 +322,7 @@ const portfolioTaxLotSelect = {
   quantity: true,
   socialContributionsPaidAmount: true,
   sourceTransactionId: true,
+  sourceImportRowId: true,
   taxableProductAmount: true,
   taxRegime: true,
   unitPrice: true,
@@ -276,6 +344,7 @@ function mapPortfolioTaxLot(
     socialContributionsPaidAmount: decimalToString(
       taxLot.socialContributionsPaidAmount,
     ),
+    sourceImportRowId: taxLot.sourceImportRowId,
     taxableProductAmount: decimalToString(taxLot.taxableProductAmount),
     unitPrice: decimalToString(taxLot.unitPrice),
   };
@@ -306,21 +375,29 @@ async function hasAccessibleTaxLotRelations(
   input: PersistPortfolioTaxLotInput,
   portfolioAccountId: string,
 ) {
-  const [hasAccessiblePosition, hasAccessibleSourceTransaction] =
-    await Promise.all([
-      hasAccessiblePortfolioPositionRelation(
-        transaction,
-        input,
-        portfolioAccountId,
-      ),
-      hasAccessibleSourceTransactionRelation(
-        transaction,
-        input,
-        portfolioAccountId,
-      ),
-    ]);
+  const [
+    hasAccessiblePosition,
+    hasAccessibleSourceTransaction,
+    hasAccessibleSourceImportRow,
+  ] = await Promise.all([
+    hasAccessiblePortfolioPositionRelation(
+      transaction,
+      input,
+      portfolioAccountId,
+    ),
+    hasAccessibleSourceTransactionRelation(
+      transaction,
+      input,
+      portfolioAccountId,
+    ),
+    hasAccessibleSourceImportRowRelation(transaction, input),
+  ]);
 
-  return hasAccessiblePosition && hasAccessibleSourceTransaction;
+  return (
+    hasAccessiblePosition &&
+    hasAccessibleSourceTransaction &&
+    hasAccessibleSourceImportRow
+  );
 }
 
 async function hasAccessiblePortfolioPositionRelation(
@@ -369,6 +446,28 @@ async function hasAccessibleSourceTransactionRelation(
   return Boolean(sourceTransaction);
 }
 
+async function hasAccessibleSourceImportRowRelation(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTaxLotInput,
+) {
+  if (!input.sourceImportRowId) {
+    return true;
+  }
+
+  const sourceImportRow = await transaction.portfolioTaxImportRow.findFirst({
+    select: { id: true },
+    where: {
+      id: input.sourceImportRowId,
+      batch: {
+        profileId: input.profileId,
+        portfolioAccountId: input.portfolioAccountId,
+      },
+    },
+  });
+
+  return Boolean(sourceImportRow);
+}
+
 function getPortfolioTaxLotWriteData(
   input: PersistPortfolioTaxLotInput,
   portfolioAccountId: string,
@@ -391,6 +490,7 @@ function getPortfolioTaxLotWriteData(
     socialContributionsPaidAmount: nullable(
       input.socialContributionsPaidAmount,
     ),
+    sourceImportRowId: nullable(input.sourceImportRowId),
     sourceTransactionId: nullable(input.sourceTransactionId),
     taxableProductAmount: nullable(input.taxableProductAmount),
     taxRegime: input.taxRegime ?? 'UNKNOWN',

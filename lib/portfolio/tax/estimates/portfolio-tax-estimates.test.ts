@@ -3742,6 +3742,7 @@ function createTaxLot(
     productType: 'SECURITY',
     quantity: null,
     socialContributionsPaidAmount: null,
+    sourceImportRowId: null,
     sourceTransactionId: null,
     taxableProductAmount: null,
     taxRegime: 'CAPITAL_GAINS',

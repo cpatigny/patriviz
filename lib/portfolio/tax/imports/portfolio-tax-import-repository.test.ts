@@ -7,6 +7,7 @@ jest.mock('server-only', () => ({}));
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
+    $queryRaw: jest.fn(),
     portfolioTaxImportBatch: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
@@ -15,12 +16,16 @@ jest.mock('@/lib/prisma', () => ({
     portfolioTaxImportRow: {
       updateMany: jest.fn(),
     },
+    portfolioTaxLot: {
+      findUnique: jest.fn(),
+    },
   },
 }));
 
 const { prisma } = jest.requireMock('@/lib/prisma') as {
   prisma: {
     $transaction: jest.MockedFunction<TransactionMock>;
+    $queryRaw: jest.MockedFunction<QueryRawMock>;
     portfolioTaxImportBatch: {
       findFirst: jest.MockedFunction<FindFirstBatchMock>;
       findMany: jest.MockedFunction<FindManyMock>;
@@ -29,9 +34,13 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
     portfolioTaxImportRow: {
       updateMany: jest.MockedFunction<UpdateManyMock>;
     };
+    portfolioTaxLot: {
+      findUnique: jest.MockedFunction<FindUniqueMock>;
+    };
   };
 };
 const {
+  applyPrismaPortfolioTaxImportBatchTransaction,
   createPrismaPortfolioTaxImportBatch,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile,
   listPrismaPortfolioTaxImportBatchesByAccountIdForProfile,
@@ -46,6 +55,8 @@ type CreateBatchMock = (args: unknown) => Promise<unknown>;
 type FindFirstBatchMock = (args: unknown) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<{ id: string } | null>;
 type FindManyMock = (args: unknown) => Promise<unknown[]>;
+type FindUniqueMock = (args: unknown) => Promise<{ id: string } | null>;
+type QueryRawMock = (args: unknown) => Promise<unknown[]>;
 type TransactionMock = (
   callback: (client: unknown) => unknown,
 ) => Promise<unknown>;
@@ -256,6 +267,88 @@ describe('portfolio tax import repository', () => {
           batchId: 'batch-1',
           id: { in: ['row-1', 'row-2'] },
         }),
+      }),
+    );
+  });
+
+  it('locks a batch and rows before applying import changes in one transaction', async () => {
+    const transaction = {
+      $queryRaw: (jest.fn() as jest.MockedFunction<QueryRawMock>)
+        .mockResolvedValueOnce([
+          { id: 'batch-1', portfolioAccountId: 'account-1' },
+        ])
+        .mockResolvedValueOnce([{ id: 'row-1' }]),
+      portfolioPosition: {
+        findFirst: jest.fn(),
+      },
+      portfolioTaxImportBatch: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstBatchMock>
+        ).mockResolvedValueOnce({
+          ...createBatchRow(),
+          rows: [
+            {
+              errorMessage: null,
+              id: 'row-1',
+              normalizedData: { amount: '1000.00' },
+              rawData: { Montant: '1000,00' },
+              rowIndex: 1,
+              status: 'READY',
+            },
+          ],
+        }),
+        updateMany: (
+          jest.fn() as jest.MockedFunction<UpdateManyMock>
+        ).mockResolvedValueOnce({ count: 1 }),
+      },
+      portfolioTaxImportRow: {
+        updateMany: (
+          jest.fn() as jest.MockedFunction<UpdateManyMock>
+        ).mockResolvedValueOnce({ count: 1 }),
+      },
+      portfolioTaxLot: {
+        findUnique: (
+          jest.fn() as jest.MockedFunction<FindUniqueMock>
+        ).mockResolvedValueOnce({ id: 'tax-lot-1' }),
+      },
+    };
+    prisma.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      applyPrismaPortfolioTaxImportBatchTransaction(
+        { batchId: 'batch-1', profileId: 'profile-1' },
+        async (context) => {
+          await context.findTaxLotBySourceImportRowId('row-1');
+          await context.updateRowsStatus({
+            rowIds: ['row-1'],
+            status: 'APPLIED',
+          });
+          await context.updateBatchStatus('APPLIED');
+
+          return { ok: true };
+        },
+      ),
+    ).resolves.toEqual({ ok: true });
+    expect(transaction.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(transaction.portfolioTaxLot.findUnique).toHaveBeenCalledWith({
+      select: { id: true },
+      where: { sourceImportRowId: 'row-1' },
+    });
+    expect(transaction.portfolioTaxImportRow.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          batch: { profileId: 'profile-1' },
+          batchId: 'batch-1',
+          id: { in: ['row-1'] },
+        }),
+      }),
+    );
+    expect(transaction.portfolioTaxImportBatch.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { status: 'APPLIED' },
+        where: { id: 'batch-1', profileId: 'profile-1' },
       }),
     );
   });

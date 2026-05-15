@@ -13,6 +13,12 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getActivePortfolioAccountOwnershipFilter } from '../../portfolio-account-access-repository';
+import { findPrismaPortfolioPositionByLabelForProfileAndAccountInTransaction } from '../../portfolio-position-repository';
+import {
+  createPrismaPortfolioTaxLotInTransaction,
+  findPrismaDuplicatePortfolioTaxLotForProfileInTransaction,
+  type PersistPortfolioTaxLotInput,
+} from '../lots/portfolio-tax-lot-repository';
 
 export type PortfolioTaxImportBatchSummary = {
   createdAt: Date;
@@ -37,6 +43,34 @@ export type PortfolioTaxImportRowSummary = {
 
 export type PortfolioTaxImportBatchWithRows = PortfolioTaxImportBatchSummary & {
   rows: PortfolioTaxImportRowSummary[];
+};
+
+export type ApplyPortfolioTaxImportBatchTransactionContext = {
+  batch: PortfolioTaxImportBatchWithRows;
+  createPortfolioTaxLot: (
+    input: PersistPortfolioTaxLotInput,
+  ) => ReturnType<typeof createPrismaPortfolioTaxLotInTransaction>;
+  findDuplicatePortfolioTaxLot: (
+    input: PersistPortfolioTaxLotInput,
+  ) => ReturnType<
+    typeof findPrismaDuplicatePortfolioTaxLotForProfileInTransaction
+  >;
+  findPortfolioPositionByLabel: (input: {
+    accountId: string;
+    label: string;
+    profileId: string;
+  }) => ReturnType<
+    typeof findPrismaPortfolioPositionByLabelForProfileAndAccountInTransaction
+  >;
+  findTaxLotBySourceImportRowId: (
+    sourceImportRowId: string,
+  ) => Promise<{ id: string } | null>;
+  updateBatchStatus: (status: PortfolioTaxImportStatus) => Promise<boolean>;
+  updateRowsStatus: (input: {
+    errorMessage?: string | null;
+    rowIds: readonly string[];
+    status: PortfolioTaxImportRowStatus;
+  }) => Promise<number>;
 };
 
 export type PortfolioTaxImportRowInput = {
@@ -167,6 +201,110 @@ export async function getPrismaPortfolioTaxImportBatchWithRowsForProfile(input: 
 }
 
 /**
+ * Applies changes to one import batch inside a single transaction. The batch is
+ * locked first, then rows are locked before the callback runs, which serializes
+ * concurrent apply attempts for the same batch and makes the row statuses plus
+ * created tax lots commit together.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @param applyBatch Callback that validates rows and writes transaction-scoped
+ * tax lots/statuses through the provided context methods.
+ * @returns The callback result, or `null` when the batch is inaccessible.
+ */
+export async function applyPrismaPortfolioTaxImportBatchTransaction<T>(
+  input: {
+    batchId: string;
+    profileId: string;
+  },
+  applyBatch: (
+    context: ApplyPortfolioTaxImportBatchTransactionContext,
+  ) => Promise<T>,
+): Promise<T | null> {
+  return prisma.$transaction(async (transaction) => {
+    const [batchLock] = await transaction.$queryRaw<
+      Array<{ id: string; portfolioAccountId: string | null }>
+    >`
+      SELECT "id", "portfolioAccountId"
+      FROM "PortfolioTaxImportBatch"
+      WHERE "id" = ${input.batchId}
+        AND "profileId" = ${input.profileId}
+      FOR UPDATE
+    `;
+
+    if (!batchLock) {
+      return null;
+    }
+
+    await transaction.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "PortfolioTaxImportRow"
+      WHERE "batchId" = ${input.batchId}
+      FOR UPDATE
+    `;
+
+    const batch = await transaction.portfolioTaxImportBatch.findFirst({
+      select: portfolioTaxImportBatchWithRowsSelect,
+      where: {
+        id: input.batchId,
+        profileId: input.profileId,
+      },
+    });
+
+    if (!batch) {
+      return null;
+    }
+
+    return applyBatch({
+      batch,
+      createPortfolioTaxLot(taxLotInput) {
+        return createPrismaPortfolioTaxLotInTransaction(
+          transaction,
+          taxLotInput,
+        );
+      },
+      findDuplicatePortfolioTaxLot(taxLotInput) {
+        return findPrismaDuplicatePortfolioTaxLotForProfileInTransaction(
+          transaction,
+          taxLotInput,
+        );
+      },
+      findPortfolioPositionByLabel(positionInput) {
+        return findPrismaPortfolioPositionByLabelForProfileAndAccountInTransaction(
+          transaction,
+          positionInput,
+        );
+      },
+      findTaxLotBySourceImportRowId(sourceImportRowId) {
+        return transaction.portfolioTaxLot.findUnique({
+          select: { id: true },
+          where: { sourceImportRowId },
+        });
+      },
+      updateBatchStatus(status) {
+        return updatePrismaPortfolioTaxImportBatchStatusInTransaction(
+          transaction,
+          {
+            batchId: input.batchId,
+            profileId: input.profileId,
+            status,
+          },
+        );
+      },
+      updateRowsStatus(rowInput) {
+        return updatePrismaPortfolioTaxImportRowsStatusInTransaction(
+          transaction,
+          {
+            ...rowInput,
+            batchId: input.batchId,
+            profileId: input.profileId,
+          },
+        );
+      },
+    });
+  });
+}
+
+/**
  * Marks import rows with the same status and optionally records an error.
  *
  * @param input Scoped batch, row ids, and next row status.
@@ -200,6 +338,37 @@ export async function updatePrismaPortfolioTaxImportRowsStatus(input: {
   return result.count;
 }
 
+async function updatePrismaPortfolioTaxImportRowsStatusInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    batchId: string;
+    errorMessage?: string | null;
+    profileId: string;
+    rowIds: readonly string[];
+    status: PortfolioTaxImportRowStatus;
+  },
+): Promise<number> {
+  if (input.rowIds.length === 0) {
+    return 0;
+  }
+
+  const result = await transaction.portfolioTaxImportRow.updateMany({
+    data: {
+      errorMessage: input.errorMessage ?? null,
+      status: input.status,
+    },
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: input.batchId,
+      id: { in: [...input.rowIds] },
+    },
+  });
+
+  return result.count;
+}
+
 /**
  * Updates a profile-owned import batch status.
  *
@@ -212,6 +381,25 @@ export async function updatePrismaPortfolioTaxImportBatchStatus(input: {
   status: PortfolioTaxImportStatus;
 }): Promise<boolean> {
   const result = await prisma.portfolioTaxImportBatch.updateMany({
+    data: { status: input.status },
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count > 0;
+}
+
+async function updatePrismaPortfolioTaxImportBatchStatusInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    batchId: string;
+    profileId: string;
+    status: PortfolioTaxImportStatus;
+  },
+): Promise<boolean> {
+  const result = await transaction.portfolioTaxImportBatch.updateMany({
     data: { status: input.status },
     where: {
       id: input.batchId,

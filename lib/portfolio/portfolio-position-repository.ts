@@ -160,6 +160,36 @@ export async function findPrismaPortfolioPositionByLabelForProfileAndAccount(inp
 }
 
 /**
+ * Finds one active position by exact label inside an existing transaction.
+ *
+ * @param transaction Prisma transaction client used by a broader mutation.
+ * @param input Scoped profile/account ids and the imported position label.
+ * @returns The matching position id, or `null` when no active position matches.
+ */
+export async function findPrismaPortfolioPositionByLabelForProfileAndAccountInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    accountId: string;
+    label: string;
+    profileId: string;
+  },
+): Promise<{ id: string } | null> {
+  return transaction.portfolioPosition.findFirst({
+    select: {
+      id: true,
+    },
+    where: {
+      isArchived: false,
+      label: input.label,
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
+    },
+  });
+}
+
+/**
  * Finds one archived position that belongs to the current profile and account.
  *
  * @param profileId Persisted profile owner who must own the account.

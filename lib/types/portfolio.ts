@@ -173,6 +173,7 @@ export type PortfolioTaxLotSummary = {
   productType: PortfolioTaxLotProductType | null;
   quantity: string | null;
   socialContributionsPaidAmount: string | null;
+  sourceImportRowId: string | null;
   sourceTransactionId: string | null;
   taxableProductAmount: string | null;
   taxRegime: PortfolioTaxLotRegime;

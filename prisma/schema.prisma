@@ -345,6 +345,7 @@ model PortfolioTaxLot {
   portfolioAccountId            String
   portfolioPositionId           String?
   sourceTransactionId           String?
+  sourceImportRowId             String?                     @unique
   kind                          PortfolioTaxLotKind
   productType                   PortfolioTaxLotProductType?
   taxRegime                     PortfolioTaxLotRegime       @default(UNKNOWN)
@@ -366,6 +367,7 @@ model PortfolioTaxLot {
   portfolioAccount              PortfolioAccount            @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
   portfolioPosition             PortfolioPosition?          @relation(fields: [portfolioPositionId], references: [id], onDelete: SetNull)
   sourceTransaction             PortfolioTransaction?       @relation(fields: [sourceTransactionId], references: [id], onDelete: SetNull)
+  sourceImportRow               PortfolioTaxImportRow?      @relation(fields: [sourceImportRowId], references: [id], onDelete: SetNull)
 
   @@index([portfolioAccountId, acquiredAt, createdAt])
   @@index([portfolioPositionId, acquiredAt])
@@ -404,6 +406,7 @@ model PortfolioTaxImportRow {
   createdAt      DateTime                    @default(now())
   updatedAt      DateTime                    @updatedAt
   batch          PortfolioTaxImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  taxLot         PortfolioTaxLot?
 
   @@unique([batchId, rowIndex])
   @@index([batchId, status])

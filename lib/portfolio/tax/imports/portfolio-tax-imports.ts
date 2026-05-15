@@ -18,15 +18,14 @@ import {
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 import { getCryptoDisposalImportValidationError } from './crypto-tax-import-validation';
+import { findPrismaDuplicatePortfolioTaxLotForProfile } from '../lots/portfolio-tax-lot-repository';
 import {
-  createPrismaPortfolioTaxLot,
-  findPrismaDuplicatePortfolioTaxLotForProfile,
-} from '../lots/portfolio-tax-lot-repository';
-import {
+  applyPrismaPortfolioTaxImportBatchTransaction,
   createPrismaPortfolioTaxImportBatch,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile,
   type PortfolioTaxImportBatchSummary,
   type PortfolioTaxImportRowSummary,
+  type ApplyPortfolioTaxImportBatchTransactionContext,
   updatePrismaPortfolioTaxImportBatchStatus,
   updatePrismaPortfolioTaxImportRowsStatus,
 } from './portfolio-tax-import-repository';
@@ -207,49 +206,45 @@ export async function applyPortfolioTaxImportBatch(input: {
   batchId: string;
   profileId: string;
 }): Promise<ApplyPortfolioTaxImportBatchResult> {
-  const batch = await getPrismaPortfolioTaxImportBatchWithRowsForProfile(input);
+  const result = await applyPrismaPortfolioTaxImportBatchTransaction(
+    input,
+    async (context) => {
+      if (!context.batch.portfolioAccountId) {
+        return { code: 'MISSING_ACCOUNT_SCOPE', ok: false } as const;
+      }
 
-  if (!batch) {
-    return { code: 'BATCH_NOT_FOUND', ok: false };
-  }
+      const rowResults = await applyReadyTaxImportRows({
+        context,
+        portfolioAccountId: context.batch.portfolioAccountId,
+        profileId: input.profileId,
+        rows: context.batch.rows,
+      });
 
-  if (!batch.portfolioAccountId) {
-    return { code: 'MISSING_ACCOUNT_SCOPE', ok: false };
-  }
+      await context.updateRowsStatus({
+        rowIds: rowResults.appliedRowIds,
+        status: 'APPLIED',
+      });
+      for (const invalidRow of rowResults.invalidReadyRows) {
+        await context.updateRowsStatus({
+          errorMessage: invalidRow.errorMessage,
+          rowIds: [invalidRow.rowId],
+          status: 'ERROR',
+        });
+      }
+      await context.updateBatchStatus(
+        rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
+      );
 
-  const rowResults = await applyReadyTaxImportRows({
-    portfolioAccountId: batch.portfolioAccountId,
-    profileId: input.profileId,
-    rows: batch.rows,
-  });
+      return {
+        appliedRows: rowResults.appliedRowIds.length,
+        batchId: input.batchId,
+        failedRows: rowResults.failedRows,
+        ok: true,
+      } as const;
+    },
+  );
 
-  await updatePrismaPortfolioTaxImportRowsStatus({
-    batchId: input.batchId,
-    profileId: input.profileId,
-    rowIds: rowResults.appliedRowIds,
-    status: 'APPLIED',
-  });
-  for (const invalidRow of rowResults.invalidReadyRows) {
-    await updatePrismaPortfolioTaxImportRowsStatus({
-      batchId: input.batchId,
-      errorMessage: invalidRow.errorMessage,
-      profileId: input.profileId,
-      rowIds: [invalidRow.rowId],
-      status: 'ERROR',
-    });
-  }
-  await updatePrismaPortfolioTaxImportBatchStatus({
-    batchId: input.batchId,
-    profileId: input.profileId,
-    status: rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
-  });
-
-  return {
-    appliedRows: rowResults.appliedRowIds.length,
-    batchId: input.batchId,
-    failedRows: rowResults.failedRows,
-    ok: true,
-  };
+  return result ?? { code: 'BATCH_NOT_FOUND', ok: false };
 }
 
 /**
@@ -321,6 +316,7 @@ export async function rejectPortfolioTaxImportRow(input: {
 }
 
 async function applyReadyTaxImportRows(input: {
+  context: ApplyPortfolioTaxImportBatchTransactionContext;
   portfolioAccountId: string;
   profileId: string;
   rows: readonly PortfolioTaxImportRowSummary[];
@@ -365,8 +361,18 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
+    const appliedTaxLot = await input.context.findTaxLotBySourceImportRowId(
+      row.id,
+    );
+
+    if (appliedTaxLot) {
+      appliedRowIds.push(row.id);
+      continue;
+    }
+
     const taxLotInputResult = await getTaxLotInputFromImportData({
       data: normalizedData.data,
+      findPortfolioPositionByLabel: input.context.findPortfolioPositionByLabel,
       portfolioAccountId: input.portfolioAccountId,
       profileId: input.profileId,
     });
@@ -380,7 +386,12 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
-    const existingTaxLot = await findPrismaDuplicatePortfolioTaxLotForProfile(
+    const taxLotInput = {
+      ...taxLotInputResult.input,
+      sourceImportRowId: row.id,
+    };
+
+    const existingTaxLot = await input.context.findDuplicatePortfolioTaxLot(
       taxLotInputResult.input,
     );
 
@@ -394,7 +405,7 @@ async function applyReadyTaxImportRows(input: {
       continue;
     }
 
-    const created = await createPrismaPortfolioTaxLot(taxLotInputResult.input);
+    const created = await input.context.createPortfolioTaxLot(taxLotInput);
 
     if (created) {
       appliedRowIds.push(row.id);
@@ -463,6 +474,8 @@ async function validateImportRowsAgainstAccount(input: {
 
     const taxLotInputResult = await getTaxLotInputFromImportData({
       data: normalizedData.data,
+      findPortfolioPositionByLabel:
+        findPrismaPortfolioPositionByLabelForProfileAndAccount,
       portfolioAccountId: input.portfolioAccountId,
       profileId: input.profileId,
     });
@@ -506,14 +519,17 @@ async function validateImportRowsAgainstAccount(input: {
  */
 async function getTaxLotInputFromImportData({
   data,
+  findPortfolioPositionByLabel,
   portfolioAccountId,
   profileId,
 }: {
   data: TaxImportNormalizedData;
+  findPortfolioPositionByLabel: FindPortfolioPositionByLabel;
   portfolioAccountId: string;
   profileId: string;
 }) {
   const portfolioPositionId = await resolveImportedPositionId({
+    findPortfolioPositionByLabel,
     portfolioAccountId,
     positionLabel: data.positionLabel ?? null,
     profileId,
@@ -573,10 +589,12 @@ function importOptionalDateStringToDate(value: string | null | undefined) {
  * the supplied label does not belong to an active account position.
  */
 async function resolveImportedPositionId({
+  findPortfolioPositionByLabel,
   portfolioAccountId,
   positionLabel,
   profileId,
 }: {
+  findPortfolioPositionByLabel: FindPortfolioPositionByLabel;
   portfolioAccountId: string;
   positionLabel: string | null;
   profileId: string;
@@ -585,12 +603,11 @@ async function resolveImportedPositionId({
     return null;
   }
 
-  const portfolioPosition =
-    await findPrismaPortfolioPositionByLabelForProfileAndAccount({
-      accountId: portfolioAccountId,
-      label: positionLabel,
-      profileId,
-    });
+  const portfolioPosition = await findPortfolioPositionByLabel({
+    accountId: portfolioAccountId,
+    label: positionLabel,
+    profileId,
+  });
 
   return portfolioPosition?.id ?? 'UNMATCHED';
 }
@@ -665,6 +682,11 @@ const taxImportNormalizedDataSchema = z.object({
 });
 
 type TaxImportNormalizedData = z.infer<typeof taxImportNormalizedDataSchema>;
+type FindPortfolioPositionByLabel = (input: {
+  accountId: string;
+  label: string;
+  profileId: string;
+}) => Promise<{ id: string } | null>;
 
 function getNormalizedTaxImportDataError(data: TaxImportNormalizedData) {
   const genericMoneyError = getGenericImportDataError(data);

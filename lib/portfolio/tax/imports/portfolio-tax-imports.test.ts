@@ -7,6 +7,8 @@ import type * as PortfolioPositionRepositoryModule from '../../portfolio-positio
 
 type CreatePortfolioTaxImportBatchMock =
   typeof PortfolioTaxImportRepositoryModule.createPrismaPortfolioTaxImportBatch;
+type ApplyPortfolioTaxImportBatchTransactionMock =
+  typeof PortfolioTaxImportRepositoryModule.applyPrismaPortfolioTaxImportBatchTransaction;
 type GetPortfolioTaxImportBatchWithRowsMock =
   typeof PortfolioTaxImportRepositoryModule.getPrismaPortfolioTaxImportBatchWithRowsForProfile;
 type UpdatePortfolioTaxImportBatchStatusMock =
@@ -22,6 +24,8 @@ type FindPortfolioPositionByLabelMock =
 
 const createPrismaPortfolioTaxImportBatchMock =
   jest.fn() as jest.MockedFunction<CreatePortfolioTaxImportBatchMock>;
+const applyPrismaPortfolioTaxImportBatchTransactionMock =
+  jest.fn() as jest.MockedFunction<ApplyPortfolioTaxImportBatchTransactionMock>;
 const getPrismaPortfolioTaxImportBatchWithRowsForProfileMock =
   jest.fn() as jest.MockedFunction<GetPortfolioTaxImportBatchWithRowsMock>;
 const updatePrismaPortfolioTaxImportBatchStatusMock =
@@ -34,8 +38,12 @@ const findPrismaDuplicatePortfolioTaxLotForProfileMock =
   jest.fn() as jest.MockedFunction<FindDuplicatePortfolioTaxLotMock>;
 const findPrismaPortfolioPositionByLabelForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPortfolioPositionByLabelMock>;
+const findTaxLotBySourceImportRowIdMock =
+  jest.fn<(sourceImportRowId: string) => Promise<{ id: string } | null>>();
 
 jest.mock('./portfolio-tax-import-repository', () => ({
+  applyPrismaPortfolioTaxImportBatchTransaction:
+    applyPrismaPortfolioTaxImportBatchTransactionMock,
   createPrismaPortfolioTaxImportBatch: createPrismaPortfolioTaxImportBatchMock,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile:
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock,
@@ -59,6 +67,7 @@ jest.mock('../../portfolio-position-repository', () => ({
 describe('portfolio tax import services', () => {
   beforeEach(() => {
     createPrismaPortfolioTaxImportBatchMock.mockReset();
+    applyPrismaPortfolioTaxImportBatchTransactionMock.mockReset();
     getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockReset();
     updatePrismaPortfolioTaxImportBatchStatusMock.mockReset();
     updatePrismaPortfolioTaxImportRowsStatusMock.mockReset();
@@ -66,6 +75,42 @@ describe('portfolio tax import services', () => {
     findPrismaDuplicatePortfolioTaxLotForProfileMock.mockReset();
     findPrismaDuplicatePortfolioTaxLotForProfileMock.mockResolvedValue(null);
     findPrismaPortfolioPositionByLabelForProfileAndAccountMock.mockReset();
+    findTaxLotBySourceImportRowIdMock.mockReset();
+    findTaxLotBySourceImportRowIdMock.mockResolvedValue(null);
+    applyPrismaPortfolioTaxImportBatchTransactionMock.mockImplementation(
+      async (input, applyBatch) => {
+        const batch =
+          await getPrismaPortfolioTaxImportBatchWithRowsForProfileMock(input);
+
+        if (!batch) {
+          return null;
+        }
+
+        return applyBatch({
+          batch,
+          createPortfolioTaxLot: createPrismaPortfolioTaxLotMock,
+          findDuplicatePortfolioTaxLot:
+            findPrismaDuplicatePortfolioTaxLotForProfileMock,
+          findPortfolioPositionByLabel:
+            findPrismaPortfolioPositionByLabelForProfileAndAccountMock,
+          findTaxLotBySourceImportRowId: findTaxLotBySourceImportRowIdMock,
+          updateBatchStatus(status) {
+            return updatePrismaPortfolioTaxImportBatchStatusMock({
+              batchId: input.batchId,
+              profileId: input.profileId,
+              status,
+            });
+          },
+          updateRowsStatus(rowInput) {
+            return updatePrismaPortfolioTaxImportRowsStatusMock({
+              ...rowInput,
+              batchId: input.batchId,
+              profileId: input.profileId,
+            });
+          },
+        });
+      },
+    );
   });
 
   it('stages parsed crypto CSV rows into an import batch', async () => {
@@ -353,6 +398,7 @@ describe('portfolio tax import services', () => {
       productType: 'CRYPTO_ASSET',
       quantity: null,
       socialContributionsPaidAmount: null,
+      sourceImportRowId: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'CAPITAL_GAINS',
@@ -533,6 +579,7 @@ describe('portfolio tax import services', () => {
       productType: 'CRYPTO_ASSET',
       quantity: '0.025',
       socialContributionsPaidAmount: null,
+      sourceImportRowId: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'CAPITAL_GAINS',
@@ -567,6 +614,7 @@ describe('portfolio tax import services', () => {
         portfolioPositionId: 'position-btc',
         profileId: 'profile-1',
         quantity: '0.025',
+        sourceImportRowId: 'row-1',
         unitPrice: '40000.00',
       }),
     );
@@ -585,6 +633,68 @@ describe('portfolio tax import services', () => {
     );
     expect(updatePrismaPortfolioTaxImportBatchStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'APPLIED' }),
+    );
+  });
+
+  it('treats already-applied ready rows as idempotent no-ops', async () => {
+    getPrismaPortfolioTaxImportBatchWithRowsForProfileMock.mockResolvedValueOnce(
+      {
+        createdAt: new Date('2026-05-12T00:00:00.000Z'),
+        fileName: 'crypto.csv',
+        id: 'batch-1',
+        kind: PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        rowCount: 1,
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-1',
+            normalizedData: {
+              acquiredAt: '2026-01-10',
+              amount: '1000.00',
+              costBasisAmount: '1000.00',
+              kind: 'CRYPTO_ACQUISITION',
+              productType: 'CRYPTO_ASSET',
+              taxRegime: 'CAPITAL_GAINS',
+            },
+            rawData: { Montant: '1000,00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+        status: 'STAGED',
+        updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+      },
+    );
+    findTaxLotBySourceImportRowIdMock.mockResolvedValueOnce({
+      id: 'tax-lot-1',
+    });
+    updatePrismaPortfolioTaxImportRowsStatusMock.mockResolvedValue(1);
+    updatePrismaPortfolioTaxImportBatchStatusMock.mockResolvedValue(true);
+    const { applyPortfolioTaxImportBatch } =
+      await import('./portfolio-tax-imports');
+
+    await expect(
+      applyPortfolioTaxImportBatch({
+        batchId: 'batch-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 1,
+      batchId: 'batch-1',
+      failedRows: 0,
+      ok: true,
+    });
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
+    expect(
+      findPrismaDuplicatePortfolioTaxLotForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rowIds: ['row-1'],
+        status: 'APPLIED',
+      }),
     );
   });
 
@@ -638,6 +748,7 @@ describe('portfolio tax import services', () => {
       productType: 'EMPLOYEE_SAVINGS_UNIT',
       quantity: null,
       socialContributionsPaidAmount: null,
+      sourceImportRowId: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'EMPLOYEE_SAVINGS_LOCKED',
@@ -782,6 +893,7 @@ describe('portfolio tax import services', () => {
       productType: 'CRYPTO_ASSET',
       quantity: null,
       socialContributionsPaidAmount: null,
+      sourceImportRowId: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'CAPITAL_GAINS',
@@ -1172,6 +1284,7 @@ describe('portfolio tax import services', () => {
       productType: 'CRYPTO_ASSET',
       quantity: null,
       socialContributionsPaidAmount: null,
+      sourceImportRowId: null,
       sourceTransactionId: null,
       taxableProductAmount: null,
       taxRegime: 'CAPITAL_GAINS',

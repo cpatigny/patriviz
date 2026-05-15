@@ -29,6 +29,7 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
 };
 const {
   createPrismaPortfolioTaxLot,
+  createPrismaPortfolioTaxLotInTransaction,
   findPrismaDuplicatePortfolioTaxLotForProfile,
   listPrismaPortfolioTaxLotsByAccountIdForProfile,
   updatePrismaPortfolioTaxLot,
@@ -242,6 +243,64 @@ describe('portfolio tax lot repository', () => {
     expect(transaction.portfolioTaxLot.create).not.toHaveBeenCalled();
   });
 
+  it('creates a transaction-scoped tax lot linked to an owned import row', async () => {
+    const transaction = {
+      portfolioAccount: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce({ id: 'account-1' }),
+      },
+      portfolioTaxImportRow: {
+        findFirst: (
+          jest.fn() as jest.MockedFunction<FindFirstMock>
+        ).mockResolvedValueOnce({ id: 'row-1' }),
+      },
+      portfolioTaxLot: {
+        create: (
+          jest.fn() as jest.MockedFunction<CreateTaxLotMock>
+        ).mockResolvedValueOnce(
+          createTaxLotRow({
+            amount: createDecimal('1000'),
+            kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
+            sourceImportRowId: 'row-1',
+          }),
+        ),
+      },
+    };
+
+    await expect(
+      createPrismaPortfolioTaxLotInTransaction(transaction as never, {
+        acquiredAt: new Date('2026-01-10T00:00:00.000Z'),
+        amount: '1000.00',
+        kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        sourceImportRowId: 'row-1',
+      }),
+    ).resolves.toMatchObject({
+      amount: '1000',
+      sourceImportRowId: 'row-1',
+    });
+    expect(transaction.portfolioTaxImportRow.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          batch: {
+            portfolioAccountId: 'account-1',
+            profileId: 'profile-1',
+          },
+          id: 'row-1',
+        }),
+      }),
+    );
+    expect(transaction.portfolioTaxLot.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          sourceImportRowId: 'row-1',
+        }),
+      }),
+    );
+  });
+
   it('does not update a tax lot when the submitted position is inaccessible', async () => {
     const transaction = {
       portfolioPosition: {
@@ -368,6 +427,7 @@ function createTaxLotRow(input: {
   kind: string;
   metadata?: Record<string, unknown> | null;
   productType?: string | null;
+  sourceImportRowId?: string | null;
   taxRegime?: string;
 }) {
   return {
@@ -388,6 +448,7 @@ function createTaxLotRow(input: {
     productType: input.productType ?? null,
     quantity: null,
     socialContributionsPaidAmount: null,
+    sourceImportRowId: input.sourceImportRowId ?? null,
     sourceTransactionId: null,
     taxableProductAmount: null,
     taxRegime: input.taxRegime ?? PORTFOLIO_TAX_LOT_REGIMES.unknown,

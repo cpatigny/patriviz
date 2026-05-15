@@ -344,6 +344,7 @@ function createTaxLot(): PortfolioTaxLotSummary {
     productType: 'SECURITY',
     quantity: '10.00000000',
     socialContributionsPaidAmount: null,
+    sourceImportRowId: null,
     sourceTransactionId: null,
     taxableProductAmount: null,
     taxRegime: 'CAPITAL_GAINS',
