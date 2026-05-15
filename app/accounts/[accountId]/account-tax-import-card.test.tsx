@@ -37,6 +37,11 @@ describe('AccountTaxImportCard', () => {
     expect(
       screen.getByRole('button', { name: /Préparer l’import/i }),
     ).toBeTruthy();
+    expect(screen.getByText('À quoi sert cet import ?')).toBeTruthy();
+    expect(screen.getByText(/Ce n’est pas un import de valorisations/));
+    expect(screen.getByText(/aucune donnée fiscale n’est appliquée/));
+    expect(screen.getByText('Format attendu et exemple')).toBeTruthy();
+    expect(screen.getByText(/2026-05-12;achat;1000,00/)).toBeTruthy();
     expect(screen.getByText('Import CSV crypto')).toBeTruthy();
     expect(
       screen.getByText(/crypto.csv · 2 lignes · à appliquer/),

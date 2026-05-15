@@ -66,6 +66,8 @@ type TaxImportConfig = {
   action: TaxImportFormAction;
   csvLabel: string;
   description: string;
+  exampleCsv: string;
+  expectedData: string;
   placeholder: string;
   title: string;
 };
@@ -177,6 +179,18 @@ function TaxImportForm({
 
   return (
     <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+      <div className="rounded-lg border border-border/70 bg-app-surface-raised/45 px-4 py-3 lg:col-span-2">
+        <p className="text-sm font-medium text-zinc-100">
+          À quoi sert cet import ?
+        </p>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          Il complète l’historique fiscal utilisé pour les estimations :{' '}
+          {config.expectedData}. Ce n’est pas un import de valorisations ou
+          d’opérations de portefeuille. Les lignes sont d’abord préparées pour
+          revue : aucune donnée fiscale n’est appliquée tant que vous ne cliquez
+          pas sur Appliquer.
+        </p>
+      </div>
       <input type="hidden" name="accountId" value={accountId} />
       <div className="space-y-2">
         <FormFieldLabel htmlFor="tax-import-file-name" optional>
@@ -214,6 +228,18 @@ function TaxImportForm({
           {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
           {csvSizeKilobytes > 1 ? 's' : ''}.
         </p>
+        <details className="group rounded-lg border border-border/70 bg-app-surface-raised/35 px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Format attendu et exemple
+          </summary>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Séparateur virgule ou point-virgule accepté. Les dates peuvent être
+            au format ISO ou français.
+          </p>
+          <pre className="mt-3 overflow-x-auto rounded-md bg-background/80 p-3 font-mono text-xs leading-5 text-zinc-200">
+            {config.exampleCsv}
+          </pre>
+        </details>
       </div>
       {csvLimitError ? (
         <StatusAlert
@@ -258,6 +284,10 @@ export function getTaxImportConfig(
       csvLabel: 'CSV crypto',
       description:
         'Collez un export CSV crypto pour préparer les lignes avant de les appliquer aux données fiscales utilisées pour l’estimation.',
+      exampleCsv:
+        'date;type;montant;frais;note\n2026-05-12;achat;1000,00;12,50;Acquisition BTC\n2026-06-18;cession;450,00;3,00;Vente partielle',
+      expectedData:
+        'prix d’acquisition, cessions, frais et données nécessaires au calcul fiscal crypto',
       placeholder: 'Date;Type;Montant;Frais',
       title: 'Importer un historique fiscal crypto',
     };
@@ -269,6 +299,10 @@ export function getTaxImportConfig(
       csvLabel: 'CSV CTO',
       description:
         'Collez un export CSV CTO pour préparer les acquisitions, transferts entrants et prix de revient avant revue.',
+      exampleCsv:
+        'date;type;position;montant;quantité;prix unitaire;prix de revient;frais\n2026-01-12;achat;ETF World;1000,00;10;100,00;;2,50\n2026-04-03;cession;ETF World;480,00;;;400,00;1,50',
+      expectedData:
+        'acquisitions, transferts entrants, cessions, PRU, quantités et frais',
       placeholder: 'Date;Type;Montant;Prix de revient;Frais',
       title: 'Importer un historique fiscal CTO',
     };
@@ -280,6 +314,10 @@ export function getTaxImportConfig(
       csvLabel: 'CSV assurance-vie',
       description:
         'Collez un export CSV assurance-vie pour préparer les primes, produits taxables et prélèvements sociaux avant revue.',
+      exampleCsv:
+        'date;type;montant;support;note\n2026-02-01;prime;1200,00;unités de compte;Versement\n2026-05-15;produit taxable;320,00;fonds euro;Rachat partiel',
+      expectedData:
+        'primes, produits taxables, support concerné et prélèvements sociaux déjà payés si disponibles',
       placeholder: 'Date;Type;Montant;Support;Note',
       title: 'Importer un historique fiscal assurance-vie',
     };
@@ -294,6 +332,10 @@ export function getTaxImportConfig(
       csvLabel: 'CSV épargne salariale',
       description:
         'Collez un export CSV PEE/PERCO pour préparer les versements, produits et dates de disponibilité avant revue.',
+      exampleCsv:
+        'date;type;montant;date de disponibilité;position;note\n2026-01-10;versement;1200,00;2031-01-10;PEE World;Participation',
+      expectedData:
+        'versements, produits, supports et dates de disponibilité des sommes bloquées',
       placeholder: 'Date;Type;Montant;Date de disponibilité;Position;Note',
       title: 'Importer un historique fiscal épargne salariale',
     };

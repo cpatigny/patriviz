@@ -2743,6 +2743,14 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     }),
   ).toBeVisible();
   await fillTaxImportFileName(page, 'crypto-e2e.csv');
+  await expect(page.getByText('À quoi sert cet import ?')).toBeVisible();
+  await expect(
+    page.getByText(/Ce n.est pas un import de valorisations/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/aucune donnée fiscale n.est appliquée/i),
+  ).toBeVisible();
+  await expect(page.getByText('Format attendu et exemple')).toBeVisible();
   await page
     .getByLabel(/CSV crypto/)
     .fill(
