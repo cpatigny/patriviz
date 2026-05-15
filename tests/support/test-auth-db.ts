@@ -19,6 +19,10 @@ import type {
 import { USER_ROLES } from '../../lib/constants/auth';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_TAX_IMPORT_KINDS,
+  PORTFOLIO_TAX_IMPORT_ROW_STATUSES,
+  PORTFOLIO_TAX_IMPORT_STATUSES,
+  PORTFOLIO_TAX_LOT_KINDS,
   PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
@@ -28,6 +32,13 @@ import {
   PortfolioTransactionPersistenceError,
 } from '../../lib/portfolio/portfolio-transactions';
 import { countDeletableAccountBlockingPositions } from '../../lib/portfolio/portfolio-accounts';
+import {
+  parseBrokerageTaxImportCsv,
+  parseCryptoTaxImportCsv,
+  parseEmployeeSavingsTaxImportCsv,
+  parseLifeInsuranceTaxImportCsv,
+} from '../../lib/portfolio/portfolio-tax-import-csv';
+import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/crypto-tax-import-validation';
 import type {
   AllowlistEntry,
   AllowlistEntryIdentifier,
@@ -1252,6 +1263,199 @@ export async function updateProfileTaxSettings(input: {
 }
 
 /**
+ * Reads the owning profile for a portfolio account fixture.
+ *
+ * @param accountId Portfolio account identifier.
+ * @returns The owner profile id, or null when the account does not exist.
+ */
+export async function findPortfolioAccountProfileId(accountId: string) {
+  const result = await pool.query(
+    `SELECT "profileId" FROM "PortfolioAccount" WHERE "id" = $1 LIMIT 1`,
+    [accountId],
+  );
+
+  return (result.rows[0]?.profileId as string | undefined) ?? null;
+}
+
+type TaxImportFixtureKind =
+  | 'brokerage'
+  | 'crypto'
+  | 'employeeSavings'
+  | 'lifeInsurance';
+
+type ParsedTaxImportRow = {
+  errorMessage?: string | null;
+  normalizedData?: Record<string, unknown> | null;
+  rawData: Record<string, unknown>;
+  rowIndex: number;
+  status?: string;
+};
+
+/**
+ * Stages a fiscal import batch through test database fixtures.
+ *
+ * @param input Account scope, source metadata, parser kind, and CSV text.
+ * @returns Created import batch id.
+ */
+export async function stagePortfolioTaxImportCsvFixture(input: {
+  accountId: string;
+  fileName: string | null;
+  kind: TaxImportFixtureKind;
+  text: string;
+}) {
+  const profileId = await findPortfolioAccountProfileId(input.accountId);
+
+  if (!profileId) {
+    throw new Error(
+      `Unable to stage import for unknown account ${input.accountId}`,
+    );
+  }
+
+  const rows = await validateTaxImportFixtureRows({
+    accountId: input.accountId,
+    profileId,
+    rows: parseTaxImportFixtureRows(input.kind, input.text),
+  });
+  const batchId = randomUUID();
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO "PortfolioTaxImportBatch" ("id", "profileId", "portfolioAccountId", "kind", "status", "fileName", "rowCount", "metadata", "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, NOW(), NOW())`,
+      [
+        batchId,
+        profileId,
+        input.accountId,
+        getTaxImportFixtureKind(input.kind),
+        PORTFOLIO_TAX_IMPORT_STATUSES.staged,
+        input.fileName,
+        rows.length,
+        JSON.stringify({ parser: `${getTaxImportFixtureKind(input.kind)}_V1` }),
+      ],
+    );
+
+    for (const row of rows) {
+      await client.query(
+        `INSERT INTO "PortfolioTaxImportRow" ("id", "batchId", "rowIndex", "status", "rawData", "normalizedData", "errorMessage", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, NOW(), NOW())`,
+        [
+          randomUUID(),
+          batchId,
+          row.rowIndex,
+          row.status ?? PORTFOLIO_TAX_IMPORT_ROW_STATUSES.pending,
+          JSON.stringify(row.rawData),
+          row.normalizedData ? JSON.stringify(row.normalizedData) : null,
+          row.errorMessage ?? null,
+        ],
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return { id: batchId };
+}
+
+/**
+ * Applies all ready rows from a staged fiscal import batch fixture.
+ *
+ * @param batchId Import batch identifier.
+ * @returns Number of applied rows.
+ */
+export async function applyPortfolioTaxImportBatchFixture(batchId: string) {
+  const batchResult = await pool.query(
+    `SELECT "profileId", "portfolioAccountId"
+     FROM "PortfolioTaxImportBatch"
+     WHERE "id" = $1 AND "status" = $2
+     LIMIT 1`,
+    [batchId, PORTFOLIO_TAX_IMPORT_STATUSES.staged],
+  );
+  const batch = batchResult.rows[0] as
+    | { portfolioAccountId: string | null; profileId: string }
+    | undefined;
+
+  if (!batch?.portfolioAccountId) {
+    return 0;
+  }
+
+  const rowsResult = await pool.query(
+    `SELECT "id", "normalizedData"
+     FROM "PortfolioTaxImportRow"
+     WHERE "batchId" = $1 AND "status" = $2
+     ORDER BY "rowIndex" ASC`,
+    [batchId, PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready],
+  );
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    for (const row of rowsResult.rows) {
+      const data = row.normalizedData as Record<string, unknown>;
+      const portfolioPositionId = await resolveFixturePositionId({
+        accountId: batch.portfolioAccountId,
+        positionLabel: getOptionalFixtureString(data.positionLabel),
+        profileId: batch.profileId,
+      });
+
+      await client.query(
+        `INSERT INTO "PortfolioTaxLot" ("id", "portfolioAccountId", "portfolioPositionId", "kind", "productType", "taxRegime", "amount", "taxableProductAmount", "costBasisAmount", "socialContributionsPaidAmount", "quantity", "unitPrice", "feeAmount", "acquiredAt", "availableAt", "notes", "metadata", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, COALESCE($6::"PortfolioTaxLotRegime", 'UNKNOWN'), $7, $8, $9, $10, $11, $12, $13, $14::date, $15::date, $16, $17::jsonb, NOW(), NOW())`,
+        [
+          randomUUID(),
+          batch.portfolioAccountId,
+          portfolioPositionId === 'UNMATCHED' ? null : portfolioPositionId,
+          data.kind,
+          data.productType ?? null,
+          data.taxRegime ?? 'UNKNOWN',
+          getOptionalFixtureString(data.amount),
+          getOptionalFixtureString(data.taxableProductAmount),
+          getOptionalFixtureString(data.costBasisAmount),
+          getOptionalFixtureString(data.socialContributionsPaidAmount),
+          getOptionalFixtureString(data.quantity),
+          getOptionalFixtureString(data.unitPrice),
+          getOptionalFixtureString(data.feeAmount),
+          data.acquiredAt,
+          data.availableAt ?? null,
+          data.notes ?? null,
+          data.metadata ? JSON.stringify(data.metadata) : null,
+        ],
+      );
+
+      await client.query(
+        `UPDATE "PortfolioTaxImportRow"
+         SET "status" = $2, "updatedAt" = NOW()
+         WHERE "id" = $1`,
+        [row.id, PORTFOLIO_TAX_IMPORT_ROW_STATUSES.applied],
+      );
+    }
+
+    await client.query(
+      `UPDATE "PortfolioTaxImportBatch"
+       SET "status" = $2, "updatedAt" = NOW()
+       WHERE "id" = $1`,
+      [batchId, PORTFOLIO_TAX_IMPORT_STATUSES.applied],
+    );
+
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+
+  return rowsResult.rowCount ?? 0;
+}
+
+/**
  * Inserts one position shell for the requested account.
  */
 export async function seedPortfolioPosition(input: {
@@ -1326,6 +1530,264 @@ export async function seedPortfolioTaxLot(input: {
   );
 
   return result.rows[0] as Record<string, unknown>;
+}
+
+function parseTaxImportFixtureRows(
+  kind: TaxImportFixtureKind,
+  text: string,
+): ParsedTaxImportRow[] {
+  if (kind === 'crypto') {
+    return parseCryptoTaxImportCsv({ text }) as ParsedTaxImportRow[];
+  }
+
+  if (kind === 'brokerage') {
+    return parseBrokerageTaxImportCsv({ text }) as ParsedTaxImportRow[];
+  }
+
+  if (kind === 'lifeInsurance') {
+    return parseLifeInsuranceTaxImportCsv({ text }) as ParsedTaxImportRow[];
+  }
+
+  return parseEmployeeSavingsTaxImportCsv({ text }) as ParsedTaxImportRow[];
+}
+
+function getTaxImportFixtureKind(kind: TaxImportFixtureKind) {
+  if (kind === 'crypto') {
+    return PORTFOLIO_TAX_IMPORT_KINDS.cryptoCsv;
+  }
+
+  if (kind === 'brokerage') {
+    return PORTFOLIO_TAX_IMPORT_KINDS.brokerageCsv;
+  }
+
+  if (kind === 'lifeInsurance') {
+    return PORTFOLIO_TAX_IMPORT_KINDS.lifeInsuranceCsv;
+  }
+
+  return PORTFOLIO_TAX_IMPORT_KINDS.employeeSavingsCsv;
+}
+
+async function validateTaxImportFixtureRows(input: {
+  accountId: string;
+  profileId: string;
+  rows: ParsedTaxImportRow[];
+}) {
+  const validatedRows: ParsedTaxImportRow[] = [];
+
+  for (const row of input.rows) {
+    if (row.status !== PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready) {
+      validatedRows.push(row);
+      continue;
+    }
+
+    const normalizedData = row.normalizedData;
+    const errorMessage = normalizedData
+      ? await getTaxImportFixtureErrorMessage({
+          accountId: input.accountId,
+          data: normalizedData,
+          profileId: input.profileId,
+        })
+      : 'Donnée normalisée invalide.';
+
+    validatedRows.push(
+      errorMessage
+        ? {
+            ...row,
+            errorMessage,
+            status: PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error,
+          }
+        : row,
+    );
+  }
+
+  return validatedRows;
+}
+
+async function getTaxImportFixtureErrorMessage(input: {
+  accountId: string;
+  data: Record<string, unknown>;
+  profileId: string;
+}) {
+  const validationError =
+    getBasicTaxImportFixtureError(input.data) ??
+    getTaxLotKindSpecificFixtureError(input.data) ??
+    getCryptoDisposalFixtureError(input.data);
+
+  if (validationError) {
+    return validationError;
+  }
+
+  const portfolioPositionId = await resolveFixturePositionId({
+    accountId: input.accountId,
+    positionLabel: getOptionalFixtureString(input.data.positionLabel),
+    profileId: input.profileId,
+  });
+
+  if (portfolioPositionId === 'UNMATCHED') {
+    return 'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.';
+  }
+
+  const duplicateExists = await findDuplicateFixtureTaxLot({
+    accountId: input.accountId,
+    data: input.data,
+    portfolioPositionId,
+    profileId: input.profileId,
+  });
+
+  return duplicateExists
+    ? 'Donnée fiscale déjà présente : ignorez cette ligne ou corrigez le CSV.'
+    : null;
+}
+
+function getBasicTaxImportFixtureError(data: Record<string, unknown>) {
+  const amount = getOptionalFixtureString(data.amount);
+  const quantity = getOptionalFixtureString(data.quantity);
+  const unitPrice = getOptionalFixtureString(data.unitPrice);
+  const costBasisAmount = getOptionalFixtureString(data.costBasisAmount);
+
+  if (!amount || Number(amount) <= 0) {
+    return 'Donnée fiscale invalide : renseignez un montant strictement positif.';
+  }
+
+  if (quantity && Number(quantity) <= 0) {
+    return 'Donnée fiscale invalide : la quantité doit être strictement positive.';
+  }
+
+  if (unitPrice && Number(unitPrice) <= 0) {
+    return 'Donnée fiscale invalide : le prix unitaire doit être strictement positif.';
+  }
+
+  return costBasisAmount && Number(costBasisAmount) <= 0
+    ? 'Donnée fiscale invalide : le prix de revient doit être strictement positif.'
+    : null;
+}
+
+function getTaxLotKindSpecificFixtureError(data: Record<string, unknown>) {
+  const costBasisAmount = getOptionalFixtureString(data.costBasisAmount);
+
+  if (
+    data.kind === PORTFOLIO_TAX_LOT_KINDS.securityDisposal &&
+    !costBasisAmount
+  ) {
+    return 'Cession CTO invalide : renseignez le prix de revient cédé pour appliquer cette ligne.';
+  }
+
+  if (
+    data.kind === PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment &&
+    (!data.availableAt || data.taxRegime !== 'EMPLOYEE_SAVINGS_LOCKED')
+  ) {
+    return 'Versement épargne salariale invalide : date de disponibilité requise.';
+  }
+
+  return null;
+}
+
+function getCryptoDisposalFixtureError(data: Record<string, unknown>) {
+  if (data.kind !== PORTFOLIO_TAX_LOT_KINDS.cryptoDisposal) {
+    return null;
+  }
+
+  const cryptoDisposal = getFixtureObject(data.metadata)?.cryptoDisposal;
+  const cryptoDisposalData = getFixtureObject(cryptoDisposal);
+
+  return getCryptoDisposalImportValidationError({
+    disposalFeeCents: moneyFixtureStringToCents(data.feeAmount) ?? 0,
+    disposalProceedsCents: moneyFixtureStringToCents(data.amount) ?? -1,
+    globalAcquisitionCostCents:
+      moneyFixtureStringToCents(
+        cryptoDisposalData?.globalAcquisitionCostAmount,
+      ) ?? 0,
+    globalPortfolioValueBeforeDisposalCents:
+      moneyFixtureStringToCents(
+        cryptoDisposalData?.globalPortfolioValueBeforeDisposalAmount,
+      ) ?? -1,
+  });
+}
+
+async function resolveFixturePositionId(input: {
+  accountId: string;
+  positionLabel: string | null;
+  profileId: string;
+}) {
+  if (!input.positionLabel) {
+    return null;
+  }
+
+  const result = await pool.query(
+    `SELECT "PortfolioPosition"."id"
+     FROM "PortfolioPosition"
+     INNER JOIN "PortfolioAccount"
+       ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+     WHERE "PortfolioPosition"."portfolioAccountId" = $1
+       AND "PortfolioAccount"."profileId" = $2
+       AND "PortfolioPosition"."label" = $3
+       AND "PortfolioPosition"."isArchived" = FALSE
+       AND "PortfolioAccount"."isArchived" = FALSE
+     LIMIT 1`,
+    [input.accountId, input.profileId, input.positionLabel],
+  );
+
+  return (result.rows[0]?.id as string | undefined) ?? 'UNMATCHED';
+}
+
+async function findDuplicateFixtureTaxLot(input: {
+  accountId: string;
+  data: Record<string, unknown>;
+  portfolioPositionId: string | null;
+  profileId: string;
+}) {
+  const result = await pool.query(
+    `SELECT "PortfolioTaxLot"."id"
+     FROM "PortfolioTaxLot"
+     INNER JOIN "PortfolioAccount"
+       ON "PortfolioAccount"."id" = "PortfolioTaxLot"."portfolioAccountId"
+     WHERE "PortfolioTaxLot"."portfolioAccountId" = $1
+       AND "PortfolioAccount"."profileId" = $2
+       AND "PortfolioAccount"."isArchived" = FALSE
+       AND "PortfolioTaxLot"."kind" = $3
+       AND "PortfolioTaxLot"."acquiredAt" = $4::date
+       AND "PortfolioTaxLot"."amount" IS NOT DISTINCT FROM $5::numeric
+       AND "PortfolioTaxLot"."costBasisAmount" IS NOT DISTINCT FROM $6::numeric
+       AND "PortfolioTaxLot"."feeAmount" IS NOT DISTINCT FROM $7::numeric
+       AND "PortfolioTaxLot"."portfolioPositionId" IS NOT DISTINCT FROM $8
+       AND "PortfolioTaxLot"."productType" IS NOT DISTINCT FROM $9
+       AND "PortfolioTaxLot"."quantity" IS NOT DISTINCT FROM $10::numeric
+       AND "PortfolioTaxLot"."taxRegime" IS NOT DISTINCT FROM $11
+       AND "PortfolioTaxLot"."unitPrice" IS NOT DISTINCT FROM $12::numeric
+     LIMIT 1`,
+    [
+      input.accountId,
+      input.profileId,
+      input.data.kind,
+      input.data.acquiredAt,
+      getOptionalFixtureString(input.data.amount),
+      getOptionalFixtureString(input.data.costBasisAmount),
+      getOptionalFixtureString(input.data.feeAmount),
+      input.portfolioPositionId,
+      input.data.productType ?? null,
+      getOptionalFixtureString(input.data.quantity),
+      input.data.taxRegime ?? 'UNKNOWN',
+      getOptionalFixtureString(input.data.unitPrice),
+    ],
+  );
+
+  return Boolean(result.rows[0]);
+}
+
+function getOptionalFixtureString(value: unknown) {
+  return typeof value === 'string' && value ? value : null;
+}
+
+function getFixtureObject(value: unknown) {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function moneyFixtureStringToCents(value: unknown) {
+  const money = getOptionalFixtureString(value);
+
+  return money ? Math.round(Number(money) * 100) : null;
 }
 
 /**

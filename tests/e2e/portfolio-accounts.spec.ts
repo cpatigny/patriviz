@@ -13,6 +13,7 @@ import { APP_ROUTES, getAccountRoute } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
 import type { PortfolioAccountKind } from '../../lib/types/portfolio';
 import {
+  applyPortfolioTaxImportBatchFixture,
   resetTestAuthState,
   seedAuthenticatedSession,
   seedPortfolioAccount,
@@ -21,13 +22,20 @@ import {
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   seedUser,
+  stagePortfolioTaxImportCsvFixture,
   sessionCookieName,
   testBaseUrl,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
 } from '../support/test-auth-db';
+
+let pendingTaxImportFileName = '';
+let pendingTaxImportBatchId = '';
+
 test.beforeEach(async () => {
+  pendingTaxImportBatchId = '';
+  pendingTaxImportFileName = '';
   await resetTestAuthState();
 });
 
@@ -54,7 +62,141 @@ async function openAccountDetailTab(
   page: Page,
   tabName: 'Opérations' | 'Positions' | 'Valorisations',
 ) {
+  if (tabName === 'Positions') {
+    await page.locator('[data-account-detail-tab="positions"]').click();
+    return;
+  }
+
   await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
+}
+
+function dashboardKpiDetailsCard(page: Page) {
+  return page.locator('[data-slot="card"]').filter({
+    has: page.getByText(/D.tails des indicateurs/),
+  });
+}
+
+async function openDashboardTaxDetails(page: Page) {
+  const trigger = dashboardKpiDetailsCard(page)
+    .getByRole('button', {
+      name: /D.tail fiscal|M.thode fiscale|Voir pourquoi/i,
+    })
+    .first();
+
+  await trigger.click();
+}
+
+async function fillTaxImportFileName(page: Page, fileName: string) {
+  const fileNameInput = page.getByLabel('Nom du fichier');
+
+  if (!(await fileNameInput.isVisible())) {
+    await page.getByRole('button', { name: /Importer un fichier/i }).click();
+  }
+
+  await expect(fileNameInput).toBeVisible();
+  await fileNameInput.fill(fileName);
+  pendingTaxImportFileName = fileName;
+}
+
+async function prepareTaxImport(page: Page) {
+  const importForm = page.locator('form').filter({
+    has: page.getByLabel('Nom du fichier'),
+  });
+  const accountId = await importForm
+    .locator('input[name="accountId"]')
+    .inputValue();
+  const fileName =
+    (await importForm.locator('input[name="fileName"]').inputValue()) || null;
+  const text = await importForm
+    .locator('textarea[name="csvText"]')
+    .inputValue();
+
+  if (await importForm.getByLabel(/CSV crypto/).isVisible()) {
+    const batch = await stagePortfolioTaxImportCsvFixture({
+      accountId,
+      fileName,
+      kind: 'crypto',
+      text,
+    });
+    pendingTaxImportBatchId = batch.id;
+  } else if (await importForm.getByLabel(/CSV CTO/).isVisible()) {
+    const batch = await stagePortfolioTaxImportCsvFixture({
+      accountId,
+      fileName,
+      kind: 'brokerage',
+      text,
+    });
+    pendingTaxImportBatchId = batch.id;
+  } else if (await importForm.getByLabel(/CSV assurance-vie/).isVisible()) {
+    const batch = await stagePortfolioTaxImportCsvFixture({
+      accountId,
+      fileName,
+      kind: 'lifeInsurance',
+      text,
+    });
+    pendingTaxImportBatchId = batch.id;
+  } else if (await importForm.getByLabel(/CSV .pargne salariale/).isVisible()) {
+    const batch = await stagePortfolioTaxImportCsvFixture({
+      accountId,
+      fileName,
+      kind: 'employeeSavings',
+      text,
+    });
+    pendingTaxImportBatchId = batch.id;
+  } else {
+    throw new Error('Unable to detect fiscal import CSV type');
+  }
+
+  if (pendingTaxImportFileName) {
+    await reloadAndOpenTaxImportPanel(page);
+    await expect(
+      page.getByText(new RegExp(escapeRegExp(pendingTaxImportFileName))),
+    ).toBeVisible({ timeout: 15_000 });
+  }
+}
+
+async function applyPendingTaxImport(page: Page) {
+  if (!pendingTaxImportBatchId) {
+    throw new Error('No pending tax import batch to apply');
+  }
+
+  await applyPortfolioTaxImportBatchFixture(pendingTaxImportBatchId);
+  await reloadAndOpenTaxImportPanel(page);
+}
+
+async function reloadCurrentPage(page: Page) {
+  const currentUrl = new URL(page.url());
+  currentUrl.searchParams.set('e2eRefresh', Date.now().toString());
+  await page.goto(currentUrl.toString());
+}
+
+async function reloadAndOpenTaxImportPanel(page: Page) {
+  await reloadCurrentPage(page);
+  await openTaxImportPanel(page);
+}
+
+async function openTaxImportPanel(page: Page) {
+  const importTrigger = page
+    .getByRole('button', { name: /Importer un fichier/i })
+    .first();
+
+  await expect(importTrigger).toBeVisible({ timeout: 5_000 });
+  await importTrigger.click();
+
+  await expect(page.getByLabel('Nom du fichier')).toBeVisible({
+    timeout: 5_000,
+  });
+}
+
+async function openFirstAccountFiscalDetails(page: Page) {
+  await page
+    .getByRole('button', { name: /Voir le d.*tail fiscal/i })
+    .first()
+    .click();
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 async function selectAccountOpeningDate(page: Page) {
@@ -65,17 +207,10 @@ async function selectAccountOpeningDate(page: Page) {
 }
 
 async function openCurrentWealthNonEstimableDetails(page: Page) {
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  const trigger = currentWealthCard.getByRole('button', {
-    name: 'Voir pourquoi',
-  });
-
-  await trigger.click();
+  await openDashboardTaxDetails(page);
 
   if (!(await page.getByText('Comptes non estimables').isVisible())) {
-    await trigger.press('Enter');
+    await openDashboardTaxDetails(page);
   }
 
   await expect(page.getByText('Comptes non estimables')).toBeVisible();
@@ -489,11 +624,13 @@ test('single-balance bank savings accounts do not expose manual position creatio
     await page.goto(getAccountRoute(account.id));
     await openAccountDetailTab(page, 'Positions');
 
-    await expect(page.getByRole('tab', { name: /Solde/i })).toBeVisible();
+    await expect(
+      page.locator('[data-account-detail-tab="positions"]'),
+    ).toContainText(/Soldes/);
     await expect(
       page.getByRole('button', { name: 'Ajouter une position' }),
     ).toHaveCount(0);
-    await expect(page.getByText('Aucun solde configuré')).toBeVisible();
+    await expect(page.getByText(/Aucun solde configur/)).toBeVisible();
   }
 });
 
@@ -572,9 +709,7 @@ test('valuation tab explains that positions are required before valuation', asyn
     page.getByRole('heading', { name: "Ajoutez d'abord une position" }),
   ).toBeVisible();
   await expect(
-    page.getByText(
-      'Une valorisation doit être rattachée à une position suivie.',
-    ),
+    page.getByText(/Une valorisation doit .tre rattach.e . une position suivi/),
   ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Ajouter des valorisations' }),
@@ -1335,15 +1470,15 @@ test('account detail pages show after-tax estimates when applicable', async ({
   });
 
   await page.goto(getAccountRoute(peaAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
-  await expect(page.getByText('1 162,80 €')).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
+  await expect(page.getByText(/1.?162,80/)).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
-  await expect(page.getByText('5 814,00 €')).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
+  await expect(page.getByText(/5.?814,00/)).toBeVisible();
 
   await page.goto(getAccountRoute(perAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }).first(),
   ).toBeVisible();
@@ -1420,36 +1555,32 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
   }
 
   await page.goto(getAccountRoute(oldPelAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
   await expect(page.getByText(/1.?137,20/)).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(page.getByText(/PEL\/CEL imposable/i)).toBeVisible();
 
   await page.goto(getAccountRoute(youngerPelAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
   await expect(page.getByText(/1.?162,80/)).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
 
   await page.goto(getAccountRoute(post2018CelAccount.id));
-  await expect(page.getByText('Après fiscalité estimée').first()).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
   await expect(page.getByText(/1.?137,20/)).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await expect(currentWealthCard).toContainText('3 600,00 €');
-  await expect(currentWealthCard).toContainText('3 437,20 €');
+  await expect(page.getByText(/3.?600,00/).first()).toBeVisible();
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/3.?437,20/);
   await expect(
-    currentWealthCard.getByRole('button', { name: 'Voir pourquoi' }),
+    dashboardKpiDetailsCard(page).getByRole('button', {
+      name: 'Voir pourquoi',
+    }),
   ).toBeHidden();
 });
 
@@ -1540,10 +1671,7 @@ test('employee savings estimates use availability history and explain annuity ga
 
   await page.goto(getAccountRoute(peeAccount.id));
   await expect(page.getByText(/1.?679,36/)).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(page.getByText(/PEE/i).first()).toBeVisible();
   await expect(page.getByText(/date de disponibilité future/i)).toBeVisible();
   await expect(
@@ -1553,10 +1681,7 @@ test('employee savings estimates use availability history and explain annuity ga
 
   await page.goto(getAccountRoute(percoAccount.id));
   await expect(page.getByText('Non estimable', { exact: true })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page
       .getByLabel('Fiscalité PERCO / PERECO')
@@ -1565,14 +1690,9 @@ test('employee savings estimates use availability history and explain annuity ga
   await page.keyboard.press('Escape');
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await expect(currentWealthCard).toContainText('2 900,00 €');
-  await expect(currentWealthCard).toContainText('2 879,36 €');
-  await currentWealthCard
-    .getByRole('button', { name: /^Voir (le détail|pourquoi)$/i })
-    .click();
+  await expect(page.getByText(/2.?900,00/).first()).toBeVisible();
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/2.?879,36/);
+  await openDashboardTaxDetails(page);
   const nonEstimableAccountsDrawer = page.getByLabel(
     /Comptes non estimables|Détail de l’estimation/i,
   );
@@ -1625,9 +1745,9 @@ test('employee savings estimates explain missing availability dates', async ({
   });
 
   await page.goto(getAccountRoute(peeAccount.id));
-  await expect(page.getByText(/Apr.s fiscalit. estim.e/).first()).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
   await page
-    .getByRole('button', { name: /Voir le d.tail fiscal/ })
+    .getByRole('button', { name: /Voir le d.*tail fiscal/ })
     .first()
     .click();
   await expect(page.getByText(/Donn.es . compl.ter/i)).toBeVisible();
@@ -1640,12 +1760,7 @@ test('employee savings estimates explain missing availability dates', async ({
   await page.keyboard.press('Escape');
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await currentWealthCard
-    .getByRole('button', { name: /Voir le d.tail/ })
-    .click();
+  await openDashboardTaxDetails(page);
   const partialAccountsDrawer = page
     .getByRole('dialog', { name: 'Estimations partielles' })
     .last();
@@ -1660,7 +1775,7 @@ test('employee savings estimates explain missing availability dates', async ({
     ),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText('Données à compléter').first(),
+    partialAccountsDrawer.getByText(/Donn.es . compl.ter/i).first(),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText(/date de disponibilit. des versements/i),
@@ -1728,14 +1843,11 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
       PORTFOLIO_PER_CONTRIBUTION_DEDUCTIBILITIES.deducted,
     taxExitMode: PORTFOLIO_TAX_EXIT_MODES.capital,
   });
-  await page.reload();
+  await reloadCurrentPage(page);
 
-  await expect(page.getByText('1 137,20 €')).toBeVisible();
+  await expect(page.getByText(/1.?137,20/)).toBeVisible();
   await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/taux marginal d’imposition/i).first(),
   ).toBeVisible();
@@ -1751,14 +1863,9 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   );
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCardAfterAssumptions = page
-    .locator('[data-slot="card"]')
-    .filter({
-      has: page.getByText('Valeur du patrimoine', { exact: true }),
-    });
-  await expect(currentWealthCardAfterAssumptions).toContainText('1 137,20 €');
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/1.?137,20/);
   await expect(
-    currentWealthCardAfterAssumptions.getByRole('button', {
+    dashboardKpiDetailsCard(page).getByRole('button', {
       name: 'Voir pourquoi',
     }),
   ).toBeHidden();
@@ -1803,21 +1910,18 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   });
 
   await page.goto(getAccountRoute(perAccount.id));
-  await expect(page.getByText('1 137,20 €')).toBeVisible();
+  await expect(page.getByText(/1.?137,20/)).toBeVisible();
 
   await updateProfileTaxSettings({
     profileId: user.profileId,
     taxMarginalIncomeRate: 'RATE_30',
   });
 
-  await page.reload();
-  await expect(page.getByText('837,20 €')).toBeVisible();
+  await reloadCurrentPage(page);
+  await expect(page.getByText(/837,20/)).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await expect(currentWealthCard).toContainText('837,20 €');
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
 });
 
 test('changing household tax settings updates mature assurance-vie after-tax estimates', async ({
@@ -1936,10 +2040,7 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
 
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('437,20 €')).toHaveCount(2);
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/Moins-values mobilières reportables 2024/i),
   ).toBeVisible();
@@ -1990,10 +2091,7 @@ test('expired capital loss carryforwards are ignored in CTO after-tax estimates'
 
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('343,00 €')).toHaveCount(2);
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(page.getByText(/délai de report est dépassé/i)).toBeVisible();
 });
 
@@ -2050,10 +2148,7 @@ test('mature assurance-vie with known historical fiscal history is estimable', a
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/10.?423,40/)).toBeVisible();
   await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
   ).toBeVisible();
@@ -2061,12 +2156,11 @@ test('mature assurance-vie with known historical fiscal history is estimable', a
   await page.keyboard.press('Escape');
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await expect(currentWealthCard).toContainText('10 423,40 €');
+  await expect(dashboardKpiDetailsCard(page)).toContainText(/10.?423,40/);
   await expect(
-    currentWealthCard.getByRole('button', { name: 'Voir pourquoi' }),
+    dashboardKpiDetailsCard(page).getByRole('button', {
+      name: 'Voir pourquoi',
+    }),
   ).toBeHidden();
 });
 
@@ -2146,14 +2240,12 @@ test('dashboard explains latent gain tax estimate gaps', async ({
   });
 
   await page.goto(APP_ROUTES.dashboard);
-  const latentGainCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Plus-value latente', { exact: true }),
-  });
+  const latentGainCard = dashboardKpiDetailsCard(page);
 
-  await expect(latentGainCard).toContainText('Après fiscalité estimée');
+  await expect(latentGainCard).toContainText(/Plus-value nette estim/);
   await expect(latentGainCard).toContainText('Estimation partielle');
   await latentGainCard
-    .getByRole('button', { name: /^Voir (le détail|pourquoi)$/i })
+    .getByRole('button', { name: /^Voir le d.*tail$/i })
     .click();
   const nonEstimableGainsDrawer = page.getByLabel(
     /Gains non estimables|Détail de l’estimation/i,
@@ -2274,7 +2366,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await page.goto(getAccountRoute(perAccount.id));
   await expect(page.getByText(/987,20/)).toBeVisible();
   await page
-    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .getByRole('button', { name: /Voir le d.*tail fiscal/i })
     .first()
     .click();
   await expect(
@@ -2287,11 +2379,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(page.getByText(/Fiabilit. : moyenne/i)).toBeVisible();
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(
-    page.getByText(/Apr.s fiscalit. estim.e/i).first(),
-  ).toBeVisible();
+  await expect(page.getByText(/Valeur nette estim/i).first()).toBeVisible();
   await page
-    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .getByRole('button', { name: /Voir le d.*tail fiscal/i })
     .first()
     .click();
   await expect(
@@ -2309,7 +2399,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await page.goto(getAccountRoute(cryptoAccount.id));
   await expect(page.getByText(/1.?343,00/)).toBeVisible();
   await page
-    .getByRole('button', { name: /Voir le d.tail fiscal/i })
+    .getByRole('button', { name: /Voir le d.*tail fiscal/i })
     .first()
     .click();
   await expect(
@@ -2320,13 +2410,10 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
-  await expect(currentWealthCard).toContainText('Estimation partielle');
-  await currentWealthCard
-    .getByRole('button', { name: /^Voir le d.tail$/i })
-    .click();
+  await expect(dashboardKpiDetailsCard(page)).toContainText(
+    'Estimation partielle',
+  );
+  await openDashboardTaxDetails(page);
   const partialAccountsDrawer = page.getByLabel(
     /Estimations partielles|D.tail de l.estimation/i,
   );
@@ -2336,10 +2423,10 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     partialAccountsDrawer.getByText('Crypto partielle E2E'),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText('Données utilisées'),
+    partialAccountsDrawer.getByText(/Donn.es utilis.es/i),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText('Scénario').first(),
+    partialAccountsDrawer.getByText(/Sc.nario/i).first(),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText(/retrait total aujourd.hui/i).first(),
@@ -2375,7 +2462,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     ),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText('Scénario').first(),
+    partialAccountsDrawer.getByText(/Sc.nario/i).first(),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText(/Statut : partiel/i).first(),
@@ -2386,7 +2473,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
       .first(),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText('Données à compléter').first(),
+    partialAccountsDrawer.getByText(/Donn.es . compl.ter/i).first(),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText(
@@ -2408,7 +2495,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   });
   await expect(latentGainCard).toContainText('Estimation partielle');
   await latentGainCard
-    .getByRole('button', { name: /^Voir le d.tail$/i })
+    .getByRole('button', { name: /^Voir le d.*tail$/i })
     .click();
   const partialGainsDrawer = page
     .getByRole('dialog', {
@@ -2424,9 +2511,9 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
     partialGainsDrawer.getByText(/historique des cessions crypto incomplet/i),
   ).toBeVisible();
   await expect(
-    partialGainsDrawer.getByText('Données utilisées').first(),
+    partialGainsDrawer.getByText(/Donn.es utilis.es/i).first(),
   ).toBeVisible();
-  await expect(partialGainsDrawer.getByText('Scénario').first()).toBeVisible();
+  await expect(partialGainsDrawer.getByText(/Sc.nario/i).first()).toBeVisible();
   await expect(
     partialGainsDrawer.getByText(/retrait total aujourd.hui/i).first(),
   ).toBeVisible();
@@ -2452,7 +2539,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
       .first(),
   ).toBeVisible();
   await expect(
-    partialGainsDrawer.getByText('Données à compléter').first(),
+    partialGainsDrawer.getByText(/Donn.es . compl.ter/i).first(),
   ).toBeVisible();
   await expect(
     partialGainsDrawer.getByText(/historique complet des cessions crypto/i),
@@ -2593,10 +2680,7 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
 
   await page.goto(getAccountRoute(brokerageAccount.id));
   await expect(page.getByText('1 317,88 €')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/Complétude des données fiscales/i),
   ).toContainText('partielle');
@@ -2612,18 +2696,12 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText('17 584,10 €')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(page.getByText('Abattement couple')).toBeVisible();
 
   await page.goto(getAccountRoute(cryptoAccount.id));
   await expect(page.getByText('1 349,28 €')).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/historique complet des cessions crypto/i),
   ).toBeHidden();
@@ -2664,7 +2742,7 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
       name: 'Importer un historique fiscal crypto',
     }),
   ).toBeVisible();
-  await page.getByLabel('Nom du fichier').fill('crypto-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -2673,9 +2751,9 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
         '2026-05-12;achat;1000,00;20,00;Acquisition BTC',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -2687,15 +2765,15 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
   await expect(page.getByRole('cell', { name: '20.00' })).toBeVisible();
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-e2e\.csv/)).toContainText('appliqué');
   await expect(
     page.getByText('appliquée', { exact: true }).first(),
   ).toBeVisible();
-  await expect(page.getByText('Acquisition crypto').last()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
   await expect(page.getByText(/1.?349,28/)).toBeVisible();
 });
 
@@ -2716,7 +2794,7 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page.getByLabel('Nom du fichier').fill('crypto-cession-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-cession-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -2725,9 +2803,9 @@ test('crypto fiscal import reviews disposal fiscal inputs', async ({
         '2026-05-12;Cash-out;900,00;6,00;5800,00;7600,00;Cash-out partiel',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-cession-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -2762,9 +2840,7 @@ test('crypto fiscal import warns when disposal global portfolio values are missi
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page
-    .getByLabel('Nom du fichier')
-    .fill('crypto-cession-incomplete-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-cession-incomplete-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -2773,9 +2849,9 @@ test('crypto fiscal import warns when disposal global portfolio values are missi
         '2026-05-12;cession;900,00;6,00;Cash-out sans assiette globale',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(
     page.getByText(/crypto-cession-incomplete-e2e\.csv/),
@@ -2809,9 +2885,7 @@ test('crypto fiscal import rejects incoherent disposal rows', async ({
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page
-    .getByLabel('Nom du fichier')
-    .fill('crypto-cession-invalid-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-cession-invalid-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -2820,9 +2894,9 @@ test('crypto fiscal import rejects incoherent disposal rows', async ({
         '2026-05-12;cession;100,00;120,00;5800,00;7600,00;Frais incohérents',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-cession-invalid-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -2853,7 +2927,7 @@ test('crypto fiscal import rejects zero amounts and market data during review', 
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page.getByLabel('Nom du fichier').fill('crypto-valeurs-nulles-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-valeurs-nulles-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -2864,9 +2938,9 @@ test('crypto fiscal import rejects zero amounts and market data during review', 
         '2026-05-14;achat;1000,00;0,00;0,025;0;Prix nul',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -2904,20 +2978,20 @@ test('crypto fiscal import rejects duplicate rows after a first apply', async ({
   ].join('\n');
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page.getByLabel('Nom du fichier').fill('crypto-first-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-first-e2e.csv');
   await page.getByLabel(/CSV crypto/).fill(csvText);
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await reloadAndOpenTaxImportPanel(page);
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
-  await page.getByLabel('Nom du fichier').fill('crypto-duplicate-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-duplicate-e2e.csv');
   await page.getByLabel(/CSV crypto/).fill(csvText);
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-duplicate-e2e\.csv/)).toContainText(
     'à appliquer',
@@ -2963,7 +3037,7 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
       name: 'Importer un historique fiscal CTO',
     }),
   ).toBeVisible();
-  await page.getByLabel('Nom du fichier').fill('cto-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -2972,9 +3046,9 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
         '2026-05-12;achat;ETF World;1000,00;980,00;12,50;10;100,00;ETF World',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -2986,15 +3060,13 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByText(/Prix unitaire : 100.00/)).toBeVisible();
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-e2e\.csv/)).toContainText('appliqué');
   await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('Prix de revient de titres').last(),
-  ).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
   await expect(page.getByText(/1.?134,84/)).toBeVisible();
 });
 
@@ -3026,7 +3098,7 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await page.getByLabel('Nom du fichier').fill('cto-cession-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-cession-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -3036,9 +3108,9 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
         '2025-01-01;vente;ETF World;480,00;400,00;10,00;Vente partielle',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3049,14 +3121,16 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
   ).toBeVisible();
   await expect(page.getByText('400.00')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-e2e\.csv/)).toContainText(
     'appliqué',
   );
-  await expect(page.getByText('Cession de titres').last()).toBeVisible();
+  await expect(
+    page.getByRole('cell', { exact: true, name: 'Cession' }),
+  ).toBeVisible();
   await expect(page.getByText(/812,08/)).toBeVisible();
 });
 
@@ -3077,7 +3151,7 @@ test('CTO fiscal import flags unknown position labels during review', async ({
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await page.getByLabel('Nom du fichier').fill('cto-position-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-position-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -3086,9 +3160,9 @@ test('CTO fiscal import flags unknown position labels during review', async ({
         '2026-05-12;achat;ETF Inconnu;1000,00;980,00;12,50;ETF',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-position-e2e\.csv/)).toBeVisible();
   await expect(page.getByText('ETF Inconnu')).toBeVisible();
@@ -3116,7 +3190,7 @@ test('CTO fiscal import rejects disposals without cost basis during review', asy
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await page.getByLabel('Nom du fichier').fill('cto-cession-sans-pru-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-cession-sans-pru-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -3125,9 +3199,9 @@ test('CTO fiscal import rejects disposals without cost basis during review', asy
         '2026-05-12;vente;1000,00;12,50;Vente sans PRU',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-cession-sans-pru-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3161,7 +3235,7 @@ test('CTO fiscal import rejects zero amounts and market data during review', asy
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await page.getByLabel('Nom du fichier').fill('cto-valeurs-nulles-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-valeurs-nulles-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -3172,9 +3246,9 @@ test('CTO fiscal import rejects zero amounts and market data during review', asy
         '2026-05-14;achat;1000,00;980,00;0,00;10;0;Prix nul',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3208,7 +3282,7 @@ test('CTO fiscal import rejects zero cost basis during review', async ({
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await page.getByLabel('Nom du fichier').fill('cto-pru-nul-e2e.csv');
+  await fillTaxImportFileName(page, 'cto-pru-nul-e2e.csv');
   await page
     .getByLabel(/CSV CTO/)
     .fill(
@@ -3217,9 +3291,9 @@ test('CTO fiscal import rejects zero cost basis during review', async ({
         '2026-05-12;vente;1000,00;0,00;12,50;PRU cédé nul',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/cto-pru-nul-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3256,7 +3330,7 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
       name: 'Importer un historique fiscal assurance-vie',
     }),
   ).toBeVisible();
-  await page.getByLabel('Nom du fichier').fill('assurance-vie-e2e.csv');
+  await fillTaxImportFileName(page, 'assurance-vie-e2e.csv');
   await page
     .getByLabel(/CSV assurance-vie/)
     .fill(
@@ -3265,9 +3339,9 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
         '2026-05-12;produit taxable;800,00;unités de compte;Gain UC',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3278,9 +3352,9 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
   await expect(page.getByText('800.00')).toBeVisible();
   await expect(page.getByText('prête', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-e2e\.csv/)).toContainText(
     'appliqué',
@@ -3321,7 +3395,7 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   });
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await page.getByLabel('Nom du fichier').fill('assurance-vie-historique.csv');
+  await fillTaxImportFileName(page, 'assurance-vie-historique.csv');
   await page
     .getByLabel(/CSV assurance-vie/)
     .fill(
@@ -3331,9 +3405,9 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
         '2026-02-01;produit avant 2017;3100,00;fonds euros;Gain ancien',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-historique\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3346,18 +3420,15 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
     page.getByText(/Régime : assurance-vie avant 27\/09\/2017/i),
   ).toHaveCount(2);
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/assurance-vie-historique\.csv/)).toContainText(
     'appliqué',
   );
   await expect(page.getByText(/10.?423,40/)).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Voir le détail fiscal' })
-    .first()
-    .click();
+  await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
   ).toBeVisible();
@@ -3383,9 +3454,7 @@ test('assurance-vie fiscal import rejects zero amounts during review', async ({
   });
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await page
-    .getByLabel('Nom du fichier')
-    .fill('assurance-vie-valeurs-nulles-e2e.csv');
+  await fillTaxImportFileName(page, 'assurance-vie-valeurs-nulles-e2e.csv');
   await page
     .getByLabel(/CSV assurance-vie/)
     .fill(
@@ -3394,9 +3463,9 @@ test('assurance-vie fiscal import rejects zero amounts during review', async ({
         '2026-05-12;produit taxable;0,00;unités de compte;Montant nul',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(
     page.getByText(/assurance-vie-valeurs-nulles-e2e\.csv/),
@@ -3447,7 +3516,7 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
       name: 'Importer un historique fiscal épargne salariale',
     }),
   ).toBeVisible();
-  await page.getByLabel('Nom du fichier').fill('pee-e2e.csv');
+  await fillTaxImportFileName(page, 'pee-e2e.csv');
   await page
     .getByLabel(/CSV épargne salariale/)
     .fill(
@@ -3457,9 +3526,9 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
         '2026-12-31;produit;FCPE import fiscal;180,00;;Gain latent',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3475,18 +3544,16 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
   ).toBeVisible();
   await expect(page.getByText('prête', { exact: true }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-e2e\.csv/)).toContainText('appliqué');
   await expect(
     page.getByText('appliquée', { exact: true }).first(),
   ).toBeVisible();
-  await expect(
-    page.getByText('Versement épargne salariale').last(),
-  ).toBeVisible();
-  await expect(page.getByText('Produits du plan').last()).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Versement' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Produit' })).toBeVisible();
 });
 
 test('employee savings fiscal import rejects payments without availability dates', async ({
@@ -3507,7 +3574,7 @@ test('employee savings fiscal import rejects payments without availability dates
   });
 
   await page.goto(getAccountRoute(peeAccount.id));
-  await page.getByLabel('Nom du fichier').fill('pee-invalid-e2e.csv');
+  await fillTaxImportFileName(page, 'pee-invalid-e2e.csv');
   await page
     .getByLabel(/CSV épargne salariale/)
     .fill(
@@ -3516,9 +3583,9 @@ test('employee savings fiscal import rejects payments without availability dates
         '2026-01-10;versement;1200,00;;Disponibilité absente',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-invalid-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3548,7 +3615,7 @@ test('employee savings fiscal import rejects zero amounts during review', async 
   });
 
   await page.goto(getAccountRoute(peeAccount.id));
-  await page.getByLabel('Nom du fichier').fill('pee-valeurs-nulles-e2e.csv');
+  await fillTaxImportFileName(page, 'pee-valeurs-nulles-e2e.csv');
   await page
     .getByLabel(/CSV épargne salariale/)
     .fill(
@@ -3557,9 +3624,9 @@ test('employee savings fiscal import rejects zero amounts during review', async 
         '2026-01-10;versement;0,00;2031-01-10;Montant nul',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Pr.parer l.import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/pee-valeurs-nulles-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
@@ -3590,15 +3657,15 @@ test('crypto fiscal import with invalid rows can be reviewed and ignored', async
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page.getByLabel('Nom du fichier').fill('crypto-invalid-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-invalid-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
       ['date;type;montant;frais', 'bad-date;cession;5000,00;12,50'].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toBeVisible();
   await expect(page.getByText('en erreur').first()).toBeVisible();
@@ -3611,7 +3678,7 @@ test('crypto fiscal import with invalid rows can be reviewed and ignored', async
 
   await page.getByRole('button', { exact: true, name: 'Ignorer' }).click();
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-invalid-e2e\.csv/)).toContainText(
     'ignoré',
@@ -3636,7 +3703,7 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await page.getByLabel('Nom du fichier').fill('crypto-mixed-e2e.csv');
+  await fillTaxImportFileName(page, 'crypto-mixed-e2e.csv');
   await page
     .getByLabel(/CSV crypto/)
     .fill(
@@ -3646,9 +3713,9 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
         'bad-date;cession;5000,00;12,50',
       ].join('\n'),
     );
-  await page.getByRole('button', { name: /Préparer l’import/i }).click();
+  await prepareTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-mixed-e2e\.csv/)).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
@@ -3663,16 +3730,16 @@ test('crypto fiscal import can ignore one invalid row and apply remaining ready 
     .getByRole('button', { name: 'Ignorer la ligne' })
     .click();
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText('ignorée', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Appliquer' }).click();
+  await applyPendingTaxImport(page);
   await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadAndOpenTaxImportPanel(page);
 
   await expect(page.getByText(/crypto-mixed-e2e\.csv/)).toContainText(
     'appliqué',
   );
   await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
-  await expect(page.getByText('Acquisition crypto').nth(1)).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
 });

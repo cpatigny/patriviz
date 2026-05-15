@@ -431,15 +431,12 @@ test('dashboard reflects type-specific income buckets and ignores archived curre
 
   await page.goto(APP_ROUTES.dashboard);
 
-  const currentValueCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
-  });
   const incomeCard = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Revenus et frais', { exact: true }),
   });
 
-  await expect(currentValueCard).toContainText('6 410,00 €');
-  await expect(currentValueCard).not.toContainText('999 999');
+  await expect(page.getByText(/6.?410,00/).first()).toBeVisible();
+  await expect(page.getByText(/999.?999/)).toHaveCount(0);
   await expect(incomeCard).toContainText('120,00 €');
   await expect(incomeCard).toContainText('Dividendes');
   await expect(incomeCard).toContainText('40,00 €');

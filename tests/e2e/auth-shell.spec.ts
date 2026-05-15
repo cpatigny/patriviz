@@ -123,8 +123,17 @@ test('authenticated users can open settings from the user menu', async ({
   });
 
   await page.goto(APP_ROUTES.dashboard);
-  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
-  await page.getByRole('menuitem', { name: APP_SHELL_COPY.settings }).click();
+  const userMenuButton = page.getByRole('button', {
+    name: APP_SHELL_COPY.openUserMenu,
+  });
+  await expect(userMenuButton).toHaveAttribute('aria-haspopup', 'menu');
+  await userMenuButton.click();
+
+  const settingsMenuItem = page.getByRole('menuitem', {
+    name: APP_SHELL_COPY.settings,
+  });
+  await expect(settingsMenuItem).toBeVisible();
+  await settingsMenuItem.click();
   await page.waitForURL((url) => url.pathname === APP_ROUTES.settings);
 
   await expect(
@@ -233,13 +242,16 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     'Valeur des investissements',
   );
 
-  const currentWealthCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Valeur du patrimoine', { exact: true }),
+  await expect(page.getByText('Valeur du patrimoine')).toBeVisible();
+  await expect(page.getByText(/Patrimoine net/)).toBeVisible();
+  const kpiDetailsCard = page.locator('[data-slot="card"]').filter({
+    has: page.getByText(/D.tails des indicateurs/),
   });
-  await expect(currentWealthCard).toContainText('Après fiscalité estimée');
-  await expect(currentWealthCard).toContainText('Titres et positions');
-  await expect(currentWealthCard).toContainText('Supports valorisés');
-  await expect(currentWealthCard).toContainText('Soldes bancaires');
+  await expect(kpiDetailsCard).toContainText('Composition');
+  await expect(kpiDetailsCard).toContainText(/Fiscalit. du patrimoine/);
+  await expect(kpiDetailsCard).toContainText(
+    /R.partition entre titres, supports, soldes bancaires et liquidit.s/,
+  );
 
   const allocationCard = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Valeur par compte', { exact: true }),
