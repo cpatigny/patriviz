@@ -170,7 +170,7 @@ export function AccountDialogFormActions({
         type="submit"
         size="lg"
         disabled={pending}
-        className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-[#e3e7ec] focus-visible:ring-white/20"
+        className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-app-action-primary-hover focus-visible:ring-white/20"
       >
         {pending ? (
           <>

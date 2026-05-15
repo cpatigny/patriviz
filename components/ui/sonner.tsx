@@ -50,7 +50,7 @@ export function Toaster(props: ToasterProps) {
           title: 'text-sm font-medium',
           description: 'text-sm text-muted-foreground',
           actionButton:
-            'bg-white text-zinc-950 transition-colors hover:bg-[#e3e7ec]',
+            'bg-white text-zinc-950 transition-colors hover:bg-app-action-primary-hover',
           cancelButton:
             'border border-border bg-muted text-white transition-colors hover:bg-app-fill-hover',
           success: 'border border-border bg-card text-white',

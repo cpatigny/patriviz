@@ -24,6 +24,7 @@ import {
   PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT,
   PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-limits';
+import { LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY } from '@/lib/portfolio/tax/rules/portfolio-tax-rules';
 import type {
   PortfolioAccountSummary,
   PortfolioTaxImportKind,
@@ -946,9 +947,9 @@ function formatTaxImportRegime(taxRegime: string) {
     case 'EXEMPT':
       return 'exonéré';
     case 'LIFE_INSURANCE_POST_2017':
-      return 'assurance-vie depuis 27/09/2017';
+      return `assurance-vie depuis ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`;
     case 'LIFE_INSURANCE_PRE_2017':
-      return 'assurance-vie avant 27/09/2017';
+      return `assurance-vie avant ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`;
     case 'NON_DEDUCTED_CONTRIBUTION':
       return 'versements non déduits';
     case 'PFU':

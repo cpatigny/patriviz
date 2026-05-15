@@ -37,6 +37,7 @@ import {
 import {
   getPortfolioTaxRuleConfig,
   isPortfolioTaxRuleEffectiveOn,
+  LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY,
   PORTFOLIO_TAX_RULES,
   type PortfolioTaxRuleConfig,
   type PortfolioTaxRuleSourceNote,
@@ -56,6 +57,7 @@ import {
   isCapitalLossCarryforwardExpired,
   type CapitalLossCarryforwardBucket,
 } from '../shared/portfolio-tax-carryforwards';
+import { PERCENT_BASIS_POINTS } from '../shared/portfolio-tax-assumptions';
 import { calculatePortfolioNetCashContributions } from '../../portfolio-transactions';
 import {
   getFrenchCryptoDisposalMissingInputs,
@@ -1254,11 +1256,11 @@ function getLifeInsuranceCalculationInputs(
   return [
     {
       amountCents: history.pre2017PremiumCents,
-      label: 'Primes avant 27/09/2017',
+      label: `Primes avant ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
     },
     {
       amountCents: history.post2017PremiumCents,
-      label: 'Primes depuis le 27/09/2017',
+      label: `Primes depuis le ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
     },
     {
       amountCents: history.taxableProductCents,
@@ -3068,7 +3070,7 @@ function getPerDeductedContributionShareBpsFromHistory(
   return Math.round(
     ((history.deductedContributionCents + history.employerContributionCents) /
       history.totalContributionCents) *
-      10000,
+      PERCENT_BASIS_POINTS,
   );
 }
 
@@ -4250,7 +4252,17 @@ function getLifeInsurancePremiumHistoryStatus(
     return 'unknown_or_historical_premiums';
   }
 
-  const post2017PremiumCutoff = new Date('2017-09-27T00:00:00.000Z');
+  const post2017PremiumCutoffDate =
+    PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years
+      .lifeInsurancePremiumRegimeCutoffDate;
+
+  if (!post2017PremiumCutoffDate) {
+    return 'unknown_or_historical_premiums';
+  }
+
+  const post2017PremiumCutoff = new Date(
+    `${post2017PremiumCutoffDate}T00:00:00.000Z`,
+  );
 
   return premiumTransactions.every(
     (transaction) => transaction.executedAt >= post2017PremiumCutoff,
@@ -4332,28 +4344,22 @@ function getDeductedContributionShare(
   if (
     typeof perDeductedContributionShareBps !== 'number' ||
     perDeductedContributionShareBps < 0 ||
-    perDeductedContributionShareBps > 10000
+    perDeductedContributionShareBps > PERCENT_BASIS_POINTS
   ) {
     return null;
   }
 
-  return perDeductedContributionShareBps / 10000;
+  return perDeductedContributionShareBps / PERCENT_BASIS_POINTS;
 }
 
 function getPerLifeAnnuityTaxableFraction(ageAtFirstPayment: number) {
-  if (ageAtFirstPayment < 50) {
-    return 0.7;
-  }
+  const fraction =
+    PORTFOLIO_TAX_RULES.perLifeAnnuity2026.perLifeAnnuityTaxableFractions?.find(
+      (candidate) =>
+        candidate.underAge === null || ageAtFirstPayment < candidate.underAge,
+    );
 
-  if (ageAtFirstPayment < 60) {
-    return 0.5;
-  }
-
-  if (ageAtFirstPayment < 70) {
-    return 0.4;
-  }
-
-  return 0.3;
+  return fraction?.taxableFraction ?? 0;
 }
 
 function getNotEstimableRuleLabel() {

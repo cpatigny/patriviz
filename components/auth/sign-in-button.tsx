@@ -55,7 +55,7 @@ export function SignInButton({ className }: SignInButtonProps) {
       <Button
         type="submit"
         variant="outline"
-        className={`h-12 w-full justify-center rounded-xl border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-[#e3e7ec] hover:text-zinc-950 focus-visible:ring-zinc-400 active:bg-[#e3e7ec] dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-[#e3e7ec] dark:hover:text-zinc-950 ${className ?? ''}`}
+        className={`h-12 w-full justify-center rounded-xl border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:ring-zinc-400 active:bg-app-action-primary-hover dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-app-action-primary-hover dark:hover:text-zinc-950 ${className ?? ''}`}
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-transparent">
           <GoogleIcon />

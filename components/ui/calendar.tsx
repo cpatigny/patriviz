@@ -251,7 +251,7 @@ function CalendarDayButton({
         'mx-auto size-[calc(var(--cell-size)-0.125rem)] rounded-md border border-transparent p-0 font-normal text-white',
         'group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-app-border-hover group-data-[focused=true]/day:ring-3 group-data-[focused=true]/day:ring-ring/50',
         'data-[today=true]:border-transparent data-[today=true]:bg-white/10 data-[today=true]:text-white',
-        'data-[selected-single=true]:!border-transparent data-[selected-single=true]:!bg-white data-[selected-single=true]:!text-zinc-950 data-[selected-single=true]:hover:!bg-[#e3e7ec] data-[selected-single=true]:hover:!text-zinc-950',
+        'data-[selected-single=true]:!border-transparent data-[selected-single=true]:!bg-white data-[selected-single=true]:!text-zinc-950 data-[selected-single=true]:hover:!bg-app-action-primary-hover data-[selected-single=true]:hover:!text-zinc-950',
         className,
         isPartialRangeSelection &&
           '!mx-auto !size-[calc(var(--cell-size)-0.125rem)] [[data-range-single=true]&&]:!rounded-md',

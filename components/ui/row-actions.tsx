@@ -23,7 +23,7 @@ const inlineButtonVariants = {
   default:
     'bg-muted text-zinc-200 hover:bg-muted/80 hover:text-white focus-visible:ring-white/20',
   destructive:
-    'bg-[#391517] text-[#ff7f7f] hover:bg-[#4a191c] hover:text-[#ff9b9b] focus-visible:ring-red-500/30',
+    'bg-app-danger-surface text-app-danger-text hover:bg-app-danger-surface-hover hover:text-app-danger-text-hover focus-visible:ring-red-500/30',
   negative:
     'bg-red-500/10 text-red-300 hover:bg-red-500/18 hover:text-red-200 focus-visible:ring-red-500/30',
   positive:

@@ -48,6 +48,7 @@ import type {
   PortfolioTaxLotSummary,
 } from '@/lib/types/portfolio';
 import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+import { LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY } from '@/lib/portfolio/tax/rules/portfolio-tax-rules';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import { formatDate } from '../_components/account-detail-formatters';
@@ -1309,14 +1310,14 @@ function getTaxHistoryKindOptions(
   if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
     return [
       {
-        help: 'Prime versée avant le 27/09/2017.',
+        help: `Prime versée avant le ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}.`,
         kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium,
-        label: 'Prime avant 27/09/2017',
+        label: `Prime avant ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
       },
       {
-        help: 'Prime versée à partir du 27/09/2017.',
+        help: `Prime versée à partir du ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}.`,
         kind: PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium,
-        label: 'Prime depuis 27/09/2017',
+        label: `Prime depuis ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
       },
       {
         help: 'Produits imposables du contrat indiqués par l’assureur.',

@@ -7,7 +7,7 @@ const badgeVariants = cva('inline-flex items-center gap-2 rounded-full', {
     variant: {
       accent: 'bg-app-accent-muted text-app-accent-soft',
       neutral: 'bg-muted text-muted-foreground',
-      danger: 'bg-[#241315] text-red-400',
+      danger: 'bg-app-danger-icon-surface text-red-400',
       reliabilityHigh: 'bg-accent/10 text-accent',
       reliabilityMedium: 'bg-sky-400/10 text-sky-400',
       reliabilityLow: 'bg-amber-400/10 text-amber-400',

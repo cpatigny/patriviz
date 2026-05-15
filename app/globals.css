@@ -47,6 +47,19 @@
   --color-app-fill-strong: var(--app-fill-strong);
   --color-app-fill-hover: var(--app-fill-hover);
   --color-app-text-subtle: var(--app-text-subtle);
+  --color-app-action-primary-hover: var(--app-action-primary-hover);
+  --color-app-danger-surface: var(--app-danger-surface);
+  --color-app-danger-surface-hover: var(--app-danger-surface-hover);
+  --color-app-danger-icon-surface: var(--app-danger-icon-surface);
+  --color-app-danger-text: var(--app-danger-text);
+  --color-app-danger-text-hover: var(--app-danger-text-hover);
+  --color-app-warning-border: var(--app-warning-border);
+  --color-app-warning-surface: var(--app-warning-surface);
+  --color-app-warning-surface-hover: var(--app-warning-surface-hover);
+  --color-app-warning-text: var(--app-warning-text);
+  --color-app-warning-text-muted: var(--app-warning-text-muted);
+  --color-app-warning-text-hover: var(--app-warning-text-hover);
+  --color-app-required: var(--app-required);
   --color-surface-hover-subtle: var(--surface-hover-subtle);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -112,6 +125,19 @@ body {
   --app-fill-strong: rgb(217 232 255 / 0.06);
   --app-fill-hover: rgb(217 232 255 / 0.08);
   --app-text-subtle: #818792;
+  --app-action-primary-hover: #e3e7ec;
+  --app-danger-surface: #391517;
+  --app-danger-surface-hover: #4a191c;
+  --app-danger-icon-surface: #241315;
+  --app-danger-text: #ff7f7f;
+  --app-danger-text-hover: #ff9b9b;
+  --app-warning-border: #6a4812;
+  --app-warning-surface: #1f1710;
+  --app-warning-surface-hover: #34230f;
+  --app-warning-text: #f3b228;
+  --app-warning-text-muted: #c0ae89;
+  --app-warning-text-hover: #ffd27a;
+  --app-required: #ff6b5c;
   --surface-hover-subtle: #13161b;
 }
 

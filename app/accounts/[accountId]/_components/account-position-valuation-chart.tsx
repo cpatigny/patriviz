@@ -31,6 +31,7 @@ import {
   MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
+  MAX_SELECTABLE_MONEY_CHART_SERIES,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
@@ -45,7 +46,7 @@ import { cn } from '@/lib/utils';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 
-const MAX_VISIBLE_POSITION_SERIES = 5;
+const MAX_VISIBLE_POSITION_SERIES = MAX_SELECTABLE_MONEY_CHART_SERIES;
 
 type AccountPositionValuationChartProps = {
   accountKind: PortfolioAccountKind;

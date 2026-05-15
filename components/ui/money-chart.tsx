@@ -34,6 +34,8 @@ export const SELECTABLE_MONEY_CHART_SERIES_COLORS = [
   '#fb7185',
 ] as const;
 
+export const MAX_SELECTABLE_MONEY_CHART_SERIES = 5;
+
 /**
  * Shared palette for fixed allocation charts where more than five categories
  * can be visible at once.

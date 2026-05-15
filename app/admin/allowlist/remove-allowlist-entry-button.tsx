@@ -60,7 +60,7 @@ export function RemoveAllowlistEntryButton({
       <>
         <button
           type="button"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-[#391517] text-[#ff7f7f] transition-colors hover:bg-[#4a191c] hover:text-[#ff9b9b] sm:hidden"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-app-danger-surface text-app-danger-text transition-colors hover:bg-app-danger-surface-hover hover:text-app-danger-text-hover sm:hidden"
           aria-label="Supprimer cette adresse autorisée"
           onClick={() => setRequestedOpen(true)}
         >

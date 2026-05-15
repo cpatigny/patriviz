@@ -67,7 +67,7 @@ export function AddPortfolioValuationDialog({
         <DialogTrigger
           className={cn(
             buttonVariants({ variant: 'ghost', size: 'sm' }),
-            'rounded-lg border border-[#6a4812] bg-[#2a1c0d] px-3.5 py-[0.4375rem] text-[#f3b228] hover:bg-[#34230f] hover:text-[#ffd27a] focus-visible:ring-[#f3b228]/25',
+            'rounded-lg border border-app-warning-border bg-app-warning-surface px-3.5 py-[0.4375rem] text-app-warning-text hover:bg-app-warning-surface-hover hover:text-app-warning-text-hover focus-visible:ring-app-warning-text/25',
             disabled && 'pointer-events-none opacity-50',
           )}
           aria-disabled={disabled}

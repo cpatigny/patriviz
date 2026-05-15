@@ -20,8 +20,9 @@ export const PORTFOLIO_PER_ANNUITY_START_AGE_LIMITS = {
   min: 18,
 } as const;
 
+export const PERCENT_BASIS_POINTS = 10_000;
 export const PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS = {
-  max: 10000,
+  max: PERCENT_BASIS_POINTS,
   min: 0,
 } as const;
 

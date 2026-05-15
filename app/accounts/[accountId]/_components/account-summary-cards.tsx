@@ -44,6 +44,7 @@ import {
   type PortfolioTaxCalculationMethod,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
+import { LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY } from '@/lib/portfolio/tax/rules/portfolio-tax-rules';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -1034,10 +1035,8 @@ const TAX_HISTORY_KIND_LABELS: Partial<
   [PORTFOLIO_TAX_LOT_KINDS.employeeSavingsPayment]:
     'Versement épargne salariale',
   [PORTFOLIO_TAX_LOT_KINDS.employeeSavingsProduct]: 'Produits du plan',
-  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium]:
-    'Prime depuis 27/09/2017',
-  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium]:
-    'Prime avant 27/09/2017',
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePost2017Premium]: `Prime depuis ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
+  [PORTFOLIO_TAX_LOT_KINDS.lifeInsurancePre2017Premium]: `Prime avant ${LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY}`,
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceProduct]: 'Produits taxables',
   [PORTFOLIO_TAX_LOT_KINDS.lifeInsuranceSocialContributionsPaid]:
     'Prélèvements sociaux déjà payés',

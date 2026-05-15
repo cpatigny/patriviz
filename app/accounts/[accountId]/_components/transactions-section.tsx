@@ -477,7 +477,7 @@ function TransactionMobileAccordionItem({
             <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
           ) : null}
           {isArchivedLinkedTransaction ? (
-            <p className="pt-1 text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+            <p className="pt-1 text-xs font-medium uppercase tracking-[0.12em] text-app-warning-text">
               {getArchivedLinkedTransactionLabel(accountKind)}
             </p>
           ) : null}
@@ -608,7 +608,7 @@ function ArchivedPositionStatus({
   accountKind: PortfolioAccountKind;
 }) {
   return (
-    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+    <p className="text-xs font-medium uppercase tracking-[0.12em] text-app-warning-text">
       {getArchivedLinkedTransactionLabel(accountKind)}
     </p>
   );

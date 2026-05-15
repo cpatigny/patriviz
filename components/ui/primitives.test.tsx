@@ -26,7 +26,7 @@ describe('shared UI primitives', () => {
     rerender(<Badge variant="danger">Actif</Badge>);
 
     badge = screen.getByText('Actif');
-    expect(badge.className).toContain('bg-[#241315]');
+    expect(badge.className).toContain('bg-app-danger-icon-surface');
     expect(badge.className).toContain('text-red-400');
 
     rerender(

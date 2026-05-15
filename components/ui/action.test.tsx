@@ -35,8 +35,8 @@ describe('Action components', () => {
     const button = screen.getByRole('button', { name: 'Supprimer' });
 
     expect(button.className).toContain('border-transparent');
-    expect(button.className).toContain('bg-[#391517]');
-    expect(button.className).toContain('text-[#ff7f7f]');
+    expect(button.className).toContain('bg-app-danger-surface');
+    expect(button.className).toContain('text-app-danger-text');
     expect(button.className).toContain('py-[0.5625rem]');
   });
 
@@ -60,7 +60,7 @@ describe('Action components', () => {
     link = screen.getByRole('link', { name: 'Retour à l’accueil' });
     expect(link).toHaveAttribute('href', '/');
     expect(link.className).toContain('bg-white');
-    expect(link.className).toContain('hover:bg-[#e3e7ec]');
+    expect(link.className).toContain('hover:bg-app-action-primary-hover');
     expect(link.className).toContain('text-zinc-950');
 
     rerender(

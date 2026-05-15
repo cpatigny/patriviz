@@ -29,7 +29,7 @@ export function FormFieldLabel({
       <span>{children}</span>
       {required ? (
         <>
-          <span aria-hidden="true" className="text-[#ff6b5c]">
+          <span aria-hidden="true" className="text-app-required">
             *
           </span>
           <span className="sr-only"> (requis)</span>

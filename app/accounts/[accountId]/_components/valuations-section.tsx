@@ -82,6 +82,7 @@ type ValuationHistorySectionProps = {
 
 const VALUATION_GROUPS_PAGE_SIZE = 3;
 const EMPTY_TRANSACTIONS: PortfolioTransactionSummary[] = [];
+const MAX_VISIBLE_MISSING_POSITION_LABELS = 3;
 
 /**
  * Renders grouped valuation snapshots for desktop and mobile layouts.
@@ -595,7 +596,7 @@ function getValuationHistoryCopy(
 
 function ArchivedPositionStatus({ label }: { label: string }) {
   return (
-    <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#f3b228]">
+    <p className="text-xs font-medium uppercase tracking-[0.12em] text-app-warning-text">
       {label}
     </p>
   );
@@ -715,7 +716,7 @@ function formatMissingPositionLabels(
   missingPositions: readonly PortfolioPositionHoldingSummary[],
 ) {
   const visibleLabels = missingPositions
-    .slice(0, 3)
+    .slice(0, MAX_VISIBLE_MISSING_POSITION_LABELS)
     .map((position) => position.label);
   const remainingCount = missingPositions.length - visibleLabels.length;
 

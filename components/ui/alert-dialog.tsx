@@ -119,7 +119,7 @@ export function AlertDialogDangerIcon({
   return (
     <div
       className={cn(
-        'inline-flex h-14 w-14 items-center justify-center self-center rounded-full bg-[#241315] text-red-500',
+        'inline-flex h-14 w-14 items-center justify-center self-center rounded-full bg-app-danger-icon-surface text-red-500',
         className,
       )}
       {...props}

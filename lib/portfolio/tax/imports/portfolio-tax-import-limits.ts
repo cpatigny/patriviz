@@ -5,11 +5,21 @@
 export const PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES = 500 * 1024;
 export const PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS = 300;
 
-export const PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT =
-  'Limite : 300 lignes et 500 Ko par import.';
+const PORTFOLIO_TAX_IMPORT_MAX_CSV_SIZE_LABEL = formatCsvSizeLimit(
+  PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES,
+);
 
-export const PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE =
-  'Import trop volumineux : collez au maximum 300 lignes et 500 Ko par import. Scindez le CSV en plusieurs imports si besoin.';
+export const PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT = `Limite : ${PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS} lignes et ${PORTFOLIO_TAX_IMPORT_MAX_CSV_SIZE_LABEL} par import.`;
+
+export const PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE = `Import trop volumineux : collez au maximum ${PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS} lignes et ${PORTFOLIO_TAX_IMPORT_MAX_CSV_SIZE_LABEL} par import. Scindez le CSV en plusieurs imports si besoin.`;
+
+function formatCsvSizeLimit(bytes: number) {
+  const kibibytes = bytes / 1024;
+
+  return Number.isInteger(kibibytes)
+    ? `${kibibytes} Ko`
+    : `${kibibytes.toFixed(1)} Ko`;
+}
 
 /**
  * Counts the UTF-8 payload size of pasted CSV text.

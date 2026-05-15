@@ -34,6 +34,7 @@ import {
   MONEY_LINE_CHART_LINE_TYPE,
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
+  MAX_SELECTABLE_MONEY_CHART_SERIES,
   type MoneyChartTimeRange,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
 } from '@/components/ui/money-chart';
@@ -42,7 +43,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
 const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
-const MAX_VISIBLE_ACCOUNT_SERIES = 5;
+const MAX_VISIBLE_ACCOUNT_SERIES = MAX_SELECTABLE_MONEY_CHART_SERIES;
 
 type WealthEvolutionChartProps = {
   currency: string;

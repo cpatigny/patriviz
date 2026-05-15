@@ -25,7 +25,13 @@ export type PortfolioTaxRuleConfig = {
   id: string;
   incomeTaxRate?: number;
   label: string;
+  lifeInsurancePremiumRegimeCutoffDate?: string;
+  lifeInsurancePremiumRegimeCutoffDisplay?: string;
   pensionIncomeAllowanceRate?: number;
+  perLifeAnnuityTaxableFractions?: readonly {
+    taxableFraction: number;
+    underAge: number | null;
+  }[];
   socialContributionRate?: number;
   sourceNotes: PortfolioTaxRuleSourceNote[];
   totalFlatTaxRate?: number;
@@ -67,6 +73,8 @@ export const PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS = 370;
 export const PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS = 45;
 
 const TAX_RULES_ACCESSED_AT = PORTFOLIO_TAX_RULES_REVIEWED_AT;
+export const LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DATE = '2017-09-27';
+export const LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY = '27/09/2017';
 
 const VALUES_MOBILIERES_SOURCE = {
   accessedAt: TAX_RULES_ACCESSED_AT,
@@ -180,6 +188,10 @@ export const PORTFOLIO_TAX_RULES = {
     effectiveFrom: '2026-01-01',
     id: 'ASSURANCE_VIE_DEFAULT_2026_PRE_8_YEARS',
     incomeTaxRate: 0.128,
+    lifeInsurancePremiumRegimeCutoffDate:
+      LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DATE,
+    lifeInsurancePremiumRegimeCutoffDisplay:
+      LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY,
     label: 'Assurance-vie de moins de 8 ans, hypothèse post-2017',
     socialContributionRate: 0.186,
     sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
@@ -193,6 +205,10 @@ export const PORTFOLIO_TAX_RULES = {
     effectiveFrom: '2026-01-01',
     id: 'ASSURANCE_VIE_DEFAULT_2026_AFTER_8_YEARS',
     incomeTaxRate: 0.075,
+    lifeInsurancePremiumRegimeCutoffDate:
+      LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DATE,
+    lifeInsurancePremiumRegimeCutoffDisplay:
+      LIFE_INSURANCE_PREMIUM_REGIME_CUTOFF_DISPLAY,
     label: 'Assurance-vie de plus de 8 ans, abattement annuel',
     socialContributionRate: 0.186,
     sourceNotes: [ASSURANCE_VIE_PEA_SOURCE, ASSURANCE_VIE_POST_2018_SOURCE],
@@ -237,6 +253,12 @@ export const PORTFOLIO_TAX_RULES = {
     id: 'PER_LIFE_ANNUITY_2026',
     label: 'PER en rente viagère : estimation simplifiée',
     pensionIncomeAllowanceRate: 0.1,
+    perLifeAnnuityTaxableFractions: [
+      { taxableFraction: 0.7, underAge: 50 },
+      { taxableFraction: 0.5, underAge: 60 },
+      { taxableFraction: 0.4, underAge: 70 },
+      { taxableFraction: 0.3, underAge: null },
+    ],
     socialContributionRate: 0.172,
     sourceNotes: [PER_INDIVIDUAL_SOURCE, PER_BOFIP_SOURCE],
   },

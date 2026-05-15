@@ -913,7 +913,7 @@ function PositionArchiveHint({
   }
 
   return (
-    <p className="text-xs text-[#f3b228]">
+    <p className="text-xs text-app-warning-text">
       {formatArchiveHint(subjectCopy.singular)}
     </p>
   );

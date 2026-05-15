@@ -268,7 +268,7 @@ export function AddPortfolioValuationForm({
                       label={position.valuationBasisLabel}
                     />
                     {position.isUnheld ? (
-                      <span className="block font-medium text-[#f3b228]">
+                      <span className="block font-medium text-app-warning-text">
                         Vendue ou soldée d&apos;après les opérations
                         enregistrées.
                       </span>
