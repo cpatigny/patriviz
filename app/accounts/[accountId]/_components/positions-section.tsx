@@ -630,10 +630,15 @@ function DesktopValuationMetric({
       </p>
       <p className="text-xs text-muted-foreground">
         {formatDate(latestValuation.valuedAt)}
-        {metrics?.weight === null || metrics?.weight === undefined
-          ? null
-          : ` · ${formatPositionWeight(metrics)}`}
       </p>
+      {metrics?.weight === null || metrics?.weight === undefined ? null : (
+        <p className="text-xs text-muted-foreground">
+          Poids{' '}
+          <span className="font-mono tabular-nums text-zinc-300">
+            {formatPositionWeight(metrics)}
+          </span>
+        </p>
+      )}
     </div>
   );
 }

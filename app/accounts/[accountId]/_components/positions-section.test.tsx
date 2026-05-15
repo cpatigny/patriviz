@@ -337,6 +337,14 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('150,00 €');
     expect(document.body).toHaveTextContent('+40 %');
     expect(document.body).toHaveTextContent('+10 %');
+    expect(
+      screen.getByRole('cell', {
+        name: (name) =>
+          normalizeRenderedText(name).includes(
+            '2 500,00 € 02/05/2026 Poids 25 %',
+          ),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('groups desktop position columns around identity, holding, valuation, and performance', () => {
@@ -644,6 +652,10 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+function normalizeRenderedText(value: string) {
+  return value.replace(/[\u00a0\u202f]/g, ' ');
+}
 
 const positionFixture: PortfolioPositionHoldingSummary = {
   assetType: 'STOCK',
