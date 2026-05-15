@@ -44,14 +44,16 @@ const protectedPortfolioMutationRules = [
   },
   {
     allowedFiles: new Set([
-      path.normalize('lib/portfolio/portfolio-tax-lot-repository.ts'),
+      path.normalize('lib/portfolio/tax/lots/portfolio-tax-lot-repository.ts'),
     ]),
     label: 'tax lot writes',
     pattern: new RegExp(`portfolioTaxLot\\.(${prismaWriteMethods})\\s*\\(`),
   },
   {
     allowedFiles: new Set([
-      path.normalize('lib/portfolio/portfolio-tax-import-repository.ts'),
+      path.normalize(
+        'lib/portfolio/tax/imports/portfolio-tax-import-repository.ts',
+      ),
     ]),
     label: 'tax import batch writes',
     pattern: new RegExp(
@@ -60,7 +62,9 @@ const protectedPortfolioMutationRules = [
   },
   {
     allowedFiles: new Set([
-      path.normalize('lib/portfolio/portfolio-tax-import-repository.ts'),
+      path.normalize(
+        'lib/portfolio/tax/imports/portfolio-tax-import-repository.ts',
+      ),
     ]),
     label: 'tax import row writes',
     pattern: new RegExp(

@@ -1,0 +1,142 @@
+'use client';
+
+/**
+ * @fileoverview Dialog wrapper for creating account transactions, including
+ * optional controlled opening and prefilled transaction context.
+ */
+
+import { Plus } from 'lucide-react';
+
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  DialogFormHeader,
+  PrimaryDialogTrigger,
+} from '@/components/ui/dialog-form';
+import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionHoldingSummary,
+  PortfolioTransactionKind,
+} from '@/lib/types/portfolio';
+
+import { AddPortfolioTransactionForm } from './add-portfolio-transaction-form';
+import { type PortfolioTransactionFormState } from './portfolio-transaction-form-state';
+import { createPortfolioTransactionAction } from '../_actions/transaction-actions';
+import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
+
+type AddPortfolioTransactionDialogProps = {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  hideTrigger?: boolean;
+  initialKind?: PortfolioTransactionKind;
+  initialPositionId?: string;
+  onOpenChange?: (open: boolean) => void;
+  onTransactionCreated?:
+    | ((
+        transaction: NonNullable<PortfolioTransactionFormState['transaction']>,
+      ) => void)
+    | undefined;
+  open?: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+};
+
+/**
+ * Client-side dialog trigger and container for the account transaction form.
+ */
+export function AddPortfolioTransactionDialog({
+  accountId,
+  accountKind,
+  hideTrigger = false,
+  initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
+  initialPositionId = '',
+  onOpenChange,
+  onTransactionCreated,
+  open,
+  positions,
+}: AddPortfolioTransactionDialogProps) {
+  const { closeAndRefresh, dialogOpen, setDialogOpen } =
+    useAccountDetailMutationDialog({
+      onOpenChange,
+      open,
+    });
+  const initialValues = createInitialTransactionFormValues(
+    accountId,
+    initialKind,
+    initialPositionId,
+  );
+  const formKey = [
+    dialogOpen ? 'open' : 'closed',
+    initialValues.kind,
+    initialValues.positionId || 'none',
+  ].join(':');
+
+  return (
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
+      disablePointerDismissal
+    >
+      {!hideTrigger ? (
+        <PrimaryDialogTrigger>
+          <Plus aria-hidden="true" className="h-4 w-4" />
+          <span>Ajouter une opération</span>
+        </PrimaryDialogTrigger>
+      ) : null}
+
+      <DialogContent>
+        <DialogFormHeader
+          label="Ajout"
+          title="Ajouter une opération"
+          description="Enregistrez un versement, un retrait, un achat, une vente, un revenu de position ou des frais déjà passés sur ce compte d’investissement."
+        />
+
+        <div className="mt-6">
+          <AddPortfolioTransactionForm
+            key={formKey}
+            action={createPortfolioTransactionAction}
+            initialValues={initialValues}
+            accountKind={accountKind}
+            positions={positions}
+            onCancel={() => setDialogOpen(false)}
+            onSuccess={(state) => {
+              if (state.transaction) {
+                onTransactionCreated?.(state.transaction);
+              }
+
+              closeAndRefresh();
+            }}
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function getTodayDateInputValue() {
+  const now = new Date();
+  const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+
+  return localDate.toISOString().slice(0, 10);
+}
+
+/**
+ * Builds the initial form values for one new transaction dialog session.
+ */
+function createInitialTransactionFormValues(
+  accountId: string,
+  kind: PortfolioTransactionKind,
+  positionId: string,
+) {
+  return {
+    accountId,
+    amount: '',
+    description: '',
+    executedAt: getTodayDateInputValue(),
+    feeAmount: '',
+    kind,
+    positionId,
+    quantity: '',
+    transactionId: '',
+    unitPrice: '',
+  };
+}

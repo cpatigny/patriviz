@@ -25,14 +25,14 @@ import {
   calculatePortfolioUnrealizedGainTaxEstimateSummary,
   createPortfolioTaxProfile,
   type PortfolioTaxProfile,
-} from '@/lib/portfolio/portfolio-tax-estimates';
+} from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 import {
   allocateCapitalLossCarryforwards,
   getUsableCapitalLossCarryforwardBuckets,
   type CapitalLossCarryforwardBucket,
-} from '@/lib/portfolio/portfolio-tax-carryforwards';
-import { moneyAmountToCents } from '@/lib/portfolio/portfolio-tax-money';
-import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/portfolio-tax-lot-repository';
+} from '@/lib/portfolio/tax/shared/portfolio-tax-carryforwards';
+import { moneyAmountToCents } from '@/lib/portfolio/tax/shared/portfolio-tax-money';
+import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import type {
   PortfolioAccountKind,
   PortfolioTaxLotSummary,
@@ -59,22 +59,22 @@ import {
   calculatePortfolioWealthValuationTimeline,
 } from '@/lib/portfolio/portfolio-valuations';
 
-import { AccountAllocationCard } from './account-allocation-card';
-import { AccountTypeAllocationCard } from './account-type-allocation-card';
-import { AssetTypeAllocationCard } from './asset-type-allocation-card';
-import type { DashboardAccountMetricBreakdownRow } from './account-metric-breakdown';
-import type { DashboardUnrealizedGainLossBreakdownRow } from './unrealized-gain-loss-account-breakdown';
+import { AccountAllocationCard } from './_components/account-allocation-card';
+import { AccountTypeAllocationCard } from './_components/account-type-allocation-card';
+import { AssetTypeAllocationCard } from './_components/asset-type-allocation-card';
+import type { DashboardAccountMetricBreakdownRow } from './_components/account-metric-breakdown';
+import type { DashboardUnrealizedGainLossBreakdownRow } from './_components/unrealized-gain-loss-account-breakdown';
 import {
   AfterTaxWealthCard,
   CashBalanceCard,
   CurrentWealthCard,
-} from './current-wealth-card';
-import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
-import { IncomeAndFeesCard } from './income-and-fees-card';
-import { InvestmentValueChart } from './investment-value-chart';
-import { NetCashContributionsCard } from './net-cash-contributions-card';
-import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
-import { WealthEvolutionChart } from './wealth-evolution-chart';
+} from './_components/current-wealth-card';
+import { DashboardKpiDetailsCard } from './_components/dashboard-kpi-details-card';
+import { IncomeAndFeesCard } from './_components/income-and-fees-card';
+import { InvestmentValueChart } from './_components/investment-value-chart';
+import { NetCashContributionsCard } from './_components/net-cash-contributions-card';
+import { UnrealizedGainLossCard } from './_components/unrealized-gain-loss-card';
+import { WealthEvolutionChart } from './_components/wealth-evolution-chart';
 
 export default async function DashboardPage() {
   const [user, currentProfile] = await Promise.all([

@@ -1,0 +1,749 @@
+/**
+ * @fileoverview Current consolidated wealth metric for the dashboard.
+ */
+
+import { ArrowRight, CircleQuestionMark } from 'lucide-react';
+import { ActionArrowLink } from '@/components/ui/action';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { ResponsiveHelp } from '@/components/ui/help';
+import { APP_ROUTES } from '@/lib/constants/routes';
+import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
+import {
+  formatPortfolioTaxMissingInputRequirement,
+  getPortfolioTaxMissingInputActions,
+  getPortfolioTaxMissingInputHref,
+  getPortfolioTaxMissingInputReasonSummary,
+  getPortfolioTaxNotEstimableReasonText,
+} from '@/lib/portfolio/tax/estimates/portfolio-tax-diagnostics';
+import {
+  centsToMoneyAmount,
+  TAX_ESTIMATE_HELP_TEXT,
+  type PortfolioTaxEstimateSummary,
+} from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
+import type { PortfolioCurrentWealthValueSummary } from '@/lib/portfolio/portfolio-valuations';
+import {
+  DashboardTaxDetailsDrawer,
+  getDashboardTaxDetailAuditFields,
+} from './dashboard-tax-details-drawer';
+
+type DashboardKpiPresentation = 'card' | 'strip';
+
+type CurrentWealthCardProps = {
+  currency: string;
+  currentWealth: PortfolioCurrentWealthValueSummary | null;
+  estimatedAt?: Date | undefined;
+  presentation?: DashboardKpiPresentation;
+  taxEstimateSummary?: PortfolioTaxEstimateSummary | null;
+};
+
+const CURRENT_WEALTH_BREAKDOWN_HELP = {
+  balance:
+    'Soldes saisis sur les comptes d’épargne bancaire comme Livret A, LDDS, LEP, PEL, CEL ou compte à terme.',
+  cash: 'Liquidités disponibles dans les comptes d’investissement, hors positions valorisées et hors soldes d’épargne bancaire.',
+  position:
+    'Valeur des titres suivis en quantité, comme actions, ETF, obligations ou crypto-actifs.',
+  support:
+    'Valeur des supports suivis en montant, comme assurance-vie, PER, PEE, PERCO, fonds euros ou SCPI.',
+} as const;
+
+/**
+ * Shows the latest consolidated wealth value as a standalone dashboard metric.
+ *
+ * @param currency Currency used by portfolio valuations.
+ * @param currentWealth Latest known consolidated wealth summary.
+ * @returns A current wealth card or a valuation empty state.
+ */
+export function CurrentWealthCard({
+  currency,
+  currentWealth,
+  presentation = 'card',
+}: CurrentWealthCardProps) {
+  if (presentation === 'strip') {
+    return (
+      <DashboardKpiStripCell
+        label="Valeur du patrimoine"
+        value={
+          currentWealth
+            ? formatMoneyCurrency(currentWealth.totalValue, currency)
+            : 'Non disponible'
+        }
+      />
+    );
+  }
+
+  if (!currentWealth) {
+    return (
+      <Card className="h-full px-6 py-6">
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <CardLabel>Valeur du patrimoine</CardLabel>
+            <CardTitle size="xl">Aucune valorisation</CardTitle>
+            <CardDescription>
+              Ajoutez une première valorisation pour afficher la valeur totale
+              actuelle de votre patrimoine.
+            </CardDescription>
+          </div>
+          <ActionArrowLink href={APP_ROUTES.accounts}>
+            Valoriser un compte
+          </ActionArrowLink>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="h-full px-6 py-6">
+      <div className="flex h-full flex-col gap-4">
+        <div className="space-y-2">
+          <CardLabel>Valeur du patrimoine</CardLabel>
+          <CardTitle size="xl" className="font-mono tabular-nums">
+            {formatMoneyCurrency(currentWealth.totalValue, currency)}
+          </CardTitle>
+          <CardDescription>Montant brut, avant fiscalité.</CardDescription>
+        </div>
+        <div className="mt-auto border-t border-border/70 pt-3">
+          <CurrentWealthBreakdownDialog
+            currency={currency}
+            currentWealth={currentWealth}
+          />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function AfterTaxWealthCard({
+  currency,
+  currentWealth,
+  estimatedAt,
+  presentation = 'card',
+  taxEstimateSummary,
+}: {
+  currency: string;
+  currentWealth: PortfolioCurrentWealthValueSummary | null;
+  estimatedAt?: Date | undefined;
+  presentation?: DashboardKpiPresentation;
+  taxEstimateSummary?: PortfolioTaxEstimateSummary | null;
+}) {
+  if (presentation === 'strip') {
+    const display =
+      currentWealth && taxEstimateSummary
+        ? getCurrentWealthTaxDisplay(taxEstimateSummary, currency)
+        : null;
+
+    return (
+      <DashboardKpiStripCell
+        label="Patrimoine net estimé"
+        value={display ? display.amount : 'Non disponible'}
+      />
+    );
+  }
+
+  if (!currentWealth || !taxEstimateSummary) {
+    return (
+      <Card className="h-full px-6 py-6">
+        <div className="space-y-2">
+          <CardLabel>Patrimoine net estimé</CardLabel>
+          <CardTitle size="xl">Non disponible</CardTitle>
+          <CardDescription>
+            Ajoutez des valorisations pour estimer la fiscalité.
+          </CardDescription>
+        </div>
+      </Card>
+    );
+  }
+
+  const display = getCurrentWealthTaxDisplay(taxEstimateSummary, currency);
+
+  return (
+    <Card className="h-full px-6 py-6">
+      <div className="flex h-full flex-col gap-4">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-1.5">
+            <CardLabel>Patrimoine net estimé</CardLabel>
+            <ResponsiveHelp
+              description={TAX_ESTIMATE_HELP_TEXT}
+              label="Patrimoine net estimé"
+            />
+          </div>
+          <CardTitle size="xl" className="font-mono tabular-nums">
+            {display.amount}
+          </CardTitle>
+          <CardDescription>
+            <span className="block">{display.status}</span>
+            <span>{display.description}</span>
+          </CardDescription>
+        </div>
+        <div className="mt-auto border-t border-border/70 pt-3">
+          <CurrentWealthTaxDetailsTrigger
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxEstimateSummary={taxEstimateSummary}
+          />
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export function CashBalanceCard({
+  currency,
+  currentWealth,
+  presentation = 'card',
+}: {
+  currency: string;
+  currentWealth: PortfolioCurrentWealthValueSummary | null;
+  presentation?: DashboardKpiPresentation;
+}) {
+  if (presentation === 'strip') {
+    return (
+      <DashboardKpiStripCell
+        label="Liquidités"
+        value={
+          currentWealth
+            ? formatMoneyCurrency(currentWealth.cashBalance, currency)
+            : 'Non disponible'
+        }
+      />
+    );
+  }
+
+  return (
+    <Card className="h-full px-6 py-6">
+      <div className="space-y-2">
+        <CardLabel>Liquidités</CardLabel>
+        <CardTitle
+          size="xl"
+          className={currentWealth ? 'font-mono tabular-nums' : undefined}
+        >
+          {currentWealth
+            ? formatMoneyCurrency(currentWealth.cashBalance, currency)
+            : 'Non disponible'}
+        </CardTitle>
+        <CardDescription>
+          Liquidités des comptes d’investissement, hors soldes bancaires.
+        </CardDescription>
+      </div>
+    </Card>
+  );
+}
+
+function DashboardKpiStripCell({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex min-h-[5.5rem] min-w-0 flex-col justify-center gap-2 px-5 py-4">
+      <div className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+        <span className="min-w-0 truncate">{label}</span>
+      </div>
+      <p className="truncate font-mono text-2xl font-semibold tabular-nums text-white">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Formats the dashboard-level after-tax wealth estimate for display.
+ *
+ * @param taxEstimateSummary Aggregated account tax estimate summary.
+ * @param currency Currency used to format the estimated amount.
+ * @returns Display amount and short estimate status copy.
+ */
+export function getCurrentWealthTaxDisplay(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
+) {
+  const estimatedValue = formatMoneyCurrency(
+    centsToMoneyAmount(
+      taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents,
+    ),
+    currency,
+  );
+
+  if (
+    taxEstimateSummary.hasPartialOrNonEstimableAccounts &&
+    taxEstimateSummary.grossValueForNotEstimableAccountsCents > 0
+  ) {
+    return {
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(
+          taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents +
+            taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+        ),
+        currency,
+      ),
+      status: 'Estimation partielle',
+      description: 'Comptes non calculables conservés en brut.',
+    };
+  }
+
+  if (taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
+    return {
+      amount: estimatedValue,
+      status: 'Estimation partielle',
+      description: 'Fiscalité estimée sur les comptes calculables.',
+    };
+  }
+
+  return {
+    amount: estimatedValue,
+    status: 'Estimation complète',
+    description: 'Estimation complète sur les comptes valorisés.',
+  };
+}
+
+/**
+ * Opens the dashboard-level tax estimate details from a compact trigger.
+ *
+ * @param props Tax estimate summary, currency, estimate date, and trigger style.
+ * @returns A drawer trigger for the relevant fiscal detail.
+ */
+export function CurrentWealthTaxDetailsTrigger({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+  triggerVariant = 'action',
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerVariant?: 'action' | 'icon';
+}) {
+  if (!taxEstimateSummary.hasPartialOrNonEstimableAccounts) {
+    return (
+      <PartialEstimateDetailsDrawer
+        currency={currency}
+        estimatedAt={estimatedAt}
+        taxEstimateSummary={taxEstimateSummary}
+        title="Méthode de calcul fiscal"
+        triggerLabel="Méthode fiscale"
+        triggerVariant={triggerVariant}
+      />
+    );
+  }
+
+  if (taxEstimateSummary.grossValueForNotEstimableAccountsCents === 0) {
+    return (
+      <PartialEstimateDetailsDrawer
+        currency={currency}
+        estimatedAt={estimatedAt}
+        taxEstimateSummary={taxEstimateSummary}
+        triggerVariant={triggerVariant}
+      />
+    );
+  }
+
+  return hasPartialEstimableAccount(taxEstimateSummary) ? (
+    <MixedEstimateDetailsDrawer
+      currency={currency}
+      estimatedAt={estimatedAt}
+      taxEstimateSummary={taxEstimateSummary}
+      triggerVariant={triggerVariant}
+    />
+  ) : (
+    <NonEstimableDetailsDrawer
+      currency={currency}
+      estimatedAt={estimatedAt}
+      taxEstimateSummary={taxEstimateSummary}
+      triggerVariant={triggerVariant}
+    />
+  );
+}
+
+/**
+ * Opens the consolidated wealth composition details.
+ *
+ * @param props Current wealth summary, currency, and trigger style.
+ * @returns A dialog trigger showing the current wealth breakdown.
+ */
+export function CurrentWealthBreakdownDialog({
+  currency,
+  currentWealth,
+  triggerVariant = 'action',
+}: {
+  currency: string;
+  currentWealth: PortfolioCurrentWealthValueSummary;
+  triggerVariant?: 'action' | 'icon';
+}) {
+  const isIconTrigger = triggerVariant === 'icon';
+
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <Button
+            aria-label={isIconTrigger ? 'Détail du patrimoine' : undefined}
+            size={isIconTrigger ? 'icon-xs' : 'default'}
+            type="button"
+            variant="ghost"
+            className={
+              isIconTrigger
+                ? 'text-muted-foreground hover:text-foreground aria-expanded:text-foreground'
+                : 'h-auto w-full justify-between rounded-xl px-0 py-2 text-sm text-muted-foreground hover:bg-transparent hover:text-white aria-expanded:bg-transparent aria-expanded:text-white'
+            }
+          />
+        }
+      >
+        {isIconTrigger ? (
+          <CircleQuestionMark aria-hidden="true" className="size-3.5" />
+        ) : (
+          <>
+            <span>Détail du patrimoine</span>
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </>
+        )}
+      </DialogTrigger>
+      <DialogContent className="w-[min(92vw,30rem)]">
+        <DialogHeader className="mb-4">
+          <DialogTitle className="text-lg font-semibold text-white">
+            Détail du patrimoine
+          </DialogTitle>
+        </DialogHeader>
+        <dl className="grid gap-3 text-sm">
+          {getCurrentWealthBreakdownRows(currentWealth).map((row) => (
+            <CurrentWealthRow
+              key={row.label}
+              helpDescription={row.helpDescription}
+              label={row.label}
+              value={formatMoneyCurrency(row.value, currency)}
+            />
+          ))}
+        </dl>
+        <CardDescription className="mt-5">
+          Dernière valeur totale connue au{' '}
+          {formatFullUtcDate(currentWealth.valuedAt)}, calculée à partir des
+          dernières valorisations et soldes saisis sur vos comptes.
+        </CardDescription>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NonEstimableDetailsDrawer({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+  triggerVariant = 'action',
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerVariant?: 'action' | 'icon';
+}) {
+  const details = getNonEstimableAccountDetails(
+    taxEstimateSummary,
+    currency,
+    estimatedAt,
+  );
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <DashboardTaxDetailsDrawer
+      description="Ces comptes restent affichés en brut dans l’estimation fiscale."
+      details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur brute non estimable',
+      }}
+      title="Comptes non estimables"
+      triggerLabel="Voir pourquoi"
+      triggerVariant={triggerVariant}
+    />
+  );
+}
+
+function PartialEstimateDetailsDrawer({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+  title = 'Estimations partielles',
+  triggerLabel = 'Détail fiscal',
+  triggerVariant = 'action',
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+  title?: string | undefined;
+  triggerLabel?: string | undefined;
+  triggerVariant?: 'action' | 'icon';
+}) {
+  const details = taxEstimateSummary.hasPartialOrNonEstimableAccounts
+    ? getPartialAccountDetails(taxEstimateSummary, currency, estimatedAt)
+    : getEstimatedAccountDetails(taxEstimateSummary, currency, estimatedAt);
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <DashboardTaxDetailsDrawer
+      description="Ces comptes sont calculés avec des hypothèses simplifiées."
+      details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur après fiscalité estimée',
+      }}
+      title={title}
+      triggerLabel={triggerLabel}
+      triggerVariant={triggerVariant}
+    />
+  );
+}
+
+function MixedEstimateDetailsDrawer({
+  currency,
+  estimatedAt,
+  taxEstimateSummary,
+  triggerVariant = 'action',
+}: {
+  currency: string;
+  estimatedAt?: Date | undefined;
+  taxEstimateSummary: PortfolioTaxEstimateSummary;
+  triggerVariant?: 'action' | 'icon';
+}) {
+  const details = [
+    ...getPartialAccountDetails(taxEstimateSummary, currency, estimatedAt),
+    ...getNonEstimableAccountDetails(taxEstimateSummary, currency, estimatedAt),
+  ];
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  return (
+    <DashboardTaxDetailsDrawer
+      description="Ce détail regroupe les comptes estimés avec des hypothèses simplifiées et les comptes conservés en brut car non estimables."
+      details={details}
+      summary={{
+        amount: formatMoneyCurrency(
+          centsToMoneyAmount(
+            taxEstimateSummary.estimatedAfterTaxValueForEstimableAccountsCents +
+              taxEstimateSummary.grossValueForNotEstimableAccountsCents,
+          ),
+          currency,
+        ),
+        amountLabel: 'Valeur affichée après fiscalité estimée',
+      }}
+      title="Détail de l’estimation"
+      triggerLabel="Détail fiscal"
+      triggerVariant={triggerVariant}
+    />
+  );
+}
+
+function hasPartialEstimableAccount(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+) {
+  return taxEstimateSummary.accountEstimates.some(
+    (estimate) =>
+      estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
+  );
+}
+
+function getNonEstimableAccountDetails(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
+  estimatedAt?: Date | undefined,
+) {
+  return taxEstimateSummary.accountEstimates
+    .filter((estimate) => estimate.afterTaxValueCents === null)
+    .map((estimate) => ({
+      href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      actions: getPortfolioTaxMissingInputActions({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.grossValueCents),
+        currency,
+      ),
+      amountLabel: 'Montant brut conservé',
+      inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
+        estimate.warnings[0] ??
+        getPortfolioTaxNotEstimableReasonText(estimate.notEstimableReason),
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
+      ...getDashboardTaxDetailAuditFields({
+        afterTaxAmountCents: estimate.afterTaxValueCents,
+        confidence: estimate.confidence,
+        estimatedAt,
+        missingInputs: estimate.missingInputs,
+        ruleId: estimate.ruleId,
+        scenario: estimate.scenario,
+        status: estimate.status,
+      }),
+    }));
+}
+
+function getPartialAccountDetails(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
+  estimatedAt?: Date | undefined,
+) {
+  return taxEstimateSummary.accountEstimates
+    .filter(
+      (estimate) =>
+        estimate.status === 'partial' && estimate.afterTaxValueCents !== null,
+    )
+    .map((estimate) => ({
+      href: getPortfolioTaxMissingInputHref({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      actions: getPortfolioTaxMissingInputActions({
+        accountId: estimate.accountId,
+        missingInputs: estimate.missingInputs,
+      }),
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
+        currency,
+      ),
+      amountLabel: 'Patrimoine net estimé',
+      inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        getPortfolioTaxMissingInputReasonSummary(estimate.missingInputs) ??
+        estimate.warnings[0] ??
+        'Estimation calculée avec des hypothèses simplifiées.',
+      requirements: estimate.missingInputs.map(
+        formatPortfolioTaxMissingInputRequirement,
+      ),
+      ...getDashboardTaxDetailAuditFields({
+        afterTaxAmountCents: estimate.afterTaxValueCents,
+        confidence: estimate.confidence,
+        estimatedAt,
+        missingInputs: estimate.missingInputs,
+        ruleId: estimate.ruleId,
+        scenario: estimate.scenario,
+        status: estimate.status,
+      }),
+    }));
+}
+
+function getEstimatedAccountDetails(
+  taxEstimateSummary: PortfolioTaxEstimateSummary,
+  currency: string,
+  estimatedAt?: Date | undefined,
+) {
+  return taxEstimateSummary.accountEstimates
+    .filter((estimate) => estimate.afterTaxValueCents !== null)
+    .map((estimate) => ({
+      href: null,
+      amount: formatMoneyCurrency(
+        centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
+        currency,
+      ),
+      amountLabel: 'Patrimoine net estimé',
+      inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
+      label: estimate.accountName ?? estimate.taxExplanation.title,
+      reason:
+        estimate.warnings[0] ??
+        'Estimation calculée depuis les données disponibles.',
+      requirements: [],
+      ...getDashboardTaxDetailAuditFields({
+        afterTaxAmountCents: estimate.afterTaxValueCents,
+        confidence: estimate.confidence,
+        estimatedAt,
+        missingInputs: estimate.missingInputs,
+        ruleId: estimate.ruleId,
+        scenario: estimate.scenario,
+        status: estimate.status,
+      }),
+    }));
+}
+
+function formatTaxCalculationInputs(
+  inputs: PortfolioTaxEstimateSummary['accountEstimates'][number]['calculationInputs'],
+  currency: string,
+) {
+  return (inputs ?? []).map((input) => ({
+    label: input.label,
+    value:
+      input.amountCents === null
+        ? 'Non disponible'
+        : formatMoneyCurrency(centsToMoneyAmount(input.amountCents), currency),
+  }));
+}
+
+function getCurrentWealthBreakdownRows(
+  currentWealth: PortfolioCurrentWealthValueSummary,
+) {
+  return [
+    {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.position,
+      label: 'Titres et positions',
+      value: currentWealth.positionValueTotal,
+    },
+    {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.support,
+      label: 'Supports valorisés',
+      value: currentWealth.supportValueTotal,
+    },
+    {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.balance,
+      label: 'Soldes bancaires',
+      value: currentWealth.balanceValueTotal,
+    },
+    {
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.cash,
+      label: 'Liquidités',
+      value: currentWealth.cashBalance,
+    },
+  ].filter((row) => Number(row.value) !== 0);
+}
+
+function CurrentWealthRow({
+  helpDescription,
+  label,
+  value,
+}: {
+  helpDescription: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-lg border border-border/70 bg-app-surface-raised/70 px-3 py-2">
+      <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>{label}</span>
+        <ResponsiveHelp description={helpDescription} label={label} />
+      </dt>
+      <dd className="font-mono text-xs font-medium tabular-nums text-white">
+        {value}
+      </dd>
+    </div>
+  );
+}

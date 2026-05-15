@@ -276,12 +276,12 @@ npm run check:tax-rules
 npm run check:tax-freshness
 npm run test:run
 npm run test:e2e:fiscal
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import rejects duplicate rows"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import disposals"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "CTO fiscal import flags unknown position"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "assurance-vie fiscal import preserves historical"
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "employee savings fiscal import"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "crypto fiscal import can be staged"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "crypto fiscal import rejects duplicate rows"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "CTO fiscal import"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "CTO fiscal import disposals"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "CTO fiscal import flags unknown position"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "assurance-vie fiscal import"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "assurance-vie fiscal import preserves historical"
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "employee savings fiscal import"
 ```

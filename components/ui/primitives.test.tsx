@@ -5,7 +5,7 @@ import { Badge } from './badge';
 import { Card, CardDescription, CardHeader, CardTitle } from './card';
 import { CardLabel } from './card-label';
 import { CurrencyInput } from './currency-input';
-import { ReliabilitySummaryCard } from './reliability-summary-card';
+import { ReliabilitySummaryCard } from '../app/reliability-summary-card';
 
 describe('shared UI primitives', () => {
   it('renders the badge variants', () => {

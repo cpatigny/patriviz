@@ -24,7 +24,7 @@ import {
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
-import { PortfolioDateField } from './[accountId]/portfolio-date-field';
+import { PortfolioDateField } from './[accountId]/_components/portfolio-date-field';
 import type { PortfolioAccountFormState } from './actions';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {

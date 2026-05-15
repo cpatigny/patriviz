@@ -23,9 +23,9 @@ import {
   calculatePortfolioAccountTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   createPortfolioTaxProfile,
-} from '@/lib/portfolio/portfolio-tax-estimates';
-import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/portfolio-tax-import-repository';
-import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-tax-lot-repository';
+} from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
+import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 
@@ -36,14 +36,14 @@ import {
 } from '../delete-portfolio-account-button';
 import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
-import { AccountDetailContent } from './account-detail-content';
+import { AccountDetailContent } from './_components/account-detail-content';
 import {
   formatDate,
   getAccountDetailDescription,
-} from './account-detail-formatters';
-import { AccountSummaryCards } from './account-summary-cards';
-import { AccountTaxAssumptionsCard } from './account-tax-assumptions-card';
-import { AccountTaxHistoryCard } from './account-tax-history-card';
+} from './_components/account-detail-formatters';
+import { AccountSummaryCards } from './_components/account-summary-cards';
+import { AccountTaxAssumptionsCard } from './_tax/account-tax-assumptions-card';
+import { AccountTaxHistoryCard } from './_tax/account-tax-history-card';
 
 type AccountDetailPageProps = {
   params: Promise<{

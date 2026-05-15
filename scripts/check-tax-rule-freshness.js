@@ -12,7 +12,7 @@ async function main() {
     getPortfolioTaxRuleFreshnessDiagnostics,
     PORTFOLIO_TAX_RULE_EXPIRY_WARNING_DAYS,
     PORTFOLIO_TAX_RULE_SOURCE_MAX_AGE_DAYS,
-  } = await import('../lib/portfolio/portfolio-tax-rules.ts');
+  } = await import('../lib/portfolio/tax/rules/portfolio-tax-rules.ts');
   const checkedAt = parseCheckedAt(process.argv.slice(2));
 
   if (!checkedAt) {

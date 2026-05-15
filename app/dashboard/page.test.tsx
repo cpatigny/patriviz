@@ -99,7 +99,7 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
     listPrismaPortfolioValuationSnapshotsByProfileIdMock,
 }));
 
-jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
+jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
   listPrismaPortfolioTaxLotsByProfileId:
     listPrismaPortfolioTaxLotsByProfileIdMock,
 }));
@@ -126,45 +126,45 @@ jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
     calculatePortfolioWealthValuationTimelineMock,
 }));
 
-jest.mock('./account-allocation-card', () => ({
+jest.mock('./_components/account-allocation-card', () => ({
   AccountAllocationCard: () => null,
 }));
 
-jest.mock('./account-type-allocation-card', () => ({
+jest.mock('./_components/account-type-allocation-card', () => ({
   AccountTypeAllocationCard: () => null,
 }));
 
-jest.mock('./asset-type-allocation-card', () => ({
+jest.mock('./_components/asset-type-allocation-card', () => ({
   AssetTypeAllocationCard: () => null,
 }));
 
-jest.mock('./current-wealth-card', () => ({
+jest.mock('./_components/current-wealth-card', () => ({
   AfterTaxWealthCard: mockAfterTaxWealthCard,
   CashBalanceCard: mockCashBalanceCard,
   CurrentWealthCard: mockCurrentWealthCard,
 }));
 
-jest.mock('./income-and-fees-card', () => ({
+jest.mock('./_components/income-and-fees-card', () => ({
   IncomeAndFeesCard: mockIncomeAndFeesCard,
 }));
 
-jest.mock('./dashboard-kpi-details-card', () => ({
+jest.mock('./_components/dashboard-kpi-details-card', () => ({
   DashboardKpiDetailsCard: mockDashboardKpiDetailsCard,
 }));
 
-jest.mock('./investment-value-chart', () => ({
+jest.mock('./_components/investment-value-chart', () => ({
   InvestmentValueChart: () => null,
 }));
 
-jest.mock('./net-cash-contributions-card', () => ({
+jest.mock('./_components/net-cash-contributions-card', () => ({
   NetCashContributionsCard: mockNetCashContributionsCard,
 }));
 
-jest.mock('./unrealized-gain-loss-card', () => ({
+jest.mock('./_components/unrealized-gain-loss-card', () => ({
   UnrealizedGainLossCard: mockUnrealizedGainLossCard,
 }));
 
-jest.mock('./wealth-evolution-chart', () => ({
+jest.mock('./_components/wealth-evolution-chart', () => ({
   WealthEvolutionChart: () => null,
 }));
 

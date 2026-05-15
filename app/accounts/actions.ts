@@ -21,7 +21,7 @@ import {
   updatePrismaPortfolioAccount,
   updatePrismaPortfolioAccountTaxAssumptions,
 } from '@/lib/portfolio/portfolio-account-repository';
-import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/portfolio-tax-assumptions';
+import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
 import {
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
   DELETE_PORTFOLIO_ACCOUNT_ERRORS,

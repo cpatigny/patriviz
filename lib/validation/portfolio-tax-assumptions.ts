@@ -8,7 +8,7 @@ import {
   isPortfolioTaxExitMode,
   PORTFOLIO_PER_ANNUITY_START_AGE_LIMITS,
   PORTFOLIO_PER_DEDUCTED_CONTRIBUTION_SHARE_BPS_LIMITS,
-} from '@/lib/portfolio/portfolio-tax-assumptions';
+} from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
 import type {
   PortfolioPerAnnuityType,
   PortfolioPerContributionDeductibility,

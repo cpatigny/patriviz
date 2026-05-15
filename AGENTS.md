@@ -43,6 +43,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Prefer flat control flow, early returns, and extracted helpers over deeply nested logic or god functions.
 - Prefer early returns and guard clauses when they make control flow clearer, especially in server actions, auth checks, validation paths, and UI state handling.
 - Avoid deep nesting when a simple early exit expresses the logic more directly.
+- In `app/`, keep small route folders flat. Once a route grows beyond roughly 8-10 route-local files or contains multiple workflows, use Next.js private folders such as `_components`, `_actions`, `_hooks`, and a domain-specific folder like `_tax`. Do not force those folders onto simple pages just for symmetry.
 - Do not hardcode values that are likely to be reused or changed, such as route paths, status strings, or other shared identifiers.
 - Prefer constants, and if the same value is needed in multiple files, move it into a shared constant module.
 - Even single-use literals should be extracted when their meaning is not obvious from the code.

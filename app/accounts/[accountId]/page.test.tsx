@@ -67,15 +67,18 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
     listPrismaPortfolioTransactionsByAccountIdForProfileMock,
 }));
 
-jest.mock('@/lib/portfolio/portfolio-tax-lot-repository', () => ({
+jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
   listPrismaPortfolioTaxLotsByAccountIdForProfile:
     listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
 }));
 
-jest.mock('@/lib/portfolio/portfolio-tax-import-repository', () => ({
-  listPrismaPortfolioTaxImportBatchesByAccountIdForProfile:
-    listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
-}));
+jest.mock(
+  '@/lib/portfolio/tax/imports/portfolio-tax-import-repository',
+  () => ({
+    listPrismaPortfolioTaxImportBatchesByAccountIdForProfile:
+      listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
+  }),
+);
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile:
@@ -111,27 +114,27 @@ jest.mock('../restore-portfolio-account-button', () => ({
   RestorePortfolioAccountButton: () => <button>Restaurer</button>,
 }));
 
-jest.mock('./account-detail-content', () => ({
+jest.mock('./_components/account-detail-content', () => ({
   AccountDetailContent: () => <section>Contenu du compte</section>,
 }));
 
-jest.mock('./account-summary-cards', () => ({
+jest.mock('./_components/account-summary-cards', () => ({
   AccountSummaryCards: () => <section>Résumé du compte</section>,
 }));
 
-jest.mock('./account-tax-assumptions-card', () => ({
+jest.mock('./_tax/account-tax-assumptions-card', () => ({
   AccountTaxAssumptionsCard: () => (
     <section>Paramètres fiscaux du compte</section>
   ),
 }));
 
-jest.mock('./account-tax-history-card', () => ({
+jest.mock('./_tax/account-tax-history-card', () => ({
   AccountTaxHistoryCard: () => (
     <section>Données fiscales utilisées pour l’estimation</section>
   ),
 }));
 
-jest.mock('./account-tax-import-card', () => ({
+jest.mock('./_tax/account-tax-import-card', () => ({
   AccountTaxImportCard: () => <section>Import fiscal du compte</section>,
 }));
 

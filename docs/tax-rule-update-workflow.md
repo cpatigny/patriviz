@@ -9,7 +9,7 @@ ajoutées à l’historique d’un compte.
 ## Modifier une règle fiscale
 
 Les règles versionnées sont définies dans
-`lib/portfolio/portfolio-tax-rules.ts`.
+`lib/portfolio/tax/rules/portfolio-tax-rules.ts`.
 
 Pour modifier une règle :
 
@@ -34,9 +34,9 @@ Pour modifier une règle :
    En local ou en CI, le même contrôle peut être lancé avec
    `npm run check:tax-freshness`.
 7. Ajouter ou mettre à jour les tests de calcul dans
-   `lib/portfolio/portfolio-tax-estimates.test.ts`.
+   `lib/portfolio/tax/estimates/portfolio-tax-estimates.test.ts`.
 8. Ajouter ou mettre à jour les tests de gouvernance dans
-   `lib/portfolio/portfolio-tax-rules.test.ts`.
+   `lib/portfolio/tax/rules/portfolio-tax-rules.test.ts`.
 
 ## Hypothèses produit
 
@@ -78,10 +78,10 @@ Pour un changement fiscal, lancer au minimum :
 npm run check:fiscal
 npm run check:tax-rules
 npm run check:tax-freshness
-npm run test:run -- lib/portfolio/portfolio-tax-estimates.test.ts lib/portfolio/portfolio-tax-rules.test.ts
+npm run test:run -- lib/portfolio/tax/estimates/portfolio-tax-estimates.test.ts lib/portfolio/tax/rules/portfolio-tax-rules.test.ts
 npm run test:e2e:fiscal
 npm run typecheck
-npm run lint -- lib/portfolio/portfolio-tax-estimates.ts lib/portfolio/portfolio-tax-rules.ts
+npm run lint -- lib/portfolio/tax/estimates/portfolio-tax-estimates.ts lib/portfolio/tax/rules/portfolio-tax-rules.ts
 ```
 
 Si le changement touche le dashboard ou la page compte, ajouter le test de
@@ -96,7 +96,7 @@ Les imports CSV ne doivent pas créer directement des estimations fiscales. Ils
 créent seulement des faits fiscaux revus par l’utilisateur :
 
 1. parser le fichier via le parseur dédié dans `lib/portfolio/*-tax-import-csv.ts`
-   et l’exporter depuis `lib/portfolio/portfolio-tax-import-csv.ts` ;
+   et l’exporter depuis `lib/portfolio/tax/imports/portfolio-tax-import-csv.ts` ;
 2. stocker un batch et des lignes dans `PortfolioTaxImportBatch` /
    `PortfolioTaxImportRow` ;
 3. afficher les lignes normalisées sur la page du compte ;
@@ -111,8 +111,8 @@ Quand un format d’import change, couvrir au minimum le parser, le service
 d’application, la carte de revue et un scénario E2E ciblé :
 
 ```bash
-npm run test:run -- --runTestsByPath lib/portfolio/portfolio-tax-import-csv.test.ts lib/portfolio/portfolio-tax-imports.test.ts app/accounts/[accountId]/account-tax-import-card.test.tsx
-npx playwright test tests/e2e/portfolio-accounts.spec.ts -g "crypto fiscal import can be staged"
+npm run test:run -- --runTestsByPath lib/portfolio/tax/imports/portfolio-tax-import-csv.test.ts lib/portfolio/tax/imports/portfolio-tax-imports.test.ts app/accounts/[accountId]/_tax/account-tax-import-card.test.tsx
+npx playwright test tests/e2e/portfolio-tax-imports.spec.ts -g "crypto fiscal import can be staged"
 ```
 
 `npm run check:fiscal` lance déjà les tests unitaires et composants des imports

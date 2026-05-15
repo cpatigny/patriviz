@@ -14,8 +14,11 @@ import {
   calculatePortfolioAccountPositionCostBasis,
   isCoherentValuedCostBasis,
   isHeldCostBasis,
-} from './portfolio-cost-basis';
-import { centsToMoneyAmount, moneyAmountToCents } from './portfolio-tax-money';
+} from './tax/estimates/portfolio-cost-basis';
+import {
+  centsToMoneyAmount,
+  moneyAmountToCents,
+} from './tax/shared/portfolio-tax-money';
 
 /**
  * Estimated gain or loss derived from current value and net contributions.

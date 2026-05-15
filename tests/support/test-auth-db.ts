@@ -37,8 +37,8 @@ import {
   parseCryptoTaxImportCsv,
   parseEmployeeSavingsTaxImportCsv,
   parseLifeInsuranceTaxImportCsv,
-} from '../../lib/portfolio/portfolio-tax-import-csv';
-import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/crypto-tax-import-validation';
+} from '../../lib/portfolio/tax/imports/portfolio-tax-import-csv';
+import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/tax/imports/crypto-tax-import-validation';
 import type {
   AllowlistEntry,
   AllowlistEntryIdentifier,

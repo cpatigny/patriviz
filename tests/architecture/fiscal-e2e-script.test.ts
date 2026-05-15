@@ -6,7 +6,8 @@ describe('fiscal E2E script coverage', () => {
   it('keeps tax-critical account scenarios in the fiscal E2E selection', () => {
     const script = packageJson.scripts['test:e2e:fiscal'];
 
-    expect(script).toContain('tests/e2e/portfolio-accounts.spec.ts');
+    expect(script).toContain('tests/e2e/portfolio-tax-estimates.spec.ts');
+    expect(script).toContain('tests/e2e/portfolio-tax-imports.spec.ts');
     expect(script).toContain('after-tax estimates');
     expect(script).toContain('PEL and CEL');
     expect(script).toContain('employee savings estimates');
