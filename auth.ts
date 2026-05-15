@@ -8,21 +8,12 @@ import Google from 'next-auth/providers/google';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
+import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
-type RequiredAuthEnv = 'AUTH_GOOGLE_ID' | 'AUTH_GOOGLE_SECRET' | 'AUTH_SECRET';
-
-function requireEnv(name: RequiredAuthEnv) {
-  const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
-  return value;
-}
+const serverEnv = getServerEnv();
 
 const authPolicyDependencies = {
   findAllowedUserByEmail(email: string) {
@@ -53,10 +44,13 @@ const authPolicyDependencies = {
     return result.count;
   },
 };
+const authPolicyOptions = serverEnv.ADMIN_EMAIL
+  ? { adminEmail: serverEnv.ADMIN_EMAIL }
+  : {};
 
 const authConfig = {
   adapter: createProfiledAuthAdapter(prisma),
-  secret: requireEnv('AUTH_SECRET'),
+  secret: serverEnv.AUTH_SECRET,
   trustHost: true,
   pages: {
     error: APP_ROUTES.authError,
@@ -67,12 +61,12 @@ const authConfig = {
   },
   providers: [
     Google({
-      clientId: requireEnv('AUTH_GOOGLE_ID'),
-      clientSecret: requireEnv('AUTH_GOOGLE_SECRET'),
+      clientId: serverEnv.AUTH_GOOGLE_ID,
+      clientSecret: serverEnv.AUTH_GOOGLE_SECRET,
     }),
   ],
-  callbacks: createAuthCallbacks(authPolicyDependencies),
-  events: createAuthEvents(authPolicyDependencies),
+  callbacks: createAuthCallbacks(authPolicyDependencies, authPolicyOptions),
+  events: createAuthEvents(authPolicyDependencies, authPolicyOptions),
 } satisfies NextAuthConfig;
 
 export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);

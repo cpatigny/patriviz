@@ -6,19 +6,14 @@ import 'server-only';
 
 import { PrismaPg } from '@prisma/adapter-pg';
 
+import { getServerEnv } from './config/server-env';
 import { PrismaClient } from './generated/prisma/client';
 
 declare global {
   var prisma: PrismaClient | undefined;
 }
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error('DATABASE_URL is not set');
-}
-
-const adapter = new PrismaPg(connectionString);
+const adapter = new PrismaPg(getServerEnv().DATABASE_URL);
 
 export const prisma =
   globalThis.prisma ??

@@ -1,0 +1,58 @@
+/**
+ * @fileoverview Server-only environment validation for runtime configuration.
+ */
+
+import 'server-only';
+
+import { z } from 'zod';
+
+const emptyStringToUndefined = (value: unknown) =>
+  value === '' ? undefined : value;
+
+const serverEnvSchema = z.object({
+  ADMIN_EMAIL: z.preprocess(emptyStringToUndefined, z.email().optional()),
+  AUTH_GOOGLE_ID: z.string().trim().min(1),
+  AUTH_GOOGLE_SECRET: z.string().trim().min(1),
+  AUTH_SECRET: z.string().trim().min(1),
+  AUTH_URL: z.preprocess(emptyStringToUndefined, z.url().optional()),
+  DATABASE_URL: z.url(),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/**
+ * Parses server runtime environment variables without exposing their values in
+ * error messages.
+ *
+ * @param env Environment-like object to validate.
+ * @returns Validated server environment values.
+ * @throws Error when required variables are missing or malformed.
+ */
+export function parseServerEnv(
+  env: Record<string, string | undefined>,
+): ServerEnv {
+  const result = serverEnvSchema.safeParse(env);
+
+  if (result.success) {
+    return result.data;
+  }
+
+  const invalidKeys = Array.from(
+    new Set(result.error.issues.map((issue) => issue.path.join('.'))),
+  )
+    .filter(Boolean)
+    .sort();
+
+  throw new Error(
+    `Invalid server environment configuration: ${invalidKeys.join(', ')}`,
+  );
+}
+
+/**
+ * Reads and validates the current server process environment.
+ *
+ * @returns Validated server runtime environment.
+ */
+export function getServerEnv(): ServerEnv {
+  return parseServerEnv(process.env);
+}

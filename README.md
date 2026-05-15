@@ -126,6 +126,12 @@ Portfolio mutation boundaries, ledger invariants, type mutability rules, and
 shared presentation sources of truth are documented in
 [`docs/portfolio-domain-policies.md`](docs/portfolio-domain-policies.md).
 
+## Production Runbook
+
+Production environment variables, migration steps, backup expectations,
+rollback guidance, and launch smoke tests are documented in
+[`docs/production-runbook.md`](docs/production-runbook.md).
+
 ## Testing
 
 ### Unit tests
