@@ -122,7 +122,7 @@ export async function listPrismaPortfolioValuationSnapshotGroupPageByAccountIdFo
   input: PortfolioValuationSnapshotGroupPageInput,
 ): Promise<PortfolioValuationSnapshotGroupPage> {
   const where = getPortfolioValuationSnapshotPageWhere(input);
-  const [matchingDates, totalCount] = await Promise.all([
+  const [matchingDates, totalCount, groupCount] = await Promise.all([
     prisma.portfolioValuationSnapshot.findMany({
       where,
       distinct: ['valuedAt'],
@@ -134,13 +134,13 @@ export async function listPrismaPortfolioValuationSnapshotGroupPageByAccountIdFo
       },
     }),
     prisma.portfolioValuationSnapshot.count({ where }),
+    prisma.portfolioValuationSnapshot
+      .groupBy({
+        by: ['valuedAt'],
+        where,
+      })
+      .then((groups) => groups.length),
   ]);
-  const groupCount = await prisma.portfolioValuationSnapshot
-    .groupBy({
-      by: ['valuedAt'],
-      where,
-    })
-    .then((groups) => groups.length);
   const pageCount = Math.max(1, Math.ceil(groupCount / input.pageSize));
   const currentPage = Math.min(input.currentPage, pageCount);
   const pageDates =

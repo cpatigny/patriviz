@@ -5,6 +5,7 @@
 
 import {
   PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
   PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
 import type {
@@ -23,7 +24,6 @@ import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
-import { calculatePortfolioAccountCashBalance } from './portfolio-transactions';
 
 export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
   invalidPositionId: 'INVALID_POSITION_ID',
@@ -537,6 +537,7 @@ export function calculatePortfolioAccountValuationTimeline(
   >();
   const timeline: PortfolioAccountValuationTimelinePoint[] = [];
   let transactionCursor = 0;
+  let cashBalanceInMinorUnits = 0;
 
   for (const [valuedAtKey, datedSnapshots] of groupedSnapshots) {
     const firstSnapshot = datedSnapshots[0];
@@ -552,6 +553,10 @@ export function calculatePortfolioAccountValuationTimeline(
       getDayKey(sortedTransactions[transactionCursor]!.executedAt) <=
         valuedAtKey
     ) {
+      cashBalanceInMinorUnits = applyTransactionToCashBalance(
+        cashBalanceInMinorUnits,
+        sortedTransactions[transactionCursor]!,
+      );
       transactionCursor += 1;
     }
 
@@ -562,9 +567,7 @@ export function calculatePortfolioAccountValuationTimeline(
     const carriedSnapshots = [...latestValuesByPositionId.values()].sort(
       comparePositionSnapshots,
     );
-    const cashBalance = calculatePortfolioAccountCashBalance(
-      sortedTransactions.slice(0, transactionCursor),
-    );
+    const cashBalance = minorUnitsToMoneyAmount(cashBalanceInMinorUnits);
     const positionValueTotal = sumMoneyAmounts(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
@@ -595,6 +598,23 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+function applyTransactionToCashBalance(
+  currentBalanceInMinorUnits: number,
+  transaction: Pick<PortfolioTransactionSummary, 'amount' | 'kind'>,
+) {
+  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
+
+  if (direction === 'neutral') {
+    return currentBalanceInMinorUnits;
+  }
+
+  const amountInMinorUnits = moneyAmountToMinorUnits(transaction.amount);
+
+  return direction === 'credit'
+    ? currentBalanceInMinorUnits + amountInMinorUnits
+    : currentBalanceInMinorUnits - amountInMinorUnits;
 }
 
 /**

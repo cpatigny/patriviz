@@ -78,21 +78,23 @@ export default async function AccountDetailPage({
     notFound();
   }
 
-  const accountDetailData = await loadAccountDetailServerData({
+  const accountDetailDataPromise = loadAccountDetailServerData({
     account,
     accountHistoryQuery,
     profile: currentProfile.profile,
   });
+  const accountDeletionBlockingDataCountPromise = account.isArchived
+    ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
+    : Promise.resolve(0);
+  const [accountDetailData, accountDeletionBlockingDataCount] =
+    await Promise.all([
+      accountDetailDataPromise,
+      accountDeletionBlockingDataCountPromise,
+    ]);
   const accountHasLinkedData =
     accountDetailData.positionShells.length > 0 ||
     accountDetailData.hasAnyTransactions ||
     accountDetailData.hasAnyValuationSnapshots;
-  const accountDeletionBlockingDataCount = account.isArchived
-    ? await countPrismaPortfolioAccountDeletionBlockingData(
-        account.id,
-        account.kind,
-      )
-    : 0;
   const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
