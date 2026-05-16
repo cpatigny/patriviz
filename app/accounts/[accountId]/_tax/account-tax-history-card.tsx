@@ -4,7 +4,7 @@
  * @fileoverview Manual fiscal-history corrections for account tax estimates.
  */
 
-import { useActionState, useId, useState } from 'react';
+import { useActionState, useId, useState, useTransition } from 'react';
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
@@ -67,6 +67,10 @@ import {
   type PortfolioTaxHistoryFormState,
   updatePortfolioTaxHistoryAction,
 } from '../_actions/tax-history-actions';
+import {
+  loadPortfolioTaxImportBatchesAction,
+  type LoadPortfolioTaxImportBatchesActionResult,
+} from '../_actions/tax-import-history-actions';
 
 const INITIAL_TAX_HISTORY_FORM_STATE: PortfolioTaxHistoryFormState = {
   amountError: null,
@@ -172,26 +176,12 @@ export function AccountTaxHistoryCard({
         )}
 
         {importConfig ? (
-          <AccordionItem
-            className="rounded-xl border border-border/70 bg-muted/20 px-4"
-            value="import"
-          >
-            <AccordionTrigger className="py-3 hover:no-underline">
-              <span className="flex flex-col gap-1">
-                <span>Importer un fichier</span>
-                <span className="text-xs font-normal text-muted-foreground">
-                  {importConfig.title}
-                </span>
-              </span>
-            </AccordionTrigger>
-            <AccordionContent className="pb-4">
-              <AccountTaxImportContent
-                account={account}
-                importBatches={importBatches}
-                readOnly={readOnly}
-              />
-            </AccordionContent>
-          </AccordionItem>
+          <LazyAccountTaxImportAccordion
+            account={account}
+            importBatches={importBatches}
+            importTitle={importConfig.title}
+            readOnly={readOnly}
+          />
         ) : null}
       </Accordion>
     </div>
@@ -209,6 +199,80 @@ export function AccountTaxHistoryCard({
     <Card id="tax-history" className="scroll-mt-24 px-6 py-6">
       {content}
     </Card>
+  );
+}
+
+function LazyAccountTaxImportAccordion({
+  account,
+  importBatches,
+  importTitle,
+  readOnly,
+}: {
+  account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  importBatches: readonly PortfolioTaxImportBatchWithRows[] | undefined;
+  importTitle: string;
+  readOnly: boolean;
+}) {
+  const [isLoadingImportBatches, startLoadingImportBatches] = useTransition();
+  const [importBatchState, setImportBatchState] =
+    useState<LoadPortfolioTaxImportBatchesActionResult | null>(
+      importBatches
+        ? {
+            importBatches: [...importBatches],
+            status: 'success',
+          }
+        : null,
+    );
+  const currentImportBatches =
+    importBatchState?.status === 'success'
+      ? importBatchState.importBatches
+      : EMPTY_IMPORT_BATCHES;
+
+  function loadImportBatchesIfNeeded() {
+    if (importBatchState?.status === 'success') {
+      return;
+    }
+
+    startLoadingImportBatches(() => {
+      void loadPortfolioTaxImportBatchesAction({
+        accountId: account.id,
+      }).then(setImportBatchState);
+    });
+  }
+
+  return (
+    <AccordionItem
+      className="rounded-xl border border-border/70 bg-muted/20 px-4"
+      value="import"
+    >
+      <AccordionTrigger
+        className="py-3 hover:no-underline"
+        onClick={loadImportBatchesIfNeeded}
+      >
+        <span className="flex flex-col gap-1">
+          <span>Importer un fichier</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {importTitle}
+          </span>
+        </span>
+      </AccordionTrigger>
+      <AccordionContent className="pb-4">
+        {isLoadingImportBatches ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <LoadingSpinner className="size-4" />
+            Chargement des imports fiscaux...
+          </div>
+        ) : importBatchState?.status === 'error' ? (
+          <p className="text-sm text-destructive">{importBatchState.message}</p>
+        ) : (
+          <AccountTaxImportContent
+            account={account}
+            importBatches={currentImportBatches}
+            readOnly={readOnly}
+          />
+        )}
+      </AccordionContent>
+    </AccordionItem>
   );
 }
 

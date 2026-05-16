@@ -24,6 +24,10 @@ jest.mock('../_actions/tax-import-actions', () => ({
   stageLifeInsuranceTaxImportCsvAction: jest.fn(),
 }));
 
+jest.mock('../_actions/tax-import-history-actions', () => ({
+  loadPortfolioTaxImportBatchesAction: jest.fn(),
+}));
+
 describe('AccountTaxHistoryCard', () => {
   it('renders fiscal history entries and delete controls', () => {
     render(

@@ -28,6 +28,10 @@ jest.mock('../_actions/tax-import-actions', () => ({
   stageLifeInsuranceTaxImportCsvAction: jest.fn(),
 }));
 
+jest.mock('../_actions/tax-import-history-actions', () => ({
+  loadPortfolioTaxImportBatchesAction: jest.fn(),
+}));
+
 describe('AccountFiscalCard', () => {
   it('combines employee-savings fiscal assumptions and history into one fiscal card', () => {
     render(
