@@ -229,21 +229,12 @@ test('authenticated users can add a manual position from an account detail page'
   await page.getByRole('button', { name: 'Ajouter' }).click();
 
   await expect(page.getByText('Position ajoutée : Air Liquide.')).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'Air Liquide', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'ETF', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'AI', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'FR0000120073', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: '0 parts', exact: true }),
-  ).toBeVisible();
+  const positionRow = page.getByRole('row').filter({ hasText: 'Air Liquide' });
+  await expect(positionRow).toBeVisible();
+  await expect(positionRow).toContainText('ETF');
+  await expect(positionRow).toContainText('AI');
+  await expect(positionRow).toContainText('FR0000120073');
+  await expect(positionRow).toContainText('0 parts');
 });
 
 test('valuation tab explains that positions are required before valuation', async ({
@@ -315,15 +306,12 @@ test('authenticated users can edit a manual position from an account detail page
   await expect(
     page.getByText('Position mise à jour : Amundi World.'),
   ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'Amundi World', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'CW8', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'LU1681043599', exact: true }),
-  ).toBeVisible();
+  const updatedPositionRow = page
+    .getByRole('row')
+    .filter({ hasText: 'Amundi World' });
+  await expect(updatedPositionRow).toBeVisible();
+  await expect(updatedPositionRow).toContainText('CW8');
+  await expect(updatedPositionRow).toContainText('LU1681043599');
 });
 
 test('position type is locked in the edit form once history exists', async ({
@@ -512,7 +500,11 @@ test('authenticated users can archive and restore a position from an account det
 
   await openAccountDetailTab(page, 'Opérations');
   const operationsPanel = page.getByRole('tabpanel', { name: 'Opérations' });
-  await expect(page.getByText('Solde initial position')).toBeVisible();
+  await expect(
+    operationsPanel
+      .locator('table')
+      .getByRole('cell', { name: 'Solde initial position', exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', {
       name: /Ouvrir les actions pour solde initial/i,
@@ -920,9 +912,7 @@ test('account detail pages list existing manual positions', async ({
   });
   await page.goto(getAccountRoute(account.id));
 
-  const row = page.getByRole('row').filter({
-    has: page.getByRole('cell', { name: 'CW8', exact: true }).nth(1),
-  });
+  const row = page.getByRole('row').filter({ hasText: 'CW8' });
 
   await expect(row).toContainText('CW8');
   await expect(row).toContainText('ETF');

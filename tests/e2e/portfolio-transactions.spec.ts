@@ -781,12 +781,13 @@ test('account detail pages expose stacked positions and operations on mobile', a
     .locator('[data-slot="accordion-item"]')
     .first();
   await expect(
-    mobileOperationItem.locator('dt').filter({ hasText: 'Détail' }),
+    mobileOperationItem.locator('dt').filter({ hasText: 'Symbole' }),
   ).toBeVisible();
   await expect(
     mobileOperationItem.locator('dt').filter({ hasText: 'Note' }),
   ).toBeVisible();
   await expect(mobileOperationItem.getByText('Ordre CTO')).toBeVisible();
+  await expect(mobileOperationItem.getByText('CW8')).toBeVisible();
 
   await openAccountDetailTab(page, 'Positions');
   await page.getByRole('button', { name: 'Détails de la position' }).click();

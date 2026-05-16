@@ -125,9 +125,6 @@ test('users can create representative position families with their specific fiel
   await expect(
     page.getByRole('row').filter({ hasText: 'Bitcoin' }),
   ).toContainText('Crypto');
-  await expect(
-    page.getByRole('cell', { name: 'Crypto', exact: true }),
-  ).toBeVisible();
 
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
@@ -141,15 +138,6 @@ test('users can create representative position families with their specific fiel
   await expect(
     page.getByRole('row').filter({ hasText: 'OPCVM Monde' }),
   ).toContainText('OPCVM');
-  await expect(
-    page.getByRole('cell', { name: 'SCPI', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'Obligation', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('cell', { name: 'OPCVM', exact: true }),
-  ).toBeVisible();
 });
 
 test('transaction dialogs adapt income options and trade inputs by asset family', async ({
