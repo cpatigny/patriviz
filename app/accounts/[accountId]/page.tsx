@@ -1,6 +1,6 @@
 ﻿import { ArrowLeft, Building2, CalendarDays } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -29,10 +29,7 @@ import {
   getAccountDetailDescription,
 } from './_components/account-detail-formatters';
 import { AccountSummaryCards } from './_components/account-summary-cards';
-import {
-  AccountFiscalCardFallback,
-  AccountFiscalCardServer,
-} from './_tax/account-fiscal-card-server';
+import { AccountFiscalCardServer } from './_tax/account-fiscal-card-server';
 import { loadAccountDetailServerData } from './_services/account-detail-server-data';
 
 type AccountDetailPageProps = {
@@ -198,15 +195,12 @@ export default async function AccountDetailPage({
           positions={accountDetailData.positions}
           transactionKindOptions={accountDetailData.transactionKindOptions}
           fiscalCard={
-            <Suspense fallback={<AccountFiscalCardFallback />}>
-              <AccountFiscalCardServer
-                account={account}
-                positions={accountDetailData.positionShells}
-                profileId={currentProfile.profile.id}
-                readOnly={account.isArchived}
-                taxLots={accountDetailData.taxLots}
-              />
-            </Suspense>
+            <AccountFiscalCardServer
+              account={account}
+              positions={accountDetailData.positionShells}
+              readOnly={account.isArchived}
+              taxLots={accountDetailData.taxLots}
+            />
           }
           transactionHistory={accountDetailData.transactionHistory}
           valuationCoverageByDate={accountDetailData.valuationCoverageByDate}

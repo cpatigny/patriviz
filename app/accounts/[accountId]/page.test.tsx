@@ -345,6 +345,9 @@ describe('AccountDetailPage', () => {
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
     ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
+      listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
     expect(mockAccountDetailContent).toHaveBeenCalledWith(
       expect.objectContaining({
         transactionHistory: expect.objectContaining({
