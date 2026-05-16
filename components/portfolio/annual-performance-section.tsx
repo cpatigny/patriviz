@@ -228,7 +228,7 @@ function AnnualPerformanceMobileRow({
           <CarriedValueHelp />
         ) : null}
       </div>
-      <dl className="mt-4 grid gap-3 text-sm">
+      <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
         <AnnualPerformanceMobileMetric
           label="Performance estimée"
           value={<PerformanceCell row={row} />}
@@ -257,7 +257,7 @@ function AnnualPerformanceMobileMetric({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+    <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
       <dt className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
         {label}
         {help}

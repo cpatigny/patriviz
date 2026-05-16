@@ -2,7 +2,7 @@
  * @fileoverview Valuation tab UI for the account detail route.
  */
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
@@ -52,7 +52,6 @@ import {
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
-import { MobileDataRow } from './mobile-data-row';
 import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
 type ValuationHistorySectionProps = {
@@ -361,16 +360,25 @@ export function ValuationHistorySection({
                         ) : null}
                       </AccountHistoryGroupHeader>
 
-                      <div className="divide-y divide-border">
+                      <div className="space-y-2">
                         {group.snapshots.map((snapshot) => (
                           <article
                             key={snapshot.id}
-                            className="space-y-3 px-5 py-4"
+                            className="space-y-4 bg-app-surface-raised px-4 py-4"
                           >
                             <div className="flex items-start justify-between gap-4">
                               <div className="min-w-0 space-y-1">
                                 <p className="text-sm font-medium text-white">
                                   {snapshot.positionLabel}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                  {formatDate(snapshot.valuedAt)}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                  {getValuationSnapshotMetadata(
+                                    accountKind,
+                                    snapshot,
+                                  )}
                                 </p>
                                 {isLinkedToArchivedPosition(
                                   snapshot,
@@ -381,45 +389,34 @@ export function ValuationHistorySection({
                                   />
                                 ) : null}
                               </div>
-                              <p className="shrink-0 text-right font-mono text-sm font-medium tabular-nums text-white">
-                                {formatCurrency(snapshot.value, currency)}
-                              </p>
+                              <div className="flex shrink-0 flex-col items-end gap-2">
+                                <p className="text-right font-mono text-sm font-medium tabular-nums text-white">
+                                  {formatCurrency(snapshot.value, currency)}
+                                </p>
+                              </div>
                             </div>
 
-                            <dl className="space-y-3">
-                              <div className="text-sm text-muted-foreground">
-                                {getValuationSnapshotMetadata(
-                                  accountKind,
-                                  snapshot,
-                                )}
-                              </div>
-                              {snapshot.positionSymbol ? (
-                                <MobileDataRow
-                                  label="Symbole"
+                            {!readOnly &&
+                            !isLinkedToArchivedPosition(
+                              snapshot,
+                              activePositionIds,
+                            ) ? (
+                              <dl className="grid gap-3 border-t border-border/60 pt-3 text-sm">
+                                <ValuationMobileMetricRow
+                                  label="Actions"
                                   value={
-                                    <span className="text-sm text-muted-foreground">
-                                      {snapshot.positionSymbol}
-                                    </span>
+                                    <PortfolioValuationRowActions
+                                      accountId={accountId}
+                                      accountKind={accountKind}
+                                      layout="inline"
+                                      onValuationDeleted={onValuationDeleted}
+                                      onValuationUpdated={onValuationUpdated}
+                                      snapshot={snapshot}
+                                    />
                                   }
                                 />
-                              ) : null}
-                              {!readOnly &&
-                              !isLinkedToArchivedPosition(
-                                snapshot,
-                                activePositionIds,
-                              ) ? (
-                                <div>
-                                  <PortfolioValuationRowActions
-                                    accountId={accountId}
-                                    accountKind={accountKind}
-                                    layout="inline"
-                                    onValuationDeleted={onValuationDeleted}
-                                    onValuationUpdated={onValuationUpdated}
-                                    snapshot={snapshot}
-                                  />
-                                </div>
-                              ) : null}
-                            </dl>
+                              </dl>
+                            ) : null}
                           </article>
                         ))}
                       </div>
@@ -522,6 +519,21 @@ function getValuationSnapshotMetadata(
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function ValuationMobileMetricRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <dt className="min-w-0 text-muted-foreground">{label}</dt>
+      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+    </div>
+  );
 }
 
 function getValuationGroupDescription(

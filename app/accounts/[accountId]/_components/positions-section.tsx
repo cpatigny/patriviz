@@ -423,8 +423,8 @@ function PositionGroupEntries({
 }) {
   return (
     <>
-      <div className="overflow-hidden rounded-[1.5rem] border border-border bg-card min-[70rem]:hidden">
-        <Accordion multiple className="w-full">
+      <div className="min-[70rem]:hidden">
+        <Accordion multiple className="gap-3">
           {positions.map((position) => (
             <PositionMobileAccordionItem
               key={position.id}
@@ -931,57 +931,66 @@ function PositionMobileAccordionItem({
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
   return (
-    <AccordionItem value={position.id} className="border-border px-5 py-4">
-      <div className="space-y-3">
-        <div className="min-w-0 space-y-1">
-          <h3 className="text-base font-medium text-white">{position.label}</h3>
-          <PositionTypeMetadata position={position} currency={currency} />
-          <PositionArchiveHint
-            archived={archived}
+    <AccordionItem
+      value={position.id}
+      className="overflow-hidden rounded-xl border border-border bg-card px-4 py-4 not-last:border-b-border"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="text-base font-medium text-white">
+              {position.label}
+            </h3>
+            <PositionTypeMetadata position={position} currency={currency} />
+            <PositionArchiveHint
+              archived={archived}
+              position={position}
+              readOnly={readOnly}
+              subjectCopy={subjectCopy}
+            />
+          </div>
+          {readOnly || singleBalance ? null : (
+            <div className="shrink-0">
+              {archived ? (
+                <ArchivePortfolioPositionButton
+                  accountId={accountId}
+                  archived
+                  onPositionUpdated={onPositionUpdated}
+                  positionId={position.id}
+                  positionLabel={position.label}
+                />
+              ) : (
+                <PortfolioPositionRowActions
+                  accountId={accountId}
+                  accountKind={accountKind}
+                  onPositionDeleted={onPositionDeleted}
+                  onPositionUpdated={onPositionUpdated}
+                  onTransactionCreated={onTransactionCreated}
+                  position={position}
+                  positions={positions}
+                  showManagementActions={false}
+                  showTransactionShortcuts
+                />
+              )}
+            </div>
+          )}
+        </div>
+        <div className="border-t border-border/60 pt-3">
+          <MobilePositionMetrics
+            currency={currency}
+            latestValuation={latestValuation}
+            metrics={metrics}
             position={position}
-            readOnly={readOnly}
+            singleBalance={singleBalance}
             subjectCopy={subjectCopy}
           />
         </div>
-        <MobilePositionMetrics
-          currency={currency}
-          latestValuation={latestValuation}
-          metrics={metrics}
-          position={position}
-          singleBalance={singleBalance}
-          subjectCopy={subjectCopy}
-        />
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-4">
+      <div className="mt-4 border-t border-border/60 pt-3">
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
           {`Détails ${subjectCopy.singular === 'position' ? 'de la' : 'du'} ${subjectCopy.singular}`}
         </AccordionTrigger>
-        {readOnly || singleBalance ? null : (
-          <div className="shrink-0">
-            {archived ? (
-              <ArchivePortfolioPositionButton
-                accountId={accountId}
-                archived
-                onPositionUpdated={onPositionUpdated}
-                positionId={position.id}
-                positionLabel={position.label}
-              />
-            ) : (
-              <PortfolioPositionRowActions
-                accountId={accountId}
-                accountKind={accountKind}
-                onPositionDeleted={onPositionDeleted}
-                onPositionUpdated={onPositionUpdated}
-                onTransactionCreated={onTransactionCreated}
-                position={position}
-                positions={positions}
-                showManagementActions={false}
-                showTransactionShortcuts
-              />
-            )}
-          </div>
-        )}
       </div>
 
       <AccordionContent className="pt-4">
@@ -1067,15 +1076,13 @@ function MobilePositionMetrics({
     : getPositionValuedHelp(subjectCopy.singular);
 
   return (
-    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-muted/30 p-3">
+    <dl className="grid gap-3 text-sm">
       <MobileMetricBlock
-        align="left"
         description={followedHelp}
         label={followedLabel}
         value={formatPositionFollowedValue(position, currency)}
       />
       <MobileMetricBlock
-        align="right"
         description={valuedHelp}
         label={valuedLabel}
         value={
@@ -1094,28 +1101,24 @@ function MobilePositionMetrics({
         }
       />
       <MobileMetricBlock
-        align="left"
         description={POSITION_WEIGHT_HELP}
         indicator="Poids"
         label="Poids"
         value={formatPositionWeight(metrics)}
       />
       <MobileMetricBlock
-        align="right"
         description={POSITION_AVERAGE_COST_HELP}
         indicator="PRU"
         label="PRU"
         value={formatPositionAverageCost(metrics, currency)}
       />
       <MobileMetricBlock
-        align="left"
         description={POSITION_TWR_HELP}
         indicator="TWR"
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
       <MobileMetricBlock
-        align="right"
         description={POSITION_IRR_HELP}
         indicator="TRI"
         label="TRI annualisé"
@@ -1137,26 +1140,19 @@ function MobilePositionMetrics({
 }
 
 function MobileMetricBlock({
-  align,
   description,
   indicator,
   label,
   value,
 }: {
-  align: 'left' | 'right';
   description: string;
   indicator?: 'Poids' | 'PRU' | 'TWR' | 'TRI';
   label: string;
   value: ReactNode;
 }) {
   return (
-    <div className={cn('min-w-0 space-y-1', align === 'right' && 'text-right')}>
-      <dt
-        className={cn(
-          'inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground',
-          align === 'right' && 'justify-end',
-        )}
-      >
+    <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <dt className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <span>{label}</span>
         {indicator ? (
           <IndicatorHelpTrigger label={indicator} />
@@ -1164,7 +1160,7 @@ function MobileMetricBlock({
           <ResponsiveHelp label={label} description={description} />
         )}
       </dt>
-      <dd className="text-sm font-medium text-white">{value}</dd>
+      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
     </div>
   );
 }

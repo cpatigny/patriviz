@@ -105,6 +105,29 @@ describe('TransactionsSection', () => {
     expect(document.body).toHaveTextContent('1,50 €');
   });
 
+  it('moves mobile-only operation notes into the operation details disclosure', () => {
+    render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '500.00',
+            description: 'Versement mensuel',
+            id: 'transaction-cash-deposit',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: /D.tails de l.op.ration/i }),
+    ).toBeVisible();
+    expect(document.body).toHaveTextContent('Versement mensuel');
+  });
+
   it('uses asset-family income wording in transaction history', () => {
     render(
       <TransactionsSection

@@ -2,6 +2,8 @@
  * @fileoverview Transaction tab UI for the account detail route.
  */
 
+import type { ReactNode } from 'react';
+
 import {
   Accordion,
   AccordionContent,
@@ -60,7 +62,6 @@ import {
   getAccountDetailSubjectCopy,
   getTransactionsEmptyDescription,
 } from './account-detail-copy';
-import { MobileDataRow } from './mobile-data-row';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 
 type TransactionsSectionProps = {
@@ -185,7 +186,7 @@ export function TransactionsSection({
                       )}
                     />
 
-                    <Accordion multiple className="w-full">
+                    <Accordion multiple className="gap-2">
                       {monthlyTransactions.map((transaction) => (
                         <TransactionMobileAccordionItem
                           accountId={accountId}
@@ -452,29 +453,32 @@ function TransactionMobileAccordionItem({
     transaction,
   );
   const note = transaction.description?.trim() || null;
+  const secondaryLabel = getVisibleTransactionMobileSecondaryLabel(
+    transaction,
+    summaryLabel,
+    note,
+  );
   const isArchivedLinkedTransaction = isLinkedToArchivedPosition(
     transaction,
     activePositionIds,
   );
   const showsActions = !readOnly && !isArchivedLinkedTransaction;
-  const showsDetailDisclosure = shouldShowTransactionDetailDisclosure(
-    transaction,
-    summaryLabel,
-    note,
-  );
+  const showsDetailDisclosure =
+    shouldShowTransactionDetailDisclosure(transaction);
 
   return (
-    <AccordionItem value={transaction.id} className="border-border px-5 py-4">
+    <AccordionItem
+      value={transaction.id}
+      className="bg-app-surface-raised px-4 py-4 not-last:border-b-0"
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium text-white">{summaryHeading}</p>
           <p className="text-sm text-muted-foreground">
             {formatDate(transaction.executedAt)}
           </p>
-          {summaryLabel &&
-          summaryLabel !== transaction.assetLabel &&
-          summaryLabel !== note ? (
-            <p className="pt-1 text-sm text-muted-foreground">{summaryLabel}</p>
+          {secondaryLabel ? (
+            <p className="text-sm text-muted-foreground">{secondaryLabel}</p>
           ) : null}
           {isArchivedLinkedTransaction ? (
             <p className="pt-1 text-xs font-medium uppercase tracking-[0.12em] text-app-warning-text">
@@ -493,62 +497,122 @@ function TransactionMobileAccordionItem({
         </div>
       </div>
 
-      <AccordionTrigger className="mt-3 w-full rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-        Détails de l’opération
-      </AccordionTrigger>
-      <AccordionContent className="pt-4">
-        <dl className="space-y-3">
-          {showsDetailDisclosure ? (
-            <MobileDataRow
-              label="Détail"
-              value={
-                <TransactionDetailCell
-                  accountKind={accountKind}
-                  isLinkedToArchivedPosition={isArchivedLinkedTransaction}
-                  transaction={transaction}
-                  hidePrimaryLabel={Boolean(transaction.assetLabel)}
-                />
-              }
+      <TransactionMobileVisibleRows
+        accountId={accountId}
+        accountKind={accountKind}
+        positions={positions}
+        showsActions={showsActions}
+        transaction={transaction}
+        onTransactionDeleted={onTransactionDeleted}
+        onTransactionUpdated={onTransactionUpdated}
+      />
+
+      {showsDetailDisclosure ? (
+        <>
+          <div className="mt-4 border-t border-border/60 pt-3">
+            <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
+              Détails de l’opération
+            </AccordionTrigger>
+          </div>
+          <AccordionContent className="pt-4">
+            <TransactionDetailCell
+              accountKind={accountKind}
+              isLinkedToArchivedPosition={isArchivedLinkedTransaction}
+              transaction={transaction}
+              hidePrimaryLabel={Boolean(transaction.assetLabel)}
             />
-          ) : null}
-          {note ? (
-            <MobileDataRow
-              label="Note"
-              value={
-                <span className="text-sm text-muted-foreground">{note}</span>
-              }
-            />
-          ) : null}
-          {showsActions ? (
-            <MobileDataRow
-              label="Actions"
-              value={
-                <PortfolioTransactionRowActions
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  layout="inline"
-                  onTransactionDeleted={onTransactionDeleted}
-                  onTransactionUpdated={onTransactionUpdated}
-                  positions={positions}
-                  transaction={transaction}
-                />
-              }
-            />
-          ) : null}
-        </dl>
-      </AccordionContent>
+          </AccordionContent>
+        </>
+      ) : null}
     </AccordionItem>
+  );
+}
+
+function TransactionMobileVisibleRows({
+  accountId,
+  accountKind,
+  positions,
+  showsActions,
+  transaction,
+  onTransactionDeleted,
+  onTransactionUpdated,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
+  onTransactionUpdated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  showsActions: boolean;
+  transaction: PortfolioTransactionSummary;
+}) {
+  if (!showsActions) {
+    return null;
+  }
+
+  return (
+    <dl className="mt-4 grid gap-3 border-t border-border/60 pt-3 text-sm">
+      {showsActions ? (
+        <MobileMetricRow
+          label="Actions"
+          value={
+            <PortfolioTransactionRowActions
+              accountId={accountId}
+              accountKind={accountKind}
+              layout="inline"
+              onTransactionDeleted={onTransactionDeleted}
+              onTransactionUpdated={onTransactionUpdated}
+              positions={positions}
+              transaction={transaction}
+            />
+          }
+        />
+      ) : null}
+    </dl>
   );
 }
 
 function shouldShowTransactionDetailDisclosure(
   transaction: PortfolioTransactionSummary,
+) {
+  const note = transaction.description?.trim();
+
+  return (
+    Boolean(note) ||
+    (isPositionValuationTransaction(transaction) &&
+      getTransactionDetailMetadataItems(transaction).length > 0)
+  );
+}
+
+function getVisibleTransactionMobileSecondaryLabel(
+  transaction: PortfolioTransactionSummary,
   summaryLabel: string | null,
   note: string | null,
 ) {
+  if (
+    summaryLabel &&
+    summaryLabel !== transaction.assetLabel &&
+    summaryLabel !== note
+  ) {
+    return summaryLabel;
+  }
+
+  return null;
+}
+
+function MobileMetricRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: ReactNode;
+}) {
   return (
-    isPositionValuationTransaction(transaction) ||
-    (summaryLabel !== null && summaryLabel !== note)
+    <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <dt className="min-w-0 text-muted-foreground">{label}</dt>
+      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+    </div>
   );
 }
 
@@ -681,6 +745,7 @@ function getTransactionDetailMetadataItems(
   transaction: PortfolioTransactionSummary,
 ) {
   return [
+    createTransactionMetadataItem('Note', transaction.description?.trim()),
     createTransactionMetadataItem('Symbole', transaction.assetSymbol),
     getPositionOpeningQuantityMetadataItem(transaction),
     ...getTransactionQuantityAndPriceMetadataItems(transaction),
