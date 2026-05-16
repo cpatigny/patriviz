@@ -27,6 +27,9 @@ export type PortfolioTransactionSummaryWithAccountId =
     portfolioAccountId: string;
   };
 
+export type PortfolioCalculationTransactionSummaryWithAccountId =
+  PortfolioTransactionSummaryWithAccountId;
+
 export type PortfolioTransactionPageFilters = {
   endDate?: string | undefined;
   kind?: PortfolioTransactionKind | undefined;
@@ -227,6 +230,41 @@ export async function listPrismaPortfolioTransactionsByProfileId(
     ...mapPortfolioTransactionRecord(transaction),
     portfolioAccountId: transaction.portfolioAccountId,
   }));
+}
+
+/**
+ * Lists the narrower transaction ledger shape needed by portfolio calculations
+ * across all active accounts owned by one profile.
+ *
+ * @param profileId Identifier of the profile whose active account calculation
+ * ledgers should be listed.
+ * @returns Transaction rows with display-only fields normalized to null.
+ */
+export async function listPrismaPortfolioCalculationTransactionsByProfileId(
+  profileId: string,
+): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      kind: true,
+      portfolioAccountId: true,
+      portfolioPositionId: true,
+      amount: true,
+      assetType: true,
+      quantity: true,
+      feeAmount: true,
+      executedAt: true,
+      createdAt: true,
+    },
+  });
+
+  return transactions.map(mapPortfolioCalculationTransactionRecord);
 }
 
 /**
@@ -802,5 +840,39 @@ function mapPortfolioTransactionRecord(
     feeAmount: transaction.feeAmount?.toString() ?? null,
     quantity: transaction.quantity?.toString() ?? null,
     unitPrice: transaction.unitPrice?.toString() ?? null,
+  };
+}
+
+function mapPortfolioCalculationTransactionRecord(transaction: {
+  amount: { toString(): string };
+  assetType: PortfolioTransactionSummary['assetType'];
+  createdAt: Date;
+  executedAt: Date;
+  feeAmount: { toString(): string } | null;
+  id: string;
+  kind: PortfolioTransactionKind;
+  portfolioAccountId: string;
+  portfolioPositionId: string | null;
+  quantity: { toString(): string } | null;
+}): PortfolioCalculationTransactionSummaryWithAccountId {
+  return {
+    id: transaction.id,
+    amount: transaction.amount.toString(),
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: transaction.assetType,
+    createdAt: transaction.createdAt,
+    currency: 'EUR',
+    description: null,
+    executedAt: transaction.executedAt,
+    feeAmount: transaction.feeAmount?.toString() ?? null,
+    kind: transaction.kind,
+    portfolioAccountId: transaction.portfolioAccountId,
+    portfolioPositionId: transaction.portfolioPositionId,
+    quantity: transaction.quantity?.toString() ?? null,
+    transactionGroupId: null,
+    unitPrice: null,
+    updatedAt: transaction.createdAt,
   };
 }

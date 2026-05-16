@@ -12,7 +12,7 @@ const countPrismaPortfolioAccountsDeletionBlockingDataMock =
   jest.fn<(accounts: readonly unknown[]) => Promise<Map<string, number>>>();
 const listPrismaPortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
-const listPrismaPortfolioTransactionsByProfileIdMock =
+const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
@@ -90,8 +90,8 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
-  listPrismaPortfolioTransactionsByProfileId:
-    listPrismaPortfolioTransactionsByProfileIdMock,
+  listPrismaPortfolioCalculationTransactionsByProfileId:
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
@@ -139,7 +139,9 @@ describe('AccountsPage', () => {
       new Map(),
     );
     listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
-    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([]);
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
@@ -230,12 +232,14 @@ describe('AccountsPage', () => {
         portfolioAccountId: 'account-pea',
       },
     ]);
-    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
-      {
-        id: 'transaction-1',
-        portfolioAccountId: 'account-pea',
-      },
-    ]);
+    listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          id: 'transaction-1',
+          portfolioAccountId: 'account-pea',
+        },
+      ],
+    );
     listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
       {
         id: 'valuation-1',
