@@ -29,7 +29,6 @@ import {
   type PortfolioTaxProfile,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
-import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import {
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
@@ -79,9 +78,6 @@ export type AccountDetailServerData = {
     : never;
   positions: PortfolioPositionHoldingSummary[];
   positionShells: PortfolioPositionSummary[];
-  taxImportBatches: Awaited<
-    ReturnType<typeof listPrismaPortfolioTaxImportBatchesByAccountIdForProfile>
-  >;
   taxLots: PortfolioTaxLotSummary[];
   taxProfile: PortfolioTaxProfile;
   transactionHistory: {
@@ -130,7 +126,6 @@ export async function loadAccountDetailServerData({
     valuationSnapshots,
     valuationSnapshotGroupPage,
     taxLots,
-    taxImportBatches,
   ] = await Promise.all([
     listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
     listPrismaPortfolioTransactionsByAccountIdForProfile(
@@ -172,10 +167,6 @@ export async function loadAccountDetailServerData({
       profileId: profile.id,
     }),
     listPrismaPortfolioTaxLotsByAccountIdForProfile({
-      accountId: account.id,
-      profileId: profile.id,
-    }),
-    listPrismaPortfolioTaxImportBatchesByAccountIdForProfile({
       accountId: account.id,
       profileId: profile.id,
     }),
@@ -281,7 +272,6 @@ export async function loadAccountDetailServerData({
     ),
     positions,
     positionShells,
-    taxImportBatches,
     taxLots,
     taxProfile,
     transactionHistory: {
