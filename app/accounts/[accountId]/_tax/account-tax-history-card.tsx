@@ -228,15 +228,23 @@ function LazyAccountTaxImportAccordion({
       ? importBatchState.importBatches
       : EMPTY_IMPORT_BATCHES;
 
-  function loadImportBatchesIfNeeded() {
-    if (importBatchState?.status === 'success') {
+  function loadImportBatchesIfNeeded({ force = false } = {}) {
+    if (!force && importBatchState?.status === 'success') {
       return;
     }
 
     startLoadingImportBatches(() => {
       void loadPortfolioTaxImportBatchesAction({
         accountId: account.id,
-      }).then(setImportBatchState);
+      })
+        .then(setImportBatchState)
+        .catch(() =>
+          setImportBatchState({
+            message:
+              'Les imports fiscaux de ce compte ne sont pas accessibles.',
+            status: 'error',
+          }),
+        );
     });
   }
 
@@ -247,7 +255,7 @@ function LazyAccountTaxImportAccordion({
     >
       <AccordionTrigger
         className="py-3 hover:no-underline"
-        onClick={loadImportBatchesIfNeeded}
+        onClick={() => loadImportBatchesIfNeeded()}
       >
         <span className="flex flex-col gap-1">
           <span>Importer un fichier</span>
@@ -268,6 +276,7 @@ function LazyAccountTaxImportAccordion({
           <AccountTaxImportContent
             account={account}
             importBatches={currentImportBatches}
+            onImportStaged={() => loadImportBatchesIfNeeded({ force: true })}
             readOnly={readOnly}
           />
         )}

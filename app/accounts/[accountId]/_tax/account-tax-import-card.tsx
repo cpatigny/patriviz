@@ -55,6 +55,7 @@ const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
 type AccountTaxImportCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
   importBatches: readonly PortfolioTaxImportBatchWithRows[];
+  onImportStaged?: (() => void) | undefined;
   readOnly: boolean;
 };
 
@@ -112,6 +113,7 @@ export function AccountTaxImportCard({
 export function AccountTaxImportContent({
   account,
   importBatches,
+  onImportStaged,
   readOnly,
   showHeader = false,
 }: AccountTaxImportCardProps & {
@@ -138,7 +140,11 @@ export function AccountTaxImportContent({
       )}
 
       {readOnly ? null : (
-        <TaxImportForm accountId={account.id} config={config} />
+        <TaxImportForm
+          accountId={account.id}
+          config={config}
+          onImportStaged={onImportStaged}
+        />
       )}
 
       <TaxImportBatchList
@@ -153,9 +159,11 @@ export function AccountTaxImportContent({
 function TaxImportForm({
   accountId,
   config,
+  onImportStaged,
 }: {
   accountId: string;
   config: TaxImportConfig;
+  onImportStaged?: (() => void) | undefined;
 }) {
   const [fileName, setFileName] = useState('');
   const [csvText, setCsvText] = useState('');
@@ -175,6 +183,7 @@ function TaxImportForm({
         setCsvText('');
         setFileName('');
       });
+      onImportStaged?.();
     },
   });
 

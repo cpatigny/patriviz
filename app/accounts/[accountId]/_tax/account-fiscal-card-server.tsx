@@ -5,6 +5,7 @@
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import type {
   PortfolioAccountSummary,
   PortfolioPositionSummary,
@@ -16,6 +17,7 @@ import { AccountFiscalCard } from './account-fiscal-card';
 type AccountFiscalCardServerProps = {
   account: PortfolioAccountSummary;
   positions: readonly PortfolioPositionSummary[];
+  profileId: string;
   readOnly: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
 };
@@ -29,12 +31,20 @@ type AccountFiscalCardServerProps = {
 export async function AccountFiscalCardServer({
   account,
   positions,
+  profileId,
   readOnly,
   taxLots,
 }: AccountFiscalCardServerProps) {
+  const importBatches =
+    await listPrismaPortfolioTaxImportBatchesByAccountIdForProfile({
+      accountId: account.id,
+      profileId,
+    });
+
   return (
     <AccountFiscalCard
       account={account}
+      importBatches={importBatches}
       positions={positions}
       readOnly={readOnly}
       taxLots={taxLots}

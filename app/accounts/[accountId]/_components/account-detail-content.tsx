@@ -105,24 +105,27 @@ export function AccountDetailContent({
   const [positionOverrides, setPositionOverrides] = useState<
     PortfolioPositionHoldingSummary[]
   >([]);
+  const [deletedPositionIds, setDeletedPositionIds] = useState<string[]>([]);
   const localPositions = useMemo(() => {
     const overridesById = new Map(
       positionOverrides.map((position) => [position.id, position]),
     );
-    const serverPositions = positions.map(
-      (position) => overridesById.get(position.id) ?? position,
-    );
+    const deletedIds = new Set(deletedPositionIds);
+    const serverPositions = positions
+      .filter((position) => !deletedIds.has(position.id))
+      .map((position) => overridesById.get(position.id) ?? position);
     const serverPositionIds = new Set(
       serverPositions.map((position) => position.id),
     );
     const localCreatedPositions = createdPositions.filter(
       (createdPosition) =>
+        !deletedIds.has(createdPosition.id) &&
         !serverPositionIds.has(createdPosition.id) &&
         !overridesById.has(createdPosition.id),
     );
 
     return [...serverPositions, ...localCreatedPositions];
-  }, [createdPositions, positionOverrides, positions]);
+  }, [createdPositions, deletedPositionIds, positionOverrides, positions]);
 
   const activePositions = localPositions.filter(
     (position) => !position.isArchived,
@@ -170,6 +173,11 @@ export function AccountDetailContent({
               )
             }
             onPositionDeleted={(positionId) => {
+              setDeletedPositionIds((currentIds) =>
+                currentIds.includes(positionId)
+                  ? currentIds
+                  : [...currentIds, positionId],
+              );
               setCreatedPositions((currentPositions) =>
                 currentPositions.filter(
                   (position) => position.id !== positionId,

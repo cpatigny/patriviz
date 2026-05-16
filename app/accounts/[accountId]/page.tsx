@@ -200,6 +200,7 @@ export default async function AccountDetailPage({
               <AccountFiscalCardServer
                 account={account}
                 positions={accountDetailData.positionShells}
+                profileId={currentProfile.profile.id}
                 readOnly={account.isArchived}
                 taxLots={accountDetailData.taxLots}
               />

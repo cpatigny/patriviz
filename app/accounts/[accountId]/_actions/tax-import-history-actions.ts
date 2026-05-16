@@ -48,7 +48,15 @@ export async function loadPortfolioTaxImportBatchesAction(input: {
     });
 
   return {
-    importBatches,
+    importBatches: serializeTaxImportBatches(importBatches),
     status: 'success',
   };
+}
+
+function serializeTaxImportBatches(
+  importBatches: readonly PortfolioTaxImportBatchWithRows[],
+): PortfolioTaxImportBatchWithRows[] {
+  return JSON.parse(
+    JSON.stringify(importBatches),
+  ) as PortfolioTaxImportBatchWithRows[];
 }
