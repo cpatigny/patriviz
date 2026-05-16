@@ -5,7 +5,6 @@
 import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-performance-section';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
@@ -40,7 +39,6 @@ import {
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   calculateLatestPortfolioPositionValuations,
-  calculatePortfolioAccountValuationTimeline,
   getExpectedPortfolioValuationPositionsAtDate,
 } from '@/lib/portfolio/portfolio-valuations';
 import type {
@@ -62,6 +60,7 @@ import {
   VALUATION_GROUPS_PAGE_SIZE,
   type AccountHistoryQueryState,
 } from '../_components/account-history-query';
+import { buildAccountDetailPerformanceData } from './account-detail-performance-data';
 
 export type AccountDetailServerData = {
   accountCashBalance: string;
@@ -196,12 +195,12 @@ export async function loadAccountDetailServerData({
     }),
   ]);
   const estimatedAt = new Date();
-  const accountValuationTimeline = calculatePortfolioAccountValuationTimeline(
+  const performanceData = buildAccountDetailPerformanceData({
+    accountKind: account.kind,
+    positions: positionShells,
     transactions,
     valuationSnapshots,
-    positionShells,
-    account.kind,
-  );
+  });
   const positions = calculatePortfolioPositionHoldings(
     account.kind,
     positionShells,
@@ -222,7 +221,6 @@ export async function loadAccountDetailServerData({
     taxHouseholdStatus: profile.taxHouseholdStatus,
     taxMarginalIncomeRate: profile.taxMarginalIncomeRate,
   });
-  const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
       accountKind: account.kind,
@@ -238,7 +236,7 @@ export async function loadAccountDetailServerData({
     accountTaxEstimate: calculateAccountTaxEstimateOrNull({
       account,
       estimatedAt,
-      latestAccountValuation,
+      latestAccountValuation: performanceData.latestAccountValuation,
       positionShells,
       taxLots,
       taxProfile,
@@ -263,16 +261,12 @@ export async function loadAccountDetailServerData({
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),
-    accountValuationTimeline,
-    annualPerformanceRows: calculatePortfolioAnnualPerformance(
-      accountValuationTimeline,
-      transactions,
-      { scope: 'account' },
-    ).map(serializeAnnualPerformanceRow),
+    accountValuationTimeline: performanceData.accountValuationTimeline,
+    annualPerformanceRows: performanceData.annualPerformanceRows,
     estimatedAt,
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
-    latestAccountValuation,
+    latestAccountValuation: performanceData.latestAccountValuation,
     latestPositionValuations,
     positionMetrics: Array.from(
       calculatePortfolioPositionMetrics({
@@ -370,18 +364,6 @@ function calculateAccountTaxEstimateOrNull({
     transactions,
     valuationSnapshots,
   });
-}
-
-function serializeAnnualPerformanceRow(
-  row: ReturnType<typeof calculatePortfolioAnnualPerformance>[number],
-): AnnualPerformanceSectionRow {
-  return {
-    ...row,
-    endValue: row.endValue?.toString() ?? null,
-    gainLossAmount: row.gainLossAmount?.toString() ?? null,
-    netContributionsAmount: row.netContributionsAmount.toString(),
-    startValue: row.startValue?.toString() ?? null,
-  };
 }
 
 function getTransactionKindFilterOptions(
