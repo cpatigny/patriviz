@@ -55,6 +55,7 @@ type AnnualPerformanceSectionProps = {
   cardLabel?: string;
   currency: string;
   description?: string;
+  loading?: boolean;
   rows: readonly AnnualPerformanceSectionRow[];
   scope: 'account' | 'portfolio' | 'position';
   title?: string;
@@ -76,6 +77,7 @@ const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
 export function AnnualPerformanceSection({
   cardLabel = 'Performance',
   currency,
+  loading = false,
   description = 'Performance estimée en %, gain ou perte en euros, et apports nets par année civile.',
   rows,
   scope,
@@ -107,7 +109,9 @@ export function AnnualPerformanceSection({
           </div>
         </CardHeader>
 
-        {rows.length > 0 ? (
+        {loading ? (
+          <AnnualPerformanceLoadingState />
+        ) : rows.length > 0 ? (
           <div className="mt-5 space-y-3 md:hidden">
             {rows.map((row) => (
               <AnnualPerformanceMobileRow
@@ -119,7 +123,7 @@ export function AnnualPerformanceSection({
           </div>
         ) : null}
 
-        {rows.length > 0 ? (
+        {loading ? null : rows.length > 0 ? (
           <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
             <Table
               containerClassName="overflow-visible rounded-none border-0 bg-transparent"
@@ -195,6 +199,16 @@ export function AnnualPerformanceSection({
         )}
       </div>
     </section>
+  );
+}
+
+function AnnualPerformanceLoadingState() {
+  return (
+    <div className="mt-5 rounded-xl border border-border bg-muted/30 px-4 py-5">
+      <p className="animate-pulse text-sm leading-6 text-muted-foreground">
+        Chargement de la performance annuelle...
+      </p>
+    </div>
   );
 }
 

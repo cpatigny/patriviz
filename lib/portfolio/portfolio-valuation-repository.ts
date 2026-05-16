@@ -75,6 +75,34 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
 }
 
 /**
+ * Lists valuation snapshots for one position inside a profile-owned account.
+ *
+ * @param input Scoped profile, account, and position identifiers.
+ * @returns Persisted valuation snapshots enriched with position metadata.
+ */
+export async function listPrismaPortfolioValuationSnapshotsByPositionIdForProfileAndAccount(input: {
+  accountId: string;
+  positionId: string;
+  profileId: string;
+}): Promise<PortfolioValuationSnapshotSummary[]> {
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPositionId: input.positionId,
+      portfolioPosition: {
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: portfolioValuationSnapshotSelect,
+  });
+
+  return snapshots.map(mapPortfolioValuationSnapshotRecord);
+}
+
+/**
  * Lists one filtered valuation history page, paginated by valuation date.
  *
  * @param input Account scope, filters, and group pagination settings.

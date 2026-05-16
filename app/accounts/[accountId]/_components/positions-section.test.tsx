@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from '@jest/globals';
+import { beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
@@ -13,6 +13,22 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { PositionsSection } from './positions-section';
+import {
+  loadPortfolioPositionAnalysisAction,
+  type PortfolioPositionAnalysisActionResult,
+} from '../_actions/position-analysis-actions';
+
+jest.mock('../_actions/position-analysis-actions', () => ({
+  loadPortfolioPositionAnalysisAction: jest.fn(),
+}));
+
+const mockLoadPortfolioPositionAnalysisAction =
+  loadPortfolioPositionAnalysisAction as jest.MockedFunction<
+    (input: {
+      accountId: string;
+      positionId: string;
+    }) => Promise<PortfolioPositionAnalysisActionResult>
+  >;
 
 jest.mock('./account-position-valuation-chart', () => ({
   AccountPositionValuationChart: () => (
@@ -46,6 +62,10 @@ describe('PositionsSection', () => {
         removeListener: jest.fn(),
       })),
     });
+  });
+
+  beforeEach(() => {
+    mockLoadPortfolioPositionAnalysisAction.mockReset();
   });
 
   it('suggests archiving active positions sold or cleared through history', () => {
@@ -411,6 +431,52 @@ describe('PositionsSection', () => {
   });
 
   it('opens annual performance for one position from the graph action', async () => {
+    const transactions = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2025-06-30T00:00:00.000Z'),
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: positionFixture.id,
+      }),
+    ];
+    const valuationSnapshots = [
+      createValuationSnapshot({
+        id: 'snapshot-start',
+        portfolioPositionId: positionFixture.id,
+        value: '10000.00',
+        valuedAt: new Date('2025-01-01T00:00:00.000Z'),
+      }),
+      createValuationSnapshot({
+        id: 'snapshot-end',
+        portfolioPositionId: positionFixture.id,
+        value: '12760.00',
+        valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+      }),
+    ];
+
+    mockLoadPortfolioPositionAnalysisAction.mockResolvedValue({
+      rows: [
+        {
+          endValue: '12760.00',
+          endValuedAt: new Date('2025-12-31T00:00:00.000Z'),
+          gainLossAmount: '1760.00',
+          label: '2025',
+          netContributionsAmount: '1000.00',
+          performanceRate: 0.168,
+          startValue: '10000.00',
+          startValuedAt: new Date('2025-01-01T00:00:00.000Z'),
+          status: 'complete',
+          usesCarriedEndValue: false,
+          usesCarriedStartValue: false,
+          year: 2025,
+        },
+      ],
+      status: 'success',
+      transactions,
+      valuationSnapshots,
+    });
+
     render(
       <PositionsSection
         accountId="account-1"
@@ -419,29 +485,6 @@ describe('PositionsSection', () => {
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[positionFixture]}
-        transactions={[
-          createTransaction({
-            amount: '1000.00',
-            executedAt: new Date('2025-06-30T00:00:00.000Z'),
-            id: 'buy-1',
-            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
-            portfolioPositionId: positionFixture.id,
-          }),
-        ]}
-        valuationSnapshots={[
-          createValuationSnapshot({
-            id: 'snapshot-start',
-            portfolioPositionId: positionFixture.id,
-            value: '10000.00',
-            valuedAt: new Date('2025-01-01T00:00:00.000Z'),
-          }),
-          createValuationSnapshot({
-            id: 'snapshot-end',
-            portfolioPositionId: positionFixture.id,
-            value: '12760.00',
-            valuedAt: new Date('2025-12-31T00:00:00.000Z'),
-          }),
-        ]}
       />,
     );
 
@@ -452,6 +495,10 @@ describe('PositionsSection', () => {
     expect(performanceTrigger).toBeDefined();
     fireEvent.click(performanceTrigger!);
 
+    expect(mockLoadPortfolioPositionAnalysisAction).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      positionId: positionFixture.id,
+    });
     expect(
       await screen.findAllByRole('heading', { name: 'Amundi MSCI World' }),
     ).toHaveLength(1);

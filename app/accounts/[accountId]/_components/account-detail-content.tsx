@@ -148,8 +148,6 @@ export function AccountDetailContent({
             positionMetrics={accountData.positionMetrics}
             positions={accountData.positions}
             readOnly={readOnly}
-            transactions={accountData.transactions}
-            valuationSnapshots={accountData.valuationSnapshots}
             onPositionCreated={accountData.handlePositionCreated}
             onPositionDeleted={accountData.handlePositionDeleted}
             onPositionUpdated={accountData.handlePositionUpdated}

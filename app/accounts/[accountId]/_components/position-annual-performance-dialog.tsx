@@ -5,7 +5,7 @@
  * position/support.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, useTransition, type ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 
 import { BarChart3 } from 'lucide-react';
@@ -47,19 +47,22 @@ import {
   formatMoneyCurrency,
   formatSignedMoneyCurrency,
 } from '@/lib/formatters/money';
-import type { PortfolioAnnualPerformanceSummary } from '@/lib/portfolio/portfolio-annual-performance';
 import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
+import {
+  loadPortfolioPositionAnalysisAction,
+  type PortfolioPositionAnalysisActionResult,
+} from '../_actions/position-analysis-actions';
+
 type PositionAnnualPerformanceDialogProps = {
+  accountId: string;
   currency: string;
+  positionId: string;
   positionLabel: string;
-  rows: readonly PortfolioAnnualPerformanceSummary[];
-  transactions: readonly PortfolioTransactionSummary[];
-  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 };
 
 type PositionValueChartPoint = {
@@ -95,16 +98,26 @@ const COMPACT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
  * @returns An accessible icon trigger plus dialog content.
  */
 export function PositionAnnualPerformanceDialog({
+  accountId,
   currency,
+  positionId,
   positionLabel,
-  rows,
-  transactions,
-  valuationSnapshots,
 }: PositionAnnualPerformanceDialogProps) {
   const triggerLabel = `Analyse de ${positionLabel}`;
+  const [open, setOpen] = useState(false);
+  const [analysis, setAnalysis] =
+    useState<PortfolioPositionAnalysisActionResult | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const rows = analysis?.status === 'success' ? analysis.rows : [];
   const valueChartData = useMemo(
-    () => getPositionValueChartData(valuationSnapshots, transactions),
-    [transactions, valuationSnapshots],
+    () =>
+      analysis?.status === 'success'
+        ? getPositionValueChartData(
+            analysis.valuationSnapshots,
+            analysis.transactions,
+          )
+        : [],
+    [analysis],
   );
   const [selectedTimeRange, setSelectedTimeRange] =
     useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
@@ -128,7 +141,7 @@ export function PositionAnnualPerformanceDialog({
   } satisfies PositionChartRangeSelectorProps;
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <Tooltip>
         <TooltipTrigger
           render={
@@ -162,10 +175,15 @@ export function PositionAnnualPerformanceDialog({
             </div>
           </header>
 
+          {analysis?.status === 'error' ? (
+            <PositionAnalysisError message={analysis.message} />
+          ) : null}
+
           <AnnualPerformanceSection
             cardLabel="Performance annuelle"
             currency={currency}
             description="Synthèse par année civile : performance estimée, gain ou perte en euros, et flux nets propres à cette ligne."
+            loading={isPending && !analysis}
             rows={rows}
             scope="position"
             title="Synthèse par année"
@@ -174,18 +192,35 @@ export function PositionAnnualPerformanceDialog({
             currency={currency}
             data={filteredValueChartData}
             hasSourceData={valueChartData.length > 0}
+            loading={isPending && !analysis}
             rangeSelectorProps={rangeSelectorProps}
           />
           <PositionValueAndInvestmentChart
             currency={currency}
             data={filteredValueChartData}
             hasSourceData={valueChartData.length > 0}
+            loading={isPending && !analysis}
             rangeSelectorProps={rangeSelectorProps}
           />
         </div>
       </DialogContent>
     </Dialog>
   );
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+
+    if (!nextOpen || analysis || isPending) {
+      return;
+    }
+
+    startTransition(() => {
+      void loadPortfolioPositionAnalysisAction({
+        accountId,
+        positionId,
+      }).then(setAnalysis);
+    });
+  }
 }
 
 type PositionChartRangeSelectorProps = {
@@ -199,11 +234,13 @@ function PositionValuationChart({
   currency,
   data,
   hasSourceData,
+  loading,
   rangeSelectorProps,
 }: {
   currency: string;
   data: readonly PositionValueChartPoint[];
   hasSourceData: boolean;
+  loading: boolean;
   rangeSelectorProps: PositionChartRangeSelectorProps;
 }) {
   return (
@@ -215,7 +252,9 @@ function PositionValuationChart({
         title="Évolution de la valorisation"
         description="Suit la valeur enregistrée de cette position ou de ce support dans le temps."
       />
-      {data.length > 0 ? (
+      {loading ? (
+        <PositionValueChartLoadingState />
+      ) : data.length > 0 ? (
         <PositionMoneyLineChart
           config={POSITION_VALUE_CHART_CONFIG}
           currency={currency}
@@ -249,11 +288,13 @@ function PositionValueAndInvestmentChart({
   currency,
   data,
   hasSourceData,
+  loading,
   rangeSelectorProps,
 }: {
   currency: string;
   data: readonly PositionValueChartPoint[];
   hasSourceData: boolean;
+  loading: boolean;
   rangeSelectorProps: PositionChartRangeSelectorProps;
 }) {
   return (
@@ -265,7 +306,9 @@ function PositionValueAndInvestmentChart({
         title="Capital net investi vs valorisation"
         description="Compare la somme nette investie dans cette ligne avec sa valeur enregistrée."
       />
-      {data.length > 0 ? (
+      {loading ? (
+        <PositionValueChartLoadingState />
+      ) : data.length > 0 ? (
         <>
           <PositionMoneyLineChart
             config={POSITION_VALUE_CHART_CONFIG}
@@ -410,6 +453,22 @@ function PositionValueChartEmptyState({
   return (
     <div className="mt-5 flex min-h-[13.75rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
       Ajoutez au moins une valorisation pour afficher ce graphique.
+    </div>
+  );
+}
+
+function PositionAnalysisError({ message }: { message: string }) {
+  return (
+    <div className="rounded-2xl border border-border bg-background/40 px-5 py-5 text-sm text-muted-foreground">
+      {message}
+    </div>
+  );
+}
+
+function PositionValueChartLoadingState() {
+  return (
+    <div className="mt-5 flex min-h-[13.75rem] animate-pulse items-center justify-center rounded-2xl border border-border bg-muted/30 px-6 text-center text-sm text-muted-foreground">
+      Chargement de l&apos;analyse...
     </div>
   );
 }
