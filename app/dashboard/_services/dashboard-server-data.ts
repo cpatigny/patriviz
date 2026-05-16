@@ -24,18 +24,20 @@ import {
   type PortfolioPositionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
-  listPrismaPortfolioTransactionsByProfileId,
-  type PortfolioTransactionSummaryWithAccountId,
+  listPrismaPortfolioCalculationTransactionsByProfileId,
+  type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
   calculatePortfolioIncomeAndFees,
   calculatePortfolioNetCashContributions,
 } from '@/lib/portfolio/portfolio-transactions';
-import { listPrismaPortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
+  type PortfolioCalculationValuationSnapshotSummaryWithAccountId,
+} from '@/lib/portfolio/portfolio-valuation-repository';
 import type {
   PortfolioAccountKind,
   PortfolioTaxLotSummary,
-  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import {
   calculatePortfolioAccountTaxEstimate,
@@ -61,15 +63,10 @@ import {
 import type { DashboardAccountMetricBreakdownRow } from '../_components/account-metric-breakdown';
 import type { DashboardUnrealizedGainLossBreakdownRow } from '../_components/unrealized-gain-loss-account-breakdown';
 
-type PortfolioValuationSnapshotSummaryWithAccountId =
-  PortfolioValuationSnapshotSummary & {
-    portfolioAccountId: string;
-  };
-
 type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
-  | PortfolioTransactionSummaryWithAccountId
-  | PortfolioValuationSnapshotSummaryWithAccountId
+  | PortfolioCalculationTransactionSummaryWithAccountId
+  | PortfolioCalculationValuationSnapshotSummaryWithAccountId
   | PortfolioTaxLotSummary;
 
 export type DashboardServerData = Awaited<
@@ -92,8 +89,8 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   ] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profile.id),
     listPrismaPortfolioPositionsByProfileId(profile.id),
-    listPrismaPortfolioTransactionsByProfileId(profile.id),
-    listPrismaPortfolioValuationSnapshotsByProfileId(profile.id),
+    listPrismaPortfolioCalculationTransactionsByProfileId(profile.id),
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profile.id),
     listPrismaPortfolioTaxLotsByProfileId(profile.id),
   ]);
   const positionsByAccountId = groupByAccountId(allPositions);
@@ -513,7 +510,7 @@ function filterActivePortfolioPositions(
  * @returns Valuations attached to active positions only.
  */
 function filterPortfolioValuationSnapshotsByPositionIds(
-  snapshots: readonly PortfolioValuationSnapshotSummaryWithAccountId[],
+  snapshots: readonly PortfolioCalculationValuationSnapshotSummaryWithAccountId[],
   activePositionIds: ReadonlySet<string>,
 ) {
   return snapshots.filter((snapshot) =>
