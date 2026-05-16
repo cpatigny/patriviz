@@ -251,7 +251,13 @@ describe('AccountDetailPage', () => {
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(
       {
         currentPage: 3,
-        items: [{ id: 'valuation-page-row' }],
+        items: [
+          {
+            id: 'valuation-page-row',
+            portfolioPositionId: 'position-1',
+            valuedAt: new Date('2026-06-30T00:00:00.000Z'),
+          },
+        ],
         pageCount: 5,
         totalCount: 12,
       },
@@ -315,7 +321,9 @@ describe('AccountDetailPage', () => {
         valuationHistory: expect.objectContaining({
           currentPage: 3,
           totalCount: 12,
-          valuationSnapshots: [{ id: 'valuation-page-row' }],
+          valuationSnapshots: [
+            expect.objectContaining({ id: 'valuation-page-row' }),
+          ],
         }),
       }),
     );

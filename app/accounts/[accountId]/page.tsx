@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
+import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-performance-section';
 import { ActionLink } from '@/components/ui/action';
 import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
@@ -18,13 +19,19 @@ import {
   countPrismaPortfolioAccountDeletionBlockingData,
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
+import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import {
   listPrismaPortfolioTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-transaction-repository';
-import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
+import {
+  calculatePortfolioAccountCashBalance,
+  calculatePortfolioPositionHoldings,
+} from '@/lib/portfolio/portfolio-transactions';
 import {
   calculatePortfolioAccountTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
@@ -37,9 +44,14 @@ import {
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-valuation-repository';
-import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
+import {
+  calculateLatestPortfolioPositionValuations,
+  calculatePortfolioAccountValuationTimeline,
+  getExpectedPortfolioValuationPositionsAtDate,
+} from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountDetail,
+  PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioTaxLotSummary,
   PortfolioTransactionKind,
@@ -59,6 +71,7 @@ import {
   ACCOUNT_TRANSACTIONS_PAGE_SIZE,
   ALL_FILTER_VALUES,
   VALUATION_GROUPS_PAGE_SIZE,
+  type AccountHistoryFilterOption,
   parseAccountHistoryQueryStates,
 } from './_components/account-history-query';
 import {
@@ -179,7 +192,18 @@ export default async function AccountDetailPage({
     positionShells,
     account.kind,
   );
-  const latestAccountValuation = accountValuationTimeline[0] ?? null;
+  const positions = calculatePortfolioPositionHoldings(
+    account.kind,
+    positionShells,
+    transactions,
+    valuationSnapshots,
+  );
+  const latestPositionValuations = Array.from(
+    calculateLatestPortfolioPositionValuations(
+      positionShells,
+      valuationSnapshots,
+    ).values(),
+  );
   const taxProfile = createPortfolioTaxProfile({
     taxCapitalLossCarryforwardAmount:
       currentProfile.profile.taxCapitalLossCarryforwardAmount,
@@ -190,6 +214,44 @@ export default async function AccountDetailPage({
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
+  const positionMetrics = Array.from(
+    calculatePortfolioPositionMetrics({
+      accountId: account.id,
+      accountKind: account.kind,
+      accountName: account.name,
+      estimatedAt,
+      openedAt: account.openedAt,
+      perAnnuityStartAge: account.perAnnuityStartAge,
+      perAnnuityType: account.perAnnuityType,
+      perContributionDeductibility: account.perContributionDeductibility,
+      perDeductedContributionShareBps: account.perDeductedContributionShareBps,
+      positions: positionShells,
+      taxExitMode: account.taxExitMode,
+      taxLots,
+      taxProfile,
+      transactions,
+      valuationSnapshots,
+    }).values(),
+  );
+  const annualPerformanceRows = calculatePortfolioAnnualPerformance(
+    accountValuationTimeline,
+    transactions,
+    { scope: 'account' },
+  ).map(serializeAnnualPerformanceRow);
+  const transactionKindOptions = getTransactionKindFilterOptions(
+    account.kind,
+    transactions,
+  );
+  const valuationPositionOptions =
+    getValuationPositionFilterOptions(valuationSnapshots);
+  const valuationCoverageByDate = getValuationCoverageByDate({
+    accountKind: account.kind,
+    positions,
+    transactions,
+    valuationSnapshots,
+    visibleSnapshots: valuationSnapshotGroupPage.items,
+  });
+  const latestAccountValuation = accountValuationTimeline[0] ?? null;
   const accountTaxEstimate = calculateAccountTaxEstimateOrNull({
     account,
     estimatedAt,
@@ -324,9 +386,15 @@ export default async function AccountDetailPage({
         <AccountDetailContent
           accountId={account.id}
           accountKind={account.kind}
-          accountName={account.name}
+          accountValuationTimeline={accountValuationTimeline}
+          annualPerformanceRows={annualPerformanceRows}
           currency={account.currency}
-          estimatedAt={estimatedAt}
+          hasAnyTransactions={transactions.length > 0}
+          hasAnyValuationSnapshots={valuationSnapshots.length > 0}
+          latestPositionValuations={latestPositionValuations}
+          positionMetrics={positionMetrics}
+          positions={positions}
+          transactionKindOptions={transactionKindOptions}
           fiscalCard={
             <AccountFiscalCard
               account={account}
@@ -336,9 +404,6 @@ export default async function AccountDetailPage({
               taxLots={taxLots}
             />
           }
-          initialPositionShells={positionShells}
-          initialTransactions={transactions}
-          initialValuationSnapshots={valuationSnapshots}
           transactionHistory={{
             currentPage: transactionPage.currentPage,
             filters: accountHistoryQuery.transactions.filters,
@@ -346,6 +411,7 @@ export default async function AccountDetailPage({
             totalCount: transactionPage.totalCount,
             transactions: transactionPage.items,
           }}
+          valuationCoverageByDate={valuationCoverageByDate}
           valuationHistory={{
             currentPage: valuationSnapshotGroupPage.currentPage,
             filters: accountHistoryQuery.valuations.filters,
@@ -353,17 +419,8 @@ export default async function AccountDetailPage({
             totalCount: valuationSnapshotGroupPage.totalCount,
             valuationSnapshots: valuationSnapshotGroupPage.items,
           }}
-          openedAt={account.openedAt}
-          perAnnuityStartAge={account.perAnnuityStartAge}
-          perAnnuityType={account.perAnnuityType}
-          perContributionDeductibility={account.perContributionDeductibility}
-          perDeductedContributionShareBps={
-            account.perDeductedContributionShareBps
-          }
+          valuationPositionOptions={valuationPositionOptions}
           readOnly={account.isArchived}
-          taxExitMode={account.taxExitMode}
-          taxLots={taxLots}
-          taxProfile={taxProfile}
         />
       </AppPage>
     </AppShell>
@@ -434,6 +491,120 @@ function calculateAccountTaxEstimateOrNull({
     transactions,
     valuationSnapshots,
   });
+}
+
+function serializeAnnualPerformanceRow(
+  row: ReturnType<typeof calculatePortfolioAnnualPerformance>[number],
+): AnnualPerformanceSectionRow {
+  return {
+    ...row,
+    endValue: row.endValue?.toString() ?? null,
+    gainLossAmount: row.gainLossAmount?.toString() ?? null,
+    netContributionsAmount: row.netContributionsAmount.toString(),
+    startValue: row.startValue?.toString() ?? null,
+  };
+}
+
+function getTransactionKindFilterOptions(
+  accountKind: PortfolioAccountDetail['kind'],
+  transactions: readonly PortfolioTransactionSummary[],
+): AccountHistoryFilterOption[] {
+  const optionsByKind = new Map<string, AccountHistoryFilterOption>();
+
+  for (const transaction of transactions) {
+    if (optionsByKind.has(transaction.kind)) {
+      continue;
+    }
+
+    optionsByKind.set(transaction.kind, {
+      label: getPortfolioTransactionKindDisplayLabel(
+        transaction.kind,
+        transaction.assetType,
+        accountKind,
+      ),
+      value: transaction.kind,
+    });
+  }
+
+  return Array.from(optionsByKind.values());
+}
+
+function getValuationPositionFilterOptions(
+  snapshots: readonly PortfolioValuationSnapshotSummary[],
+): AccountHistoryFilterOption[] {
+  const optionsByPosition = new Map<string, AccountHistoryFilterOption>();
+
+  for (const snapshot of snapshots) {
+    if (optionsByPosition.has(snapshot.portfolioPositionId)) {
+      continue;
+    }
+
+    optionsByPosition.set(snapshot.portfolioPositionId, {
+      label: snapshot.positionSymbol
+        ? `${snapshot.positionLabel} · ${snapshot.positionSymbol}`
+        : snapshot.positionLabel,
+      value: snapshot.portfolioPositionId,
+    });
+  }
+
+  return Array.from(optionsByPosition.values());
+}
+
+function getValuationCoverageByDate({
+  accountKind,
+  positions,
+  transactions,
+  valuationSnapshots,
+  visibleSnapshots,
+}: {
+  accountKind: PortfolioAccountDetail['kind'];
+  positions: readonly PortfolioPositionHoldingSummary[];
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+  visibleSnapshots: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  const coverageByDate: Record<string, PortfolioPositionHoldingSummary[]> = {};
+  const visibleSnapshotsByDate = new Map<
+    string,
+    PortfolioValuationSnapshotSummary[]
+  >();
+
+  for (const snapshot of visibleSnapshots) {
+    const dateKey = getUtcDateKey(snapshot.valuedAt);
+    const snapshotsAtDate = visibleSnapshotsByDate.get(dateKey) ?? [];
+
+    snapshotsAtDate.push(snapshot);
+    visibleSnapshotsByDate.set(dateKey, snapshotsAtDate);
+  }
+
+  for (const [dateKey, snapshotsAtDate] of visibleSnapshotsByDate) {
+    const firstSnapshot = snapshotsAtDate[0];
+
+    if (!firstSnapshot) {
+      continue;
+    }
+
+    const valuedPositionIds = new Set(
+      snapshotsAtDate.map((snapshot) => snapshot.portfolioPositionId),
+    );
+    const expectedPositions = getExpectedPortfolioValuationPositionsAtDate(
+      accountKind,
+      positions,
+      transactions,
+      valuationSnapshots,
+      firstSnapshot.valuedAt,
+    );
+
+    coverageByDate[dateKey] = expectedPositions.filter(
+      (position) => !valuedPositionIds.has(position.id),
+    );
+  }
+
+  return coverageByDate;
+}
+
+function getUtcDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
 }
 
 function parsePortfolioTransactionKind(

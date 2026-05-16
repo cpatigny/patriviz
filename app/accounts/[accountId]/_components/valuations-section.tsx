@@ -35,6 +35,7 @@ import {
   AccountHistoryFiltersBar,
   AccountHistoryPaginationFooter,
   getAccountHistoryPaginationResetKey,
+  hasAccountHistoryActiveFilters,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
   useAccountHistoryUrlControls,
@@ -86,7 +87,11 @@ type ValuationHistorySectionProps = {
   positions: PortfolioPositionHoldingSummary[];
   serverHistory?: ValuationServerHistory | undefined;
   transactions?: PortfolioTransactionSummary[];
-  valuationFilterSource?: PortfolioValuationSnapshotSummary[] | undefined;
+  hasAnyValuationSnapshots?: boolean | undefined;
+  valuationCoverageByDate?:
+    | Record<string, PortfolioPositionHoldingSummary[]>
+    | undefined;
+  valuationPositionOptions?: readonly AccountHistoryFilterOption[] | undefined;
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
@@ -156,10 +161,12 @@ function ValuationHistorySectionView({
   onPositionCreated,
   positions,
   coveragePositions,
+  hasAnyValuationSnapshots,
   transactions = EMPTY_TRANSACTIONS,
   serverHistory,
   serverControls,
-  valuationFilterSource,
+  valuationCoverageByDate,
+  valuationPositionOptions,
   valuationSnapshots,
 }: ValuationHistorySectionProps & {
   serverControls?: ValuationUrlControls | undefined;
@@ -168,7 +175,6 @@ function ValuationHistorySectionView({
   const {
     filteredItems: filteredValuationSnapshots,
     filters,
-    hasActiveFilters,
     resetFilters,
     setFilters,
   } = useAccountHistoryFilters({
@@ -184,11 +190,13 @@ function ValuationHistorySectionView({
         snapshots: filteredValuationSnapshots,
         accountKind,
         transactions,
+        valuationCoverageByDate,
       }),
     [
       accountKind,
       filteredValuationSnapshots,
       transactions,
+      valuationCoverageByDate,
       valuationCoveragePositions,
     ],
   );
@@ -212,6 +220,9 @@ function ValuationHistorySectionView({
     serverHistory,
     valuationGroups,
   });
+  const displayHasActiveFilters = hasAccountHistoryActiveFilters(
+    displayState.filters,
+  );
   const historyHandlers = getValuationHistoryHandlers({
     resetFilters,
     serverControls,
@@ -219,11 +230,11 @@ function ValuationHistorySectionView({
     setCurrentPage,
     setFilters,
   });
-  const valuationPositionOptions = getValuationPositionFilterOptions(
-    valuationFilterSource ?? valuationSnapshots,
-  );
-  const hasAnyValuationSnapshots =
-    (valuationFilterSource ?? valuationSnapshots).length > 0;
+  const visibleValuationPositionOptions =
+    valuationPositionOptions ??
+    getValuationPositionFilterOptions(valuationSnapshots);
+  const showsValuationHistory =
+    hasAnyValuationSnapshots ?? valuationSnapshots.length > 0;
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
@@ -243,7 +254,7 @@ function ValuationHistorySectionView({
 
   return (
     <section className="space-y-4">
-      {hasAnyValuationSnapshots ? (
+      {showsValuationHistory ? (
         <div className="space-y-8">
           <AccountValuationChart
             accountKind={accountKind}
@@ -261,7 +272,7 @@ function ValuationHistorySectionView({
               filters={displayState.filters}
               optionLabel={subjectCopy.positionColumnLabel}
               optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
-              options={valuationPositionOptions}
+              options={visibleValuationPositionOptions}
               searchLabel="Recherche"
               searchPlaceholder={`${subjectCopy.positionColumnLabel}, symbole, type...`}
               onFiltersChange={historyHandlers.setFilters}
@@ -287,7 +298,7 @@ function ValuationHistorySectionView({
                         {shouldShowValuationCoverageNotice(
                           group,
                           readOnly,
-                          hasActiveFilters,
+                          displayHasActiveFilters,
                         ) ? (
                           <ValuationCoverageNotice
                             accountId={accountId}
@@ -418,7 +429,7 @@ function ValuationHistorySectionView({
                         {shouldShowValuationCoverageNotice(
                           group,
                           readOnly,
-                          hasActiveFilters,
+                          displayHasActiveFilters,
                         ) ? (
                           <ValuationCoverageNotice
                             accountId={accountId}
@@ -792,33 +803,41 @@ function getValuationGroups({
   positions,
   snapshots,
   transactions,
+  valuationCoverageByDate,
 }: {
   accountKind: PortfolioAccountKind;
   positions: readonly PortfolioPositionHoldingSummary[];
   snapshots: readonly PortfolioValuationSnapshotSummary[];
   transactions: readonly PortfolioTransactionSummary[];
+  valuationCoverageByDate?:
+    | Record<string, PortfolioPositionHoldingSummary[]>
+    | undefined;
 }) {
   return groupValuationSnapshotsByDate(snapshots).map(
     ([dateKey, datedSnapshots]) => {
       const firstSnapshot = datedSnapshots[0];
-      const expectedPositions = firstSnapshot
-        ? getExpectedPortfolioValuationPositionsAtDate(
-            accountKind,
-            positions,
-            transactions,
-            snapshots,
-            firstSnapshot.valuedAt,
-          )
-        : [];
       const valuedPositionIds = new Set(
         datedSnapshots.map((snapshot) => snapshot.portfolioPositionId),
       );
+      const serverMissingPositions = valuationCoverageByDate?.[dateKey];
+      const expectedPositions =
+        serverMissingPositions || !firstSnapshot
+          ? []
+          : getExpectedPortfolioValuationPositionsAtDate(
+              accountKind,
+              positions,
+              transactions,
+              snapshots,
+              firstSnapshot.valuedAt,
+            );
 
       return {
         dateKey,
-        missingPositions: expectedPositions.filter(
-          (position) => !valuedPositionIds.has(position.id),
-        ),
+        missingPositions:
+          serverMissingPositions ??
+          expectedPositions.filter(
+            (position) => !valuedPositionIds.has(position.id),
+          ),
         snapshots: datedSnapshots,
       };
     },

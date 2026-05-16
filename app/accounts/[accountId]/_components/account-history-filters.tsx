@@ -31,19 +31,18 @@ import { cn } from '@/lib/utils';
 import { getDateKey } from './account-detail-formatters';
 import {
   ALL_FILTER_VALUES,
+  type AccountHistoryFilterOption,
   type AccountHistoryFilterState,
   type AccountHistoryQueryKeys,
 } from './account-history-query';
 
-export type { AccountHistoryFilterState } from './account-history-query';
+export type {
+  AccountHistoryFilterOption,
+  AccountHistoryFilterState,
+} from './account-history-query';
 
 const HISTORY_FILTER_CONTROL_CLASS =
   'rounded-xl border border-border bg-app-surface-raised py-[0.6875rem] text-sm leading-5 text-zinc-200 hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-white dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
-
-export type AccountHistoryFilterOption = {
-  label: string;
-  value: string;
-};
 
 type UseAccountHistoryFiltersInput<TItem> = {
   getDate: (item: TItem) => Date;
@@ -641,7 +640,9 @@ function setOptionalSearchParam(
   params.delete(key);
 }
 
-function hasAccountHistoryActiveFilters(filters: AccountHistoryFilterState) {
+export function hasAccountHistoryActiveFilters(
+  filters: AccountHistoryFilterState,
+) {
   return (
     filters.query.trim() !== '' ||
     filters.startDate !== '' ||

@@ -39,6 +39,11 @@ export type AccountHistoryFilterState = {
   startDate: string;
 };
 
+export type AccountHistoryFilterOption = {
+  label: string;
+  value: string;
+};
+
 /**
  * Parses operation and valuation history query params from the account page.
  *

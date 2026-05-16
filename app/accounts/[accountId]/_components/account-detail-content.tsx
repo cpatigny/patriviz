@@ -2,55 +2,53 @@
 
 /**
  * @fileoverview Client-side account detail content state for immediate local
- * updates after portfolio mutations.
+ * table controls and mutation dialogs.
  */
 
 import type { ReactNode } from 'react';
 import type {
+  PortfolioAccountValuationTimelinePoint,
   PortfolioAccountKind,
-  PortfolioPerAnnuityType,
-  PortfolioPerContributionDeductibility,
-  PortfolioPositionSummary,
-  PortfolioTaxExitMode,
-  PortfolioTaxLotSummary,
+  PortfolioPositionHoldingSummary,
+  PortfolioPositionLatestValuationSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
-import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
-import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
-import type { PortfolioTaxProfile } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
+import {
+  AnnualPerformanceSection,
+  type AnnualPerformanceSectionRow,
+} from '@/components/portfolio/annual-performance-section';
+import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 
 import { AccountDetailTabs } from './account-detail-tabs';
-import type { AccountHistoryFilterState } from './account-history-query';
+import type {
+  AccountHistoryFilterOption,
+  AccountHistoryFilterState,
+} from './account-history-query';
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
-import { useAccountDetailLocalData } from '../_hooks/use-account-detail-local-data';
 import { ValuationHistorySection } from './valuations-section';
 
 type AccountDetailContentProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  accountName?: string | undefined;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  annualPerformanceRows: AnnualPerformanceSectionRow[];
   currency: string;
-  estimatedAt?: Date | undefined;
-  initialPositionShells: PortfolioPositionSummary[];
-  initialTransactions: PortfolioTransactionSummary[];
-  initialValuationSnapshots: PortfolioValuationSnapshotSummary[];
+  hasAnyTransactions: boolean;
+  hasAnyValuationSnapshots: boolean;
+  latestPositionValuations: PortfolioPositionLatestValuationSummary[];
+  positionMetrics: PortfolioPositionMetricsSummary[];
+  positions: PortfolioPositionHoldingSummary[];
+  transactionKindOptions: AccountHistoryFilterOption[];
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
-  valuationHistory?: AccountDetailValuationHistoryPage | undefined;
-  fiscalCard?: ReactNode;
-  openedAt?: Date | undefined;
-  perAnnuityStartAge?: number | null | undefined;
-  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
-  perContributionDeductibility?:
-    | PortfolioPerContributionDeductibility
-    | null
+  valuationCoverageByDate:
+    | Record<string, PortfolioPositionHoldingSummary[]>
     | undefined;
-  perDeductedContributionShareBps?: number | null | undefined;
+  valuationHistory?: AccountDetailValuationHistoryPage | undefined;
+  valuationPositionOptions: AccountHistoryFilterOption[];
+  fiscalCard?: ReactNode;
   readOnly?: boolean;
-  taxExitMode?: PortfolioTaxExitMode | null | undefined;
-  taxLots?: readonly PortfolioTaxLotSummary[] | undefined;
-  taxProfile?: PortfolioTaxProfile | undefined;
 };
 
 type AccountDetailTransactionHistoryPage = {
@@ -70,15 +68,12 @@ type AccountDetailValuationHistoryPage = {
 };
 
 /**
- * Holds the account-detail tab data locally so successful mutations can be
- * reflected immediately while the router refresh reconciles with the server.
+ * Renders account-detail tabs from server-derived summaries and paginated
+ * history rows.
  *
  * @param accountId Account identifier used by child mutation controls.
  * @param accountKind Account kind used for position and transaction display.
  * @param currency Account currency code.
- * @param initialPositionShells Server-rendered position shells.
- * @param initialTransactions Server-rendered transactions.
- * @param initialValuationSnapshots Server-rendered valuation snapshots.
  * @param fiscalCard Optional account fiscal summary inserted before tabs.
  * @param readOnly Whether mutation controls should be hidden.
  * @returns Account detail tabs with locally updated data.
@@ -86,46 +81,31 @@ type AccountDetailValuationHistoryPage = {
 export function AccountDetailContent({
   accountId,
   accountKind,
-  accountName,
+  accountValuationTimeline,
+  annualPerformanceRows,
   currency,
-  estimatedAt,
-  initialPositionShells,
-  initialTransactions,
-  initialValuationSnapshots,
+  hasAnyTransactions,
+  hasAnyValuationSnapshots,
+  latestPositionValuations,
+  positionMetrics,
+  positions,
+  transactionKindOptions,
   transactionHistory,
+  valuationCoverageByDate,
   valuationHistory,
+  valuationPositionOptions,
   fiscalCard,
-  openedAt,
-  perAnnuityStartAge,
-  perAnnuityType,
-  perContributionDeductibility,
-  perDeductedContributionShareBps,
   readOnly = false,
-  taxExitMode,
-  taxLots,
-  taxProfile,
 }: AccountDetailContentProps) {
-  const accountData = useAccountDetailLocalData({
-    accountId,
-    accountKind,
-    accountName,
-    estimatedAt,
-    initialPositionShells,
-    initialTransactions,
-    initialValuationSnapshots,
-    openedAt,
-    perAnnuityStartAge,
-    perAnnuityType,
-    perContributionDeductibility,
-    perDeductedContributionShareBps,
-    taxExitMode,
-    taxLots,
-    taxProfile,
-  });
-  const annualPerformanceRows = calculatePortfolioAnnualPerformance(
-    accountData.accountValuationTimeline,
-    accountData.transactions,
-    { scope: 'account' },
+  const activePositions = positions.filter((position) => !position.isArchived);
+  const latestPositionValuationsById = new Map(
+    latestPositionValuations.map((valuation) => [
+      valuation.portfolioPositionId,
+      valuation,
+    ]),
+  );
+  const positionMetricsById = new Map(
+    positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
 
   return (
@@ -142,54 +122,40 @@ export function AccountDetailContent({
           <PositionsSection
             accountId={accountId}
             accountKind={accountKind}
-            accountValuationTimeline={accountData.accountValuationTimeline}
+            accountValuationTimeline={accountValuationTimeline}
             currency={currency}
-            latestPositionValuations={accountData.latestPositionValuations}
-            positionMetrics={accountData.positionMetrics}
-            positions={accountData.positions}
+            latestPositionValuations={latestPositionValuationsById}
+            positionMetrics={positionMetricsById}
+            positions={positions}
             readOnly={readOnly}
-            onPositionCreated={accountData.handlePositionCreated}
-            onPositionDeleted={accountData.handlePositionDeleted}
-            onPositionUpdated={accountData.handlePositionUpdated}
-            onTransactionCreated={accountData.handleTransactionCreated}
           />
         }
         transactions={
           <TransactionsSection
             accountId={accountId}
             accountKind={accountKind}
-            positions={accountData.activePositions}
+            hasAnyTransactions={hasAnyTransactions}
+            positions={activePositions}
             readOnly={readOnly}
             serverHistory={transactionHistory}
-            transactionFilterSource={accountData.transactions}
-            transactions={
-              transactionHistory?.transactions ?? accountData.transactions
-            }
-            onTransactionCreated={accountData.handleTransactionCreated}
-            onTransactionDeleted={accountData.handleTransactionDeleted}
-            onTransactionUpdated={accountData.handleTransactionUpdated}
+            transactionKindOptions={transactionKindOptions}
+            transactions={transactionHistory?.transactions ?? []}
           />
         }
         valuations={
           <ValuationHistorySection
             accountId={accountId}
             accountKind={accountKind}
-            accountValuationTimeline={accountData.accountValuationTimeline}
-            coveragePositions={accountData.positions}
+            accountValuationTimeline={accountValuationTimeline}
+            coveragePositions={positions}
             currency={currency}
-            positions={accountData.activePositions}
+            hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+            positions={activePositions}
             readOnly={readOnly}
-            transactions={accountData.transactions}
             serverHistory={valuationHistory}
-            valuationFilterSource={accountData.valuationSnapshots}
-            valuationSnapshots={
-              valuationHistory?.valuationSnapshots ??
-              accountData.valuationSnapshots
-            }
-            onPositionCreated={accountData.handlePositionCreated}
-            onValuationDeleted={accountData.handleValuationDeleted}
-            onValuationUpdated={accountData.handleValuationUpdated}
-            onValuationsCreated={accountData.handleValuationsCreated}
+            valuationCoverageByDate={valuationCoverageByDate}
+            valuationPositionOptions={valuationPositionOptions}
+            valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
           />
         }
       />

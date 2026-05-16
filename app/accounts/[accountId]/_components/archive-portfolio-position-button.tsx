@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Archive, RotateCcw } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
@@ -20,6 +21,7 @@ import {
   restorePortfolioPositionAction,
   type ArchivePortfolioPositionState,
 } from '../_actions/actions';
+import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 
 const INITIAL_ARCHIVE_PORTFOLIO_POSITION_STATE: ArchivePortfolioPositionState =
   {
@@ -53,6 +55,7 @@ export function ArchivePortfolioPositionButton({
   positionId,
   positionLabel,
 }: ArchivePortfolioPositionButtonProps) {
+  const { refresh } = useRouter();
   const [internalOpen, setInternalOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
     archived ? restorePortfolioPositionAction : archivePortfolioPositionAction,
@@ -68,6 +71,9 @@ export function ArchivePortfolioPositionButton({
       if (state.position) {
         onPositionUpdated?.(state.position);
       }
+
+      preserveAccountDetailTabBeforeRefresh();
+      refresh();
     },
     showErrorToast: true,
   });

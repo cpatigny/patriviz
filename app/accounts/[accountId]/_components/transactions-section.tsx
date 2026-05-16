@@ -86,7 +86,8 @@ type TransactionsSectionProps = {
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
   serverHistory?: TransactionsServerHistory | undefined;
-  transactionFilterSource?: PortfolioTransactionSummary[] | undefined;
+  hasAnyTransactions?: boolean | undefined;
+  transactionKindOptions?: readonly AccountHistoryFilterOption[] | undefined;
   transactions: PortfolioTransactionSummary[];
 };
 
@@ -148,7 +149,8 @@ function TransactionsSectionView({
   positions,
   serverHistory,
   serverControls,
-  transactionFilterSource,
+  hasAnyTransactions,
+  transactionKindOptions,
   transactions,
 }: TransactionsSectionProps & {
   serverControls?: TransactionsUrlControls | undefined;
@@ -195,19 +197,17 @@ function TransactionsSectionView({
   const transactionsByMonth = groupTransactionsByMonth(
     displayState.transactions,
   );
-  const transactionKindOptions = getTransactionKindFilterOptions(
-    accountKind,
-    transactionFilterSource ?? transactions,
-  );
-  const hasAnyTransactions =
-    (transactionFilterSource ?? transactions).length > 0;
+  const visibleTransactionKindOptions =
+    transactionKindOptions ??
+    getTransactionKindFilterOptions(accountKind, transactions);
+  const showsHistory = hasAnyTransactions ?? transactions.length > 0;
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const emptyDescription = getTransactionsEmptyDescription(accountKind);
 
   return (
     <section className="space-y-4">
-      {hasAnyTransactions ? (
+      {showsHistory ? (
         <>
           <AccountHistoryFiltersBar
             action={
@@ -235,7 +235,7 @@ function TransactionsSectionView({
             filters={displayState.filters}
             optionLabel="Opération"
             optionPlaceholder="Toutes les opérations"
-            options={transactionKindOptions}
+            options={visibleTransactionKindOptions}
             searchLabel="Recherche"
             searchPlaceholder="Position, symbole, note..."
             onFiltersChange={historyHandlers.setFilters}
