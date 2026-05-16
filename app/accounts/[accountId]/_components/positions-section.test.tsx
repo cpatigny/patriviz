@@ -31,6 +31,8 @@ jest.mock('./portfolio-position-row-actions', () => ({
 
 describe('PositionsSection', () => {
   beforeAll(() => {
+    mockResizeObserver();
+    Element.prototype.getAnimations = jest.fn(() => []);
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: jest.fn((query: string) => ({
@@ -431,15 +433,29 @@ describe('PositionsSection', () => {
     );
 
     const [performanceTrigger] = screen.getAllByRole('button', {
-      name: 'Voir la performance annuelle de Amundi MSCI World',
+      name: 'Analyse de Amundi MSCI World',
     });
 
     expect(performanceTrigger).toBeDefined();
     fireEvent.click(performanceTrigger!);
 
     expect(
-      await screen.findByRole('heading', { name: 'Performance annuelle' }),
+      await screen.findAllByRole('heading', { name: 'Amundi MSCI World' }),
+    ).toHaveLength(1);
+    expect(document.body).toHaveTextContent(
+      'Valorisation, capital net investi et performance annuelle de cette ligne.',
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Synthèse par année' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Gain/perte vs performance'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('button', { name: '1A' })
+        .every((button) => button.getAttribute('aria-pressed') === 'true'),
+    ).toBe(true);
     expect(document.body).toHaveTextContent('Amundi MSCI World');
     expect(document.body).toHaveTextContent('+1 760,00 €');
     expect(document.body).toHaveTextContent('+16,8 %');
@@ -856,6 +872,16 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+function mockResizeObserver() {
+  class TestResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  global.ResizeObserver = TestResizeObserver;
+}
 
 function normalizeRenderedText(value: string) {
   return value.replace(/[\u00a0\u202f]/g, ' ');

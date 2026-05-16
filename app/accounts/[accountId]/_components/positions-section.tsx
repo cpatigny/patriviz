@@ -462,6 +462,13 @@ function PositionGroupEntries({
                 valuationSnapshots,
                 transactions,
               )}
+              transactions={transactions.filter(
+                (transaction) =>
+                  transaction.portfolioPositionId === position.id,
+              )}
+              valuationSnapshots={valuationSnapshots.filter(
+                (snapshot) => snapshot.portfolioPositionId === position.id,
+              )}
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
@@ -588,6 +595,15 @@ function PositionGroupEntries({
                               currency={currency}
                               positionLabel={position.label}
                               rows={annualPerformanceRows}
+                              transactions={transactions.filter(
+                                (transaction) =>
+                                  transaction.portfolioPositionId ===
+                                  position.id,
+                              )}
+                              valuationSnapshots={valuationSnapshots.filter(
+                                (snapshot) =>
+                                  snapshot.portfolioPositionId === position.id,
+                              )}
                             />
                             <PortfolioPositionRowActions
                               accountId={accountId}
@@ -947,6 +963,8 @@ function PositionMobileAccordionItem({
   readOnly,
   singleBalance,
   subjectCopy,
+  transactions,
+  valuationSnapshots,
   onPositionDeleted,
   onPositionUpdated,
   onTransactionCreated,
@@ -972,6 +990,8 @@ function PositionMobileAccordionItem({
   readOnly: boolean;
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 }) {
   return (
     <AccordionItem
@@ -1008,6 +1028,8 @@ function PositionMobileAccordionItem({
                     currency={currency}
                     positionLabel={position.label}
                     rows={annualPerformanceRows}
+                    transactions={transactions}
+                    valuationSnapshots={valuationSnapshots}
                   />
                   <PortfolioPositionRowActions
                     accountId={accountId}
