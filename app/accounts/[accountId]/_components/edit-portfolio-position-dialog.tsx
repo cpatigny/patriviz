@@ -82,7 +82,9 @@ export function EditPortfolioPositionDialog({
               }
 
               setDialogOpen(false);
-              refresh();
+              if (!onPositionUpdated) {
+                refresh();
+              }
             }}
             pendingLabel="Enregistrement..."
             submitLabel="Enregistrer"

@@ -102,16 +102,27 @@ export function AccountDetailContent({
   const [createdPositions, setCreatedPositions] = useState<
     PortfolioPositionHoldingSummary[]
   >([]);
-  const localPositions = useMemo(
-    () => [
-      ...positions,
-      ...createdPositions.filter(
-        (createdPosition) =>
-          !positions.some((position) => position.id === createdPosition.id),
-      ),
-    ],
-    [createdPositions, positions],
-  );
+  const [positionOverrides, setPositionOverrides] = useState<
+    PortfolioPositionHoldingSummary[]
+  >([]);
+  const localPositions = useMemo(() => {
+    const overridesById = new Map(
+      positionOverrides.map((position) => [position.id, position]),
+    );
+    const serverPositions = positions.map(
+      (position) => overridesById.get(position.id) ?? position,
+    );
+    const serverPositionIds = new Set(
+      serverPositions.map((position) => position.id),
+    );
+    const localCreatedPositions = createdPositions.filter(
+      (createdPosition) =>
+        !serverPositionIds.has(createdPosition.id) &&
+        !overridesById.has(createdPosition.id),
+    );
+
+    return [...serverPositions, ...localCreatedPositions];
+  }, [createdPositions, positionOverrides, positions]);
 
   const activePositions = localPositions.filter(
     (position) => !position.isArchived,
@@ -156,6 +167,29 @@ export function AccountDetailContent({
                       ...currentPositions,
                       createLocalHoldingPosition(position, accountKind),
                     ],
+              )
+            }
+            onPositionDeleted={(positionId) => {
+              setCreatedPositions((currentPositions) =>
+                currentPositions.filter(
+                  (position) => position.id !== positionId,
+                ),
+              );
+              setPositionOverrides((currentPositions) =>
+                currentPositions.filter(
+                  (position) => position.id !== positionId,
+                ),
+              );
+            }}
+            onPositionUpdated={(position) =>
+              setPositionOverrides((currentPositions) =>
+                upsertLocalPositionOverride({
+                  accountKind,
+                  createdPositions,
+                  currentPositions,
+                  position,
+                  serverPositions: positions,
+                }),
               )
             }
           />
@@ -213,5 +247,43 @@ function createLocalHoldingPosition(
     holdingValue:
       capabilities.holdingMetric === 'AMOUNT' ? '0.00' : '0.00000000',
     isArchived: position.isArchived ?? false,
+  };
+}
+
+function upsertLocalPositionOverride({
+  accountKind,
+  createdPositions,
+  currentPositions,
+  position,
+  serverPositions,
+}: {
+  accountKind: PortfolioAccountKind;
+  createdPositions: readonly PortfolioPositionHoldingSummary[];
+  currentPositions: readonly PortfolioPositionHoldingSummary[];
+  position: PortfolioPositionSummary;
+  serverPositions: readonly PortfolioPositionHoldingSummary[];
+}) {
+  const previousPosition =
+    currentPositions.find((candidate) => candidate.id === position.id) ??
+    createdPositions.find((candidate) => candidate.id === position.id) ??
+    serverPositions.find((candidate) => candidate.id === position.id);
+  const nextPosition = previousPosition
+    ? mergePositionSummaryIntoHolding(previousPosition, position)
+    : createLocalHoldingPosition(position, accountKind);
+  const otherPositions = currentPositions.filter(
+    (candidate) => candidate.id !== position.id,
+  );
+
+  return [...otherPositions, nextPosition];
+}
+
+function mergePositionSummaryIntoHolding(
+  holding: PortfolioPositionHoldingSummary,
+  position: PortfolioPositionSummary,
+): PortfolioPositionHoldingSummary {
+  return {
+    ...holding,
+    ...position,
+    isArchived: position.isArchived ?? holding.isArchived ?? false,
   };
 }

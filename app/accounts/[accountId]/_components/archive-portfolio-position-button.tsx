@@ -72,8 +72,10 @@ export function ArchivePortfolioPositionButton({
         onPositionUpdated?.(state.position);
       }
 
-      preserveAccountDetailTabBeforeRefresh();
-      refresh();
+      if (!onPositionUpdated) {
+        preserveAccountDetailTabBeforeRefresh();
+        refresh();
+      }
     },
     showErrorToast: true,
   });
