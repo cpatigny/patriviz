@@ -6,6 +6,7 @@
 
 import { format } from 'date-fns';
 import { CalendarIcon, RotateCcw, Search, X } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
@@ -28,21 +29,20 @@ import {
 import { cn } from '@/lib/utils';
 
 import { getDateKey } from './account-detail-formatters';
+import {
+  ALL_FILTER_VALUES,
+  type AccountHistoryFilterState,
+  type AccountHistoryQueryKeys,
+} from './account-history-query';
 
-const ALL_FILTER_VALUES = '__all__';
+export type { AccountHistoryFilterState } from './account-history-query';
+
 const HISTORY_FILTER_CONTROL_CLASS =
   'rounded-xl border border-border bg-app-surface-raised py-[0.6875rem] text-sm leading-5 text-zinc-200 hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-white dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
 
 export type AccountHistoryFilterOption = {
   label: string;
   value: string;
-};
-
-export type AccountHistoryFilterState = {
-  endDate: string;
-  optionValue: string;
-  query: string;
-  startDate: string;
 };
 
 type UseAccountHistoryFiltersInput<TItem> = {
@@ -56,6 +56,12 @@ type UseAccountHistoryPaginationInput<TItem> = {
   items: readonly TItem[];
   pageSize: number;
   resetKey: string;
+};
+
+type UseAccountHistoryUrlControlsInput = {
+  filters: AccountHistoryFilterState;
+  keys: AccountHistoryQueryKeys;
+  tabHash: string;
 };
 
 /**
@@ -147,6 +153,70 @@ export function useAccountHistoryPagination<TItem>({
     pageCount,
     paginatedItems,
     setCurrentPage,
+  };
+}
+
+/**
+ * Creates URL-backed handlers for server-paginated account history tables.
+ *
+ * @param input Current filter values, query param keys, and tab hash.
+ * @returns Handlers compatible with the shared filter and pagination controls.
+ */
+export function useAccountHistoryUrlControls({
+  filters,
+  keys,
+  tabHash,
+}: UseAccountHistoryUrlControlsInput) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  function navigateWithParams(nextParams: URLSearchParams) {
+    const query = nextParams.toString();
+
+    router.replace(`${pathname}${query ? `?${query}` : ''}${tabHash}`, {
+      scroll: false,
+    });
+  }
+
+  function setFilters(nextFilters: AccountHistoryFilterState) {
+    const nextParams = new URLSearchParams(searchParams.toString());
+
+    setOptionalSearchParam(nextParams, keys.query, nextFilters.query);
+    setOptionalSearchParam(nextParams, keys.startDate, nextFilters.startDate);
+    setOptionalSearchParam(nextParams, keys.endDate, nextFilters.endDate);
+    setOptionalSearchParam(
+      nextParams,
+      keys.optionValue,
+      nextFilters.optionValue === ALL_FILTER_VALUES
+        ? ''
+        : nextFilters.optionValue,
+    );
+    nextParams.delete(keys.page);
+    navigateWithParams(nextParams);
+  }
+
+  function resetFilters() {
+    setFilters(getEmptyAccountHistoryFilters());
+  }
+
+  function setCurrentPage(page: number) {
+    const nextParams = new URLSearchParams(searchParams.toString());
+
+    if (page <= 1) {
+      nextParams.delete(keys.page);
+    } else {
+      nextParams.set(keys.page, String(page));
+    }
+
+    navigateWithParams(nextParams);
+  }
+
+  return {
+    filters,
+    resetFilters,
+    setCurrentPage,
+    setFilters,
   };
 }
 
@@ -554,6 +624,21 @@ function getEmptyAccountHistoryFilters(): AccountHistoryFilterState {
     query: '',
     startDate: '',
   };
+}
+
+function setOptionalSearchParam(
+  params: URLSearchParams,
+  key: string,
+  value: string,
+) {
+  const normalizedValue = value.trim();
+
+  if (normalizedValue) {
+    params.set(key, normalizedValue);
+    return;
+  }
+
+  params.delete(key);
 }
 
 function hasAccountHistoryActiveFilters(filters: AccountHistoryFilterState) {

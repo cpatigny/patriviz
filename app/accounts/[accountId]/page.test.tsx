@@ -12,14 +12,21 @@ const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
+const listPrismaPortfolioTransactionsPageByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
+const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
+const mockAccountDetailContent = jest.fn<(props: unknown) => React.ReactNode>(
+  () => <section>Contenu du compte</section>,
+);
 
 jest.mock('next/navigation', () => ({
   notFound: jest.fn(),
@@ -65,6 +72,8 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   listPrismaPortfolioTransactionsByAccountIdForProfile:
     listPrismaPortfolioTransactionsByAccountIdForProfileMock,
+  listPrismaPortfolioTransactionsPageByAccountIdForProfile:
+    listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
@@ -81,6 +90,8 @@ jest.mock(
 );
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile:
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile:
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock,
 }));
@@ -115,7 +126,7 @@ jest.mock('../restore-portfolio-account-button', () => ({
 }));
 
 jest.mock('./_components/account-detail-content', () => ({
-  AccountDetailContent: () => <section>Contenu du compte</section>,
+  AccountDetailContent: (props: unknown) => mockAccountDetailContent(props),
 }));
 
 jest.mock('./_components/account-summary-cards', () => ({
@@ -143,12 +154,28 @@ describe('AccountDetailPage', () => {
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
+    listPrismaPortfolioTransactionsPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      },
+    );
     listPrismaPortfolioTaxLotsByAccountIdForProfileMock.mockResolvedValue([]);
     listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
       [],
+    );
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      },
     );
     countPrismaPortfolioAccountDeletionBlockingDataMock.mockResolvedValue(0);
   });
@@ -207,6 +234,91 @@ describe('AccountDetailPage', () => {
     expect(
       countPrismaPortfolioAccountDeletionBlockingDataMock,
     ).not.toHaveBeenCalled();
+  });
+
+  it('loads operation and valuation history pages from URL filters', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+    listPrismaPortfolioTransactionsPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 2,
+        items: [{ id: 'transaction-page-row' }],
+        pageCount: 4,
+        totalCount: 35,
+      },
+    );
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 3,
+        items: [{ id: 'valuation-page-row' }],
+        pageCount: 5,
+        totalCount: 12,
+      },
+    );
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+        searchParams: Promise.resolve({
+          opEnd: '2026-12-31',
+          opKind: 'BUY',
+          opPage: '2',
+          opQuery: 'air liquide',
+          opStart: '2026-01-01',
+          valEnd: '2026-10-31',
+          valPage: '3',
+          valPosition: 'position-1',
+          valQuery: 'cw8',
+          valStart: '2026-03-01',
+        }),
+      }),
+    );
+
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      currentPage: 2,
+      filters: {
+        endDate: '2026-12-31',
+        kind: 'BUY',
+        query: 'air liquide',
+        startDate: '2026-01-01',
+      },
+      pageSize: 10,
+      profileId: 'profile-1',
+    });
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      currentPage: 3,
+      filters: {
+        endDate: '2026-10-31',
+        positionId: 'position-1',
+        query: 'cw8',
+        startDate: '2026-03-01',
+      },
+      pageSize: 3,
+      profileId: 'profile-1',
+    });
+    expect(mockAccountDetailContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transactionHistory: expect.objectContaining({
+          currentPage: 2,
+          totalCount: 35,
+          transactions: [{ id: 'transaction-page-row' }],
+        }),
+        valuationHistory: expect.objectContaining({
+          currentPage: 3,
+          totalCount: 12,
+          valuationSnapshots: [{ id: 'valuation-page-row' }],
+        }),
+      }),
+    );
   });
 });
 

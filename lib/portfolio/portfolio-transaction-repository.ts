@@ -8,6 +8,7 @@ import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountKind,
+  PortfolioTransactionKind,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
@@ -25,6 +26,28 @@ export type PortfolioTransactionSummaryWithAccountId =
   PortfolioTransactionSummary & {
     portfolioAccountId: string;
   };
+
+export type PortfolioTransactionPageFilters = {
+  endDate?: string | undefined;
+  kind?: PortfolioTransactionKind | undefined;
+  query?: string | undefined;
+  startDate?: string | undefined;
+};
+
+export type PortfolioTransactionPageInput = {
+  accountId: string;
+  currentPage: number;
+  filters: PortfolioTransactionPageFilters;
+  pageSize: number;
+  profileId: string;
+};
+
+export type PortfolioTransactionPage = {
+  currentPage: number;
+  items: PortfolioTransactionSummary[];
+  pageCount: number;
+  totalCount: number;
+};
 
 /**
  * Lists transactions for one profile-owned account in reverse chronological
@@ -50,6 +73,35 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
   });
 
   return transactions.map(mapPortfolioTransactionRecord);
+}
+
+/**
+ * Lists one filtered transaction page for a profile-owned account.
+ *
+ * @param input Account scope, filters, and pagination settings.
+ * @returns Matching transaction summaries plus total pagination metadata.
+ */
+export async function listPrismaPortfolioTransactionsPageByAccountIdForProfile(
+  input: PortfolioTransactionPageInput,
+): Promise<PortfolioTransactionPage> {
+  const where = getPortfolioTransactionPageWhere(input);
+  const totalCount = await prisma.portfolioTransaction.count({ where });
+  const pageCount = Math.max(1, Math.ceil(totalCount / input.pageSize));
+  const currentPage = Math.min(input.currentPage, pageCount);
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where,
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    skip: (currentPage - 1) * input.pageSize,
+    take: input.pageSize,
+    select: portfolioTransactionSelect,
+  });
+
+  return {
+    currentPage,
+    items: transactions.map(mapPortfolioTransactionRecord),
+    pageCount,
+    totalCount,
+  };
 }
 
 /**
@@ -432,6 +484,50 @@ const portfolioTransactionSelect = {
   createdAt: true,
   updatedAt: true,
 } as const;
+
+function getPortfolioTransactionPageWhere(
+  input: PortfolioTransactionPageInput,
+): Prisma.PortfolioTransactionWhereInput {
+  const query = input.filters.query?.trim();
+
+  return {
+    portfolioAccountId: input.accountId,
+    portfolioAccount: {
+      profileId: input.profileId,
+    },
+    ...(input.filters.kind ? { kind: input.filters.kind } : {}),
+    ...(input.filters.startDate || input.filters.endDate
+      ? {
+          executedAt: {
+            ...(input.filters.startDate
+              ? { gte: getUtcDayStart(input.filters.startDate) }
+              : {}),
+            ...(input.filters.endDate
+              ? { lte: getUtcDayEnd(input.filters.endDate) }
+              : {}),
+          },
+        }
+      : {}),
+    ...(query
+      ? {
+          OR: [
+            { assetLabel: { contains: query, mode: 'insensitive' } },
+            { assetSymbol: { contains: query, mode: 'insensitive' } },
+            { assetIsin: { contains: query, mode: 'insensitive' } },
+            { description: { contains: query, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+}
+
+function getUtcDayStart(date: string) {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+function getUtcDayEnd(date: string) {
+  return new Date(`${date}T23:59:59.999Z`);
+}
 
 function getPortfolioTransactionPersistenceData(
   input: PersistPortfolioTransactionInput,

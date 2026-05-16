@@ -44,8 +44,17 @@ import {
   getAccountHistoryPaginationResetKey,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
+  useAccountHistoryUrlControls,
   type AccountHistoryFilterOption,
 } from './account-history-filters';
+import {
+  ACCOUNT_HISTORY_QUERY_KEYS,
+  ACCOUNT_TRANSACTIONS_PAGE_SIZE,
+  ALL_FILTER_VALUES,
+  type AccountHistoryFilterState,
+} from './account-history-query';
+import { getAccountDetailTabHash } from './account-detail-tab-persistence';
+import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import {
   ACCOUNT_TABLE_ACTION_CELL_CLASS,
   ACCOUNT_TABLE_HEAD_CLASS,
@@ -76,10 +85,48 @@ type TransactionsSectionProps = {
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positions: PortfolioPositionHoldingSummary[];
+  serverHistory?: TransactionsServerHistory | undefined;
+  transactionFilterSource?: PortfolioTransactionSummary[] | undefined;
   transactions: PortfolioTransactionSummary[];
 };
 
-const ACCOUNT_TRANSACTIONS_PAGE_SIZE = 10;
+type TransactionsServerHistory = {
+  currentPage: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  totalCount: number;
+};
+
+type TransactionsUrlControls = ReturnType<typeof useAccountHistoryUrlControls>;
+
+/**
+ * Renders grouped account transactions for desktop and mobile layouts.
+ *
+ * @param props Transaction tab props.
+ * @returns Transaction tab content.
+ */
+export function TransactionsSection(props: TransactionsSectionProps) {
+  if (props.serverHistory) {
+    return <TransactionsSectionServer {...props} />;
+  }
+
+  return <TransactionsSectionView {...props} />;
+}
+
+function TransactionsSectionServer(props: TransactionsSectionProps) {
+  const serverControls = useAccountHistoryUrlControls({
+    filters: props.serverHistory?.filters ?? {
+      endDate: '',
+      optionValue: ALL_FILTER_VALUES,
+      query: '',
+      startDate: '',
+    },
+    keys: ACCOUNT_HISTORY_QUERY_KEYS.transactions,
+    tabHash: getAccountDetailTabHash(ACCOUNT_DETAIL_TAB_VALUES.transactions),
+  });
+
+  return <TransactionsSectionView {...props} serverControls={serverControls} />;
+}
 
 /**
  * Renders grouped account transactions for desktop and mobile layouts.
@@ -91,7 +138,7 @@ const ACCOUNT_TRANSACTIONS_PAGE_SIZE = 10;
  * @param transactions Account transaction summaries.
  * @returns Transaction tab content.
  */
-export function TransactionsSection({
+function TransactionsSectionView({
   accountId,
   accountKind,
   readOnly = false,
@@ -99,8 +146,13 @@ export function TransactionsSection({
   onTransactionDeleted,
   onTransactionUpdated,
   positions,
+  serverHistory,
+  serverControls,
+  transactionFilterSource,
   transactions,
-}: TransactionsSectionProps) {
+}: TransactionsSectionProps & {
+  serverControls?: TransactionsUrlControls | undefined;
+}) {
   const {
     filteredItems: filteredTransactions,
     filters,
@@ -123,18 +175,39 @@ export function TransactionsSection({
     pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
     resetKey: getAccountHistoryPaginationResetKey(filters),
   });
-  const transactionsByMonth = groupTransactionsByMonth(paginatedTransactions);
+  const displayState = getTransactionsDisplayState({
+    currentPage,
+    filteredCount: filteredTransactions.length,
+    filters,
+    pageCount,
+    paginatedTransactions,
+    serverControls,
+    serverHistory,
+    transactions,
+  });
+  const historyHandlers = getTransactionsHistoryHandlers({
+    resetFilters,
+    serverControls,
+    serverHistory,
+    setCurrentPage,
+    setFilters,
+  });
+  const transactionsByMonth = groupTransactionsByMonth(
+    displayState.transactions,
+  );
   const transactionKindOptions = getTransactionKindFilterOptions(
     accountKind,
-    transactions,
+    transactionFilterSource ?? transactions,
   );
+  const hasAnyTransactions =
+    (transactionFilterSource ?? transactions).length > 0;
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const emptyDescription = getTransactionsEmptyDescription(accountKind);
 
   return (
     <section className="space-y-4">
-      {transactions.length > 0 ? (
+      {hasAnyTransactions ? (
         <>
           <AccountHistoryFiltersBar
             action={
@@ -159,17 +232,17 @@ export function TransactionsSection({
                 </div>
               )
             }
-            filters={filters}
+            filters={displayState.filters}
             optionLabel="Opération"
             optionPlaceholder="Toutes les opérations"
             options={transactionKindOptions}
             searchLabel="Recherche"
             searchPlaceholder="Position, symbole, note..."
-            onFiltersChange={setFilters}
-            onReset={resetFilters}
+            onFiltersChange={historyHandlers.setFilters}
+            onReset={historyHandlers.resetFilters}
           />
 
-          {filteredTransactions.length > 0 ? (
+          {displayState.totalCount > 0 ? (
             <>
               <div className="space-y-3 lg:hidden">
                 {transactionsByMonth.map(([monthKey, monthlyTransactions]) => (
@@ -337,12 +410,12 @@ export function TransactionsSection({
                 </div>
               </div>
               <AccountHistoryPaginationFooter
-                currentPage={currentPage}
+                currentPage={displayState.currentPage}
                 itemLabelPlural="opérations"
                 itemLabelSingular="opération"
-                pageCount={pageCount}
-                totalCount={filteredTransactions.length}
-                onPageChange={setCurrentPage}
+                pageCount={displayState.pageCount}
+                totalCount={displayState.totalCount}
+                onPageChange={historyHandlers.setCurrentPage}
               />
             </>
           ) : (
@@ -385,6 +458,57 @@ export function TransactionsSection({
       )}
     </section>
   );
+}
+
+function getTransactionsDisplayState(input: {
+  currentPage: number;
+  filteredCount: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  paginatedTransactions: PortfolioTransactionSummary[];
+  serverControls?: TransactionsUrlControls | undefined;
+  serverHistory?: TransactionsServerHistory | undefined;
+  transactions: PortfolioTransactionSummary[];
+}) {
+  if (input.serverHistory && input.serverControls) {
+    return {
+      currentPage: input.serverHistory.currentPage,
+      filters: input.serverControls.filters,
+      pageCount: input.serverHistory.pageCount,
+      totalCount: input.serverHistory.totalCount,
+      transactions: input.transactions,
+    };
+  }
+
+  return {
+    currentPage: input.currentPage,
+    filters: input.filters,
+    pageCount: input.pageCount,
+    totalCount: input.filteredCount,
+    transactions: input.paginatedTransactions,
+  };
+}
+
+function getTransactionsHistoryHandlers(input: {
+  resetFilters: () => void;
+  serverControls?: TransactionsUrlControls | undefined;
+  serverHistory?: TransactionsServerHistory | undefined;
+  setCurrentPage: (page: number) => void;
+  setFilters: (filters: AccountHistoryFilterState) => void;
+}) {
+  if (input.serverHistory && input.serverControls) {
+    return {
+      resetFilters: input.serverControls.resetFilters,
+      setCurrentPage: input.serverControls.setCurrentPage,
+      setFilters: input.serverControls.setFilters,
+    };
+  }
+
+  return {
+    resetFilters: input.resetFilters,
+    setCurrentPage: input.setCurrentPage,
+    setFilters: input.setFilters,
+  };
 }
 
 function getTransactionSearchText(

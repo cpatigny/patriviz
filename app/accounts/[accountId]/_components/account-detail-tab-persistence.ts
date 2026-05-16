@@ -54,12 +54,19 @@ export function consumePreservedAccountDetailTab() {
 }
 
 /**
+ * Returns the URL hash used to select an account-detail tab.
+ */
+export function getAccountDetailTabHash(tab: AccountDetailTabValue) {
+  return `${ACCOUNT_DETAIL_TAB_HASH_PREFIX}${tab}`;
+}
+
+/**
  * Replaces the current URL hash with the selected account-detail tab.
  */
 export function replaceAccountDetailTabHash(tab: AccountDetailTabValue) {
   storeAccountDetailTab(tab);
 
-  const nextHash = `${ACCOUNT_DETAIL_TAB_HASH_PREFIX}${tab}`;
+  const nextHash = getAccountDetailTabHash(tab);
   const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
 
   window.history.replaceState(window.history.state, '', nextUrl);

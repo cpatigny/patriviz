@@ -4,6 +4,7 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioPositionAssetType,
@@ -21,6 +22,28 @@ export type PortfolioValuationSnapshotSummaryWithAccountId =
   PortfolioValuationSnapshotSummary & {
     portfolioAccountId: string;
   };
+
+export type PortfolioValuationSnapshotPageFilters = {
+  endDate?: string | undefined;
+  positionId?: string | undefined;
+  query?: string | undefined;
+  startDate?: string | undefined;
+};
+
+export type PortfolioValuationSnapshotGroupPageInput = {
+  accountId: string;
+  currentPage: number;
+  filters: PortfolioValuationSnapshotPageFilters;
+  pageSize: number;
+  profileId: string;
+};
+
+export type PortfolioValuationSnapshotGroupPage = {
+  currentPage: number;
+  items: PortfolioValuationSnapshotSummary[];
+  pageCount: number;
+  totalCount: number;
+};
 
 /**
  * Lists valuation snapshots for one profile-owned account in reverse
@@ -49,6 +72,81 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
   });
 
   return snapshots.map(mapPortfolioValuationSnapshotRecord);
+}
+
+/**
+ * Lists one filtered valuation history page, paginated by valuation date.
+ *
+ * @param input Account scope, filters, and group pagination settings.
+ * @returns Matching snapshot summaries for the selected date groups.
+ */
+export async function listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile(
+  input: PortfolioValuationSnapshotGroupPageInput,
+): Promise<PortfolioValuationSnapshotGroupPage> {
+  const where = getPortfolioValuationSnapshotPageWhere(input);
+  const [matchingDates, totalCount] = await Promise.all([
+    prisma.portfolioValuationSnapshot.findMany({
+      where,
+      distinct: ['valuedAt'],
+      orderBy: [{ valuedAt: 'desc' }],
+      skip: (input.currentPage - 1) * input.pageSize,
+      take: input.pageSize,
+      select: {
+        valuedAt: true,
+      },
+    }),
+    prisma.portfolioValuationSnapshot.count({ where }),
+  ]);
+  const groupCount = await prisma.portfolioValuationSnapshot
+    .groupBy({
+      by: ['valuedAt'],
+      where,
+    })
+    .then((groups) => groups.length);
+  const pageCount = Math.max(1, Math.ceil(groupCount / input.pageSize));
+  const currentPage = Math.min(input.currentPage, pageCount);
+  const pageDates =
+    currentPage === input.currentPage
+      ? matchingDates.map((date) => date.valuedAt)
+      : (
+          await prisma.portfolioValuationSnapshot.findMany({
+            where,
+            distinct: ['valuedAt'],
+            orderBy: [{ valuedAt: 'desc' }],
+            skip: (currentPage - 1) * input.pageSize,
+            take: input.pageSize,
+            select: {
+              valuedAt: true,
+            },
+          })
+        ).map((date) => date.valuedAt);
+
+  if (pageDates.length === 0) {
+    return {
+      currentPage,
+      items: [],
+      pageCount,
+      totalCount,
+    };
+  }
+
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      ...where,
+      valuedAt: {
+        in: pageDates,
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: portfolioValuationSnapshotSelect,
+  });
+
+  return {
+    currentPage,
+    items: snapshots.map(mapPortfolioValuationSnapshotRecord),
+    pageCount,
+    totalCount,
+  };
 }
 
 /**
@@ -321,6 +419,59 @@ const portfolioValuationSnapshotSelect = {
     },
   },
 } as const;
+
+function getPortfolioValuationSnapshotPageWhere(
+  input: PortfolioValuationSnapshotGroupPageInput,
+): Prisma.PortfolioValuationSnapshotWhereInput {
+  const query = input.filters.query?.trim();
+
+  return {
+    portfolioPosition: {
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        profileId: input.profileId,
+      },
+    },
+    ...(input.filters.positionId
+      ? { portfolioPositionId: input.filters.positionId }
+      : {}),
+    ...(input.filters.startDate || input.filters.endDate
+      ? {
+          valuedAt: {
+            ...(input.filters.startDate
+              ? { gte: getUtcDayStart(input.filters.startDate) }
+              : {}),
+            ...(input.filters.endDate
+              ? { lte: getUtcDayEnd(input.filters.endDate) }
+              : {}),
+          },
+        }
+      : {}),
+    ...(query
+      ? {
+          portfolioPosition: {
+            portfolioAccountId: input.accountId,
+            portfolioAccount: {
+              profileId: input.profileId,
+            },
+            OR: [
+              { label: { contains: query, mode: 'insensitive' } },
+              { symbol: { contains: query, mode: 'insensitive' } },
+              { isin: { contains: query, mode: 'insensitive' } },
+            ],
+          },
+        }
+      : {}),
+  };
+}
+
+function getUtcDayStart(date: string) {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+function getUtcDayEnd(date: string) {
+  return new Date(`${date}T23:59:59.999Z`);
+}
 
 /**
  * Keeps the repository return type explicit and normalizes decimal fields into

@@ -9,7 +9,10 @@ import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
-import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KIND_LABELS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   countPrismaPortfolioAccountDeletionBlockingData,
@@ -17,17 +20,32 @@ import {
 } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
+import {
+  listPrismaPortfolioTransactionsByAccountIdForProfile,
+  listPrismaPortfolioTransactionsPageByAccountIdForProfile,
+} from '@/lib/portfolio/portfolio-transaction-repository';
 import { calculatePortfolioAccountCashBalance } from '@/lib/portfolio/portfolio-transactions';
 import {
   calculatePortfolioAccountTaxEstimate,
   calculatePortfolioUnrealizedGainTaxEstimate,
   createPortfolioTaxProfile,
+  type PortfolioTaxProfile,
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 import { listPrismaPortfolioTaxImportBatchesByAccountIdForProfile } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
-import { listPrismaPortfolioValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
+  listPrismaPortfolioValuationSnapshotsByAccountIdForProfile,
+} from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
+import type {
+  PortfolioAccountDetail,
+  PortfolioPositionSummary,
+  PortfolioTaxLotSummary,
+  PortfolioTransactionKind,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
 import {
@@ -38,6 +56,12 @@ import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
 import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
 import { AccountDetailContent } from './_components/account-detail-content';
 import {
+  ACCOUNT_TRANSACTIONS_PAGE_SIZE,
+  ALL_FILTER_VALUES,
+  VALUATION_GROUPS_PAGE_SIZE,
+  parseAccountHistoryQueryStates,
+} from './_components/account-history-query';
+import {
   formatDate,
   getAccountDetailDescription,
 } from './_components/account-detail-formatters';
@@ -47,6 +71,9 @@ import { AccountFiscalCard } from './_tax/account-fiscal-card';
 type AccountDetailPageProps = {
   params: Promise<{
     accountId: string;
+  }>;
+  searchParams?: Promise<{
+    [key: string]: string | string[] | undefined;
   }>;
 };
 
@@ -60,12 +87,15 @@ type AccountDetailPageProps = {
  */
 export default async function AccountDetailPage({
   params,
+  searchParams = Promise.resolve({}),
 }: AccountDetailPageProps) {
-  const [{ accountId }, user, currentProfile] = await Promise.all([
-    params,
-    getAuthenticatedAppUser(),
-    getCurrentProfile(),
-  ]);
+  const [{ accountId }, accountHistoryQuery, user, currentProfile] =
+    await Promise.all([
+      params,
+      searchParams.then(parseAccountHistoryQueryStates),
+      getAuthenticatedAppUser(),
+      getCurrentProfile(),
+    ]);
 
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
@@ -84,7 +114,9 @@ export default async function AccountDetailPage({
   const [
     positionShells,
     transactions,
+    transactionPage,
     valuationSnapshots,
+    valuationSnapshotGroupPage,
     taxLots,
     taxImportBatches,
   ] = await Promise.all([
@@ -96,10 +128,40 @@ export default async function AccountDetailPage({
       currentProfile.profile.id,
       account.id,
     ),
+    listPrismaPortfolioTransactionsPageByAccountIdForProfile({
+      accountId: account.id,
+      currentPage: accountHistoryQuery.transactions.currentPage,
+      filters: {
+        endDate: accountHistoryQuery.transactions.filters.endDate,
+        kind: parsePortfolioTransactionKind(
+          accountHistoryQuery.transactions.filters.optionValue,
+        ),
+        query: accountHistoryQuery.transactions.filters.query,
+        startDate: accountHistoryQuery.transactions.filters.startDate,
+      },
+      pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
+      profileId: currentProfile.profile.id,
+    }),
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
       currentProfile.profile.id,
       account.id,
     ),
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile({
+      accountId: account.id,
+      currentPage: accountHistoryQuery.valuations.currentPage,
+      filters: {
+        endDate: accountHistoryQuery.valuations.filters.endDate,
+        positionId:
+          accountHistoryQuery.valuations.filters.optionValue ===
+          ALL_FILTER_VALUES
+            ? undefined
+            : accountHistoryQuery.valuations.filters.optionValue,
+        query: accountHistoryQuery.valuations.filters.query,
+        startDate: accountHistoryQuery.valuations.filters.startDate,
+      },
+      pageSize: VALUATION_GROUPS_PAGE_SIZE,
+      profileId: currentProfile.profile.id,
+    }),
     listPrismaPortfolioTaxLotsByAccountIdForProfile({
       accountId: account.id,
       profileId: currentProfile.profile.id,
@@ -128,27 +190,16 @@ export default async function AccountDetailPage({
     taxHouseholdStatus: currentProfile.profile.taxHouseholdStatus,
     taxMarginalIncomeRate: currentProfile.profile.taxMarginalIncomeRate,
   });
-  const accountTaxEstimate = latestAccountValuation
-    ? calculatePortfolioAccountTaxEstimate({
-        accountKind: account.kind,
-        accountId: account.id,
-        accountName: account.name,
-        estimatedAt,
-        grossValue: latestAccountValuation.totalValue,
-        openedAt: account.openedAt,
-        perAnnuityStartAge: account.perAnnuityStartAge,
-        perAnnuityType: account.perAnnuityType,
-        perContributionDeductibility: account.perContributionDeductibility,
-        perDeductedContributionShareBps:
-          account.perDeductedContributionShareBps,
-        positions: positionShells,
-        taxExitMode: account.taxExitMode,
-        taxLots,
-        taxProfile,
-        transactions,
-        valuationSnapshots,
-      })
-    : null;
+  const accountTaxEstimate = calculateAccountTaxEstimateOrNull({
+    account,
+    estimatedAt,
+    latestAccountValuation,
+    positionShells,
+    taxLots,
+    taxProfile,
+    transactions,
+    valuationSnapshots,
+  });
   const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
       accountKind: account.kind,
@@ -288,6 +339,20 @@ export default async function AccountDetailPage({
           initialPositionShells={positionShells}
           initialTransactions={transactions}
           initialValuationSnapshots={valuationSnapshots}
+          transactionHistory={{
+            currentPage: transactionPage.currentPage,
+            filters: accountHistoryQuery.transactions.filters,
+            pageCount: transactionPage.pageCount,
+            totalCount: transactionPage.totalCount,
+            transactions: transactionPage.items,
+          }}
+          valuationHistory={{
+            currentPage: valuationSnapshotGroupPage.currentPage,
+            filters: accountHistoryQuery.valuations.filters,
+            pageCount: valuationSnapshotGroupPage.pageCount,
+            totalCount: valuationSnapshotGroupPage.totalCount,
+            valuationSnapshots: valuationSnapshotGroupPage.items,
+          }}
           openedAt={account.openedAt}
           perAnnuityStartAge={account.perAnnuityStartAge}
           perAnnuityType={account.perAnnuityType}
@@ -326,6 +391,63 @@ function AccountHeaderMetadata({
       />
     </dl>
   );
+}
+
+function calculateAccountTaxEstimateOrNull({
+  account,
+  estimatedAt,
+  latestAccountValuation,
+  positionShells,
+  taxLots,
+  taxProfile,
+  transactions,
+  valuationSnapshots,
+}: {
+  account: PortfolioAccountDetail;
+  estimatedAt: Date;
+  latestAccountValuation: { totalValue: string } | null;
+  positionShells: PortfolioPositionSummary[];
+  taxLots: PortfolioTaxLotSummary[];
+  taxProfile: PortfolioTaxProfile;
+  transactions: PortfolioTransactionSummary[];
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
+}) {
+  if (!latestAccountValuation) {
+    return null;
+  }
+
+  return calculatePortfolioAccountTaxEstimate({
+    accountKind: account.kind,
+    accountId: account.id,
+    accountName: account.name,
+    estimatedAt,
+    grossValue: latestAccountValuation.totalValue,
+    openedAt: account.openedAt,
+    perAnnuityStartAge: account.perAnnuityStartAge,
+    perAnnuityType: account.perAnnuityType,
+    perContributionDeductibility: account.perContributionDeductibility,
+    perDeductedContributionShareBps: account.perDeductedContributionShareBps,
+    positions: positionShells,
+    taxExitMode: account.taxExitMode,
+    taxLots,
+    taxProfile,
+    transactions,
+    valuationSnapshots,
+  });
+}
+
+function parsePortfolioTransactionKind(
+  value: string,
+): PortfolioTransactionKind | undefined {
+  if (value === ALL_FILTER_VALUES) {
+    return undefined;
+  }
+
+  return Object.values(PORTFOLIO_TRANSACTION_KINDS).includes(
+    value as PortfolioTransactionKind,
+  )
+    ? (value as PortfolioTransactionKind)
+    : undefined;
 }
 
 function AccountHeaderMetadataItem({

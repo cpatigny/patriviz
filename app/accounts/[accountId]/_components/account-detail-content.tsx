@@ -21,6 +21,7 @@ import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-a
 import type { PortfolioTaxProfile } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 
 import { AccountDetailTabs } from './account-detail-tabs';
+import type { AccountHistoryFilterState } from './account-history-query';
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
 import { useAccountDetailLocalData } from '../_hooks/use-account-detail-local-data';
@@ -35,6 +36,8 @@ type AccountDetailContentProps = {
   initialPositionShells: PortfolioPositionSummary[];
   initialTransactions: PortfolioTransactionSummary[];
   initialValuationSnapshots: PortfolioValuationSnapshotSummary[];
+  transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
+  valuationHistory?: AccountDetailValuationHistoryPage | undefined;
   fiscalCard?: ReactNode;
   openedAt?: Date | undefined;
   perAnnuityStartAge?: number | null | undefined;
@@ -48,6 +51,22 @@ type AccountDetailContentProps = {
   taxExitMode?: PortfolioTaxExitMode | null | undefined;
   taxLots?: readonly PortfolioTaxLotSummary[] | undefined;
   taxProfile?: PortfolioTaxProfile | undefined;
+};
+
+type AccountDetailTransactionHistoryPage = {
+  currentPage: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  totalCount: number;
+  transactions: PortfolioTransactionSummary[];
+};
+
+type AccountDetailValuationHistoryPage = {
+  currentPage: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  totalCount: number;
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
 /**
@@ -73,6 +92,8 @@ export function AccountDetailContent({
   initialPositionShells,
   initialTransactions,
   initialValuationSnapshots,
+  transactionHistory,
+  valuationHistory,
   fiscalCard,
   openedAt,
   perAnnuityStartAge,
@@ -141,7 +162,11 @@ export function AccountDetailContent({
             accountKind={accountKind}
             positions={accountData.activePositions}
             readOnly={readOnly}
-            transactions={accountData.transactions}
+            serverHistory={transactionHistory}
+            transactionFilterSource={accountData.transactions}
+            transactions={
+              transactionHistory?.transactions ?? accountData.transactions
+            }
             onTransactionCreated={accountData.handleTransactionCreated}
             onTransactionDeleted={accountData.handleTransactionDeleted}
             onTransactionUpdated={accountData.handleTransactionUpdated}
@@ -157,7 +182,12 @@ export function AccountDetailContent({
             positions={accountData.activePositions}
             readOnly={readOnly}
             transactions={accountData.transactions}
-            valuationSnapshots={accountData.valuationSnapshots}
+            serverHistory={valuationHistory}
+            valuationFilterSource={accountData.valuationSnapshots}
+            valuationSnapshots={
+              valuationHistory?.valuationSnapshots ??
+              accountData.valuationSnapshots
+            }
             onPositionCreated={accountData.handlePositionCreated}
             onValuationDeleted={accountData.handleValuationDeleted}
             onValuationUpdated={accountData.handleValuationUpdated}

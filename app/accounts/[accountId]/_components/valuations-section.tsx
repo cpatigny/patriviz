@@ -37,8 +37,17 @@ import {
   getAccountHistoryPaginationResetKey,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
+  useAccountHistoryUrlControls,
   type AccountHistoryFilterOption,
 } from './account-history-filters';
+import {
+  ACCOUNT_HISTORY_QUERY_KEYS,
+  ALL_FILTER_VALUES,
+  VALUATION_GROUPS_PAGE_SIZE,
+  type AccountHistoryFilterState,
+} from './account-history-query';
+import { getAccountDetailTabHash } from './account-detail-tab-persistence';
+import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import {
   ACCOUNT_TABLE_ACTION_CELL_CLASS,
   ACCOUNT_TABLE_HEAD_CLASS,
@@ -75,13 +84,54 @@ type ValuationHistorySectionProps = {
     | undefined;
   coveragePositions?: PortfolioPositionHoldingSummary[];
   positions: PortfolioPositionHoldingSummary[];
+  serverHistory?: ValuationServerHistory | undefined;
   transactions?: PortfolioTransactionSummary[];
+  valuationFilterSource?: PortfolioValuationSnapshotSummary[] | undefined;
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 };
 
-const VALUATION_GROUPS_PAGE_SIZE = 3;
 const EMPTY_TRANSACTIONS: PortfolioTransactionSummary[] = [];
 const MAX_VISIBLE_MISSING_POSITION_LABELS = 3;
+
+type ValuationServerHistory = {
+  currentPage: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  totalCount: number;
+};
+
+type ValuationUrlControls = ReturnType<typeof useAccountHistoryUrlControls>;
+
+/**
+ * Renders grouped valuation snapshots for desktop and mobile layouts.
+ *
+ * @param props Valuation tab props.
+ * @returns Valuation tab content.
+ */
+export function ValuationHistorySection(props: ValuationHistorySectionProps) {
+  if (props.serverHistory) {
+    return <ValuationHistorySectionServer {...props} />;
+  }
+
+  return <ValuationHistorySectionView {...props} />;
+}
+
+function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
+  const serverControls = useAccountHistoryUrlControls({
+    filters: props.serverHistory?.filters ?? {
+      endDate: '',
+      optionValue: ALL_FILTER_VALUES,
+      query: '',
+      startDate: '',
+    },
+    keys: ACCOUNT_HISTORY_QUERY_KEYS.valuations,
+    tabHash: getAccountDetailTabHash(ACCOUNT_DETAIL_TAB_VALUES.valuations),
+  });
+
+  return (
+    <ValuationHistorySectionView {...props} serverControls={serverControls} />
+  );
+}
 
 /**
  * Renders grouped valuation snapshots for desktop and mobile layouts.
@@ -94,7 +144,7 @@ const MAX_VISIBLE_MISSING_POSITION_LABELS = 3;
  * @param valuationSnapshots Valuation snapshots to display.
  * @returns Valuation tab content.
  */
-export function ValuationHistorySection({
+function ValuationHistorySectionView({
   accountId,
   accountKind,
   accountValuationTimeline,
@@ -107,8 +157,13 @@ export function ValuationHistorySection({
   positions,
   coveragePositions,
   transactions = EMPTY_TRANSACTIONS,
+  serverHistory,
+  serverControls,
+  valuationFilterSource,
   valuationSnapshots,
-}: ValuationHistorySectionProps) {
+}: ValuationHistorySectionProps & {
+  serverControls?: ValuationUrlControls | undefined;
+}) {
   const valuationCoveragePositions = coveragePositions ?? positions;
   const {
     filteredItems: filteredValuationSnapshots,
@@ -147,18 +202,48 @@ export function ValuationHistorySection({
     pageSize: VALUATION_GROUPS_PAGE_SIZE,
     resetKey: getAccountHistoryPaginationResetKey(filters),
   });
-  const valuationPositionOptions =
-    getValuationPositionFilterOptions(valuationSnapshots);
+  const displayState = getValuationDisplayState({
+    currentPage,
+    filteredCount: filteredValuationSnapshots.length,
+    filters,
+    pageCount,
+    paginatedValuationGroups,
+    serverControls,
+    serverHistory,
+    valuationGroups,
+  });
+  const historyHandlers = getValuationHistoryHandlers({
+    resetFilters,
+    serverControls,
+    serverHistory,
+    setCurrentPage,
+    setFilters,
+  });
+  const valuationPositionOptions = getValuationPositionFilterOptions(
+    valuationFilterSource ?? valuationSnapshots,
+  );
+  const hasAnyValuationSnapshots =
+    (valuationFilterSource ?? valuationSnapshots).length > 0;
   const activePositionIds = new Set(positions.map((position) => position.id));
   const showsActionsColumn = !readOnly;
   const canCreateValuations = positions.length > 0;
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const copy = getValuationHistoryCopy(accountKind, canCreateValuations);
+  const creationAction = getValuationCreationAction({
+    accountId,
+    accountKind,
+    canCreateValuations,
+    onPositionCreated,
+    onValuationsCreated,
+    positions,
+    readOnly,
+    singleBalance,
+  });
 
   return (
     <section className="space-y-4">
-      {valuationSnapshots.length > 0 ? (
+      {hasAnyValuationSnapshots ? (
         <div className="space-y-8">
           <AccountValuationChart
             accountKind={accountKind}
@@ -172,36 +257,21 @@ export function ValuationHistorySection({
             </h3>
 
             <AccountHistoryFiltersBar
-              action={
-                readOnly ? null : canCreateValuations ? (
-                  <AddPortfolioValuationDialog
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    onValuationsCreated={onValuationsCreated}
-                    positions={positions}
-                  />
-                ) : singleBalance ? null : (
-                  <AddPortfolioPositionDialog
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    onPositionCreated={onPositionCreated}
-                  />
-                )
-              }
-              filters={filters}
+              action={creationAction}
+              filters={displayState.filters}
               optionLabel={subjectCopy.positionColumnLabel}
               optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
               options={valuationPositionOptions}
               searchLabel="Recherche"
               searchPlaceholder={`${subjectCopy.positionColumnLabel}, symbole, type...`}
-              onFiltersChange={setFilters}
-              onReset={resetFilters}
+              onFiltersChange={historyHandlers.setFilters}
+              onReset={historyHandlers.resetFilters}
             />
 
-            {filteredValuationSnapshots.length > 0 ? (
+            {displayState.totalCount > 0 ? (
               <>
                 <div className="hidden space-y-4 min-[56.25rem]:block">
-                  {paginatedValuationGroups.map((group) => (
+                  {displayState.valuationGroups.map((group) => (
                     <AccountHistoryGroupCard key={group.dateKey}>
                       <AccountHistoryGroupHeader
                         label={`Valorisation du ${formatDate(group.snapshots[0]!.valuedAt)}`}
@@ -328,7 +398,7 @@ export function ValuationHistorySection({
                 </div>
 
                 <div className="space-y-2 min-[56.25rem]:hidden">
-                  {paginatedValuationGroups.map((group) => (
+                  {displayState.valuationGroups.map((group) => (
                     <AccountHistoryGroupCard
                       key={group.dateKey}
                       className="rounded-xl"
@@ -424,12 +494,12 @@ export function ValuationHistorySection({
                   ))}
                 </div>
                 <AccountHistoryPaginationFooter
-                  currentPage={currentPage}
+                  currentPage={displayState.currentPage}
                   itemLabelPlural="valorisations"
                   itemLabelSingular="valorisation"
-                  pageCount={pageCount}
-                  totalCount={filteredValuationSnapshots.length}
-                  onPageChange={setCurrentPage}
+                  pageCount={displayState.pageCount}
+                  totalCount={displayState.totalCount}
+                  onPageChange={historyHandlers.setCurrentPage}
                 />
               </>
             ) : (
@@ -447,25 +517,108 @@ export function ValuationHistorySection({
           label="Valorisations"
           title={copy.emptyTitle}
           description={copy.emptyDescription}
-          action={
-            readOnly ? null : canCreateValuations ? (
-              <AddPortfolioValuationDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onValuationsCreated={onValuationsCreated}
-                positions={positions}
-              />
-            ) : singleBalance ? null : (
-              <AddPortfolioPositionDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onPositionCreated={onPositionCreated}
-              />
-            )
-          }
+          action={creationAction}
         />
       )}
     </section>
+  );
+}
+
+function getValuationDisplayState(input: {
+  currentPage: number;
+  filteredCount: number;
+  filters: AccountHistoryFilterState;
+  pageCount: number;
+  paginatedValuationGroups: ReturnType<typeof getValuationGroups>;
+  serverControls?: ValuationUrlControls | undefined;
+  serverHistory?: ValuationServerHistory | undefined;
+  valuationGroups: ReturnType<typeof getValuationGroups>;
+}) {
+  if (input.serverHistory && input.serverControls) {
+    return {
+      currentPage: input.serverHistory.currentPage,
+      filters: input.serverControls.filters,
+      pageCount: input.serverHistory.pageCount,
+      totalCount: input.serverHistory.totalCount,
+      valuationGroups: input.valuationGroups,
+    };
+  }
+
+  return {
+    currentPage: input.currentPage,
+    filters: input.filters,
+    pageCount: input.pageCount,
+    totalCount: input.filteredCount,
+    valuationGroups: input.paginatedValuationGroups,
+  };
+}
+
+function getValuationHistoryHandlers(input: {
+  resetFilters: () => void;
+  serverControls?: ValuationUrlControls | undefined;
+  serverHistory?: ValuationServerHistory | undefined;
+  setCurrentPage: (page: number) => void;
+  setFilters: (filters: AccountHistoryFilterState) => void;
+}) {
+  if (input.serverHistory && input.serverControls) {
+    return {
+      resetFilters: input.serverControls.resetFilters,
+      setCurrentPage: input.serverControls.setCurrentPage,
+      setFilters: input.serverControls.setFilters,
+    };
+  }
+
+  return {
+    resetFilters: input.resetFilters,
+    setCurrentPage: input.setCurrentPage,
+    setFilters: input.setFilters,
+  };
+}
+
+function getValuationCreationAction({
+  accountId,
+  accountKind,
+  canCreateValuations,
+  onPositionCreated,
+  onValuationsCreated,
+  positions,
+  readOnly,
+  singleBalance,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  canCreateValuations: boolean;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  singleBalance: boolean;
+}) {
+  if (readOnly || singleBalance) {
+    return null;
+  }
+
+  if (!canCreateValuations) {
+    return (
+      <AddPortfolioPositionDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        onPositionCreated={onPositionCreated}
+      />
+    );
+  }
+
+  return (
+    <AddPortfolioValuationDialog
+      accountId={accountId}
+      accountKind={accountKind}
+      onValuationsCreated={onValuationsCreated}
+      positions={positions}
+    />
   );
 }
 
