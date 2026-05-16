@@ -530,7 +530,10 @@ function PositionGroupEntries({
                         <p className="font-medium text-white">
                           {position.label}
                         </p>
-                        <PositionPrimaryMetadata position={position} />
+                        <PositionPrimaryMetadata
+                          position={position}
+                          currency={currency}
+                        />
                         <PositionArchiveHint
                           archived={archived}
                           position={position}
@@ -682,32 +685,34 @@ function DesktopPositionDetailsRow({
           )}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="px-6 py-5">
-              <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
-                <DesktopDetailPanel title="Détention">
-                  <DesktopHoldingMetric
-                    currency={currency}
-                    metrics={metrics}
-                    position={position}
-                  />
-                </DesktopDetailPanel>
-                <DesktopDetailPanel title="Indicateurs">
-                  <dl className="grid gap-4 min-[90rem]:grid-cols-2">
-                    <DesktopInternalRateOfReturnMetric metrics={metrics} />
-                    <DesktopWeightMetric
+            {expanded ? (
+              <div className="px-6 py-5">
+                <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
+                  <DesktopDetailPanel title="Détention">
+                    <DesktopHoldingMetric
+                      currency={currency}
                       metrics={metrics}
-                      hidden={singleBalance}
+                      position={position}
                     />
-                  </dl>
-                </DesktopDetailPanel>
-                <DesktopDetailPanel title="Informations">
-                  <PositionIdentityMetadata
-                    position={position}
-                    currency={currency}
-                  />
-                </DesktopDetailPanel>
+                  </DesktopDetailPanel>
+                  <DesktopDetailPanel title="Indicateurs">
+                    <dl className="grid gap-4 min-[90rem]:grid-cols-2">
+                      <DesktopInternalRateOfReturnMetric metrics={metrics} />
+                      <DesktopWeightMetric
+                        metrics={metrics}
+                        hidden={singleBalance}
+                      />
+                    </dl>
+                  </DesktopDetailPanel>
+                  <DesktopDetailPanel title="Informations">
+                    <DesktopPositionInformation
+                      position={position}
+                      currency={currency}
+                    />
+                  </DesktopDetailPanel>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
       </TableCell>
@@ -1451,7 +1456,7 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function PositionIdentityMetadata({
+function PositionPrimaryMetadata({
   currency,
   position,
 }: {
@@ -1465,34 +1470,40 @@ function PositionIdentityMetadata({
     ),
     createPositionMetadataItem('Symbole', position.symbol),
     createPositionMetadataItem('ISIN', position.isin),
-    ...getPositionTypeMetadataItems(position, currency),
+    createPositionMetadataItem(
+      'Détention',
+      formatPositionFollowedValue(position, currency),
+    ),
   ].filter(isPositionMetadataItem);
 
   return (
     <PositionMetadataInlineList
-      className="flex flex-col"
+      className="flex flex-wrap gap-x-3 gap-y-1"
       items={metadataItems}
     />
   );
 }
 
-function PositionPrimaryMetadata({
+function DesktopPositionInformation({
+  currency,
   position,
 }: {
+  currency: string;
   position: PortfolioPositionHoldingSummary;
 }) {
-  const metadataItems = [
-    createPositionMetadataItem('Symbole', position.symbol),
-    createPositionMetadataItem('ISIN', position.isin),
-  ].filter(isPositionMetadataItem);
+  const metadataItems = getPositionTypeMetadataItems(position, currency);
 
   if (metadataItems.length === 0) {
-    return null;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Aucune information complémentaire.
+      </p>
+    );
   }
 
   return (
     <PositionMetadataInlineList
-      className="flex flex-wrap gap-x-3 gap-y-1"
+      className="flex flex-col"
       items={metadataItems}
     />
   );

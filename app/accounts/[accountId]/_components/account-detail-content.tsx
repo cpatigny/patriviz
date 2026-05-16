@@ -5,12 +5,13 @@
  * table controls and mutation dialogs.
  */
 
-import type { ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type {
   PortfolioAccountValuationTimelinePoint,
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
+  PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -18,6 +19,7 @@ import {
   AnnualPerformanceSection,
   type AnnualPerformanceSectionRow,
 } from '@/components/portfolio/annual-performance-section';
+import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
 import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 
 import { AccountDetailTabs } from './account-detail-tabs';
@@ -97,7 +99,23 @@ export function AccountDetailContent({
   fiscalCard,
   readOnly = false,
 }: AccountDetailContentProps) {
-  const activePositions = positions.filter((position) => !position.isArchived);
+  const [createdPositions, setCreatedPositions] = useState<
+    PortfolioPositionHoldingSummary[]
+  >([]);
+  const localPositions = useMemo(
+    () => [
+      ...positions,
+      ...createdPositions.filter(
+        (createdPosition) =>
+          !positions.some((position) => position.id === createdPosition.id),
+      ),
+    ],
+    [createdPositions, positions],
+  );
+
+  const activePositions = localPositions.filter(
+    (position) => !position.isArchived,
+  );
   const latestPositionValuationsById = new Map(
     latestPositionValuations.map((valuation) => [
       valuation.portfolioPositionId,
@@ -126,8 +144,20 @@ export function AccountDetailContent({
             currency={currency}
             latestPositionValuations={latestPositionValuationsById}
             positionMetrics={positionMetricsById}
-            positions={positions}
+            positions={localPositions}
             readOnly={readOnly}
+            onPositionCreated={(position) =>
+              setCreatedPositions((currentPositions) =>
+                currentPositions.some(
+                  (currentPosition) => currentPosition.id === position.id,
+                )
+                  ? currentPositions
+                  : [
+                      ...currentPositions,
+                      createLocalHoldingPosition(position, accountKind),
+                    ],
+              )
+            }
           />
         }
         transactions={
@@ -147,7 +177,7 @@ export function AccountDetailContent({
             accountId={accountId}
             accountKind={accountKind}
             accountValuationTimeline={accountValuationTimeline}
-            coveragePositions={positions}
+            coveragePositions={localPositions}
             currency={currency}
             hasAnyValuationSnapshots={hasAnyValuationSnapshots}
             positions={activePositions}
@@ -161,4 +191,27 @@ export function AccountDetailContent({
       />
     </>
   );
+}
+
+/**
+ * Builds the zero-history holding shape needed for a newly created position
+ * before the next server payload is loaded.
+ */
+function createLocalHoldingPosition(
+  position: PortfolioPositionSummary,
+  accountKind: PortfolioAccountKind,
+): PortfolioPositionHoldingSummary {
+  const capabilities = getPortfolioPositionCapabilities(
+    accountKind,
+    position.assetType,
+  );
+
+  return {
+    ...position,
+    hasLinkedHistory: false,
+    holdingMetric: capabilities.holdingMetric,
+    holdingValue:
+      capabilities.holdingMetric === 'AMOUNT' ? '0.00' : '0.00000000',
+    isArchived: position.isArchived ?? false,
+  };
 }

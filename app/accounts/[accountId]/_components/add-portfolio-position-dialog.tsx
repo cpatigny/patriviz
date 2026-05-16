@@ -79,7 +79,9 @@ export function AddPortfolioPositionDialog({
               }
 
               setOpen(false);
-              refresh();
+              if (!onPositionCreated) {
+                refresh();
+              }
             }}
           />
         </div>

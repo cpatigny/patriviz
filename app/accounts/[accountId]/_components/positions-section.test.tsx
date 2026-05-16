@@ -388,12 +388,11 @@ describe('PositionsSection', () => {
       }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Détails' }));
-    expect(screen.getByRole('cell', { name: /Détention/i })).toHaveTextContent(
-      '10 titres',
-    );
-    expect(
-      screen.getByRole('cell', { name: /Indicateurs/i }),
-    ).toHaveTextContent('Poids');
+    const detailsRow = screen.getByRole('row', {
+      name: /Détention.*Indicateurs/i,
+    });
+    expect(detailsRow).toHaveTextContent('10 titres');
+    expect(detailsRow).toHaveTextContent('Poids');
   });
 
   it('groups desktop position columns around identity, holding, valuation, and performance', () => {
