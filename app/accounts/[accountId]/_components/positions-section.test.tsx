@@ -318,12 +318,15 @@ describe('PositionsSection', () => {
               'position-stock',
               {
                 averageCost: 150,
+                estimatedNetUnrealizedGainLossAmount: 1050,
                 internalRateOfReturn: 0.1,
                 internalRateOfReturnOneYear: 0.12,
                 internalRateOfReturnOneYearStatus: 'available',
                 internalRateOfReturnStatus: 'available',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: 0.4,
+                unrealizedGainLossAmount: 1500,
+                unrealizedGainLossRate: 1.5,
                 weight: 0.25,
               },
             ],
@@ -350,6 +353,11 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('150,00 €');
     expect(document.body).toHaveTextContent('+40 %');
     expect(document.body).toHaveTextContent('+10 %');
+    expect(document.body).toHaveTextContent('Plus-value latente');
+    expect(document.body).toHaveTextContent('Brut');
+    expect(document.body).toHaveTextContent('Net estimé');
+    expect(document.body).toHaveTextContent('+1 500,00 €');
+    expect(document.body).toHaveTextContent('+1 050,00 €');
     expect(document.body).toHaveTextContent('Depuis le début');
     expect(document.body).toHaveTextContent('12 derniers mois');
     expect(document.body).toHaveTextContent('+12 %');
@@ -525,12 +533,15 @@ describe('PositionsSection', () => {
               'position-stock',
               {
                 averageCost: 150,
+                estimatedNetUnrealizedGainLossAmount: null,
                 internalRateOfReturn: 0.1,
                 internalRateOfReturnOneYear: null,
                 internalRateOfReturnOneYearStatus: 'not_calculable',
                 internalRateOfReturnStatus: 'available',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: 0.4,
+                unrealizedGainLossAmount: null,
+                unrealizedGainLossRate: null,
                 weight: 1,
               },
             ],
@@ -582,12 +593,15 @@ describe('PositionsSection', () => {
               'position-stock',
               {
                 averageCost: null,
+                estimatedNetUnrealizedGainLossAmount: null,
                 internalRateOfReturn: null,
                 internalRateOfReturnOneYear: null,
                 internalRateOfReturnOneYearStatus: 'not_calculable',
                 internalRateOfReturnStatus: 'not_calculable',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: null,
+                unrealizedGainLossAmount: null,
+                unrealizedGainLossRate: null,
                 weight: null,
               },
             ],
@@ -621,12 +635,15 @@ describe('PositionsSection', () => {
               'position-short',
               {
                 averageCost: null,
+                estimatedNetUnrealizedGainLossAmount: null,
                 internalRateOfReturn: null,
                 internalRateOfReturnOneYear: null,
                 internalRateOfReturnOneYearStatus: 'not_calculable',
                 internalRateOfReturnStatus: 'short_history',
                 portfolioPositionId: 'position-short',
                 timeWeightedReturn: 0.1,
+                unrealizedGainLossAmount: null,
+                unrealizedGainLossRate: null,
                 weight: null,
               },
             ],
@@ -634,12 +651,15 @@ describe('PositionsSection', () => {
               'position-high',
               {
                 averageCost: null,
+                estimatedNetUnrealizedGainLossAmount: null,
                 internalRateOfReturn: 3.5,
                 internalRateOfReturnOneYear: 2.2,
                 internalRateOfReturnOneYearStatus: 'available',
                 internalRateOfReturnStatus: 'available',
                 portfolioPositionId: 'position-high',
                 timeWeightedReturn: 0.2,
+                unrealizedGainLossAmount: null,
+                unrealizedGainLossRate: null,
                 weight: null,
               },
             ],

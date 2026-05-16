@@ -121,6 +121,34 @@ describe('portfolio position metrics', () => {
     expect(metrics.get(position.id)?.averageCost).toBe(150);
   });
 
+  it('calculates gross and estimated net latent gain per position', () => {
+    const position = createPosition({ id: 'position-1' });
+    const metrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      estimatedAt: new Date('2026-05-01T00:00:00.000Z'),
+      openedAt: new Date('2021-01-01T00:00:00.000Z'),
+      positions: [position],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          portfolioPositionId: position.id,
+          quantity: '10.00000000',
+        }),
+      ],
+      valuationSnapshots: [
+        createValuation({
+          portfolioPositionId: position.id,
+          value: '1500.00',
+        }),
+      ],
+    });
+    const positionMetrics = metrics.get(position.id);
+
+    expect(positionMetrics?.unrealizedGainLossAmount).toBe(500);
+    expect(positionMetrics?.unrealizedGainLossRate).toBe(0.5);
+    expect(positionMetrics?.estimatedNetUnrealizedGainLossAmount).toBe(343);
+  });
+
   it('does not calculate PRU for amount-only supports or unmeasurable opening quantities', () => {
     const support = createPosition({
       assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,

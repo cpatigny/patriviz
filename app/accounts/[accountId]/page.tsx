@@ -273,7 +273,9 @@ export default async function AccountDetailPage({
         <AccountDetailContent
           accountId={account.id}
           accountKind={account.kind}
+          accountName={account.name}
           currency={account.currency}
+          estimatedAt={estimatedAt}
           fiscalCard={
             <AccountFiscalCard
               account={account}
@@ -286,7 +288,17 @@ export default async function AccountDetailPage({
           initialPositionShells={positionShells}
           initialTransactions={transactions}
           initialValuationSnapshots={valuationSnapshots}
+          openedAt={account.openedAt}
+          perAnnuityStartAge={account.perAnnuityStartAge}
+          perAnnuityType={account.perAnnuityType}
+          perContributionDeductibility={account.perContributionDeductibility}
+          perDeductedContributionShareBps={
+            account.perDeductedContributionShareBps
+          }
           readOnly={account.isArchived}
+          taxExitMode={account.taxExitMode}
+          taxLots={taxLots}
+          taxProfile={taxProfile}
         />
       </AppPage>
     </AppShell>

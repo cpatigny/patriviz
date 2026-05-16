@@ -16,16 +16,35 @@ import {
 } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
+  PortfolioPerAnnuityType,
+  PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
+  PortfolioTaxExitMode,
+  PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import type { PortfolioTaxProfile } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 
 type AccountDetailLocalDataInput = {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
+  estimatedAt?: Date | undefined;
   initialPositionShells: PortfolioPositionSummary[];
   initialTransactions: PortfolioTransactionSummary[];
   initialValuationSnapshots: PortfolioValuationSnapshotSummary[];
+  openedAt?: Date | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  taxLots?: readonly PortfolioTaxLotSummary[] | undefined;
+  taxProfile?: PortfolioTaxProfile | undefined;
 };
 
 /**
@@ -35,10 +54,21 @@ type AccountDetailLocalDataInput = {
  * @returns Derived account data plus mutation handlers used by tab sections.
  */
 export function useAccountDetailLocalData({
+  accountId,
   accountKind,
+  accountName,
+  estimatedAt,
   initialPositionShells,
   initialTransactions,
   initialValuationSnapshots,
+  openedAt,
+  perAnnuityStartAge,
+  perAnnuityType,
+  perContributionDeductibility,
+  perDeductedContributionShareBps,
+  taxExitMode,
+  taxLots = [],
+  taxProfile,
 }: AccountDetailLocalDataInput) {
   const [positionShells, setPositionShells] = useServerReconciledCollection(
     initialPositionShells,
@@ -79,12 +109,39 @@ export function useAccountDetailLocalData({
   const positionMetrics = useMemo(
     () =>
       calculatePortfolioPositionMetrics({
+        accountId,
         accountKind,
+        accountName,
+        estimatedAt,
+        openedAt,
+        perAnnuityStartAge,
+        perAnnuityType,
+        perContributionDeductibility,
+        perDeductedContributionShareBps,
         positions: positionShells,
+        taxExitMode,
+        taxLots,
+        taxProfile,
         transactions,
         valuationSnapshots,
       }),
-    [accountKind, positionShells, transactions, valuationSnapshots],
+    [
+      accountId,
+      accountKind,
+      accountName,
+      estimatedAt,
+      openedAt,
+      perAnnuityStartAge,
+      perAnnuityType,
+      perContributionDeductibility,
+      perDeductedContributionShareBps,
+      positionShells,
+      taxExitMode,
+      taxLots,
+      taxProfile,
+      transactions,
+      valuationSnapshots,
+    ],
   );
   const activePositionShells = useMemo(
     () => positionShells.filter((position) => !position.isArchived),

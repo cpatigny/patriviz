@@ -6,7 +6,11 @@
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
+  PortfolioPerAnnuityType,
+  PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
+  PortfolioTaxExitMode,
+  PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -16,8 +20,16 @@ import {
   calculatePortfolioAccountPositionCostBasis,
   isHeldCostBasis,
   type PortfolioPositionCostBasis,
+  isCoherentValuedCostBasis,
 } from './tax/estimates/portfolio-cost-basis';
-import { moneyAmountToCents } from './tax/shared/portfolio-tax-money';
+import {
+  calculatePortfolioUnrealizedGainTaxEstimate,
+  type PortfolioTaxProfile,
+} from './tax/estimates/portfolio-tax-estimates';
+import {
+  centsToMoneyAmount,
+  moneyAmountToCents,
+} from './tax/shared/portfolio-tax-money';
 import type { PortfolioPositionInternalRateOfReturnStatus } from './portfolio-position-metric-display';
 
 const DAYS_PER_YEAR = 365;
@@ -32,21 +44,38 @@ const IRR_ONE_YEAR_ANCHOR_MAX_DAYS = 395;
 
 export type PortfolioPositionMetricsSummary = {
   averageCost: number | null;
+  estimatedNetUnrealizedGainLossAmount: number | null;
   internalRateOfReturn: number | null;
   internalRateOfReturnOneYear: number | null;
   internalRateOfReturnOneYearStatus: PortfolioPositionInternalRateOfReturnStatus;
   internalRateOfReturnStatus: PortfolioPositionInternalRateOfReturnStatus;
   portfolioPositionId: string;
   timeWeightedReturn: number | null;
+  unrealizedGainLossAmount: number | null;
+  unrealizedGainLossRate: number | null;
   weight: number | null;
 };
 
 type CalculatePortfolioPositionMetricsInput = {
+  accountId?: string | undefined;
   accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
+  estimatedAt?: Date | undefined;
+  openedAt?: Date | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
   positions: readonly Pick<
     PortfolioPositionSummary,
     'assetType' | 'id' | 'isArchived' | 'label'
   >[];
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  taxLots?: readonly PortfolioTaxLotSummary[] | undefined;
+  taxProfile?: PortfolioTaxProfile | undefined;
   transactions: readonly PortfolioTransactionSummary[];
   valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
 };
@@ -64,8 +93,19 @@ type PositionCashFlow = {
  * @returns Metrics keyed by position id in a stable map.
  */
 export function calculatePortfolioPositionMetrics({
+  accountId,
   accountKind,
+  accountName,
+  estimatedAt,
+  openedAt,
+  perAnnuityStartAge,
+  perAnnuityType,
+  perContributionDeductibility,
+  perDeductedContributionShareBps,
   positions,
+  taxExitMode,
+  taxLots = [],
+  taxProfile,
   transactions,
   valuationSnapshots,
 }: CalculatePortfolioPositionMetricsInput) {
@@ -109,9 +149,31 @@ export function calculatePortfolioPositionMetrics({
       positionValuations,
       latestValuation,
     );
+    const unrealizedGainLoss = calculatePositionUnrealizedGainLoss(
+      costBasis,
+      latestValuation,
+    );
+    const estimatedNetUnrealizedGainLoss =
+      calculatePositionEstimatedNetUnrealizedGainLoss({
+        accountId,
+        accountKind,
+        accountName,
+        estimatedAt,
+        openedAt,
+        perAnnuityStartAge,
+        perAnnuityType,
+        perContributionDeductibility,
+        perDeductedContributionShareBps,
+        positionId: position.id,
+        taxExitMode,
+        taxLots,
+        taxProfile,
+        unrealizedGainLoss,
+      });
 
     metricsByPositionId.set(position.id, {
       averageCost: calculateAverageCost(costBasis),
+      estimatedNetUnrealizedGainLossAmount: estimatedNetUnrealizedGainLoss,
       internalRateOfReturn: internalRateOfReturn.value,
       internalRateOfReturnOneYear: internalRateOfReturnOneYear.value,
       internalRateOfReturnOneYearStatus: internalRateOfReturnOneYear.status,
@@ -121,6 +183,8 @@ export function calculatePortfolioPositionMetrics({
         positionTransactions,
         positionValuations,
       ),
+      unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
+      unrealizedGainLossRate: unrealizedGainLoss?.rate ?? null,
       weight: calculatePositionWeight(
         position,
         latestValuation,
@@ -175,6 +239,115 @@ function calculateAverageCost(costBasis: PortfolioPositionCostBasis | null) {
   }
 
   return costBasis.costBasisCents / 100 / (Number(costBasis.quantity) / 1e8);
+}
+
+type PositionUnrealizedGainLoss = {
+  amount: number;
+  costBasisTotal: number;
+  currentValueTotal: number;
+  rate: number | null;
+};
+
+function calculatePositionUnrealizedGainLoss(
+  costBasis: PortfolioPositionCostBasis | null,
+  latestValuation: PortfolioValuationSnapshotSummary | undefined,
+): PositionUnrealizedGainLoss | null {
+  if (!latestValuation || !costBasis || !isHeldCostBasis(costBasis)) {
+    return null;
+  }
+
+  const currentValueCents = moneyAmountToCents(latestValuation.value);
+
+  if (!isCoherentValuedCostBasis(costBasis, currentValueCents)) {
+    return null;
+  }
+
+  const amountCents = currentValueCents - costBasis.costBasisCents;
+
+  return {
+    amount: amountCents / 100,
+    costBasisTotal: costBasis.costBasisCents / 100,
+    currentValueTotal: currentValueCents / 100,
+    rate:
+      costBasis.costBasisCents > 0
+        ? amountCents / costBasis.costBasisCents
+        : null,
+  };
+}
+
+function calculatePositionEstimatedNetUnrealizedGainLoss({
+  accountId,
+  accountKind,
+  accountName,
+  estimatedAt,
+  openedAt,
+  perAnnuityStartAge,
+  perAnnuityType,
+  perContributionDeductibility,
+  perDeductedContributionShareBps,
+  positionId,
+  taxExitMode,
+  taxLots,
+  taxProfile,
+  unrealizedGainLoss,
+}: {
+  accountId?: string | undefined;
+  accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
+  estimatedAt?: Date | undefined;
+  openedAt?: Date | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
+  positionId: string;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  taxLots: readonly PortfolioTaxLotSummary[];
+  taxProfile?: PortfolioTaxProfile | undefined;
+  unrealizedGainLoss: PositionUnrealizedGainLoss | null;
+}) {
+  if (!openedAt || !unrealizedGainLoss) {
+    return null;
+  }
+
+  const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
+    accountId,
+    accountKind,
+    accountName,
+    estimatedAt,
+    openedAt,
+    perAnnuityStartAge,
+    perAnnuityType,
+    perContributionDeductibility,
+    perDeductedContributionShareBps,
+    taxExitMode,
+    taxLots: taxLots.filter(
+      (taxLot) => taxLot.portfolioPositionId === positionId,
+    ),
+    taxProfile,
+    unrealizedGainLoss: {
+      amount: centsToMoneyAmount(Math.round(unrealizedGainLoss.amount * 100)),
+      costBasisTotal: centsToMoneyAmount(
+        Math.round(unrealizedGainLoss.costBasisTotal * 100),
+      ),
+      currentValueTotal: centsToMoneyAmount(
+        Math.round(unrealizedGainLoss.currentValueTotal * 100),
+      ),
+      excludedCashAccountNames: [],
+      excludedCashValueTotal: '0.00',
+      excludedUnmeasurablePositions: [],
+      excludedUnmeasurablePositionsCount: 0,
+      excludedUnmeasurableValueTotal: '0.00',
+      rate: unrealizedGainLoss.rate,
+    },
+  });
+
+  return estimate.afterTaxGainCents === null
+    ? null
+    : estimate.afterTaxGainCents / 100;
 }
 
 function calculateTimeWeightedReturn(

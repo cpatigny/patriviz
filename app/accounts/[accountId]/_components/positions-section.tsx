@@ -45,6 +45,7 @@ import {
   formatCurrency,
   formatDate,
   formatQuantity,
+  formatSignedCurrency,
 } from './account-detail-formatters';
 import {
   ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS,
@@ -75,6 +76,8 @@ const POSITION_TWR_HELP =
   'Rendement pondéré par le temps. Il neutralise les apports et retraits pour comparer la performance du support.';
 const POSITION_IRR_HELP =
   'Taux de rendement interne annualisé. Il tient compte du calendrier des achats, ventes, revenus et de la dernière valorisation. Non affiché sous un an d’historique.';
+const POSITION_UNREALIZED_GAIN_HELP =
+  'Gain ou perte potentiel si cette ligne était vendue aujourd’hui. La valeur nette est une estimation fiscale, hors frais futurs.';
 const POSITION_WEIGHT_FORMATTER = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
   minimumFractionDigits: 0,
@@ -708,6 +711,43 @@ function DesktopValuationMetric({
           </div>
         </div>
       )}
+      <DesktopUnrealizedGainMetric currency={currency} metrics={metrics} />
+    </div>
+  );
+}
+
+function DesktopUnrealizedGainMetric({
+  currency,
+  metrics,
+}: {
+  currency: string;
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  if (metrics?.unrealizedGainLossAmount === null || !metrics) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-1 pt-1 text-xs text-muted-foreground">
+      <div className="inline-flex items-center gap-1.5">
+        <span>Plus-value latente</span>
+        <ResponsiveHelp
+          label="Plus-value latente"
+          description={POSITION_UNREALIZED_GAIN_HELP}
+        />
+      </div>
+      <div className="space-y-0.5 border-l border-border/70 pl-2">
+        <PositionUnrealizedGainLine
+          currency={currency}
+          label="Brut"
+          value={metrics.unrealizedGainLossAmount}
+        />
+        <PositionUnrealizedGainLine
+          currency={currency}
+          label="Net estimé"
+          value={metrics.estimatedNetUnrealizedGainLossAmount}
+        />
+      </div>
     </div>
   );
 }
@@ -765,6 +805,30 @@ function PositionInternalRateOfReturnLine({
       <span className="min-w-0 text-muted-foreground">{label}</span>
       <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-white">
         {value}
+      </span>
+    </span>
+  );
+}
+
+function PositionUnrealizedGainLine({
+  currency,
+  label,
+  value,
+}: {
+  currency: string;
+  label: string;
+  value: number | null;
+}) {
+  return (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className="min-w-0 text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          'shrink-0 font-mono text-sm font-medium tabular-nums',
+          getSignedAmountClassName(value),
+        )}
+      >
+        {value === null ? '—' : formatSignedCurrency(value, currency)}
       </span>
     </span>
   );
@@ -1173,6 +1237,24 @@ function MobilePositionMetrics({
         }
       />
       <MobileMetricBlock
+        description={POSITION_UNREALIZED_GAIN_HELP}
+        label="Plus-value latente"
+        value={
+          <span className="block space-y-0.5">
+            <PositionUnrealizedGainLine
+              currency={currency}
+              label="Brut"
+              value={metrics?.unrealizedGainLossAmount ?? null}
+            />
+            <PositionUnrealizedGainLine
+              currency={currency}
+              label="Net estimé"
+              value={metrics?.estimatedNetUnrealizedGainLossAmount ?? null}
+            />
+          </span>
+        }
+      />
+      <MobileMetricBlock
         description={POSITION_WEIGHT_HELP}
         indicator="Poids"
         label="Poids"
@@ -1521,6 +1603,14 @@ function formatPositionReturn(value: number | null | undefined) {
   return value === null || value === undefined
     ? '—'
     : POSITION_RETURN_FORMATTER.format(value);
+}
+
+function getSignedAmountClassName(value: number | null) {
+  if (value === null || value === 0) {
+    return 'text-white';
+  }
+
+  return value > 0 ? 'text-emerald-300' : 'text-red-300';
 }
 
 function formatPositionInternalRateOfReturn(

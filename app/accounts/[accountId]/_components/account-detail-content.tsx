@@ -8,12 +8,17 @@
 import type { ReactNode } from 'react';
 import type {
   PortfolioAccountKind,
+  PortfolioPerAnnuityType,
+  PortfolioPerContributionDeductibility,
   PortfolioPositionSummary,
+  PortfolioTaxExitMode,
+  PortfolioTaxLotSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
 import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
+import type { PortfolioTaxProfile } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 
 import { AccountDetailTabs } from './account-detail-tabs';
 import { PositionsSection } from './positions-section';
@@ -24,12 +29,25 @@ import { ValuationHistorySection } from './valuations-section';
 type AccountDetailContentProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountName?: string | undefined;
   currency: string;
+  estimatedAt?: Date | undefined;
   initialPositionShells: PortfolioPositionSummary[];
   initialTransactions: PortfolioTransactionSummary[];
   initialValuationSnapshots: PortfolioValuationSnapshotSummary[];
   fiscalCard?: ReactNode;
+  openedAt?: Date | undefined;
+  perAnnuityStartAge?: number | null | undefined;
+  perAnnuityType?: PortfolioPerAnnuityType | null | undefined;
+  perContributionDeductibility?:
+    | PortfolioPerContributionDeductibility
+    | null
+    | undefined;
+  perDeductedContributionShareBps?: number | null | undefined;
   readOnly?: boolean;
+  taxExitMode?: PortfolioTaxExitMode | null | undefined;
+  taxLots?: readonly PortfolioTaxLotSummary[] | undefined;
+  taxProfile?: PortfolioTaxProfile | undefined;
 };
 
 /**
@@ -49,18 +67,39 @@ type AccountDetailContentProps = {
 export function AccountDetailContent({
   accountId,
   accountKind,
+  accountName,
   currency,
+  estimatedAt,
   initialPositionShells,
   initialTransactions,
   initialValuationSnapshots,
   fiscalCard,
+  openedAt,
+  perAnnuityStartAge,
+  perAnnuityType,
+  perContributionDeductibility,
+  perDeductedContributionShareBps,
   readOnly = false,
+  taxExitMode,
+  taxLots,
+  taxProfile,
 }: AccountDetailContentProps) {
   const accountData = useAccountDetailLocalData({
+    accountId,
     accountKind,
+    accountName,
+    estimatedAt,
     initialPositionShells,
     initialTransactions,
     initialValuationSnapshots,
+    openedAt,
+    perAnnuityStartAge,
+    perAnnuityType,
+    perContributionDeductibility,
+    perDeductedContributionShareBps,
+    taxExitMode,
+    taxLots,
+    taxProfile,
   });
   const annualPerformanceRows = calculatePortfolioAnnualPerformance(
     accountData.accountValuationTimeline,
