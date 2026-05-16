@@ -13,7 +13,7 @@ import {
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
 import { listPrismaPortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
-import { listPrismaPortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
+import { listPrismaPortfolioCalculationValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountCategory,
@@ -131,7 +131,7 @@ async function getAccountCardMetrics(
   const [positions, transactions, valuationSnapshots] = await Promise.all([
     listPrismaPortfolioPositionsByProfileId(profileId),
     listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
-    listPrismaPortfolioValuationSnapshotsByProfileId(profileId),
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
   ]);
   const positionsByAccountId = groupRecordsByAccountId(positions);
   const transactionsByAccountId = groupRecordsByAccountId(transactions);
@@ -160,7 +160,9 @@ function createAccountCardMetrics(
       ReturnType<typeof listPrismaPortfolioCalculationTransactionsByProfileId>
     >;
     valuationSnapshots: Awaited<
-      ReturnType<typeof listPrismaPortfolioValuationSnapshotsByProfileId>
+      ReturnType<
+        typeof listPrismaPortfolioCalculationValuationSnapshotsByProfileId
+      >
     >;
   },
 ): PortfolioAccountCardMetrics {

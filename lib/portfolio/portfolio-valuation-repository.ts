@@ -23,6 +23,9 @@ export type PortfolioValuationSnapshotSummaryWithAccountId =
     portfolioAccountId: string;
   };
 
+export type PortfolioCalculationValuationSnapshotSummaryWithAccountId =
+  PortfolioValuationSnapshotSummaryWithAccountId;
+
 export type PortfolioValuationSnapshotPageFilters = {
   endDate?: string | undefined;
   positionId?: string | undefined;
@@ -294,6 +297,56 @@ export async function listPrismaPortfolioValuationSnapshotsByProfileId(
   return snapshots.map((snapshot) => ({
     ...mapPortfolioValuationSnapshotRecord(snapshot),
     portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
+  }));
+}
+
+/**
+ * Lists the narrower valuation snapshot shape needed by portfolio calculations
+ * across all active accounts owned by one profile.
+ *
+ * @param profileId Identifier of the profile whose active account valuation
+ * snapshots should be listed.
+ * @returns Valuation rows with display-only position metadata normalized.
+ */
+export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileId(
+  profileId: string,
+): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPosition: {
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
+        },
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      value: true,
+      valuedAt: true,
+      createdAt: true,
+      portfolioPositionId: true,
+      portfolioPosition: {
+        select: {
+          assetType: true,
+          portfolioAccountId: true,
+        },
+      },
+    },
+  });
+
+  return snapshots.map((snapshot) => ({
+    id: snapshot.id,
+    portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
+    portfolioPositionId: snapshot.portfolioPositionId,
+    positionAssetType: snapshot.portfolioPosition.assetType,
+    positionLabel: '',
+    positionSymbol: null,
+    source: 'MANUAL',
+    value: normalizeDecimalString(snapshot.value),
+    valuedAt: snapshot.valuedAt,
+    createdAt: snapshot.createdAt,
+    updatedAt: snapshot.createdAt,
   }));
 }
 

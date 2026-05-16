@@ -14,7 +14,7 @@ const listPrismaPortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
-const listPrismaPortfolioValuationSnapshotsByProfileIdMock =
+const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
@@ -95,8 +95,8 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
-  listPrismaPortfolioValuationSnapshotsByProfileId:
-    listPrismaPortfolioValuationSnapshotsByProfileIdMock,
+  listPrismaPortfolioCalculationValuationSnapshotsByProfileId:
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
@@ -142,7 +142,9 @@ describe('AccountsPage', () => {
     listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
       [],
     );
-    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      [],
+    );
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
   });
@@ -240,13 +242,15 @@ describe('AccountsPage', () => {
         },
       ],
     );
-    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
-      {
-        id: 'valuation-1',
-        portfolioAccountId: 'account-pea',
-        portfolioPositionId: 'position-1',
-      },
-    ]);
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          id: 'valuation-1',
+          portfolioAccountId: 'account-pea',
+          portfolioPositionId: 'position-1',
+        },
+      ],
+    );
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([
       {
         totalValue: '12500.00',
