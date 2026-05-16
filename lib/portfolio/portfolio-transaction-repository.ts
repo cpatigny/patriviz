@@ -153,6 +153,44 @@ export async function listPrismaPortfolioTransactionsByPositionIdForProfileAndAc
 }
 
 /**
+ * Lists the narrower transaction ledger shape needed by position analysis for
+ * one position inside a profile-owned account.
+ *
+ * @param input Scoped profile, account, and position identifiers.
+ * @returns Position transaction rows with display-only fields normalized.
+ */
+export async function listPrismaPortfolioCalculationTransactionsByPositionIdForProfileAndAccount(input: {
+  accountId: string;
+  positionId: string;
+  profileId: string;
+}): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: input.accountId,
+      portfolioPositionId: input.positionId,
+      portfolioAccount: {
+        profileId: input.profileId,
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      kind: true,
+      portfolioAccountId: true,
+      portfolioPositionId: true,
+      amount: true,
+      assetType: true,
+      quantity: true,
+      feeAmount: true,
+      executedAt: true,
+      createdAt: true,
+    },
+  });
+
+  return transactions.map(mapPortfolioCalculationTransactionRecord);
+}
+
+/**
  * Lists one filtered transaction page for a profile-owned account.
  *
  * @param input Account scope, filters, and pagination settings.

@@ -157,6 +157,47 @@ export async function listPrismaPortfolioValuationSnapshotsByPositionIdForProfil
 }
 
 /**
+ * Lists the narrower valuation snapshot shape needed by position analysis for
+ * one position inside a profile-owned account.
+ *
+ * @param input Scoped profile, account, and position identifiers.
+ * @returns Position valuation rows with display-only metadata normalized.
+ */
+export async function listPrismaPortfolioCalculationValuationSnapshotsByPositionIdForProfileAndAccount(input: {
+  accountId: string;
+  positionId: string;
+  profileId: string;
+}): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPositionId: input.positionId,
+      portfolioPosition: {
+        portfolioAccountId: input.accountId,
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      value: true,
+      valuedAt: true,
+      createdAt: true,
+      portfolioPositionId: true,
+      portfolioPosition: {
+        select: {
+          assetType: true,
+          portfolioAccountId: true,
+        },
+      },
+    },
+  });
+
+  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+}
+
+/**
  * Lists one filtered valuation history page, paginated by valuation date.
  *
  * @param input Account scope, filters, and group pagination settings.

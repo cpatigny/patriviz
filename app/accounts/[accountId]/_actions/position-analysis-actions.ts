@@ -11,8 +11,8 @@ import {
 } from '@/components/portfolio/annual-performance-section-model';
 import { calculatePortfolioPositionAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioTransactionsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-transaction-repository';
-import { listPrismaPortfolioValuationSnapshotsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-valuation-repository';
+import { listPrismaPortfolioCalculationTransactionsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioCalculationValuationSnapshotsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-valuation-repository';
 import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
@@ -65,16 +65,18 @@ export async function loadPortfolioPositionAnalysisAction(input: {
   }
 
   const [transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioTransactionsByPositionIdForProfileAndAccount({
+    listPrismaPortfolioCalculationTransactionsByPositionIdForProfileAndAccount({
       accountId: input.accountId,
       positionId: input.positionId,
       profileId: currentProfile.profile.id,
     }),
-    listPrismaPortfolioValuationSnapshotsByPositionIdForProfileAndAccount({
-      accountId: input.accountId,
-      positionId: input.positionId,
-      profileId: currentProfile.profile.id,
-    }),
+    listPrismaPortfolioCalculationValuationSnapshotsByPositionIdForProfileAndAccount(
+      {
+        accountId: input.accountId,
+        positionId: input.positionId,
+        profileId: currentProfile.profile.id,
+      },
+    ),
   ]);
 
   return {
