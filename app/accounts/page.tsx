@@ -10,7 +10,6 @@ import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
-  PORTFOLIO_ACCOUNT_CATEGORIES,
   PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS,
   PORTFOLIO_ACCOUNT_CATEGORY_LABELS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -20,32 +19,19 @@ import {
   formatMoneyCurrency,
   formatSignedMoneyCurrency,
 } from '@/lib/formatters/money';
-import { getPortfolioAccountCategory } from '@/lib/portfolio/portfolio-account-behavior';
-import {
-  countPrismaPortfolioAccountsDeletionBlockingData,
-  listPrismaActivePortfolioAccountsByProfileId,
-  listPrismaArchivedPortfolioAccountsByProfileId,
-} from '@/lib/portfolio/portfolio-account-repository';
-import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
-import { listPrismaPortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
-import { listPrismaPortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
-import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
+import {
+  loadAccountsListServerData,
+  type PortfolioAccountCardMetrics,
+} from './_services/accounts-list-server-data';
 import { DeletePortfolioAccountButton } from './delete-portfolio-account-button';
 import { PortfolioAccountKindIcon } from './portfolio-account-kind-icon';
 import { RestorePortfolioAccountButton } from './restore-portfolio-account-button';
 
 const ACCOUNT_LIST_STATUS_QUERY_PARAM = 'status';
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
-const ACCOUNT_CATEGORY_ORDER = [
-  PORTFOLIO_ACCOUNT_CATEGORIES.investment,
-  PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings,
-  PORTFOLIO_ACCOUNT_CATEGORIES.bankSavings,
-  PORTFOLIO_ACCOUNT_CATEGORIES.crypto,
-] as const;
 const ACCOUNT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
 });
@@ -72,22 +58,10 @@ export default async function AccountsPage({
     redirect(APP_ROUTES.home);
   }
 
-  const showsArchivedAccounts =
-    getSingleSearchParamValue(status) === ARCHIVED_ACCOUNT_LIST_STATUS;
-  const [activeAccounts, archivedAccounts] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
-    listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
-  ]);
-  const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
-  const accountMetrics =
-    accounts.length > 0
-      ? await getAccountCardMetrics(currentProfile.profile.id, accounts)
-      : new Map<string, PortfolioAccountCardMetrics>();
-  const archivedAccountLinkedDataCounts = showsArchivedAccounts
-    ? await countPrismaPortfolioAccountsDeletionBlockingData(archivedAccounts)
-    : new Map<string, number>();
-  const accountGroups = groupPortfolioAccountsByCategory(accounts);
-  const emptyState = getAccountsEmptyState(showsArchivedAccounts);
+  const accountsListData = await loadAccountsListServerData({
+    profileId: currentProfile.profile.id,
+    status,
+  });
 
   return (
     <AppShell user={user}>
@@ -117,29 +91,29 @@ export default async function AccountsPage({
           <TabsNavigationList variant="accent" aria-label="Statut des comptes">
             <TabsLink
               href={APP_ROUTES.accounts}
-              active={!showsArchivedAccounts}
+              active={!accountsListData.showsArchivedAccounts}
             >
               <CircleCheck aria-hidden="true" />
               Actifs
               <span className="rounded-full bg-app-fill-strong px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
-                {activeAccounts.length}
+                {accountsListData.activeAccountsCount}
               </span>
             </TabsLink>
             <TabsLink
               href={`${APP_ROUTES.accounts}?${ACCOUNT_LIST_STATUS_QUERY_PARAM}=${ARCHIVED_ACCOUNT_LIST_STATUS}`}
-              active={showsArchivedAccounts}
+              active={accountsListData.showsArchivedAccounts}
             >
               <Archive aria-hidden="true" />
               Archivés
               <span className="rounded-full bg-app-fill-strong px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
-                {archivedAccounts.length}
+                {accountsListData.archivedAccountsCount}
               </span>
             </TabsLink>
           </TabsNavigationList>
 
-          {accounts.length > 0 ? (
+          {accountsListData.accounts.length > 0 ? (
             <div className="space-y-8">
-              {accountGroups.map((group) => (
+              {accountsListData.accountGroups.map((group) => (
                 <section key={group.category} className="space-y-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -160,11 +134,18 @@ export default async function AccountsPage({
                       <PortfolioAccountCard
                         key={account.id}
                         account={account}
-                        metrics={accountMetrics.get(account.id) ?? null}
-                        linkedDataCount={
-                          archivedAccountLinkedDataCounts.get(account.id) ?? 0
+                        metrics={
+                          accountsListData.accountMetrics.get(account.id) ??
+                          null
                         }
-                        showsArchivedAccounts={showsArchivedAccounts}
+                        linkedDataCount={
+                          accountsListData.archivedAccountLinkedDataCounts.get(
+                            account.id,
+                          ) ?? 0
+                        }
+                        showsArchivedAccounts={
+                          accountsListData.showsArchivedAccounts
+                        }
                       />
                     ))}
                   </div>
@@ -176,12 +157,12 @@ export default async function AccountsPage({
               <div className="mx-auto max-w-2xl text-center">
                 <CardLabel size="md">Démarrage</CardLabel>
                 <CardTitle size="xl" className="mt-3">
-                  {emptyState.title}
+                  {accountsListData.emptyState.title}
                 </CardTitle>
                 <CardDescription size="lg" className="mt-3">
-                  {emptyState.description}
+                  {accountsListData.emptyState.description}
                 </CardDescription>
-                {!showsArchivedAccounts ? (
+                {!accountsListData.showsArchivedAccounts ? (
                   <div className="mt-6 flex justify-center">
                     <AddPortfolioAccountDialog />
                   </div>
@@ -193,135 +174,6 @@ export default async function AccountsPage({
       </AppPage>
     </AppShell>
   );
-}
-
-function getSingleSearchParamValue(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function getAccountsEmptyState(showsArchivedAccounts: boolean) {
-  if (showsArchivedAccounts) {
-    return {
-      title: 'Aucun compte archivé',
-      description:
-        'Les comptes archivés apparaîtront ici pour consultation ou restauration.',
-    };
-  }
-
-  return {
-    title: 'Aucun compte créé pour le moment',
-    description:
-      'Créez votre premier compte pour commencer à organiser vos placements, votre épargne bancaire et votre poche crypto.',
-  };
-}
-
-function groupPortfolioAccountsByCategory(accounts: PortfolioAccountSummary[]) {
-  return ACCOUNT_CATEGORY_ORDER.map((category) => ({
-    accounts: accounts.filter(
-      (account) => getPortfolioAccountCategory(account.kind) === category,
-    ),
-    category,
-  })).filter((group) => group.accounts.length > 0);
-}
-
-type PortfolioAccountCardMetrics = {
-  latestTotalValue: string | null;
-  latestValuedAt: Date | null;
-  unrealizedGainLossAmount: string | null;
-  unrealizedGainLossRate: number | null;
-};
-
-/**
- * Builds account card metrics from profile-level portfolio history.
- *
- * @param profileId Current profile id used to load portfolio records.
- * @param accounts Accounts whose card metrics should be calculated.
- * @returns Metrics indexed by account id.
- */
-async function getAccountCardMetrics(
-  profileId: string,
-  accounts: readonly PortfolioAccountSummary[],
-) {
-  const [positions, transactions, valuationSnapshots] = await Promise.all([
-    listPrismaPortfolioPositionsByProfileId(profileId),
-    listPrismaPortfolioTransactionsByProfileId(profileId),
-    listPrismaPortfolioValuationSnapshotsByProfileId(profileId),
-  ]);
-  const positionsByAccountId = groupRecordsByAccountId(positions);
-  const transactionsByAccountId = groupRecordsByAccountId(transactions);
-  const valuationSnapshotsByAccountId =
-    groupRecordsByAccountId(valuationSnapshots);
-
-  return new Map(
-    accounts.map((account) => [
-      account.id,
-      createAccountCardMetrics(account, {
-        positions: positionsByAccountId.get(account.id) ?? [],
-        transactions: transactionsByAccountId.get(account.id) ?? [],
-        valuationSnapshots: valuationSnapshotsByAccountId.get(account.id) ?? [],
-      }),
-    ]),
-  );
-}
-
-function createAccountCardMetrics(
-  account: PortfolioAccountSummary,
-  records: {
-    positions: Awaited<
-      ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
-    >;
-    transactions: Awaited<
-      ReturnType<typeof listPrismaPortfolioTransactionsByProfileId>
-    >;
-    valuationSnapshots: Awaited<
-      ReturnType<typeof listPrismaPortfolioValuationSnapshotsByProfileId>
-    >;
-  },
-): PortfolioAccountCardMetrics {
-  const accountPositions = records.positions.filter(
-    (position) => !position.isArchived,
-  );
-  const activePositionIds = new Set(
-    accountPositions.map((position) => position.id),
-  );
-  const accountValuationSnapshots = records.valuationSnapshots.filter(
-    (snapshot) => activePositionIds.has(snapshot.portfolioPositionId),
-  );
-  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
-    records.transactions,
-    accountValuationSnapshots,
-    accountPositions,
-    account.kind,
-  )[0];
-  const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
-    {
-      accountKind: account.kind,
-      accountName: account.name,
-      positions: accountPositions,
-      transactions: records.transactions,
-      valuationSnapshots: accountValuationSnapshots,
-    },
-  ]);
-
-  return {
-    latestTotalValue: latestAccountValuation?.totalValue ?? null,
-    latestValuedAt: latestAccountValuation?.valuedAt ?? null,
-    unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
-    unrealizedGainLossRate: unrealizedGainLoss?.rate ?? null,
-  };
-}
-
-function groupRecordsByAccountId<
-  TRecord extends {
-    portfolioAccountId: string;
-  },
->(records: readonly TRecord[]) {
-  return records.reduce<Map<string, TRecord[]>>((groups, record) => {
-    const existingRecords = groups.get(record.portfolioAccountId) ?? [];
-    existingRecords.push(record);
-    groups.set(record.portfolioAccountId, existingRecords);
-    return groups;
-  }, new Map<string, TRecord[]>());
 }
 
 function PortfolioAccountCard({
