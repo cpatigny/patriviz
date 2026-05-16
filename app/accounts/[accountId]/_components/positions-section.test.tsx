@@ -337,7 +337,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('TWR');
     expect(document.body).toHaveTextContent('TRI annualisé');
     expect(
-      screen.getAllByRole('button', { name: 'Comprendre Poids' }).length,
+      screen.getAllByRole('button', { name: 'Aide : Poids' }).length,
     ).toBeGreaterThan(0);
     expect(document.body).toHaveTextContent('25 %');
     expect(document.body).toHaveTextContent('150,00 €');
@@ -350,7 +350,7 @@ describe('PositionsSection', () => {
       screen.getByRole('cell', {
         name: (name) =>
           normalizeRenderedText(name).includes(
-            '2 500,00 € 02/05/2026 Poids aide 25 %',
+            '2 500,00 € 02/05/2026 Poids 25 %',
           ),
       }),
     ).toBeInTheDocument();
@@ -423,6 +423,7 @@ describe('PositionsSection', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Prix de revient unitaire')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /PRU/i }));
     expect(
       screen.getByText(/10 titres à 100 € puis 10 titres à 200 €/i),
     ).toBeInTheDocument();
@@ -475,7 +476,7 @@ describe('PositionsSection', () => {
     );
 
     const pruHelpButton = screen.getAllByRole('button', {
-      name: 'Comprendre PRU',
+      name: 'Aide : PRU',
     })[0];
 
     if (!pruHelpButton) {
@@ -483,6 +484,9 @@ describe('PositionsSection', () => {
     }
 
     fireEvent.click(pruHelpButton);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Voir le détail' }),
+    );
 
     expect(
       await screen.findByRole('heading', { name: 'Comprendre PRU' }),
@@ -593,7 +597,7 @@ describe('PositionsSection', () => {
         name: (name) =>
           normalizeRenderedText(name).includes('Historique court') &&
           normalizeRenderedText(name).includes(
-            'TRI annualisé aide Depuis le début — 12 derniers mois —',
+            'TRI annualisé Depuis le début — 12 derniers mois —',
           ),
       }),
     ).toBeInTheDocument();

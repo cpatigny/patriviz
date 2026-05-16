@@ -1,0 +1,144 @@
+import { beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+import { AnnualPerformanceSection } from './annual-performance-section';
+
+describe('AnnualPerformanceSection', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: jest.fn((query: string) => ({
+        addEventListener: jest.fn(),
+        addListener: jest.fn(),
+        dispatchEvent: jest.fn(),
+        matches: false,
+        media: query,
+        onchange: null,
+        removeEventListener: jest.fn(),
+        removeListener: jest.fn(),
+      })),
+    });
+  });
+
+  it('renders annual performance rows with signed money and percent values', async () => {
+    render(
+      <AnnualPerformanceSection
+        currency="EUR"
+        scope="account"
+        rows={[
+          {
+            endValue: '12760.00',
+            endValuedAt: '2025-12-31T00:00:00.000Z',
+            gainLossAmount: '1760.00',
+            label: '2025',
+            netContributionsAmount: '1000.00',
+            performanceRate: 0.1675,
+            startValue: '10000.00',
+            startValuedAt: '2025-01-01T00:00:00.000Z',
+            status: 'complete',
+            usesCarriedEndValue: false,
+            usesCarriedStartValue: false,
+            year: 2025,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Performance annuelle')).toBeInTheDocument();
+    expect(screen.getByText('Année')).toBeInTheDocument();
+    expect(screen.getAllByText('Performance estimée').length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByText('Gain/perte').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Apports nets').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2025').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+16,8 %').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+1 760,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+1 000,00 €').length).toBeGreaterThan(0);
+    const scrollArea = document.querySelector('[data-slot="scroll-area"]');
+    const yearHeader = screen.getByRole('columnheader', { name: 'Année' });
+
+    expect(scrollArea).toHaveClass('max-h-[17.5rem]');
+    expect(scrollArea).not.toContainElement(yearHeader);
+    expect(yearHeader).not.toHaveClass('sticky');
+    await flushScrollAreaMeasurement();
+  });
+
+  it('renders the current-year label and insufficient-data help trigger', async () => {
+    render(
+      <AnnualPerformanceSection
+        currency="EUR"
+        scope="portfolio"
+        rows={[
+          {
+            endValue: '10800.00',
+            endValuedAt: '2026-05-01T00:00:00.000Z',
+            gainLossAmount: '800.00',
+            label: '2026 en cours',
+            netContributionsAmount: '10000.00',
+            performanceRate: 0.1583,
+            startValue: '0.00',
+            startValuedAt: '2026-01-01T00:00:00.000Z',
+            status: 'complete',
+            usesCarriedEndValue: true,
+            usesCarriedStartValue: false,
+            year: 2026,
+          },
+          {
+            endValue: '10800.00',
+            endValuedAt: '2025-12-31T00:00:00.000Z',
+            gainLossAmount: '-200.00',
+            label: '2025',
+            netContributionsAmount: '1000.00',
+            performanceRate: null,
+            startValue: '10000.00',
+            startValuedAt: '2025-01-01T00:00:00.000Z',
+            status: 'insufficient_performance_data',
+            usesCarriedEndValue: false,
+            usesCarriedStartValue: false,
+            year: 2025,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText('2026 en cours').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Valeur portée').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByLabelText(/Aide : Valeur portée/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('+800,00 €').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('-200,00 €').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        'Les flux cash consolidés peuvent inclure des transferts internes s’ils ont été saisis comme versement ou retrait.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByLabelText('Aide : Performance indisponible').length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Comprendre le calcul' }),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Comprendre le calcul' }),
+    );
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Comprendre la performance estimée',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Modified Dietz donne une estimation stable/i),
+    ).toBeInTheDocument();
+    await flushScrollAreaMeasurement();
+  });
+});
+
+async function flushScrollAreaMeasurement() {
+  await act(async () => {
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 0);
+    });
+  });
+}

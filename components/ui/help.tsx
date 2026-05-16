@@ -5,7 +5,12 @@
  */
 
 import { CircleHelp } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import {
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { cn } from '@/lib/utils';
 
@@ -25,9 +30,10 @@ import {
 } from './tooltip';
 
 const helpTriggerClassName =
-  'inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
+  'inline-flex size-4 items-center justify-center rounded-full align-middle leading-none text-muted-foreground transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
 
 type HelpTriggerProps = {
+  action?: ReactNode;
   className?: string;
   contentClassName?: string;
   description: string;
@@ -44,6 +50,7 @@ type HelpTooltipProps = HelpTriggerProps &
  * @returns Tooltip-backed help trigger for pointer and keyboard contexts.
  */
 export function HelpTooltip({
+  action,
   align,
   className,
   contentClassName,
@@ -56,7 +63,7 @@ export function HelpTooltip({
       <Tooltip>
         <TooltipTrigger
           aria-label={`${label} : ${description}`}
-          className={cn(helpTriggerClassName, 'size-4', className)}
+          className={cn(helpTriggerClassName, className)}
         >
           <CircleHelp aria-hidden="true" className="size-3.5" />
         </TooltipTrigger>
@@ -64,11 +71,12 @@ export function HelpTooltip({
           align={align}
           side={side}
           className={cn(
-            'max-w-[16rem] text-center normal-case tracking-normal',
+            'max-w-[16rem] flex-col items-start text-left normal-case tracking-normal [&_[data-slot=help-action]]:text-background [&_[data-slot=help-action]]:underline [&_[data-slot=help-action]]:underline-offset-4 [&_[data-slot=help-action]]:hover:text-background/80 [&_[data-slot=help-action]]:hover:no-underline',
             contentClassName,
           )}
         >
-          {description}
+          <span>{description}</span>
+          {action}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -85,6 +93,7 @@ type HelpPopoverProps = HelpTriggerProps &
  * @returns Popover-backed help trigger for tap-first contexts.
  */
 export function HelpPopover({
+  action,
   align = 'start',
   className,
   contentClassName,
@@ -117,6 +126,7 @@ export function HelpPopover({
           <PopoverTitle>{label}</PopoverTitle>
           <PopoverDescription>{description}</PopoverDescription>
         </PopoverHeader>
+        {action ? <div className="flex justify-start">{action}</div> : null}
       </PopoverContent>
     </Popover>
   );
@@ -135,6 +145,7 @@ type ResponsiveHelpProps = HelpTriggerProps & {
  * @returns Responsive help trigger backed by tooltip and popover variants.
  */
 export function ResponsiveHelp({
+  action,
   className,
   contentClassName,
   description,
@@ -142,24 +153,51 @@ export function ResponsiveHelp({
   popoverClassName,
   tooltipClassName,
 }: ResponsiveHelpProps) {
+  const helpMode = useResponsiveHelpMode();
+
+  if (helpMode === 'tooltip') {
+    return (
+      <HelpTooltip
+        action={action}
+        className={cn(className, tooltipClassName)}
+        description={description}
+        label={label}
+        {...(contentClassName ? { contentClassName } : {})}
+      />
+    );
+  }
+
   return (
-    <>
-      <span className="hidden lg:inline-flex">
-        <HelpTooltip
-          className={cn(className, tooltipClassName)}
-          description={description}
-          label={label}
-          {...(contentClassName ? { contentClassName } : {})}
-        />
-      </span>
-      <span className="inline-flex lg:hidden">
-        <HelpPopover
-          className={cn(className, popoverClassName)}
-          description={description}
-          label={label}
-          {...(contentClassName ? { contentClassName } : {})}
-        />
-      </span>
-    </>
+    <HelpPopover
+      action={action}
+      className={cn(className, popoverClassName)}
+      description={description}
+      label={label}
+      {...(contentClassName ? { contentClassName } : {})}
+    />
   );
+}
+
+function useResponsiveHelpMode() {
+  const [mode, setMode] = useState<'popover' | 'tooltip'>('tooltip');
+
+  useEffect(() => {
+    if (!window.matchMedia) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const updateMode = () => {
+      setMode(mediaQuery.matches ? 'tooltip' : 'popover');
+    };
+
+    updateMode();
+    mediaQuery.addEventListener('change', updateMode);
+
+    return () => {
+      mediaQuery.removeEventListener('change', updateMode);
+    };
+  }, []);
+
+  return mode;
 }

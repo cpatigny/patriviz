@@ -7,6 +7,7 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
+import { calculatePortfolioAnnualPerformance } from './portfolio-annual-performance';
 import {
   calculatePortfolioEstimatedGainLoss,
   calculatePortfolioInvestmentValueTimeline,
@@ -1039,6 +1040,293 @@ describe('portfolio performance', () => {
       ]),
     ).toEqual([]);
   });
+
+  it('calculates annual performance without cash flows', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-12-31', '10820.00'),
+      ],
+      [],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '820.00',
+      label: '2025',
+      netContributionsAmount: '0.00',
+      performanceRate: 0.082,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('estimates annual performance with a weighted deposit', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-06-30', '11600.00'),
+        createTimelinePoint('2025-12-31', '12760.00'),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioPositionId: null,
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1760.00',
+      label: '2025',
+      netContributionsAmount: '1000.00',
+      performanceRate: 0.1675,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('estimates annual performance with a weighted withdrawal', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-06-30', '9400.00'),
+        createTimelinePoint('2025-12-31', '9870.00'),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'withdrawal',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          portfolioPositionId: null,
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '870.00',
+      label: '2025',
+      netContributionsAmount: '-1000.00',
+      performanceRate: 0.0916,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('aggregates multiple annual deposits and withdrawals', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-03-31', '11200.00'),
+        createTimelinePoint('2025-09-30', '11100.00'),
+        createTimelinePoint('2025-12-31', '11655.00'),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-03-31T00:00:00.000Z'),
+          id: 'deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioPositionId: null,
+        }),
+        createTransaction({
+          amount: '500.00',
+          executedAt: new Date('2025-09-30T00:00:00.000Z'),
+          id: 'withdrawal',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          portfolioPositionId: null,
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1155.00',
+      label: '2025',
+      netContributionsAmount: '500.00',
+      performanceRate: 0.1087,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('carries the latest value before January first as the annual start value', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2024-12-15', '1000.00'),
+        createTimelinePoint('2025-12-31', '1100.00'),
+      ],
+      [],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '100.00',
+      label: '2025',
+      netContributionsAmount: '0.00',
+      performanceRate: 0.1,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: true,
+      year: 2025,
+    });
+  });
+
+  it('uses the latest available value for the current year', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2026-01-01', '1000.00'),
+        createTimelinePoint('2026-05-01', '1034.00'),
+      ],
+      [],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '34.00',
+      label: '2026 en cours',
+      netContributionsAmount: '0.00',
+      performanceRate: 0.034,
+      status: 'complete',
+      usesCarriedEndValue: true,
+      usesCarriedStartValue: false,
+      year: 2026,
+    });
+  });
+
+  it('marks gain/loss and performance unavailable when the January first value is missing', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [createTimelinePoint('2025-03-01', '1000.00')],
+      [],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: null,
+      label: '2025',
+      netContributionsAmount: '0.00',
+      performanceRate: null,
+      status: 'missing_start_value',
+      usesCarriedEndValue: true,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('keeps gain/loss calculable when the January first value is zero', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '0.00'),
+        createTimelinePoint('2025-12-31', '10800.00'),
+      ],
+      [
+        createTransaction({
+          amount: '10000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioPositionId: null,
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '800.00',
+      label: '2025',
+      netContributionsAmount: '10000.00',
+      performanceRate: 0.1583,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('estimates performance even when a cash-flow date has no valuation', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-12-31', '10800.00'),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioPositionId: null,
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '-200.00',
+      label: '2025',
+      netContributionsAmount: '1000.00',
+      performanceRate: -0.019,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('nets same-day opposite dashboard cash flows without treating them as performance', () => {
+    const [row] = calculatePortfolioAnnualPerformance(
+      [
+        createTimelinePoint('2025-01-01', '10000.00'),
+        createTimelinePoint('2025-07-01', '10000.00'),
+        createTimelinePoint('2025-12-31', '10500.00'),
+      ],
+      [
+        createTransaction({
+          amount: '2000.00',
+          executedAt: new Date('2025-07-01T00:00:00.000Z'),
+          id: 'withdrawal',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+          portfolioPositionId: null,
+        }),
+        createTransaction({
+          amount: '2000.00',
+          executedAt: new Date('2025-07-01T00:00:00.000Z'),
+          id: 'deposit',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          portfolioPositionId: null,
+        }),
+      ],
+      {
+        asOf: new Date('2026-05-16T00:00:00.000Z'),
+        scope: 'portfolio',
+      },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '500.00',
+      label: '2025',
+      netContributionsAmount: '0.00',
+      performanceRate: 0.05,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
 });
 
 function createPosition(
@@ -1116,5 +1404,36 @@ function createSnapshot(
     updatedAt: overrides.updatedAt ?? valuedAt,
     valuedAt,
     value: overrides.value,
+  };
+}
+
+function createTimelinePoint(valuedAt: string, totalValue: string) {
+  return {
+    totalValue,
+    valuedAt: new Date(`${valuedAt}T00:00:00.000Z`),
+  };
+}
+
+function toAnnualRowSnapshot(
+  row:
+    | ReturnType<typeof calculatePortfolioAnnualPerformance>[number]
+    | undefined,
+) {
+  if (!row) {
+    return null;
+  }
+
+  return {
+    gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
+    label: row.label,
+    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    performanceRate:
+      row.performanceRate === null
+        ? null
+        : Number(row.performanceRate.toFixed(4)),
+    status: row.status,
+    usesCarriedEndValue: row.usesCarriedEndValue,
+    usesCarriedStartValue: row.usesCarriedStartValue,
+    year: row.year,
   };
 }

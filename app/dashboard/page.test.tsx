@@ -17,6 +17,7 @@ const listPrismaPortfolioTaxLotsByProfileIdMock =
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioWealthValuationTimelineMock = jest.fn();
 const calculateCurrentPortfolioWealthValueMock = jest.fn();
+const calculatePortfolioAnnualPerformanceMock = jest.fn();
 const calculatePortfolioInvestmentValueTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 const calculatePortfolioNetCashContributionsMock = jest.fn();
@@ -34,6 +35,9 @@ const mockUnrealizedGainLossCard = jest.fn<(props: unknown) => null>(
 const mockDashboardKpiDetailsCard = jest.fn<(props: unknown) => null>(
   () => null,
 );
+const mockAnnualPerformanceSection = jest.fn<(props: unknown) => null>(
+  () => null,
+);
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -47,6 +51,10 @@ jest.mock('@/components/app/app-page', () => ({
 
 jest.mock('@/components/app/app-shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+jest.mock('@/components/portfolio/annual-performance-section', () => ({
+  AnnualPerformanceSection: mockAnnualPerformanceSection,
 }));
 
 jest.mock('@/components/ui/action', () => ({
@@ -82,6 +90,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   listPrismaActivePortfolioAccountsByProfileId:
     listPrismaActivePortfolioAccountsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-annual-performance', () => ({
+  calculatePortfolioAnnualPerformance: calculatePortfolioAnnualPerformanceMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
@@ -180,6 +192,7 @@ describe('DashboardPage', () => {
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
     calculatePortfolioWealthValuationTimelineMock.mockReturnValue([]);
     calculateCurrentPortfolioWealthValueMock.mockReturnValue(null);
+    calculatePortfolioAnnualPerformanceMock.mockReturnValue([]);
     calculatePortfolioInvestmentValueTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
     calculatePortfolioNetCashContributionsMock.mockReturnValue('0.00');
@@ -400,6 +413,24 @@ describe('DashboardPage', () => {
         valuationSnapshots: [],
       },
     ]);
+    expect(calculatePortfolioAnnualPerformanceMock).toHaveBeenCalledWith(
+      [],
+      [
+        transaction,
+        {
+          id: 'transaction-2',
+          portfolioAccountId: 'account-3',
+        },
+      ],
+      { scope: 'portfolio' },
+    );
+    expect(mockAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        currency: 'EUR',
+        rows: [],
+        scope: 'portfolio',
+      }),
+    );
     expect(mockNetCashContributionsCard.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         breakdownRows: [

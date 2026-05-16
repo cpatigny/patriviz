@@ -2,6 +2,10 @@ import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
+import {
+  AnnualPerformanceSection,
+  type AnnualPerformanceSectionRow,
+} from '@/components/portfolio/annual-performance-section';
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
@@ -14,6 +18,10 @@ import {
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  calculatePortfolioAnnualPerformance,
+  type PortfolioAnnualPerformanceSummary,
+} from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
@@ -146,6 +154,11 @@ export default async function DashboardPage() {
   );
   const transactions = accountAnalytics.flatMap(
     (account) => account.transactions,
+  );
+  const annualPerformanceRows = serializeAnnualPerformanceRows(
+    calculatePortfolioAnnualPerformance(wealthTimeline, transactions, {
+      scope: 'portfolio',
+    }),
   );
   const positions = accountAnalytics.flatMap((account) => account.positions);
   const valuationSnapshots = accountAnalytics.flatMap(
@@ -508,6 +521,11 @@ export default async function DashboardPage() {
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           timeline={investmentValueTimeline}
         />
+        <AnnualPerformanceSection
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          rows={annualPerformanceRows}
+          scope="portfolio"
+        />
 
         <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <AccountAllocationCard
@@ -569,6 +587,27 @@ function groupByAccountId<T extends AccountScopedDashboardRow>(
   }
 
   return groupedRows;
+}
+
+/**
+ * Converts Decimal-backed annual performance rows into serializable values for
+ * the dashboard client component boundary.
+ *
+ * @param rows Annual performance rows returned by the pure domain helper.
+ * @returns Rows with decimal values represented as plain decimal strings.
+ */
+function serializeAnnualPerformanceRows(
+  rows: readonly PortfolioAnnualPerformanceSummary[],
+): AnnualPerformanceSectionRow[] {
+  return rows.map((row) => ({
+    ...row,
+    endValue: row.endValue?.toFixed(2) ?? null,
+    endValuedAt: row.endValuedAt?.toISOString() ?? null,
+    gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
+    netContributionsAmount: row.netContributionsAmount.toFixed(2),
+    startValue: row.startValue?.toFixed(2) ?? null,
+    startValuedAt: row.startValuedAt?.toISOString() ?? null,
+  }));
 }
 
 /**

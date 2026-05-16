@@ -270,18 +270,19 @@ export default async function AccountDetailPage({
           taxLots={taxLots}
         />
 
-        <AccountFiscalCard
-          account={account}
-          importBatches={taxImportBatches}
-          positions={positionShells}
-          readOnly={account.isArchived}
-          taxLots={taxLots}
-        />
-
         <AccountDetailContent
           accountId={account.id}
           accountKind={account.kind}
           currency={account.currency}
+          fiscalCard={
+            <AccountFiscalCard
+              account={account}
+              importBatches={taxImportBatches}
+              positions={positionShells}
+              readOnly={account.isArchived}
+              taxLots={taxLots}
+            />
+          }
           initialPositionShells={positionShells}
           initialTransactions={transactions}
           initialValuationSnapshots={valuationSnapshots}

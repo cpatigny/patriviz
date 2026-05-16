@@ -1,0 +1,424 @@
+'use client';
+
+/**
+ * @fileoverview Annual portfolio performance table shared by account detail
+ * and dashboard views.
+ */
+
+import type Decimal from 'decimal.js';
+import { X } from 'lucide-react';
+import type React from 'react';
+
+import { DrawerHelpTrigger } from '@/components/ui/drawer-help-trigger';
+import { ResponsiveHelp } from '@/components/ui/help';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@/components/ui/drawer';
+import { formatSignedMoneyCurrency } from '@/lib/formatters/money';
+import type { PortfolioAnnualPerformanceStatus } from '@/lib/portfolio/portfolio-annual-performance';
+
+type AnnualPerformanceDisplayValue = Decimal.Value;
+
+export type AnnualPerformanceSectionRow = {
+  endValue: AnnualPerformanceDisplayValue | null;
+  endValuedAt: Date | string | null;
+  gainLossAmount: AnnualPerformanceDisplayValue | null;
+  label: string;
+  netContributionsAmount: AnnualPerformanceDisplayValue;
+  performanceRate: number | null;
+  startValue: AnnualPerformanceDisplayValue | null;
+  startValuedAt: Date | string | null;
+  status: PortfolioAnnualPerformanceStatus;
+  usesCarriedEndValue: boolean;
+  usesCarriedStartValue: boolean;
+  year: number;
+};
+
+type AnnualPerformanceSectionProps = {
+  currency: string;
+  rows: readonly AnnualPerformanceSectionRow[];
+  scope: 'account' | 'portfolio';
+};
+
+const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 1,
+  signDisplay: 'exceptZero',
+  style: 'percent',
+});
+
+/**
+ * Renders annual gain/loss, contribution, and performance rows.
+ *
+ * @param props Annual performance rows plus display scope and currency.
+ * @returns A portfolio annual performance card.
+ */
+export function AnnualPerformanceSection({
+  currency,
+  rows,
+  scope,
+}: AnnualPerformanceSectionProps) {
+  return (
+    <section aria-labelledby="annual-performance-title">
+      <div className="rounded-[1.5rem] border border-border bg-card px-5 py-5 sm:px-6 sm:py-6">
+        <CardHeader className="space-y-2">
+          <CardLabel>Performance</CardLabel>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <CardTitle id="annual-performance-title" size="lg">
+                Performance annuelle
+              </CardTitle>
+              <CardDescription>
+                Performance estimée en %, gain ou perte en euros, et apports
+                nets par année civile.
+              </CardDescription>
+            </div>
+            <div className="flex flex-col items-start gap-3 sm:items-end">
+              <AnnualPerformanceHelpDrawer />
+              {scope === 'portfolio' ? (
+                <p className="max-w-sm text-xs leading-5 text-muted-foreground sm:text-right">
+                  Les flux cash consolidés peuvent inclure des transferts
+                  internes s’ils ont été saisis comme versement ou retrait.
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </CardHeader>
+
+        {rows.length > 0 ? (
+          <div className="mt-5 space-y-3 md:hidden">
+            {rows.map((row) => (
+              <AnnualPerformanceMobileRow
+                key={row.year}
+                currency={currency}
+                row={row}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {rows.length > 0 ? (
+          <div className="mt-5 hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+            <Table
+              containerClassName="overflow-visible rounded-none border-0 bg-transparent"
+              className="min-w-[42rem] table-fixed"
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="bg-app-surface-raised">Année</TableHead>
+                  <TableHead className="bg-app-surface-raised text-right">
+                    <span className="inline-flex items-center justify-end gap-1.5">
+                      Performance estimée
+                      <AnnualPerformanceDetailHelp />
+                    </span>
+                  </TableHead>
+                  <TableHead className="bg-app-surface-raised text-right">
+                    Gain/perte
+                  </TableHead>
+                  <TableHead className="bg-app-surface-raised text-right">
+                    Apports nets
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+            </Table>
+            <ScrollArea
+              className="max-h-[17.5rem] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+              contentClassName="min-w-0"
+            >
+              <Table
+                containerClassName="overflow-visible rounded-none border-0 bg-transparent"
+                className="min-w-[42rem] table-fixed"
+              >
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.year}>
+                      <TableCell className="px-4 py-4 font-medium text-white">
+                        <div className="space-y-1">
+                          <div>{row.label}</div>
+                          {row.usesCarriedStartValue ||
+                          row.usesCarriedEndValue ? (
+                            <CarriedValueHelp />
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right">
+                        <PerformanceCell row={row} />
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right font-medium text-white">
+                        {formatNullableSignedCurrency(
+                          row.gainLossAmount,
+                          currency,
+                        )}
+                      </TableCell>
+                      <TableCell className="px-4 py-4 text-right text-muted-foreground">
+                        {formatSignedCurrency(
+                          row.netContributionsAmount,
+                          currency,
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <ScrollBar keepMounted={false} />
+            </ScrollArea>
+          </div>
+        ) : (
+          <div className="mt-5 rounded-xl border border-border bg-muted/30 px-4 py-5">
+            <p className="text-sm leading-6 text-muted-foreground">
+              Ajoutez des valorisations historiques pour calculer une
+              performance annuelle fiable.
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PerformanceCell({ row }: { row: AnnualPerformanceSectionRow }) {
+  if (row.performanceRate !== null) {
+    return (
+      <span className="font-medium text-white">
+        {PERCENT_FORMATTER.format(row.performanceRate)}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center justify-end gap-1.5 text-muted-foreground">
+      —
+      <ResponsiveHelp
+        label="Performance indisponible"
+        description={getUnavailablePerformanceDescription(row.status)}
+      />
+    </span>
+  );
+}
+
+function AnnualPerformanceMobileRow({
+  currency,
+  row,
+}: {
+  currency: string;
+  row: AnnualPerformanceSectionRow;
+}) {
+  return (
+    <article className="rounded-xl border border-border bg-card px-4 py-4">
+      <div className="space-y-1">
+        <h3 className="font-medium text-white">{row.label}</h3>
+        {row.usesCarriedStartValue || row.usesCarriedEndValue ? (
+          <CarriedValueHelp />
+        ) : null}
+      </div>
+      <dl className="mt-4 grid gap-3 text-sm">
+        <AnnualPerformanceMobileMetric
+          label="Performance estimée"
+          value={<PerformanceCell row={row} />}
+          help={<AnnualPerformanceDetailHelp />}
+        />
+        <AnnualPerformanceMobileMetric
+          label="Gain/perte"
+          value={formatNullableSignedCurrency(row.gainLossAmount, currency)}
+        />
+        <AnnualPerformanceMobileMetric
+          label="Apports nets"
+          value={formatSignedCurrency(row.netContributionsAmount, currency)}
+        />
+      </dl>
+    </article>
+  );
+}
+
+function AnnualPerformanceMobileMetric({
+  help,
+  label,
+  value,
+}: {
+  help?: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <dt className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+        {label}
+        {help}
+      </dt>
+      <dd className="shrink-0 text-right font-medium text-white">{value}</dd>
+    </div>
+  );
+}
+
+function getUnavailablePerformanceDescription(
+  status: PortfolioAnnualPerformanceStatus,
+) {
+  if (status === 'insufficient_performance_data') {
+    return 'Données insuffisantes pour calculer une performance fiable.';
+  }
+
+  return 'La valeur au 1er janvier ou la valeur de fin de période est indisponible.';
+}
+
+function AnnualPerformanceHelpDrawer() {
+  return (
+    <Drawer direction="right">
+      <DrawerHelpTrigger>Comprendre le calcul</DrawerHelpTrigger>
+      <AnnualPerformanceDrawerContent />
+    </Drawer>
+  );
+}
+
+function AnnualPerformanceDetailHelp() {
+  return (
+    <Drawer direction="right">
+      <ResponsiveHelp
+        action={
+          <DrawerTrigger
+            data-slot="help-action"
+            className="mt-1 rounded-sm text-left text-xs font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir le détail
+          </DrawerTrigger>
+        }
+        contentClassName="max-w-[18rem]"
+        description="Performance Modified Dietz, adaptée aux valorisations périodiques et aux apports ou retraits entre deux valorisations."
+        label="Performance estimée"
+      />
+      <AnnualPerformanceDrawerContent />
+    </Drawer>
+  );
+}
+
+function AnnualPerformanceDrawerContent() {
+  return (
+    <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
+      <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-3">
+            <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+              Performance annuelle
+            </p>
+            <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
+              Comprendre la performance estimée
+            </DrawerTitle>
+            <DrawerDescription className="leading-6 text-muted-foreground">
+              Patriviz utilise Modified Dietz pour estimer une performance
+              annuelle cohérente avec des valorisations périodiques.
+            </DrawerDescription>
+          </div>
+          <DrawerClose
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            aria-label="Fermer l’explication de la performance annuelle"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </DrawerClose>
+        </div>
+      </DrawerHeader>
+      <ScrollArea
+        className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+        contentClassName="min-w-0 px-5 py-5"
+        viewportClassName="pr-5"
+      >
+        <div className="space-y-5">
+          <div className="rounded-lg border border-app-accent/30 bg-app-accent-muted/15 px-4 py-4 text-sm leading-6 text-muted-foreground">
+            <p className="font-medium text-zinc-100">
+              Pourquoi une performance estimée ?
+            </p>
+            <p className="mt-2">
+              Une performance TWR exacte demande une valorisation à chaque
+              versement ou retrait. Avec une saisie mensuelle ou trimestrielle,
+              ce serait souvent vide. Modified Dietz donne une estimation stable
+              sans mélanger performance et apports.
+            </p>
+          </div>
+          <AnnualPerformanceHelpPanel
+            title="À quoi ça sert"
+            body="L’indicateur montre ce que le portefeuille, le compte ou le support a gagné ou perdu en pourcentage sur une année, en neutralisant les apports et retraits."
+          />
+          <AnnualPerformanceHelpPanel
+            title="Comment le calcul fonctionne"
+            body="Le gain/perte en euros est d’abord calculé avec valeur de fin - valeur de début - apports + retraits. Ce gain est ensuite divisé par le capital moyen exposé, où chaque flux est pondéré selon le temps passé dans la période."
+          />
+          <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-4 py-4 text-sm leading-6">
+            <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+              Exemple
+            </p>
+            <p className="mt-2 text-zinc-200">
+              Si l’année commence à 10 000 €, qu’un apport de 5 000 € arrive au
+              milieu de l’année et que la valeur finale est 16 000 €, le gain
+              est de 1 000 €. L’apport n’a été exposé qu’une demi-année, donc le
+              capital moyen est proche de 12 500 € et la performance estimée est
+              proche de 8 %.
+            </p>
+          </div>
+          <AnnualPerformanceHelpPanel
+            title="Quand rester prudent"
+            body="C’est une estimation : elle est adaptée aux valorisations périodiques, mais elle ne remplace pas un TWR exact si vous disposez d’une valorisation fiable à chaque flux. Sur le dashboard consolidé, les transferts internes peuvent aussi perturber les flux tant qu’ils sont saisis comme versements ou retraits classiques."
+          />
+        </div>
+        <ScrollBar />
+      </ScrollArea>
+    </DrawerContent>
+  );
+}
+
+function CarriedValueHelp() {
+  return (
+    <div className="flex w-fit items-center gap-1 text-xs font-normal text-muted-foreground">
+      <span>Valeur portée</span>
+      <ResponsiveHelp
+        label="Valeur portée"
+        description="La valeur exacte à la date de début ou de fin n’existe pas. Patriviz utilise la dernière valorisation connue avant cette date."
+      />
+    </div>
+  );
+}
+
+function AnnualPerformanceHelpPanel({
+  body,
+  title,
+}: {
+  body: string;
+  title: string;
+}) {
+  return (
+    <section className="text-sm leading-6">
+      <h3 className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+        {title}
+      </h3>
+      <p className="mt-1 text-muted-foreground">{body}</p>
+    </section>
+  );
+}
+
+function formatNullableSignedCurrency(
+  amount: AnnualPerformanceDisplayValue | null,
+  currency: string,
+) {
+  return amount === null ? '—' : formatSignedCurrency(amount, currency);
+}
+
+function formatSignedCurrency(
+  amount: AnnualPerformanceDisplayValue,
+  currency: string,
+) {
+  return formatSignedMoneyCurrency(Number(amount), currency);
+}

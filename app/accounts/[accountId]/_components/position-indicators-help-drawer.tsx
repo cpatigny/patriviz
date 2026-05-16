@@ -4,9 +4,15 @@
  * @fileoverview Drawer explaining position allocation and performance indicators.
  */
 
-import { BookOpenText, X } from 'lucide-react';
+import { X } from 'lucide-react';
 
-import { buttonVariants } from '@/components/ui/button';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { DrawerHelpTrigger } from '@/components/ui/drawer-help-trigger';
 import {
   Drawer,
   DrawerClose,
@@ -16,6 +22,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { ResponsiveHelp } from '@/components/ui/help';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
@@ -70,7 +77,7 @@ const POSITION_INDICATOR_DETAILS = [
   },
 ] as const;
 
-type PositionIndicatorLabel =
+export type PositionIndicatorLabel =
   (typeof POSITION_INDICATOR_DETAILS)[number]['label'];
 
 type PositionIndicatorsHelpDrawerProps = {
@@ -92,65 +99,126 @@ export function PositionIndicatorsHelpDrawer({
   const details = getPositionIndicatorDetails(indicator);
   const drawerTitle = getDrawerTitle(indicator);
   const drawerDescription = getDrawerDescription(indicator, details[0]);
-  const framedDetails = !indicator;
 
   return (
     <Drawer direction="right">
-      <DrawerTrigger
-        aria-label={isIconTrigger ? `Comprendre ${indicator}` : undefined}
-        className={cn(
-          isIconTrigger
-            ? 'inline rounded-sm text-[0.68rem] font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60'
-            : buttonVariants({ variant: 'surfaceGhost', size: 'sm' }),
-          !isIconTrigger && 'text-muted-foreground',
-        )}
-      >
-        {isIconTrigger ? null : (
-          <BookOpenText aria-hidden="true" className="size-3.5" />
-        )}
-        {isIconTrigger ? 'aide' : 'Comprendre les indicateurs'}
-      </DrawerTrigger>
-      <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
-        <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-3">
-              <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-                Positions
-              </p>
-              <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
-                {drawerTitle}
-              </DrawerTitle>
-              <DrawerDescription className="leading-6 text-muted-foreground">
-                {drawerDescription}
-              </DrawerDescription>
-            </div>
-            <DrawerClose
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-              aria-label="Fermer l’explication des indicateurs"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </DrawerClose>
-          </div>
-        </DrawerHeader>
-        <ScrollArea
-          className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
-          contentClassName="min-w-0 px-5 py-5"
-          viewportClassName="pr-5"
+      {isIconTrigger ? (
+        <DrawerTrigger
+          aria-label={`Comprendre ${indicator}`}
+          className="inline rounded-sm text-[0.68rem] font-medium lowercase text-app-accent-soft underline underline-offset-4 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         >
-          {framedDetails ? <PositionIndicatorsSummaryPanel /> : null}
-          <div className={cn(framedDetails ? 'space-y-5' : 'space-y-0')}>
-            {details.map((detail) => (
-              <PositionIndicatorDetailPanel
-                key={detail.label}
-                detail={detail}
-                framed={framedDetails}
-              />
-            ))}
-          </div>
-          <ScrollBar />
-        </ScrollArea>
-      </DrawerContent>
+          c’est quoi ?
+        </DrawerTrigger>
+      ) : (
+        <DrawerHelpTrigger>Comprendre les indicateurs</DrawerHelpTrigger>
+      )}
+      <PositionIndicatorsDrawerContent
+        details={details}
+        drawerDescription={drawerDescription}
+        drawerTitle={drawerTitle}
+        framedDetails={!indicator}
+      />
     </Drawer>
+  );
+}
+
+/**
+ * Renders compact indicator help with a touch-aware popover/tooltip and a
+ * drawer action for the full explanation.
+ */
+export function PositionIndicatorResponsiveHelp({
+  indicator,
+}: {
+  indicator: PositionIndicatorLabel;
+}) {
+  const details = getPositionIndicatorDetails(indicator);
+  const focusedDetail = details[0];
+
+  if (!focusedDetail) {
+    return null;
+  }
+
+  return (
+    <Drawer direction="right">
+      <ResponsiveHelp
+        action={
+          <DrawerTrigger
+            data-slot="help-action"
+            className="mt-1 rounded-sm text-left text-xs font-medium text-app-accent-soft underline underline-offset-4 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            Voir le détail
+          </DrawerTrigger>
+        }
+        contentClassName="max-w-[18rem]"
+        description={focusedDetail.purpose}
+        label={indicator}
+      />
+      <PositionIndicatorsDrawerContent
+        details={details}
+        drawerDescription={getDrawerDescription(indicator, focusedDetail)}
+        drawerTitle={getDrawerTitle(indicator)}
+        framedDetails={false}
+      />
+    </Drawer>
+  );
+}
+
+function PositionIndicatorsDrawerContent({
+  details,
+  drawerDescription,
+  drawerTitle,
+  framedDetails,
+}: {
+  details: readonly (typeof POSITION_INDICATOR_DETAILS)[number][];
+  drawerDescription: string;
+  drawerTitle: string;
+  framedDetails: boolean;
+}) {
+  const focusedDetail = details[0];
+
+  if (!focusedDetail) {
+    return null;
+  }
+
+  return (
+    <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
+      <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-3">
+            <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+              Positions
+            </p>
+            <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
+              {drawerTitle}
+            </DrawerTitle>
+            <DrawerDescription className="leading-6 text-muted-foreground">
+              {drawerDescription}
+            </DrawerDescription>
+          </div>
+          <DrawerClose
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            aria-label="Fermer l’explication des indicateurs"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </DrawerClose>
+        </div>
+      </DrawerHeader>
+      <ScrollArea
+        className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+        contentClassName="min-w-0 px-5 py-5"
+        viewportClassName="pr-5"
+      >
+        {framedDetails ? (
+          <>
+            <PositionIndicatorsSummaryPanel />
+            <PositionIndicatorDetailsAccordion details={details} />
+          </>
+        ) : (
+          <PositionIndicatorDetailPanel detail={focusedDetail} framed={false} />
+        )}
+        <ScrollBar />
+      </ScrollArea>
+    </DrawerContent>
   );
 }
 
@@ -166,6 +234,42 @@ function PositionIndicatorsSummaryPanel() {
         et le point d’entrée.
       </p>
     </div>
+  );
+}
+
+function PositionIndicatorDetailsAccordion({
+  details,
+}: {
+  details: readonly (typeof POSITION_INDICATOR_DETAILS)[number][];
+}) {
+  return (
+    <Accordion
+      multiple
+      className="gap-3"
+      defaultValue={details[0] ? [details[0].label] : undefined}
+    >
+      {details.map((detail) => (
+        <AccordionItem
+          key={detail.label}
+          className="overflow-hidden rounded-lg border border-border/80 bg-card/60"
+          value={detail.label}
+        >
+          <AccordionTrigger className="px-4 py-3 hover:no-underline">
+            <span className="min-w-0">
+              <span className="block text-base font-semibold tracking-tight text-zinc-100">
+                {detail.label}
+              </span>
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                {detail.fullName}
+              </span>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="px-4 pb-4">
+            <PositionIndicatorDetailBody detail={detail} />
+          </AccordionContent>
+        </AccordionItem>
+      ))}
+    </Accordion>
   );
 }
 
@@ -188,37 +292,9 @@ function PositionIndicatorDetailPanel({
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">{detail.fullName}</p>
       </div>
-      <dl
-        className={cn(
-          'space-y-4 text-sm leading-6',
-          framed ? 'px-4 py-4' : 'pt-1',
-        )}
-      >
-        <div>
-          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-            À quoi ça sert
-          </dt>
-          <dd className="mt-1 text-muted-foreground">{detail.purpose}</dd>
-        </div>
-        <div>
-          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-            Comment le lire
-          </dt>
-          <dd className="mt-1 text-muted-foreground">{detail.reading}</dd>
-        </div>
-        <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-3 py-3">
-          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-            Exemple
-          </dt>
-          <dd className="mt-1 text-zinc-200">{detail.example}</dd>
-        </div>
-        <div>
-          <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-            Quand rester prudent
-          </dt>
-          <dd className="mt-1 text-muted-foreground">{detail.caveat}</dd>
-        </div>
-      </dl>
+      <div className={cn(framed ? 'px-4 py-4' : 'pt-1')}>
+        <PositionIndicatorDetailBody detail={detail} />
+      </div>
     </>
   );
 
@@ -230,6 +306,41 @@ function PositionIndicatorDetailPanel({
     <article className="overflow-hidden rounded-lg border border-border/80 bg-card/60">
       {content}
     </article>
+  );
+}
+
+function PositionIndicatorDetailBody({
+  detail,
+}: {
+  detail: (typeof POSITION_INDICATOR_DETAILS)[number];
+}) {
+  return (
+    <dl className="space-y-4 text-sm leading-6">
+      <div>
+        <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+          À quoi ça sert
+        </dt>
+        <dd className="mt-1 text-muted-foreground">{detail.purpose}</dd>
+      </div>
+      <div>
+        <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+          Comment le lire
+        </dt>
+        <dd className="mt-1 text-muted-foreground">{detail.reading}</dd>
+      </div>
+      <div className="rounded-md border border-app-accent/25 bg-app-accent-muted/12 px-3 py-3">
+        <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+          Exemple
+        </dt>
+        <dd className="mt-1 text-zinc-200">{detail.example}</dd>
+      </div>
+      <div>
+        <dt className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+          Quand rester prudent
+        </dt>
+        <dd className="mt-1 text-muted-foreground">{detail.caveat}</dd>
+      </div>
+    </dl>
   );
 }
 

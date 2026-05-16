@@ -17,9 +17,7 @@ describe('AccountAllocationCard', () => {
     });
     const rows = within(allocationList).getAllByRole('listitem');
 
-    expect(
-      screen.getByLabelText('Aide : Valeur par compte'),
-    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Valeur par compte :/)).toBeInTheDocument();
     expect(allocationList.closest('[data-slot="scroll-area"]')).toHaveClass(
       'max-h-[28rem]',
       'data-[overflow-y-end]:after:opacity-100',

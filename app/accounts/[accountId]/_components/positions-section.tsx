@@ -12,7 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { HelpPopover, HelpTooltip } from '@/components/ui/help';
+import { ResponsiveHelp } from '@/components/ui/help';
 import {
   Table,
   TableBody,
@@ -55,7 +55,11 @@ import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
-import { PositionIndicatorsHelpDrawer } from './position-indicators-help-drawer';
+import {
+  PositionIndicatorResponsiveHelp,
+  PositionIndicatorsHelpDrawer,
+  type PositionIndicatorLabel,
+} from './position-indicators-help-drawer';
 
 const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
 const POSITION_FOLLOWED_HELP =
@@ -580,7 +584,7 @@ function PositionColumnHelp({
   return (
     <span className="inline-flex items-center gap-1.5">
       <span>{label}</span>
-      <HelpTooltip label={label} description={description} />
+      <ResponsiveHelp label={label} description={description} />
     </span>
   );
 }
@@ -599,12 +603,17 @@ function DesktopHoldingMetric({
       <p>{formatPositionFollowedValue(position, currency)}</p>
       {metrics?.averageCost === null ||
       metrics?.averageCost === undefined ? null : (
-        <p className="text-xs font-normal text-muted-foreground">
-          <IndicatorHelpLabel label="PRU" />{' '}
-          <span className="font-mono tabular-nums text-zinc-300">
-            {formatPositionAverageCost(metrics, currency)}
-          </span>
-        </p>
+        <div className="space-y-0.5 text-xs font-normal text-muted-foreground">
+          <div className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              PRU
+              <IndicatorHelpTrigger label="PRU" />
+            </span>
+            <span className="font-mono tabular-nums text-zinc-300">
+              {formatPositionAverageCost(metrics, currency)}
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -632,12 +641,17 @@ function DesktopValuationMetric({
         {formatDate(latestValuation.valuedAt)}
       </p>
       {metrics?.weight === null || metrics?.weight === undefined ? null : (
-        <p className="text-xs text-muted-foreground">
-          <IndicatorHelpLabel label="Poids" />{' '}
-          <span className="font-mono tabular-nums text-zinc-300">
-            {formatPositionWeight(metrics)}
-          </span>
-        </p>
+        <div className="space-y-0.5 text-xs text-muted-foreground">
+          <div className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5">
+              Poids
+              <IndicatorHelpTrigger label="Poids" />
+            </span>
+            <span className="font-mono tabular-nums text-zinc-300">
+              {formatPositionWeight(metrics)}
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -651,6 +665,7 @@ function DesktopPerformanceMetrics({
   return (
     <dl className="space-y-1 text-xs">
       <DesktopPerformanceMetric
+        className="mb-1"
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
@@ -704,7 +719,9 @@ function DesktopPerformanceMetric({
   indicator,
   label,
   value,
+  className,
 }: {
+  className?: string;
   indicator?: 'TWR' | 'TRI';
   label: 'TWR' | 'TRI annualisé';
   value: string;
@@ -712,13 +729,16 @@ function DesktopPerformanceMetric({
   const helpIndicator = indicator ?? 'TWR';
 
   return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">
-        <IndicatorHelpLabel label={helpIndicator} text={label} />
-      </dt>
-      <dd className="font-mono text-sm font-medium tabular-nums text-white">
-        {value}
-      </dd>
+    <div className={cn('space-y-0.5', className)}>
+      <div className="inline-flex items-center gap-2">
+        <dt className="inline-flex items-center gap-1.5 text-muted-foreground">
+          {label}
+          <IndicatorHelpTrigger label={helpIndicator} />
+        </dt>
+        <dd className="font-mono text-sm font-medium tabular-nums text-white">
+          {value}
+        </dd>
+      </div>
     </div>
   );
 }
@@ -727,25 +747,19 @@ function IndicatorHelpLabel({
   label,
   text = label,
 }: {
-  label: 'Poids' | 'PRU' | 'TWR' | 'TRI';
+  label: PositionIndicatorLabel;
   text?: string;
 }) {
   return (
-    <span className="inline-flex items-baseline gap-1.5">
+    <span className="inline-flex items-center gap-1.5">
       <span>{text}</span>
       <IndicatorHelpTrigger label={label} />
     </span>
   );
 }
 
-function IndicatorHelpTrigger({
-  label,
-}: {
-  label: 'Poids' | 'PRU' | 'TWR' | 'TRI';
-}) {
-  return (
-    <PositionIndicatorsHelpDrawer indicator={label} triggerVariant="icon" />
-  );
+function IndicatorHelpTrigger({ label }: { label: PositionIndicatorLabel }) {
+  return <PositionIndicatorResponsiveHelp indicator={label} />;
 }
 
 type PositionGroupDefinition = {
@@ -1147,7 +1161,7 @@ function MobileMetricBlock({
         {indicator ? (
           <IndicatorHelpTrigger label={indicator} />
         ) : (
-          <HelpPopover label={label} description={description} />
+          <ResponsiveHelp label={label} description={description} />
         )}
       </dt>
       <dd className="text-sm font-medium text-white">{value}</dd>

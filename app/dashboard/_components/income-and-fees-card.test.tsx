@@ -30,17 +30,17 @@ describe('IncomeAndFeesCard', () => {
     expect(screen.getByText('Revenus et frais')).toBeInTheDocument();
     expect(screen.getByText('195,50 €')).toBeInTheDocument();
     expect(screen.getByText('Dividendes')).toBeInTheDocument();
-    expect(screen.getByLabelText('Aide : Dividendes')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Dividendes :/)).toBeInTheDocument();
     expect(screen.getByText('Coupons')).toBeInTheDocument();
-    expect(screen.getByLabelText('Aide : Coupons')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Coupons :/)).toBeInTheDocument();
     expect(screen.getByText('Distributions')).toBeInTheDocument();
-    expect(screen.getByLabelText('Aide : Distributions')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Distributions :/)).toBeInTheDocument();
     expect(screen.getByText('Intérêts et autres revenus')).toBeInTheDocument();
     expect(
-      screen.getByLabelText('Aide : Intérêts et autres revenus'),
+      screen.getByLabelText(/^Intérêts et autres revenus :/),
     ).toBeInTheDocument();
     expect(screen.getByText('Frais')).toBeInTheDocument();
-    expect(screen.getByLabelText('Aide : Frais')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Frais :/)).toBeInTheDocument();
     expect(screen.getByText('125,50 €')).toBeInTheDocument();
     expect(screen.getByText('30,00 €')).toBeInTheDocument();
     expect(screen.getByText('25,00 €')).toBeInTheDocument();
