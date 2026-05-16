@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type {
@@ -7,6 +7,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AccountTaxHistoryCard } from './account-tax-history-card';
+import { loadPortfolioTaxImportBatchesAction } from '../_actions/tax-import-history-actions';
 
 jest.mock('../_actions/tax-history-actions', () => ({
   createPortfolioTaxHistoryAction: jest.fn(),
@@ -28,7 +29,20 @@ jest.mock('../_actions/tax-import-history-actions', () => ({
   loadPortfolioTaxImportBatchesAction: jest.fn(),
 }));
 
+const mockLoadPortfolioTaxImportBatchesAction =
+  loadPortfolioTaxImportBatchesAction as jest.MockedFunction<
+    typeof loadPortfolioTaxImportBatchesAction
+  >;
+
 describe('AccountTaxHistoryCard', () => {
+  beforeEach(() => {
+    mockLoadPortfolioTaxImportBatchesAction.mockReset();
+    mockLoadPortfolioTaxImportBatchesAction.mockResolvedValue({
+      importBatches: [],
+      status: 'success',
+    });
+  });
+
   it('renders fiscal history entries and delete controls', () => {
     render(
       <AccountTaxHistoryCard
@@ -111,6 +125,27 @@ describe('AccountTaxHistoryCard', () => {
       '0.01',
       '0.00000001',
     ]);
+  });
+
+  it('loads import batches lazily when no batches were preloaded', async () => {
+    render(
+      <AccountTaxHistoryCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        positions={[]}
+        readOnly={false}
+        taxLots={[]}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Importer un fichier/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockLoadPortfolioTaxImportBatchesAction).toHaveBeenCalledWith({
+        accountId: 'account-1',
+      });
+    });
   });
 
   it('renders life-insurance fiscal history choices', () => {

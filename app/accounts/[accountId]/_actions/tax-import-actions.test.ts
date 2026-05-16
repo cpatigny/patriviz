@@ -113,7 +113,7 @@ describe('portfolio tax import actions', () => {
     });
   });
 
-  it('stages a CTO CSV import and revalidates dependent pages', async () => {
+  it('stages a CTO CSV import without forcing a route refresh', async () => {
     stageBrokerageTaxImportCsvMock.mockResolvedValue({
       ...createImportBatch(),
       fileName: 'cto.csv',
@@ -143,12 +143,10 @@ describe('portfolio tax import actions', () => {
       profileId: 'profile-1',
       text: 'date,type,montant\n2026-01-01,Achat,1000',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-cto');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('stages an assurance-vie CSV import and revalidates dependent pages', async () => {
+  it('stages an assurance-vie CSV import without forcing a route refresh', async () => {
     stageLifeInsuranceTaxImportCsvMock.mockResolvedValue({
       ...createImportBatch(),
       fileName: 'assurance-vie.csv',
@@ -181,12 +179,10 @@ describe('portfolio tax import actions', () => {
       profileId: 'profile-1',
       text: 'date,type,montant\n2026-01-01,Produit taxable,800',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-av');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('stages an employee savings CSV import and revalidates dependent pages', async () => {
+  it('stages an employee savings CSV import without forcing a route refresh', async () => {
     stageEmployeeSavingsTaxImportCsvMock.mockResolvedValue({
       ...createImportBatch(),
       fileName: 'pee.csv',
@@ -219,12 +215,10 @@ describe('portfolio tax import actions', () => {
       profileId: 'profile-1',
       text: 'date,type,montant,date de disponibilité\n2026-01-01,Participation,1000,2031-01-01',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-pee');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('stages a crypto CSV import and revalidates dependent pages', async () => {
+  it('stages a crypto CSV import without forcing a route refresh', async () => {
     stageCryptoTaxImportCsvMock.mockResolvedValue(createImportBatch());
     const formData = new FormData();
 
@@ -247,9 +241,7 @@ describe('portfolio tax import actions', () => {
       profileId: 'profile-1',
       text: 'date,type,amount\n2026-01-01,BUY,1000',
     });
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
-    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('rejects invalid CSV staging payloads before calling the service', async () => {

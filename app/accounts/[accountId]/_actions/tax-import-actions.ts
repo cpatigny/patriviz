@@ -87,8 +87,6 @@ export async function stageCryptoTaxImportCsvAction(
     });
   }
 
-  revalidateTaxImportPaths(accountId);
-
   return actionSuccessState({
     message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
   });
@@ -140,8 +138,6 @@ export async function stageBrokerageTaxImportCsvAction(
       message: 'Ce compte est introuvable.',
     });
   }
-
-  revalidateTaxImportPaths(accountId);
 
   return actionSuccessState({
     message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
@@ -196,8 +192,6 @@ export async function stageLifeInsuranceTaxImportCsvAction(
     });
   }
 
-  revalidateTaxImportPaths(accountId);
-
   return actionSuccessState({
     message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,
   });
@@ -250,8 +244,6 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
       message: 'Ce compte est introuvable.',
     });
   }
-
-  revalidateTaxImportPaths(accountId);
 
   return actionSuccessState({
     message: `${batch.rowCount} ligne${batch.rowCount > 1 ? 's' : ''} importée${batch.rowCount > 1 ? 's' : ''} pour revue.`,

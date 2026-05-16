@@ -111,7 +111,7 @@ const EMPTY_IMPORT_BATCHES: readonly PortfolioTaxImportBatchWithRows[] = [];
 export function AccountTaxHistoryCard({
   account,
   embedded = false,
-  importBatches = EMPTY_IMPORT_BATCHES,
+  importBatches,
   positions,
   readOnly,
   taxLots,
