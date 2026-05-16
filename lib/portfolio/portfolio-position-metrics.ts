@@ -18,16 +18,24 @@ import {
   type PortfolioPositionCostBasis,
 } from './tax/estimates/portfolio-cost-basis';
 import { moneyAmountToCents } from './tax/shared/portfolio-tax-money';
+import type { PortfolioPositionInternalRateOfReturnStatus } from './portfolio-position-metric-display';
 
 const DAYS_PER_YEAR = 365;
 const IRR_MIN_RATE = -0.9999;
 const IRR_MAX_RATE = 1000;
 const IRR_MAX_ITERATIONS = 100;
 const IRR_TOLERANCE = 0.0000001;
+const IRR_MIN_DISPLAY_HISTORY_DAYS = 365;
+const IRR_ONE_YEAR_TARGET_DAYS = 365;
+const IRR_ONE_YEAR_ANCHOR_MIN_DAYS = 335;
+const IRR_ONE_YEAR_ANCHOR_MAX_DAYS = 395;
 
 export type PortfolioPositionMetricsSummary = {
   averageCost: number | null;
   internalRateOfReturn: number | null;
+  internalRateOfReturnOneYear: number | null;
+  internalRateOfReturnOneYearStatus: PortfolioPositionInternalRateOfReturnStatus;
+  internalRateOfReturnStatus: PortfolioPositionInternalRateOfReturnStatus;
   portfolioPositionId: string;
   timeWeightedReturn: number | null;
   weight: number | null;
@@ -92,12 +100,22 @@ export function calculatePortfolioPositionMetrics({
       valuationSnapshotsByPositionId.get(position.id) ?? [];
     const costBasis = costBasisByPositionId.get(position.id) ?? null;
 
+    const internalRateOfReturn = calculateInternalRateOfReturn(
+      positionTransactions,
+      latestValuation,
+    );
+    const internalRateOfReturnOneYear = calculateOneYearInternalRateOfReturn(
+      positionTransactions,
+      positionValuations,
+      latestValuation,
+    );
+
     metricsByPositionId.set(position.id, {
       averageCost: calculateAverageCost(costBasis),
-      internalRateOfReturn: calculateInternalRateOfReturn(
-        positionTransactions,
-        latestValuation,
-      ),
+      internalRateOfReturn: internalRateOfReturn.value,
+      internalRateOfReturnOneYear: internalRateOfReturnOneYear.value,
+      internalRateOfReturnOneYearStatus: internalRateOfReturnOneYear.status,
+      internalRateOfReturnStatus: internalRateOfReturn.status,
       portfolioPositionId: position.id,
       timeWeightedReturn: calculateTimeWeightedReturn(
         positionTransactions,
@@ -215,7 +233,7 @@ function calculateInternalRateOfReturn(
   latestValuation: PortfolioValuationSnapshotSummary | undefined,
 ) {
   if (!latestValuation) {
-    return null;
+    return createInternalRateOfReturnResult(null, 'not_calculable');
   }
 
   const cashFlows = transactions
@@ -235,10 +253,150 @@ function calculateInternalRateOfReturn(
     !cashFlows.some((cashFlow) => cashFlow.amount < 0) ||
     !cashFlows.some((cashFlow) => cashFlow.amount > 0)
   ) {
-    return null;
+    return createInternalRateOfReturnResult(null, 'not_calculable');
   }
 
-  return solveAnnualizedInternalRateOfReturn(cashFlows);
+  if (hasShortInternalRateOfReturnHistory(cashFlows)) {
+    return createInternalRateOfReturnResult(null, 'short_history');
+  }
+
+  const value = solveAnnualizedInternalRateOfReturn(cashFlows);
+
+  if (value === null) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  return createInternalRateOfReturnResult(value, 'available');
+}
+
+function calculateOneYearInternalRateOfReturn(
+  transactions: readonly PortfolioTransactionSummary[],
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+  latestValuation: PortfolioValuationSnapshotSummary | undefined,
+) {
+  if (!latestValuation) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  const startValuation = findOneYearStartValuation(
+    valuationSnapshots,
+    latestValuation,
+  );
+
+  if (!startValuation) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  const startValue = moneyAmountToCents(startValuation.value);
+
+  if (startValue <= 0) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  const cashFlows: PositionCashFlow[] = [
+    {
+      amount: -startValue,
+      occurredAt: startValuation.valuedAt,
+    },
+    ...transactions
+      .filter(
+        (transaction) =>
+          transaction.executedAt.getTime() >
+            startValuation.valuedAt.getTime() &&
+          transaction.executedAt.getTime() <=
+            latestValuation.valuedAt.getTime(),
+      )
+      .map(getInternalRateOfReturnCashFlow)
+      .filter(isPositionCashFlow),
+  ];
+  const terminalValue = moneyAmountToCents(latestValuation.value);
+
+  if (terminalValue > 0) {
+    cashFlows.push({
+      amount: terminalValue,
+      occurredAt: latestValuation.valuedAt,
+    });
+  }
+
+  if (
+    cashFlows.length < 2 ||
+    !cashFlows.some((cashFlow) => cashFlow.amount < 0) ||
+    !cashFlows.some((cashFlow) => cashFlow.amount > 0)
+  ) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  const value = solveAnnualizedInternalRateOfReturn(cashFlows);
+
+  if (value === null) {
+    return createInternalRateOfReturnResult(null, 'not_calculable');
+  }
+
+  return createInternalRateOfReturnResult(value, 'available');
+}
+
+function findOneYearStartValuation(
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+  latestValuation: PortfolioValuationSnapshotSummary,
+) {
+  const latestTime = latestValuation.valuedAt.getTime();
+
+  return [...valuationSnapshots]
+    .filter((valuationSnapshot) => {
+      const daysBeforeLatest =
+        (latestTime - valuationSnapshot.valuedAt.getTime()) /
+        (24 * 60 * 60 * 1000);
+
+      return (
+        daysBeforeLatest >= IRR_ONE_YEAR_ANCHOR_MIN_DAYS &&
+        daysBeforeLatest <= IRR_ONE_YEAR_ANCHOR_MAX_DAYS
+      );
+    })
+    .sort(
+      (left, right) =>
+        getOneYearAnchorDistance(left, latestValuation) -
+          getOneYearAnchorDistance(right, latestValuation) ||
+        compareSnapshotsDescending(left, right),
+    )[0];
+}
+
+function getOneYearAnchorDistance(
+  valuationSnapshot: PortfolioValuationSnapshotSummary,
+  latestValuation: PortfolioValuationSnapshotSummary,
+) {
+  const daysBeforeLatest =
+    (latestValuation.valuedAt.getTime() -
+      valuationSnapshot.valuedAt.getTime()) /
+    (24 * 60 * 60 * 1000);
+
+  return Math.abs(daysBeforeLatest - IRR_ONE_YEAR_TARGET_DAYS);
+}
+
+function createInternalRateOfReturnResult(
+  value: number | null,
+  status: PortfolioPositionInternalRateOfReturnStatus,
+) {
+  return { status, value };
+}
+
+function hasShortInternalRateOfReturnHistory(
+  cashFlows: readonly PositionCashFlow[],
+) {
+  const sortedCashFlows = [...cashFlows].sort(
+    (left, right) => left.occurredAt.getTime() - right.occurredAt.getTime(),
+  );
+  const firstCashFlowDate = sortedCashFlows[0]?.occurredAt;
+  const lastCashFlowDate = sortedCashFlows.at(-1)?.occurredAt;
+
+  if (!firstCashFlowDate || !lastCashFlowDate) {
+    return true;
+  }
+
+  const historyDays =
+    (lastCashFlowDate.getTime() - firstCashFlowDate.getTime()) /
+    (24 * 60 * 60 * 1000);
+
+  return historyDays < IRR_MIN_DISPLAY_HISTORY_DAYS;
 }
 
 function solveAnnualizedInternalRateOfReturn(cashFlows: PositionCashFlow[]) {

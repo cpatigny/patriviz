@@ -307,6 +307,138 @@ describe('portfolio position metrics', () => {
     });
 
     expect(metrics.get(position.id)?.internalRateOfReturn).toBeCloseTo(0.1, 6);
+    expect(metrics.get(position.id)?.internalRateOfReturnStatus).toBe(
+      'available',
+    );
+  });
+
+  it('does not expose annualized TRI when history is shorter than one year', () => {
+    const position = createPosition({ id: 'position-1' });
+    const metrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      positions: [position],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          portfolioPositionId: position.id,
+        }),
+      ],
+      valuationSnapshots: [
+        createValuation({
+          portfolioPositionId: position.id,
+          value: '1100.00',
+          valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(metrics.get(position.id)?.internalRateOfReturn).toBeNull();
+    expect(metrics.get(position.id)?.internalRateOfReturnStatus).toBe(
+      'short_history',
+    );
+  });
+
+  it('keeps high annualized TRI available after one year of history', () => {
+    const highReturnPosition = createPosition({ id: 'position-high' });
+    const metrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      positions: [highReturnPosition],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-01-01T00:00:00.000Z'),
+          id: 'high-buy',
+          portfolioPositionId: highReturnPosition.id,
+        }),
+      ],
+      valuationSnapshots: [
+        createValuation({
+          id: 'high-valuation',
+          portfolioPositionId: highReturnPosition.id,
+          value: '4000.00',
+          valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(
+      metrics.get(highReturnPosition.id)?.internalRateOfReturn,
+    ).toBeCloseTo(3, 6);
+    expect(metrics.get(highReturnPosition.id)?.internalRateOfReturnStatus).toBe(
+      'available',
+    );
+  });
+
+  it('calculates annualized TRI over the last 12 months from a starting valuation anchor', () => {
+    const position = createPosition({ id: 'position-1' });
+    const metrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      positions: [position],
+      transactions: [
+        createTransaction({
+          amount: '900.00',
+          executedAt: new Date('2024-01-01T00:00:00.000Z'),
+          portfolioPositionId: position.id,
+        }),
+      ],
+      valuationSnapshots: [
+        createValuation({
+          id: 'one-year-start',
+          portfolioPositionId: position.id,
+          value: '1000.00',
+          valuedAt: new Date('2025-01-01T00:00:00.000Z'),
+        }),
+        createValuation({
+          id: 'latest',
+          portfolioPositionId: position.id,
+          value: '1100.00',
+          valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(metrics.get(position.id)?.internalRateOfReturnOneYear).toBeCloseTo(
+      0.1,
+      6,
+    );
+    expect(metrics.get(position.id)?.internalRateOfReturnOneYearStatus).toBe(
+      'available',
+    );
+  });
+
+  it('does not calculate 12-month TRI without a valuation near one year before the latest valuation', () => {
+    const position = createPosition({ id: 'position-1' });
+    const metrics = calculatePortfolioPositionMetrics({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      positions: [position],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2024-01-01T00:00:00.000Z'),
+          portfolioPositionId: position.id,
+        }),
+      ],
+      valuationSnapshots: [
+        createValuation({
+          id: 'too-recent',
+          portfolioPositionId: position.id,
+          value: '1000.00',
+          valuedAt: new Date('2025-05-01T00:00:00.000Z'),
+        }),
+        createValuation({
+          id: 'latest',
+          portfolioPositionId: position.id,
+          value: '1100.00',
+          valuedAt: new Date('2026-01-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(metrics.get(position.id)?.internalRateOfReturnOneYear).toBeNull();
+    expect(metrics.get(position.id)?.internalRateOfReturnOneYearStatus).toBe(
+      'not_calculable',
+    );
   });
 
   it('includes sells and dividends as positive TRI cash flows', () => {

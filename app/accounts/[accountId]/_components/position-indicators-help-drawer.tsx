@@ -48,9 +48,9 @@ const POSITION_INDICATOR_DETAILS = [
     label: 'TWR',
     fullName: 'Time Weighted Return',
     purpose:
-      'Mesure la performance du support en découpant l’historique entre les flux, puis en chaînant les performances de chaque période.',
+      'Montre ce que le support a gagné ou perdu, sans tenir compte du moment où vous avez ajouté ou retiré de l’argent.',
     reading:
-      'Il neutralise le calendrier de vos apports et retraits. C’est donc l’indicateur le plus adapté pour comparer deux supports, car il mesure surtout ce que le support a produit.',
+      'C’est l’indicateur le plus utile pour comparer deux supports entre eux. Si vous avez versé beaucoup d’argent juste avant une hausse ou une baisse, le TWR évite que ce versement donne une image trompeuse de la performance du support.',
     example:
       'Si un support passe de 1 000 € à 1 100 €, puis que vous ajoutez 900 €, sa valeur devient 2 000 €. Le gain du support reste +10 % : le TWR ignore l’apport de 900 €.',
     caveat:
@@ -58,15 +58,15 @@ const POSITION_INDICATOR_DETAILS = [
   },
   {
     label: 'TRI',
-    fullName: 'Taux de rendement interne',
+    fullName: 'Taux de rendement interne annualisé',
     purpose:
       'Mesure votre rendement annualisé personnel en tenant compte des montants investis, des retraits, des revenus, de la dernière valorisation et surtout de leurs dates.',
     reading:
-      'Il répond à la question : “à quel taux annuel équivalent mes flux auraient-ils produit la valeur actuelle ?”. Il dépend donc fortement du moment où vous avez investi ou vendu.',
+      'Il répond à la question : “à quel taux annuel équivalent mes flux auraient-ils produit la valeur actuelle ?”. Patriviz affiche une lecture depuis le début et, quand une valorisation proche existe, une lecture sur les 12 derniers mois.',
     example:
       'Si vous investissez 1 000 € le 1er janvier et que la position vaut 1 100 € un an plus tard, le TRI est proche de 10 %. Si les 1 000 € ont été investis seulement un mois avant la valorisation, le TRI annualisé devient beaucoup plus élevé.',
     caveat:
-      'Il peut différer fortement du TWR si les achats ou ventes ont eu lieu à des moments très différents. Comme il est annualisé, un historique inférieur à un an peut produire des valeurs très élevées ou peu représentatives.',
+      'Il peut différer fortement du TWR si les achats ou ventes ont eu lieu à des moments très différents. Comme il est annualisé, Patriviz ne l’affiche pas avec moins d’un an d’historique. Le TRI 12 mois demande aussi une valorisation proche d’il y a un an.',
   },
 ] as const;
 

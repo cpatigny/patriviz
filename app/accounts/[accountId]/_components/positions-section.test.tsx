@@ -312,6 +312,9 @@ describe('PositionsSection', () => {
               {
                 averageCost: 150,
                 internalRateOfReturn: 0.1,
+                internalRateOfReturnOneYear: 0.12,
+                internalRateOfReturnOneYearStatus: 'available',
+                internalRateOfReturnStatus: 'available',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: 0.4,
                 weight: 0.25,
@@ -332,7 +335,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Poids');
     expect(document.body).toHaveTextContent('PRU');
     expect(document.body).toHaveTextContent('TWR');
-    expect(document.body).toHaveTextContent('TRI');
+    expect(document.body).toHaveTextContent('TRI annualisé');
     expect(
       screen.getAllByRole('button', { name: 'Comprendre Poids' }).length,
     ).toBeGreaterThan(0);
@@ -340,6 +343,9 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('150,00 €');
     expect(document.body).toHaveTextContent('+40 %');
     expect(document.body).toHaveTextContent('+10 %');
+    expect(document.body).toHaveTextContent('Depuis le début');
+    expect(document.body).toHaveTextContent('12 derniers mois');
+    expect(document.body).toHaveTextContent('+12 %');
     expect(
       screen.getByRole('cell', {
         name: (name) =>
@@ -448,6 +454,9 @@ describe('PositionsSection', () => {
               {
                 averageCost: 150,
                 internalRateOfReturn: 0.1,
+                internalRateOfReturnOneYear: null,
+                internalRateOfReturnOneYearStatus: 'not_calculable',
+                internalRateOfReturnStatus: 'available',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: 0.4,
                 weight: 1,
@@ -499,6 +508,9 @@ describe('PositionsSection', () => {
               {
                 averageCost: null,
                 internalRateOfReturn: null,
+                internalRateOfReturnOneYear: null,
+                internalRateOfReturnOneYearStatus: 'not_calculable',
+                internalRateOfReturnStatus: 'not_calculable',
                 portfolioPositionId: 'position-stock',
                 timeWeightedReturn: null,
                 weight: null,
@@ -518,6 +530,73 @@ describe('PositionsSection', () => {
 
     expect(document.body).toHaveTextContent('PRU');
     expect(document.body).toHaveTextContent('—');
+  });
+
+  it('hides short-history TRI and shows high annualized TRI values after one year', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positionMetrics={
+          new Map([
+            [
+              'position-short',
+              {
+                averageCost: null,
+                internalRateOfReturn: null,
+                internalRateOfReturnOneYear: null,
+                internalRateOfReturnOneYearStatus: 'not_calculable',
+                internalRateOfReturnStatus: 'short_history',
+                portfolioPositionId: 'position-short',
+                timeWeightedReturn: 0.1,
+                weight: null,
+              },
+            ],
+            [
+              'position-high',
+              {
+                averageCost: null,
+                internalRateOfReturn: 3.5,
+                internalRateOfReturnOneYear: 2.2,
+                internalRateOfReturnOneYearStatus: 'available',
+                internalRateOfReturnStatus: 'available',
+                portfolioPositionId: 'position-high',
+                timeWeightedReturn: 0.2,
+                weight: null,
+              },
+            ],
+          ])
+        }
+        positions={[
+          {
+            ...positionFixture,
+            id: 'position-short',
+            label: 'Historique court',
+          },
+          {
+            ...positionFixture,
+            id: 'position-high',
+            label: 'TRI élevé',
+          },
+        ]}
+      />,
+    );
+
+    expect(document.body).toHaveTextContent('TRI annualisé');
+    expect(document.body).toHaveTextContent('+350 %');
+    expect(document.body).toHaveTextContent('+220 %');
+    expect(
+      screen.getByRole('row', {
+        name: (name) =>
+          normalizeRenderedText(name).includes('Historique court') &&
+          normalizeRenderedText(name).includes(
+            'TRI annualisé aide Depuis le début — 12 derniers mois —',
+          ),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('groups followed positions by practical asset family', () => {

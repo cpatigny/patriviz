@@ -27,8 +27,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
-import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
-import { cn } from '@/lib/utils';
+import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
@@ -37,7 +36,9 @@ import type {
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
+import { cn } from '@/lib/utils';
 
+import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import {
   formatCurrency,
   formatDate,
@@ -50,12 +51,11 @@ import {
   AccountTabEmptyState,
 } from './account-detail-section-primitives';
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
-import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
-import { PositionIndicatorsHelpDrawer } from './position-indicators-help-drawer';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+import { PositionIndicatorsHelpDrawer } from './position-indicators-help-drawer';
 
 const POSITION_FOLLOWED_LABEL = 'Quantité / investi';
 const POSITION_FOLLOWED_HELP =
@@ -67,7 +67,7 @@ const POSITION_AVERAGE_COST_HELP =
 const POSITION_TWR_HELP =
   'Rendement pondéré par le temps. Il neutralise les apports et retraits pour comparer la performance du support.';
 const POSITION_IRR_HELP =
-  'Taux de rendement interne annualisé. Il tient compte du calendrier des achats, ventes, revenus et de la dernière valorisation.';
+  'Taux de rendement interne annualisé. Il tient compte du calendrier des achats, ventes, revenus et de la dernière valorisation. Non affiché sous un an d’historique.';
 const POSITION_WEIGHT_FORMATTER = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
   minimumFractionDigits: 0,
@@ -450,11 +450,11 @@ function PositionGroupEntries({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead
-                className={`w-[34%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                className={`w-[30%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
                 {subjectColumnLabel}
               </TableHead>
-              <TableHead className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+              <TableHead className={`w-[16%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
                   label={singleBalance ? 'Mouvements nets' : 'Détention'}
                   description={
@@ -478,7 +478,7 @@ function PositionGroupEntries({
                   />
                 </div>
               </TableHead>
-              <TableHead className={`w-[15%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+              <TableHead className={`w-[20%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
                 <PositionColumnHelp
                   label="Performance"
                   description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
@@ -595,7 +595,7 @@ function DesktopHoldingMetric({
   position: PortfolioPositionHoldingSummary;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="mt-1.5 space-y-1">
       <p>{formatPositionFollowedValue(position, currency)}</p>
       {metrics?.averageCost === null ||
       metrics?.averageCost === undefined ? null : (
@@ -654,25 +654,67 @@ function DesktopPerformanceMetrics({
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
-      <DesktopPerformanceMetric
-        label="TRI"
-        value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
-      />
+      <DesktopInternalRateOfReturnMetric metrics={metrics} />
     </dl>
   );
 }
 
-function DesktopPerformanceMetric({
+function DesktopInternalRateOfReturnMetric({
+  metrics,
+}: {
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  return (
+    <div className="space-y-0.5 mt-2">
+      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-zinc-300">
+        <IndicatorHelpLabel label="TRI" text="TRI annualisé" />
+      </dt>
+      <dd className="space-y-0.5 border-l border-border/70 pl-2 text-xs">
+        <PositionInternalRateOfReturnLine
+          label="Depuis le début"
+          value={formatPositionInternalRateOfReturn(metrics)}
+        />
+        <PositionInternalRateOfReturnLine
+          label="12 derniers mois"
+          value={formatPositionOneYearInternalRateOfReturn(metrics)}
+        />
+      </dd>
+    </div>
+  );
+}
+
+function PositionInternalRateOfReturnLine({
   label,
   value,
 }: {
-  label: 'TWR' | 'TRI';
+  label: string;
   value: string;
 }) {
   return (
+    <span className="flex items-baseline justify-between gap-2">
+      <span className="min-w-0 text-muted-foreground">{label}</span>
+      <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-white">
+        {value}
+      </span>
+    </span>
+  );
+}
+
+function DesktopPerformanceMetric({
+  indicator,
+  label,
+  value,
+}: {
+  indicator?: 'TWR' | 'TRI';
+  label: 'TWR' | 'TRI annualisé';
+  value: string;
+}) {
+  const helpIndicator = indicator ?? 'TWR';
+
+  return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground">
-        <IndicatorHelpLabel label={label} />
+        <IndicatorHelpLabel label={helpIndicator} text={label} />
       </dt>
       <dd className="font-mono text-sm font-medium tabular-nums text-white">
         {value}
@@ -683,12 +725,14 @@ function DesktopPerformanceMetric({
 
 function IndicatorHelpLabel({
   label,
+  text = label,
 }: {
   label: 'Poids' | 'PRU' | 'TWR' | 'TRI';
+  text?: string;
 }) {
   return (
     <span className="inline-flex items-baseline gap-1.5">
-      <span>{label}</span>
+      <span>{text}</span>
       <IndicatorHelpTrigger label={label} />
     </span>
   );
@@ -1060,8 +1104,19 @@ function MobilePositionMetrics({
         align="right"
         description={POSITION_IRR_HELP}
         indicator="TRI"
-        label="TRI"
-        value={formatPositionReturn(metrics?.internalRateOfReturn ?? null)}
+        label="TRI annualisé"
+        value={
+          <span className="block space-y-0.5 border-l border-border/70 pl-2">
+            <PositionInternalRateOfReturnLine
+              label="Depuis le début"
+              value={formatPositionInternalRateOfReturn(metrics)}
+            />
+            <PositionInternalRateOfReturnLine
+              label="12 derniers mois"
+              value={formatPositionOneYearInternalRateOfReturn(metrics)}
+            />
+          </span>
+        }
       />
     </dl>
   );
@@ -1384,6 +1439,26 @@ function formatPositionReturn(value: number | null | undefined) {
   return value === null || value === undefined
     ? '—'
     : POSITION_RETURN_FORMATTER.format(value);
+}
+
+function formatPositionInternalRateOfReturn(
+  metrics: PortfolioPositionMetricsSummary | null | undefined,
+) {
+  if (!metrics || metrics.internalRateOfReturn === null) {
+    return '—';
+  }
+
+  return POSITION_RETURN_FORMATTER.format(metrics.internalRateOfReturn);
+}
+
+function formatPositionOneYearInternalRateOfReturn(
+  metrics: PortfolioPositionMetricsSummary | null | undefined,
+) {
+  if (!metrics || metrics.internalRateOfReturnOneYear === null) {
+    return '—';
+  }
+
+  return POSITION_RETURN_FORMATTER.format(metrics.internalRateOfReturnOneYear);
 }
 
 function isInvestedAmountPosition(position: PortfolioPositionHoldingSummary) {
