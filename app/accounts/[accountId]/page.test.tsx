@@ -10,8 +10,8 @@ const findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock =
   jest.fn<() => Promise<unknown>>();
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
-const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
-  jest.fn<() => Promise<unknown[]>>();
+const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionsPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock =
@@ -22,8 +22,8 @@ const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
-const listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock =
-  jest.fn<() => Promise<unknown[]>>();
+const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
@@ -80,10 +80,10 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile:
     getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
+  listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile:
     listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
-  listPrismaPortfolioTransactionsByAccountIdForProfile:
-    listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile:
     listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
 }));
@@ -104,12 +104,12 @@ jest.mock(
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile:
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
+  listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile:
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
   listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile:
     listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile:
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
-  listPrismaPortfolioValuationSnapshotsByAccountIdForProfile:
-    listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock,
 }));
 
 jest.mock('../delete-portfolio-account-button', () => ({
@@ -167,7 +167,7 @@ describe('AccountDetailPage', () => {
       profile: { id: 'profile-1' },
     });
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
-    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
@@ -188,7 +188,7 @@ describe('AccountDetailPage', () => {
     listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
-    listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
@@ -326,6 +326,9 @@ describe('AccountDetailPage', () => {
       profileId: 'profile-1',
     });
     expect(
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
       listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
     ).toHaveBeenCalledWith({
       accountId: 'account-1',
@@ -339,6 +342,9 @@ describe('AccountDetailPage', () => {
       pageSize: 3,
       profileId: 'profile-1',
     });
+    expect(
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
     expect(mockAccountDetailContent).toHaveBeenCalledWith(
       expect.objectContaining({
         transactionHistory: expect.objectContaining({

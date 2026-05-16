@@ -88,6 +88,44 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
 }
 
 /**
+ * Lists the narrower transaction ledger shape needed by account-detail
+ * calculations for one profile-owned account.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose calculation ledger is
+ * needed.
+ * @returns Transaction rows with display-only fields normalized to null.
+ */
+export async function listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const transactions = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      kind: true,
+      portfolioAccountId: true,
+      portfolioPositionId: true,
+      amount: true,
+      assetType: true,
+      quantity: true,
+      feeAmount: true,
+      executedAt: true,
+      createdAt: true,
+    },
+  });
+
+  return transactions.map(mapPortfolioCalculationTransactionRecord);
+}
+
+/**
  * Lists transactions for one position inside a profile-owned account.
  *
  * @param input Scoped profile, account, and position identifiers.

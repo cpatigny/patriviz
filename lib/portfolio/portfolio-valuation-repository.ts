@@ -88,6 +88,47 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
 }
 
 /**
+ * Lists the narrower valuation snapshot shape needed by account-detail
+ * calculations for one profile-owned account.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose calculation valuation
+ * snapshots are needed.
+ * @returns Valuation rows with display-only position metadata normalized.
+ */
+export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const snapshots = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPosition: {
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          profileId,
+        },
+      },
+    },
+    orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: {
+      id: true,
+      value: true,
+      valuedAt: true,
+      createdAt: true,
+      portfolioPositionId: true,
+      portfolioPosition: {
+        select: {
+          assetType: true,
+          portfolioAccountId: true,
+        },
+      },
+    },
+  });
+
+  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+}
+
+/**
  * Lists valuation snapshots for one position inside a profile-owned account.
  *
  * @param input Scoped profile, account, and position identifiers.
@@ -335,7 +376,21 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileI
     },
   });
 
-  return snapshots.map((snapshot) => ({
+  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+}
+
+function mapPortfolioCalculationValuationSnapshotRecord(snapshot: {
+  createdAt: Date;
+  id: string;
+  portfolioPosition: {
+    assetType: PortfolioPositionAssetType;
+    portfolioAccountId: string;
+  };
+  portfolioPositionId: string;
+  valuedAt: Date;
+  value: unknown;
+}): PortfolioCalculationValuationSnapshotSummaryWithAccountId {
+  return {
     id: snapshot.id,
     portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
     portfolioPositionId: snapshot.portfolioPositionId,
@@ -347,7 +402,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileI
     valuedAt: snapshot.valuedAt,
     createdAt: snapshot.createdAt,
     updatedAt: snapshot.createdAt,
-  }));
+  };
 }
 
 /**

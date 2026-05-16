@@ -14,8 +14,8 @@ import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfol
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import {
   getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile,
+  listPrismaPortfolioCalculationTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile,
-  listPrismaPortfolioTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
@@ -33,9 +33,9 @@ import {
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import {
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile,
+  listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile,
   listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile,
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
-  listPrismaPortfolioValuationSnapshotsByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import {
   calculateLatestPortfolioPositionValuations,
@@ -135,7 +135,7 @@ export async function loadAccountDetailServerData({
     taxLots,
   ] = await Promise.all([
     listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
-    listPrismaPortfolioTransactionsByAccountIdForProfile(
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
       profile.id,
       account.id,
     ),
@@ -153,7 +153,7 @@ export async function loadAccountDetailServerData({
       pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
       profileId: profile.id,
     }),
-    listPrismaPortfolioValuationSnapshotsByAccountIdForProfile(
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
       profile.id,
       account.id,
     ),
