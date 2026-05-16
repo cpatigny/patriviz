@@ -16,12 +16,21 @@ import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import {
+  formatMoneyCurrency,
+  formatSignedMoneyCurrency,
+} from '@/lib/formatters/money';
 import { getPortfolioAccountCategory } from '@/lib/portfolio/portfolio-account-behavior';
 import {
   countPrismaPortfolioAccountsDeletionBlockingData,
   listPrismaActivePortfolioAccountsByProfileId,
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
+import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import { listPrismaPortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
+import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
@@ -69,10 +78,14 @@ export default async function AccountsPage({
     listPrismaActivePortfolioAccountsByProfileId(currentProfile.profile.id),
     listPrismaArchivedPortfolioAccountsByProfileId(currentProfile.profile.id),
   ]);
+  const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const accountMetrics =
+    accounts.length > 0
+      ? await getAccountCardMetrics(currentProfile.profile.id, accounts)
+      : new Map<string, PortfolioAccountCardMetrics>();
   const archivedAccountLinkedDataCounts = showsArchivedAccounts
     ? await countPrismaPortfolioAccountsDeletionBlockingData(archivedAccounts)
     : new Map<string, number>();
-  const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
   const accountGroups = groupPortfolioAccountsByCategory(accounts);
   const emptyState = getAccountsEmptyState(showsArchivedAccounts);
 
@@ -147,6 +160,7 @@ export default async function AccountsPage({
                       <PortfolioAccountCard
                         key={account.id}
                         account={account}
+                        metrics={accountMetrics.get(account.id) ?? null}
                         linkedDataCount={
                           archivedAccountLinkedDataCounts.get(account.id) ?? 0
                         }
@@ -210,13 +224,115 @@ function groupPortfolioAccountsByCategory(accounts: PortfolioAccountSummary[]) {
   })).filter((group) => group.accounts.length > 0);
 }
 
+type PortfolioAccountCardMetrics = {
+  latestTotalValue: string | null;
+  latestValuedAt: Date | null;
+  unrealizedGainLossAmount: string | null;
+  unrealizedGainLossRate: number | null;
+};
+
+/**
+ * Builds account card metrics from profile-level portfolio history.
+ *
+ * @param profileId Current profile id used to load portfolio records.
+ * @param accounts Accounts whose card metrics should be calculated.
+ * @returns Metrics indexed by account id.
+ */
+async function getAccountCardMetrics(
+  profileId: string,
+  accounts: readonly PortfolioAccountSummary[],
+) {
+  const [positions, transactions, valuationSnapshots] = await Promise.all([
+    listPrismaPortfolioPositionsByProfileId(profileId),
+    listPrismaPortfolioTransactionsByProfileId(profileId),
+    listPrismaPortfolioValuationSnapshotsByProfileId(profileId),
+  ]);
+  const positionsByAccountId = groupRecordsByAccountId(positions);
+  const transactionsByAccountId = groupRecordsByAccountId(transactions);
+  const valuationSnapshotsByAccountId =
+    groupRecordsByAccountId(valuationSnapshots);
+
+  return new Map(
+    accounts.map((account) => [
+      account.id,
+      createAccountCardMetrics(account, {
+        positions: positionsByAccountId.get(account.id) ?? [],
+        transactions: transactionsByAccountId.get(account.id) ?? [],
+        valuationSnapshots: valuationSnapshotsByAccountId.get(account.id) ?? [],
+      }),
+    ]),
+  );
+}
+
+function createAccountCardMetrics(
+  account: PortfolioAccountSummary,
+  records: {
+    positions: Awaited<
+      ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
+    >;
+    transactions: Awaited<
+      ReturnType<typeof listPrismaPortfolioTransactionsByProfileId>
+    >;
+    valuationSnapshots: Awaited<
+      ReturnType<typeof listPrismaPortfolioValuationSnapshotsByProfileId>
+    >;
+  },
+): PortfolioAccountCardMetrics {
+  const accountPositions = records.positions.filter(
+    (position) => !position.isArchived,
+  );
+  const activePositionIds = new Set(
+    accountPositions.map((position) => position.id),
+  );
+  const accountValuationSnapshots = records.valuationSnapshots.filter(
+    (snapshot) => activePositionIds.has(snapshot.portfolioPositionId),
+  );
+  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
+    records.transactions,
+    accountValuationSnapshots,
+    accountPositions,
+    account.kind,
+  )[0];
+  const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+    {
+      accountKind: account.kind,
+      accountName: account.name,
+      positions: accountPositions,
+      transactions: records.transactions,
+      valuationSnapshots: accountValuationSnapshots,
+    },
+  ]);
+
+  return {
+    latestTotalValue: latestAccountValuation?.totalValue ?? null,
+    latestValuedAt: latestAccountValuation?.valuedAt ?? null,
+    unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
+    unrealizedGainLossRate: unrealizedGainLoss?.rate ?? null,
+  };
+}
+
+function groupRecordsByAccountId<
+  TRecord extends {
+    portfolioAccountId: string;
+  },
+>(records: readonly TRecord[]) {
+  return records.reduce<Map<string, TRecord[]>>((groups, record) => {
+    const existingRecords = groups.get(record.portfolioAccountId) ?? [];
+    existingRecords.push(record);
+    groups.set(record.portfolioAccountId, existingRecords);
+    return groups;
+  }, new Map<string, TRecord[]>());
+}
+
 function PortfolioAccountCard({
   account,
   linkedDataCount,
+  metrics,
   showsArchivedAccounts,
 }: {
   account: PortfolioAccountSummary;
   linkedDataCount: number;
+  metrics: PortfolioAccountCardMetrics | null;
   showsArchivedAccounts: boolean;
 }) {
   return (
@@ -247,6 +363,8 @@ function PortfolioAccountCard({
           </div>
         </div>
 
+        <AccountCardMetricGrid account={account} metrics={metrics} />
+
         <ActionArrowLink href={getAccountRoute(account.id)}>
           Voir le compte
         </ActionArrowLink>
@@ -267,6 +385,118 @@ function PortfolioAccountCard({
       </div>
     </Card>
   );
+}
+
+function AccountCardMetricGrid({
+  account,
+  metrics,
+}: {
+  account: PortfolioAccountSummary;
+  metrics: PortfolioAccountCardMetrics | null;
+}) {
+  return (
+    <dl className="grid gap-3 rounded-lg border border-app-accent/35 bg-app-accent-muted/25 p-3 sm:grid-cols-2">
+      <AccountCardMetric
+        label="Total valorisé"
+        value={
+          metrics?.latestTotalValue
+            ? formatMoneyCurrency(metrics.latestTotalValue, account.currency)
+            : '—'
+        }
+        detail={
+          metrics?.latestValuedAt
+            ? `Au ${formatAccountDate(metrics.latestValuedAt)}`
+            : 'Aucune valorisation'
+        }
+      />
+      <AccountCardMetric
+        label="Plus-value latente"
+        tone={getUnrealizedGainLossTone(metrics)}
+        value={
+          metrics?.unrealizedGainLossAmount
+            ? formatSignedMoneyCurrency(
+                Number(metrics.unrealizedGainLossAmount),
+                account.currency,
+              )
+            : '—'
+        }
+        detail={formatUnrealizedGainLossRate(metrics)}
+      />
+    </dl>
+  );
+}
+
+function AccountCardMetric({
+  detail,
+  label,
+  tone = 'neutral',
+  value,
+}: {
+  detail: string;
+  label: string;
+  tone?: 'negative' | 'neutral' | 'positive';
+  value: string;
+}) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <dt className="text-xs font-medium text-app-accent-soft">{label}</dt>
+      <dd
+        className={`truncate font-mono text-sm font-semibold tabular-nums ${getAccountCardMetricValueClassName(tone)}`}
+      >
+        {value}
+      </dd>
+      <dd className="text-xs text-muted-foreground">{detail}</dd>
+    </div>
+  );
+}
+
+function getAccountCardMetricValueClassName(
+  tone: 'negative' | 'neutral' | 'positive',
+) {
+  if (tone === 'positive') {
+    return 'text-emerald-300';
+  }
+
+  if (tone === 'negative') {
+    return 'text-rose-300';
+  }
+
+  return 'text-white';
+}
+
+function getUnrealizedGainLossTone(
+  metrics: PortfolioAccountCardMetrics | null,
+) {
+  const amount = Number(metrics?.unrealizedGainLossAmount ?? 0);
+
+  if (amount > 0) {
+    return 'positive';
+  }
+
+  if (amount < 0) {
+    return 'negative';
+  }
+
+  return 'neutral';
+}
+
+function formatUnrealizedGainLossRate(
+  metrics: PortfolioAccountCardMetrics | null,
+) {
+  if (!metrics?.unrealizedGainLossAmount) {
+    return 'Non calculable';
+  }
+
+  if (metrics.unrealizedGainLossRate === null) {
+    return 'Taux indisponible';
+  }
+
+  return new Intl.NumberFormat('fr-FR', {
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 1,
+    signDisplay: 'always',
+    style: 'percent',
+  }).format(metrics.unrealizedGainLossRate);
 }
 
 function formatAccountDate(date: Date) {

@@ -10,6 +10,14 @@ const listPrismaArchivedPortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const countPrismaPortfolioAccountsDeletionBlockingDataMock =
   jest.fn<(accounts: readonly unknown[]) => Promise<Map<string, number>>>();
+const listPrismaPortfolioPositionsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioTransactionsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioValuationSnapshotsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const calculatePortfolioAccountValuationTimelineMock = jest.fn();
+const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -71,6 +79,31 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     listPrismaArchivedPortfolioAccountsByProfileIdMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-performance', () => ({
+  calculatePortfolioUnrealizedGainLoss:
+    calculatePortfolioUnrealizedGainLossMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  listPrismaPortfolioPositionsByProfileId:
+    listPrismaPortfolioPositionsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  listPrismaPortfolioTransactionsByProfileId:
+    listPrismaPortfolioTransactionsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  listPrismaPortfolioValuationSnapshotsByProfileId:
+    listPrismaPortfolioValuationSnapshotsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
+  calculatePortfolioAccountValuationTimeline:
+    calculatePortfolioAccountValuationTimelineMock,
+}));
+
 jest.mock('./add-portfolio-account-dialog', () => ({
   AddPortfolioAccountDialog: () => null,
 }));
@@ -105,6 +138,11 @@ describe('AccountsPage', () => {
     countPrismaPortfolioAccountsDeletionBlockingDataMock.mockResolvedValue(
       new Map(),
     );
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([]);
+    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([]);
+    calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
+    calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
   });
 
   it('loads archived linked-data counts in one bulk repository call', async () => {
@@ -180,7 +218,63 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Livret A sécurité')).toBeVisible();
     expect(screen.getByText('Wallet crypto')).toBeVisible();
   });
+
+  it('shows total valued and latent gain metrics on account cards', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
+      createAccount('account-pea', 'PEA actif', 'PEA'),
+    ]);
+    listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([
+      {
+        id: 'position-1',
+        isArchived: false,
+        portfolioAccountId: 'account-pea',
+      },
+    ]);
+    listPrismaPortfolioTransactionsByProfileIdMock.mockResolvedValue([
+      {
+        id: 'transaction-1',
+        portfolioAccountId: 'account-pea',
+      },
+    ]);
+    listPrismaPortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue([
+      {
+        id: 'valuation-1',
+        portfolioAccountId: 'account-pea',
+        portfolioPositionId: 'position-1',
+      },
+    ]);
+    calculatePortfolioAccountValuationTimelineMock.mockReturnValue([
+      {
+        totalValue: '12500.00',
+        valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+      },
+    ]);
+    calculatePortfolioUnrealizedGainLossMock.mockReturnValue({
+      amount: '1500.00',
+      rate: 0.1364,
+    });
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText('Total valorisé')).toBeVisible();
+    expect(screen.getByText(hasNormalizedText('12 500,00 €'))).toBeVisible();
+    expect(screen.getByText('Au 2 mai 2026')).toBeVisible();
+    expect(screen.getByText('Plus-value latente')).toBeVisible();
+    expect(screen.getByText(hasNormalizedText('+1 500,00 €'))).toBeVisible();
+    expect(screen.getByText(hasNormalizedText('+13,6 %'))).toBeVisible();
+  });
 });
+
+function hasNormalizedText(expectedText: string) {
+  return (content: string) =>
+    content.replace(/\s/g, ' ').trim() === expectedText;
+}
 
 function createAccount(id: string, name: string, kind = 'PEA') {
   return {
@@ -192,6 +286,8 @@ function createAccount(id: string, name: string, kind = 'PEA') {
     kind,
     name,
     openedAt: new Date('2021-04-12T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    taxExitMode: null,
     updatedAt: new Date('2026-05-01T00:00:00.000Z'),
   };
 }
