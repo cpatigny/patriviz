@@ -364,11 +364,16 @@ describe('PositionsSection', () => {
     expect(
       screen.getByRole('cell', {
         name: (name) =>
-          normalizeRenderedText(name).includes(
-            '2 500,00 € 02/05/2026 Poids 25 %',
-          ),
+          normalizeRenderedText(name).includes('2 500,00 € 02/05/2026'),
       }),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Détails' }));
+    expect(screen.getByRole('cell', { name: /Détention/i })).toHaveTextContent(
+      '10 titres',
+    );
+    expect(
+      screen.getByRole('cell', { name: /Indicateurs/i }),
+    ).toHaveTextContent('Poids');
   });
 
   it('groups desktop position columns around identity, holding, valuation, and performance', () => {
@@ -396,8 +401,8 @@ describe('PositionsSection', () => {
 
     expect(desktopColumnLabels).toEqual([
       'Position',
-      'Détention',
       'Valorisation',
+      'Plus-value latente',
       'Performance',
       'Actions',
     ]);
@@ -687,9 +692,7 @@ describe('PositionsSection', () => {
       screen.getByRole('row', {
         name: (name) =>
           normalizeRenderedText(name).includes('Historique court') &&
-          normalizeRenderedText(name).includes(
-            'TRI annualisé Depuis le début — 12 derniers mois —',
-          ),
+          normalizeRenderedText(name).includes('TRI annualisé —'),
       }),
     ).toBeInTheDocument();
   });

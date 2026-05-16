@@ -4,7 +4,9 @@
  * @fileoverview Position tab UI for the account detail route.
  */
 
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+
+import { ChevronDown } from 'lucide-react';
 
 import {
   Accordion,
@@ -12,6 +14,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
 import { ResponsiveHelp } from '@/components/ui/help';
 import {
   Table,
@@ -445,6 +448,17 @@ function PositionGroupEntries({
   transactions: PortfolioTransactionSummary[];
   valuationSnapshots: PortfolioValuationSnapshotSummary[];
 }) {
+  const [expandedDesktopPositionIds, setExpandedDesktopPositionIds] = useState<
+    string[]
+  >([]);
+  const toggleDesktopPositionDetails = (positionId: string) => {
+    setExpandedDesktopPositionIds((currentIds) =>
+      currentIds.includes(positionId)
+        ? currentIds.filter((currentId) => currentId !== positionId)
+        : [...currentIds, positionId],
+    );
+  };
+
   return (
     <>
       <div className="min-[70rem]:hidden">
@@ -494,18 +508,8 @@ function PositionGroupEntries({
               >
                 {subjectColumnLabel}
               </TableHead>
-              <TableHead className={`w-[16%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
-                <PositionColumnHelp
-                  label={singleBalance ? 'Mouvements nets' : 'Détention'}
-                  description={
-                    singleBalance
-                      ? 'Solde calculé depuis les versements, retraits et intérêts saisis.'
-                      : `${POSITION_FOLLOWED_HELP} Le PRU est affiché quand la position est suivie en quantité.`
-                  }
-                />
-              </TableHead>
               <TableHead
-                className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+                className={`w-[19%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
               >
                 <div className="flex justify-end">
                   <PositionColumnHelp
@@ -518,7 +522,13 @@ function PositionGroupEntries({
                   />
                 </div>
               </TableHead>
-              <TableHead className={`w-[20%] ${ACCOUNT_TABLE_HEAD_CLASS}`}>
+              <TableHead className={`w-[20%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+                <PositionColumnHelp
+                  label="Plus-value latente"
+                  description={POSITION_UNREALIZED_GAIN_HELP}
+                />
+              </TableHead>
+              <TableHead className={`w-[19%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
                 <PositionColumnHelp
                   label="Performance"
                   description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
@@ -544,85 +554,126 @@ function PositionGroupEntries({
                   valuationSnapshots,
                   transactions,
                 );
+              const isDesktopExpanded = expandedDesktopPositionIds.includes(
+                position.id,
+              );
+              const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
+              const detailsRowId = `position-details-${position.id}`;
 
               return (
-                <TableRow key={position.id} className="border-border">
-                  <TableCell className="px-6 py-4 whitespace-normal">
-                    <div className="space-y-1">
-                      <p className="font-medium text-white">{position.label}</p>
-                      <PositionIdentityMetadata
-                        position={position}
-                        currency={currency}
-                      />
-                      <PositionArchiveHint
-                        archived={archived}
-                        position={position}
-                        readOnly={readOnly}
-                        subjectCopy={subjectCopy}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-4 font-medium text-white">
-                    <DesktopHoldingMetric
-                      currency={currency}
-                      metrics={metrics}
-                      position={position}
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-4 text-right">
-                    <DesktopValuationMetric
-                      currency={currency}
-                      latestValuation={latestValuation}
-                      metrics={metrics}
-                    />
-                  </TableCell>
-                  <TableCell className="px-4 py-4">
-                    <DesktopPerformanceMetrics metrics={metrics} />
-                  </TableCell>
-                  {readOnly || singleBalance ? null : (
-                    <TableCell
-                      className={ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS}
-                    >
-                      <div className="flex min-w-[6.5rem] justify-end">
-                        {archived ? (
-                          <ArchivePortfolioPositionButton
-                            accountId={accountId}
-                            archived
-                            onPositionUpdated={onPositionUpdated}
-                            positionId={position.id}
-                            positionLabel={position.label}
+                <Fragment key={position.id}>
+                  <TableRow className="border-border">
+                    <TableCell className="px-6 py-4 whitespace-normal">
+                      <div className="space-y-1">
+                        <p className="font-medium text-white">
+                          {position.label}
+                        </p>
+                        <PositionPrimaryMetadata position={position} />
+                        <PositionArchiveHint
+                          archived={archived}
+                          position={position}
+                          readOnly={readOnly}
+                          subjectCopy={subjectCopy}
+                        />
+                        <Button
+                          aria-controls={detailsRowId}
+                          aria-expanded={isDesktopExpanded}
+                          className={cn(
+                            'mt-2 border border-app-accent/30 bg-app-accent-muted/35 px-3 py-1 text-xs font-semibold text-app-accent-soft hover:border-app-accent/50 hover:bg-app-accent-muted/65 hover:text-white',
+                            isDesktopExpanded &&
+                              'border-app-accent/55 bg-app-accent-muted/75 text-white',
+                          )}
+                          onClick={() =>
+                            toggleDesktopPositionDetails(position.id)
+                          }
+                          size="sm"
+                          type="button"
+                          variant="surfaceGhost"
+                        >
+                          Détails
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={cn(
+                              'h-3.5 w-3.5 transition-transform duration-200',
+                              isDesktopExpanded && 'rotate-180',
+                            )}
                           />
-                        ) : (
-                          <div className="flex items-center gap-1.5">
-                            <PositionAnnualPerformanceDialog
-                              currency={currency}
-                              positionLabel={position.label}
-                              rows={annualPerformanceRows}
-                              transactions={transactions.filter(
-                                (transaction) =>
-                                  transaction.portfolioPositionId ===
-                                  position.id,
-                              )}
-                              valuationSnapshots={valuationSnapshots.filter(
-                                (snapshot) =>
-                                  snapshot.portfolioPositionId === position.id,
-                              )}
-                            />
-                            <PortfolioPositionRowActions
-                              accountId={accountId}
-                              accountKind={accountKind}
-                              onPositionDeleted={onPositionDeleted}
-                              onPositionUpdated={onPositionUpdated}
-                              onTransactionCreated={onTransactionCreated}
-                              position={position}
-                              positions={referencePositions}
-                            />
-                          </div>
-                        )}
+                        </Button>
                       </div>
                     </TableCell>
-                  )}
-                </TableRow>
+                    <TableCell className="px-6 py-4 text-right">
+                      <DesktopValuationMetric
+                        currency={currency}
+                        latestValuation={latestValuation}
+                      />
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <DesktopUnrealizedGainMetric
+                        currency={currency}
+                        metrics={metrics}
+                      />
+                    </TableCell>
+                    <TableCell className="px-6 py-4">
+                      <DesktopPerformanceSummary metrics={metrics} />
+                    </TableCell>
+                    {readOnly || singleBalance ? null : (
+                      <TableCell
+                        className={cn(
+                          ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS,
+                          'px-6',
+                        )}
+                      >
+                        <div className="flex min-w-[6.5rem] justify-end">
+                          {archived ? (
+                            <ArchivePortfolioPositionButton
+                              accountId={accountId}
+                              archived
+                              onPositionUpdated={onPositionUpdated}
+                              positionId={position.id}
+                              positionLabel={position.label}
+                            />
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <PositionAnnualPerformanceDialog
+                                currency={currency}
+                                positionLabel={position.label}
+                                rows={annualPerformanceRows}
+                                transactions={transactions.filter(
+                                  (transaction) =>
+                                    transaction.portfolioPositionId ===
+                                    position.id,
+                                )}
+                                valuationSnapshots={valuationSnapshots.filter(
+                                  (snapshot) =>
+                                    snapshot.portfolioPositionId ===
+                                    position.id,
+                                )}
+                              />
+                              <PortfolioPositionRowActions
+                                accountId={accountId}
+                                accountKind={accountKind}
+                                onPositionDeleted={onPositionDeleted}
+                                onPositionUpdated={onPositionUpdated}
+                                onTransactionCreated={onTransactionCreated}
+                                position={position}
+                                positions={referencePositions}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                  <DesktopPositionDetailsRow
+                    colSpan={desktopColumnSpan}
+                    currency={currency}
+                    expanded={isDesktopExpanded}
+                    id={detailsRowId}
+                    metrics={metrics}
+                    position={position}
+                    singleBalance={singleBalance}
+                  />
+                </Fragment>
               );
             })}
           </TableBody>
@@ -644,6 +695,87 @@ function PositionColumnHelp({
       <span>{label}</span>
       <ResponsiveHelp label={label} description={description} />
     </span>
+  );
+}
+
+function DesktopPositionDetailsRow({
+  colSpan,
+  currency,
+  expanded,
+  id,
+  metrics,
+  position,
+  singleBalance,
+}: {
+  colSpan: number;
+  currency: string;
+  expanded: boolean;
+  id: string;
+  metrics: PortfolioPositionMetricsSummary | null;
+  position: PortfolioPositionHoldingSummary;
+  singleBalance: boolean;
+}) {
+  return (
+    <TableRow className="border-border bg-background/25 hover:bg-background/25">
+      <TableCell colSpan={colSpan} className="px-0 py-0">
+        <div
+          id={id}
+          aria-hidden={!expanded}
+          className={cn(
+            'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
+            expanded
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0',
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="px-6 py-5">
+              <div className="grid gap-5 text-sm min-[76rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1.35fr)]">
+                <DesktopDetailPanel title="Détention">
+                  <DesktopHoldingMetric
+                    currency={currency}
+                    metrics={metrics}
+                    position={position}
+                  />
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Indicateurs">
+                  <dl className="grid gap-4 min-[90rem]:grid-cols-2">
+                    <DesktopInternalRateOfReturnMetric metrics={metrics} />
+                    <DesktopWeightMetric
+                      metrics={metrics}
+                      hidden={singleBalance}
+                    />
+                  </dl>
+                </DesktopDetailPanel>
+                <DesktopDetailPanel title="Informations">
+                  <PositionIdentityMetadata
+                    position={position}
+                    currency={currency}
+                  />
+                </DesktopDetailPanel>
+              </div>
+            </div>
+          </div>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function DesktopDetailPanel({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <section className="space-y-3 rounded-lg bg-app-surface-raised/45 px-4 py-4">
+      <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-300">
+        {title}
+      </h4>
+      {children}
+    </section>
   );
 }
 
@@ -680,11 +812,9 @@ function DesktopHoldingMetric({
 function DesktopValuationMetric({
   currency,
   latestValuation,
-  metrics,
 }: {
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
-  metrics: PortfolioPositionMetricsSummary | null;
 }) {
   if (!latestValuation) {
     return <span className="text-sm text-muted-foreground">—</span>;
@@ -698,20 +828,6 @@ function DesktopValuationMetric({
       <p className="text-xs text-muted-foreground">
         {formatDate(latestValuation.valuedAt)}
       </p>
-      {metrics?.weight === null || metrics?.weight === undefined ? null : (
-        <div className="space-y-0.5 text-xs text-muted-foreground">
-          <div className="inline-flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              Poids
-              <IndicatorHelpTrigger label="Poids" />
-            </span>
-            <span className="font-mono tabular-nums text-zinc-300">
-              {formatPositionWeight(metrics)}
-            </span>
-          </div>
-        </div>
-      )}
-      <DesktopUnrealizedGainMetric currency={currency} metrics={metrics} />
     </div>
   );
 }
@@ -752,7 +868,33 @@ function DesktopUnrealizedGainMetric({
   );
 }
 
-function DesktopPerformanceMetrics({
+function DesktopWeightMetric({
+  hidden,
+  metrics,
+}: {
+  hidden: boolean;
+  metrics: PortfolioPositionMetricsSummary | null;
+}) {
+  if (hidden) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-0.5 text-xs text-muted-foreground">
+      <div className="inline-flex items-center gap-2">
+        <dt className="inline-flex items-center gap-1.5">
+          Poids
+          <IndicatorHelpTrigger label="Poids" />
+        </dt>
+        <dd className="font-mono text-sm font-medium tabular-nums text-white">
+          {formatPositionWeight(metrics)}
+        </dd>
+      </div>
+    </div>
+  );
+}
+
+function DesktopPerformanceSummary({
   metrics,
 }: {
   metrics: PortfolioPositionMetricsSummary | null;
@@ -764,7 +906,11 @@ function DesktopPerformanceMetrics({
         label="TWR"
         value={formatPositionReturn(metrics?.timeWeightedReturn ?? null)}
       />
-      <DesktopInternalRateOfReturnMetric metrics={metrics} />
+      <DesktopPerformanceMetric
+        indicator="TRI"
+        label="TRI annualisé"
+        value={formatPositionInternalRateOfReturn(metrics)}
+      />
     </dl>
   );
 }
@@ -1379,17 +1525,32 @@ function PositionIdentityMetadata({
   ].filter(isPositionMetadataItem);
 
   return (
-    <dl className="space-y-1 text-xs text-muted-foreground">
-      {metadataItems.map((item) => (
-        <div
-          key={item.label}
-          className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2"
-        >
-          <dt className="whitespace-nowrap">{item.label}</dt>
-          <dd className="min-w-0 text-zinc-300">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <PositionMetadataInlineList
+      className="flex flex-col"
+      items={metadataItems}
+    />
+  );
+}
+
+function PositionPrimaryMetadata({
+  position,
+}: {
+  position: PortfolioPositionHoldingSummary;
+}) {
+  const metadataItems = [
+    createPositionMetadataItem('Symbole', position.symbol),
+    createPositionMetadataItem('ISIN', position.isin),
+  ].filter(isPositionMetadataItem);
+
+  if (metadataItems.length === 0) {
+    return null;
+  }
+
+  return (
+    <PositionMetadataInlineList
+      className="flex flex-wrap gap-x-3 gap-y-1"
+      items={metadataItems}
+    />
   );
 }
 
@@ -1407,11 +1568,26 @@ function PositionTypeMetadata({
   }
 
   return (
-    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      {metadataItems.map((item) => (
-        <div key={item.label} className="inline-flex gap-1">
-          <dt>{item.label}</dt>
-          <dd className="text-zinc-300">{item.value}</dd>
+    <PositionMetadataInlineList
+      className="flex flex-wrap gap-x-3 gap-y-1"
+      items={metadataItems}
+    />
+  );
+}
+
+function PositionMetadataInlineList({
+  className,
+  items,
+}: {
+  className?: string;
+  items: PositionMetadataItem[];
+}) {
+  return (
+    <dl className={cn('space-y-1 text-xs text-muted-foreground', className)}>
+      {items.map((item) => (
+        <div key={item.label} className="inline-flex min-w-0 gap-1">
+          <dt className="whitespace-nowrap">{item.label}</dt>
+          <dd className="min-w-0 text-zinc-300">{item.value}</dd>
         </div>
       ))}
     </dl>
