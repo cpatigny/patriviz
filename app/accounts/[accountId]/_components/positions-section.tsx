@@ -27,6 +27,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
+import { calculatePortfolioPositionAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import type {
   PortfolioAccountKind,
@@ -35,6 +36,7 @@ import type {
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +56,7 @@ import { AccountPositionValuationChart } from './account-position-valuation-char
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
+import { PositionAnnualPerformanceDialog } from './position-annual-performance-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
   PositionIndicatorResponsiveHelp,
@@ -110,6 +113,8 @@ type PositionsSectionProps = {
   positionMetrics?: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
   positions: PortfolioPositionHoldingSummary[];
   readOnly?: boolean;
+  transactions?: PortfolioTransactionSummary[];
+  valuationSnapshots?: PortfolioValuationSnapshotSummary[];
 };
 
 /**
@@ -128,6 +133,8 @@ export function PositionsSection({
   positionMetrics = EMPTY_POSITION_METRICS,
   positions,
   readOnly = false,
+  transactions = [],
+  valuationSnapshots = [],
 }: PositionsSectionProps) {
   const [positionStatus, setPositionStatus] = useState<'active' | 'archived'>(
     'active',
@@ -227,6 +234,8 @@ export function PositionsSection({
                 singleBalance={singleBalance}
                 subjectCopy={subjectCopy}
                 subjectColumnLabel={subjectCopy.positionColumnLabel}
+                transactions={transactions}
+                valuationSnapshots={valuationSnapshots}
                 onPositionCreated={onPositionCreated}
                 onPositionDeleted={onPositionDeleted}
                 onPositionUpdated={onPositionUpdated}
@@ -250,6 +259,8 @@ export function PositionsSection({
             singleBalance={singleBalance}
             subjectCopy={subjectCopy}
             subjectColumnLabel={subjectCopy.positionColumnLabel}
+            transactions={transactions}
+            valuationSnapshots={valuationSnapshots}
             onPositionUpdated={onPositionUpdated}
           />
         )}
@@ -277,6 +288,8 @@ function PositionList({
   singleBalance,
   subjectCopy,
   subjectColumnLabel,
+  transactions,
+  valuationSnapshots,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -305,6 +318,8 @@ function PositionList({
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
+  transactions: PortfolioTransactionSummary[];
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
 }) {
   if (positions.length === 0) {
     return (
@@ -371,6 +386,8 @@ function PositionList({
             singleBalance={singleBalance}
             subjectCopy={subjectCopy}
             subjectColumnLabel={subjectColumnLabel}
+            transactions={transactions}
+            valuationSnapshots={valuationSnapshots}
             onPositionDeleted={onPositionDeleted}
             onPositionUpdated={onPositionUpdated}
             onTransactionCreated={onTransactionCreated}
@@ -397,6 +414,8 @@ function PositionGroupEntries({
   singleBalance,
   subjectCopy,
   subjectColumnLabel,
+  transactions,
+  valuationSnapshots,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -420,6 +439,8 @@ function PositionGroupEntries({
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
   subjectColumnLabel: string;
+  transactions: PortfolioTransactionSummary[];
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
 }) {
   return (
     <>
@@ -436,6 +457,11 @@ function PositionGroupEntries({
                 latestPositionValuations.get(position.id) ?? null
               }
               metrics={positionMetrics.get(position.id) ?? null}
+              annualPerformanceRows={calculatePortfolioPositionAnnualPerformance(
+                position.id,
+                valuationSnapshots,
+                transactions,
+              )}
               position={position}
               positions={referencePositions}
               readOnly={readOnly}
@@ -502,6 +528,12 @@ function PositionGroupEntries({
               const latestValuation =
                 latestPositionValuations.get(position.id) ?? null;
               const metrics = positionMetrics.get(position.id) ?? null;
+              const annualPerformanceRows =
+                calculatePortfolioPositionAnnualPerformance(
+                  position.id,
+                  valuationSnapshots,
+                  transactions,
+                );
 
               return (
                 <TableRow key={position.id} className="border-border">
@@ -551,15 +583,22 @@ function PositionGroupEntries({
                             positionLabel={position.label}
                           />
                         ) : (
-                          <PortfolioPositionRowActions
-                            accountId={accountId}
-                            accountKind={accountKind}
-                            onPositionDeleted={onPositionDeleted}
-                            onPositionUpdated={onPositionUpdated}
-                            onTransactionCreated={onTransactionCreated}
-                            position={position}
-                            positions={referencePositions}
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <PositionAnnualPerformanceDialog
+                              currency={currency}
+                              positionLabel={position.label}
+                              rows={annualPerformanceRows}
+                            />
+                            <PortfolioPositionRowActions
+                              accountId={accountId}
+                              accountKind={accountKind}
+                              onPositionDeleted={onPositionDeleted}
+                              onPositionUpdated={onPositionUpdated}
+                              onTransactionCreated={onTransactionCreated}
+                              position={position}
+                              positions={referencePositions}
+                            />
+                          </div>
                         )}
                       </div>
                     </TableCell>
@@ -898,6 +937,7 @@ function formatPositionCount(
 function PositionMobileAccordionItem({
   accountId,
   accountKind,
+  annualPerformanceRows,
   archived,
   currency,
   latestValuation,
@@ -913,6 +953,9 @@ function PositionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  annualPerformanceRows: ReturnType<
+    typeof calculatePortfolioPositionAnnualPerformance
+  >;
   archived: boolean;
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
@@ -960,17 +1003,24 @@ function PositionMobileAccordionItem({
                   positionLabel={position.label}
                 />
               ) : (
-                <PortfolioPositionRowActions
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  onPositionDeleted={onPositionDeleted}
-                  onPositionUpdated={onPositionUpdated}
-                  onTransactionCreated={onTransactionCreated}
-                  position={position}
-                  positions={positions}
-                  showManagementActions={false}
-                  showTransactionShortcuts
-                />
+                <div className="flex items-center gap-1.5">
+                  <PositionAnnualPerformanceDialog
+                    currency={currency}
+                    positionLabel={position.label}
+                    rows={annualPerformanceRows}
+                  />
+                  <PortfolioPositionRowActions
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onPositionDeleted={onPositionDeleted}
+                    onPositionUpdated={onPositionUpdated}
+                    onTransactionCreated={onTransactionCreated}
+                    position={position}
+                    positions={positions}
+                    showManagementActions={false}
+                    showTransactionShortcuts
+                  />
+                </div>
               )}
             </div>
           )}

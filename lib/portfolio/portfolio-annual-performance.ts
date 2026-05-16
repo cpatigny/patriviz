@@ -5,7 +5,11 @@
 import Decimal from 'decimal.js';
 
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
-import type { PortfolioTransactionSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioTransactionKind,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 /**
  * Quality and calculability state for one annual performance row.
@@ -45,8 +49,15 @@ export type PortfolioAnnualPerformanceTimelinePoint = {
 
 type PortfolioAnnualPerformanceOptions = {
   asOf?: Date;
+  flowKindResolver?: PortfolioAnnualPerformanceFlowKindResolver;
   scope?: 'account' | 'portfolio';
 };
+
+type PortfolioAnnualPerformanceFlowKind = 'contribution' | 'withdrawal';
+
+type PortfolioAnnualPerformanceFlowKindResolver = (
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+) => PortfolioAnnualPerformanceFlowKind | null;
 
 type AnnualPerformanceAnchor = {
   point: PortfolioAnnualPerformanceTimelinePoint;
@@ -77,6 +88,8 @@ export function calculatePortfolioAnnualPerformance(
   options: PortfolioAnnualPerformanceOptions = {},
 ): PortfolioAnnualPerformanceSummary[] {
   const asOf = options.asOf ?? new Date();
+  const flowKindResolver =
+    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
   const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
   const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
 
@@ -87,9 +100,46 @@ export function calculatePortfolioAnnualPerformance(
         transactions,
         year,
         asOf,
+        flowKindResolver,
       ),
     )
     .reverse();
+}
+
+/**
+ * Calculates annual performance for one position/support from its own
+ * valuation snapshots and position-linked flows.
+ *
+ * @param portfolioPositionId Position/support identifier to isolate.
+ * @param valuationSnapshots Account valuation snapshots.
+ * @param transactions Account transactions.
+ * @param options Calculation date metadata.
+ * @returns Calendar-year rows sorted from newest to oldest.
+ */
+export function calculatePortfolioPositionAnnualPerformance(
+  portfolioPositionId: string,
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+  transactions: readonly PortfolioTransactionSummary[],
+  options: Pick<PortfolioAnnualPerformanceOptions, 'asOf'> = {},
+): PortfolioAnnualPerformanceSummary[] {
+  const positionTimeline = valuationSnapshots
+    .filter((snapshot) => snapshot.portfolioPositionId === portfolioPositionId)
+    .map((snapshot) => ({
+      totalValue: snapshot.value,
+      valuedAt: snapshot.valuedAt,
+    }));
+  const positionTransactions = transactions.filter(
+    (transaction) => transaction.portfolioPositionId === portfolioPositionId,
+  );
+
+  return calculatePortfolioAnnualPerformance(
+    positionTimeline,
+    positionTransactions,
+    {
+      ...options,
+      flowKindResolver: getPositionAnnualPerformanceFlowKind,
+    },
+  );
 }
 
 function calculatePortfolioAnnualPerformanceForYear(
@@ -100,6 +150,7 @@ function calculatePortfolioAnnualPerformanceForYear(
   >[],
   year: number,
   asOf: Date,
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ): PortfolioAnnualPerformanceSummary {
   const currentYear = asOf.getUTCFullYear();
   const yearStartKey = `${year}-01-01`;
@@ -113,8 +164,10 @@ function calculatePortfolioAnnualPerformanceForYear(
       yearEndKey,
     ),
   );
-  const netContributionsAmount =
-    calculateAnnualPerformanceNetContributions(periodTransactions);
+  const netContributionsAmount = calculateAnnualPerformanceNetContributions(
+    periodTransactions,
+    flowKindResolver,
+  );
 
   if (!startAnchor) {
     return createUnavailableAnnualPerformanceSummary({
@@ -138,10 +191,14 @@ function calculatePortfolioAnnualPerformanceForYear(
     });
   }
 
-  const grossContributionsAmount =
-    calculateAnnualPerformanceGrossContributions(periodTransactions);
-  const grossWithdrawalsAmount =
-    calculateAnnualPerformanceGrossWithdrawals(periodTransactions);
+  const grossContributionsAmount = calculateAnnualPerformanceGrossContributions(
+    periodTransactions,
+    flowKindResolver,
+  );
+  const grossWithdrawalsAmount = calculateAnnualPerformanceGrossWithdrawals(
+    periodTransactions,
+    flowKindResolver,
+  );
   const gainLossAmount = endAnchor.value
     .minus(startAnchor.value)
     .minus(grossContributionsAmount)
@@ -149,6 +206,7 @@ function calculatePortfolioAnnualPerformanceForYear(
   const performanceRateResult = calculateAnnualPerformanceModifiedDietz({
     endAnchor,
     periodTransactions,
+    flowKindResolver,
     startAnchor,
     yearEndKey,
     yearStartKey,
@@ -208,12 +266,14 @@ function createUnavailableAnnualPerformanceSummary({
 
 function calculateAnnualPerformanceModifiedDietz({
   endAnchor,
+  flowKindResolver,
   periodTransactions,
   startAnchor,
   yearEndKey,
   yearStartKey,
 }: {
   endAnchor: NonNullable<AnnualPerformanceAnchor>;
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver;
   periodTransactions: readonly Pick<
     PortfolioTransactionSummary,
     'amount' | 'executedAt' | 'kind'
@@ -235,7 +295,9 @@ function calculateAnnualPerformanceModifiedDietz({
   }
 
   const weightedFlowAmount = periodTransactions.reduce((total, transaction) => {
-    if (!isExternalCashFlow(transaction.kind)) {
+    const flowKind = flowKindResolver(transaction);
+
+    if (!flowKind) {
       return total;
     }
 
@@ -246,17 +308,21 @@ function calculateAnnualPerformanceModifiedDietz({
     );
     const weight = new Decimal(remainingDays).div(periodLengthDays);
     const signedAmount =
-      transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit
+      flowKind === 'contribution'
         ? new Decimal(transaction.amount)
         : new Decimal(transaction.amount).negated();
 
     return total.plus(signedAmount.times(weight));
   }, new Decimal(0));
   const denominator = startAnchor.value.plus(weightedFlowAmount);
-  const grossContributionsAmount =
-    calculateAnnualPerformanceGrossContributions(periodTransactions);
-  const grossWithdrawalsAmount =
-    calculateAnnualPerformanceGrossWithdrawals(periodTransactions);
+  const grossContributionsAmount = calculateAnnualPerformanceGrossContributions(
+    periodTransactions,
+    flowKindResolver,
+  );
+  const grossWithdrawalsAmount = calculateAnnualPerformanceGrossWithdrawals(
+    periodTransactions,
+    flowKindResolver,
+  );
   const gainLossAmount = endAnchor.value
     .minus(startAnchor.value)
     .minus(grossContributionsAmount)
@@ -273,13 +339,6 @@ function calculateAnnualPerformanceModifiedDietz({
     performanceRate: gainLossAmount.div(denominator).toNumber(),
     status: 'complete',
   };
-}
-
-function isExternalCashFlow(kind: PortfolioTransactionSummary['kind']) {
-  return (
-    kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit ||
-    kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal
-  );
 }
 
 function getAnnualPerformanceYears(
@@ -336,41 +395,98 @@ function findAnnualPerformanceAnchor(
 
 function calculateAnnualPerformanceNetContributions(
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ) {
-  return calculateAnnualPerformanceGrossContributions(transactions).minus(
-    calculateAnnualPerformanceGrossWithdrawals(transactions),
+  return calculateAnnualPerformanceGrossContributions(
+    transactions,
+    flowKindResolver,
+  ).minus(
+    calculateAnnualPerformanceGrossWithdrawals(transactions, flowKindResolver),
   );
 }
 
 function calculateAnnualPerformanceGrossContributions(
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ) {
   return sumAnnualPerformanceTransactions(
     transactions,
-    PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    'contribution',
+    flowKindResolver,
   );
 }
 
 function calculateAnnualPerformanceGrossWithdrawals(
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ) {
   return sumAnnualPerformanceTransactions(
     transactions,
-    PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+    'withdrawal',
+    flowKindResolver,
   );
 }
 
 function sumAnnualPerformanceTransactions(
   transactions: readonly Pick<PortfolioTransactionSummary, 'amount' | 'kind'>[],
-  kind: PortfolioTransactionSummary['kind'],
+  flowKind: PortfolioAnnualPerformanceFlowKind,
+  flowKindResolver: PortfolioAnnualPerformanceFlowKindResolver,
 ) {
   return transactions.reduce((total, transaction) => {
-    if (transaction.kind !== kind) {
+    if (flowKindResolver(transaction) !== flowKind) {
       return total;
     }
 
     return total.plus(transaction.amount);
   }, new Decimal(0));
+}
+
+function getAccountAnnualPerformanceFlowKind(
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+): PortfolioAnnualPerformanceFlowKind | null {
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashDeposit) {
+    return 'contribution';
+  }
+
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal) {
+    return 'withdrawal';
+  }
+
+  return null;
+}
+
+function getPositionAnnualPerformanceFlowKind(
+  transaction: Pick<PortfolioTransactionSummary, 'kind'>,
+): PortfolioAnnualPerformanceFlowKind | null {
+  if (isPositionIncreasingFlow(transaction.kind)) {
+    return 'contribution';
+  }
+
+  if (isPositionDecreasingFlow(transaction.kind)) {
+    return 'withdrawal';
+  }
+
+  if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.fee) {
+    return 'contribution';
+  }
+
+  return null;
+}
+
+function isPositionIncreasingFlow(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn
+  );
+}
+
+function isPositionDecreasingFlow(kind: PortfolioTransactionKind) {
+  return (
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.dividend
+  );
 }
 
 function isTransactionInAnnualPerformancePeriod(

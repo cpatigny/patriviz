@@ -7,7 +7,10 @@ import type {
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
-import { calculatePortfolioAnnualPerformance } from './portfolio-annual-performance';
+import {
+  calculatePortfolioAnnualPerformance,
+  calculatePortfolioPositionAnnualPerformance,
+} from './portfolio-annual-performance';
 import {
   calculatePortfolioEstimatedGainLoss,
   calculatePortfolioInvestmentValueTimeline,
@@ -1321,6 +1324,101 @@ describe('portfolio performance', () => {
       label: '2025',
       netContributionsAmount: '0.00',
       performanceRate: 0.05,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('calculates annual performance for one position from position flows', () => {
+    const [row] = calculatePortfolioPositionAnnualPerformance(
+      'position-a',
+      [
+        createSnapshot({
+          id: 'position-a-start',
+          portfolioPositionId: 'position-a',
+          value: '10000.00',
+          valuedAt: new Date('2025-01-01T00:00:00.000Z'),
+        }),
+        createSnapshot({
+          id: 'position-a-end',
+          portfolioPositionId: 'position-a',
+          value: '12760.00',
+          valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        }),
+      ],
+      [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'position-a-buy',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-a',
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1760.00',
+      label: '2025',
+      netContributionsAmount: '1000.00',
+      performanceRate: 0.1675,
+      status: 'complete',
+      usesCarriedEndValue: false,
+      usesCarriedStartValue: false,
+      year: 2025,
+    });
+  });
+
+  it('isolates annual performance flows by position', () => {
+    const [row] = calculatePortfolioPositionAnnualPerformance(
+      'position-a',
+      [
+        createSnapshot({
+          id: 'position-a-start',
+          portfolioPositionId: 'position-a',
+          value: '10000.00',
+          valuedAt: new Date('2025-01-01T00:00:00.000Z'),
+        }),
+        createSnapshot({
+          id: 'position-a-end',
+          portfolioPositionId: 'position-a',
+          value: '10500.00',
+          valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        }),
+        createSnapshot({
+          id: 'position-b-end',
+          portfolioPositionId: 'position-b',
+          value: '6000.00',
+          valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+        }),
+      ],
+      [
+        createTransaction({
+          amount: '2000.00',
+          executedAt: new Date('2025-06-30T00:00:00.000Z'),
+          id: 'position-b-buy',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-b',
+        }),
+        createTransaction({
+          amount: '500.00',
+          executedAt: new Date('2025-09-30T00:00:00.000Z'),
+          id: 'position-a-sell',
+          kind: PORTFOLIO_TRANSACTION_KINDS.sell,
+          portfolioPositionId: 'position-a',
+        }),
+      ],
+      { asOf: new Date('2026-05-16T00:00:00.000Z') },
+    );
+
+    expect(toAnnualRowSnapshot(row)).toEqual({
+      gainLossAmount: '1000.00',
+      label: '2025',
+      netContributionsAmount: '-500.00',
+      performanceRate: 0.1013,
       status: 'complete',
       usesCarriedEndValue: false,
       usesCarriedStartValue: false,

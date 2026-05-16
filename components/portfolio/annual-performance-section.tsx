@@ -7,7 +7,7 @@
 
 import type Decimal from 'decimal.js';
 import { X } from 'lucide-react';
-import type React from 'react';
+import { useId, type ReactNode } from 'react';
 
 import { DrawerHelpTrigger } from '@/components/ui/drawer-help-trigger';
 import { ResponsiveHelp } from '@/components/ui/help';
@@ -52,9 +52,12 @@ export type AnnualPerformanceSectionRow = {
 };
 
 type AnnualPerformanceSectionProps = {
+  cardLabel?: string;
   currency: string;
+  description?: string;
   rows: readonly AnnualPerformanceSectionRow[];
-  scope: 'account' | 'portfolio';
+  scope: 'account' | 'portfolio' | 'position';
+  title?: string;
 };
 
 const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
@@ -71,24 +74,26 @@ const PERCENT_FORMATTER = new Intl.NumberFormat('fr-FR', {
  * @returns A portfolio annual performance card.
  */
 export function AnnualPerformanceSection({
+  cardLabel = 'Performance',
   currency,
+  description = 'Performance estimée en %, gain ou perte en euros, et apports nets par année civile.',
   rows,
   scope,
+  title = 'Performance annuelle',
 }: AnnualPerformanceSectionProps) {
+  const titleId = useId();
+
   return (
-    <section aria-labelledby="annual-performance-title">
+    <section aria-labelledby={titleId}>
       <div className="rounded-[1.5rem] border border-border bg-card px-5 py-5 sm:px-6 sm:py-6">
         <CardHeader className="space-y-2">
-          <CardLabel>Performance</CardLabel>
+          <CardLabel>{cardLabel}</CardLabel>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
-              <CardTitle id="annual-performance-title" size="lg">
-                Performance annuelle
+              <CardTitle id={titleId} size="lg">
+                {title}
               </CardTitle>
-              <CardDescription>
-                Performance estimée en %, gain ou perte en euros, et apports
-                nets par année civile.
-              </CardDescription>
+              <CardDescription>{description}</CardDescription>
             </div>
             <div className="flex flex-col items-start gap-3 sm:items-end">
               <AnnualPerformanceHelpDrawer />
@@ -252,9 +257,9 @@ function AnnualPerformanceMobileMetric({
   label,
   value,
 }: {
-  help?: React.ReactNode;
+  help?: ReactNode;
   label: string;
-  value: React.ReactNode;
+  value: ReactNode;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">

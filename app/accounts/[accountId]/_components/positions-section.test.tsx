@@ -4,8 +4,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
-import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
+import type {
+  PortfolioPositionHoldingSummary,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
 
 import { PositionsSection } from './positions-section';
 
@@ -388,6 +393,56 @@ describe('PositionsSection', () => {
     ]);
     expect(desktopColumnLabels).not.toContain('Symbole');
     expect(desktopColumnLabels).not.toContain('ISIN');
+  });
+
+  it('opens annual performance for one position from the graph action', async () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        accountValuationTimeline={[]}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[positionFixture]}
+        transactions={[
+          createTransaction({
+            amount: '1000.00',
+            executedAt: new Date('2025-06-30T00:00:00.000Z'),
+            id: 'buy-1',
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: positionFixture.id,
+          }),
+        ]}
+        valuationSnapshots={[
+          createValuationSnapshot({
+            id: 'snapshot-start',
+            portfolioPositionId: positionFixture.id,
+            value: '10000.00',
+            valuedAt: new Date('2025-01-01T00:00:00.000Z'),
+          }),
+          createValuationSnapshot({
+            id: 'snapshot-end',
+            portfolioPositionId: positionFixture.id,
+            value: '12760.00',
+            valuedAt: new Date('2025-12-31T00:00:00.000Z'),
+          }),
+        ]}
+      />,
+    );
+
+    const [performanceTrigger] = screen.getAllByRole('button', {
+      name: 'Voir la performance annuelle de Amundi MSCI World',
+    });
+
+    expect(performanceTrigger).toBeDefined();
+    fireEvent.click(performanceTrigger!);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Performance annuelle' }),
+    ).toBeInTheDocument();
+    expect(document.body).toHaveTextContent('Amundi MSCI World');
+    expect(document.body).toHaveTextContent('+1 760,00 €');
+    expect(document.body).toHaveTextContent('+16,8 %');
   });
 
   it('opens detailed explanations for technical position indicators', async () => {
@@ -804,6 +859,61 @@ describe('PositionsSection', () => {
 
 function normalizeRenderedText(value: string) {
   return value.replace(/[\u00a0\u202f]/g, ' ');
+}
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> &
+    Pick<
+      PortfolioTransactionSummary,
+      'amount' | 'id' | 'kind' | 'portfolioPositionId'
+    >,
+): PortfolioTransactionSummary {
+  const executedAt =
+    overrides.executedAt ?? new Date('2026-01-01T00:00:00.000Z');
+
+  return {
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: executedAt,
+    currency: 'EUR',
+    description: null,
+    executedAt,
+    feeAmount: null,
+    quantity: null,
+    unitPrice: null,
+    updatedAt: executedAt,
+    ...overrides,
+    amount: overrides.amount,
+    id: overrides.id,
+    kind: overrides.kind,
+    portfolioPositionId: overrides.portfolioPositionId,
+  };
+}
+
+function createValuationSnapshot(
+  overrides: Partial<PortfolioValuationSnapshotSummary> &
+    Pick<
+      PortfolioValuationSnapshotSummary,
+      'id' | 'portfolioPositionId' | 'value'
+    >,
+): PortfolioValuationSnapshotSummary {
+  const valuedAt = overrides.valuedAt ?? new Date('2026-01-01T00:00:00.000Z');
+
+  return {
+    createdAt: valuedAt,
+    positionAssetType: 'ETF',
+    positionLabel: positionFixture.label,
+    positionSymbol: positionFixture.symbol,
+    source: 'MANUAL',
+    updatedAt: valuedAt,
+    valuedAt,
+    ...overrides,
+    id: overrides.id,
+    portfolioPositionId: overrides.portfolioPositionId,
+    value: overrides.value,
+  };
 }
 
 const positionFixture: PortfolioPositionHoldingSummary = {
