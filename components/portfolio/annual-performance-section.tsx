@@ -5,7 +5,6 @@
  * and dashboard views.
  */
 
-import type Decimal from 'decimal.js';
 import { X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 
@@ -33,23 +32,14 @@ import {
 } from '@/components/ui/drawer';
 import { formatSignedMoneyCurrency } from '@/lib/formatters/money';
 import type { PortfolioAnnualPerformanceStatus } from '@/lib/portfolio/portfolio-annual-performance';
+import type { AnnualPerformanceSectionRow } from './annual-performance-section-model';
 
-type AnnualPerformanceDisplayValue = Decimal.Value;
+export type { AnnualPerformanceSectionRow } from './annual-performance-section-model';
 
-export type AnnualPerformanceSectionRow = {
-  endValue: AnnualPerformanceDisplayValue | null;
-  endValuedAt: Date | string | null;
-  gainLossAmount: AnnualPerformanceDisplayValue | null;
-  label: string;
-  netContributionsAmount: AnnualPerformanceDisplayValue;
-  performanceRate: number | null;
-  startValue: AnnualPerformanceDisplayValue | null;
-  startValuedAt: Date | string | null;
-  status: PortfolioAnnualPerformanceStatus;
-  usesCarriedEndValue: boolean;
-  usesCarriedStartValue: boolean;
-  year: number;
-};
+type AnnualPerformanceDisplayValue = Exclude<
+  AnnualPerformanceSectionRow['endValue'],
+  null
+>;
 
 type AnnualPerformanceSectionProps = {
   cardLabel?: string;

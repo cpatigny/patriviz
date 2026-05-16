@@ -3,7 +3,10 @@
  * summary builder for the account detail route.
  */
 
-import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-performance-section';
+import {
+  serializeAnnualPerformanceSectionRows,
+  type AnnualPerformanceSectionRow,
+} from '@/components/portfolio/annual-performance-section-model';
 import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
@@ -49,23 +52,15 @@ export function buildAccountDetailPerformanceData({
 
   return {
     accountValuationTimeline,
-    annualPerformanceRows: calculatePortfolioAnnualPerformance(
-      accountValuationTimeline,
-      transactions,
-      { scope: 'account' },
-    ).map(serializeAnnualPerformanceRow),
+    annualPerformanceRows: serializeAnnualPerformanceSectionRows(
+      calculatePortfolioAnnualPerformance(
+        accountValuationTimeline,
+        transactions,
+        {
+          scope: 'account',
+        },
+      ),
+    ),
     latestAccountValuation: accountValuationTimeline[0] ?? null,
-  };
-}
-
-function serializeAnnualPerformanceRow(
-  row: ReturnType<typeof calculatePortfolioAnnualPerformance>[number],
-): AnnualPerformanceSectionRow {
-  return {
-    ...row,
-    endValue: row.endValue?.toString() ?? null,
-    gainLossAmount: row.gainLossAmount?.toString() ?? null,
-    netContributionsAmount: row.netContributionsAmount.toString(),
-    startValue: row.startValue?.toString() ?? null,
   };
 }

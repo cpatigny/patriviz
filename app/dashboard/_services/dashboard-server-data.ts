@@ -3,7 +3,7 @@
  * builder.
  */
 
-import type { AnnualPerformanceSectionRow } from '@/components/portfolio/annual-performance-section';
+import { serializeAnnualPerformanceSectionRows } from '@/components/portfolio/annual-performance-section-model';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
@@ -11,10 +11,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
 } from '@/lib/constants/portfolio';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
-import {
-  calculatePortfolioAnnualPerformance,
-  type PortfolioAnnualPerformanceSummary,
-} from '@/lib/portfolio/portfolio-annual-performance';
+import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
@@ -141,7 +138,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const transactions = accountAnalytics.flatMap(
     (account) => account.transactions,
   );
-  const annualPerformanceRows = serializeAnnualPerformanceRows(
+  const annualPerformanceRows = serializeAnnualPerformanceSectionRows(
     calculatePortfolioAnnualPerformance(wealthTimeline, transactions, {
       scope: 'portfolio',
     }),
@@ -464,27 +461,6 @@ function groupByAccountId<T extends AccountScopedDashboardRow>(
   }
 
   return groupedRows;
-}
-
-/**
- * Converts Decimal-backed annual performance rows into serializable values for
- * the dashboard client component boundary.
- *
- * @param rows Annual performance rows returned by the pure domain helper.
- * @returns Rows with decimal values represented as plain decimal strings.
- */
-function serializeAnnualPerformanceRows(
-  rows: readonly PortfolioAnnualPerformanceSummary[],
-): AnnualPerformanceSectionRow[] {
-  return rows.map((row) => ({
-    ...row,
-    endValue: row.endValue?.toFixed(2) ?? null,
-    endValuedAt: row.endValuedAt?.toISOString() ?? null,
-    gainLossAmount: row.gainLossAmount?.toFixed(2) ?? null,
-    netContributionsAmount: row.netContributionsAmount.toFixed(2),
-    startValue: row.startValue?.toFixed(2) ?? null,
-    startValuedAt: row.startValuedAt?.toISOString() ?? null,
-  }));
 }
 
 /**

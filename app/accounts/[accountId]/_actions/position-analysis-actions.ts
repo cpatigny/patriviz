@@ -6,9 +6,10 @@
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
-  calculatePortfolioPositionAnnualPerformance,
-  type PortfolioAnnualPerformanceSummary,
-} from '@/lib/portfolio/portfolio-annual-performance';
+  serializeAnnualPerformanceSectionRows,
+  type AnnualPerformanceSectionRow,
+} from '@/components/portfolio/annual-performance-section-model';
+import { calculatePortfolioPositionAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioTransactionsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioValuationSnapshotsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-valuation-repository';
@@ -23,21 +24,11 @@ export type PortfolioPositionAnalysisActionResult =
       status: 'error';
     }
   | {
-      rows: PortfolioPositionAnalysisAnnualPerformanceRow[];
+      rows: AnnualPerformanceSectionRow[];
       status: 'success';
       transactions: PortfolioTransactionSummary[];
       valuationSnapshots: PortfolioValuationSnapshotSummary[];
     };
-
-type PortfolioPositionAnalysisAnnualPerformanceRow = Omit<
-  PortfolioAnnualPerformanceSummary,
-  'endValue' | 'gainLossAmount' | 'netContributionsAmount' | 'startValue'
-> & {
-  endValue: string | null;
-  gainLossAmount: string | null;
-  netContributionsAmount: string;
-  startValue: string | null;
-};
 
 const POSITION_ANALYSIS_NOT_FOUND_MESSAGE =
   "Cette position est introuvable ou n'est plus accessible.";
@@ -87,25 +78,15 @@ export async function loadPortfolioPositionAnalysisAction(input: {
   ]);
 
   return {
-    rows: calculatePortfolioPositionAnnualPerformance(
-      input.positionId,
-      valuationSnapshots,
-      transactions,
-    ).map(serializeAnnualPerformanceRow),
+    rows: serializeAnnualPerformanceSectionRows(
+      calculatePortfolioPositionAnnualPerformance(
+        input.positionId,
+        valuationSnapshots,
+        transactions,
+      ),
+    ),
     status: 'success',
     transactions,
     valuationSnapshots,
-  };
-}
-
-function serializeAnnualPerformanceRow(
-  row: PortfolioAnnualPerformanceSummary,
-): PortfolioPositionAnalysisAnnualPerformanceRow {
-  return {
-    ...row,
-    endValue: row.endValue?.toString() ?? null,
-    gainLossAmount: row.gainLossAmount?.toString() ?? null,
-    netContributionsAmount: row.netContributionsAmount.toString(),
-    startValue: row.startValue?.toString() ?? null,
   };
 }
