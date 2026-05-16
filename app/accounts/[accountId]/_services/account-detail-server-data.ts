@@ -14,6 +14,8 @@ import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-pos
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
 import {
+  getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile,
+  listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile,
   listPrismaPortfolioTransactionsByAccountIdForProfile,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -31,6 +33,8 @@ import {
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import {
+  getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile,
+  listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile,
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-valuation-repository';
@@ -125,6 +129,10 @@ export async function loadAccountDetailServerData({
     transactionPage,
     valuationSnapshots,
     valuationSnapshotGroupPage,
+    transactionHistoryPresence,
+    transactionKindFilterSummaries,
+    valuationHistoryPresence,
+    valuationPositionFilterSummaries,
     taxLots,
   ] = await Promise.all([
     listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
@@ -166,6 +174,22 @@ export async function loadAccountDetailServerData({
       pageSize: VALUATION_GROUPS_PAGE_SIZE,
       profileId: profile.id,
     }),
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
     listPrismaPortfolioTaxLotsByAccountIdForProfile({
       accountId: account.id,
       profileId: profile.id,
@@ -246,8 +270,8 @@ export async function loadAccountDetailServerData({
       { scope: 'account' },
     ).map(serializeAnnualPerformanceRow),
     estimatedAt,
-    hasAnyTransactions: transactions.length > 0,
-    hasAnyValuationSnapshots: valuationSnapshots.length > 0,
+    hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
+    hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
     latestAccountValuation,
     latestPositionValuations,
     positionMetrics: Array.from(
@@ -283,7 +307,7 @@ export async function loadAccountDetailServerData({
     },
     transactionKindOptions: getTransactionKindFilterOptions(
       account.kind,
-      transactions,
+      transactionKindFilterSummaries,
     ),
     valuationCoverageByDate: getValuationCoverageByDate({
       accountKind: account.kind,
@@ -299,8 +323,9 @@ export async function loadAccountDetailServerData({
       totalCount: valuationSnapshotGroupPage.totalCount,
       valuationSnapshots: valuationSnapshotGroupPage.items,
     },
-    valuationPositionOptions:
-      getValuationPositionFilterOptions(valuationSnapshots),
+    valuationPositionOptions: getValuationPositionFilterOptions(
+      valuationPositionFilterSummaries,
+    ),
   };
 }
 
@@ -361,22 +386,25 @@ function serializeAnnualPerformanceRow(
 
 function getTransactionKindFilterOptions(
   accountKind: PortfolioAccountDetail['kind'],
-  transactions: readonly PortfolioTransactionSummary[],
+  summaries: readonly {
+    assetType: PortfolioTransactionSummary['assetType'];
+    kind: PortfolioTransactionKind;
+  }[],
 ): AccountHistoryFilterOption[] {
   const optionsByKind = new Map<string, AccountHistoryFilterOption>();
 
-  for (const transaction of transactions) {
-    if (optionsByKind.has(transaction.kind)) {
+  for (const summary of summaries) {
+    if (optionsByKind.has(summary.kind)) {
       continue;
     }
 
-    optionsByKind.set(transaction.kind, {
+    optionsByKind.set(summary.kind, {
       label: getPortfolioTransactionKindDisplayLabel(
-        transaction.kind,
-        transaction.assetType,
+        summary.kind,
+        summary.assetType,
         accountKind,
       ),
-      value: transaction.kind,
+      value: summary.kind,
     });
   }
 
@@ -384,24 +412,18 @@ function getTransactionKindFilterOptions(
 }
 
 function getValuationPositionFilterOptions(
-  snapshots: readonly PortfolioValuationSnapshotSummary[],
+  summaries: readonly {
+    positionLabel: string;
+    positionSymbol: string | null;
+    value: string;
+  }[],
 ): AccountHistoryFilterOption[] {
-  const optionsByPosition = new Map<string, AccountHistoryFilterOption>();
-
-  for (const snapshot of snapshots) {
-    if (optionsByPosition.has(snapshot.portfolioPositionId)) {
-      continue;
-    }
-
-    optionsByPosition.set(snapshot.portfolioPositionId, {
-      label: snapshot.positionSymbol
-        ? `${snapshot.positionLabel} · ${snapshot.positionSymbol}`
-        : snapshot.positionLabel,
-      value: snapshot.portfolioPositionId,
-    });
-  }
-
-  return Array.from(optionsByPosition.values());
+  return summaries.map((summary) => ({
+    label: summary.positionSymbol
+      ? `${summary.positionLabel} · ${summary.positionSymbol}`
+      : summary.positionLabel,
+    value: summary.value,
+  }));
 }
 
 function getValuationCoverageByDate({

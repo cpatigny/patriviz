@@ -14,6 +14,10 @@ const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTransactionsPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock =
+  jest.fn<() => Promise<unknown>>();
+const listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock =
+  jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock =
@@ -22,6 +26,10 @@ const listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
+  jest.fn<() => Promise<unknown>>();
+const listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock =
+  jest.fn<() => Promise<unknown[]>>();
 const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
 const mockAccountDetailContent = jest.fn<(props: unknown) => React.ReactNode>(
@@ -70,6 +78,10 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile:
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
+  listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile:
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsByAccountIdForProfile:
     listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsPageByAccountIdForProfile:
@@ -90,6 +102,10 @@ jest.mock(
 );
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile:
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
+  listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile:
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile:
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
   listPrismaPortfolioValuationSnapshotsByAccountIdForProfile:
@@ -154,6 +170,12 @@ describe('AccountDetailPage', () => {
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
+      { hasAnyTransactions: false },
+    );
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioTransactionsPageByAccountIdForProfileMock.mockResolvedValue(
       {
         currentPage: 1,
@@ -167,6 +189,12 @@ describe('AccountDetailPage', () => {
       [],
     );
     listPrismaPortfolioValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
+      { hasAnyValuationSnapshots: false },
+    );
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(

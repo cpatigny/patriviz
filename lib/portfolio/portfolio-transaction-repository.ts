@@ -49,6 +49,15 @@ export type PortfolioTransactionPage = {
   totalCount: number;
 };
 
+export type PortfolioTransactionKindFilterSummary = {
+  assetType: PortfolioTransactionSummary['assetType'];
+  kind: PortfolioTransactionKind;
+};
+
+export type PortfolioTransactionHistoryPresenceSummary = {
+  hasAnyTransactions: boolean;
+};
+
 /**
  * Lists transactions for one profile-owned account in reverse chronological
  * order.
@@ -128,6 +137,65 @@ export async function listPrismaPortfolioTransactionsPageByAccountIdForProfile(
     items: transactions.map(mapPortfolioTransactionRecord),
     pageCount,
     totalCount,
+  };
+}
+
+/**
+ * Lists distinct transaction kind/asset-type pairs used by one profile-owned
+ * account so filter controls do not need the full ledger in memory.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose filter options are needed.
+ * @returns Distinct persisted transaction kind and asset type pairs.
+ */
+export async function listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioTransactionKindFilterSummary[]> {
+  const rows = await prisma.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+    },
+    distinct: ['kind', 'assetType'],
+    orderBy: [{ kind: 'asc' }, { assetType: 'asc' }],
+    select: {
+      assetType: true,
+      kind: true,
+    },
+  });
+
+  return rows;
+}
+
+/**
+ * Checks whether one profile-owned account has any transaction rows without
+ * loading the ledger.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose history presence is needed.
+ * @returns Boolean transaction-history presence summary.
+ */
+export async function getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioTransactionHistoryPresenceSummary> {
+  const transaction = await prisma.portfolioTransaction.findFirst({
+    where: {
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return {
+    hasAnyTransactions: Boolean(transaction),
   };
 }
 

@@ -45,6 +45,16 @@ export type PortfolioValuationSnapshotGroupPage = {
   totalCount: number;
 };
 
+export type PortfolioValuationPositionFilterSummary = {
+  positionLabel: string;
+  positionSymbol: string | null;
+  value: string;
+};
+
+export type PortfolioValuationHistoryPresenceSummary = {
+  hasAnyValuationSnapshots: boolean;
+};
+
 /**
  * Lists valuation snapshots for one profile-owned account in reverse
  * chronological order.
@@ -174,6 +184,78 @@ export async function listPrismaPortfolioValuationSnapshotGroupPageByAccountIdFo
     items: snapshots.map(mapPortfolioValuationSnapshotRecord),
     pageCount,
     totalCount,
+  };
+}
+
+/**
+ * Lists distinct positions that have at least one valuation snapshot for one
+ * profile-owned account so valuation filters do not require full history.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose filter options are needed.
+ * @returns Distinct valued position summaries for filter controls.
+ */
+export async function listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioValuationPositionFilterSummary[]> {
+  const rows = await prisma.portfolioValuationSnapshot.findMany({
+    where: {
+      portfolioPosition: {
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          profileId,
+        },
+      },
+    },
+    distinct: ['portfolioPositionId'],
+    orderBy: [{ portfolioPositionId: 'asc' }],
+    select: {
+      portfolioPositionId: true,
+      portfolioPosition: {
+        select: {
+          label: true,
+          symbol: true,
+        },
+      },
+    },
+  });
+
+  return rows.map((row) => ({
+    positionLabel: row.portfolioPosition.label,
+    positionSymbol: row.portfolioPosition.symbol,
+    value: row.portfolioPositionId,
+  }));
+}
+
+/**
+ * Checks whether one profile-owned account has any valuation snapshots without
+ * loading all valuations.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose valuation presence is needed.
+ * @returns Boolean valuation-history presence summary.
+ */
+export async function getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioValuationHistoryPresenceSummary> {
+  const snapshot = await prisma.portfolioValuationSnapshot.findFirst({
+    where: {
+      portfolioPosition: {
+        portfolioAccountId: accountId,
+        portfolioAccount: {
+          profileId,
+        },
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return {
+    hasAnyValuationSnapshots: Boolean(snapshot),
   };
 }
 
