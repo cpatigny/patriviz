@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 
 import { Plus } from 'lucide-react';
 
@@ -10,12 +11,22 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
+import { Skeleton } from '@/components/ui/skeleton';
 import { getDefaultPortfolioPositionAssetTypeForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import { getAddPortfolioPositionDialogCopy } from './account-detail-copy';
-import { AddPortfolioPositionForm } from './add-portfolio-position-form';
 import { type PortfolioPositionFormState } from '../_actions/actions';
+
+const AddPortfolioPositionForm = dynamic(
+  () =>
+    import('./add-portfolio-position-form').then(
+      (module) => module.AddPortfolioPositionForm,
+    ),
+  {
+    loading: () => <PortfolioPositionFormLoading />,
+  },
+);
 
 type AddPortfolioPositionDialogProps = {
   accountId: string;
@@ -51,41 +62,56 @@ export function AddPortfolioPositionDialog({
           description={copy.description}
         />
 
-        <div className="mt-6">
-          <AddPortfolioPositionForm
-            initialValues={{
-              accountId,
-              accountKind,
-              assetType:
-                getDefaultPortfolioPositionAssetTypeForAccountKind(accountKind),
-              bondCouponRate: '',
-              bondIssuer: '',
-              bondMaturityDate: '',
-              bondNominalValue: '',
-              cryptoCustody: '',
-              cryptoNetwork: '',
-              fundProvider: '',
-              fundShareClass: '',
-              isin: '',
-              label: '',
-              scpiSharePrice: '',
-              scpiWithdrawalPrice: '',
-              symbol: '',
-            }}
-            onCancel={() => setOpen(false)}
-            onSuccess={(state) => {
-              if (state.position) {
-                onPositionCreated?.(state.position);
-              }
+        {open ? (
+          <div className="mt-6">
+            <AddPortfolioPositionForm
+              initialValues={{
+                accountId,
+                accountKind,
+                assetType:
+                  getDefaultPortfolioPositionAssetTypeForAccountKind(
+                    accountKind,
+                  ),
+                bondCouponRate: '',
+                bondIssuer: '',
+                bondMaturityDate: '',
+                bondNominalValue: '',
+                cryptoCustody: '',
+                cryptoNetwork: '',
+                fundProvider: '',
+                fundShareClass: '',
+                isin: '',
+                label: '',
+                scpiSharePrice: '',
+                scpiWithdrawalPrice: '',
+                symbol: '',
+              }}
+              onCancel={() => setOpen(false)}
+              onSuccess={(state) => {
+                if (state.position) {
+                  onPositionCreated?.(state.position);
+                }
 
-              setOpen(false);
-              if (!onPositionCreated) {
-                refresh();
-              }
-            }}
-          />
-        </div>
+                setOpen(false);
+                if (!onPositionCreated) {
+                  refresh();
+                }
+              }}
+            />
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PortfolioPositionFormLoading() {
+  return (
+    <div className="mt-6 space-y-4">
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-40" />
+    </div>
   );
 }

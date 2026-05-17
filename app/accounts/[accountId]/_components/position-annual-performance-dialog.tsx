@@ -5,7 +5,14 @@
  * position/support.
  */
 
-import { useMemo, useState, useTransition, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  type ReactNode,
+} from 'react';
 import type { DateRange } from 'react-day-picker';
 
 import { BarChart3 } from 'lucide-react';
@@ -58,9 +65,10 @@ import {
   type PortfolioPositionAnalysisActionResult,
 } from '../_actions/position-analysis-actions';
 
-type PositionAnnualPerformanceDialogProps = {
+export type PositionAnnualPerformanceDialogProps = {
   accountId: string;
   currency: string;
+  initialOpen?: boolean;
   positionId: string;
   positionLabel: string;
 };
@@ -100,11 +108,12 @@ const COMPACT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
 export function PositionAnnualPerformanceDialog({
   accountId,
   currency,
+  initialOpen = false,
   positionId,
   positionLabel,
 }: PositionAnnualPerformanceDialogProps) {
   const triggerLabel = `Analyse de ${positionLabel}`;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [analysis, setAnalysis] =
     useState<PortfolioPositionAnalysisActionResult | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -124,6 +133,18 @@ export function PositionAnnualPerformanceDialog({
   const [customTimeRange, setCustomTimeRange] = useState<
     DateRange | undefined
   >();
+  const loadAnalysis = useCallback(() => {
+    if (analysis || isPending) {
+      return;
+    }
+
+    startTransition(() => {
+      void loadPortfolioPositionAnalysisAction({
+        accountId,
+        positionId,
+      }).then(setAnalysis);
+    });
+  }, [accountId, analysis, isPending, positionId]);
   const filteredValueChartData = useMemo(
     () =>
       filterMoneyChartTimelineByRange(
@@ -139,6 +160,12 @@ export function PositionAnnualPerformanceDialog({
     onRangeChange: setSelectedTimeRange,
     range: selectedTimeRange,
   } satisfies PositionChartRangeSelectorProps;
+
+  useEffect(() => {
+    if (open) {
+      loadAnalysis();
+    }
+  }, [loadAnalysis, open]);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -210,16 +237,9 @@ export function PositionAnnualPerformanceDialog({
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
 
-    if (!nextOpen || analysis || isPending) {
-      return;
+    if (nextOpen) {
+      loadAnalysis();
     }
-
-    startTransition(() => {
-      void loadPortfolioPositionAnalysisAction({
-        accountId,
-        positionId,
-      }).then(setAnalysis);
-    });
   }
 }
 

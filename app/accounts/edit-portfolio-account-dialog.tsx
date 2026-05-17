@@ -2,16 +2,27 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 
 import { Pencil } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
-import { AddPortfolioAccountForm } from './add-portfolio-account-form';
 import { updatePortfolioAccountAction } from './actions';
+
+const AddPortfolioAccountForm = dynamic(
+  () =>
+    import('./add-portfolio-account-form').then(
+      (module) => module.AddPortfolioAccountForm,
+    ),
+  {
+    loading: () => <PortfolioAccountFormLoading />,
+  },
+);
 
 type EditPortfolioAccountDialogProps = {
   account: PortfolioAccountDetail;
@@ -47,29 +58,42 @@ export function EditPortfolioAccountDialog({
           description="Mettez à jour le nom, le type ou l’établissement de ce compte."
         />
 
-        <div className="mt-6">
-          <AddPortfolioAccountForm
-            action={updatePortfolioAccountAction}
-            initialValues={{
-              accountId: account.id,
-              kindLocked: hasLinkedData,
-              institution: account.institution ?? '',
-              kind: account.kind,
-              name: account.name,
-              openedAt: formatDateInputValue(account.openedAt),
-            }}
-            onCancel={() => setOpen(false)}
-            onSuccess={() => {
-              setOpen(false);
-              refresh();
-            }}
-            pendingLabel="Enregistrement..."
-            submitLabel="Enregistrer"
-            successMode="close"
-          />
-        </div>
+        {open ? (
+          <div className="mt-6">
+            <AddPortfolioAccountForm
+              action={updatePortfolioAccountAction}
+              initialValues={{
+                accountId: account.id,
+                kindLocked: hasLinkedData,
+                institution: account.institution ?? '',
+                kind: account.kind,
+                name: account.name,
+                openedAt: formatDateInputValue(account.openedAt),
+              }}
+              onCancel={() => setOpen(false)}
+              onSuccess={() => {
+                setOpen(false);
+                refresh();
+              }}
+              pendingLabel="Enregistrement..."
+              submitLabel="Enregistrer"
+              successMode="close"
+            />
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PortfolioAccountFormLoading() {
+  return (
+    <div className="mt-6 space-y-4">
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-10 w-40" />
+    </div>
   );
 }
 

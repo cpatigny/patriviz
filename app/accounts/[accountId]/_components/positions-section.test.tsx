@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -494,9 +494,11 @@ describe('PositionsSection', () => {
     expect(performanceTrigger).toBeDefined();
     fireEvent.click(performanceTrigger!);
 
-    expect(mockLoadPortfolioPositionAnalysisAction).toHaveBeenCalledWith({
-      accountId: 'account-1',
-      positionId: positionFixture.id,
+    await waitFor(() => {
+      expect(mockLoadPortfolioPositionAnalysisAction).toHaveBeenCalledWith({
+        accountId: 'account-1',
+        positionId: positionFixture.id,
+      });
     });
     expect(
       await screen.findAllByRole('heading', { name: 'Amundi MSCI World' }),

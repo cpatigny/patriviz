@@ -58,7 +58,7 @@ import { AccountPositionValuationChart } from './account-position-valuation-char
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
-import { PositionAnnualPerformanceDialog } from './position-annual-performance-dialog';
+import { PositionAnnualPerformanceDialogTrigger } from './position-annual-performance-dialog-trigger';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
   PositionIndicatorResponsiveHelp,
@@ -605,7 +605,7 @@ function PositionGroupEntries({
                             />
                           ) : (
                             <div className="flex items-center gap-1.5">
-                              <PositionAnnualPerformanceDialog
+                              <PositionAnnualPerformanceDialogTrigger
                                 accountId={accountId}
                                 currency={currency}
                                 positionId={position.id}
@@ -1190,7 +1190,7 @@ function PositionMobileAccordionItem({
                 />
               ) : (
                 <div className="flex items-center gap-1.5">
-                  <PositionAnnualPerformanceDialog
+                  <PositionAnnualPerformanceDialogTrigger
                     accountId={accountId}
                     currency={currency}
                     positionId={position.id}
