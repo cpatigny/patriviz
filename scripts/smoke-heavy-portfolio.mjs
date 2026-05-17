@@ -24,6 +24,7 @@ const { createDevDatabasePool, hasHelpFlag } = devPortfolioDb;
 const DEFAULT_BASE_URL = 'http://127.0.0.1:3000';
 const DEFAULT_ACCOUNT_LIMIT = 3;
 const DEFAULT_RUNS = 3;
+const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_WARN_MS = 2_500;
 const SESSION_COOKIE_NAME = 'authjs.session-token';
 
@@ -79,6 +80,11 @@ async function main(argv) {
     DEFAULT_ACCOUNT_LIMIT,
   );
   const warnMs = getPositiveIntegerOption(argv, 'warn-ms', DEFAULT_WARN_MS);
+  const timeoutMs = getPositiveIntegerOption(
+    argv,
+    'timeout-ms',
+    DEFAULT_TIMEOUT_MS,
+  );
   const pool = createDevDatabasePool();
   const client = await pool.connect();
 
@@ -104,6 +110,7 @@ async function main(argv) {
           route,
           runs,
           sessionToken,
+          timeoutMs,
         }),
       );
     }
@@ -113,6 +120,7 @@ async function main(argv) {
       email: target.email,
       profileId: target.profileId,
       routeResults,
+      timeoutMs,
       warnMs,
     });
 
@@ -125,33 +133,49 @@ async function main(argv) {
   }
 }
 
-async function measureRoute({ baseUrl, route, runs, sessionToken }) {
+async function measureRoute({ baseUrl, route, runs, sessionToken, timeoutMs }) {
   const samples = [];
   let failed = false;
 
   for (let run = 1; run <= runs; run += 1) {
     const url = new URL(route.path, baseUrl);
     const startedAt = performance.now();
-    const response = await fetch(url, {
-      headers: {
-        Cookie: `${SESSION_COOKIE_NAME}=${sessionToken}`,
-      },
-      redirect: 'manual',
-    });
-    const durationMs = performance.now() - startedAt;
-    const body = await response.text();
-    const redirected = response.status >= 300 && response.status < 400;
+    let sample;
 
-    if (!response.ok || redirected) {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          Cookie: `${SESSION_COOKIE_NAME}=${sessionToken}`,
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      const body = await response.text();
+      const redirected = response.status >= 300 && response.status < 400;
+
+      sample = {
+        bodyBytes: Buffer.byteLength(body),
+        durationMs: performance.now() - startedAt,
+        error: null,
+        run,
+        status: response.status,
+      };
+
+      if (!response.ok || redirected) {
+        failed = true;
+      }
+    } catch (error) {
+      sample = {
+        bodyBytes: 0,
+        durationMs: performance.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+        run,
+        status: 0,
+      };
       failed = true;
     }
 
-    samples.push({
-      bodyBytes: Buffer.byteLength(body),
-      durationMs,
-      run,
-      status: response.status,
-    });
+    samples.push(sample);
   }
 
   const durations = samples
@@ -174,6 +198,7 @@ function printSmokeSummary({
   email,
   profileId,
   routeResults,
+  timeoutMs,
   warnMs,
 }) {
   console.log(`Heavy portfolio smoke`);
@@ -181,6 +206,7 @@ function printSmokeSummary({
   console.log(`User: ${email}`);
   console.log(`Profile: ${profileId}`);
   console.log(`Warn threshold: ${formatMilliseconds(warnMs)}`);
+  console.log(`Request timeout: ${formatMilliseconds(timeoutMs)}`);
   console.log('');
 
   for (const result of routeResults) {
@@ -200,8 +226,11 @@ function printSmokeSummary({
         `max=${formatMilliseconds(result.maxMs).padStart(10)}`,
         `last_status=${String(latestSample?.status ?? '').padStart(3)}`,
         `last_html=${formatBytes(latestSample?.bodyBytes ?? 0).padStart(9)}`,
+        latestSample?.error ? `error=${latestSample.error}` : '',
         result.path,
-      ].join('  '),
+      ]
+        .filter(Boolean)
+        .join('  '),
     );
   }
 }
@@ -229,6 +258,7 @@ Options:
   --profile-id=<id>     Profile id alternative. Use --email if profile has several users
   --accounts=<count>    Number of heavy account detail pages to measure. Defaults to ${DEFAULT_ACCOUNT_LIMIT}
   --runs=<count>        Number of HTTP samples per route. Defaults to ${DEFAULT_RUNS}
+  --timeout-ms=<ms>     Per-request timeout. Defaults to ${DEFAULT_TIMEOUT_MS}
   --warn-ms=<ms>        Median duration warning threshold. Defaults to ${DEFAULT_WARN_MS}
   --help                Show this message
 
