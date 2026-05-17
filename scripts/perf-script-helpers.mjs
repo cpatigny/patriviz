@@ -138,17 +138,24 @@ export async function createPerfSessionToken(client, userId) {
 export async function listHeavyAccountIds(client, profileId, limit) {
   const result = await client.query(
     `SELECT account."id",
-            COUNT(DISTINCT tx."id") + COUNT(DISTINCT snapshot."id") AS "historyCount"
+            COALESCE(tx."transactionCount", 0) +
+            COALESCE(snapshot."valuationSnapshotCount", 0) AS "historyCount"
      FROM "PortfolioAccount" account
-     LEFT JOIN "PortfolioTransaction" tx
-       ON tx."portfolioAccountId" = account."id"
-     LEFT JOIN "PortfolioPosition" position
-       ON position."portfolioAccountId" = account."id"
-     LEFT JOIN "PortfolioValuationSnapshot" snapshot
-       ON snapshot."portfolioPositionId" = position."id"
+     LEFT JOIN (
+       SELECT "portfolioAccountId", COUNT(*) AS "transactionCount"
+       FROM "PortfolioTransaction"
+       GROUP BY "portfolioAccountId"
+     ) tx ON tx."portfolioAccountId" = account."id"
+     LEFT JOIN (
+       SELECT position."portfolioAccountId",
+              COUNT(snapshot."id") AS "valuationSnapshotCount"
+       FROM "PortfolioPosition" position
+       INNER JOIN "PortfolioValuationSnapshot" snapshot
+         ON snapshot."portfolioPositionId" = position."id"
+       GROUP BY position."portfolioAccountId"
+     ) snapshot ON snapshot."portfolioAccountId" = account."id"
      WHERE account."profileId" = $1
        AND account."isArchived" = false
-     GROUP BY account."id"
      ORDER BY "historyCount" DESC, account."createdAt" ASC
      LIMIT $2`,
     [profileId, limit],
