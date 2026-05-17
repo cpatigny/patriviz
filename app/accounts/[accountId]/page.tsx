@@ -1,11 +1,13 @@
 ﻿import { ArrowLeft, Building2, CalendarDays } from 'lucide-react';
 import { notFound, redirect } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
+import { Card } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -15,22 +17,16 @@ import {
   countPrismaPortfolioAccountDeletionBlockingData,
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
-import { ArchivePortfolioAccountButton } from '../archive-portfolio-account-button';
-import {
-  DeletePortfolioAccountButton,
-  DeletePortfolioAccountLinkedDataWarning,
-} from '../delete-portfolio-account-button';
-import { EditPortfolioAccountDialog } from '../edit-portfolio-account-dialog';
-import { RestorePortfolioAccountButton } from '../restore-portfolio-account-button';
-import { AccountDetailContent } from './_components/account-detail-content';
+import { AccountDetailContentSection } from './_components/account-detail-content-section';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
+import { AccountHeaderActionsSection } from './_components/account-header-actions-section';
 import {
   formatDate,
   getAccountDetailDescription,
 } from './_components/account-detail-formatters';
-import { AccountSummaryCards } from './_components/account-summary-cards';
-import { AccountFiscalCardServer } from './_tax/account-fiscal-card-server';
-import { loadAccountDetailServerData } from './_services/account-detail-server-data';
+import { AccountSummarySection } from './_components/account-summary-section';
+import { loadAccountDetailServerDataPromises } from './_services/account-detail-server-data';
+import { AccountFiscalSection } from './_tax/account-fiscal-section';
 
 type AccountDetailPageProps = {
   params: Promise<{
@@ -75,7 +71,7 @@ export default async function AccountDetailPage({
     notFound();
   }
 
-  const accountDetailDataPromise = loadAccountDetailServerData({
+  const accountDetailDataPromises = loadAccountDetailServerDataPromises({
     account,
     accountHistoryQuery,
     profile: currentProfile.profile,
@@ -83,16 +79,6 @@ export default async function AccountDetailPage({
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
-  const [accountDetailData, accountDeletionBlockingDataCount] =
-    await Promise.all([
-      accountDetailDataPromise,
-      accountDeletionBlockingDataCountPromise,
-    ]);
-  const accountHasLinkedData =
-    accountDetailData.positionShells.length > 0 ||
-    accountDetailData.hasAnyTransactions ||
-    accountDetailData.hasAnyValuationSnapshots;
-  const accountDeletionBlocked = accountDeletionBlockingDataCount > 0;
 
   return (
     <AppShell user={user}>
@@ -131,31 +117,15 @@ export default async function AccountDetailPage({
             </p>
           </div>
 
-          {account.isArchived ? (
-            <div className="flex flex-col items-start gap-3 sm:items-end">
-              <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-                <RestorePortfolioAccountButton accountId={account.id} />
-                <DeletePortfolioAccountButton
-                  accountId={account.id}
-                  accountName={account.name}
-                  hasLinkedData={accountDeletionBlocked}
-                  redirectToArchivedAccounts
-                  showLinkedDataWarning={false}
-                />
-              </div>
-              {accountDeletionBlocked ? (
-                <DeletePortfolioAccountLinkedDataWarning className="max-w-md" />
-              ) : null}
-            </div>
-          ) : (
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-              <EditPortfolioAccountDialog
-                account={account}
-                hasLinkedData={accountHasLinkedData}
-              />
-              <ArchivePortfolioAccountButton accountId={account.id} />
-            </div>
-          )}
+          <Suspense fallback={<AccountHeaderActionsSkeleton />}>
+            <AccountHeaderActionsSection
+              account={account}
+              accountDeletionBlockingDataCountPromise={
+                accountDeletionBlockingDataCountPromise
+              }
+              accountDetailDataPromises={accountDetailDataPromises}
+            />
+          </Suspense>
         </header>
 
         {account.isArchived ? (
@@ -167,50 +137,94 @@ export default async function AccountDetailPage({
           />
         ) : null}
 
-        <AccountSummaryCards
-          account={account}
-          accountCashBalance={accountDetailData.accountCashBalance}
-          accountTaxEstimate={accountDetailData.accountTaxEstimate}
-          accountUnrealizedGainLoss={
-            accountDetailData.accountUnrealizedGainLoss
-          }
-          accountUnrealizedGainTaxEstimate={
-            accountDetailData.accountUnrealizedGainTaxEstimate
-          }
-          estimatedAt={accountDetailData.estimatedAt}
-          latestAccountValuation={accountDetailData.latestAccountValuation}
-          taxHistoryDeferred={accountDetailData.hasTaxLots}
-        />
+        <Suspense fallback={<AccountSummarySectionSkeleton />}>
+          <AccountSummarySection
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
+            profile={currentProfile.profile}
+          />
+        </Suspense>
 
-        <AccountFiscalCardServer
-          account={account}
-          positions={accountDetailData.positionShells}
-          readOnly={account.isArchived}
-          taxLots={accountDetailData.taxLots}
-        />
+        <Suspense fallback={<AccountFiscalSectionSkeleton />}>
+          <AccountFiscalSection
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
+          />
+        </Suspense>
 
-        <AccountDetailContent
-          accountId={account.id}
-          accountKind={account.kind}
-          annualPerformanceRows={accountDetailData.annualPerformanceRows}
-          currency={account.currency}
-          hasAnyTransactions={accountDetailData.hasAnyTransactions}
-          hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
-          latestPositionValuations={accountDetailData.latestPositionValuations}
-          positionMetrics={accountDetailData.positionMetrics}
-          positions={accountDetailData.positions}
-          initialAccountValuationTimeline={
-            accountDetailData.accountValuationTimeline
-          }
-          transactionKindOptions={accountDetailData.transactionKindOptions}
-          transactionHistory={accountDetailData.transactionHistory}
-          valuationCoverageByDate={accountDetailData.valuationCoverageByDate}
-          valuationHistory={accountDetailData.valuationHistory}
-          valuationPositionOptions={accountDetailData.valuationPositionOptions}
-          readOnly={account.isArchived}
-        />
+        <Suspense fallback={<AccountDetailContentSectionSkeleton />}>
+          <AccountDetailContentSection
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
+            profile={currentProfile.profile}
+          />
+        </Suspense>
       </AppPage>
     </AppShell>
+  );
+}
+
+function AccountHeaderActionsSkeleton() {
+  return (
+    <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+      <Skeleton className="h-10 w-36 rounded-xl" />
+      <Skeleton className="h-10 w-28 rounded-xl" />
+    </div>
+  );
+}
+
+function AccountSummarySectionSkeleton() {
+  return (
+    <section className="grid items-stretch gap-4 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <Card key={index} className="px-6 py-6">
+          <div className="space-y-4">
+            <Skeleton className="h-4 w-36 rounded-full" />
+            <Skeleton className="h-8 w-44 rounded-full" />
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-4/5 rounded-full" />
+          </div>
+        </Card>
+      ))}
+    </section>
+  );
+}
+
+function AccountFiscalSectionSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-5">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-20 rounded-full" />
+          <Skeleton className="h-7 w-64 max-w-full rounded-full" />
+          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+          <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
+        </div>
+        <div className="h-28 rounded-xl border border-border/70 bg-muted/20" />
+      </div>
+    </Card>
+  );
+}
+
+function AccountDetailContentSectionSkeleton() {
+  return (
+    <section className="flex flex-col gap-6">
+      <Card className="px-6 py-6">
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <Skeleton className="h-7 w-64 rounded-full" />
+          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+        </div>
+      </Card>
+      <div
+        aria-hidden="true"
+        className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
+      >
+        <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
+        <Skeleton className="h-5 w-[4.9rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.1rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.4rem] sm:rounded-xl" />
+        <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
+      </div>
+    </section>
   );
 }
 

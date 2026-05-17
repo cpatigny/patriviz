@@ -101,6 +101,63 @@ export type AccountDetailServerData = {
   valuationPositionOptions: AccountHistoryFilterOption[];
 };
 
+export type AccountDetailServerDataPromises = {
+  accountHistoryQuery: LoadAccountDetailServerDataInput['accountHistoryQuery'];
+  latestPositionValuations: Promise<PortfolioPositionLatestValuationSummary[]>;
+  positionShells: Promise<PortfolioPositionSummary[]>;
+  taxLots: Promise<PortfolioTaxLotSummary[]>;
+  transactionHistoryPresence: Promise<{ hasAnyTransactions: boolean }>;
+  transactionKindFilterSummaries: Promise<
+    Array<{
+      assetType: PortfolioTransactionSummary['assetType'];
+      kind: PortfolioTransactionKind;
+    }>
+  >;
+  transactionPage: Promise<{
+    currentPage: number;
+    items: PortfolioTransactionSummary[];
+    pageCount: number;
+    totalCount: number;
+  }>;
+  transactions: Promise<PortfolioTransactionSummary[]>;
+  valuationHistoryPresence: Promise<{ hasAnyValuationSnapshots: boolean }>;
+  valuationPositionFilterSummaries: Promise<
+    Array<{
+      positionLabel: string;
+      positionSymbol: string | null;
+      value: string;
+    }>
+  >;
+  valuationSnapshotGroupPage: Promise<{
+    currentPage: number;
+    items: PortfolioValuationSnapshotSummary[];
+    pageCount: number;
+    totalCount: number;
+  }>;
+  valuationSnapshots: Promise<PortfolioValuationSnapshotSummary[]>;
+};
+
+export type AccountSummaryServerData = Pick<
+  AccountDetailServerData,
+  | 'accountCashBalance'
+  | 'accountTaxEstimate'
+  | 'accountUnrealizedGainLoss'
+  | 'accountUnrealizedGainTaxEstimate'
+  | 'estimatedAt'
+  | 'hasTaxLots'
+  | 'latestAccountValuation'
+>;
+
+export type AccountFiscalServerData = Pick<
+  AccountDetailServerData,
+  'positionShells' | 'taxLots'
+>;
+
+export type AccountHeaderActionsServerData = Pick<
+  AccountDetailServerData,
+  'hasAnyTransactions' | 'hasAnyValuationSnapshots' | 'positionShells'
+>;
+
 type LoadAccountDetailServerDataInput = {
   account: PortfolioAccountDetail;
   accountHistoryQuery: {
@@ -111,35 +168,43 @@ type LoadAccountDetailServerDataInput = {
 };
 
 /**
- * Loads and derives the server-owned account-detail data passed to the page.
+ * Starts the independent account-detail queries needed by streamed page
+ * sections.
  *
  * @param input Profile, account, and current history query state.
- * @returns Account summary, tab data, fiscal data, and paginated histories.
+ * @returns Shared promises that route sections can await independently.
  */
-export async function loadAccountDetailServerData({
+export function loadAccountDetailServerDataPromises({
   account,
   accountHistoryQuery,
   profile,
-}: LoadAccountDetailServerDataInput): Promise<AccountDetailServerData> {
-  const [
-    positionShells,
-    transactions,
-    transactionPage,
-    valuationSnapshots,
-    valuationSnapshotGroupPage,
-    transactionHistoryPresence,
-    transactionKindFilterSummaries,
-    valuationHistoryPresence,
-    valuationPositionFilterSummaries,
-    latestPositionValuations,
-    taxLots,
-  ] = await Promise.all([
-    listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
-    listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+}: LoadAccountDetailServerDataInput): AccountDetailServerDataPromises {
+  return {
+    accountHistoryQuery,
+    latestPositionValuations:
+      listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    positionShells: listPrismaPortfolioPositionsByAccountIdForProfile(
       profile.id,
       account.id,
     ),
-    listPrismaPortfolioTransactionsPageByAccountIdForProfile({
+    taxLots: listPrismaPortfolioTaxLotsByAccountIdForProfile({
+      accountId: account.id,
+      profileId: profile.id,
+    }),
+    transactionHistoryPresence:
+      getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    transactionKindFilterSummaries:
+      listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    transactionPage: listPrismaPortfolioTransactionsPageByAccountIdForProfile({
       accountId: account.id,
       currentPage: accountHistoryQuery.transactions.currentPage,
       filters: {
@@ -153,50 +218,201 @@ export async function loadAccountDetailServerData({
       pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
       profileId: profile.id,
     }),
-    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile({
-      accountId: account.id,
-      currentPage: accountHistoryQuery.valuations.currentPage,
-      filters: {
-        endDate: accountHistoryQuery.valuations.filters.endDate,
-        positionId:
-          accountHistoryQuery.valuations.filters.optionValue ===
-          ALL_FILTER_VALUES
-            ? undefined
-            : accountHistoryQuery.valuations.filters.optionValue,
-        query: accountHistoryQuery.valuations.filters.query,
-        startDate: accountHistoryQuery.valuations.filters.startDate,
-      },
-      pageSize: VALUATION_GROUPS_PAGE_SIZE,
-      profileId: profile.id,
+    transactions:
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    valuationHistoryPresence:
+      getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    valuationPositionFilterSummaries:
+      listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+    valuationSnapshotGroupPage:
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile({
+        accountId: account.id,
+        currentPage: accountHistoryQuery.valuations.currentPage,
+        filters: {
+          endDate: accountHistoryQuery.valuations.filters.endDate,
+          positionId:
+            accountHistoryQuery.valuations.filters.optionValue ===
+            ALL_FILTER_VALUES
+              ? undefined
+              : accountHistoryQuery.valuations.filters.optionValue,
+          query: accountHistoryQuery.valuations.filters.query,
+          startDate: accountHistoryQuery.valuations.filters.startDate,
+        },
+        pageSize: VALUATION_GROUPS_PAGE_SIZE,
+        profileId: profile.id,
+      }),
+    valuationSnapshots:
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        profile.id,
+        account.id,
+      ),
+  };
+}
+
+/**
+ * Loads and derives the server-owned account-detail data passed to the page.
+ *
+ * @param input Profile, account, and current history query state.
+ * @returns Account summary, tab data, fiscal data, and paginated histories.
+ */
+export async function loadAccountDetailServerData(
+  input: LoadAccountDetailServerDataInput,
+): Promise<AccountDetailServerData> {
+  return loadAccountDetailContentServerData({
+    account: input.account,
+    dataPromises: loadAccountDetailServerDataPromises(input),
+    profile: input.profile,
+  });
+}
+
+/**
+ * Resolves the minimal data required by account header actions.
+ *
+ * @param input Shared account detail promises.
+ * @returns Linked-data flags used by account mutation controls.
+ */
+export async function loadAccountHeaderActionsServerData({
+  dataPromises,
+}: {
+  dataPromises: AccountDetailServerDataPromises;
+}): Promise<AccountHeaderActionsServerData> {
+  const [positionShells, transactionHistoryPresence, valuationHistoryPresence] =
+    await Promise.all([
+      dataPromises.positionShells,
+      dataPromises.transactionHistoryPresence,
+      dataPromises.valuationHistoryPresence,
+    ]);
+
+  return {
+    hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
+    hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
+    positionShells,
+  };
+}
+
+/**
+ * Resolves the account summary card data without waiting for paginated history
+ * sections.
+ *
+ * @param input Account, profile, and shared account detail promises.
+ * @returns Account KPI and fiscal summary values.
+ */
+export async function loadAccountSummaryServerData({
+  account,
+  dataPromises,
+  profile,
+}: {
+  account: PortfolioAccountDetail;
+  dataPromises: AccountDetailServerDataPromises;
+  profile: ProfileSummary;
+}): Promise<AccountSummaryServerData> {
+  const [positionShells, transactions, valuationSnapshots, taxLots] =
+    await Promise.all([
+      dataPromises.positionShells,
+      dataPromises.transactions,
+      dataPromises.valuationSnapshots,
+      dataPromises.taxLots,
+    ]);
+  const estimatedAt = new Date();
+  const calculationData = buildAccountCalculationData({
+    account,
+    estimatedAt,
+    positionShells,
+    profile,
+    taxLots,
+    transactions,
+    valuationSnapshots,
+  });
+
+  return {
+    accountCashBalance: calculatePortfolioAccountCashBalance(transactions),
+    accountTaxEstimate: calculateAccountTaxEstimateOrNull({
+      account,
+      estimatedAt,
+      latestAccountValuation: calculationData.latestAccountValuation,
+      positionShells,
+      taxLots,
+      taxProfile: calculationData.taxProfile,
+      transactions,
+      valuationSnapshots,
     }),
-    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
-      profile.id,
-      account.id,
-    ),
-    listPrismaPortfolioTaxLotsByAccountIdForProfile({
-      accountId: account.id,
-      profileId: profile.id,
-    }),
+    accountUnrealizedGainLoss: calculationData.accountUnrealizedGainLoss,
+    accountUnrealizedGainTaxEstimate:
+      calculationData.accountUnrealizedGainTaxEstimate,
+    estimatedAt,
+    hasTaxLots: taxLots.length > 0,
+    latestAccountValuation: calculationData.latestAccountValuation,
+  };
+}
+
+/**
+ * Resolves fiscal card inputs independently from account history tabs.
+ *
+ * @param input Shared account detail promises.
+ * @returns Fiscal lots and position shells needed by the fiscal card.
+ */
+export async function loadAccountFiscalServerData({
+  dataPromises,
+}: {
+  dataPromises: AccountDetailServerDataPromises;
+}): Promise<AccountFiscalServerData> {
+  const [positionShells, taxLots] = await Promise.all([
+    dataPromises.positionShells,
+    dataPromises.taxLots,
+  ]);
+
+  return { positionShells, taxLots };
+}
+
+/**
+ * Resolves the full account detail content data for tabs, charts, and
+ * position-level metrics.
+ *
+ * @param input Account, profile, and shared account detail promises.
+ * @returns Full account detail content payload.
+ */
+export async function loadAccountDetailContentServerData({
+  account,
+  dataPromises,
+  profile,
+}: {
+  account: PortfolioAccountDetail;
+  dataPromises: AccountDetailServerDataPromises;
+  profile: ProfileSummary;
+}): Promise<AccountDetailServerData> {
+  const [
+    positionShells,
+    transactions,
+    transactionPage,
+    valuationSnapshots,
+    valuationSnapshotGroupPage,
+    transactionHistoryPresence,
+    transactionKindFilterSummaries,
+    valuationHistoryPresence,
+    valuationPositionFilterSummaries,
+    latestPositionValuations,
+    taxLots,
+  ] = await Promise.all([
+    dataPromises.positionShells,
+    dataPromises.transactions,
+    dataPromises.transactionPage,
+    dataPromises.valuationSnapshots,
+    dataPromises.valuationSnapshotGroupPage,
+    dataPromises.transactionHistoryPresence,
+    dataPromises.transactionKindFilterSummaries,
+    dataPromises.valuationHistoryPresence,
+    dataPromises.valuationPositionFilterSummaries,
+    dataPromises.latestPositionValuations,
+    dataPromises.taxLots,
   ]);
   const estimatedAt = new Date();
   const performanceData = buildAccountDetailPerformanceData({
@@ -211,23 +427,15 @@ export async function loadAccountDetailServerData({
     transactions,
     valuationSnapshots,
   );
-  const taxProfile = createPortfolioTaxProfile({
-    taxCapitalLossCarryforwardAmount: profile.taxCapitalLossCarryforwardAmount,
-    taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards,
-    taxCapitalLossCarryforwardTaxYear:
-      profile.taxCapitalLossCarryforwardTaxYear,
-    taxHouseholdStatus: profile.taxHouseholdStatus,
-    taxMarginalIncomeRate: profile.taxMarginalIncomeRate,
+  const calculationData = buildAccountCalculationData({
+    account,
+    estimatedAt,
+    positionShells,
+    profile,
+    taxLots,
+    transactions,
+    valuationSnapshots,
   });
-  const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
-    {
-      accountKind: account.kind,
-      accountName: account.name,
-      positions: positionShells,
-      transactions,
-      valuationSnapshots,
-    },
-  ]);
 
   return {
     accountCashBalance: calculatePortfolioAccountCashBalance(transactions),
@@ -237,28 +445,13 @@ export async function loadAccountDetailServerData({
       latestAccountValuation: performanceData.latestAccountValuation,
       positionShells,
       taxLots,
-      taxProfile,
+      taxProfile: calculationData.taxProfile,
       transactions,
       valuationSnapshots,
     }),
-    accountUnrealizedGainLoss,
+    accountUnrealizedGainLoss: calculationData.accountUnrealizedGainLoss,
     accountUnrealizedGainTaxEstimate:
-      calculatePortfolioUnrealizedGainTaxEstimate({
-        accountId: account.id,
-        accountKind: account.kind,
-        accountName: account.name,
-        estimatedAt,
-        openedAt: account.openedAt,
-        perAnnuityStartAge: account.perAnnuityStartAge,
-        perAnnuityType: account.perAnnuityType,
-        perContributionDeductibility: account.perContributionDeductibility,
-        perDeductedContributionShareBps:
-          account.perDeductedContributionShareBps,
-        taxExitMode: account.taxExitMode,
-        taxLots,
-        taxProfile,
-        unrealizedGainLoss: accountUnrealizedGainLoss,
-      }),
+      calculationData.accountUnrealizedGainTaxEstimate,
     accountValuationTimeline: performanceData.accountValuationTimeline,
     annualPerformanceRows: performanceData.annualPerformanceRows,
     estimatedAt,
@@ -282,18 +475,18 @@ export async function loadAccountDetailServerData({
         positions: positionShells,
         taxExitMode: account.taxExitMode,
         taxLots,
-        taxProfile,
+        taxProfile: calculationData.taxProfile,
         transactions,
         valuationSnapshots,
       }).values(),
     ),
     positions,
     positionShells,
-    taxProfile,
+    taxProfile: calculationData.taxProfile,
     taxLots,
     transactionHistory: {
       currentPage: transactionPage.currentPage,
-      filters: accountHistoryQuery.transactions.filters,
+      filters: dataPromises.accountHistoryQuery.transactions.filters,
       pageCount: transactionPage.pageCount,
       totalCount: transactionPage.totalCount,
       transactions: transactionPage.items,
@@ -311,7 +504,7 @@ export async function loadAccountDetailServerData({
     }),
     valuationHistory: {
       currentPage: valuationSnapshotGroupPage.currentPage,
-      filters: accountHistoryQuery.valuations.filters,
+      filters: dataPromises.accountHistoryQuery.valuations.filters,
       pageCount: valuationSnapshotGroupPage.pageCount,
       totalCount: valuationSnapshotGroupPage.totalCount,
       valuationSnapshots: valuationSnapshotGroupPage.items,
@@ -363,6 +556,71 @@ function calculateAccountTaxEstimateOrNull({
     transactions,
     valuationSnapshots,
   });
+}
+
+function buildAccountCalculationData({
+  account,
+  estimatedAt,
+  positionShells,
+  profile,
+  taxLots,
+  transactions,
+  valuationSnapshots,
+}: {
+  account: PortfolioAccountDetail;
+  estimatedAt: Date;
+  positionShells: PortfolioPositionSummary[];
+  profile: ProfileSummary;
+  taxLots: PortfolioTaxLotSummary[];
+  transactions: PortfolioTransactionSummary[];
+  valuationSnapshots: PortfolioValuationSnapshotSummary[];
+}) {
+  const performanceData = buildAccountDetailPerformanceData({
+    accountKind: account.kind,
+    positions: positionShells,
+    transactions,
+    valuationSnapshots,
+  });
+  const taxProfile = createPortfolioTaxProfile({
+    taxCapitalLossCarryforwardAmount: profile.taxCapitalLossCarryforwardAmount,
+    taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards,
+    taxCapitalLossCarryforwardTaxYear:
+      profile.taxCapitalLossCarryforwardTaxYear,
+    taxHouseholdStatus: profile.taxHouseholdStatus,
+    taxMarginalIncomeRate: profile.taxMarginalIncomeRate,
+  });
+  const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+    {
+      accountKind: account.kind,
+      accountName: account.name,
+      positions: positionShells,
+      transactions,
+      valuationSnapshots,
+    },
+  ]);
+
+  return {
+    accountUnrealizedGainLoss,
+    accountUnrealizedGainTaxEstimate:
+      calculatePortfolioUnrealizedGainTaxEstimate({
+        accountId: account.id,
+        accountKind: account.kind,
+        accountName: account.name,
+        estimatedAt,
+        openedAt: account.openedAt,
+        perAnnuityStartAge: account.perAnnuityStartAge,
+        perAnnuityType: account.perAnnuityType,
+        perContributionDeductibility: account.perContributionDeductibility,
+        perDeductedContributionShareBps:
+          account.perDeductedContributionShareBps,
+        taxExitMode: account.taxExitMode,
+        taxLots,
+        taxProfile,
+        unrealizedGainLoss: accountUnrealizedGainLoss,
+      }),
+    latestAccountValuation: performanceData.latestAccountValuation,
+    taxProfile,
+  };
 }
 
 function getTransactionKindFilterOptions(

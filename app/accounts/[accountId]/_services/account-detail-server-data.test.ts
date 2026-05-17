@@ -1,0 +1,254 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import type { ProfileSummary } from '@/lib/auth/profile';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
+
+const listPrismaPortfolioPositionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
+const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioTransactionsPageByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const listPrismaPortfolioTaxLotsByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown>>();
+const listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+
+jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  listPrismaPortfolioPositionsByAccountIdForProfile:
+    listPrismaPortfolioPositionsByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile:
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock,
+  listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+  listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfile:
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock,
+  listPrismaPortfolioTransactionsPageByAccountIdForProfile:
+    listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
+  listPrismaPortfolioTaxLotsByAccountIdForProfile:
+    listPrismaPortfolioTaxLotsByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile:
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
+  listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile:
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
+  listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile:
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+  listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile:
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock,
+  listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile:
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+}));
+
+describe('account detail server data split loaders', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
+    getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
+      { hasAnyTransactions: false },
+    );
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioTransactionKindFilterSummariesByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioTransactionsPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      },
+    );
+    listPrismaPortfolioTaxLotsByAccountIdForProfileMock.mockResolvedValue([]);
+    getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
+      { hasAnyValuationSnapshots: false },
+    );
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock.mockResolvedValue(
+      {
+        currentPage: 1,
+        items: [],
+        pageCount: 1,
+        totalCount: 0,
+      },
+    );
+  });
+
+  it('starts account detail queries as shared section promises', async () => {
+    const { loadAccountDetailServerDataPromises } =
+      await import('./account-detail-server-data');
+
+    const promises = loadAccountDetailServerDataPromises({
+      account: createAccount(),
+      accountHistoryQuery: createHistoryQuery(),
+      profile: createProfile(),
+    });
+
+    expect(promises.positionShells).toBeInstanceOf(Promise);
+    expect(promises.transactions).toBeInstanceOf(Promise);
+    expect(promises.valuationSnapshots).toBeInstanceOf(Promise);
+    expect(
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
+      listPrismaPortfolioTransactionsPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      currentPage: 2,
+      filters: {
+        endDate: '2026-12-31',
+        kind: 'BUY',
+        query: 'air liquide',
+        startDate: '2026-01-01',
+      },
+      pageSize: 10,
+      profileId: 'profile-1',
+    });
+    expect(
+      listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      currentPage: 3,
+      filters: {
+        endDate: '2026-10-31',
+        positionId: 'position-1',
+        query: 'cw8',
+        startDate: '2026-03-01',
+      },
+      pageSize: 3,
+      profileId: 'profile-1',
+    });
+  });
+
+  it('resolves header action data without waiting for full histories', async () => {
+    const { loadAccountHeaderActionsServerData } =
+      await import('./account-detail-server-data');
+
+    await expect(
+      loadAccountHeaderActionsServerData({
+        dataPromises: {
+          accountHistoryQuery: createHistoryQuery(),
+          latestPositionValuations: neverResolvingPromise(),
+          positionShells: Promise.resolve([createPosition()]),
+          taxLots: neverResolvingPromise(),
+          transactionHistoryPresence: Promise.resolve({
+            hasAnyTransactions: true,
+          }),
+          transactionKindFilterSummaries: neverResolvingPromise(),
+          transactionPage: neverResolvingPromise(),
+          transactions: neverResolvingPromise(),
+          valuationHistoryPresence: Promise.resolve({
+            hasAnyValuationSnapshots: false,
+          }),
+          valuationPositionFilterSummaries: neverResolvingPromise(),
+          valuationSnapshotGroupPage: neverResolvingPromise(),
+          valuationSnapshots: neverResolvingPromise(),
+        },
+      }),
+    ).resolves.toEqual({
+      hasAnyTransactions: true,
+      hasAnyValuationSnapshots: false,
+      positionShells: [createPosition()],
+    });
+  });
+});
+
+function createAccount() {
+  return {
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    id: 'account-1',
+    institution: null,
+    isArchived: false,
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    name: 'PEA',
+    openedAt: new Date('2021-04-12T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    taxExitMode: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createHistoryQuery() {
+  return {
+    transactions: {
+      currentPage: 2,
+      filters: {
+        endDate: '2026-12-31',
+        optionValue: 'BUY',
+        query: 'air liquide',
+        startDate: '2026-01-01',
+      },
+    },
+    valuations: {
+      currentPage: 3,
+      filters: {
+        endDate: '2026-10-31',
+        optionValue: 'position-1',
+        query: 'cw8',
+        startDate: '2026-03-01',
+      },
+    },
+  };
+}
+
+function createProfile(): ProfileSummary {
+  return {
+    displayName: null,
+    id: 'profile-1',
+    taxCapitalLossCarryforwardAmount: null,
+    taxCapitalLossCarryforwards: [],
+    taxCapitalLossCarryforwardTaxYear: null,
+    taxHouseholdStatus: null,
+    taxMarginalIncomeRate: null,
+  };
+}
+
+function createPosition() {
+  return {
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: 'position-1',
+    isin: null,
+    label: 'Air Liquide',
+    symbol: 'AI',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function neverResolvingPromise<T>() {
+  return new Promise<T>(() => undefined);
+}

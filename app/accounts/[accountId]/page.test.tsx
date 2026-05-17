@@ -34,9 +34,18 @@ const listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfileMo
   jest.fn<() => Promise<unknown[]>>();
 const countPrismaPortfolioAccountDeletionBlockingDataMock =
   jest.fn<(accountId: string, accountKind: string) => Promise<number>>();
-const mockAccountDetailContent = jest.fn<(props: unknown) => React.ReactNode>(
-  () => <section>Contenu du compte</section>,
+const mockAccountHeaderActionsSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Actions du compte</section>);
+const mockAccountSummarySection = jest.fn<(props: unknown) => React.ReactNode>(
+  () => <section>Résumé du compte</section>,
 );
+const mockAccountFiscalSection = jest.fn<(props: unknown) => React.ReactNode>(
+  () => <section>Fiscalité du compte</section>,
+);
+const mockAccountDetailContentSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Contenu du compte</section>);
 
 jest.mock('next/navigation', () => ({
   notFound: jest.fn(),
@@ -116,45 +125,22 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
     listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock,
 }));
 
-jest.mock('../delete-portfolio-account-button', () => ({
-  DeletePortfolioAccountButton: ({
-    hasLinkedData,
-  }: {
-    hasLinkedData: boolean;
-  }) => (
-    <button disabled={hasLinkedData} type="button">
-      Supprimer définitivement
-    </button>
-  ),
-  DeletePortfolioAccountLinkedDataWarning: () => <p>Suppression impossible</p>,
+jest.mock('./_components/account-header-actions-section', () => ({
+  AccountHeaderActionsSection: (props: unknown) =>
+    mockAccountHeaderActionsSection(props),
 }));
 
-jest.mock('../archive-portfolio-account-button', () => ({
-  ArchivePortfolioAccountButton: () => <button>Archiver</button>,
+jest.mock('./_components/account-summary-section', () => ({
+  AccountSummarySection: (props: unknown) => mockAccountSummarySection(props),
 }));
 
-jest.mock('../edit-portfolio-account-dialog', () => ({
-  EditPortfolioAccountDialog: ({
-    hasLinkedData,
-  }: {
-    hasLinkedData: boolean;
-  }) => <button>{hasLinkedData ? 'Type verrouillé' : 'Modifier'}</button>,
+jest.mock('./_tax/account-fiscal-section', () => ({
+  AccountFiscalSection: (props: unknown) => mockAccountFiscalSection(props),
 }));
 
-jest.mock('../restore-portfolio-account-button', () => ({
-  RestorePortfolioAccountButton: () => <button>Restaurer</button>,
-}));
-
-jest.mock('./_components/account-detail-content', () => ({
-  AccountDetailContent: (props: unknown) => mockAccountDetailContent(props),
-}));
-
-jest.mock('./_components/account-summary-cards', () => ({
-  AccountSummaryCards: () => <section>Résumé du compte</section>,
-}));
-
-jest.mock('./_tax/account-fiscal-card-server', () => ({
-  AccountFiscalCardServer: () => <section>Fiscalité du compte</section>,
+jest.mock('./_components/account-detail-content-section', () => ({
+  AccountDetailContentSection: (props: unknown) =>
+    mockAccountDetailContentSection(props),
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({
@@ -235,12 +221,20 @@ describe('AccountDetailPage', () => {
     expect(
       countPrismaPortfolioAccountDeletionBlockingDataMock,
     ).toHaveBeenCalledWith('account-1', PORTFOLIO_ACCOUNT_KINDS.ldds);
-    expect(
-      screen.getByRole('button', { name: 'Supprimer définitivement' }),
-    ).toBeEnabled();
-    expect(
-      screen.queryByText('Suppression impossible'),
-    ).not.toBeInTheDocument();
+    expect(mockAccountHeaderActionsSection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account: expect.objectContaining({
+          id: 'account-1',
+          isArchived: true,
+        }),
+        accountDeletionBlockingDataCountPromise: expect.any(Promise),
+        accountDetailDataPromises: expect.objectContaining({
+          positionShells: expect.any(Promise),
+          transactionHistoryPresence: expect.any(Promise),
+          valuationHistoryPresence: expect.any(Promise),
+        }),
+      }),
+    );
   });
 
   it('keeps active account kind editing locked by any linked position data', async () => {
@@ -259,9 +253,7 @@ describe('AccountDetailPage', () => {
       }),
     );
 
-    expect(
-      screen.getByRole('button', { name: 'Type verrouillé' }),
-    ).toBeVisible();
+    expect(screen.getByText('Actions du compte')).toBeVisible();
     expect(screen.getByText('Établissement')).toBeVisible();
     expect(screen.getByText('Non renseigné')).toBeVisible();
     expect(screen.getByText('Date d’ouverture')).toBeVisible();
@@ -269,6 +261,31 @@ describe('AccountDetailPage', () => {
     expect(
       countPrismaPortfolioAccountDeletionBlockingDataMock,
     ).not.toHaveBeenCalled();
+
+    const headerProps = mockAccountHeaderActionsSection.mock.calls[0]?.[0] as {
+      accountDetailDataPromises: {
+        positionShells: Promise<unknown>;
+        transactionHistoryPresence: Promise<unknown>;
+        valuationHistoryPresence: Promise<unknown>;
+      };
+    };
+    await expect(
+      headerProps.accountDetailDataPromises.positionShells,
+    ).resolves.toEqual([{ id: 'position-balance' }]);
+    await expect(
+      headerProps.accountDetailDataPromises.transactionHistoryPresence,
+    ).resolves.toEqual(
+      expect.objectContaining({
+        hasAnyTransactions: false,
+      }),
+    );
+    await expect(
+      headerProps.accountDetailDataPromises.valuationHistoryPresence,
+    ).resolves.toEqual(
+      expect.objectContaining({
+        hasAnyValuationSnapshots: false,
+      }),
+    );
   });
 
   it('loads operation and valuation history pages from URL filters', async () => {
@@ -358,22 +375,64 @@ describe('AccountDetailPage', () => {
     expect(
       listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
     ).not.toHaveBeenCalled();
-    expect(mockAccountDetailContent).toHaveBeenCalledWith(
+    const detailContentProps = mockAccountDetailContentSection.mock
+      .calls[0]?.[0] as {
+      accountDetailDataPromises: {
+        transactionPage: Promise<unknown>;
+        valuationSnapshotGroupPage: Promise<unknown>;
+      };
+    };
+    await expect(
+      detailContentProps.accountDetailDataPromises.transactionPage,
+    ).resolves.toEqual(
       expect.objectContaining({
-        transactionHistory: expect.objectContaining({
-          currentPage: 2,
-          totalCount: 35,
-          transactions: [{ id: 'transaction-page-row' }],
-        }),
-        valuationHistory: expect.objectContaining({
-          currentPage: 3,
-          totalCount: 12,
-          valuationSnapshots: [
-            expect.objectContaining({ id: 'valuation-page-row' }),
-          ],
-        }),
+        currentPage: 2,
+        items: [{ id: 'transaction-page-row' }],
+        totalCount: 35,
       }),
     );
+    await expect(
+      detailContentProps.accountDetailDataPromises.valuationSnapshotGroupPage,
+    ).resolves.toEqual(
+      expect.objectContaining({
+        currentPage: 3,
+        items: [expect.objectContaining({ id: 'valuation-page-row' })],
+        totalCount: 12,
+      }),
+    );
+  });
+
+  it('passes the same account detail payload promise to streamed sections', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+      }),
+    );
+
+    const summaryPromise = (
+      mockAccountSummarySection.mock.calls[0]?.[0] as {
+        accountDetailDataPromises: unknown;
+      }
+    ).accountDetailDataPromises;
+    const fiscalPromise = (
+      mockAccountFiscalSection.mock.calls[0]?.[0] as {
+        accountDetailDataPromises: unknown;
+      }
+    ).accountDetailDataPromises;
+    const contentPromise = (
+      mockAccountDetailContentSection.mock.calls[0]?.[0] as {
+        accountDetailDataPromises: unknown;
+      }
+    ).accountDetailDataPromises;
+
+    expect(fiscalPromise).toBe(summaryPromise);
+    expect(contentPromise).toBe(summaryPromise);
   });
 });
 
