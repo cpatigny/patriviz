@@ -25,6 +25,8 @@ import {
   type UpdatePersistPortfolioAccountInput,
 } from './portfolio-accounts';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
+import { canCreateManualPortfolioPosition } from './portfolio-account-behavior';
+import { createPrismaDefaultSingleBalancePortfolioPositionInTransaction } from './portfolio-position-repository';
 
 /**
  * Lists active portfolio accounts for a single profile in stable UI order.
@@ -67,6 +69,21 @@ export async function listPrismaArchivedPortfolioAccountsByProfileId(
     },
     orderBy: [{ updatedAt: 'desc' }, { createdAt: 'asc' }],
     select: portfolioAccountSelect,
+  });
+}
+
+/**
+ * Counts all portfolio accounts owned by one profile, including archived
+ * accounts.
+ *
+ * @param profileId Persisted profile owner whose setup state should be read.
+ * @returns Total number of portfolio account shells for the profile.
+ */
+export async function countPrismaPortfolioAccountsByProfileId(
+  profileId: string,
+): Promise<number> {
+  return prisma.portfolioAccount.count({
+    where: { profileId },
   });
 }
 
@@ -148,16 +165,30 @@ export async function findPrismaArchivedPortfolioAccountByIdForProfile(
 export async function createPrismaPortfolioAccount(
   input: PersistPortfolioAccountInput,
 ): Promise<PortfolioAccountSummary> {
-  return prisma.portfolioAccount.create({
-    data: {
-      profileId: input.profileId,
-      name: input.name,
-      kind: input.kind,
-      institution: input.institution,
-      openedAt: input.openedAt,
-      currency: input.currency,
-    },
-    select: portfolioAccountSelect,
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.create({
+      data: {
+        profileId: input.profileId,
+        name: input.name,
+        kind: input.kind,
+        institution: input.institution,
+        openedAt: input.openedAt,
+        currency: input.currency,
+      },
+      select: portfolioAccountSelect,
+    });
+
+    if (!canCreateManualPortfolioPosition(account.kind)) {
+      await createPrismaDefaultSingleBalancePortfolioPositionInTransaction(
+        transaction,
+        {
+          accountId: account.id,
+          accountKind: account.kind,
+        },
+      );
+    }
+
+    return account;
   });
 }
 

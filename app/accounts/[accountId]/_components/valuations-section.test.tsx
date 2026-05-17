@@ -2,7 +2,6 @@ import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import type {
-  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
@@ -11,9 +10,6 @@ import type {
 
 import { ValuationHistorySection } from './valuations-section';
 
-jest.mock('./account-valuation-chart', () => ({
-  AccountValuationChart: () => <div data-testid="account-valuation-chart" />,
-}));
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
 }));
@@ -50,7 +46,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         transactions={[
@@ -93,7 +88,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[
@@ -129,7 +123,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         coveragePositions={[
           positionsFixture[0]!,
           {
@@ -174,7 +167,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         readOnly
@@ -195,7 +187,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[
@@ -236,7 +227,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[valuationSnapshotFixture]}
@@ -253,7 +243,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[
@@ -284,7 +273,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="LIVRET_A"
-        accountValuationTimeline={[]}
         currency="EUR"
         positions={[]}
         valuationSnapshots={[]}
@@ -302,7 +290,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="LIVRET_A"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={[singleBalancePositionFixture]}
         valuationSnapshots={[
@@ -331,7 +318,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[
@@ -367,7 +353,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[valuationSnapshotFixture]}
@@ -388,7 +373,6 @@ describe('ValuationHistorySection', () => {
       <ValuationHistorySection
         accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={accountValuationTimelineFixture}
         currency="EUR"
         positions={positionsFixture}
         valuationSnapshots={[
@@ -527,26 +511,3 @@ function createTransaction(
     updatedAt: overrides.executedAt,
   };
 }
-
-const accountValuationTimelineFixture: PortfolioAccountValuationTimelinePoint[] =
-  [
-    {
-      cashBalance: '0.00',
-      positionValueTotal: '1000.00',
-      positions: [
-        {
-          portfolioPositionId: 'position-world',
-          positionLabel: 'Amundi MSCI World',
-          positionSymbol: 'CW8',
-          value: '1000.00',
-        },
-      ],
-      totalValue: '1000.00',
-      valuationCoverage: {
-        isComplete: false,
-        totalPositionsCount: 2,
-        valuedPositionsCount: 1,
-      },
-      valuedAt: new Date('2026-05-02T00:00:00.000Z'),
-    },
-  ];

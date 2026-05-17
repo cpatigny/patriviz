@@ -15,4 +15,12 @@ describe('AccountDetailLoading', () => {
       summarySkeletonGrid?.querySelectorAll('[data-slot="card"]'),
     ).toHaveLength(4);
   });
+
+  it('renders global chart skeletons without the first-position onboarding skeleton', () => {
+    const { container } = render(<AccountDetailLoading />);
+
+    const cards = container.querySelectorAll('[data-slot="card"]');
+
+    expect(cards).toHaveLength(7);
+  });
 });

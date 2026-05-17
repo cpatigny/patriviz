@@ -7,7 +7,11 @@ import dynamic from 'next/dynamic';
 import { Pencil } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  usePersistentDialogState,
+} from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
@@ -37,10 +41,19 @@ export function EditPortfolioAccountDialog({
   hasLinkedData = false,
 }: EditPortfolioAccountDialogProps) {
   const { refresh } = useRouter();
-  const [open, setOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const { open, renderContent, setOpen } = usePersistentDialogState();
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+
+    if (nextOpen) {
+      setFormKey((currentKey) => currentKey + 1);
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <ActionButton
         type="button"
         variant="surface"
@@ -58,9 +71,10 @@ export function EditPortfolioAccountDialog({
           description="Mettez à jour le nom, le type ou l’établissement de ce compte."
         />
 
-        {open ? (
+        {renderContent ? (
           <div className="mt-6">
             <AddPortfolioAccountForm
+              key={formKey}
               action={updatePortfolioAccountAction}
               initialValues={{
                 accountId: account.id,

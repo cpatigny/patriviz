@@ -19,7 +19,6 @@ import {
 } from '@/lib/portfolio/portfolio-position-capabilities';
 import {
   getPortfolioPositionAssetTypeHelp,
-  getPortfolioPositionEmptyMetadataMessage,
   getPortfolioPositionIsinPlaceholder,
   getPortfolioPositionMetadataFieldDefinitions,
   getPortfolioPositionSpecificSectionDescription,
@@ -349,6 +348,8 @@ function PortfolioPositionFormView({
   const labelFieldId = `${formId}-portfolio-position-label`;
   const symbolFieldId = `${formId}-portfolio-position-symbol`;
   const isinFieldId = `${formId}-portfolio-position-isin`;
+  const metadataFieldDefinitions =
+    getPortfolioPositionMetadataFieldDefinitions(assetType);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -458,36 +459,41 @@ function PortfolioPositionFormView({
         </div>
       </PositionFormSection>
 
-      <PositionFormSection
-        title="Spécificités"
-        description={getPortfolioPositionSpecificSectionDescription(assetType)}
-      >
-        <PositionTypeSpecificFields
-          assetType={assetType}
-          bondCouponRate={bondCouponRate}
-          bondIssuer={bondIssuer}
-          bondMaturityDate={bondMaturityDate}
-          bondNominalValue={bondNominalValue}
-          cryptoCustody={cryptoCustody}
-          cryptoNetwork={cryptoNetwork}
-          disabled={pending}
-          formId={formId}
-          fundProvider={fundProvider}
-          fundShareClass={fundShareClass}
-          scpiSharePrice={scpiSharePrice}
-          scpiWithdrawalPrice={scpiWithdrawalPrice}
-          setBondCouponRate={setBondCouponRate}
-          setBondIssuer={setBondIssuer}
-          setBondMaturityDate={setBondMaturityDate}
-          setBondNominalValue={setBondNominalValue}
-          setCryptoCustody={setCryptoCustody}
-          setCryptoNetwork={setCryptoNetwork}
-          setFundProvider={setFundProvider}
-          setFundShareClass={setFundShareClass}
-          setScpiSharePrice={setScpiSharePrice}
-          setScpiWithdrawalPrice={setScpiWithdrawalPrice}
-        />
-      </PositionFormSection>
+      {metadataFieldDefinitions.length > 0 ? (
+        <PositionFormSection
+          title="Spécificités"
+          description={getPortfolioPositionSpecificSectionDescription(
+            assetType,
+          )}
+        >
+          <PositionTypeSpecificFields
+            assetType={assetType}
+            bondCouponRate={bondCouponRate}
+            bondIssuer={bondIssuer}
+            bondMaturityDate={bondMaturityDate}
+            bondNominalValue={bondNominalValue}
+            cryptoCustody={cryptoCustody}
+            cryptoNetwork={cryptoNetwork}
+            disabled={pending}
+            fieldDefinitions={metadataFieldDefinitions}
+            formId={formId}
+            fundProvider={fundProvider}
+            fundShareClass={fundShareClass}
+            scpiSharePrice={scpiSharePrice}
+            scpiWithdrawalPrice={scpiWithdrawalPrice}
+            setBondCouponRate={setBondCouponRate}
+            setBondIssuer={setBondIssuer}
+            setBondMaturityDate={setBondMaturityDate}
+            setBondNominalValue={setBondNominalValue}
+            setCryptoCustody={setCryptoCustody}
+            setCryptoNetwork={setCryptoNetwork}
+            setFundProvider={setFundProvider}
+            setFundShareClass={setFundShareClass}
+            setScpiSharePrice={setScpiSharePrice}
+            setScpiWithdrawalPrice={setScpiWithdrawalPrice}
+          />
+        </PositionFormSection>
+      ) : null}
 
       <AccountDialogFormActions
         onCancel={onCancel}
@@ -514,6 +520,7 @@ function PositionTypeSpecificFields({
   cryptoCustody,
   cryptoNetwork,
   disabled,
+  fieldDefinitions,
   formId,
   fundProvider,
   fundShareClass,
@@ -538,6 +545,7 @@ function PositionTypeSpecificFields({
   cryptoCustody: string;
   cryptoNetwork: string;
   disabled: boolean;
+  fieldDefinitions: readonly PortfolioPositionMetadataFieldDefinition[];
   formId: string;
   fundProvider: string;
   fundShareClass: string;
@@ -554,61 +562,43 @@ function PositionTypeSpecificFields({
   setScpiSharePrice: React.Dispatch<React.SetStateAction<string>>;
   setScpiWithdrawalPrice: React.Dispatch<React.SetStateAction<string>>;
 }) {
-  const metadataFieldDefinitions =
-    getPortfolioPositionMetadataFieldDefinitions(assetType);
-
-  if (metadataFieldDefinitions.length > 0) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        {metadataFieldDefinitions.map((definition) => (
-          <PositionMetadataField
-            key={definition.field}
-            assetType={assetType}
-            definition={definition}
-            disabled={disabled}
-            formId={formId}
-            value={getPositionMetadataFieldValue(definition.field, {
-              bondCouponRate,
-              bondIssuer,
-              bondMaturityDate,
-              bondNominalValue,
-              cryptoCustody,
-              cryptoNetwork,
-              fundProvider,
-              fundShareClass,
-              scpiSharePrice,
-              scpiWithdrawalPrice,
-            })}
-            onChange={getPositionMetadataFieldSetter(definition.field, {
-              setBondCouponRate,
-              setBondIssuer,
-              setBondMaturityDate,
-              setBondNominalValue,
-              setCryptoCustody,
-              setCryptoNetwork,
-              setFundProvider,
-              setFundShareClass,
-              setScpiSharePrice,
-              setScpiWithdrawalPrice,
-            })}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  const emptyMetadataMessage =
-    getPortfolioPositionEmptyMetadataMessage(assetType);
-
-  if (emptyMetadataMessage) {
-    return (
-      <p className="text-sm leading-5 text-muted-foreground">
-        {emptyMetadataMessage}
-      </p>
-    );
-  }
-
-  return null;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {fieldDefinitions.map((definition) => (
+        <PositionMetadataField
+          key={definition.field}
+          assetType={assetType}
+          definition={definition}
+          disabled={disabled}
+          formId={formId}
+          value={getPositionMetadataFieldValue(definition.field, {
+            bondCouponRate,
+            bondIssuer,
+            bondMaturityDate,
+            bondNominalValue,
+            cryptoCustody,
+            cryptoNetwork,
+            fundProvider,
+            fundShareClass,
+            scpiSharePrice,
+            scpiWithdrawalPrice,
+          })}
+          onChange={getPositionMetadataFieldSetter(definition.field, {
+            setBondCouponRate,
+            setBondIssuer,
+            setBondMaturityDate,
+            setBondNominalValue,
+            setCryptoCustody,
+            setCryptoNetwork,
+            setFundProvider,
+            setFundShareClass,
+            setScpiSharePrice,
+            setScpiWithdrawalPrice,
+          })}
+        />
+      ))}
+    </div>
+  );
 }
 
 function PositionFormSection({

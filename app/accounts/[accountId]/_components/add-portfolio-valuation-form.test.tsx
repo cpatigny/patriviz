@@ -15,6 +15,7 @@ const seededPositions = [
     assetType: 'ETF' as const,
     createdAt: new Date('2026-04-10T10:00:00.000Z'),
     id: 'position-1',
+    hasHoldingHistory: true,
     hasLinkedHistory: true,
     holdingMetric: 'QUANTITY' as const,
     holdingValue: '10.00000000',
@@ -27,6 +28,7 @@ const seededPositions = [
     assetType: 'STOCK' as const,
     createdAt: new Date('2026-04-10T10:00:00.000Z'),
     id: 'position-2',
+    hasHoldingHistory: true,
     hasLinkedHistory: true,
     holdingMetric: 'QUANTITY' as const,
     holdingValue: '5.00000000',
@@ -112,6 +114,33 @@ describe('AddPortfolioValuationForm', () => {
     expect(
       screen.getByText(/Vendue ou soldée d'après les opérations/),
     ).toBeVisible();
+  });
+
+  it('keeps valuation-only zero positions visible while history is being completed', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={[
+          seededPositions[0]!,
+          {
+            ...seededPositions[1]!,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingValue: '0.00000000',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Air Liquide')).toBeVisible();
+    expect(
+      screen.queryByText('Positions vendues ou soldées'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Vendue ou soldée d'après les opérations/),
+    ).not.toBeInTheDocument();
   });
 
   it('explains valuation inputs with type-specific copy', () => {

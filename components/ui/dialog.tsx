@@ -4,18 +4,42 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
+const DialogHasOpenedContext = React.createContext(false);
+
 /**
  * Shared dialog root based on Base UI.
  */
 export function Dialog({
   disablePointerDismissal = false,
+  onOpenChange,
+  open,
   ...props
 }: React.ComponentProps<typeof BaseDialog.Root>) {
+  const [hasOpened, setHasOpened] = React.useState(open === true);
+  const shouldKeepMounted = hasOpened || open === true;
+
+  const handleOpenChange = React.useCallback<
+    NonNullable<React.ComponentProps<typeof BaseDialog.Root>['onOpenChange']>
+  >(
+    (nextOpen, event) => {
+      if (nextOpen) {
+        setHasOpened(true);
+      }
+
+      onOpenChange?.(nextOpen, event);
+    },
+    [onOpenChange],
+  );
+
   return (
-    <BaseDialog.Root
-      disablePointerDismissal={disablePointerDismissal}
-      {...props}
-    />
+    <DialogHasOpenedContext.Provider value={shouldKeepMounted}>
+      <BaseDialog.Root
+        disablePointerDismissal={disablePointerDismissal}
+        onOpenChange={handleOpenChange}
+        open={open}
+        {...props}
+      />
+    </DialogHasOpenedContext.Provider>
   );
 }
 
@@ -52,8 +76,10 @@ export function DialogContent({
   className,
   ...props
 }: React.ComponentProps<typeof BaseDialog.Popup>) {
+  const keepMounted = React.useContext(DialogHasOpenedContext);
+
   return (
-    <DialogPortal>
+    <DialogPortal keepMounted={keepMounted}>
       <BaseDialog.Backdrop
         data-slot="dialog-backdrop"
         className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0"
@@ -76,6 +102,32 @@ export function DialogContent({
       </BaseDialog.Popup>
     </DialogPortal>
   );
+}
+
+/**
+ * Manages an uncontrolled dialog while keeping heavy children mounted after
+ * their first open so close animations do not briefly show an emptied shell.
+ *
+ * @param initialOpen Whether the dialog starts open.
+ * @returns Dialog open state, open setter, and lazy content render flag.
+ */
+export function usePersistentDialogState(initialOpen = false) {
+  const [open, setOpenState] = React.useState(initialOpen);
+  const [hasOpened, setHasOpened] = React.useState(initialOpen);
+
+  const setOpen = React.useCallback((nextOpen: boolean) => {
+    setOpenState(nextOpen);
+
+    if (nextOpen) {
+      setHasOpened(true);
+    }
+  }, []);
+
+  return {
+    open,
+    renderContent: open || hasOpened,
+    setOpen,
+  };
 }
 
 /**

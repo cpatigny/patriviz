@@ -33,7 +33,6 @@ import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-a
 import { type PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 import type {
   PortfolioAccountKind,
-  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
@@ -54,7 +53,6 @@ import {
   ACCOUNT_TABLE_LEADING_HEAD_CLASS,
   AccountTabEmptyState,
 } from './account-detail-section-primitives';
-import { AccountPositionValuationChart } from './account-position-valuation-chart';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
@@ -98,9 +96,6 @@ const EMPTY_POSITION_METRICS = new Map<
 type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
-  accountValuationTimelineError?: string | null | undefined;
-  accountValuationTimelineLoading?: boolean | undefined;
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -127,9 +122,6 @@ type PositionsSectionProps = {
 export function PositionsSection({
   accountId,
   accountKind,
-  accountValuationTimeline,
-  accountValuationTimelineError,
-  accountValuationTimelineLoading = false,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -199,16 +191,6 @@ export function PositionsSection({
 
         {positionStatus === 'active' ? (
           <div className="space-y-8">
-            {singleBalance ? null : (
-              <AccountPositionValuationChart
-                accountKind={accountKind}
-                currency={currency}
-                positionIds={activePositions.map((position) => position.id)}
-                timeline={accountValuationTimeline}
-                timelineError={accountValuationTimelineError}
-                timelineLoading={accountValuationTimelineLoading}
-              />
-            )}
             <div className="space-y-4">
               {singleBalance ? null : (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1461,12 +1443,21 @@ function PositionArchiveHint({
 
   return (
     <p className="text-xs text-app-warning-text">
-      {formatArchiveHint(subjectCopy.singular)}
+      {formatArchiveHint(position, subjectCopy.singular)}
     </p>
   );
 }
 
-function formatArchiveHint(subject: string) {
+function formatArchiveHint(
+  position: PortfolioPositionHoldingSummary,
+  subject: string,
+) {
+  if (!position.hasHoldingHistory) {
+    return subject === 'support'
+      ? 'Aucun montant investi enregistré. Ajoutez un versement ou une position initiale si ce support doit apparaître dans le suivi courant.'
+      : 'Aucune détention enregistrée. Ajoutez un achat ou une position initiale si cette ligne doit apparaître dans le suivi courant.';
+  }
+
   if (subject === 'position') {
     return 'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.';
   }
@@ -1805,5 +1796,8 @@ function isInvestedAmountPosition(position: PortfolioPositionHoldingSummary) {
 }
 
 function isSoldOrClearedPosition(position: PortfolioPositionHoldingSummary) {
-  return position.hasLinkedHistory && Number(position.holdingValue) === 0;
+  return (
+    (position.hasLinkedHistory || position.hasHoldingHistory === true) &&
+    Number(position.holdingValue) === 0
+  );
 }

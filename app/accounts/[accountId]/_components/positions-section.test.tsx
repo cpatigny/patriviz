@@ -30,11 +30,6 @@ const mockLoadPortfolioPositionAnalysisAction =
     }) => Promise<PortfolioPositionAnalysisActionResult>
   >;
 
-jest.mock('./account-position-valuation-chart', () => ({
-  AccountPositionValuationChart: () => (
-    <div data-testid="account-position-valuation-chart" />
-  ),
-}));
 jest.mock('./add-portfolio-position-dialog', () => ({
   AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
 }));
@@ -73,13 +68,13 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
           positionFixture,
           {
             ...positionFixture,
+            hasHoldingHistory: true,
             holdingValue: '0.00000000',
             id: 'position-sold',
             label: 'Air Liquide',
@@ -95,17 +90,49 @@ describe('PositionsSection', () => {
     ).toBeGreaterThan(0);
   });
 
-  it('does not suggest archiving positions without operation history', () => {
+  it('explains zero holdings with valuation history but no holding operation', () => {
     render(
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
           {
             ...positionFixture,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingValue: '0.00000000',
+            id: 'position-valuation-only',
+            label: 'Historique à compléter',
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Aucune détention enregistrée. Ajoutez un achat ou une position initiale si cette ligne doit apparaître dans le suivi courant.',
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByText(
+        'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not suggest archiving positions without operation history', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            hasHoldingHistory: false,
             hasLinkedHistory: false,
             holdingValue: '0.00000000',
             id: 'position-scripted',
@@ -127,7 +154,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -156,7 +182,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -232,7 +257,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={latestPositionValuations}
         positions={[
@@ -318,7 +342,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={
           new Map([
@@ -401,7 +424,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -481,7 +503,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[positionFixture]}
@@ -528,7 +549,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -567,7 +587,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={
           new Map([
@@ -638,7 +657,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positionMetrics={
@@ -680,7 +698,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positionMetrics={
@@ -751,7 +768,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -826,14 +842,12 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[positionFixture]}
       />,
     );
 
-    const chart = screen.getByTestId('account-position-valuation-chart');
     const addButton = screen.getByRole('button', {
       name: 'Ajouter une position',
     });
@@ -844,14 +858,6 @@ describe('PositionsSection', () => {
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
-    expect(
-      chart.compareDocumentPosition(addButton) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      chart.compareDocumentPosition(sectionHeading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
     expect(
       sectionHeading.compareDocumentPosition(addButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -875,7 +881,6 @@ describe('PositionsSection', () => {
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -902,12 +907,41 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Détails du support');
   });
 
+  it('uses support wording for zero amount holdings without holding operation', () => {
+    render(
+      <PositionsSection
+        accountId="account-1"
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.lifeInsurance}
+        currency="EUR"
+        latestPositionValuations={new Map()}
+        positions={[
+          {
+            ...positionFixture,
+            assetType: PORTFOLIO_POSITION_ASSET_TYPES.euroFund,
+            hasHoldingHistory: false,
+            hasLinkedHistory: true,
+            holdingMetric: 'AMOUNT',
+            holdingValue: '0.00',
+            id: 'support-euro',
+            label: 'Fonds euro',
+            symbol: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText(
+        'Aucun montant investi enregistré. Ajoutez un versement ou une position initiale si ce support doit apparaître dans le suivi courant.',
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it('uses balance wording and hides manual position creation for bank savings', () => {
     render(
       <PositionsSection
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.livretA}
-        accountValuationTimeline={[]}
         currency="EUR"
         latestPositionValuations={new Map()}
         positions={[
@@ -930,9 +964,6 @@ describe('PositionsSection', () => {
     ).toBeInTheDocument();
     expect(document.body).toHaveTextContent('Mouvements nets');
     expect(document.body).toHaveTextContent('Solde valorisé');
-    expect(
-      screen.queryByTestId('account-position-valuation-chart'),
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Ajouter une position' }),
     ).not.toBeInTheDocument();
@@ -1017,6 +1048,7 @@ function createValuationSnapshot(
 const positionFixture: PortfolioPositionHoldingSummary = {
   assetType: 'STOCK',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  hasHoldingHistory: true,
   hasLinkedHistory: true,
   holdingMetric: 'QUANTITY',
   holdingValue: '10.00000000',

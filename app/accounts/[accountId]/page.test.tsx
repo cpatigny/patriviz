@@ -43,6 +43,9 @@ const mockAccountSummarySection = jest.fn<(props: unknown) => React.ReactNode>(
 const mockAccountFiscalSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>Fiscalité du compte</section>,
 );
+const mockAccountOnboardingSection = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Démarrage du compte</section>);
 const mockAccountDetailContentSection = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Contenu du compte</section>);
@@ -132,6 +135,11 @@ jest.mock('./_components/account-header-actions-section', () => ({
 
 jest.mock('./_components/account-summary-section', () => ({
   AccountSummarySection: (props: unknown) => mockAccountSummarySection(props),
+}));
+
+jest.mock('./_components/account-onboarding-section', () => ({
+  AccountOnboardingSection: (props: unknown) =>
+    mockAccountOnboardingSection(props),
 }));
 
 jest.mock('./_tax/account-fiscal-section', () => ({
@@ -420,6 +428,11 @@ describe('AccountDetailPage', () => {
         accountDetailDataPromises: unknown;
       }
     ).accountDetailDataPromises;
+    const onboardingPromise = (
+      mockAccountOnboardingSection.mock.calls[0]?.[0] as {
+        accountDetailDataPromises: unknown;
+      }
+    ).accountDetailDataPromises;
     const fiscalPromise = (
       mockAccountFiscalSection.mock.calls[0]?.[0] as {
         accountDetailDataPromises: unknown;
@@ -431,8 +444,27 @@ describe('AccountDetailPage', () => {
       }
     ).accountDetailDataPromises;
 
+    expect(onboardingPromise).toBe(summaryPromise);
     expect(fiscalPromise).toBe(summaryPromise);
     expect(contentPromise).toBe(summaryPromise);
+  });
+
+  it('places account onboarding before summaries and fiscal setup', async () => {
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      createActiveAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+    );
+
+    const { default: AccountDetailPage } = await import('./page');
+
+    const { container } = render(
+      await AccountDetailPage({
+        params: Promise.resolve({ accountId: 'account-1' }),
+      }),
+    );
+
+    expect(container.textContent).toContain(
+      'Démarrage du compteRésumé du compteFiscalité du compteContenu du compte',
+    );
   });
 });
 

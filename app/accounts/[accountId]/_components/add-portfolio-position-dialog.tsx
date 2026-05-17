@@ -6,7 +6,11 @@ import dynamic from 'next/dynamic';
 
 import { Plus } from 'lucide-react';
 
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  usePersistentDialogState,
+} from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
@@ -45,11 +49,20 @@ export function AddPortfolioPositionDialog({
   onPositionCreated,
 }: AddPortfolioPositionDialogProps) {
   const { refresh } = useRouter();
-  const [open, setOpen] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const { open, renderContent, setOpen } = usePersistentDialogState();
   const copy = getAddPortfolioPositionDialogCopy(accountKind);
 
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+
+    if (nextOpen) {
+      setFormKey((currentKey) => currentKey + 1);
+    }
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <PrimaryDialogTrigger>
         <Plus aria-hidden="true" className="h-4 w-4" />
         <span>{copy.triggerLabel}</span>
@@ -62,9 +75,10 @@ export function AddPortfolioPositionDialog({
           description={copy.description}
         />
 
-        {open ? (
+        {renderContent ? (
           <div className="mt-6">
             <AddPortfolioPositionForm
+              key={formKey}
               initialValues={{
                 accountId,
                 accountKind,

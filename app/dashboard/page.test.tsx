@@ -4,6 +4,12 @@ import type React from 'react';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
+const countPrismaPortfolioAccountsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<number>>();
+const countPrismaActivePortfolioPositionsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<number>>();
+const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<number>>();
 const mockDashboardKpiSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>KPI section</section>,
 );
@@ -49,6 +55,21 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
   getCurrentProfile: getCurrentProfileMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  countPrismaPortfolioAccountsByProfileId:
+    countPrismaPortfolioAccountsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  countPrismaActivePortfolioPositionsByProfileId:
+    countPrismaActivePortfolioPositionsByProfileIdMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  countPrismaActivePortfolioValuationSnapshotsByProfileId:
+    countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
+}));
+
 jest.mock('./_components/dashboard-kpi-section', () => ({
   DashboardKpiSection: mockDashboardKpiSection,
 }));
@@ -65,6 +86,15 @@ jest.mock('./_components/dashboard-allocation-section', () => ({
   DashboardAllocationSection: mockDashboardAllocationSection,
 }));
 
+jest.mock('./_components/dashboard-onboarding-section', () => ({
+  DashboardOnboardingSection: () => <section>Onboarding section</section>,
+  DashboardSetupChecklistSection: ({
+    setupStatus,
+  }: {
+    setupStatus: unknown;
+  }) => <section>Setup checklist {JSON.stringify(setupStatus)}</section>,
+}));
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -74,6 +104,11 @@ describe('DashboardPage', () => {
     getCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
     });
+    countPrismaPortfolioAccountsByProfileIdMock.mockResolvedValue(1);
+    countPrismaActivePortfolioPositionsByProfileIdMock.mockResolvedValue(1);
+    countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      1,
+    );
   });
 
   it('renders the dashboard shell before section data resolves', async () => {
@@ -107,5 +142,35 @@ describe('DashboardPage', () => {
     expect(mockDashboardAllocationSection.mock.calls[0]?.[0]).toEqual({
       profileId: 'profile-1',
     });
+  });
+
+  it('shows onboarding instead of empty dashboard sections without accounts', async () => {
+    countPrismaPortfolioAccountsByProfileIdMock.mockResolvedValue(0);
+
+    const { default: DashboardPage } = await import('./page');
+
+    render(await DashboardPage());
+
+    expect(screen.getByText('Onboarding section')).toBeVisible();
+    expect(screen.queryByText('KPI section')).not.toBeInTheDocument();
+  });
+
+  it('keeps a setup checklist visible until the first valuation exists', async () => {
+    countPrismaPortfolioAccountsByProfileIdMock.mockResolvedValue(1);
+    countPrismaActivePortfolioPositionsByProfileIdMock.mockResolvedValue(1);
+    countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
+      0,
+    );
+
+    const { default: DashboardPage } = await import('./page');
+
+    render(await DashboardPage());
+
+    expect(
+      screen.getByText(
+        'Setup checklist {"hasAccount":true,"hasPosition":true,"hasValuation":false}',
+      ),
+    ).toBeVisible();
+    expect(screen.getByText('KPI section')).toBeVisible();
   });
 });

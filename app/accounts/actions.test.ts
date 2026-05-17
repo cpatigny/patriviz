@@ -326,6 +326,7 @@ describe('portfolio account actions', () => {
     await expect(
       createPortfolioAccountAction(initialFormState, formData),
     ).resolves.toEqual({
+      accountId: 'account-1',
       focusField: null,
       message: 'PEA ajouté : PEA principal.',
       nameError: null,
@@ -341,6 +342,9 @@ describe('portfolio account actions', () => {
       openedAt: new Date('2021-04-12T00:00:00.000Z'),
       profileId: 'profile-1',
     });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
   });
 
   it('returns a success state after updating a valid account', async () => {

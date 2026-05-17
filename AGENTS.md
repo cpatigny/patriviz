@@ -75,6 +75,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Accept fixed heights only for deliberately fixed-format surfaces: charts, skeleton placeholders, icons, avatars, square icon buttons, dividers, media/canvas areas, and stable measurement containers where resizing would break the intended layout.
 - Accept `px` only for true device-pixel details: 1px dividers/borders, `h-px`/`w-px`, tiny optical offsets like `translate-y-px`, and unavoidable third-party/API values.
 - When using Tailwind arbitrary values, write font-relative values such as `h-[17.5rem]`, `rounded-[1.5rem]`, `min-[47.5rem]`, or `calc(var(--radius-lg)-0.25rem)` instead of pixel equivalents.
+- Dialogs and drawers must not unmount their visible body content as soon as `open` becomes false. Keep content mounted through the close animation, preferably with the shared dialog primitives and `usePersistentDialogState`, so users never see an empty animated shell.
 
 ## Testing and Validation
 

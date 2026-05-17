@@ -48,6 +48,7 @@ export async function AccountDetailContentSection({
       valuationHistory={accountDetailData.valuationHistory}
       valuationPositionOptions={accountDetailData.valuationPositionOptions}
       readOnly={account.isArchived}
+      showOnboarding={false}
     />
   );
 }

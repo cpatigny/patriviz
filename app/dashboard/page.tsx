@@ -9,11 +9,18 @@ import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { countPrismaPortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
+import { countPrismaActivePortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
+import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
 
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
 import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
 import { DashboardDeferredSections } from './_components/dashboard-deferred-sections';
 import { DashboardKpiSection } from './_components/dashboard-kpi-section';
+import {
+  DashboardOnboardingSection,
+  DashboardSetupChecklistSection,
+} from './_components/dashboard-onboarding-section';
 
 /**
  * Renders the dashboard shell immediately, then streams dashboard sections in
@@ -28,6 +35,23 @@ export default async function DashboardPage() {
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
   }
+
+  const [
+    portfolioAccountCount,
+    portfolioPositionCount,
+    valuationSnapshotCount,
+  ] = await Promise.all([
+    countPrismaPortfolioAccountsByProfileId(currentProfile.profile.id),
+    countPrismaActivePortfolioPositionsByProfileId(currentProfile.profile.id),
+    countPrismaActivePortfolioValuationSnapshotsByProfileId(
+      currentProfile.profile.id,
+    ),
+  ]);
+  const setupStatus = {
+    hasAccount: portfolioAccountCount > 0,
+    hasPosition: portfolioPositionCount > 0,
+    hasValuation: valuationSnapshotCount > 0,
+  };
 
   return (
     <AppShell user={user}>
@@ -49,21 +73,31 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <Suspense fallback={<DashboardKpiSectionSkeleton />}>
-          <DashboardKpiSection profile={currentProfile.profile} />
-        </Suspense>
+        {!setupStatus.hasAccount ? (
+          <DashboardOnboardingSection />
+        ) : (
+          <>
+            <DashboardSetupChecklistSection setupStatus={setupStatus} />
 
-        <Suspense fallback={<DashboardActivitySectionSkeleton />}>
-          <DashboardActivitySection profile={currentProfile.profile} />
-        </Suspense>
+            <Suspense fallback={<DashboardKpiSectionSkeleton />}>
+              <DashboardKpiSection profile={currentProfile.profile} />
+            </Suspense>
 
-        <DashboardDeferredSections
-          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-        />
+            <Suspense fallback={<DashboardActivitySectionSkeleton />}>
+              <DashboardActivitySection profile={currentProfile.profile} />
+            </Suspense>
 
-        <Suspense fallback={<DashboardAllocationSectionSkeleton />}>
-          <DashboardAllocationSection profileId={currentProfile.profile.id} />
-        </Suspense>
+            <DashboardDeferredSections
+              currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+            />
+
+            <Suspense fallback={<DashboardAllocationSectionSkeleton />}>
+              <DashboardAllocationSection
+                profileId={currentProfile.profile.id}
+              />
+            </Suspense>
+          </>
+        )}
       </AppPage>
     </AppShell>
   );

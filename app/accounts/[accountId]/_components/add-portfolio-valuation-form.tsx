@@ -336,7 +336,7 @@ export function AddPortfolioValuationForm({
 function shouldShowPositionByDefault(
   position: PortfolioPositionHoldingSummary,
 ) {
-  if (!position.hasLinkedHistory) {
+  if (!position.hasHoldingHistory) {
     return true;
   }
 
@@ -383,5 +383,7 @@ function formatIncludeUnheldPositionsLabel(singular: string, plural: string) {
 }
 
 function shouldShowUnheldStatus(position: PortfolioPositionHoldingSummary) {
-  return position.hasLinkedHistory && Number(position.holdingValue) === 0;
+  return (
+    position.hasHoldingHistory === true && Number(position.holdingValue) === 0
+  );
 }

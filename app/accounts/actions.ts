@@ -46,6 +46,7 @@ import {
 import { parsePortfolioAccountTaxAssumptionsFormData } from '@/lib/validation/portfolio-tax-assumptions';
 
 export type PortfolioAccountFormState = {
+  accountId?: string | null;
   focusField: 'name' | 'openedAt' | null;
   message: string | null;
   nameError: string | null;
@@ -102,7 +103,12 @@ export async function createPortfolioAccountAction(
     return getCreatePortfolioAccountServiceErrorState(result.code);
   }
 
+  revalidatePath(APP_ROUTES.accounts);
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(getAccountRoute(result.account.id));
+
   return actionSuccessState({
+    accountId: result.account.id,
     focusField: null,
     nameError: null,
     openedAtError: null,

@@ -1920,6 +1920,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '11.00000000',
@@ -2005,6 +2006,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '1150.00',
@@ -2063,12 +2065,14 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'source-position',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '1300.00',
       }),
       expect.objectContaining({
         id: 'target-position',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '700.00',
@@ -2132,6 +2136,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'AMOUNT',
         holdingValue: '375.00',
@@ -2195,6 +2200,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: true,
         hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '3.00000000',
@@ -2240,6 +2246,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: false,
         hasLinkedHistory: false,
         holdingMetric: 'QUANTITY',
         holdingValue: '0.00000000',
@@ -2270,6 +2277,7 @@ describe('portfolio transaction services', () => {
     ).toEqual([
       expect.objectContaining({
         id: 'position-1',
+        hasHoldingHistory: false,
         hasLinkedHistory: true,
         holdingMetric: 'QUANTITY',
         holdingValue: '0.00000000',

@@ -58,6 +58,24 @@ describe('AccountPositionValuationChart', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps the position name in the legend when the chart only has one point', () => {
+    mockResizeObserver();
+
+    render(
+      <AccountPositionValuationChart
+        accountKind={PORTFOLIO_ACCOUNT_KINDS.pea}
+        currency="EUR"
+        positionIds={['position-world']}
+        timeline={[accountTimelineFixture[0]!]}
+      />,
+    );
+
+    expect(
+      screen.getAllByText('Amundi MSCI World (CW8)').length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText('Point disponible')).not.toBeInTheDocument();
+  });
+
   it('warns when selected positions have missing valuation points', () => {
     mockResizeObserver();
 

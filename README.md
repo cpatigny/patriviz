@@ -126,6 +126,16 @@ npm run dev:clean-portfolio -- --email=you@example.com
 This deletes only portfolio accounts, positions, operations, and valuation
 snapshots for the selected profile. Auth, profile, and allowlist data are kept.
 
+To reset an existing signed-in user back to the first-run onboarding state, use:
+
+```bash
+npm run dev:reset-onboarding -- --email=you@example.com
+```
+
+This preserves auth users, sessions, profile identity, and allowlist entries,
+but clears portfolio data, fiscal import batches, fiscal lots, and profile tax
+settings so the next dashboard visit shows onboarding again.
+
 To seed fake auth users for testing `/admin/accounts` pagination, use:
 
 ```bash

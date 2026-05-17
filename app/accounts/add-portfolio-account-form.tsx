@@ -1,6 +1,12 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
@@ -28,6 +34,7 @@ import { PortfolioDateField } from './[accountId]/_components/portfolio-date-fie
 import type { PortfolioAccountFormState } from './actions';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
+  accountId: null,
   focusField: null,
   message: null,
   nameError: null,
@@ -68,7 +75,7 @@ type PortfolioAccountFormProps = {
   ) => Promise<PortfolioAccountFormState>;
   initialValues?: Partial<PortfolioAccountFormValues>;
   onCancel?: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (state: PortfolioAccountFormState) => void;
   pendingLabel?: string;
   submitLabel?: string;
   successMode?: 'close' | 'reset';
@@ -96,27 +103,38 @@ export function AddPortfolioAccountForm({
     normalizedInitialValues.institution,
   );
   const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
-  const [state, formAction, pending] = useActionState(
-    action,
-    INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE,
-  );
   const resetFields = getPortfolioAccountResetFields(successMode, {
     setInstitution,
     setKind,
     setName,
     setOpenedAt,
   });
+  const handleFormAction = useCallback(
+    async (
+      previousState: PortfolioAccountFormState,
+      formData: FormData,
+    ): Promise<PortfolioAccountFormState> => {
+      const nextState = await action(previousState, formData);
 
-  useActionStateFeedback(state, {
-    onSuccess: () => {
-      if (resetFields) {
-        queueMicrotask(resetFields);
+      if (nextState.status === 'success' && nextState.message) {
+        if (resetFields) {
+          queueMicrotask(resetFields);
+        }
+
+        nameInputRef.current?.focus();
+        onSuccess?.(nextState);
       }
 
-      nameInputRef.current?.focus();
-      onSuccess?.();
+      return nextState;
     },
-  });
+    [action, onSuccess, resetFields],
+  );
+  const [state, formAction, pending] = useActionState(
+    handleFormAction,
+    INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE,
+  );
+
+  useActionStateFeedback(state);
 
   useEffect(() => {
     if (state.status === 'success' || state.focusField !== 'name') {
@@ -341,24 +359,6 @@ function PortfolioAccountFormView({
       </div>
 
       <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-account-institution" optional>
-          Établissement
-        </FormFieldLabel>
-        <Input
-          id="portfolio-account-institution"
-          name="institution"
-          placeholder="Boursobank, Spirica, Ledger..."
-          maxLength={MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH}
-          value={institution}
-          onChange={(event) => setInstitution(event.target.value)}
-          disabled={pending}
-        />
-        <p className="text-sm leading-6 text-muted-foreground">
-          Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
-        </p>
-      </div>
-
-      <div className="space-y-2">
         <PortfolioDateField
           ariaLabel="Date d'ouverture"
           buttonRef={openedAtButtonRef}
@@ -374,6 +374,24 @@ function PortfolioAccountFormView({
         <p className="text-sm leading-6 text-muted-foreground">
           Utile pour les règles fiscales propres au PEA, à l’assurance-vie et
           aux enveloppes soumises à une durée de détention.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="portfolio-account-institution" optional>
+          Établissement
+        </FormFieldLabel>
+        <Input
+          id="portfolio-account-institution"
+          name="institution"
+          placeholder="Boursobank, Spirica, Ledger..."
+          maxLength={MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH}
+          value={institution}
+          onChange={(event) => setInstitution(event.target.value)}
+          disabled={pending}
+        />
+        <p className="text-sm leading-6 text-muted-foreground">
+          Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
         </p>
       </div>
 

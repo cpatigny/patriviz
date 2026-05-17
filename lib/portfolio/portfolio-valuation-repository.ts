@@ -95,6 +95,27 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
 }
 
 /**
+ * Counts valuation snapshots owned by one profile across active accounts.
+ *
+ * @param profileId Identifier of the profile whose setup progress is counted.
+ * @returns Number of valuation snapshots attached to active account positions.
+ */
+export async function countPrismaActivePortfolioValuationSnapshotsByProfileId(
+  profileId: string,
+): Promise<number> {
+  return prisma.portfolioValuationSnapshot.count({
+    where: {
+      portfolioPosition: {
+        isArchived: false,
+        portfolioAccount: {
+          ...getActivePortfolioAccountOwnershipFilter(profileId),
+        },
+      },
+    },
+  });
+}
+
+/**
  * Lists the latest valuation snapshot for each position in one profile-owned
  * account without loading the full valuation history.
  *
@@ -246,7 +267,9 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
       portfolioPosition: {
         select: {
           assetType: true,
+          label: true,
           portfolioAccountId: true,
+          symbol: true,
         },
       },
     },
@@ -315,7 +338,9 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByPosition
       portfolioPosition: {
         select: {
           assetType: true,
+          label: true,
           portfolioAccountId: true,
+          symbol: true,
         },
       },
     },
@@ -538,7 +563,9 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileI
       portfolioPosition: {
         select: {
           assetType: true,
+          label: true,
           portfolioAccountId: true,
+          symbol: true,
         },
       },
     },
@@ -552,7 +579,9 @@ function mapPortfolioCalculationValuationSnapshotRecord(snapshot: {
   id: string;
   portfolioPosition: {
     assetType: PortfolioPositionAssetType;
+    label: string;
     portfolioAccountId: string;
+    symbol: string | null;
   };
   portfolioPositionId: string;
   valuedAt: Date;
@@ -563,8 +592,8 @@ function mapPortfolioCalculationValuationSnapshotRecord(snapshot: {
     portfolioAccountId: snapshot.portfolioPosition.portfolioAccountId,
     portfolioPositionId: snapshot.portfolioPositionId,
     positionAssetType: snapshot.portfolioPosition.assetType,
-    positionLabel: '',
-    positionSymbol: null,
+    positionLabel: snapshot.portfolioPosition.label,
+    positionSymbol: snapshot.portfolioPosition.symbol,
     source: 'MANUAL',
     value: normalizeDecimalString(snapshot.value),
     valuedAt: snapshot.valuedAt,

@@ -117,6 +117,11 @@ export type PortfolioPositionSummary = {
 export type PortfolioPositionHoldingMetric = 'AMOUNT' | 'QUANTITY';
 
 export type PortfolioPositionHoldingSummary = PortfolioPositionSummary & {
+  /**
+   * Whether buys, sells, opening positions, or arbitrages have affected the
+   * current holding. Valuations alone do not count as holding history.
+   */
+  hasHoldingHistory?: boolean;
   hasLinkedHistory: boolean;
   holdingMetric: PortfolioPositionHoldingMetric;
   holdingValue: string;

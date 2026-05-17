@@ -145,7 +145,7 @@ describe('AddPortfolioPositionForm', () => {
     },
   );
 
-  it('groups the position form into clear sections', () => {
+  it('groups the position form into clear sections without empty specificity copy', () => {
     render(
       <AddPortfolioPositionForm
         action={noopAction}
@@ -157,7 +157,12 @@ describe('AddPortfolioPositionForm', () => {
       screen.getByRole('heading', { name: 'Identification' }),
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Suivi' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Spécificités' })).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'Spécificités' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Aucun champ complémentaire/i),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(
         'Les actions et ETF sont suivis en quantité entière avec un prix unitaire pour les opérations.',
@@ -252,6 +257,7 @@ describe('AddPortfolioPositionForm', () => {
       />,
     );
 
+    expect(screen.getByRole('heading', { name: 'Spécificités' })).toBeVisible();
     expect(
       screen.getByText(
         'Une SCPI est suivie en nombre de parts. Les prix de souscription et de retrait sont requis pour contextualiser les valorisations.',

@@ -296,6 +296,7 @@ export function calculatePortfolioPositionHoldings(
     positions.map((position) => [position.id, position]),
   );
   const holdingsByPositionId = new Map<string, string>();
+  const holdingHistoryPositionIds = new Set<string>();
   const linkedHistoryPositionIds = new Set(
     valuationSnapshots.map((snapshot) => snapshot.portfolioPositionId),
   );
@@ -309,11 +310,19 @@ export function calculatePortfolioPositionHoldings(
       continue;
     }
 
-    const linkedTransaction = {
-      ...transaction,
-      portfolioPositionId: transaction.portfolioPositionId,
-    } as PortfolioTransactionSummary & {
+    const portfolioPositionId = transaction.portfolioPositionId;
+
+    if (!portfolioPositionId) {
+      continue;
+    }
+
+    holdingHistoryPositionIds.add(portfolioPositionId);
+
+    const linkedTransaction: PortfolioTransactionSummary & {
       portfolioPositionId: string;
+    } = {
+      ...transaction,
+      portfolioPositionId,
     };
     const position = positionsById.get(linkedTransaction.portfolioPositionId);
     const tradeInputMode = position
@@ -337,6 +346,7 @@ export function calculatePortfolioPositionHoldings(
 
     return {
       ...position,
+      hasHoldingHistory: holdingHistoryPositionIds.has(position.id),
       hasLinkedHistory: linkedHistoryPositionIds.has(position.id),
       holdingMetric: capabilities.holdingMetric,
       holdingValue:

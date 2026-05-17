@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { AlertDialog, AlertDialogContent } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  usePersistentDialogState,
+} from '@/components/ui/dialog';
 import {
   DialogFormHeader,
   PrimaryDialogTrigger,
@@ -135,5 +139,38 @@ describe('dialog primitives', () => {
     expect(trigger?.className).toContain('border-app-border');
     expect(trigger?.className).toContain('bg-card/80');
     expect(trigger?.className).not.toContain('bg-white');
+  });
+
+  it('keeps lazy dialog children rendered after the first open', () => {
+    function PersistentContentProbe() {
+      const { open, renderContent, setOpen } = usePersistentDialogState();
+
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Ouvrir
+          </button>
+          <button type="button" onClick={() => setOpen(false)}>
+            Fermer
+          </button>
+          <span>{open ? 'Ouvert' : 'Fermé'}</span>
+          {renderContent ? <div>Formulaire monté</div> : null}
+        </>
+      );
+    }
+
+    render(<PersistentContentProbe />);
+
+    expect(screen.queryByText('Formulaire monté')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir' }));
+
+    expect(screen.getByText('Formulaire monté')).toBeInTheDocument();
+    expect(screen.getByText('Ouvert')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+
+    expect(screen.getByText('Formulaire monté')).toBeInTheDocument();
+    expect(screen.getByText('Fermé')).toBeInTheDocument();
   });
 });

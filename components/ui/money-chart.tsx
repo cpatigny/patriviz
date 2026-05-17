@@ -71,6 +71,7 @@ export const MONEY_LINE_CHART_TOOLTIP_CURSOR = {
   strokeDasharray: '4 6',
 } as const;
 export const MONEY_LINE_CHART_LINE_TYPE: CurveType = 'monotone';
+const MONEY_LINE_CHART_SINGLE_POINT_DOMAIN_PADDING_MS = 24 * 60 * 60 * 1000;
 
 export type MoneyChartTimeRange = '1M' | '6M' | '1Y' | 'CUSTOM' | 'ALL';
 export const DEFAULT_MONEY_CHART_TIME_RANGE: MoneyChartTimeRange = '1Y';
@@ -305,13 +306,27 @@ export function MoneyLineChartXAxis() {
     <XAxis
       axisLine={false}
       dataKey="valuedAt"
-      domain={['dataMin', 'dataMax']}
+      domain={getMoneyLineChartXAxisDomain}
       minTickGap={28}
       tickFormatter={(value) => formatMoneyChartDate(Number(value))}
       tickLine={false}
       type="number"
     />
   );
+}
+
+function getMoneyLineChartXAxisDomain([dataMin, dataMax]: readonly [
+  number,
+  number,
+]): readonly [number, number] {
+  if (dataMin !== dataMax) {
+    return [dataMin, dataMax];
+  }
+
+  return [
+    dataMin - MONEY_LINE_CHART_SINGLE_POINT_DOMAIN_PADDING_MS,
+    dataMax + MONEY_LINE_CHART_SINGLE_POINT_DOMAIN_PADDING_MS,
+  ];
 }
 
 /**

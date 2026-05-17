@@ -343,30 +343,6 @@ export function getPortfolioPositionIsinPlaceholder(assetType: string) {
   return 'LU1681043599';
 }
 
-/**
- * Returns the empty metadata message for position types without extra fields.
- *
- * @param assetType Raw position asset type.
- * @returns Type-aware empty metadata message.
- */
-export function getPortfolioPositionEmptyMetadataMessage(assetType: string) {
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf
-  ) {
-    return "Aucun champ complémentaire n'est nécessaire. Le symbole et l'ISIN suffisent généralement pour identifier la ligne.";
-  }
-
-  if (
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash ||
-    assetType === PORTFOLIO_POSITION_ASSET_TYPES.other
-  ) {
-    return "Aucun champ complémentaire n'est nécessaire. Utilisez le nom pour préciser ce que cette ligne représente dans votre suivi.";
-  }
-
-  return null;
-}
-
 function isPortfolioPositionAssetType(
   value: string,
 ): value is PortfolioPositionAssetType {

@@ -5,12 +5,15 @@
  * portfolio valuation snapshots on one account detail page.
  */
 
+import { revalidatePath } from 'next/cache';
+
 import {
   actionErrorState,
   actionIdleState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
   deletePrismaPortfolioValuationSnapshot,
@@ -96,6 +99,8 @@ export async function createPortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
+  revalidateValuationMutationPaths(parsedFormData.data.accountId);
+
   return actionSuccessState({
     focusField: null,
     message:
@@ -143,6 +148,8 @@ export async function updatePortfolioValuationSnapshotAction(
   if (!result.ok) {
     return getPortfolioValuationServiceErrorState(result.code);
   }
+
+  revalidateValuationMutationPaths(parsedFormData.data.accountId);
 
   return actionSuccessState({
     focusField: null,
@@ -204,10 +211,23 @@ export async function deletePortfolioValuationSnapshotAction(
     });
   }
 
+  revalidateValuationMutationPaths(accountId);
+
   return actionSuccessState({
     deletedSnapshotId: snapshotId,
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
   });
+}
+
+/**
+ * Revalidates account pages that display valuation-derived totals and charts.
+ *
+ * @param accountId Account whose valuation history changed.
+ */
+function revalidateValuationMutationPaths(accountId: string) {
+  revalidatePath(getAccountRoute(accountId));
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(APP_ROUTES.accounts);
 }
 
 /**

@@ -18,14 +18,12 @@ import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-a
 import { getExpectedPortfolioValuationPositionsAtDate } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
-  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
-import { AccountValuationChart } from './account-valuation-chart';
 import {
   formatCurrency,
   formatDate,
@@ -67,9 +65,6 @@ import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions'
 type ValuationHistorySectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
-  accountValuationTimelineError?: string | null | undefined;
-  accountValuationTimelineLoading?: boolean | undefined;
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -144,7 +139,6 @@ function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
  * Renders grouped valuation snapshots for desktop and mobile layouts.
  *
  * @param accountId Account identifier used by valuation actions.
- * @param accountValuationTimeline Dated account-value points for the chart.
  * @param currency Account currency code.
  * @param positions Positions available for valuation creation.
  * @param readOnly Whether mutation controls should be hidden.
@@ -154,9 +148,6 @@ function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
 function ValuationHistorySectionView({
   accountId,
   accountKind,
-  accountValuationTimeline,
-  accountValuationTimelineError,
-  accountValuationTimelineLoading = false,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -260,14 +251,6 @@ function ValuationHistorySectionView({
     <section className="space-y-4">
       {showsValuationHistory ? (
         <div className="space-y-8">
-          <AccountValuationChart
-            accountKind={accountKind}
-            currency={currency}
-            timeline={accountValuationTimeline}
-            timelineError={accountValuationTimelineError}
-            timelineLoading={accountValuationTimelineLoading}
-          />
-
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-white">
               Historique des valorisations

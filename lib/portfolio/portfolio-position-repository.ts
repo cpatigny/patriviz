@@ -5,13 +5,20 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountKind,
+  PortfolioPositionAssetType,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
-import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
+import {
+  canCreateManualPortfolioPosition,
+  isSingleBalancePortfolioAccountKind,
+} from './portfolio-account-behavior';
 
 import {
   type PersistPortfolioPositionMutationScope,
@@ -80,6 +87,51 @@ export async function listPrismaPortfolioPositionsByProfileId(
     ...mapPortfolioPositionRecord(position),
     portfolioAccountId: position.portfolioAccountId,
   }));
+}
+
+/**
+ * Counts active position shells owned by one profile across active accounts.
+ *
+ * @param profileId Identifier of the profile whose setup progress is counted.
+ * @returns Number of non-archived positions on active accounts.
+ */
+export async function countPrismaActivePortfolioPositionsByProfileId(
+  profileId: string,
+): Promise<number> {
+  return prisma.portfolioPosition.count({
+    where: {
+      isArchived: false,
+      portfolioAccount: {
+        ...getActivePortfolioAccountOwnershipFilter(profileId),
+      },
+    },
+  });
+}
+
+/**
+ * Creates the default balance shell used by single-balance account kinds.
+ *
+ * @param transaction Prisma transaction client from the parent account
+ * creation mutation.
+ * @param input Newly created account id and kind.
+ * @returns Resolves once the default balance position has been persisted.
+ */
+export async function createPrismaDefaultSingleBalancePortfolioPositionInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    accountId: string;
+    accountKind: PortfolioAccountKind;
+  },
+): Promise<void> {
+  await transaction.portfolioPosition.create({
+    data: {
+      assetType: getDefaultSingleBalancePositionAssetType(input.accountKind),
+      isArchived: false,
+      label: 'Solde',
+      portfolioAccountId: input.accountId,
+    },
+    select: { id: true },
+  });
 }
 
 /**
@@ -675,4 +727,14 @@ function mapPortfolioPositionRecord(
     scpiSharePrice: position.scpiSharePrice?.toString() ?? null,
     scpiWithdrawalPrice: position.scpiWithdrawalPrice?.toString() ?? null,
   };
+}
+
+function getDefaultSingleBalancePositionAssetType(
+  accountKind: PortfolioAccountKind,
+): PortfolioPositionAssetType {
+  if (!canCreateManualPortfolioPosition(accountKind)) {
+    return PORTFOLIO_POSITION_ASSET_TYPES.cash;
+  }
+
+  return PORTFOLIO_POSITION_ASSET_TYPES.other;
 }

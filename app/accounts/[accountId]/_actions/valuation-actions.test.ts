@@ -60,7 +60,7 @@ type DeletePrismaPortfolioValuationSnapshotMock = (input: {
   snapshotId: string;
 }) => Promise<boolean>;
 
-type RefreshMock = () => void;
+type RevalidatePathMock = (path: string) => void;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -74,7 +74,7 @@ const updatePrismaPortfolioValuationSnapshotMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioValuationSnapshotMock>;
 const deletePrismaPortfolioValuationSnapshotMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioValuationSnapshotMock>;
-const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
+const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -97,7 +97,7 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('next/cache', () => ({
-  refresh: refreshMock,
+  revalidatePath: revalidatePathMock,
 }));
 
 describe('portfolio valuation actions', () => {
@@ -119,7 +119,7 @@ describe('portfolio valuation actions', () => {
     upsertPrismaPortfolioValuationSnapshotsMock.mockReset();
     updatePrismaPortfolioValuationSnapshotMock.mockReset();
     deletePrismaPortfolioValuationSnapshotMock.mockReset();
-    refreshMock.mockReset();
+    revalidatePathMock.mockReset();
   });
 
   it('returns a schema validation error when no valuation value is filled', async () => {
@@ -225,7 +225,9 @@ describe('portfolio valuation actions', () => {
         value: '1250.50',
       },
     ]);
-    expect(refreshMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('blocks creating valuation snapshots for an archived account', async () => {
@@ -311,7 +313,9 @@ describe('portfolio valuation actions', () => {
       valuedAt: new Date('2026-01-15T00:00:00.000Z'),
       value: '650.25',
     });
-    expect(refreshMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('returns merged valuation ids when an update replaces another same-day snapshot', async () => {
@@ -446,6 +450,9 @@ describe('portfolio valuation actions', () => {
       valuedAt: new Date('2025-12-31T00:00:00.000Z'),
       value: '5675',
     });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('blocks editing a valuation snapshot for an archived account', async () => {
@@ -509,7 +516,9 @@ describe('portfolio valuation actions', () => {
       profileId: 'profile-1',
       snapshotId: 'snapshot-1',
     });
-    expect(refreshMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('returns an error when scoped valuation deletion no longer matches', async () => {
@@ -602,6 +611,9 @@ describe('portfolio valuation actions', () => {
       profileId: 'profile-1',
       snapshotId: 'snapshot-1',
     });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
+    expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
   it('blocks deleting a valuation snapshot for an archived account', async () => {

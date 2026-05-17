@@ -1,5 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
@@ -82,5 +82,29 @@ describe('AddPortfolioAccountForm', () => {
     expect(container.querySelector('input[name="openedAt"]')).toHaveValue(
       '2021-04-12',
     );
+  });
+
+  it('passes the success state to callers after account creation', async () => {
+    const onSuccess = jest.fn();
+    const action = async (): Promise<PortfolioAccountFormState> => ({
+      accountId: 'account-created',
+      focusField: null,
+      message: 'Compte ajouté.',
+      nameError: null,
+      openedAtError: null,
+      status: 'success',
+    });
+
+    const { container } = render(
+      <AddPortfolioAccountForm action={action} onSuccess={onSuccess} />,
+    );
+
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledWith(
+        expect.objectContaining({ accountId: 'account-created' }),
+      );
+    });
   });
 });
