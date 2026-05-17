@@ -514,6 +514,10 @@ export async function updatePortfolioValuationSnapshot(
  * and carried-forward position values.
  * @param positions Optional tracked-position set used to report per-date
  * valuation coverage even when a position has no snapshot on that date.
+ * @param accountKind Account kind used to infer valuation coverage from dated
+ * holdings.
+ * @param options Timeline calculation options. Disable valuation coverage in
+ * server-only summary contexts that never render completeness warnings.
  * @returns Timeline points sorted newest first.
  */
 export function calculatePortfolioAccountValuationTimeline(
@@ -521,11 +525,13 @@ export function calculatePortfolioAccountValuationTimeline(
   snapshots: readonly PortfolioValuationSnapshotSummary[],
   positions: readonly PortfolioPositionSummary[] = [],
   accountKind?: PortfolioAccountKind,
+  options: { includeValuationCoverage?: boolean } = {},
 ): PortfolioAccountValuationTimelinePoint[] {
   if (snapshots.length === 0) {
     return [];
   }
 
+  const includeValuationCoverage = options.includeValuationCoverage ?? true;
   const sortedSnapshots = [...snapshots].sort(compareSnapshotsAscending);
   const sortedTransactions = [...transactions].sort(
     compareTransactionsAscending,
@@ -571,16 +577,18 @@ export function calculatePortfolioAccountValuationTimeline(
     const positionValueTotal = sumMoneyAmounts(
       carriedSnapshots.map((snapshot) => snapshot.value),
     );
-    const valuationCoverage = getTimelinePointValuationCoverage(
-      getExpectedValuationPositionIdsForDay(
-        accountKind,
-        positions,
-        sortedTransactions,
-        sortedSnapshots,
-        valuedAtKey,
-      ),
-      datedSnapshots,
-    );
+    const valuationCoverage = includeValuationCoverage
+      ? getTimelinePointValuationCoverage(
+          getExpectedValuationPositionIdsForDay(
+            accountKind,
+            positions,
+            sortedTransactions,
+            sortedSnapshots,
+            valuedAtKey,
+          ),
+          datedSnapshots,
+        )
+      : getSkippedTimelinePointValuationCoverage();
 
     timeline.push({
       valuedAt,
@@ -598,6 +606,14 @@ export function calculatePortfolioAccountValuationTimeline(
   }
 
   return timeline.reverse();
+}
+
+function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCoverage {
+  return {
+    isComplete: true,
+    totalPositionsCount: 0,
+    valuedPositionsCount: 0,
+  };
 }
 
 function applyTransactionToCashBalance(

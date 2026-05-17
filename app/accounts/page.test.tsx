@@ -14,6 +14,12 @@ const listPrismaPortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
@@ -92,9 +98,15 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
   listPrismaPortfolioCalculationTransactionsByProfileId:
     listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+  listPrismaPortfolioDashboardTransactionAggregatesByProfileId:
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId:
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
+  listPrismaLatestActivePortfolioPositionValuationsByProfileId:
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId:
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
 }));
@@ -140,6 +152,15 @@ describe('AccountsPage', () => {
     );
     listPrismaPortfolioPositionsByProfileIdMock.mockResolvedValue([]);
     listPrismaPortfolioCalculationTransactionsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
       [],
     );
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
@@ -248,6 +269,32 @@ describe('AccountsPage', () => {
           id: 'valuation-1',
           portfolioAccountId: 'account-pea',
           portfolioPositionId: 'position-1',
+        },
+      ],
+    );
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        {
+          accountId: 'account-pea',
+          cashBalance: '500.00',
+        },
+      ],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          accountId: 'account-pea',
+          latestValuedAt: new Date('2026-05-02T00:00:00.000Z'),
+          positionValueTotal: '12000.00',
+        },
+      ],
+    );
+    listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
+      [
+        {
+          portfolioPositionId: 'position-1',
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+          value: '12000.00',
         },
       ],
     );

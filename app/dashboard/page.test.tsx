@@ -360,10 +360,14 @@ describe('DashboardPage', () => {
     );
     expect(
       calculatePortfolioAccountValuationTimelineMock,
-    ).toHaveBeenNthCalledWith(1, [], [snapshot], [position], 'PEA');
+    ).toHaveBeenNthCalledWith(1, [], [snapshot], [position], 'PEA', {
+      includeValuationCoverage: false,
+    });
     expect(
       calculatePortfolioAccountValuationTimelineMock,
-    ).toHaveBeenNthCalledWith(2, [transaction], [], [], 'BROKERAGE');
+    ).toHaveBeenNthCalledWith(2, [transaction], [], [], 'BROKERAGE', {
+      includeValuationCoverage: false,
+    });
     expect(calculatePortfolioWealthValuationTimelineMock).toHaveBeenCalledWith([
       expect.objectContaining({
         accountId: 'account-1',

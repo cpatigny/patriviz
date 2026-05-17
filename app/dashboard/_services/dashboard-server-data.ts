@@ -216,6 +216,7 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
         valuationSnapshots,
         positions,
         account.kind,
+        { includeValuationCoverage: false },
       ),
       transactions,
       valuationSnapshots,

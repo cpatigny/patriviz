@@ -11,13 +11,26 @@ import {
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
-import { listPrismaPortfolioPositionsByProfileId } from '@/lib/portfolio/portfolio-position-repository';
-import { listPrismaPortfolioCalculationTransactionsByProfileId } from '@/lib/portfolio/portfolio-transaction-repository';
-import { listPrismaPortfolioCalculationValuationSnapshotsByProfileId } from '@/lib/portfolio/portfolio-valuation-repository';
+import {
+  listPrismaPortfolioPositionsByProfileId,
+  type PortfolioPositionSummaryWithAccountId,
+} from '@/lib/portfolio/portfolio-position-repository';
+import {
+  listPrismaPortfolioCalculationTransactionsByProfileId,
+  listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
+} from '@/lib/portfolio/portfolio-transaction-repository';
+import {
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
+  listPrismaLatestActivePortfolioPositionValuationsByProfileId,
+  listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
+} from '@/lib/portfolio/portfolio-valuation-repository';
+import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountCategory,
   PortfolioAccountSummary,
+  PortfolioPositionLatestValuationSummary,
+  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
@@ -38,6 +51,22 @@ export type PortfolioAccountCardMetrics = {
 export type PortfolioAccountGroup = {
   accounts: PortfolioAccountSummary[];
   category: PortfolioAccountCategory;
+};
+
+type AccountCardMetricRecords = {
+  latestTotalValue?: string | null;
+  latestValuedAt?: Date | null;
+  positions: Awaited<
+    ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
+  >;
+  transactions: Awaited<
+    ReturnType<typeof listPrismaPortfolioCalculationTransactionsByProfileId>
+  >;
+  valuationSnapshots: Awaited<
+    ReturnType<
+      typeof listPrismaPortfolioCalculationValuationSnapshotsByProfileId
+    >
+  >;
 };
 
 type LoadAccountsListServerDataInput = {
@@ -128,6 +157,78 @@ async function getAccountCardMetrics(
   profileId: string,
   accounts: readonly PortfolioAccountSummary[],
 ) {
+  if (!accounts.some((account) => account.isArchived)) {
+    return getActiveAccountCardMetrics(profileId, accounts);
+  }
+
+  return getLegacyAccountCardMetrics(profileId, accounts);
+}
+
+async function getActiveAccountCardMetrics(
+  profileId: string,
+  accounts: readonly PortfolioAccountSummary[],
+) {
+  const [
+    positions,
+    transactions,
+    transactionAggregates,
+    latestAccountValuations,
+    latestPositionValuations,
+  ] = await Promise.all([
+    listPrismaPortfolioPositionsByProfileId(profileId),
+    listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
+    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
+    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
+  ]);
+  const positionsByAccountId = groupRecordsByAccountId(positions);
+  const transactionsByAccountId = groupRecordsByAccountId(transactions);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((aggregate) => [aggregate.accountId, aggregate]),
+  );
+  const latestAccountValuationsByAccountId = new Map(
+    latestAccountValuations.map((valuation) => [
+      valuation.accountId,
+      valuation,
+    ]),
+  );
+  const latestValuationSnapshotsByAccountId =
+    groupLatestValuationSnapshotsByAccountId(
+      positions,
+      latestPositionValuations,
+    );
+
+  return new Map(
+    accounts.map((account) => {
+      const aggregate = transactionAggregatesByAccountId.get(account.id);
+      const latestAccountValuation = latestAccountValuationsByAccountId.get(
+        account.id,
+      );
+
+      return [
+        account.id,
+        createAccountCardMetrics(account, {
+          latestTotalValue: latestAccountValuation
+            ? addMoneyAmounts(
+                latestAccountValuation.positionValueTotal,
+                aggregate?.cashBalance ?? '0.00',
+              )
+            : null,
+          latestValuedAt: latestAccountValuation?.latestValuedAt ?? null,
+          positions: positionsByAccountId.get(account.id) ?? [],
+          transactions: transactionsByAccountId.get(account.id) ?? [],
+          valuationSnapshots:
+            latestValuationSnapshotsByAccountId.get(account.id) ?? [],
+        }),
+      ];
+    }),
+  );
+}
+
+async function getLegacyAccountCardMetrics(
+  profileId: string,
+  accounts: readonly PortfolioAccountSummary[],
+) {
   const [positions, transactions, valuationSnapshots] = await Promise.all([
     listPrismaPortfolioPositionsByProfileId(profileId),
     listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
@@ -152,51 +253,123 @@ async function getAccountCardMetrics(
 
 function createAccountCardMetrics(
   account: PortfolioAccountSummary,
-  records: {
-    positions: Awaited<
-      ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
-    >;
-    transactions: Awaited<
-      ReturnType<typeof listPrismaPortfolioCalculationTransactionsByProfileId>
-    >;
-    valuationSnapshots: Awaited<
-      ReturnType<
-        typeof listPrismaPortfolioCalculationValuationSnapshotsByProfileId
-      >
-    >;
-  },
+  records: AccountCardMetricRecords,
 ): PortfolioAccountCardMetrics {
   const accountPositions = records.positions.filter(
     (position) => !position.isArchived,
   );
-  const activePositionIds = new Set(
-    accountPositions.map((position) => position.id),
-  );
-  const accountValuationSnapshots = records.valuationSnapshots.filter(
-    (snapshot) => activePositionIds.has(snapshot.portfolioPositionId),
-  );
-  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
-    records.transactions,
-    accountValuationSnapshots,
+  const latestAccountValuation = resolveAccountCardLatestValuation(
+    account,
+    records,
     accountPositions,
-    account.kind,
-  )[0];
+  );
   const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
     {
       accountKind: account.kind,
       accountName: account.name,
       positions: accountPositions,
       transactions: records.transactions,
-      valuationSnapshots: accountValuationSnapshots,
+      valuationSnapshots: getActivePositionValuationSnapshots(
+        records.valuationSnapshots,
+        accountPositions,
+      ),
     },
   ]);
 
   return {
-    latestTotalValue: latestAccountValuation?.totalValue ?? null,
-    latestValuedAt: latestAccountValuation?.valuedAt ?? null,
+    latestTotalValue: latestAccountValuation.totalValue,
+    latestValuedAt: latestAccountValuation.valuedAt,
     unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
     unrealizedGainLossRate: unrealizedGainLoss?.rate ?? null,
   };
+}
+
+function resolveAccountCardLatestValuation(
+  account: PortfolioAccountSummary,
+  records: AccountCardMetricRecords,
+  accountPositions: Awaited<
+    ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
+  >,
+) {
+  if (
+    records.latestTotalValue !== undefined &&
+    records.latestValuedAt !== undefined
+  ) {
+    return {
+      totalValue: records.latestTotalValue ?? null,
+      valuedAt: records.latestValuedAt ?? null,
+    };
+  }
+
+  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
+    records.transactions,
+    getActivePositionValuationSnapshots(
+      records.valuationSnapshots,
+      accountPositions,
+    ),
+    accountPositions,
+    account.kind,
+    { includeValuationCoverage: false },
+  )[0];
+
+  return {
+    totalValue: latestAccountValuation?.totalValue ?? null,
+    valuedAt: latestAccountValuation?.valuedAt ?? null,
+  };
+}
+
+function getActivePositionValuationSnapshots(
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[],
+  activePositions: Awaited<
+    ReturnType<typeof listPrismaPortfolioPositionsByProfileId>
+  >,
+) {
+  const activePositionIds = new Set(
+    activePositions.map((position) => position.id),
+  );
+
+  return valuationSnapshots.filter((snapshot) =>
+    activePositionIds.has(snapshot.portfolioPositionId),
+  );
+}
+
+function groupLatestValuationSnapshotsByAccountId(
+  positions: readonly PortfolioPositionSummaryWithAccountId[],
+  latestValuations: readonly PortfolioPositionLatestValuationSummary[],
+) {
+  const activePositionsById = new Map(
+    positions
+      .filter((position) => !position.isArchived)
+      .map((position) => [position.id, position]),
+  );
+
+  return groupRecordsByAccountId(
+    latestValuations.flatMap((valuation) => {
+      const position = activePositionsById.get(valuation.portfolioPositionId);
+
+      if (!position) {
+        return [];
+      }
+
+      return [
+        {
+          createdAt: valuation.valuedAt,
+          id: `latest-${valuation.portfolioPositionId}`,
+          portfolioAccountId: position.portfolioAccountId,
+          portfolioPositionId: valuation.portfolioPositionId,
+          positionAssetType: position.assetType,
+          positionLabel: position.label,
+          positionSymbol: position.symbol,
+          source: 'MANUAL',
+          updatedAt: valuation.valuedAt,
+          valuedAt: valuation.valuedAt,
+          value: valuation.value,
+        } satisfies PortfolioValuationSnapshotSummary & {
+          portfolioAccountId: string;
+        },
+      ];
+    }),
+  );
 }
 
 function groupRecordsByAccountId<
