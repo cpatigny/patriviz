@@ -10,6 +10,7 @@ import type {
 import {
   calculatePortfolioAnnualPerformance,
   calculatePortfolioPositionAnnualPerformance,
+  selectPortfolioAnnualPerformanceInput,
 } from './portfolio-annual-performance';
 import {
   calculatePortfolioEstimatedGainLoss,
@@ -1165,6 +1166,66 @@ describe('portfolio performance', () => {
       usesCarriedStartValue: false,
       year: 2025,
     });
+  });
+
+  it('selects compact annual performance inputs without changing annual results', () => {
+    const timeline = [
+      createTimelinePoint('2025-01-01', '10000.00'),
+      createTimelinePoint('2025-03-31', '11200.00'),
+      createTimelinePoint('2025-06-30', '11600.00'),
+      createTimelinePoint('2025-09-30', '11100.00'),
+      createTimelinePoint('2025-12-31', '11655.00'),
+    ];
+    const transactions = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2025-03-31T00:00:00.000Z'),
+        id: 'deposit',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        portfolioPositionId: null,
+      }),
+      createTransaction({
+        amount: '500.00',
+        executedAt: new Date('2025-09-30T00:00:00.000Z'),
+        id: 'withdrawal',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+        portfolioPositionId: null,
+      }),
+      createTransaction({
+        amount: '300.00',
+        executedAt: new Date('2025-10-15T00:00:00.000Z'),
+        id: 'buy',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-a',
+      }),
+    ];
+    const options = { asOf: new Date('2026-05-16T00:00:00.000Z') };
+    const annualInput = selectPortfolioAnnualPerformanceInput(
+      timeline,
+      transactions,
+      options,
+    );
+
+    expect(
+      annualInput.timeline.map((point) => point.valuedAt.toISOString()),
+    ).toEqual(['2025-01-01T00:00:00.000Z', '2025-12-31T00:00:00.000Z']);
+    expect(
+      annualInput.transactions.map((transaction) => transaction.kind),
+    ).toEqual([
+      PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+      PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+    ]);
+    expect(
+      calculatePortfolioAnnualPerformance(
+        annualInput.timeline,
+        annualInput.transactions,
+        options,
+      ).map(toAnnualRowSnapshot),
+    ).toEqual(
+      calculatePortfolioAnnualPerformance(timeline, transactions, options).map(
+        toAnnualRowSnapshot,
+      ),
+    );
   });
 
   it('carries the latest value before January first as the annual start value', () => {

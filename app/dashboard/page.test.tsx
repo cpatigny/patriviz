@@ -20,6 +20,15 @@ const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioWealthValuationTimelineMock = jest.fn();
 const calculateCurrentPortfolioWealthValueMock = jest.fn();
 const calculatePortfolioAnnualPerformanceMock = jest.fn();
+const selectPortfolioAnnualPerformanceInputMock = jest.fn<
+  (
+    timeline: unknown[],
+    transactions: unknown[],
+  ) => {
+    timeline: unknown[];
+    transactions: unknown[];
+  }
+>();
 const calculatePortfolioInvestmentValueTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
 const mockIncomeAndFeesCard = jest.fn<(props: unknown) => null>(() => null);
@@ -94,6 +103,8 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
 
 jest.mock('@/lib/portfolio/portfolio-annual-performance', () => ({
   calculatePortfolioAnnualPerformance: calculatePortfolioAnnualPerformanceMock,
+  selectPortfolioAnnualPerformanceInput:
+    selectPortfolioAnnualPerformanceInputMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
@@ -189,6 +200,9 @@ describe('DashboardPage', () => {
     calculatePortfolioWealthValuationTimelineMock.mockReturnValue([]);
     calculateCurrentPortfolioWealthValueMock.mockReturnValue(null);
     calculatePortfolioAnnualPerformanceMock.mockReturnValue([]);
+    selectPortfolioAnnualPerformanceInputMock.mockImplementation(
+      (timeline, transactions) => ({ timeline, transactions }),
+    );
     calculatePortfolioInvestmentValueTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
     listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(

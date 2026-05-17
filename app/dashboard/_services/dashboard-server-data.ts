@@ -12,7 +12,10 @@ import {
 } from '@/lib/constants/portfolio';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
-import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
+import {
+  calculatePortfolioAnnualPerformance,
+  selectPortfolioAnnualPerformanceInput,
+} from '@/lib/portfolio/portfolio-annual-performance';
 import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
@@ -290,10 +293,22 @@ function createDashboardAnnualPerformanceRows(
   wealthTimeline: Parameters<typeof calculatePortfolioAnnualPerformance>[0],
   transactions: Parameters<typeof calculatePortfolioAnnualPerformance>[1],
 ) {
-  return serializeAnnualPerformanceSectionRows(
-    calculatePortfolioAnnualPerformance(wealthTimeline, transactions, {
+  const annualPerformanceInput = selectPortfolioAnnualPerformanceInput(
+    wealthTimeline,
+    transactions,
+    {
       scope: 'portfolio',
-    }),
+    },
+  );
+
+  return serializeAnnualPerformanceSectionRows(
+    calculatePortfolioAnnualPerformance(
+      annualPerformanceInput.timeline,
+      annualPerformanceInput.transactions,
+      {
+        scope: 'portfolio',
+      },
+    ),
   );
 }
 

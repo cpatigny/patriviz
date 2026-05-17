@@ -47,6 +47,17 @@ export type PortfolioAnnualPerformanceTimelinePoint = {
   valuedAt: Date;
 };
 
+/**
+ * Compact annual-performance input containing only boundary valuation anchors
+ * and external cash flows that can affect the returned calendar-year rows.
+ */
+export type PortfolioAnnualPerformanceInput = {
+  timeline: PortfolioAnnualPerformanceTimelinePoint[];
+  transactions: Array<
+    Pick<PortfolioTransactionSummary, 'amount' | 'executedAt' | 'kind'>
+  >;
+};
+
 type PortfolioAnnualPerformanceOptions = {
   asOf?: Date;
   flowKindResolver?: PortfolioAnnualPerformanceFlowKindResolver;
@@ -104,6 +115,83 @@ export function calculatePortfolioAnnualPerformance(
       ),
     )
     .reverse();
+}
+
+/**
+ * Shapes a full timeline and ledger down to the boundary valuation anchors and
+ * external cash flows needed by annual performance calculations.
+ *
+ * @param timeline Dated total-value points sorted in any order.
+ * @param transactions Cash and position transaction rows for the same scope.
+ * @param options Calculation date and scope metadata.
+ * @returns Minimal annual-performance input preserving the existing rules.
+ */
+export function selectPortfolioAnnualPerformanceInput(
+  timeline: readonly PortfolioAnnualPerformanceTimelinePoint[],
+  transactions: readonly Pick<
+    PortfolioTransactionSummary,
+    'amount' | 'executedAt' | 'kind'
+  >[],
+  options: PortfolioAnnualPerformanceOptions = {},
+): PortfolioAnnualPerformanceInput {
+  const asOf = options.asOf ?? new Date();
+  const flowKindResolver =
+    options.flowKindResolver ?? getAccountAnnualPerformanceFlowKind;
+  const sortedTimeline = [...timeline].sort(compareTimelinePointsAscending);
+  const years = getAnnualPerformanceYears(sortedTimeline, transactions, asOf);
+  const currentYear = asOf.getUTCFullYear();
+  const periods = years.map((year) => ({
+    endKey: year === currentYear ? getDayKey(asOf) : `${year}-12-31`,
+    startKey: `${year}-01-01`,
+    year,
+  }));
+  const selectedTimelineByDate = new Map<
+    string,
+    PortfolioAnnualPerformanceTimelinePoint
+  >();
+  const selectedTransactions = transactions.filter((transaction) => {
+    if (!flowKindResolver(transaction)) {
+      return false;
+    }
+
+    return periods.some((period) =>
+      isTransactionInAnnualPerformancePeriod(
+        transaction,
+        period.startKey,
+        period.endKey,
+      ),
+    );
+  });
+
+  for (const period of periods) {
+    const startAnchor = findAnnualPerformanceAnchor(
+      sortedTimeline,
+      period.startKey,
+    );
+    const endAnchor = findAnnualPerformanceAnchor(
+      sortedTimeline,
+      period.endKey,
+    );
+
+    if (startAnchor) {
+      selectedTimelineByDate.set(
+        getDayKey(startAnchor.point.valuedAt),
+        startAnchor.point,
+      );
+    }
+
+    if (endAnchor) {
+      selectedTimelineByDate.set(
+        getDayKey(endAnchor.point.valuedAt),
+        endAnchor.point,
+      );
+    }
+  }
+
+  return {
+    timeline: [...selectedTimelineByDate.values()],
+    transactions: selectedTransactions,
+  };
 }
 
 /**
