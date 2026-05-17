@@ -10,7 +10,15 @@ describe('heavy portfolio seed plan', () => {
       positions: 300,
       taxLots: 2000,
       transactions: 50000,
+      valuationMonths: 120,
       valuationSnapshots: 20000,
     });
+  });
+
+  it('keeps valuation history within a realistic ten-year monthly window', async () => {
+    const { buildHeavyPortfolioPlan } =
+      await import('./seed-heavy-portfolio-profile.mjs');
+
+    expect(buildHeavyPortfolioPlan().valuationMonths).toBe(120);
   });
 });

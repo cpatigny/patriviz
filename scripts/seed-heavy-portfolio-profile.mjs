@@ -22,6 +22,7 @@ const HEAVY_PORTFOLIO_COUNTS = {
   taxLots: 2000,
   transactions: 50000,
   valuationSnapshots: 20000,
+  valuationMonths: 120,
 };
 const ACCOUNT_KINDS = [
   'PEA',
@@ -245,18 +246,23 @@ function createHeavyTransactions(accounts, positions) {
 function createHeavyValuationSnapshots(positions) {
   const rows = [];
 
-  for (const [positionIndex, position] of positions.entries()) {
-    for (
-      let index = 0;
-      rows.length < HEAVY_PORTFOLIO_COUNTS.valuationSnapshots;
-      index += 1
-    ) {
+  for (
+    let monthIndex = 0;
+    monthIndex < HEAVY_PORTFOLIO_COUNTS.valuationMonths &&
+    rows.length < HEAVY_PORTFOLIO_COUNTS.valuationSnapshots;
+    monthIndex += 1
+  ) {
+    for (const [positionIndex, position] of positions.entries()) {
+      if (rows.length >= HEAVY_PORTFOLIO_COUNTS.valuationSnapshots) {
+        break;
+      }
+
       rows.push({
         id: randomUUID(),
         portfolioPositionId: position.id,
         source: 'MANUAL',
-        value: String(1000 + positionIndex * 7 + index * 12),
-        valuedAt: getHeavyMonthEndDate(index),
+        value: String(1000 + positionIndex * 7 + monthIndex * 12),
+        valuedAt: getHeavyMonthEndDate(monthIndex),
       });
     }
   }
