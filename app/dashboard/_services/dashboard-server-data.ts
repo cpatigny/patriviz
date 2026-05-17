@@ -109,16 +109,13 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   );
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
-  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline, {
-    threshold: 60,
-  });
   const positions = getDashboardPositions(accountAnalytics);
   const latestValuationSnapshots =
     getDashboardLatestValuationSnapshots(accountAnalytics);
   const accountAllocation =
-    createDashboardAccountAllocationData(chartWealthTimeline);
+    createDashboardAccountAllocationData(wealthTimeline);
   const accountTypeAllocation =
-    createDashboardAccountTypeAllocationData(chartWealthTimeline);
+    createDashboardAccountTypeAllocationData(wealthTimeline);
   const assetTypeAllocation = createDashboardAssetTypeAllocationData(
     positions,
     latestValuationSnapshots,
@@ -153,7 +150,6 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
-    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
 }
 
@@ -170,6 +166,9 @@ export async function loadDashboardSecondaryServerData(
   const dataSources = await loadDashboardDataSources(profile.id);
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline, {
+    threshold: 60,
+  });
   const transactions = getDashboardTransactions(accountAnalytics);
   const annualPerformanceRows = createDashboardAnnualPerformanceRows(
     wealthTimeline,
@@ -180,6 +179,7 @@ export async function loadDashboardSecondaryServerData(
   return {
     annualPerformanceRows,
     investmentValueTimeline: chartSummary.investmentValueTimeline,
+    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
 }
 

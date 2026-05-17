@@ -16,6 +16,7 @@ import {
   type DashboardSecondaryDataActionResult,
 } from '../_actions/dashboard-secondary-actions';
 import { InvestmentValueChart } from './investment-value-chart';
+import { WealthEvolutionChart } from './wealth-evolution-chart';
 
 type DashboardDeferredSectionsProps = {
   currency: string;
@@ -57,6 +58,10 @@ export function DashboardDeferredSections({
 
   return (
     <>
+      <WealthEvolutionChart
+        currency={currency}
+        timeline={result.data.wealthTimeline}
+      />
       <InvestmentValueChart
         currency={currency}
         timeline={result.data.investmentValueTimeline}
@@ -73,6 +78,16 @@ export function DashboardDeferredSections({
 function DashboardDeferredSectionsLoading({ currency }: { currency: string }) {
   return (
     <>
+      <Card className="px-5 py-5 sm:px-6">
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <CardLabel size="md">Évolution du patrimoine</CardLabel>
+            <Skeleton className="h-8 w-44" />
+            <Skeleton className="h-4 w-full max-w-md" />
+          </div>
+          <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+        </div>
+      </Card>
       <Card className="px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">

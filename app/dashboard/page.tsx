@@ -23,7 +23,6 @@ import { DashboardKpiDetailsCard } from './_components/dashboard-kpi-details-car
 import { IncomeAndFeesCard } from './_components/income-and-fees-card';
 import { NetCashContributionsCard } from './_components/net-cash-contributions-card';
 import { UnrealizedGainLossCard } from './_components/unrealized-gain-loss-card';
-import { WealthEvolutionChart } from './_components/wealth-evolution-chart';
 import { loadDashboardServerData } from './_services/dashboard-server-data';
 
 export default async function DashboardPage() {
@@ -114,10 +113,6 @@ export default async function DashboardPage() {
           />
         </section>
 
-        <WealthEvolutionChart
-          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          timeline={dashboardData.wealthTimeline}
-        />
         <DashboardDeferredSections
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
         />

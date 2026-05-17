@@ -5,6 +5,9 @@ const loadDashboardSecondaryDataActionMock = jest.fn();
 const mockInvestmentValueChart = jest.fn(() => (
   <div>Investi vs valeur chargé</div>
 ));
+const mockWealthEvolutionChart = jest.fn(() => (
+  <div>Évolution du patrimoine chargée</div>
+));
 const mockAnnualPerformanceSection = jest.fn(() => (
   <div>Performance annuelle chargée</div>
 ));
@@ -15,6 +18,10 @@ jest.mock('../_actions/dashboard-secondary-actions', () => ({
 
 jest.mock('./investment-value-chart', () => ({
   InvestmentValueChart: mockInvestmentValueChart,
+}));
+
+jest.mock('./wealth-evolution-chart', () => ({
+  WealthEvolutionChart: mockWealthEvolutionChart,
 }));
 
 jest.mock('@/components/portfolio/annual-performance-section', () => ({
@@ -35,6 +42,7 @@ describe('DashboardDeferredSections', () => {
 
     render(<DashboardDeferredSections currency="EUR" />);
 
+    expect(screen.getByText('Évolution du patrimoine')).not.toBeNull();
     expect(screen.getByText('Investi vs valeur')).not.toBeNull();
     expect(mockAnnualPerformanceSection).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -47,11 +55,12 @@ describe('DashboardDeferredSections', () => {
     );
   });
 
-  it('renders loaded chart and annual performance sections', async () => {
+  it('renders loaded charts and annual performance sections', async () => {
     loadDashboardSecondaryDataActionMock.mockResolvedValue({
       data: {
         annualPerformanceRows: [{ label: '2026', year: 2026 }],
         investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
+        wealthTimeline: [{ valuedAt: new Date('2026-01-01') }],
       },
       status: 'success',
     });
@@ -59,13 +68,20 @@ describe('DashboardDeferredSections', () => {
     render(<DashboardDeferredSections currency="EUR" />);
 
     await waitFor(() =>
-      expect(mockInvestmentValueChart).toHaveBeenCalledWith(
+      expect(mockWealthEvolutionChart).toHaveBeenCalledWith(
         expect.objectContaining({
           currency: 'EUR',
           timeline: [{ valuedAt: new Date('2026-01-01') }],
         }),
         undefined,
       ),
+    );
+    expect(mockInvestmentValueChart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'EUR',
+        timeline: [{ valuedAt: new Date('2026-01-01') }],
+      }),
+      undefined,
     );
     expect(mockAnnualPerformanceSection).toHaveBeenLastCalledWith(
       expect.objectContaining({
