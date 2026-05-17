@@ -126,6 +126,17 @@ npm run dev:clean-portfolio -- --email=you@example.com
 This deletes only portfolio accounts, positions, operations, and valuation
 snapshots for the selected profile. Auth, profile, and allowlist data are kept.
 
+To seed fake auth users for testing `/admin/accounts` pagination, use:
+
+```bash
+npm run dev:seed-admin-users -- --count=80 --replace
+```
+
+This creates deterministic `pagination-user-001@example.test` style users with
+matching profiles and no sessions or portfolio data. Every third fake user is
+allowlisted by default so the admin table shows mixed access states. Use
+`--allowed-every=4` to change that cadence.
+
 To seed a large local profile for production-readiness smoke checks, use:
 
 ```bash

@@ -16,6 +16,24 @@ export const ACCOUNT_ACCESS_STATES = {
 type AccountAccessState =
   (typeof ACCOUNT_ACCESS_STATES)[keyof typeof ACCOUNT_ACCESS_STATES];
 
+type AdminAccountRecord = {
+  id: string;
+  email: string | null;
+  name: string | null;
+  profile: Omit<
+    ProfileSummary,
+    'taxCapitalLossCarryforwardAmount' | 'taxCapitalLossCarryforwards'
+  > & {
+    taxCapitalLossCarryforwardAmount: { toString(): string } | null;
+    taxCapitalLossCarryforwards: Array<{
+      amount: { toString(): string };
+      notes: string | null;
+      taxYear: number;
+    }>;
+  };
+  role: UserRole;
+};
+
 export type AdminAccountEntry = {
   accessState: AccountAccessState;
   id: string;
@@ -24,6 +42,85 @@ export type AdminAccountEntry = {
   profile: ProfileSummary;
   role: UserRole;
 };
+
+export type AdminAccountPage = {
+  currentPage: number;
+  items: AdminAccountEntry[];
+  pageCount: number;
+  totalCount: number;
+};
+
+export type AdminAccountPageInput = {
+  currentPage: number;
+  pageSize: number;
+};
+
+/**
+ * Returns one page of persisted login identities with their linked Profile
+ * owner and current allowlist status.
+ *
+ * @param input Requested page and page size.
+ * @returns Admin-facing account rows and pagination metadata.
+ */
+export async function listAdminAccountPage(
+  input: AdminAccountPageInput,
+): Promise<AdminAccountPage> {
+  const pageSize = Math.max(input.pageSize, 1);
+  const totalCount = await prisma.user.count();
+  const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
+  const currentPage = Math.min(Math.max(input.currentPage, 1), pageCount);
+  const users = await prisma.user.findMany({
+    orderBy: [{ role: 'asc' }, { email: 'asc' }],
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      profile: {
+        select: {
+          id: true,
+          displayName: true,
+          taxCapitalLossCarryforwards: {
+            orderBy: { taxYear: 'asc' },
+            select: {
+              amount: true,
+              notes: true,
+              taxYear: true,
+            },
+          },
+          taxCapitalLossCarryforwardAmount: true,
+          taxCapitalLossCarryforwardTaxYear: true,
+          taxHouseholdStatus: true,
+          taxMarginalIncomeRate: true,
+        },
+      },
+    },
+    skip: (currentPage - 1) * pageSize,
+    take: pageSize,
+  });
+  const userEmails = users.flatMap((user) => (user.email ? [user.email] : []));
+  const allowlistedEmails =
+    userEmails.length > 0
+      ? await prisma.allowedUser.findMany({
+          select: {
+            email: true,
+          },
+          where: {
+            email: { in: userEmails },
+          },
+        })
+      : [];
+  const allowlistedEmailSet = new Set(
+    allowlistedEmails.map(({ email }) => email),
+  );
+
+  return {
+    currentPage,
+    items: users.map((user) => mapAdminAccountEntry(user, allowlistedEmailSet)),
+    pageCount,
+    totalCount,
+  };
+}
 
 /**
  * Returns persisted login identities with their linked Profile owner and
@@ -70,7 +167,14 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
     allowlistedEmails.map(({ email }) => email),
   );
 
-  return users.map((user) => ({
+  return users.map((user) => mapAdminAccountEntry(user, allowlistedEmailSet));
+}
+
+function mapAdminAccountEntry(
+  user: AdminAccountRecord,
+  allowlistedEmailSet: Set<string>,
+): AdminAccountEntry {
+  return {
     accessState: resolveAccessState(user.email, allowlistedEmailSet),
     email: user.email,
     id: user.id,
@@ -87,7 +191,7 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
         user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
     },
     role: user.role,
-  }));
+  };
 }
 
 /**

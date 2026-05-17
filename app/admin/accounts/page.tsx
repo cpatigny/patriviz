@@ -1,4 +1,5 @@
 import { Link2, ShieldCheck, UsersRound } from 'lucide-react';
+import Link from 'next/link';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -11,6 +12,12 @@ import {
 import { AdminTableCard } from '@/components/admin/admin-table-card';
 import { Badge } from '@/components/ui/badge';
 import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from '@/components/ui/pagination';
+import {
   Table,
   TableBody,
   TableCell,
@@ -21,10 +28,20 @@ import {
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import {
   ACCOUNT_ACCESS_STATES,
-  listAdminAccounts,
+  listAdminAccountPage,
 } from '@/lib/auth/accounts-admin-repository';
 import { ACCOUNT_ACCESS_LABELS } from '@/lib/constants/admin';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+const ADMIN_ACCOUNTS_PAGE_QUERY_PARAM = 'page';
+const ADMIN_ACCOUNTS_PAGE_SIZE = 20;
+
+type AdminAccountsPageProps = {
+  searchParams?: Promise<{
+    page?: string | string[];
+  }>;
+};
 
 function getAccessBadgeVariant(accessState: string) {
   switch (accessState) {
@@ -52,9 +69,18 @@ function getAccountRoleLabel(role: string) {
   return USER_ROLE_LABELS[role as keyof typeof USER_ROLE_LABELS];
 }
 
-export default async function AdminAccountsPage() {
-  const user = await requireAuthenticatedAdminAppUser();
-  const accounts = await listAdminAccounts();
+export default async function AdminAccountsPage({
+  searchParams = Promise.resolve({}),
+}: AdminAccountsPageProps) {
+  const [{ page }, user] = await Promise.all([
+    searchParams,
+    requireAuthenticatedAdminAppUser(),
+  ]);
+  const accountPage = await listAdminAccountPage({
+    currentPage: normalizeAdminAccountsPage(page),
+    pageSize: ADMIN_ACCOUNTS_PAGE_SIZE,
+  });
+  const accounts = accountPage.items;
 
   return (
     <AppShell user={user}>
@@ -73,7 +99,8 @@ export default async function AdminAccountsPage() {
           actions={
             <Badge>
               <UsersRound aria-hidden="true" className="h-3.5 w-3.5" />
-              {accounts.length} compte{accounts.length > 1 ? 's' : ''}
+              {accountPage.totalCount} compte
+              {accountPage.totalCount > 1 ? 's' : ''}
             </Badge>
           }
         >
@@ -199,7 +226,138 @@ export default async function AdminAccountsPage() {
             </>
           ) : null}
         </AdminTableCard>
+
+        <AdminAccountsPagination
+          currentPage={accountPage.currentPage}
+          pageCount={accountPage.pageCount}
+        />
       </AppPage>
     </AppShell>
   );
+}
+
+function AdminAccountsPagination({
+  currentPage,
+  pageCount,
+}: {
+  currentPage: number;
+  pageCount: number;
+}) {
+  const pages = getAdminAccountsPaginationPages(currentPage, pageCount);
+  let ellipsisCount = 0;
+
+  if (pageCount <= 1) {
+    return null;
+  }
+
+  return (
+    <Pagination>
+      <PaginationContent>
+        <PaginationItem>
+          <AdminAccountsPaginationLink
+            ariaLabel="Page précédente"
+            disabled={currentPage <= 1}
+            href={getAdminAccountsPageHref(currentPage - 1)}
+            text="Précédent"
+          />
+        </PaginationItem>
+        {pages.map((paginationPage) =>
+          paginationPage === 'ellipsis' ? (
+            <PaginationItem key={`ellipsis-${++ellipsisCount}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={paginationPage}>
+              <AdminAccountsPaginationLink
+                ariaLabel={`Page ${paginationPage}`}
+                current={paginationPage === currentPage}
+                href={getAdminAccountsPageHref(paginationPage)}
+                text={String(paginationPage)}
+              />
+            </PaginationItem>
+          ),
+        )}
+        <PaginationItem>
+          <AdminAccountsPaginationLink
+            ariaLabel="Page suivante"
+            disabled={currentPage >= pageCount}
+            href={getAdminAccountsPageHref(currentPage + 1)}
+            text="Suivant"
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}
+
+function AdminAccountsPaginationLink({
+  ariaLabel,
+  current = false,
+  disabled = false,
+  href,
+  text,
+}: {
+  ariaLabel?: string;
+  current?: boolean;
+  disabled?: boolean;
+  href: string;
+  text: string;
+}) {
+  const className =
+    'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-transparent px-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-card/85 hover:text-white aria-[current=page]:border-white/10 aria-[current=page]:bg-app-surface-raised aria-[current=page]:text-white aria-disabled:pointer-events-none aria-disabled:opacity-50';
+
+  if (disabled) {
+    return (
+      <span aria-disabled="true" aria-label={ariaLabel} className={className}>
+        {text}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      aria-current={current ? 'page' : undefined}
+      aria-label={ariaLabel}
+      className={className}
+      href={href}
+    >
+      {text}
+    </Link>
+  );
+}
+
+function normalizeAdminAccountsPage(value: string | string[] | undefined) {
+  const parsedPage = Number.parseInt(
+    Array.isArray(value) ? (value[0] ?? '1') : (value ?? '1'),
+    10,
+  );
+
+  return Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+}
+
+function getAdminAccountsPageHref(page: number) {
+  if (page <= 1) {
+    return APP_ROUTES.adminAccounts;
+  }
+
+  return `${APP_ROUTES.adminAccounts}?${ADMIN_ACCOUNTS_PAGE_QUERY_PARAM}=${page}`;
+}
+
+function getAdminAccountsPaginationPages(
+  currentPage: number,
+  pageCount: number,
+): Array<number | 'ellipsis'> {
+  if (pageCount <= 5) {
+    return Array.from({ length: pageCount }, (_, index) => index + 1);
+  }
+
+  if (currentPage <= 3) {
+    return [1, 2, 3, 'ellipsis', pageCount];
+  }
+
+  if (currentPage >= pageCount - 2) {
+    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
+  }
+
+  return [1, 'ellipsis', currentPage, 'ellipsis', pageCount];
 }

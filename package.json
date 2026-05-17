@@ -21,6 +21,7 @@
     "db:test:down": "docker compose stop test-db",
     "db:test:migrate": "npx prisma --config prisma.test.config.ts migrate deploy",
     "dev:clean-portfolio": "node scripts/clean-portfolio-data.js",
+    "dev:seed-admin-users": "node scripts/seed-admin-pagination-users.mjs",
     "demo:seed": "node scripts/seed-demo-portfolio.js",
     "demo:seed:extra": "node scripts/seed-demo-portfolio-extra-accounts.js",
     "perf:seed-heavy": "node scripts/seed-heavy-portfolio-profile.mjs",
