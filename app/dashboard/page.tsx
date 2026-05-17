@@ -124,17 +124,16 @@ export default async function DashboardPage() {
 
         <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <AccountAllocationCard
+            allocation={dashboardData.accountAllocation}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            timeline={dashboardData.wealthTimeline}
           />
           <AccountTypeAllocationCard
+            allocation={dashboardData.accountTypeAllocation}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            timeline={dashboardData.wealthTimeline}
           />
           <AssetTypeAllocationCard
+            allocation={dashboardData.assetTypeAllocation}
             currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            positions={dashboardData.positions}
-            valuationSnapshots={dashboardData.valuationSnapshots}
           />
           <Card className="px-6 py-6">
             <div className="space-y-4">

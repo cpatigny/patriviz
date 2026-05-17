@@ -14,61 +14,20 @@ import {
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import {
-  ChartContainer,
-  ChartTooltip,
-  type ChartConfig,
-} from '@/components/ui/chart';
-import {
-  formatMoneyChartCurrency,
-  MONEY_ALLOCATION_CHART_COLORS,
-} from '@/components/ui/money-chart';
-import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
+import { formatMoneyChartCurrency } from '@/components/ui/money-chart';
 import { formatMoneyCurrency } from '@/lib/formatters/money';
-import type {
-  PortfolioAccountKind,
-  PortfolioWealthValuationTimelinePoint,
-} from '@/lib/types/portfolio';
+
+import {
+  getAccountTypeAllocationChartConfig,
+  type DashboardAccountTypeAllocationData,
+  type DashboardAccountTypeAllocationRow,
+} from './dashboard-allocation-model';
 
 type AccountTypeAllocationCardProps = {
+  allocation: DashboardAccountTypeAllocationData;
   currency: string;
-  timeline: PortfolioWealthValuationTimelinePoint[];
 };
-
-type AccountTypeAllocationFamily =
-  | 'bankSavings'
-  | 'brokerage'
-  | 'crypto'
-  | 'employeeSavings'
-  | 'lifeInsurance'
-  | 'retirement';
-
-type AccountTypeAllocationRow = {
-  color: string;
-  detail: string;
-  family: AccountTypeAllocationFamily;
-  label: string;
-  percentage: number;
-  totalValue: number;
-};
-
-const ACCOUNT_TYPE_ALLOCATION_LABELS = {
-  bankSavings: 'Épargne bancaire',
-  brokerage: 'Bourse',
-  crypto: 'Crypto',
-  employeeSavings: 'Épargne salariale',
-  lifeInsurance: 'Assurance-vie',
-  retirement: 'Épargne retraite',
-} as const satisfies Record<AccountTypeAllocationFamily, string>;
-
-const ACCOUNT_TYPE_ALLOCATION_DETAILS = {
-  bankSavings: 'Livret A, LDDS, LEP, PEL, CEL, compte à terme, autre',
-  brokerage: 'PEA, CTO',
-  crypto: 'Comptes crypto',
-  employeeSavings: 'PEE, PERCO / PERECO',
-  lifeInsurance: 'Contrats d’assurance-vie',
-  retirement: 'PER individuel',
-} as const satisfies Record<AccountTypeAllocationFamily, string>;
 
 const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,
@@ -79,24 +38,15 @@ const ALLOCATION_PERCENTAGE_FORMATTER = new Intl.NumberFormat('fr-FR', {
 /**
  * Shows the latest consolidated wealth split by account family.
  *
+ * @param allocation Display-ready account-family allocation rows.
  * @param currency Currency used by dashboard valuations.
- * @param timeline Consolidated wealth timeline sorted newest first.
  * @returns Donut chart and readable allocation rows by account family.
  */
 export function AccountTypeAllocationCard({
+  allocation,
   currency,
-  timeline,
 }: AccountTypeAllocationCardProps) {
-  const latestPoint = timeline.at(0);
-  const allocationRows = latestPoint
-    ? getAccountTypeAllocationRows(latestPoint)
-    : [];
-  const allocatedTotal = allocationRows.reduce(
-    (total, row) => total + row.totalValue,
-    0,
-  );
-  const hasValuationData = Boolean(latestPoint);
-  const chartConfig = getAccountTypeAllocationChartConfig(allocationRows);
+  const chartConfig = getAccountTypeAllocationChartConfig(allocation.rows);
 
   return (
     <Card className="px-6 py-6">
@@ -109,7 +59,7 @@ export function AccountTypeAllocationCard({
           </CardDescription>
         </div>
 
-        {latestPoint && allocationRows.length > 0 ? (
+        {allocation.hasValuationData && allocation.rows.length > 0 ? (
           <div className="grid gap-5 min-[42rem]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] min-[42rem]:items-center lg:grid-cols-1 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <div className="relative mx-auto w-full max-w-[18rem]">
               <ChartContainer
@@ -127,7 +77,7 @@ export function AccountTypeAllocationCard({
                     )}
                   />
                   <Pie
-                    data={allocationRows}
+                    data={allocation.rows}
                     dataKey="totalValue"
                     innerRadius="62%"
                     nameKey="label"
@@ -135,7 +85,7 @@ export function AccountTypeAllocationCard({
                     paddingAngle={1}
                     strokeWidth={0}
                   >
-                    {allocationRows.map((row) => (
+                    {allocation.rows.map((row) => (
                       <Cell
                         key={row.family}
                         fill={`var(--color-${row.family})`}
@@ -147,7 +97,10 @@ export function AccountTypeAllocationCard({
               <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center px-8 text-center">
                 <span className="text-xs text-muted-foreground">Total</span>
                 <span className="font-mono text-sm font-semibold text-white tabular-nums">
-                  {formatMoneyCurrency(allocatedTotal.toFixed(2), currency)}
+                  {formatMoneyCurrency(
+                    allocation.totalValue.toFixed(2),
+                    currency,
+                  )}
                 </span>
               </div>
             </div>
@@ -157,7 +110,7 @@ export function AccountTypeAllocationCard({
               className="space-y-3"
               role="list"
             >
-              {allocationRows.map((row) => (
+              {allocation.rows.map((row) => (
                 <AccountTypeAllocationItem
                   key={row.family}
                   currency={currency}
@@ -166,7 +119,7 @@ export function AccountTypeAllocationCard({
               ))}
             </div>
           </div>
-        ) : hasValuationData ? (
+        ) : allocation.hasValuationData ? (
           <AccountTypeAllocationUnavailableState />
         ) : (
           <AccountTypeAllocationEmptyState />
@@ -183,7 +136,9 @@ function AccountTypeAllocationTooltip({
 }: Pick<TooltipContentProps<TooltipValueType, string>, 'active' | 'payload'> & {
   currency: string;
 }) {
-  const row = payload?.[0]?.payload as AccountTypeAllocationRow | undefined;
+  const row = payload?.[0]?.payload as
+    | DashboardAccountTypeAllocationRow
+    | undefined;
 
   if (!active || !row) {
     return null;
@@ -213,7 +168,7 @@ function AccountTypeAllocationItem({
   row,
 }: {
   currency: string;
-  row: AccountTypeAllocationRow;
+  row: DashboardAccountTypeAllocationRow;
 }) {
   return (
     <article className="space-y-1.5" role="listitem">
@@ -275,114 +230,6 @@ function AccountTypeAllocationUnavailableState() {
       </p>
     </div>
   );
-}
-
-function getAccountTypeAllocationRows(
-  point: PortfolioWealthValuationTimelinePoint,
-): AccountTypeAllocationRow[] {
-  const totalValue = Number(point.totalValue);
-
-  if (totalValue <= 0) {
-    return [];
-  }
-
-  const totalsByFamily = new Map<AccountTypeAllocationFamily, number>();
-
-  for (const account of point.accounts) {
-    const accountValue = Number(account.totalValue);
-
-    if (accountValue <= 0) {
-      continue;
-    }
-
-    const family = getAccountTypeAllocationFamily(account.accountKind);
-    totalsByFamily.set(
-      family,
-      (totalsByFamily.get(family) ?? 0) + accountValue,
-    );
-  }
-
-  const allocatedTotal = totalValueOfPositiveAccounts(totalsByFamily);
-
-  return [...totalsByFamily.entries()]
-    .map(([family, totalValue], index) => ({
-      color:
-        MONEY_ALLOCATION_CHART_COLORS[
-          index % MONEY_ALLOCATION_CHART_COLORS.length
-        ]!,
-      detail: ACCOUNT_TYPE_ALLOCATION_DETAILS[family],
-      family,
-      label: ACCOUNT_TYPE_ALLOCATION_LABELS[family],
-      percentage: (totalValue / allocatedTotal) * 100,
-      totalValue,
-    }))
-    .sort(
-      (left, right) =>
-        right.totalValue - left.totalValue ||
-        left.label.localeCompare(right.label),
-    )
-    .map((row, index) => ({
-      ...row,
-      color:
-        MONEY_ALLOCATION_CHART_COLORS[
-          index % MONEY_ALLOCATION_CHART_COLORS.length
-        ]!,
-    }));
-}
-
-function totalValueOfPositiveAccounts(
-  totalsByFamily: ReadonlyMap<AccountTypeAllocationFamily, number>,
-) {
-  return [...totalsByFamily.values()].reduce(
-    (total, value) => total + value,
-    0,
-  );
-}
-
-function getAccountTypeAllocationFamily(
-  accountKind: PortfolioAccountKind,
-): AccountTypeAllocationFamily {
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pea ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-  ) {
-    return 'brokerage';
-  }
-
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.lifeInsurance) {
-    return 'lifeInsurance';
-  }
-
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.per) {
-    return 'retirement';
-  }
-
-  if (
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
-    accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
-  ) {
-    return 'employeeSavings';
-  }
-
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.crypto) {
-    return 'crypto';
-  }
-
-  return 'bankSavings';
-}
-
-function getAccountTypeAllocationChartConfig(
-  rows: readonly AccountTypeAllocationRow[],
-) {
-  return Object.fromEntries(
-    rows.map((row) => [
-      row.family,
-      {
-        color: row.color,
-        label: row.label,
-      },
-    ]),
-  ) satisfies ChartConfig;
 }
 
 function formatAllocationPercentage(value: number) {

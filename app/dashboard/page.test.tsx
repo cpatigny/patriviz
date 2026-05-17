@@ -21,6 +21,7 @@ const listPrismaPortfolioTaxLotsByProfileIdMock =
 const calculatePortfolioAccountValuationTimelineMock = jest.fn();
 const calculatePortfolioWealthValuationTimelineMock = jest.fn();
 const calculateCurrentPortfolioWealthValueMock = jest.fn();
+const calculateLatestPortfolioPositionValuationsMock = jest.fn();
 const calculatePortfolioAnnualPerformanceMock = jest.fn();
 const selectPortfolioAnnualPerformanceInputMock = jest.fn<
   (
@@ -144,6 +145,8 @@ jest.mock('@/lib/portfolio/portfolio-performance', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
+  calculateLatestPortfolioPositionValuations:
+    calculateLatestPortfolioPositionValuationsMock,
   calculateCurrentPortfolioWealthValue:
     calculateCurrentPortfolioWealthValueMock,
   calculatePortfolioAccountValuationTimeline:
@@ -208,6 +211,7 @@ describe('DashboardPage', () => {
       profile: { id: 'profile-1' },
     });
     calculatePortfolioAccountValuationTimelineMock.mockReturnValue([]);
+    calculateLatestPortfolioPositionValuationsMock.mockReturnValue(new Map());
     calculatePortfolioWealthValuationTimelineMock.mockReturnValue([]);
     calculateCurrentPortfolioWealthValueMock.mockReturnValue(null);
     calculatePortfolioAnnualPerformanceMock.mockReturnValue([]);

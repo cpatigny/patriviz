@@ -66,6 +66,11 @@ import {
 } from '@/lib/portfolio/portfolio-valuations';
 
 import type { DashboardAccountMetricBreakdownRow } from '../_components/account-metric-breakdown';
+import {
+  createDashboardAccountAllocationData,
+  createDashboardAccountTypeAllocationData,
+  createDashboardAssetTypeAllocationData,
+} from '../_components/dashboard-allocation-model';
 import type { DashboardUnrealizedGainLossBreakdownRow } from '../_components/unrealized-gain-loss-account-breakdown';
 
 type AccountScopedDashboardRow =
@@ -107,6 +112,14 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const positions = getDashboardPositions(accountAnalytics);
   const latestValuationSnapshots =
     getDashboardLatestValuationSnapshots(accountAnalytics);
+  const accountAllocation =
+    createDashboardAccountAllocationData(chartWealthTimeline);
+  const accountTypeAllocation =
+    createDashboardAccountTypeAllocationData(chartWealthTimeline);
+  const assetTypeAllocation = createDashboardAssetTypeAllocationData(
+    positions,
+    latestValuationSnapshots,
+  );
   const currentSummary = createDashboardCurrentSummary({
     accountAnalytics,
     transactionAggregatesByAccountId,
@@ -129,13 +142,14 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     incomeBreakdown: currentSummary.incomeBreakdown,
     netCashContributionBreakdown: currentSummary.netCashContributionBreakdown,
     netCashContributions: currentSummary.netCashContributions,
-    positions,
+    accountAllocation,
+    accountTypeAllocation,
+    assetTypeAllocation,
     taxEstimateSummary: taxSummary.taxEstimateSummary,
     unrealizedGainLoss: currentPerformanceSummary.unrealizedGainLoss,
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
-    valuationSnapshots: latestValuationSnapshots,
     wealthTimeline: chartWealthTimeline,
   };
 }

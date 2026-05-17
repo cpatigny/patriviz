@@ -6,19 +6,13 @@ import { ActionArrowLink } from '@/components/ui/action';
 import { CardTitle } from '@/components/ui/card';
 import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import type {
-  PortfolioAccountValuationFamily,
-  PortfolioWealthValuationTimelinePoint,
-} from '@/lib/types/portfolio';
 
-import {
-  DashboardAllocationListCard,
-  type DashboardAllocationListRow,
-} from './dashboard-allocation-list-card';
+import { DashboardAllocationListCard } from './dashboard-allocation-list-card';
+import type { DashboardAccountAllocationData } from './dashboard-allocation-model';
 
 type AccountAllocationCardProps = {
+  allocation: DashboardAccountAllocationData;
   currency: string;
-  timeline: PortfolioWealthValuationTimelinePoint[];
 };
 
 const ACCOUNT_ALLOCATION_HELP =
@@ -27,20 +21,14 @@ const ACCOUNT_ALLOCATION_HELP =
 /**
  * Shows where the latest consolidated wealth value is currently allocated.
  *
+ * @param allocation Display-ready current allocation rows.
  * @param currency Currency used by account valuations.
- * @param timeline Consolidated wealth timeline sorted newest first.
  * @returns Current allocation card with one row per valued account.
  */
 export function AccountAllocationCard({
+  allocation,
   currency,
-  timeline,
 }: AccountAllocationCardProps) {
-  const latestPoint = timeline.at(0);
-  const allocationRows = latestPoint
-    ? getAccountAllocationRows(latestPoint)
-    : [];
-  const hasValuationData = Boolean(latestPoint);
-
   return (
     <DashboardAllocationListCard
       currency={currency}
@@ -56,9 +44,9 @@ export function AccountAllocationCard({
         </ActionArrowLink>
       }
       emptyDescription="Ajoutez une valorisation ou un solde sur un compte pour voir sa place dans votre patrimoine."
-      hasUnavailableData={hasValuationData}
+      hasUnavailableData={allocation.hasValuationData}
       listLabel="Comptes dans la répartition"
-      rows={allocationRows}
+      rows={allocation.rows}
       title={
         <div className="flex items-center gap-2">
           <CardTitle size="lg">Valeur par compte</CardTitle>
@@ -69,51 +57,8 @@ export function AccountAllocationCard({
         </div>
       }
       totalLabel="Total valorisé"
-      totalValue={Number(latestPoint?.totalValue ?? 0)}
+      totalValue={allocation.totalValue}
       unavailableDescription="Le total valorisé est nul ou négatif, donc les pourcentages par compte ne peuvent pas être affichés de façon pertinente."
     />
   );
-}
-
-function getAccountAllocationRows(
-  point: PortfolioWealthValuationTimelinePoint,
-): DashboardAllocationListRow[] {
-  const totalValue = Number(point.totalValue);
-
-  if (totalValue <= 0) {
-    return [];
-  }
-
-  return point.accounts
-    .map((account) => {
-      const accountValue = Number(account.totalValue);
-
-      return {
-        detail: getAccountAllocationFamilyLabel(account.valuationFamily),
-        id: account.accountId,
-        label: account.accountName,
-        percentage: (accountValue / totalValue) * 100,
-        totalValue: accountValue,
-      };
-    })
-    .sort(
-      (left, right) =>
-        right.totalValue - left.totalValue ||
-        left.label.localeCompare(right.label) ||
-        left.id.localeCompare(right.id),
-    );
-}
-
-function getAccountAllocationFamilyLabel(
-  valuationFamily: PortfolioAccountValuationFamily,
-) {
-  if (valuationFamily === 'BALANCE') {
-    return 'Solde bancaire';
-  }
-
-  if (valuationFamily === 'SUPPORT') {
-    return 'Supports valorisés';
-  }
-
-  return 'Titres et positions';
 }
