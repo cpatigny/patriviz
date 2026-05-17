@@ -10,21 +10,10 @@ import {
   type PortfolioTaxImportBatchWithRows,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 
-export const TAX_IMPORT_BATCH_HISTORY_PAGE_SIZE = 5;
-export const TAX_IMPORT_ROW_PREVIEW_SIZE = 25;
+import type { LoadPortfolioTaxImportBatchesActionResult } from './tax-import-history-action-model';
 
-export type LoadPortfolioTaxImportBatchesActionResult =
-  | {
-      message: string;
-      status: 'error';
-    }
-  | {
-      currentPage: number;
-      importBatches: PortfolioTaxImportBatchWithRows[];
-      pageCount: number;
-      status: 'success';
-      totalCount: number;
-    };
+const TAX_IMPORT_BATCH_HISTORY_PAGE_SIZE = 5;
+const TAX_IMPORT_ROW_PREVIEW_SIZE = 25;
 
 const TAX_IMPORT_BATCHES_NOT_FOUND_MESSAGE =
   'Les imports fiscaux de ce compte ne sont pas accessibles.';

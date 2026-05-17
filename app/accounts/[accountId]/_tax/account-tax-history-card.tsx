@@ -67,10 +67,8 @@ import {
   type PortfolioTaxHistoryFormState,
   updatePortfolioTaxHistoryAction,
 } from '../_actions/tax-history-actions';
-import {
-  loadPortfolioTaxImportBatchesAction,
-  type LoadPortfolioTaxImportBatchesActionResult,
-} from '../_actions/tax-import-history-actions';
+import { loadPortfolioTaxImportBatchesAction } from '../_actions/tax-import-history-actions';
+import type { LoadPortfolioTaxImportBatchesActionResult } from '../_actions/tax-import-history-action-model';
 
 const INITIAL_TAX_HISTORY_FORM_STATE: PortfolioTaxHistoryFormState = {
   amountError: null,
