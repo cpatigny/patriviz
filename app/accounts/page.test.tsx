@@ -244,6 +244,49 @@ describe('AccountsPage', () => {
     expect(screen.getByText('Wallet crypto')).toBeVisible();
   });
 
+  it('paginates account cards on the server', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
+      Array.from({ length: 10 }, (_, index) =>
+        createAccount(`account-${index + 1}`, `Compte ${index + 1}`, 'PEA'),
+      ),
+    );
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getByText('Compte 1')).toBeVisible();
+    expect(screen.getByText('Compte 9')).toBeVisible();
+    expect(screen.queryByText('Compte 10')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
+      'href',
+      '/accounts?page=2',
+    );
+  });
+
+  it('renders the requested account page', async () => {
+    listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue(
+      Array.from({ length: 10 }, (_, index) =>
+        createAccount(`account-${index + 1}`, `Compte ${index + 1}`, 'PEA'),
+      ),
+    );
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({ page: '2' }),
+      }),
+    );
+
+    expect(screen.queryByText('Compte 1')).not.toBeInTheDocument();
+    expect(screen.getByText('Compte 10')).toBeVisible();
+  });
+
   it('shows total valued and latent gain metrics on account cards', async () => {
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([
       createAccount('account-pea', 'PEA actif', 'PEA'),

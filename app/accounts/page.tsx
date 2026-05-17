@@ -1,4 +1,5 @@
 import { Archive, Building2, CalendarDays, CircleCheck } from 'lucide-react';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
@@ -6,6 +7,12 @@ import { AppShell } from '@/components/app/app-shell';
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from '@/components/ui/pagination';
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
@@ -23,6 +30,7 @@ import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
 
 import { AddPortfolioAccountDialog } from './add-portfolio-account-dialog';
 import {
+  ACCOUNTS_LIST_PAGE_QUERY_PARAM,
   loadAccountsListServerData,
   type PortfolioAccountCardMetrics,
 } from './_services/accounts-list-server-data';
@@ -38,6 +46,7 @@ const ACCOUNT_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
 
 type AccountsPageProps = {
   searchParams: Promise<{
+    page?: string | string[];
     status?: string | string[];
   }>;
 };
@@ -48,7 +57,7 @@ type AccountsPageProps = {
 export default async function AccountsPage({
   searchParams,
 }: AccountsPageProps) {
-  const [{ status }, user, currentProfile] = await Promise.all([
+  const [{ page, status }, user, currentProfile] = await Promise.all([
     searchParams,
     getAuthenticatedAppUser(),
     getCurrentProfile(),
@@ -59,6 +68,7 @@ export default async function AccountsPage({
   }
 
   const accountsListData = await loadAccountsListServerData({
+    page,
     profileId: currentProfile.profile.id,
     status,
   });
@@ -151,6 +161,11 @@ export default async function AccountsPage({
                   </div>
                 </section>
               ))}
+              <AccountsPagination
+                currentPage={accountsListData.pagination.currentPage}
+                pageCount={accountsListData.pagination.pageCount}
+                showsArchivedAccounts={accountsListData.showsArchivedAccounts}
+              />
             </div>
           ) : (
             <Card className="px-6 py-8">
@@ -173,6 +188,101 @@ export default async function AccountsPage({
         </section>
       </AppPage>
     </AppShell>
+  );
+}
+
+function AccountsPagination({
+  currentPage,
+  pageCount,
+  showsArchivedAccounts,
+}: {
+  currentPage: number;
+  pageCount: number;
+  showsArchivedAccounts: boolean;
+}) {
+  const pages = getAccountsPaginationPages(currentPage, pageCount);
+  let ellipsisCount = 0;
+
+  if (pageCount <= 1) {
+    return null;
+  }
+
+  return (
+    <Pagination className="pt-2">
+      <PaginationContent>
+        <PaginationItem>
+          <AccountsPaginationLink
+            ariaLabel="Page précédente"
+            disabled={currentPage <= 1}
+            href={getAccountsPageHref(currentPage - 1, showsArchivedAccounts)}
+            text="Précédent"
+          />
+        </PaginationItem>
+        {pages.map((paginationPage) =>
+          paginationPage === 'ellipsis' ? (
+            <PaginationItem key={`ellipsis-${++ellipsisCount}`}>
+              <PaginationEllipsis />
+            </PaginationItem>
+          ) : (
+            <PaginationItem key={paginationPage}>
+              <AccountsPaginationLink
+                ariaLabel={`Page ${paginationPage}`}
+                current={paginationPage === currentPage}
+                href={getAccountsPageHref(
+                  paginationPage,
+                  showsArchivedAccounts,
+                )}
+                text={String(paginationPage)}
+              />
+            </PaginationItem>
+          ),
+        )}
+        <PaginationItem>
+          <AccountsPaginationLink
+            ariaLabel="Page suivante"
+            disabled={currentPage >= pageCount}
+            href={getAccountsPageHref(currentPage + 1, showsArchivedAccounts)}
+            text="Suivant"
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}
+
+function AccountsPaginationLink({
+  ariaLabel,
+  current = false,
+  disabled = false,
+  href,
+  text,
+}: {
+  ariaLabel?: string;
+  current?: boolean;
+  disabled?: boolean;
+  href: string;
+  text: string;
+}) {
+  const className =
+    'inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-transparent px-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-card/85 hover:text-white aria-[current=page]:border-white/10 aria-[current=page]:bg-app-surface-raised aria-[current=page]:text-white aria-disabled:pointer-events-none aria-disabled:opacity-50';
+
+  if (disabled) {
+    return (
+      <span aria-disabled="true" aria-label={ariaLabel} className={className}>
+        {text}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      aria-current={current ? 'page' : undefined}
+      aria-label={ariaLabel}
+      className={className}
+      href={href}
+    >
+      {text}
+    </Link>
   );
 }
 
@@ -353,4 +463,38 @@ function formatUnrealizedGainLossRate(
 
 function formatAccountDate(date: Date) {
   return ACCOUNT_DATE_FORMATTER.format(date);
+}
+
+function getAccountsPageHref(page: number, showsArchivedAccounts: boolean) {
+  const params = new URLSearchParams();
+
+  if (showsArchivedAccounts) {
+    params.set(ACCOUNT_LIST_STATUS_QUERY_PARAM, ARCHIVED_ACCOUNT_LIST_STATUS);
+  }
+
+  if (page > 1) {
+    params.set(ACCOUNTS_LIST_PAGE_QUERY_PARAM, String(page));
+  }
+
+  const query = params.toString();
+  return query ? `${APP_ROUTES.accounts}?${query}` : APP_ROUTES.accounts;
+}
+
+function getAccountsPaginationPages(
+  currentPage: number,
+  pageCount: number,
+): Array<number | 'ellipsis'> {
+  if (pageCount <= 5) {
+    return Array.from({ length: pageCount }, (_, index) => index + 1);
+  }
+
+  if (currentPage <= 3) {
+    return [1, 2, 3, 'ellipsis', pageCount];
+  }
+
+  if (currentPage >= pageCount - 2) {
+    return [1, 'ellipsis', pageCount - 2, pageCount - 1, pageCount];
+  }
+
+  return [1, 'ellipsis', currentPage, 'ellipsis', pageCount];
 }

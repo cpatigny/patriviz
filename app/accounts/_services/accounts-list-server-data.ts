@@ -34,6 +34,8 @@ import type {
 } from '@/lib/types/portfolio';
 
 const ARCHIVED_ACCOUNT_LIST_STATUS = 'archived';
+export const ACCOUNTS_LIST_PAGE_QUERY_PARAM = 'page';
+export const ACCOUNTS_LIST_PAGE_SIZE = 9;
 const ACCOUNT_CATEGORY_ORDER = [
   PORTFOLIO_ACCOUNT_CATEGORIES.investment,
   PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings,
@@ -70,6 +72,7 @@ type AccountCardMetricRecords = {
 };
 
 type LoadAccountsListServerDataInput = {
+  page?: string | string[] | undefined;
   profileId: string;
   status?: string | string[] | undefined;
 };
@@ -81,6 +84,7 @@ type LoadAccountsListServerDataInput = {
  * @returns Grouped account rows plus metrics and list metadata.
  */
 export async function loadAccountsListServerData({
+  page,
   profileId,
   status,
 }: LoadAccountsListServerDataInput) {
@@ -90,7 +94,13 @@ export async function loadAccountsListServerData({
     listPrismaActivePortfolioAccountsByProfileId(profileId),
     listPrismaArchivedPortfolioAccountsByProfileId(profileId),
   ]);
-  const accounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const allAccounts = showsArchivedAccounts ? archivedAccounts : activeAccounts;
+  const pageCount = Math.max(
+    1,
+    Math.ceil(allAccounts.length / ACCOUNTS_LIST_PAGE_SIZE),
+  );
+  const currentPage = clampAccountListPage(page, pageCount);
+  const accounts = paginateAccounts(allAccounts, currentPage);
   const accountMetricsPromise =
     accounts.length > 0
       ? getAccountCardMetrics(profileId, accounts)
@@ -111,12 +121,42 @@ export async function loadAccountsListServerData({
     archivedAccountLinkedDataCounts,
     archivedAccountsCount: archivedAccounts.length,
     emptyState: getAccountsEmptyState(showsArchivedAccounts),
+    pagination: {
+      currentPage,
+      pageCount,
+      pageSize: ACCOUNTS_LIST_PAGE_SIZE,
+      totalCount: allAccounts.length,
+    },
     showsArchivedAccounts,
   };
 }
 
 function getSingleSearchParamValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function clampAccountListPage(
+  value: string | string[] | undefined,
+  pageCount: number,
+) {
+  const parsedPage = Number.parseInt(
+    getSingleSearchParamValue(value) ?? '1',
+    10,
+  );
+
+  if (!Number.isFinite(parsedPage)) {
+    return 1;
+  }
+
+  return Math.min(Math.max(parsedPage, 1), pageCount);
+}
+
+function paginateAccounts(
+  accounts: PortfolioAccountSummary[],
+  currentPage: number,
+) {
+  const startIndex = (currentPage - 1) * ACCOUNTS_LIST_PAGE_SIZE;
+  return accounts.slice(startIndex, startIndex + ACCOUNTS_LIST_PAGE_SIZE);
 }
 
 function getAccountsEmptyState(showsArchivedAccounts: boolean) {
