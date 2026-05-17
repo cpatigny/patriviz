@@ -61,6 +61,18 @@ export type PortfolioTransactionHistoryPresenceSummary = {
   hasAnyTransactions: boolean;
 };
 
+export type PortfolioDashboardTransactionAggregateRow = {
+  accountId: string;
+  cashBalance: string;
+  couponsTotal: string;
+  distributionsTotal: string;
+  dividendsTotal: string;
+  feesTotal: string;
+  incomeTotal: string;
+  netCashContributions: string;
+  otherIncomeTotal: string;
+};
+
 /**
  * Lists transactions for one profile-owned account in reverse chronological
  * order.
@@ -305,6 +317,120 @@ export async function listPrismaPortfolioTransactionsByProfileId(
   return transactions.map((transaction) => ({
     ...mapPortfolioTransactionRecord(transaction),
     portfolioAccountId: transaction.portfolioAccountId,
+  }));
+}
+
+/**
+ * Aggregates dashboard cash, contribution, income, and fee totals by active
+ * account in the database.
+ *
+ * @param profileId Identifier of the profile whose active account transaction
+ * totals should be aggregated.
+ * @returns One aggregate row per active account, with zero totals when the
+ * account has no transactions.
+ */
+export async function listPrismaPortfolioDashboardTransactionAggregatesByProfileId(
+  profileId: string,
+): Promise<PortfolioDashboardTransactionAggregateRow[]> {
+  const rows = await prisma.$queryRaw<
+    Array<{
+      accountId: string;
+      cashBalance: unknown;
+      couponsTotal: unknown;
+      distributionsTotal: unknown;
+      dividendsTotal: unknown;
+      feesTotal: unknown;
+      incomeTotal: unknown;
+      netCashContributions: unknown;
+      otherIncomeTotal: unknown;
+    }>
+  >`
+    SELECT
+      account."id" AS "accountId",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" IN ('CASH_DEPOSIT', 'SELL', 'ARBITRAGE_IN', 'DIVIDEND')
+            THEN tx."amount"
+          WHEN tx."kind" IN ('CASH_WITHDRAWAL', 'BUY', 'ARBITRAGE_OUT', 'FEE')
+            THEN -tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "cashBalance",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'DIVIDEND' AND tx."assetType" = 'BOND'
+            THEN tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "couponsTotal",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'DIVIDEND'
+            AND tx."assetType" IN ('FUND', 'OPCVM', 'SICAV', 'FCP', 'EURO_FUND', 'SCPI')
+            THEN tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "distributionsTotal",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'DIVIDEND'
+            AND tx."assetType" IN ('STOCK', 'ETF')
+            THEN tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "dividendsTotal",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'FEE'
+            THEN tx."amount" + COALESCE(tx."feeAmount", 0)
+          ELSE COALESCE(tx."feeAmount", 0)
+        END
+      ), 0) AS "feesTotal",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'DIVIDEND'
+            THEN tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "incomeTotal",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'CASH_DEPOSIT'
+            THEN tx."amount"
+          WHEN tx."kind" = 'CASH_WITHDRAWAL'
+            THEN -tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "netCashContributions",
+      COALESCE(SUM(
+        CASE
+          WHEN tx."kind" = 'DIVIDEND'
+            AND (
+              tx."assetType" IS NULL
+              OR tx."assetType" NOT IN ('BOND', 'FUND', 'OPCVM', 'SICAV', 'FCP', 'EURO_FUND', 'SCPI', 'STOCK', 'ETF')
+            )
+            THEN tx."amount"
+          ELSE 0
+        END
+      ), 0) AS "otherIncomeTotal"
+    FROM "PortfolioAccount" account
+    LEFT JOIN "PortfolioTransaction" tx
+      ON tx."portfolioAccountId" = account."id"
+    WHERE account."profileId" = ${profileId}
+      AND account."isArchived" = false
+    GROUP BY account."id"
+  `;
+
+  return rows.map((row) => ({
+    accountId: row.accountId,
+    cashBalance: formatDatabaseMoneyValue(row.cashBalance),
+    couponsTotal: formatDatabaseMoneyValue(row.couponsTotal),
+    distributionsTotal: formatDatabaseMoneyValue(row.distributionsTotal),
+    dividendsTotal: formatDatabaseMoneyValue(row.dividendsTotal),
+    feesTotal: formatDatabaseMoneyValue(row.feesTotal),
+    incomeTotal: formatDatabaseMoneyValue(row.incomeTotal),
+    netCashContributions: formatDatabaseMoneyValue(row.netCashContributions),
+    otherIncomeTotal: formatDatabaseMoneyValue(row.otherIncomeTotal),
   }));
 }
 
@@ -951,4 +1077,22 @@ function mapPortfolioCalculationTransactionRecord(transaction: {
     unitPrice: null,
     updatedAt: transaction.createdAt,
   };
+}
+
+/**
+ * Normalizes database aggregate money values to the two-decimal string shape
+ * used by portfolio UI formatters.
+ *
+ * @param value Raw aggregate value returned by the database driver.
+ * @returns A decimal money string with exactly two fraction digits.
+ */
+function formatDatabaseMoneyValue(value: unknown): string {
+  const rawValue = String(value ?? '0').trim();
+  const isNegative = rawValue.startsWith('-');
+  const absoluteValue = isNegative ? rawValue.slice(1) : rawValue;
+  const [wholePart = '0', fractionPart = ''] = absoluteValue.split('.');
+  const normalizedWholePart = wholePart === '' ? '0' : wholePart;
+  const normalizedFractionPart = (fractionPart + '00').slice(0, 2);
+
+  return `${isNegative ? '-' : ''}${normalizedWholePart}.${normalizedFractionPart}`;
 }

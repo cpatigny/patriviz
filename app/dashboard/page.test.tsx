@@ -10,6 +10,8 @@ const listPrismaPortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTaxLotsByProfileIdMock =
@@ -20,8 +22,6 @@ const calculateCurrentPortfolioWealthValueMock = jest.fn();
 const calculatePortfolioAnnualPerformanceMock = jest.fn();
 const calculatePortfolioInvestmentValueTimelineMock = jest.fn();
 const calculatePortfolioUnrealizedGainLossMock = jest.fn();
-const calculatePortfolioNetCashContributionsMock = jest.fn();
-const calculatePortfolioIncomeAndFeesMock = jest.fn();
 const mockIncomeAndFeesCard = jest.fn<(props: unknown) => null>(() => null);
 const mockNetCashContributionsCard = jest.fn<(props: unknown) => null>(
   () => null,
@@ -102,6 +102,8 @@ jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  listPrismaPortfolioDashboardTransactionAggregatesByProfileId:
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
   listPrismaPortfolioCalculationTransactionsByProfileId:
     listPrismaPortfolioCalculationTransactionsByProfileIdMock,
 }));
@@ -121,12 +123,6 @@ jest.mock('@/lib/portfolio/portfolio-performance', () => ({
     calculatePortfolioInvestmentValueTimelineMock,
   calculatePortfolioUnrealizedGainLoss:
     calculatePortfolioUnrealizedGainLossMock,
-}));
-
-jest.mock('@/lib/portfolio/portfolio-transactions', () => ({
-  calculatePortfolioIncomeAndFees: calculatePortfolioIncomeAndFeesMock,
-  calculatePortfolioNetCashContributions:
-    calculatePortfolioNetCashContributionsMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
@@ -195,15 +191,9 @@ describe('DashboardPage', () => {
     calculatePortfolioAnnualPerformanceMock.mockReturnValue([]);
     calculatePortfolioInvestmentValueTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
-    calculatePortfolioNetCashContributionsMock.mockReturnValue('0.00');
-    calculatePortfolioIncomeAndFeesMock.mockReturnValue({
-      couponsTotal: '0.00',
-      distributionsTotal: '0.00',
-      dividendsTotal: '0.00',
-      feesTotal: '0.00',
-      incomeTotal: '0.00',
-      otherIncomeTotal: '0.00',
-    });
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [],
+    );
     listPrismaPortfolioTaxLotsByProfileIdMock.mockResolvedValue([]);
   });
 
@@ -265,44 +255,32 @@ describe('DashboardPage', () => {
     listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock.mockResolvedValue(
       [snapshot, archivedSnapshot],
     );
-    calculatePortfolioNetCashContributionsMock
-      .mockReturnValueOnce('1250.00')
-      .mockReturnValueOnce('0.00')
-      .mockReturnValueOnce('1250.00')
-      .mockReturnValueOnce('-300.00');
-    calculatePortfolioIncomeAndFeesMock
-      .mockReturnValueOnce({
-        couponsTotal: '0.00',
-        distributionsTotal: '0.00',
-        dividendsTotal: '105.00',
-        feesTotal: '0.00',
-        incomeTotal: '105.00',
-        otherIncomeTotal: '0.00',
-      })
-      .mockReturnValueOnce({
-        couponsTotal: '0.00',
-        distributionsTotal: '0.00',
-        dividendsTotal: '0.00',
-        feesTotal: '0.00',
-        incomeTotal: '0.00',
-        otherIncomeTotal: '0.00',
-      })
-      .mockReturnValueOnce({
-        couponsTotal: '0.00',
-        distributionsTotal: '0.00',
-        dividendsTotal: '30.00',
-        feesTotal: '0.00',
-        incomeTotal: '30.00',
-        otherIncomeTotal: '0.00',
-      })
-      .mockReturnValueOnce({
-        couponsTotal: '0.00',
-        distributionsTotal: '0.00',
-        dividendsTotal: '0.00',
-        feesTotal: '0.00',
-        incomeTotal: '75.00',
-        otherIncomeTotal: '75.00',
-      });
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [
+        {
+          accountId: 'account-2',
+          cashBalance: '0.00',
+          couponsTotal: '0.00',
+          distributionsTotal: '0.00',
+          dividendsTotal: '30.00',
+          feesTotal: '0.00',
+          incomeTotal: '30.00',
+          netCashContributions: '1250.00',
+          otherIncomeTotal: '0.00',
+        },
+        {
+          accountId: 'account-3',
+          cashBalance: '0.00',
+          couponsTotal: '0.00',
+          distributionsTotal: '0.00',
+          dividendsTotal: '0.00',
+          feesTotal: '0.00',
+          incomeTotal: '75.00',
+          netCashContributions: '-300.00',
+          otherIncomeTotal: '75.00',
+        },
+      ],
+    );
     calculatePortfolioUnrealizedGainLossMock
       .mockReturnValueOnce({
         amount: '200.00',
@@ -356,6 +334,9 @@ describe('DashboardPage', () => {
     );
     expect(
       listPrismaPortfolioCalculationTransactionsByProfileIdMock,
+    ).toHaveBeenCalledWith('profile-1');
+    expect(
+      listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
     ).toHaveBeenCalledWith('profile-1');
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,

@@ -21,13 +21,11 @@ import {
   type PortfolioPositionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-position-repository';
 import {
+  listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
   listPrismaPortfolioCalculationTransactionsByProfileId,
+  type PortfolioDashboardTransactionAggregateRow,
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
-import {
-  calculatePortfolioIncomeAndFees,
-  calculatePortfolioNetCashContributions,
-} from '@/lib/portfolio/portfolio-transactions';
 import {
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
   type PortfolioCalculationValuationSnapshotSummaryWithAccountId,
@@ -50,7 +48,10 @@ import {
   getUsableCapitalLossCarryforwardBuckets,
   type CapitalLossCarryforwardBucket,
 } from '@/lib/portfolio/tax/shared/portfolio-tax-carryforwards';
-import { moneyAmountToCents } from '@/lib/portfolio/tax/shared/portfolio-tax-money';
+import {
+  centsToMoneyAmount,
+  moneyAmountToCents,
+} from '@/lib/portfolio/tax/shared/portfolio-tax-money';
 import {
   calculateCurrentPortfolioWealthValue,
   calculatePortfolioAccountValuationTimeline,
@@ -80,12 +81,14 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const [
     accounts,
     allPositions,
+    transactionAggregates,
     allTransactions,
     allValuationSnapshots,
     allTaxLots,
   ] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profile.id),
     listPrismaPortfolioPositionsByProfileId(profile.id),
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profile.id),
     listPrismaPortfolioCalculationTransactionsByProfileId(profile.id),
     listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profile.id),
     listPrismaPortfolioTaxLotsByProfileId(profile.id),
@@ -94,6 +97,9 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const transactionsByAccountId = groupByAccountId(allTransactions);
   const valuationSnapshotsByAccountId = groupByAccountId(allValuationSnapshots);
   const taxLotsByAccountId = groupByAccountId(allTaxLots);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((row) => [row.accountId, row]),
+  );
   const accountAnalytics = accounts.map((account) => {
     const positions = filterActivePortfolioPositions(
       positionsByAccountId.get(account.id) ?? [],
@@ -147,29 +153,54 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const valuationSnapshots = accountAnalytics.flatMap(
     (account) => account.valuationSnapshots,
   );
-  const netCashContributions =
-    calculatePortfolioNetCashContributions(transactions);
+  const accountTransactionAggregates = accountAnalytics.map((account) =>
+    getDashboardTransactionAggregateForAccount(
+      transactionAggregatesByAccountId,
+      account.accountId,
+    ),
+  );
+  const totalTransactionAggregate = sumDashboardTransactionAggregates(
+    accountTransactionAggregates,
+  );
+  const netCashContributions = totalTransactionAggregate.netCashContributions;
   const netCashContributionBreakdown = accountAnalytics
-    .map((account) =>
-      createDashboardAccountMetricBreakdownRow(
+    .map((account) => {
+      const aggregate = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.accountId,
+      );
+
+      return createDashboardAccountMetricBreakdownRow(
         account.accountId,
         account.accountKind,
         account.accountName,
-        calculatePortfolioNetCashContributions(account.transactions),
-      ),
-    )
+        aggregate.netCashContributions,
+      );
+    })
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
-  const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
+  const incomeAndFees = {
+    couponsTotal: totalTransactionAggregate.couponsTotal,
+    distributionsTotal: totalTransactionAggregate.distributionsTotal,
+    dividendsTotal: totalTransactionAggregate.dividendsTotal,
+    feesTotal: totalTransactionAggregate.feesTotal,
+    incomeTotal: totalTransactionAggregate.incomeTotal,
+    otherIncomeTotal: totalTransactionAggregate.otherIncomeTotal,
+  };
   const incomeBreakdown = accountAnalytics
-    .map((account) =>
-      createDashboardAccountMetricBreakdownRow(
+    .map((account) => {
+      const aggregate = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.accountId,
+      );
+
+      return createDashboardAccountMetricBreakdownRow(
         account.accountId,
         account.accountKind,
         account.accountName,
-        calculatePortfolioIncomeAndFees(account.transactions).incomeTotal,
-      ),
-    )
+        aggregate.incomeTotal,
+      );
+    })
     .filter(isNonZeroDashboardAccountMetricBreakdownRow)
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
@@ -461,6 +492,108 @@ function groupByAccountId<T extends AccountScopedDashboardRow>(
   }
 
   return groupedRows;
+}
+
+/**
+ * Resolves one dashboard transaction aggregate row, falling back to zeros for
+ * accounts without transactions.
+ *
+ * @param aggregatesByAccountId Aggregate rows keyed by account id.
+ * @param accountId Account whose aggregate should be returned.
+ * @returns The persisted aggregate row, or an all-zero row.
+ */
+function getDashboardTransactionAggregateForAccount(
+  aggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >,
+  accountId: string,
+): PortfolioDashboardTransactionAggregateRow {
+  return (
+    aggregatesByAccountId.get(accountId) ??
+    createEmptyDashboardTransactionAggregate(accountId)
+  );
+}
+
+/**
+ * Sums account-scoped dashboard transaction aggregates without re-reading the
+ * underlying transaction rows.
+ *
+ * @param aggregates Account-level aggregate rows.
+ * @returns A synthetic aggregate row representing the whole dashboard scope.
+ */
+function sumDashboardTransactionAggregates(
+  aggregates: readonly PortfolioDashboardTransactionAggregateRow[],
+): PortfolioDashboardTransactionAggregateRow {
+  const totals = aggregates.reduce(
+    (accumulator, aggregate) => ({
+      cashBalance:
+        accumulator.cashBalance + moneyAmountToCents(aggregate.cashBalance),
+      couponsTotal:
+        accumulator.couponsTotal + moneyAmountToCents(aggregate.couponsTotal),
+      distributionsTotal:
+        accumulator.distributionsTotal +
+        moneyAmountToCents(aggregate.distributionsTotal),
+      dividendsTotal:
+        accumulator.dividendsTotal +
+        moneyAmountToCents(aggregate.dividendsTotal),
+      feesTotal:
+        accumulator.feesTotal + moneyAmountToCents(aggregate.feesTotal),
+      incomeTotal:
+        accumulator.incomeTotal + moneyAmountToCents(aggregate.incomeTotal),
+      netCashContributions:
+        accumulator.netCashContributions +
+        moneyAmountToCents(aggregate.netCashContributions),
+      otherIncomeTotal:
+        accumulator.otherIncomeTotal +
+        moneyAmountToCents(aggregate.otherIncomeTotal),
+    }),
+    {
+      cashBalance: 0,
+      couponsTotal: 0,
+      distributionsTotal: 0,
+      dividendsTotal: 0,
+      feesTotal: 0,
+      incomeTotal: 0,
+      netCashContributions: 0,
+      otherIncomeTotal: 0,
+    },
+  );
+
+  return {
+    accountId: 'dashboard-total',
+    cashBalance: centsToMoneyAmount(totals.cashBalance),
+    couponsTotal: centsToMoneyAmount(totals.couponsTotal),
+    distributionsTotal: centsToMoneyAmount(totals.distributionsTotal),
+    dividendsTotal: centsToMoneyAmount(totals.dividendsTotal),
+    feesTotal: centsToMoneyAmount(totals.feesTotal),
+    incomeTotal: centsToMoneyAmount(totals.incomeTotal),
+    netCashContributions: centsToMoneyAmount(totals.netCashContributions),
+    otherIncomeTotal: centsToMoneyAmount(totals.otherIncomeTotal),
+  };
+}
+
+/**
+ * Creates an empty dashboard aggregate for active accounts with no matching
+ * transaction rows.
+ *
+ * @param accountId Account represented by the zero aggregate.
+ * @returns Dashboard aggregate row with all monetary totals at zero.
+ */
+function createEmptyDashboardTransactionAggregate(
+  accountId: string,
+): PortfolioDashboardTransactionAggregateRow {
+  return {
+    accountId,
+    cashBalance: '0.00',
+    couponsTotal: '0.00',
+    distributionsTotal: '0.00',
+    dividendsTotal: '0.00',
+    feesTotal: '0.00',
+    incomeTotal: '0.00',
+    netCashContributions: '0.00',
+    otherIncomeTotal: '0.00',
+  };
 }
 
 /**
