@@ -8,6 +8,7 @@ import {
   type AnnualPerformanceSectionRow,
 } from '@/components/portfolio/annual-performance-section-model';
 import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
+import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
@@ -51,7 +52,9 @@ export function buildAccountDetailPerformanceData({
   );
 
   return {
-    accountValuationTimeline,
+    accountValuationTimeline: downsamplePortfolioChartTimeline(
+      accountValuationTimeline,
+    ),
     annualPerformanceRows: serializeAnnualPerformanceSectionRows(
       calculatePortfolioAnnualPerformance(
         accountValuationTimeline,

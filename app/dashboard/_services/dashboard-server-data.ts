@@ -10,6 +10,7 @@ import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
 } from '@/lib/constants/portfolio';
+import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioAnnualPerformance } from '@/lib/portfolio/portfolio-annual-performance';
 import {
@@ -92,6 +93,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   );
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline);
   const transactions = getDashboardTransactions(accountAnalytics);
   const annualPerformanceRows = createDashboardAnnualPerformanceRows(
     wealthTimeline,
@@ -129,7 +131,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
     valuationSnapshots,
-    wealthTimeline,
+    wealthTimeline: chartWealthTimeline,
   };
 }
 
@@ -644,8 +646,9 @@ function createDashboardChartSummary(
   }));
 
   return {
-    investmentValueTimeline:
+    investmentValueTimeline: downsamplePortfolioChartTimeline(
       calculatePortfolioInvestmentValueTimeline(chartInputs),
+    ),
     unrealizedGainLoss: calculatePortfolioUnrealizedGainLoss(chartInputs),
   };
 }
