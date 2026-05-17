@@ -71,6 +71,14 @@ export type DashboardServerData = Awaited<
   ReturnType<typeof loadDashboardServerData>
 >;
 
+type DashboardDataSources = Awaited<
+  ReturnType<typeof loadDashboardDataSources>
+>;
+
+type DashboardAccountAnalytics = ReturnType<
+  typeof createDashboardAccountAnalytics
+>[number];
+
 /**
  * Loads and derives the server-owned data needed by the dashboard route.
  *
@@ -78,6 +86,61 @@ export type DashboardServerData = Awaited<
  * @returns Display-ready dashboard cards, charts, breakdowns, and table rows.
  */
 export async function loadDashboardServerData(profile: ProfileSummary) {
+  const dataSources = await loadDashboardDataSources(profile.id);
+  const transactionAggregatesByAccountId = new Map(
+    dataSources.transactionAggregates.map((row) => [row.accountId, row]),
+  );
+  const accountAnalytics = createDashboardAccountAnalytics(dataSources);
+  const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const transactions = getDashboardTransactions(accountAnalytics);
+  const annualPerformanceRows = createDashboardAnnualPerformanceRows(
+    wealthTimeline,
+    transactions,
+  );
+  const positions = getDashboardPositions(accountAnalytics);
+  const valuationSnapshots = getDashboardValuationSnapshots(accountAnalytics);
+  const currentSummary = createDashboardCurrentSummary({
+    accountAnalytics,
+    transactionAggregatesByAccountId,
+    wealthTimeline,
+  });
+  const chartSummary = createDashboardChartSummary(accountAnalytics);
+  const taxSummary = createDashboardTaxSummary({
+    accountAnalytics,
+    profile,
+    wealthTimeline,
+  });
+
+  return {
+    annualPerformanceRows,
+    cashBalanceBreakdown: currentSummary.cashBalanceBreakdown,
+    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+    currentWealth: currentSummary.currentWealth,
+    estimatedAt: taxSummary.estimatedAt,
+    incomeAndFees: currentSummary.incomeAndFees,
+    incomeBreakdown: currentSummary.incomeBreakdown,
+    investmentValueTimeline: chartSummary.investmentValueTimeline,
+    netCashContributionBreakdown: currentSummary.netCashContributionBreakdown,
+    netCashContributions: currentSummary.netCashContributions,
+    positions,
+    taxEstimateSummary: taxSummary.taxEstimateSummary,
+    unrealizedGainLoss: chartSummary.unrealizedGainLoss,
+    unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
+    unrealizedGainTaxEstimateSummary:
+      taxSummary.unrealizedGainTaxEstimateSummary,
+    valuationSnapshots,
+    wealthTimeline,
+  };
+}
+
+/**
+ * Loads dashboard data sources in one place so concern-specific builders can
+ * consume only the slices they need.
+ *
+ * @param profileId Profile whose active portfolio data should be loaded.
+ * @returns Raw repository results grouped by dashboard concern.
+ */
+async function loadDashboardDataSources(profileId: string) {
   const [
     accounts,
     allPositions,
@@ -86,21 +149,41 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     allValuationSnapshots,
     allTaxLots,
   ] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(profile.id),
-    listPrismaPortfolioPositionsByProfileId(profile.id),
-    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profile.id),
-    listPrismaPortfolioCalculationTransactionsByProfileId(profile.id),
-    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profile.id),
-    listPrismaPortfolioTaxLotsByProfileId(profile.id),
+    listPrismaActivePortfolioAccountsByProfileId(profileId),
+    listPrismaPortfolioPositionsByProfileId(profileId),
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
+    listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+    listPrismaPortfolioTaxLotsByProfileId(profileId),
   ]);
-  const positionsByAccountId = groupByAccountId(allPositions);
-  const transactionsByAccountId = groupByAccountId(allTransactions);
-  const valuationSnapshotsByAccountId = groupByAccountId(allValuationSnapshots);
-  const taxLotsByAccountId = groupByAccountId(allTaxLots);
-  const transactionAggregatesByAccountId = new Map(
-    transactionAggregates.map((row) => [row.accountId, row]),
+
+  return {
+    accounts,
+    allPositions,
+    allTaxLots,
+    allTransactions,
+    allValuationSnapshots,
+    transactionAggregates,
+  };
+}
+
+/**
+ * Builds the per-account analytical model shared by dashboard current values,
+ * charts, tax estimates, and annual performance.
+ *
+ * @param dataSources Raw dashboard repository results.
+ * @returns Active account analytics with scoped positions, transactions,
+ * valuations, tax lots, and account timeline.
+ */
+function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
+  const positionsByAccountId = groupByAccountId(dataSources.allPositions);
+  const transactionsByAccountId = groupByAccountId(dataSources.allTransactions);
+  const valuationSnapshotsByAccountId = groupByAccountId(
+    dataSources.allValuationSnapshots,
   );
-  const accountAnalytics = accounts.map((account) => {
+  const taxLotsByAccountId = groupByAccountId(dataSources.allTaxLots);
+
+  return dataSources.accounts.map((account) => {
     const positions = filterActivePortfolioPositions(
       positionsByAccountId.get(account.id) ?? [],
     );
@@ -133,7 +216,19 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
       valuationSnapshots,
     };
   });
-  const wealthTimeline = calculatePortfolioWealthValuationTimeline(
+}
+
+/**
+ * Builds the consolidated wealth timeline used by dashboard current values,
+ * allocations, and annual performance.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Consolidated wealth timeline sorted by most recent value first.
+ */
+function createDashboardWealthTimeline(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  return calculatePortfolioWealthValuationTimeline(
     accountAnalytics.map((account) => ({
       accountId: account.accountId,
       accountKind: account.accountKind,
@@ -141,18 +236,82 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
       timeline: account.timeline,
     })),
   );
-  const transactions = accountAnalytics.flatMap(
-    (account) => account.transactions,
-  );
-  const annualPerformanceRows = serializeAnnualPerformanceSectionRows(
+}
+
+/**
+ * Returns all dashboard transactions after account scoping has already been
+ * applied.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Flattened transaction rows for portfolio-level calculations.
+ */
+function getDashboardTransactions(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  return accountAnalytics.flatMap((account) => account.transactions);
+}
+
+/**
+ * Returns all active dashboard positions after archived positions have been
+ * removed.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Flattened active position rows.
+ */
+function getDashboardPositions(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  return accountAnalytics.flatMap((account) => account.positions);
+}
+
+/**
+ * Returns active-position valuation snapshots for dashboard allocation cards.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Flattened valuation snapshots.
+ */
+function getDashboardValuationSnapshots(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  return accountAnalytics.flatMap((account) => account.valuationSnapshots);
+}
+
+/**
+ * Builds the annual performance rows from the wealth timeline and external
+ * cash-flow transaction rows.
+ *
+ * @param wealthTimeline Consolidated wealth timeline.
+ * @param transactions Portfolio transaction rows for active accounts.
+ * @returns Serialized annual performance section rows.
+ */
+function createDashboardAnnualPerformanceRows(
+  wealthTimeline: Parameters<typeof calculatePortfolioAnnualPerformance>[0],
+  transactions: Parameters<typeof calculatePortfolioAnnualPerformance>[1],
+) {
+  return serializeAnnualPerformanceSectionRows(
     calculatePortfolioAnnualPerformance(wealthTimeline, transactions, {
       scope: 'portfolio',
     }),
   );
-  const positions = accountAnalytics.flatMap((account) => account.positions);
-  const valuationSnapshots = accountAnalytics.flatMap(
-    (account) => account.valuationSnapshots,
-  );
+}
+
+/**
+ * Builds dashboard current KPI data from current timeline points and database
+ * aggregates.
+ *
+ * @param input Account analytics, aggregate rows, and wealth timeline.
+ * @returns Current wealth, cash, income, and contribution summary props.
+ */
+function createDashboardCurrentSummary(input: {
+  accountAnalytics: readonly DashboardAccountAnalytics[];
+  transactionAggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >;
+  wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>;
+}) {
+  const { accountAnalytics, transactionAggregatesByAccountId, wealthTimeline } =
+    input;
   const accountTransactionAggregates = accountAnalytics.map((account) =>
     getDashboardTransactionAggregateForAccount(
       transactionAggregatesByAccountId,
@@ -205,12 +364,6 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
   const currentWealth = calculateCurrentPortfolioWealthValue(wealthTimeline);
   const latestWealthPoint = wealthTimeline.at(0);
-  const latestWealthAccountsById = new Map(
-    latestWealthPoint?.accounts.map((account) => [
-      account.accountId,
-      account,
-    ]) ?? [],
-  );
   const cashBalanceBreakdown = (latestWealthPoint?.accounts ?? [])
     .filter((account) => Number(account.cashBalance) !== 0)
     .map((account) =>
@@ -222,6 +375,36 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
       ),
     )
     .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+
+  return {
+    cashBalanceBreakdown,
+    currentWealth,
+    incomeAndFees,
+    incomeBreakdown,
+    netCashContributionBreakdown,
+    netCashContributions,
+  };
+}
+
+/**
+ * Builds dashboard tax estimates and after-tax unrealized-gain breakdowns.
+ *
+ * @param input Profile tax settings, account analytics, and wealth timeline.
+ * @returns Tax estimate summaries and account-level taxable gain rows.
+ */
+function createDashboardTaxSummary(input: {
+  accountAnalytics: readonly DashboardAccountAnalytics[];
+  profile: ProfileSummary;
+  wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>;
+}) {
+  const { accountAnalytics, profile, wealthTimeline } = input;
+  const latestWealthPoint = wealthTimeline.at(0);
+  const latestWealthAccountsById = new Map(
+    latestWealthPoint?.accounts.map((account) => [
+      account.accountId,
+      account,
+    ]) ?? [],
+  );
   const taxProfile = createPortfolioTaxProfile({
     taxCapitalLossCarryforwardAmount: profile.taxCapitalLossCarryforwardAmount,
     taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards,
@@ -332,24 +515,6 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
           ).estimates,
         )
       : null;
-  const investmentValueTimeline = calculatePortfolioInvestmentValueTimeline(
-    accountAnalytics.map((account) => ({
-      accountName: account.accountName,
-      accountKind: account.accountKind,
-      positions: account.positions,
-      transactions: account.transactions,
-      valuationSnapshots: account.valuationSnapshots,
-    })),
-  );
-  const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss(
-    accountAnalytics.map((account) => ({
-      accountName: account.accountName,
-      accountKind: account.accountKind,
-      positions: account.positions,
-      transactions: account.transactions,
-      valuationSnapshots: account.valuationSnapshots,
-    })),
-  );
   const accountUnrealizedGainTaxEstimates = accountAnalytics.reduce<{
     estimates: {
       accountId: string;
@@ -454,23 +619,34 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     .sort(compareDashboardUnrealizedGainLossBreakdownRowsByAbsoluteValue);
 
   return {
-    annualPerformanceRows,
-    cashBalanceBreakdown,
-    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-    currentWealth,
     estimatedAt,
-    incomeAndFees,
-    incomeBreakdown,
-    investmentValueTimeline,
-    netCashContributionBreakdown,
-    netCashContributions,
-    positions,
     taxEstimateSummary,
-    unrealizedGainLoss,
     unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary,
-    valuationSnapshots,
-    wealthTimeline,
+  };
+}
+
+/**
+ * Builds dashboard chart-specific timeline and performance data.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Investment timeline and gross unrealized gain/loss summary.
+ */
+function createDashboardChartSummary(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  const chartInputs = accountAnalytics.map((account) => ({
+    accountName: account.accountName,
+    accountKind: account.accountKind,
+    positions: account.positions,
+    transactions: account.transactions,
+    valuationSnapshots: account.valuationSnapshots,
+  }));
+
+  return {
+    investmentValueTimeline:
+      calculatePortfolioInvestmentValueTimeline(chartInputs),
+    unrealizedGainLoss: calculatePortfolioUnrealizedGainLoss(chartInputs),
   };
 }
 
