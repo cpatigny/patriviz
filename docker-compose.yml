@@ -1,12 +1,22 @@
 services:
   db:
-    image: neondatabase/neon_local:latest
+    image: postgres:17
     ports:
       - '5432:5432'
     environment:
-      NEON_API_KEY: ${NEON_API_KEY}
-      NEON_PROJECT_ID: ${NEON_PROJECT_ID}
-      BRANCH_ID: ${BRANCH_ID}
+      POSTGRES_DB: patriviz_dev
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+    volumes:
+      - dev-db-data:/var/lib/postgresql/data
+  neon-local:
+    image: neondatabase/neon_local:latest
+    ports:
+      - '5434:5432'
+    environment:
+      NEON_API_KEY: ${NEON_API_KEY:-}
+      NEON_PROJECT_ID: ${NEON_PROJECT_ID:-}
+      BRANCH_ID: ${BRANCH_ID:-}
   test-db:
     image: postgres:17
     ports:
@@ -19,4 +29,5 @@ services:
       - test-db-data:/var/lib/postgresql/data
 
 volumes:
+  dev-db-data:
   test-db-data:

@@ -7,43 +7,49 @@ such as PEA, CTO, assurance-vie, and crypto portfolios.
 
 ### Database
 
-This project uses [Neon Local](https://neon.com/docs/local/neon-local) for
-local database access. Neon Local runs a Docker proxy on `localhost:5432` and
-connects it to a persistent Neon development branch, so local writes do not hit
-`main`.
+The default development database is a local Docker Postgres instance on
+`localhost:5432`. This avoids consuming hosted database bandwidth during normal
+development.
 
-1. Create a Neon project on the free tier.
-2. Create a persistent `dev` branch in Neon.
-3. Create a Neon API key in the Neon console.
-4. Copy the project ID and `dev` branch ID from the Neon console.
-5. Copy the example environment file:
+1. Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-6. Fill in these values in `.env`:
+2. Fill in these values in `.env`:
 
 ```bash
-NEON_API_KEY=...
-NEON_PROJECT_ID=...
-BRANCH_ID=...
-DATABASE_URL=postgres://neon:npg@localhost:5432/neondb?sslmode=require
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/patriviz_dev?schema=public
 AUTH_SECRET=...
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 ```
 
-`BRANCH_ID` should be your persistent `dev` branch ID. Replace `neondb` in
-`DATABASE_URL` if your Neon database uses a different database name.
-
-Start the local database proxy:
+Start the local database:
 
 ```bash
-docker compose up db
+docker compose up -d db
 # or, if your Docker install uses the legacy Compose command:
-docker-compose up db
+docker-compose up -d db
 ```
+
+Neon Local is still available when you need to test against a persistent Neon
+branch. It runs on `localhost:5434` so it does not conflict with the default
+local Postgres service:
+
+```bash
+docker compose up -d neon-local
+```
+
+For Neon Local, set `NEON_API_KEY`, `NEON_PROJECT_ID`, `BRANCH_ID`, and switch
+`DATABASE_URL` to:
+
+```bash
+DATABASE_URL=postgres://neon:npg@localhost:5434/neondb?sslmode=require
+```
+
+Replace `neondb` if your Neon database uses a different database name.
 
 ### Prisma
 
