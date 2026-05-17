@@ -9,11 +9,13 @@ jest.mock('@/lib/prisma', () => ({
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
     portfolioTaxImportBatch: {
+      count: jest.fn(),
       findFirst: jest.fn(),
       findMany: jest.fn(),
       updateMany: jest.fn(),
     },
     portfolioTaxImportRow: {
+      groupBy: jest.fn(),
       updateMany: jest.fn(),
     },
     portfolioTaxLot: {
@@ -27,11 +29,13 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
     $transaction: jest.MockedFunction<TransactionMock>;
     $queryRaw: jest.MockedFunction<QueryRawMock>;
     portfolioTaxImportBatch: {
+      count: jest.MockedFunction<CountMock>;
       findFirst: jest.MockedFunction<FindFirstBatchMock>;
       findMany: jest.MockedFunction<FindManyMock>;
       updateMany: jest.MockedFunction<UpdateManyMock>;
     };
     portfolioTaxImportRow: {
+      groupBy: jest.MockedFunction<GroupByMock>;
       updateMany: jest.MockedFunction<UpdateManyMock>;
     };
     portfolioTaxLot: {
@@ -43,6 +47,7 @@ const {
   applyPrismaPortfolioTaxImportBatchTransaction,
   createPrismaPortfolioTaxImportBatch,
   getPrismaPortfolioTaxImportBatchWithRowsForProfile,
+  listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile,
   listPrismaPortfolioTaxImportBatchesByAccountIdForProfile,
   listPrismaPortfolioTaxImportBatchesByProfileId,
   updatePrismaPortfolioTaxImportBatchStatus,
@@ -52,10 +57,12 @@ const {
 );
 
 type CreateBatchMock = (args: unknown) => Promise<unknown>;
+type CountMock = (args: unknown) => Promise<number>;
 type FindFirstBatchMock = (args: unknown) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<{ id: string } | null>;
 type FindManyMock = (args: unknown) => Promise<unknown[]>;
 type FindUniqueMock = (args: unknown) => Promise<{ id: string } | null>;
+type GroupByMock = (args: unknown) => Promise<unknown[]>;
 type QueryRawMock = (args: unknown) => Promise<unknown[]>;
 type TransactionMock = (
   callback: (client: unknown) => unknown,
@@ -201,6 +208,85 @@ describe('portfolio tax import repository', () => {
             profileId: 'profile-1',
           }),
           profileId: 'profile-1',
+        }),
+      }),
+    );
+  });
+
+  it('lists a paginated active account import batch page with limited row previews', async () => {
+    prisma.portfolioTaxImportBatch.count.mockResolvedValueOnce(7);
+    prisma.portfolioTaxImportBatch.findMany.mockResolvedValueOnce([
+      {
+        ...createBatchRow(),
+        rows: [
+          {
+            errorMessage: null,
+            id: 'row-1',
+            normalizedData: { amount: '1000.00' },
+            rawData: { Montant: '1000,00' },
+            rowIndex: 1,
+            status: 'READY',
+          },
+        ],
+      },
+    ]);
+    prisma.portfolioTaxImportRow.groupBy.mockResolvedValueOnce([
+      {
+        _count: { _all: 3 },
+        batchId: 'batch-1',
+        status: 'READY',
+      },
+      {
+        _count: { _all: 1 },
+        batchId: 'batch-1',
+        status: 'IGNORED',
+      },
+    ]);
+
+    await expect(
+      listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile({
+        accountId: 'account-1',
+        currentPage: 2,
+        pageSize: 5,
+        profileId: 'profile-1',
+        rowPreviewSize: 1,
+      }),
+    ).resolves.toMatchObject({
+      currentPage: 2,
+      items: [
+        {
+          id: 'batch-1',
+          rowStatusCounts: {
+            APPLIED: 0,
+            ERROR: 0,
+            IGNORED: 1,
+            PENDING: 0,
+            READY: 3,
+          },
+          rows: [{ id: 'row-1' }],
+          visibleRowCount: 1,
+        },
+      ],
+      pageCount: 2,
+      totalCount: 7,
+    });
+    expect(prisma.portfolioTaxImportBatch.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          rows: expect.objectContaining({
+            take: 1,
+          }),
+        }),
+        skip: 5,
+        take: 5,
+      }),
+    );
+    expect(prisma.portfolioTaxImportRow.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['batchId', 'status'],
+        where: expect.objectContaining({
+          batch: { profileId: 'profile-1' },
+          batchId: { in: ['batch-1'] },
         }),
       }),
     );

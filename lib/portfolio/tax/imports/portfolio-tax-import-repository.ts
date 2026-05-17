@@ -6,6 +6,7 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { PORTFOLIO_TAX_IMPORT_ROW_STATUSES } from '@/lib/constants/portfolio';
 import type {
   PortfolioTaxImportKind,
   PortfolioTaxImportRowStatus,
@@ -41,8 +42,30 @@ export type PortfolioTaxImportRowSummary = {
   status: PortfolioTaxImportRowStatus;
 };
 
+export type PortfolioTaxImportRowStatusCounts = Record<
+  PortfolioTaxImportRowStatus,
+  number
+>;
+
 export type PortfolioTaxImportBatchWithRows = PortfolioTaxImportBatchSummary & {
+  rowStatusCounts?: PortfolioTaxImportRowStatusCounts;
   rows: PortfolioTaxImportRowSummary[];
+  visibleRowCount?: number;
+};
+
+export type PortfolioTaxImportBatchPage = {
+  currentPage: number;
+  items: PortfolioTaxImportBatchWithRows[];
+  pageCount: number;
+  totalCount: number;
+};
+
+export type PortfolioTaxImportBatchPageInput = {
+  accountId: string;
+  currentPage: number;
+  pageSize: number;
+  profileId: string;
+  rowPreviewSize: number;
 };
 
 export type ApplyPortfolioTaxImportBatchTransactionContext = {
@@ -179,6 +202,58 @@ export async function listPrismaPortfolioTaxImportBatchesByAccountIdForProfile(i
       profileId: input.profileId,
     },
   });
+}
+
+/**
+ * Lists one page of fiscal import batches for an active account, limiting the
+ * preview rows loaded for each batch.
+ *
+ * @param input Account scope plus batch and row-preview pagination settings.
+ * @returns Import batches and pagination metadata.
+ */
+export async function listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile(
+  input: PortfolioTaxImportBatchPageInput,
+): Promise<PortfolioTaxImportBatchPage> {
+  const where = {
+    portfolioAccountId: input.accountId,
+    portfolioAccount: getActivePortfolioAccountOwnershipFilter(input.profileId),
+    profileId: input.profileId,
+  };
+  const totalCount = await prisma.portfolioTaxImportBatch.count({ where });
+  const pageCount = Math.max(1, Math.ceil(totalCount / input.pageSize));
+  const currentPage = Math.min(input.currentPage, pageCount);
+  const batches = await prisma.portfolioTaxImportBatch.findMany({
+    orderBy: { createdAt: 'desc' },
+    select: {
+      ...portfolioTaxImportBatchSelect,
+      rows: {
+        orderBy: { rowIndex: 'asc' },
+        select: portfolioTaxImportRowSelect,
+        take: input.rowPreviewSize,
+      },
+    },
+    skip: (currentPage - 1) * input.pageSize,
+    take: input.pageSize,
+    where,
+  });
+  const rowStatusCountsByBatchId =
+    await listPortfolioTaxImportRowStatusCountsByBatchId({
+      batchIds: batches.map((batch) => batch.id),
+      profileId: input.profileId,
+    });
+
+  return {
+    currentPage,
+    items: batches.map((batch) => ({
+      ...batch,
+      rowStatusCounts: getPortfolioTaxImportRowStatusCounts(
+        rowStatusCountsByBatchId.get(batch.id),
+      ),
+      visibleRowCount: batch.rows.length,
+    })),
+    pageCount,
+    totalCount,
+  };
 }
 
 /**
@@ -428,6 +503,56 @@ async function getOwnedPortfolioAccountId({
   });
 
   return account?.id ?? null;
+}
+
+async function listPortfolioTaxImportRowStatusCountsByBatchId(input: {
+  batchIds: readonly string[];
+  profileId: string;
+}) {
+  const countsByBatchId = new Map<
+    string,
+    Partial<PortfolioTaxImportRowStatusCounts>
+  >();
+
+  if (input.batchIds.length === 0) {
+    return countsByBatchId;
+  }
+
+  const rows = await prisma.portfolioTaxImportRow.groupBy({
+    _count: { _all: true },
+    by: ['batchId', 'status'],
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: { in: [...input.batchIds] },
+    },
+  });
+
+  for (const row of rows) {
+    const counts = countsByBatchId.get(row.batchId) ?? {};
+    counts[row.status] = row._count._all;
+    countsByBatchId.set(row.batchId, counts);
+  }
+
+  return countsByBatchId;
+}
+
+function getPortfolioTaxImportRowStatusCounts(
+  counts?: Partial<PortfolioTaxImportRowStatusCounts>,
+): PortfolioTaxImportRowStatusCounts {
+  return {
+    [PORTFOLIO_TAX_IMPORT_ROW_STATUSES.applied]:
+      counts?.[PORTFOLIO_TAX_IMPORT_ROW_STATUSES.applied] ?? 0,
+    [PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error]:
+      counts?.[PORTFOLIO_TAX_IMPORT_ROW_STATUSES.error] ?? 0,
+    [PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ignored]:
+      counts?.[PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ignored] ?? 0,
+    [PORTFOLIO_TAX_IMPORT_ROW_STATUSES.pending]:
+      counts?.[PORTFOLIO_TAX_IMPORT_ROW_STATUSES.pending] ?? 0,
+    [PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready]:
+      counts?.[PORTFOLIO_TAX_IMPORT_ROW_STATUSES.ready] ?? 0,
+  };
 }
 
 const portfolioTaxImportBatchSelect = {

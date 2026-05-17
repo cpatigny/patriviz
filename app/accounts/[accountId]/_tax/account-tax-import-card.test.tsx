@@ -63,6 +63,47 @@ describe('AccountTaxImportCard', () => {
     expect(screen.getAllByText('prêtes').length).toBeGreaterThan(0);
   });
 
+  it('renders import batch pagination and limited row preview messaging', () => {
+    const onPageChange = jest.fn();
+
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[
+          {
+            ...createImportBatch(),
+            rowCount: 50,
+            rowStatusCounts: {
+              APPLIED: 0,
+              ERROR: 0,
+              IGNORED: 0,
+              PENDING: 0,
+              READY: 50,
+            },
+            visibleRowCount: 25,
+          },
+        ]}
+        onImportBatchPageChange={onPageChange}
+        pagination={{ currentPage: 1, pageCount: 2, totalCount: 6 }}
+        readOnly={false}
+      />,
+    );
+
+    expect(screen.getByText('6 imports fiscaux.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        (content) =>
+          content.includes('25') &&
+          content.includes('50') &&
+          content.toLowerCase().includes('aper'),
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
+
+    expect(onPageChange).toHaveBeenCalledWith(2);
+  });
+
   it('shows and enforces pasted CSV import limits before submit', () => {
     render(
       <AccountTaxImportCard

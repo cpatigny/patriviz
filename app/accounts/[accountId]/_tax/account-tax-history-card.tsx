@@ -218,8 +218,11 @@ function LazyAccountTaxImportAccordion({
     useState<LoadPortfolioTaxImportBatchesActionResult | null>(
       importBatches
         ? {
+            currentPage: 1,
             importBatches: [...importBatches],
+            pageCount: 1,
             status: 'success',
+            totalCount: importBatches.length,
           }
         : null,
     );
@@ -228,7 +231,12 @@ function LazyAccountTaxImportAccordion({
       ? importBatchState.importBatches
       : EMPTY_IMPORT_BATCHES;
 
-  function loadImportBatchesIfNeeded({ force = false } = {}) {
+  function loadImportBatchesIfNeeded({
+    force = false,
+    page = importBatchState?.status === 'success'
+      ? importBatchState.currentPage
+      : 1,
+  } = {}) {
     if (!force && importBatchState?.status === 'success') {
       return;
     }
@@ -236,6 +244,7 @@ function LazyAccountTaxImportAccordion({
     startLoadingImportBatches(() => {
       void loadPortfolioTaxImportBatchesAction({
         accountId: account.id,
+        page,
       })
         .then(setImportBatchState)
         .catch(() =>
@@ -277,6 +286,18 @@ function LazyAccountTaxImportAccordion({
             account={account}
             importBatches={currentImportBatches}
             onImportStaged={() => loadImportBatchesIfNeeded({ force: true })}
+            onImportBatchPageChange={(page) =>
+              loadImportBatchesIfNeeded({ force: true, page })
+            }
+            pagination={
+              importBatchState?.status === 'success'
+                ? {
+                    currentPage: importBatchState.currentPage,
+                    pageCount: importBatchState.pageCount,
+                    totalCount: importBatchState.totalCount,
+                  }
+                : undefined
+            }
             readOnly={readOnly}
           />
         )}

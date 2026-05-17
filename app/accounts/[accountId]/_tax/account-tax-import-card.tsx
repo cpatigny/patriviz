@@ -13,6 +13,7 @@ import { CardLabel } from '@/components/ui/card-label';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { PaginationControl } from '@/components/ui/pagination';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { Textarea } from '@/components/ui/textarea';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
@@ -55,7 +56,15 @@ const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
 type AccountTaxImportCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
   importBatches: readonly PortfolioTaxImportBatchWithRows[];
+  onImportBatchPageChange?: ((page: number) => void) | undefined;
   onImportStaged?: (() => void) | undefined;
+  pagination?:
+    | {
+        currentPage: number;
+        pageCount: number;
+        totalCount: number;
+      }
+    | undefined;
   readOnly: boolean;
 };
 
@@ -83,6 +92,8 @@ type TaxImportConfig = {
 export function AccountTaxImportCard({
   account,
   importBatches,
+  onImportBatchPageChange,
+  pagination,
   readOnly,
 }: AccountTaxImportCardProps) {
   const config = getTaxImportConfig(account.kind);
@@ -96,6 +107,8 @@ export function AccountTaxImportCard({
       <AccountTaxImportContent
         account={account}
         importBatches={importBatches}
+        onImportBatchPageChange={onImportBatchPageChange}
+        pagination={pagination}
         readOnly={readOnly}
         showHeader
       />
@@ -113,7 +126,9 @@ export function AccountTaxImportCard({
 export function AccountTaxImportContent({
   account,
   importBatches,
+  onImportBatchPageChange,
   onImportStaged,
+  pagination,
   readOnly,
   showHeader = false,
 }: AccountTaxImportCardProps & {
@@ -150,6 +165,8 @@ export function AccountTaxImportContent({
       <TaxImportBatchList
         accountId={account.id}
         importBatches={importBatches}
+        onPageChange={onImportBatchPageChange}
+        pagination={pagination}
         readOnly={readOnly}
       />
     </div>
@@ -357,10 +374,14 @@ export function getTaxImportConfig(
 function TaxImportBatchList({
   accountId,
   importBatches,
+  onPageChange,
+  pagination,
   readOnly,
 }: {
   accountId: string;
   importBatches: readonly PortfolioTaxImportBatchWithRows[];
+  onPageChange?: ((page: number) => void) | undefined;
+  pagination?: AccountTaxImportCardProps['pagination'];
   readOnly: boolean;
 }) {
   if (importBatches.length === 0) {
@@ -378,16 +399,31 @@ function TaxImportBatchList({
   }
 
   return (
-    <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
-      {importBatches.map((batch) => (
-        <TaxImportBatchListItem
-          key={batch.id}
-          accountId={accountId}
-          batch={batch}
-          readOnly={readOnly}
+    <div className="space-y-3">
+      {pagination ? (
+        <p className="text-xs text-muted-foreground">
+          {pagination.totalCount} import
+          {pagination.totalCount > 1 ? 's fiscaux' : ' fiscal'}.
+        </p>
+      ) : null}
+      <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+        {importBatches.map((batch) => (
+          <TaxImportBatchListItem
+            key={batch.id}
+            accountId={accountId}
+            batch={batch}
+            readOnly={readOnly}
+          />
+        ))}
+      </ul>
+      {pagination && onPageChange ? (
+        <PaginationControl
+          currentPage={pagination.currentPage}
+          onPageChange={onPageChange}
+          pageCount={pagination.pageCount}
         />
-      ))}
-    </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -403,17 +439,11 @@ function TaxImportBatchListItem({
   const canApply =
     !readOnly &&
     batch.status === 'STAGED' &&
-    batch.rows.length > 0 &&
-    batch.rows.some((row) => row.status === 'READY') &&
-    batch.rows.every(
-      (row) => row.status === 'READY' || row.status === 'IGNORED',
-    );
+    hasReadyTaxImportRows(batch) &&
+    hasOnlyReadyOrIgnoredTaxImportRows(batch);
   const hasBlockedRows =
-    batch.status === 'STAGED' &&
-    batch.rows.some(
-      (row) => row.status !== 'READY' && row.status !== 'IGNORED',
-    );
-  const rowStatusSummary = summarizeTaxImportRowStatuses(batch.rows);
+    batch.status === 'STAGED' && !hasOnlyReadyOrIgnoredTaxImportRows(batch);
+  const rowStatusSummary = summarizeTaxImportRowStatuses(batch);
 
   return (
     <li className="space-y-4 px-4 py-4">
@@ -452,6 +482,8 @@ function TaxImportBatchListItem({
         batchStatus={batch.status}
         readOnly={readOnly}
         rows={batch.rows}
+        totalRowCount={batch.rowCount}
+        visibleRowCount={batch.visibleRowCount ?? batch.rows.length}
       />
     </li>
   );
@@ -576,12 +608,16 @@ function TaxImportRowPreview({
   batchStatus,
   readOnly,
   rows,
+  totalRowCount,
+  visibleRowCount,
 }: {
   accountId: string;
   batchId: string;
   batchStatus: PortfolioTaxImportStatus;
   readOnly: boolean;
   rows: readonly PortfolioTaxImportRowSummary[];
+  totalRowCount: number;
+  visibleRowCount: number;
 }) {
   if (rows.length === 0) {
     return (
@@ -592,96 +628,107 @@ function TaxImportRowPreview({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border/70">
-      <table className="w-full min-w-[56rem] text-left text-xs">
-        <thead className="bg-muted/40 text-muted-foreground">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Ligne
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Date
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Opération
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Position
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Montant
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              PRU
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Frais
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Données fiscales
-            </th>
-            <th scope="col" className="px-3 py-2 font-medium">
-              Statut
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/70">
-          {rows.map((row) => {
-            const normalizedData = readNormalizedImportData(row.normalizedData);
+    <div className="space-y-2">
+      <div className="overflow-x-auto rounded-lg border border-border/70">
+        <table className="w-full min-w-[56rem] text-left text-xs">
+          <thead className="bg-muted/40 text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Ligne
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Date
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Opération
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Position
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Montant
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                PRU
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Frais
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Données fiscales
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                Statut
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/70">
+            {rows.map((row) => {
+              const normalizedData = readNormalizedImportData(
+                row.normalizedData,
+              );
 
-            return (
-              <tr key={row.id}>
-                <td className="px-3 py-2 text-muted-foreground">
-                  {row.rowIndex}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {normalizedData.acquiredAt ?? '—'}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {formatTaxImportOperation(normalizedData.kind)}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {normalizedData.positionLabel ?? '—'}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {normalizedData.amount ?? '—'}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {normalizedData.costBasisAmount ?? '—'}
-                </td>
-                <td className="px-3 py-2 text-white">
-                  {normalizedData.feeAmount ?? '—'}
-                </td>
-                <td className="px-3 py-2 text-muted-foreground">
-                  {formatTaxImportFiscalDetails(normalizedData)}
-                </td>
-                <td className="px-3 py-2">
-                  <div className="space-y-2">
-                    <span className="text-muted-foreground">
-                      {formatTaxImportRowStatus(row.status)}
-                    </span>
-                    {!readOnly &&
-                    batchStatus === 'STAGED' &&
-                    row.status !== 'APPLIED' &&
-                    row.status !== 'IGNORED' ? (
-                      <RejectTaxImportRowForm
-                        accountId={accountId}
-                        batchId={batchId}
-                        rowId={row.id}
-                      />
+              return (
+                <tr key={row.id}>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {row.rowIndex}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {normalizedData.acquiredAt ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {formatTaxImportOperation(normalizedData.kind)}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {normalizedData.positionLabel ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {normalizedData.amount ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {normalizedData.costBasisAmount ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-white">
+                    {normalizedData.feeAmount ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {formatTaxImportFiscalDetails(normalizedData)}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="space-y-2">
+                      <span className="text-muted-foreground">
+                        {formatTaxImportRowStatus(row.status)}
+                      </span>
+                      {!readOnly &&
+                      batchStatus === 'STAGED' &&
+                      row.status !== 'APPLIED' &&
+                      row.status !== 'IGNORED' ? (
+                        <RejectTaxImportRowForm
+                          accountId={accountId}
+                          batchId={batchId}
+                          rowId={row.id}
+                        />
+                      ) : null}
+                    </div>
+                    {row.errorMessage ? (
+                      <span className="block text-destructive">
+                        {row.errorMessage}
+                      </span>
                     ) : null}
-                  </div>
-                  {row.errorMessage ? (
-                    <span className="block text-destructive">
-                      {row.errorMessage}
-                    </span>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {visibleRowCount < totalRowCount ? (
+        <p className="text-xs text-muted-foreground">
+          Aperçu limité aux {visibleRowCount} premières lignes sur{' '}
+          {totalRowCount}. Appliquer ou ignorer l&apos;import traite bien toutes
+          les lignes.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -787,8 +834,16 @@ const TAX_IMPORT_ROW_STATUS_SUMMARY_ITEMS: Array<{
 ];
 
 function summarizeTaxImportRowStatuses(
-  rows: readonly PortfolioTaxImportRowSummary[],
+  batch: PortfolioTaxImportBatchWithRows,
 ): TaxImportRowStatusCounts {
+  return (
+    batch.rowStatusCounts ?? summarizePreviewTaxImportRowStatuses(batch.rows)
+  );
+}
+
+function summarizePreviewTaxImportRowStatuses(
+  rows: readonly PortfolioTaxImportRowSummary[],
+) {
   return rows.reduce<TaxImportRowStatusCounts>(
     (summary, row) => {
       summary[row.status] += 1;
@@ -802,6 +857,20 @@ function summarizeTaxImportRowStatuses(
       READY: 0,
     },
   );
+}
+
+function hasReadyTaxImportRows(batch: PortfolioTaxImportBatchWithRows) {
+  const summary = summarizeTaxImportRowStatuses(batch);
+
+  return summary.READY > 0;
+}
+
+function hasOnlyReadyOrIgnoredTaxImportRows(
+  batch: PortfolioTaxImportBatchWithRows,
+) {
+  const summary = summarizeTaxImportRowStatuses(batch);
+
+  return summary.ERROR === 0 && summary.PENDING === 0;
 }
 
 function formatTaxImportOperation(kind: string | null) {

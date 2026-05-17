@@ -38,8 +38,11 @@ describe('AccountTaxHistoryCard', () => {
   beforeEach(() => {
     mockLoadPortfolioTaxImportBatchesAction.mockReset();
     mockLoadPortfolioTaxImportBatchesAction.mockResolvedValue({
+      currentPage: 1,
       importBatches: [],
+      pageCount: 1,
       status: 'success',
+      totalCount: 0,
     });
   });
 
@@ -144,6 +147,7 @@ describe('AccountTaxHistoryCard', () => {
     await waitFor(() => {
       expect(mockLoadPortfolioTaxImportBatchesAction).toHaveBeenCalledWith({
         accountId: 'account-1',
+        page: 1,
       });
     });
   });

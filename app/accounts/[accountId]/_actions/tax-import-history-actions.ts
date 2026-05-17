@@ -6,9 +6,12 @@
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
-  listPrismaPortfolioTaxImportBatchesByAccountIdForProfile,
+  listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile,
   type PortfolioTaxImportBatchWithRows,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+
+export const TAX_IMPORT_BATCH_HISTORY_PAGE_SIZE = 5;
+export const TAX_IMPORT_ROW_PREVIEW_SIZE = 25;
 
 export type LoadPortfolioTaxImportBatchesActionResult =
   | {
@@ -16,8 +19,11 @@ export type LoadPortfolioTaxImportBatchesActionResult =
       status: 'error';
     }
   | {
+      currentPage: number;
       importBatches: PortfolioTaxImportBatchWithRows[];
+      pageCount: number;
       status: 'success';
+      totalCount: number;
     };
 
 const TAX_IMPORT_BATCHES_NOT_FOUND_MESSAGE =
@@ -32,6 +38,7 @@ const TAX_IMPORT_BATCHES_NOT_FOUND_MESSAGE =
  */
 export async function loadPortfolioTaxImportBatchesAction(input: {
   accountId: string;
+  page?: number | undefined;
 }): Promise<LoadPortfolioTaxImportBatchesActionResult> {
   if (!input.accountId.trim()) {
     return {
@@ -41,15 +48,21 @@ export async function loadPortfolioTaxImportBatchesAction(input: {
   }
 
   const currentProfile = await requireCurrentProfile();
-  const importBatches =
-    await listPrismaPortfolioTaxImportBatchesByAccountIdForProfile({
+  const importBatchPage =
+    await listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile({
       accountId: input.accountId,
+      currentPage: normalizeTaxImportBatchPage(input.page),
+      pageSize: TAX_IMPORT_BATCH_HISTORY_PAGE_SIZE,
       profileId: currentProfile.profile.id,
+      rowPreviewSize: TAX_IMPORT_ROW_PREVIEW_SIZE,
     });
 
   return {
-    importBatches: serializeTaxImportBatches(importBatches),
+    currentPage: importBatchPage.currentPage,
+    importBatches: serializeTaxImportBatches(importBatchPage.items),
+    pageCount: importBatchPage.pageCount,
     status: 'success',
+    totalCount: importBatchPage.totalCount,
   };
 }
 
@@ -59,4 +72,8 @@ function serializeTaxImportBatches(
   return JSON.parse(
     JSON.stringify(importBatches),
   ) as PortfolioTaxImportBatchWithRows[];
+}
+
+function normalizeTaxImportBatchPage(page?: number) {
+  return Number.isInteger(page) && page && page > 0 ? page : 1;
 }
