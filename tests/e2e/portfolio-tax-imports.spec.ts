@@ -850,8 +850,12 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
   await expect(page.getByText(/pee-e2e\.csv/)).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole('cell', { name: 'Versement' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Produit' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement', exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Produit', exact: true }).first(),
+  ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'FCPE import fiscal' }).first(),
   ).toBeVisible();
@@ -869,8 +873,12 @@ test('employee savings fiscal import can be staged, reviewed and applied from an
   await expect(
     page.getByText('appliquée', { exact: true }).first(),
   ).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Versement' })).toBeVisible();
-  await expect(page.getByRole('cell', { name: 'Produit' })).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Versement', exact: true }).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Produit', exact: true }).first(),
+  ).toBeVisible();
 });
 
 test('employee savings fiscal import rejects payments without availability dates', async ({

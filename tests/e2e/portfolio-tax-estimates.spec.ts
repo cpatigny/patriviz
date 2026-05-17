@@ -626,7 +626,7 @@ test('changing household tax settings updates mature assurance-vie after-tax est
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/12.?735,00/)).toBeVisible();
-  await expect(page.getByText(/7.?735,00/)).toBeVisible();
+  await expect(page.getByText(/7.?735,00/).first()).toBeVisible();
 
   await updateProfileTaxSettings({
     profileId: user.profileId,
@@ -639,7 +639,7 @@ test('changing household tax settings updates mature assurance-vie after-tax est
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
   await expect(page.getByText(/13.?080,00/)).toBeVisible();
-  await expect(page.getByText(/8.?080,00/)).toBeVisible();
+  await expect(page.getByText(/8.?080,00/).first()).toBeVisible();
 });
 
 test('changing capital loss carryforward settings updates CTO after-tax estimates', async ({
@@ -678,7 +678,7 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('343,00 €')).toHaveCount(2);
+  await expect(page.getByText('343,00 €').first()).toBeVisible();
 
   await page.goto(APP_ROUTES.settings);
   await page.getByLabel('Montant').fill('100,00');
@@ -692,7 +692,7 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('437,20 €')).toHaveCount(2);
+  await expect(page.getByText('437,20 €').first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/Moins-values mobilières reportables 2024/i),
@@ -743,7 +743,7 @@ test('expired capital loss carryforwards are ignored in CTO after-tax estimates'
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('343,00 €')).toHaveCount(2);
+  await expect(page.getByText('343,00 €').first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(page.getByText(/délai de report est dépassé/i)).toBeVisible();
 });

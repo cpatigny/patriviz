@@ -44,17 +44,17 @@ test('authenticated users can create a portfolio account from the accounts page'
   await selectAccountOpeningDate(page);
   await page.getByRole('button', { name: 'Ajouter' }).click();
 
-  await expect(page.getByText('PEA ajouté : PEA principal.')).toBeVisible();
+  await expect(page).toHaveURL(/\/accounts\/[^/?#]+$/);
   await expect(
-    page.getByRole('heading', { level: 2, name: 'PEA principal' }),
+    page.getByRole('heading', { level: 1, name: 'PEA principal' }),
   ).toBeVisible();
   await expect(page.getByText('Boursobank')).toBeVisible();
-  await expect(page.getByText('Ouvert le 12 avr. 2021')).toBeVisible();
+  await expect(page.getByText('12/04/2021')).toBeVisible();
   await expect(
     page.getByRole('main').getByText('PEA', { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Voir le compte' }),
+    page.getByRole('link', { name: 'Retour aux comptes' }),
   ).toBeVisible();
 });
 
@@ -89,15 +89,15 @@ test('authenticated users can create every supported account type from the accou
     });
     await dialog.getByRole('button', { name: 'Ajouter' }).click();
 
+    await expect(page).toHaveURL(/\/accounts\/[^/?#]+$/);
     await expect(
-      page.getByText(`${scenario.label} ajouté : ${scenario.name}.`),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { level: 2, name: scenario.name }),
+      page.getByRole('heading', { level: 1, name: scenario.name }),
     ).toBeVisible();
     await expect(
       page.getByRole('main').getByText(scenario.label, { exact: true }).first(),
     ).toBeVisible();
+
+    await page.goto(APP_ROUTES.accounts);
   }
 });
 
@@ -571,9 +571,6 @@ test('authenticated users can edit an investment account from the detail page', 
   await page.getByLabel('Établissement').fill('Fortuneo');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await expect(
-    page.getByText('Compte mis à jour : PEA long terme.'),
-  ).toBeVisible();
   await expect(
     page.getByRole('heading', { level: 1, name: 'PEA long terme' }),
   ).toBeVisible();
