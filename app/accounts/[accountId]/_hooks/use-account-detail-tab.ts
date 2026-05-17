@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
-import type { AccountDetailTabValue } from '../_components/account-detail-tab-values';
+import {
+  ACCOUNT_DETAIL_TAB_VALUES,
+  type AccountDetailTabValue,
+} from '../_components/account-detail-tab-values';
 import {
   replaceAccountDetailTabHash,
   resolveBrowserAccountDetailTab,
@@ -16,8 +19,8 @@ import {
  * URL hash.
  */
 export function useAccountDetailTab() {
-  const [activeTab, setActiveTab] = useState<AccountDetailTabValue | null>(
-    null,
+  const [activeTab, setActiveTab] = useState<AccountDetailTabValue>(
+    ACCOUNT_DETAIL_TAB_VALUES.positions,
   );
 
   useEffect(() => {
