@@ -107,7 +107,8 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     transactions,
   );
   const positions = getDashboardPositions(accountAnalytics);
-  const valuationSnapshots = getDashboardValuationSnapshots(accountAnalytics);
+  const latestValuationSnapshots =
+    getDashboardLatestValuationSnapshots(accountAnalytics);
   const currentSummary = createDashboardCurrentSummary({
     accountAnalytics,
     transactionAggregatesByAccountId,
@@ -137,7 +138,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
-    valuationSnapshots,
+    valuationSnapshots: latestValuationSnapshots,
     wealthTimeline: chartWealthTimeline,
   };
 }
@@ -285,15 +286,18 @@ function getDashboardPositions(
 }
 
 /**
- * Returns active-position valuation snapshots for dashboard allocation cards.
+ * Returns latest active-position valuation snapshots for dashboard allocation
+ * props without serializing full historical valuation rows into the route HTML.
  *
  * @param accountAnalytics Active account analytics for the dashboard.
- * @returns Flattened valuation snapshots.
+ * @returns Flattened latest valuation snapshots.
  */
-function getDashboardValuationSnapshots(
+function getDashboardLatestValuationSnapshots(
   accountAnalytics: readonly DashboardAccountAnalytics[],
 ) {
-  return accountAnalytics.flatMap((account) => account.valuationSnapshots);
+  return accountAnalytics.flatMap(
+    (account) => account.latestValuationSnapshots,
+  );
 }
 
 /**
@@ -685,7 +689,7 @@ function createDashboardChartSummary(
   return {
     investmentValueTimeline: downsamplePortfolioChartTimeline(
       calculatePortfolioInvestmentValueTimeline(investmentInputs, {
-        maxTimelinePoints: 36,
+        maxTimelinePoints: 18,
       }),
     ),
     unrealizedGainLoss:

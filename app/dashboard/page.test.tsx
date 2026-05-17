@@ -424,7 +424,7 @@ describe('DashboardPage', () => {
           valuationSnapshots: [],
         },
       ],
-      { maxTimelinePoints: 36 },
+      { maxTimelinePoints: 18 },
     );
     expect(calculatePortfolioAnnualPerformanceMock).toHaveBeenCalledWith(
       [],
