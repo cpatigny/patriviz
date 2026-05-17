@@ -1,0 +1,39 @@
+/**
+ * @fileoverview Mid-priority dashboard activity section streamed after KPIs.
+ */
+
+import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
+import type { ProfileSummary } from '@/lib/auth/profile';
+
+import { IncomeAndFeesCard } from './income-and-fees-card';
+import { NetCashContributionsCard } from './net-cash-contributions-card';
+import { loadDashboardActivityServerData } from '../_services/dashboard-server-data';
+
+/**
+ * Loads and renders income/fees and net contribution cards.
+ *
+ * @param props Authenticated profile used to scope activity aggregates.
+ * @returns Dashboard activity cards.
+ */
+export async function DashboardActivitySection({
+  profile,
+}: {
+  profile: ProfileSummary;
+}) {
+  const dashboardData = await loadDashboardActivityServerData(profile);
+
+  return (
+    <section className="grid items-stretch gap-4 lg:grid-cols-2">
+      <IncomeAndFeesCard
+        breakdownRows={dashboardData.incomeBreakdown}
+        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+        incomeAndFees={dashboardData.incomeAndFees}
+      />
+      <NetCashContributionsCard
+        breakdownRows={dashboardData.netCashContributionBreakdown}
+        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+        netCashContributions={dashboardData.netCashContributions}
+      />
+    </section>
+  );
+}

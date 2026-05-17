@@ -1,30 +1,24 @@
 import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionArrowLink } from '@/components/ui/action';
-import { Card, CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
 import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { AccountAllocationCard } from './_components/account-allocation-card';
-import { AccountTypeAllocationCard } from './_components/account-type-allocation-card';
-import { AssetTypeAllocationCard } from './_components/asset-type-allocation-card';
-import {
-  AfterTaxWealthCard,
-  CashBalanceCard,
-  CurrentWealthCard,
-} from './_components/current-wealth-card';
+import { DashboardActivitySection } from './_components/dashboard-activity-section';
+import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
 import { DashboardDeferredSections } from './_components/dashboard-deferred-sections';
-import { DashboardKpiDetailsCard } from './_components/dashboard-kpi-details-card';
-import { IncomeAndFeesCard } from './_components/income-and-fees-card';
-import { NetCashContributionsCard } from './_components/net-cash-contributions-card';
-import { UnrealizedGainLossCard } from './_components/unrealized-gain-loss-card';
-import { loadDashboardServerData } from './_services/dashboard-server-data';
+import { DashboardKpiSection } from './_components/dashboard-kpi-section';
 
+/**
+ * Renders the dashboard shell immediately, then streams dashboard sections in
+ * top-to-bottom priority order.
+ */
 export default async function DashboardPage() {
   const [user, currentProfile] = await Promise.all([
     getAuthenticatedAppUser(),
@@ -34,8 +28,6 @@ export default async function DashboardPage() {
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
   }
-
-  const dashboardData = await loadDashboardServerData(currentProfile.profile);
 
   return (
     <AppShell user={user}>
@@ -57,97 +49,86 @@ export default async function DashboardPage() {
           </div>
         </header>
 
-        <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
-          <CurrentWealthCard
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            currentWealth={dashboardData.currentWealth}
-            presentation="strip"
-          />
-          <AfterTaxWealthCard
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            currentWealth={dashboardData.currentWealth}
-            estimatedAt={dashboardData.estimatedAt}
-            presentation="strip"
-            taxEstimateSummary={dashboardData.taxEstimateSummary}
-          />
-          <UnrealizedGainLossCard
-            breakdownRows={dashboardData.unrealizedGainLossBreakdown}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            estimatedAt={dashboardData.estimatedAt}
-            presentation="strip"
-            taxEstimateSummary={dashboardData.unrealizedGainTaxEstimateSummary}
-            unrealizedGainLoss={dashboardData.unrealizedGainLoss}
-          />
-          <CashBalanceCard
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            currentWealth={dashboardData.currentWealth}
-            presentation="strip"
-          />
-        </section>
+        <Suspense fallback={<DashboardKpiSectionSkeleton />}>
+          <DashboardKpiSection profile={currentProfile.profile} />
+        </Suspense>
 
-        <DashboardKpiDetailsCard
-          cashBalanceBreakdown={dashboardData.cashBalanceBreakdown}
-          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          currentWealth={dashboardData.currentWealth}
-          estimatedAt={dashboardData.estimatedAt}
-          taxEstimateSummary={dashboardData.taxEstimateSummary}
-          unrealizedGainLoss={dashboardData.unrealizedGainLoss}
-          unrealizedGainLossBreakdown={
-            dashboardData.unrealizedGainLossBreakdown
-          }
-          unrealizedGainTaxEstimateSummary={
-            dashboardData.unrealizedGainTaxEstimateSummary
-          }
-        />
-
-        <section className="grid items-stretch gap-4 lg:grid-cols-2">
-          <IncomeAndFeesCard
-            breakdownRows={dashboardData.incomeBreakdown}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            incomeAndFees={dashboardData.incomeAndFees}
-          />
-          <NetCashContributionsCard
-            breakdownRows={dashboardData.netCashContributionBreakdown}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            netCashContributions={dashboardData.netCashContributions}
-          />
-        </section>
+        <Suspense fallback={<DashboardActivitySectionSkeleton />}>
+          <DashboardActivitySection profile={currentProfile.profile} />
+        </Suspense>
 
         <DashboardDeferredSections
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
         />
 
-        <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <AccountAllocationCard
-            allocation={dashboardData.accountAllocation}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          />
-          <AccountTypeAllocationCard
-            allocation={dashboardData.accountTypeAllocation}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          />
-          <AssetTypeAllocationCard
-            allocation={dashboardData.assetTypeAllocation}
-            currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          />
-          <Card className="px-6 py-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <CardLabel>Comptes</CardLabel>
-                <CardTitle size="lg">Comptes suivis</CardTitle>
-                <CardDescription>
-                  Consultez vos comptes actifs et archivés, puis gérez les
-                  opérations, valorisations et soldes qui alimentent les
-                  graphiques.
-                </CardDescription>
-              </div>
-              <ActionArrowLink href={APP_ROUTES.accounts}>
-                Voir les comptes
-              </ActionArrowLink>
-            </div>
-          </Card>
-        </section>
+        <Suspense fallback={<DashboardAllocationSectionSkeleton />}>
+          <DashboardAllocationSection profileId={currentProfile.profile.id} />
+        </Suspense>
       </AppPage>
     </AppShell>
+  );
+}
+
+function DashboardKpiSectionSkeleton() {
+  return (
+    <>
+      <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="min-w-0 px-5 py-4">
+            <div className="space-y-3">
+              <Skeleton className="h-4 w-36 rounded-full" />
+              <Skeleton className="h-7 w-44 rounded-full" />
+            </div>
+          </div>
+        ))}
+      </section>
+      <Card className="px-6 py-5">
+        <div className="space-y-5">
+          <Skeleton className="h-4 w-44 rounded-full" />
+          <div className="grid gap-5 lg:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div key={index} className="space-y-3">
+                <Skeleton className="h-6 w-36 rounded-full" />
+                <Skeleton className="h-4 w-full rounded-full" />
+                <Skeleton className="h-4 w-4/5 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </Card>
+    </>
+  );
+}
+
+function DashboardActivitySectionSkeleton() {
+  return (
+    <section className="grid items-stretch gap-4 lg:grid-cols-2">
+      <DashboardSmallCardSkeleton />
+      <DashboardSmallCardSkeleton />
+    </section>
+  );
+}
+
+function DashboardAllocationSectionSkeleton() {
+  return (
+    <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <DashboardSmallCardSkeleton />
+      <DashboardSmallCardSkeleton />
+      <DashboardSmallCardSkeleton />
+      <DashboardSmallCardSkeleton />
+    </section>
+  );
+}
+
+function DashboardSmallCardSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-28 rounded-full" />
+        <Skeleton className="h-7 w-44 rounded-full" />
+        <Skeleton className="h-4 w-full rounded-full" />
+        <Skeleton className="h-4 w-3/4 rounded-full" />
+      </div>
+    </Card>
   );
 }

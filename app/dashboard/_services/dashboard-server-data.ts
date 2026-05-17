@@ -90,6 +90,15 @@ export type DashboardServerData = Awaited<
 export type DashboardSecondaryServerData = Awaited<
   ReturnType<typeof loadDashboardSecondaryServerData>
 >;
+export type DashboardKpiServerData = Awaited<
+  ReturnType<typeof loadDashboardKpiServerData>
+>;
+export type DashboardActivityServerData = Awaited<
+  ReturnType<typeof loadDashboardActivityServerData>
+>;
+export type DashboardAllocationServerData = Awaited<
+  ReturnType<typeof loadDashboardAllocationServerData>
+>;
 
 type DashboardDataSources = Awaited<
   ReturnType<typeof loadDashboardDataSources>
@@ -106,6 +115,28 @@ type DashboardAccountAnalytics = ReturnType<
  * @returns Display-ready dashboard cards, charts, breakdowns, and table rows.
  */
 export async function loadDashboardServerData(profile: ProfileSummary) {
+  const [kpiData, activityData, allocationData] = await Promise.all([
+    loadDashboardKpiServerData(profile),
+    loadDashboardActivityServerData(profile),
+    loadDashboardAllocationServerData(profile.id),
+  ]);
+
+  return {
+    ...kpiData,
+    ...activityData,
+    ...allocationData,
+    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  };
+}
+
+/**
+ * Loads the first-viewport dashboard KPI data. This is the highest-priority
+ * dashboard slice and intentionally avoids full valuation history.
+ *
+ * @param profile Authenticated profile used for portfolio and tax scoping.
+ * @returns Current wealth, tax, cash, and unrealized gain KPI props.
+ */
+export async function loadDashboardKpiServerData(profile: ProfileSummary) {
   const dataSources = await loadDashboardDataSources(profile.id, {
     includeFullValuationSnapshots: false,
   });
@@ -118,17 +149,6 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     latestAccountValuations: dataSources.latestAccountValuations,
     transactionAggregatesByAccountId,
   });
-  const positions = getDashboardPositions(accountAnalytics);
-  const latestValuationSnapshots =
-    getDashboardLatestValuationSnapshots(accountAnalytics);
-  const accountAllocation =
-    createDashboardAccountAllocationData(wealthTimeline);
-  const accountTypeAllocation =
-    createDashboardAccountTypeAllocationData(wealthTimeline);
-  const assetTypeAllocation = createDashboardAssetTypeAllocationData(
-    positions,
-    latestValuationSnapshots,
-  );
   const currentSummary = createDashboardCurrentSummary({
     accountAnalytics,
     transactionAggregatesByAccountId,
@@ -144,21 +164,79 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
 
   return {
     cashBalanceBreakdown: currentSummary.cashBalanceBreakdown,
-    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
     currentWealth: currentSummary.currentWealth,
     estimatedAt: taxSummary.estimatedAt,
-    incomeAndFees: currentSummary.incomeAndFees,
-    incomeBreakdown: currentSummary.incomeBreakdown,
-    netCashContributionBreakdown: currentSummary.netCashContributionBreakdown,
-    netCashContributions: currentSummary.netCashContributions,
-    accountAllocation,
-    accountTypeAllocation,
-    assetTypeAllocation,
     taxEstimateSummary: taxSummary.taxEstimateSummary,
     unrealizedGainLoss: currentPerformanceSummary.unrealizedGainLoss,
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
+  };
+}
+
+/**
+ * Loads dashboard activity totals displayed below the KPI strip.
+ *
+ * @param profile Authenticated profile used to scope active accounts.
+ * @returns Income, fees, and net cash-contribution card props.
+ */
+export async function loadDashboardActivityServerData(profile: ProfileSummary) {
+  const [accounts, transactionAggregates] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(profile.id),
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profile.id),
+  ]);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((row) => [row.accountId, row]),
+  );
+
+  return createDashboardActivitySummary({
+    accounts,
+    transactionAggregatesByAccountId,
+  });
+}
+
+/**
+ * Loads below-the-fold allocation props from current valuation aggregates.
+ *
+ * @param profileId Profile id used to scope active portfolio rows.
+ * @returns Display-ready allocation rows and totals.
+ */
+export async function loadDashboardAllocationServerData(profileId: string) {
+  const [
+    accounts,
+    allPositions,
+    transactionAggregates,
+    latestAccountValuations,
+    latestPositionValuations,
+  ] = await Promise.all([
+    listPrismaActivePortfolioAccountsByProfileId(profileId),
+    listPrismaPortfolioPositionsByProfileId(profileId),
+    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
+    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
+    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
+  ]);
+  const transactionAggregatesByAccountId = new Map(
+    transactionAggregates.map((row) => [row.accountId, row]),
+  );
+  const wealthTimeline = createDashboardLatestWealthTimeline({
+    accounts,
+    latestAccountValuations,
+    transactionAggregatesByAccountId,
+  });
+  const activePositions = filterActivePortfolioPositions(allPositions);
+  const latestValuationSnapshots = groupLatestValuationSnapshotsByAccountId(
+    activePositions,
+    latestPositionValuations,
+  );
+
+  return {
+    accountAllocation: createDashboardAccountAllocationData(wealthTimeline),
+    accountTypeAllocation:
+      createDashboardAccountTypeAllocationData(wealthTimeline),
+    assetTypeAllocation: createDashboardAssetTypeAllocationData(
+      activePositions,
+      Array.from(latestValuationSnapshots.values()).flat(),
+    ),
   };
 }
 
@@ -429,34 +507,6 @@ function getDashboardTransactions(
 }
 
 /**
- * Returns all active dashboard positions after archived positions have been
- * removed.
- *
- * @param accountAnalytics Active account analytics for the dashboard.
- * @returns Flattened active position rows.
- */
-function getDashboardPositions(
-  accountAnalytics: readonly DashboardAccountAnalytics[],
-) {
-  return accountAnalytics.flatMap((account) => account.positions);
-}
-
-/**
- * Returns latest active-position valuation snapshots for dashboard allocation
- * props without serializing full historical valuation rows into the route HTML.
- *
- * @param accountAnalytics Active account analytics for the dashboard.
- * @returns Flattened latest valuation snapshots.
- */
-function getDashboardLatestValuationSnapshots(
-  accountAnalytics: readonly DashboardAccountAnalytics[],
-) {
-  return accountAnalytics.flatMap(
-    (account) => account.latestValuationSnapshots,
-  );
-}
-
-/**
  * Builds the annual performance rows from the wealth timeline and external
  * cash-flow transaction rows.
  *
@@ -575,6 +625,73 @@ function createDashboardCurrentSummary(input: {
     incomeBreakdown,
     netCashContributionBreakdown,
     netCashContributions,
+  };
+}
+
+function createDashboardActivitySummary(input: {
+  accounts: Awaited<
+    ReturnType<typeof listPrismaActivePortfolioAccountsByProfileId>
+  >;
+  transactionAggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >;
+}) {
+  const { accounts, transactionAggregatesByAccountId } = input;
+  const accountTransactionAggregates = accounts.map((account) =>
+    getDashboardTransactionAggregateForAccount(
+      transactionAggregatesByAccountId,
+      account.id,
+    ),
+  );
+  const totalTransactionAggregate = sumDashboardTransactionAggregates(
+    accountTransactionAggregates,
+  );
+  const netCashContributionBreakdown = accounts
+    .map((account) => {
+      const aggregate = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.id,
+      );
+
+      return createDashboardAccountMetricBreakdownRow(
+        account.id,
+        account.kind,
+        account.name,
+        aggregate.netCashContributions,
+      );
+    })
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+  const incomeBreakdown = accounts
+    .map((account) => {
+      const aggregate = getDashboardTransactionAggregateForAccount(
+        transactionAggregatesByAccountId,
+        account.id,
+      );
+
+      return createDashboardAccountMetricBreakdownRow(
+        account.id,
+        account.kind,
+        account.name,
+        aggregate.incomeTotal,
+      );
+    })
+    .filter(isNonZeroDashboardAccountMetricBreakdownRow)
+    .sort(compareDashboardAccountMetricBreakdownRowsByAbsoluteValue);
+
+  return {
+    incomeAndFees: {
+      couponsTotal: totalTransactionAggregate.couponsTotal,
+      distributionsTotal: totalTransactionAggregate.distributionsTotal,
+      dividendsTotal: totalTransactionAggregate.dividendsTotal,
+      feesTotal: totalTransactionAggregate.feesTotal,
+      incomeTotal: totalTransactionAggregate.incomeTotal,
+      otherIncomeTotal: totalTransactionAggregate.otherIncomeTotal,
+    },
+    incomeBreakdown,
+    netCashContributionBreakdown,
+    netCashContributions: totalTransactionAggregate.netCashContributions,
   };
 }
 

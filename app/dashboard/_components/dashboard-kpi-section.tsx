@@ -1,0 +1,75 @@
+/**
+ * @fileoverview First-viewport dashboard KPI section streamed independently
+ * from lower-priority dashboard data.
+ */
+
+import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
+import type { ProfileSummary } from '@/lib/auth/profile';
+
+import {
+  AfterTaxWealthCard,
+  CashBalanceCard,
+  CurrentWealthCard,
+} from './current-wealth-card';
+import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
+import { UnrealizedGainLossCard } from './unrealized-gain-loss-card';
+import { loadDashboardKpiServerData } from '../_services/dashboard-server-data';
+
+/**
+ * Loads and renders the highest-priority dashboard KPI cards.
+ *
+ * @param props Authenticated profile used to scope dashboard data.
+ * @returns KPI strip and KPI detail card.
+ */
+export async function DashboardKpiSection({
+  profile,
+}: {
+  profile: ProfileSummary;
+}) {
+  const dashboardData = await loadDashboardKpiServerData(profile);
+
+  return (
+    <>
+      <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
+        <CurrentWealthCard
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={dashboardData.currentWealth}
+          presentation="strip"
+        />
+        <AfterTaxWealthCard
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={dashboardData.currentWealth}
+          estimatedAt={dashboardData.estimatedAt}
+          presentation="strip"
+          taxEstimateSummary={dashboardData.taxEstimateSummary}
+        />
+        <UnrealizedGainLossCard
+          breakdownRows={dashboardData.unrealizedGainLossBreakdown}
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          estimatedAt={dashboardData.estimatedAt}
+          presentation="strip"
+          taxEstimateSummary={dashboardData.unrealizedGainTaxEstimateSummary}
+          unrealizedGainLoss={dashboardData.unrealizedGainLoss}
+        />
+        <CashBalanceCard
+          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+          currentWealth={dashboardData.currentWealth}
+          presentation="strip"
+        />
+      </section>
+
+      <DashboardKpiDetailsCard
+        cashBalanceBreakdown={dashboardData.cashBalanceBreakdown}
+        currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+        currentWealth={dashboardData.currentWealth}
+        estimatedAt={dashboardData.estimatedAt}
+        taxEstimateSummary={dashboardData.taxEstimateSummary}
+        unrealizedGainLoss={dashboardData.unrealizedGainLoss}
+        unrealizedGainLossBreakdown={dashboardData.unrealizedGainLossBreakdown}
+        unrealizedGainTaxEstimateSummary={
+          dashboardData.unrealizedGainTaxEstimateSummary
+        }
+      />
+    </>
+  );
+}
