@@ -81,7 +81,7 @@ export async function resolvePerfTargetUser(client, argv) {
     `SELECT "User"."id" AS "userId", "User"."email", "User"."profileId"
      FROM "User"
      WHERE ${conditions.join(' AND ')}
-     ORDER BY "User"."createdAt" ASC
+     ORDER BY "User"."id" ASC
      LIMIT 2`,
     params,
   );
