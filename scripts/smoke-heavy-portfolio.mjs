@@ -6,16 +6,19 @@
  */
 
 import { performance } from 'node:perf_hooks';
-import { fileURLToPath } from 'node:url';
 
 import devPortfolioDb from './dev-portfolio-db.js';
 import {
   createPerfSessionToken,
+  formatBytes,
   formatMilliseconds,
   getCliOption,
   getPercentile,
   getPositiveIntegerOption,
+  getSmokeRouteStatus,
+  isMainModule,
   listHeavyAccountIds,
+  normalizeBaseUrl,
   resolvePerfTargetUser,
 } from './perf-script-helpers.mjs';
 
@@ -26,6 +29,7 @@ const DEFAULT_ACCOUNT_LIMIT = 3;
 const DEFAULT_RUNS = 3;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_WARN_MS = 2_500;
+const DEFAULT_WARN_KIB = 300;
 const SESSION_COOKIE_NAME = 'authjs.session-token';
 
 if (isMainModule(import.meta.url)) {
@@ -80,6 +84,7 @@ async function main(argv) {
     DEFAULT_ACCOUNT_LIMIT,
   );
   const warnMs = getPositiveIntegerOption(argv, 'warn-ms', DEFAULT_WARN_MS);
+  const warnKiB = getPositiveIntegerOption(argv, 'warn-kib', DEFAULT_WARN_KIB);
   const timeoutMs = getPositiveIntegerOption(
     argv,
     'timeout-ms',
@@ -121,6 +126,8 @@ async function main(argv) {
       profileId: target.profileId,
       routeResults,
       timeoutMs,
+      warnBytes: warnKiB * 1024,
+      warnKiB,
       warnMs,
     });
 
@@ -186,6 +193,7 @@ async function measureRoute({ baseUrl, route, runs, sessionToken, timeoutMs }) {
     failed,
     label: route.label,
     maxMs: Math.max(...durations),
+    maxBodyBytes: Math.max(...samples.map((sample) => sample.bodyBytes)),
     medianMs: getPercentile(durations, 0.5),
     minMs: Math.min(...durations),
     path: route.path,
@@ -199,6 +207,8 @@ function printSmokeSummary({
   profileId,
   routeResults,
   timeoutMs,
+  warnBytes,
+  warnKiB,
   warnMs,
 }) {
   console.log(`Heavy portfolio smoke`);
@@ -206,16 +216,13 @@ function printSmokeSummary({
   console.log(`User: ${email}`);
   console.log(`Profile: ${profileId}`);
   console.log(`Warn threshold: ${formatMilliseconds(warnMs)}`);
+  console.log(`HTML size warning: ${warnKiB.toFixed(0)} KiB`);
   console.log(`Request timeout: ${formatMilliseconds(timeoutMs)}`);
   console.log('');
 
   for (const result of routeResults) {
     const latestSample = result.samples.at(-1);
-    const status = result.failed
-      ? 'FAIL'
-      : result.medianMs > warnMs
-        ? 'WARN'
-        : 'OK';
+    const status = getSmokeRouteStatus(result, { warnBytes, warnMs });
 
     console.log(
       [
@@ -235,18 +242,6 @@ function printSmokeSummary({
   }
 }
 
-function formatBytes(bytes) {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  return `${(bytes / 1024).toFixed(1)} KiB`;
-}
-
-function normalizeBaseUrl(value) {
-  return value.endsWith('/') ? value : `${value}/`;
-}
-
 function printUsage() {
   console.log(`Usage: node scripts/smoke-heavy-portfolio.mjs --email=<email> [options]
 
@@ -260,6 +255,7 @@ Options:
   --runs=<count>        Number of HTTP samples per route. Defaults to ${DEFAULT_RUNS}
   --timeout-ms=<ms>     Per-request timeout. Defaults to ${DEFAULT_TIMEOUT_MS}
   --warn-ms=<ms>        Median duration warning threshold. Defaults to ${DEFAULT_WARN_MS}
+  --warn-kib=<kib>      HTML response size warning threshold. Defaults to ${DEFAULT_WARN_KIB}
   --help                Show this message
 
 Expected flow:
@@ -268,8 +264,4 @@ Expected flow:
   npm run perf:seed-heavy -- --email=you@example.com --replace
   npm run perf:smoke-heavy -- --email=you@example.com --base-url=http://127.0.0.1:3000
 `);
-}
-
-function isMainModule(metaUrl) {
-  return process.argv[1] === fileURLToPath(metaUrl);
 }

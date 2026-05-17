@@ -5,13 +5,12 @@
  * dashboard and account-detail queries.
  */
 
-import { fileURLToPath } from 'node:url';
-
 import devPortfolioDb from './dev-portfolio-db.js';
 import {
   formatMilliseconds,
   getCliOption,
   getPositiveIntegerOption,
+  isMainModule,
   resolvePerfTargetUser,
 } from './perf-script-helpers.mjs';
 
@@ -446,8 +445,4 @@ Expected flow:
   npm run perf:seed-heavy -- --email=you@example.com --replace
   npm run perf:explain-heavy -- --email=you@example.com
 `);
-}
-
-function isMainModule(metaUrl) {
-  return process.argv[1] === fileURLToPath(metaUrl);
 }

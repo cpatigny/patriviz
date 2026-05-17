@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 const DEFAULT_SESSION_LIFETIME_HOURS = 4;
 
@@ -20,6 +21,26 @@ export function getCliOption(argv, name) {
   const option = argv.find((value) => value.startsWith(prefix));
 
   return option ? option.slice(prefix.length).trim() : null;
+}
+
+/**
+ * Checks whether an ESM script is being executed directly.
+ *
+ * @param {string} metaUrl Current module URL.
+ * @returns {boolean} True when the module is the process entrypoint.
+ */
+export function isMainModule(metaUrl) {
+  return process.argv[1] === fileURLToPath(metaUrl);
+}
+
+/**
+ * Normalizes a base URL for route joining.
+ *
+ * @param {string} value User-provided base URL.
+ * @returns {string} Base URL ending with a slash.
+ */
+export function normalizeBaseUrl(value) {
+  return value.endsWith('/') ? value : `${value}/`;
 }
 
 /**
@@ -172,6 +193,43 @@ export async function listHeavyAccountIds(client, profileId, limit) {
  */
 export function formatMilliseconds(milliseconds) {
   return `${milliseconds.toFixed(1)} ms`;
+}
+
+/**
+ * Formats a byte count for compact CLI tables.
+ *
+ * @param {number} bytes Byte count.
+ * @returns {string} Human-readable byte or KiB value.
+ */
+export function formatBytes(bytes) {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+
+  return `${(bytes / 1024).toFixed(1)} KiB`;
+}
+
+/**
+ * Resolves the status label for one smoke route.
+ *
+ * @param {{ failed: boolean; medianMs: number; maxBodyBytes?: number }} result Route result.
+ * @param {{ warnBytes?: number; warnMs: number }} options Warning thresholds.
+ * @returns {'FAIL' | 'OK' | 'WARN'} Route status.
+ */
+export function getSmokeRouteStatus(result, options) {
+  if (result.failed) {
+    return 'FAIL';
+  }
+
+  if (result.medianMs > options.warnMs) {
+    return 'WARN';
+  }
+
+  if (options.warnBytes && (result.maxBodyBytes ?? 0) > options.warnBytes) {
+    return 'WARN';
+  }
+
+  return 'OK';
 }
 
 /**

@@ -6,9 +6,9 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 
 import devPortfolioDb from './dev-portfolio-db.js';
+import { isMainModule } from './perf-script-helpers.mjs';
 
 const { createDevDatabasePool, hasHelpFlag, resolveTargetProfileId } =
   devPortfolioDb;
@@ -446,10 +446,6 @@ Options:
   --replace             Delete existing [Perf] accounts for the profile first.
   --dry-run             Print expected counts without writing rows.
 `);
-}
-
-function isMainModule(metaUrl) {
-  return process.argv[1] === fileURLToPath(metaUrl);
 }
 
 export { buildHeavyPortfolioPlan };
