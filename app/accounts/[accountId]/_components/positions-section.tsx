@@ -820,6 +820,7 @@ function DesktopUnrealizedGainMetric({
         <PositionUnrealizedGainLine
           currency={currency}
           label="Brut"
+          rate={metrics.unrealizedGainLossRate}
           value={metrics.unrealizedGainLossAmount}
         />
         <PositionUnrealizedGainLine
@@ -923,10 +924,12 @@ function PositionInternalRateOfReturnLine({
 function PositionUnrealizedGainLine({
   currency,
   label,
+  rate,
   value,
 }: {
   currency: string;
   label: string;
+  rate?: number | null;
   value: number | null;
 }) {
   return (
@@ -934,11 +937,18 @@ function PositionUnrealizedGainLine({
       <span className="min-w-0 text-muted-foreground">{label}</span>
       <span
         className={cn(
-          'shrink-0 font-mono text-sm font-medium tabular-nums',
+          'inline-flex shrink-0 items-baseline gap-1.5 font-mono text-sm font-medium tabular-nums',
           getSignedAmountClassName(value),
         )}
       >
-        {value === null ? '—' : formatSignedCurrency(value, currency)}
+        <span>
+          {value === null ? '—' : formatSignedCurrency(value, currency)}
+        </span>
+        {rate === null || rate === undefined ? null : (
+          <span className="text-xs font-normal text-muted-foreground">
+            {formatPositionReturn(rate)}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -1286,6 +1296,28 @@ function PositionMobileAccordionItem({
   );
 }
 
+function getMobilePositionMetricCopy(
+  singleBalance: boolean,
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
+) {
+  if (singleBalance) {
+    return {
+      followedHelp:
+        'Solde calculé depuis les versements, retraits et intérêts saisis.',
+      followedLabel: 'Mouvements nets',
+      valuedHelp: 'Dernier solde saisi manuellement pour ce compte.',
+      valuedLabel: 'Solde valorisé',
+    };
+  }
+
+  return {
+    followedHelp: POSITION_FOLLOWED_HELP,
+    followedLabel: POSITION_FOLLOWED_LABEL,
+    valuedHelp: getPositionValuedHelp(subjectCopy.singular),
+    valuedLabel: 'Valorisé',
+  };
+}
+
 function MobilePositionMetrics({
   currency,
   latestValuation,
@@ -1301,27 +1333,18 @@ function MobilePositionMetrics({
   singleBalance: boolean;
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
 }) {
-  const followedLabel = singleBalance
-    ? 'Mouvements nets'
-    : POSITION_FOLLOWED_LABEL;
-  const followedHelp = singleBalance
-    ? 'Solde calculé depuis les versements, retraits et intérêts saisis.'
-    : POSITION_FOLLOWED_HELP;
-  const valuedLabel = singleBalance ? 'Solde valorisé' : 'Valorisé';
-  const valuedHelp = singleBalance
-    ? 'Dernier solde saisi manuellement pour ce compte.'
-    : getPositionValuedHelp(subjectCopy.singular);
+  const metricCopy = getMobilePositionMetricCopy(singleBalance, subjectCopy);
 
   return (
     <dl className="grid gap-3 text-sm">
       <MobileMetricBlock
-        description={followedHelp}
-        label={followedLabel}
+        description={metricCopy.followedHelp}
+        label={metricCopy.followedLabel}
         value={formatPositionFollowedValue(position, currency)}
       />
       <MobileMetricBlock
-        description={valuedHelp}
-        label={valuedLabel}
+        description={metricCopy.valuedHelp}
+        label={metricCopy.valuedLabel}
         value={
           latestValuation ? (
             <span className="space-y-1">
@@ -1345,6 +1368,7 @@ function MobilePositionMetrics({
             <PositionUnrealizedGainLine
               currency={currency}
               label="Brut"
+              rate={metrics?.unrealizedGainLossRate ?? null}
               value={metrics?.unrealizedGainLossAmount ?? null}
             />
             <PositionUnrealizedGainLine

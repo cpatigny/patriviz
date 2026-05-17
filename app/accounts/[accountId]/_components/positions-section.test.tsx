@@ -381,6 +381,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Depuis le début');
     expect(document.body).toHaveTextContent('12 derniers mois');
     expect(document.body).toHaveTextContent('+12 %');
+    expect(document.body).toHaveTextContent('+150 %');
     expect(
       screen.getByRole('cell', {
         name: (name) =>
