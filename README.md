@@ -143,8 +143,17 @@ npm run perf:smoke-heavy -- --email=you@example.com --base-url=http://127.0.0.1:
 The smoke script creates a temporary Auth.js database session for the selected
 user, requests the dashboard, accounts page, and several heavy account detail
 pages, then prints status, median/min/max response time, and HTML size. Use
-`--runs=5`, `--accounts=5`, or `--warn-ms=3000` to tune the check locally or on
-a Vercel preview deployment.
+`--runs=5`, `--accounts=5`, `--warn-ms=3000`, or `--warn-kib=300` to tune the
+check locally or on a Vercel preview deployment.
+
+Interpret the smoke output as follows:
+
+- `median`, `min`, and `max` measure authenticated server response time for the
+  requested route, including server rendering and HTML transfer.
+- `last_html` is the response size for the latest sample. Large values usually
+  mean the route is serializing too much data into the initial payload.
+- `WARN` means the route crossed either the duration threshold or the HTML-size
+  threshold. It is a launch-readiness signal, not a failing test by default.
 
 To inspect database plans for the same profile, use:
 
@@ -155,7 +164,9 @@ npm run perf:explain-heavy -- --email=you@example.com
 This runs `EXPLAIN ANALYZE` for representative dashboard and account-detail
 queries: active accounts, transaction aggregates, latest valuations, paginated
 operations/valuations, and fiscal import history. Treat warnings as prompts to
-inspect query plans and indexes, not as strict benchmarks.
+inspect query plans and indexes, not as strict benchmarks. If EXPLAIN is fast
+but the smoke route is slow, the bottleneck is application calculation,
+rendering, or payload size rather than raw SQL.
 
 ## Portfolio Domain Policies
 
