@@ -15,6 +15,7 @@ import {
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   ChartSeriesSelector,
   getDefaultChartSeriesSelection,
@@ -53,6 +54,8 @@ type AccountPositionValuationChartProps = {
   currency: string;
   positionIds: string[];
   timeline: PortfolioAccountValuationTimelinePoint[];
+  timelineError?: string | null | undefined;
+  timelineLoading?: boolean | undefined;
 };
 
 type PositionValuationChartPoint = {
@@ -88,6 +91,8 @@ export function AccountPositionValuationChart({
   currency,
   positionIds,
   timeline,
+  timelineError,
+  timelineLoading = false,
 }: AccountPositionValuationChartProps) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const allPositionSeries = useMemo(
@@ -152,6 +157,19 @@ export function AccountPositionValuationChart({
 
   if (positionIds.length === 0) {
     return null;
+  }
+
+  if (timelineLoading) {
+    return <PositionValuationChartLoadingState accountKind={accountKind} />;
+  }
+
+  if (timelineError) {
+    return (
+      <PositionValuationChartErrorState
+        accountKind={accountKind}
+        message={timelineError}
+      />
+    );
   }
 
   if (!latestUnfilteredPoint || allPositionSeries.length === 0) {
@@ -249,6 +267,47 @@ export function AccountPositionValuationChart({
           />
         ))}
       </MoneyChartLegend>
+    </Card>
+  );
+}
+
+function PositionValuationChartLoadingState({
+  accountKind,
+}: {
+  accountKind: PortfolioAccountKind;
+}) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <CardLabel size="md">Évolution des {subjectCopy.plural}</CardLabel>
+          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-4 w-full max-w-md" />
+        </div>
+        <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+      </div>
+    </Card>
+  );
+}
+
+function PositionValuationChartErrorState({
+  accountKind,
+  message,
+}: {
+  accountKind: PortfolioAccountKind;
+  message: string;
+}) {
+  const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-2">
+        <CardLabel size="md">Évolution des {subjectCopy.plural}</CardLabel>
+        <CardTitle size="lg">Graphique indisponible</CardTitle>
+        <CardDescription>{message}</CardDescription>
+      </div>
     </Card>
   );
 }

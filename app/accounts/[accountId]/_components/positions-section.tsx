@@ -99,6 +99,8 @@ type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError?: string | null | undefined;
+  accountValuationTimelineLoading?: boolean | undefined;
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -126,6 +128,8 @@ export function PositionsSection({
   accountId,
   accountKind,
   accountValuationTimeline,
+  accountValuationTimelineError,
+  accountValuationTimelineLoading = false,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -201,6 +205,8 @@ export function PositionsSection({
                 currency={currency}
                 positionIds={activePositions.map((position) => position.id)}
                 timeline={accountValuationTimeline}
+                timelineError={accountValuationTimelineError}
+                timelineLoading={accountValuationTimelineLoading}
               />
             )}
             <div className="space-y-4">

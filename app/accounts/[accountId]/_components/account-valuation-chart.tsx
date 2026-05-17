@@ -32,6 +32,7 @@ import {
   type MoneyChartTimeRange,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import type {
   PortfolioAccountKind,
@@ -64,6 +65,8 @@ type AccountValuationChartProps = {
   accountKind: PortfolioAccountKind;
   currency: string;
   timeline: PortfolioAccountValuationTimelinePoint[];
+  timelineError?: string | null | undefined;
+  timelineLoading?: boolean | undefined;
 };
 
 type AccountValuationChartPoint = {
@@ -87,6 +90,8 @@ export function AccountValuationChart({
   accountKind,
   currency,
   timeline,
+  timelineError,
+  timelineLoading = false,
 }: AccountValuationChartProps) {
   const { getLineHoverProps } = useChartLineHover();
   const [selectedTimeRange, setSelectedTimeRange] =
@@ -114,6 +119,19 @@ export function AccountValuationChart({
   const hasIncompleteCoverage = chartData.some(
     (point) => !point.valuationCoverage.isComplete,
   );
+
+  if (timelineLoading) {
+    return <AccountValuationLoadingState accountKind={accountKind} />;
+  }
+
+  if (timelineError) {
+    return (
+      <AccountValuationErrorState
+        accountKind={accountKind}
+        message={timelineError}
+      />
+    );
+  }
 
   if (!latestUnfilteredPoint) {
     return <AccountValuationEmptyState accountKind={accountKind} />;
@@ -231,6 +249,47 @@ export function AccountValuationChart({
         <MoneyChartNoDataInSelectedRange />
       )}
       <AccountValuationChartLegend accountKind={accountKind} />
+    </Card>
+  );
+}
+
+function AccountValuationLoadingState({
+  accountKind,
+}: {
+  accountKind: PortfolioAccountKind;
+}) {
+  const chartCopy = getAccountValuationChartCopy(accountKind);
+
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <CardLabel size="md">{chartCopy.title}</CardLabel>
+          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-4 w-full max-w-md" />
+        </div>
+        <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+      </div>
+    </Card>
+  );
+}
+
+function AccountValuationErrorState({
+  accountKind,
+  message,
+}: {
+  accountKind: PortfolioAccountKind;
+  message: string;
+}) {
+  const chartCopy = getAccountValuationChartCopy(accountKind);
+
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-2">
+        <CardLabel size="md">{chartCopy.title}</CardLabel>
+        <CardTitle size="lg">Graphique indisponible</CardTitle>
+        <CardDescription>{message}</CardDescription>
+      </div>
     </Card>
   );
 }

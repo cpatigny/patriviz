@@ -1,0 +1,133 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+type AsyncMock<TResult> = jest.MockedFunction<() => Promise<TResult>>;
+
+const requireCurrentProfileMock = jest.fn() as AsyncMock<{
+  email: string;
+  profile: { displayName: string | null; id: string };
+  userId: string;
+}>;
+const findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock =
+  jest.fn() as jest.MockedFunction<
+    (
+      profileId: string,
+      accountId: string,
+    ) => Promise<{ id: string; kind: string } | null>
+  >;
+const listPrismaPortfolioPositionsByAccountIdForProfileMock =
+  jest.fn() as jest.MockedFunction<
+    (profileId: string, accountId: string) => Promise<unknown[]>
+  >;
+const listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock =
+  jest.fn() as jest.MockedFunction<
+    (profileId: string, accountId: string) => Promise<unknown[]>
+  >;
+const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
+  jest.fn() as jest.MockedFunction<
+    (profileId: string, accountId: string) => Promise<unknown[]>
+  >;
+const buildAccountDetailPerformanceDataMock = jest.fn() as jest.MockedFunction<
+  (input: unknown) => { accountValuationTimeline: unknown[] }
+>;
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  findPrismaPortfolioAccountByIdForProfileIncludingArchived:
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
+  listPrismaPortfolioPositionsByAccountIdForProfile:
+    listPrismaPortfolioPositionsByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
+  listPrismaPortfolioCalculationTransactionsByAccountIdForProfile:
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile:
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+}));
+
+jest.mock('../_services/account-detail-performance-data', () => ({
+  buildAccountDetailPerformanceData: buildAccountDetailPerformanceDataMock,
+}));
+
+describe('account chart actions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
+      {
+        id: 'account-1',
+        kind: 'PEA',
+      },
+    );
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([
+      { id: 'position-1' },
+    ]);
+    listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(
+      [{ id: 'transaction-1' }],
+    );
+    listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+      [{ id: 'valuation-1' }],
+    );
+    buildAccountDetailPerformanceDataMock.mockReturnValue({
+      accountValuationTimeline: [{ valuedAt: new Date('2026-01-01') }],
+    });
+  });
+
+  it('loads chart data for an account owned by the current profile', async () => {
+    const { loadAccountValuationChartDataAction } =
+      await import('./account-chart-actions');
+
+    await expect(
+      loadAccountValuationChartDataAction('account-1'),
+    ).resolves.toEqual({
+      data: {
+        accountValuationTimeline: [{ valuedAt: new Date('2026-01-01') }],
+      },
+      status: 'success',
+    });
+    expect(
+      findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(buildAccountDetailPerformanceDataMock).toHaveBeenCalledWith({
+      accountKind: 'PEA',
+      positions: [{ id: 'position-1' }],
+      transactions: [{ id: 'transaction-1' }],
+      valuationSnapshots: [{ id: 'valuation-1' }],
+    });
+  });
+
+  it('does not load chart rows for an inaccessible account', async () => {
+    const { loadAccountValuationChartDataAction } =
+      await import('./account-chart-actions');
+    findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValueOnce(
+      null,
+    );
+
+    await expect(
+      loadAccountValuationChartDataAction('other-account'),
+    ).resolves.toEqual({
+      message: "Ce compte n'est plus accessible.",
+      status: 'error',
+    });
+    expect(
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+  });
+});

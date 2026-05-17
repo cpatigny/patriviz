@@ -68,6 +68,8 @@ type ValuationHistorySectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError?: string | null | undefined;
+  accountValuationTimelineLoading?: boolean | undefined;
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -153,6 +155,8 @@ function ValuationHistorySectionView({
   accountId,
   accountKind,
   accountValuationTimeline,
+  accountValuationTimelineError,
+  accountValuationTimelineLoading = false,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -260,6 +264,8 @@ function ValuationHistorySectionView({
             accountKind={accountKind}
             currency={currency}
             timeline={accountValuationTimeline}
+            timelineError={accountValuationTimelineError}
+            timelineLoading={accountValuationTimelineLoading}
           />
 
           <div className="space-y-4">

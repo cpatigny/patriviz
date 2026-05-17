@@ -1,0 +1,88 @@
+'use server';
+
+/**
+ * @fileoverview Server actions for account-detail chart data loaded after the
+ * initial account route response.
+ */
+
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
+import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
+import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
+import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+
+import { buildAccountDetailPerformanceData } from '../_services/account-detail-performance-data';
+
+export type AccountValuationChartDataActionResult =
+  | {
+      data: {
+        accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+      };
+      status: 'success';
+    }
+  | {
+      message: string;
+      status: 'error';
+    };
+
+/**
+ * Loads the account valuation timeline used by account-detail charts without
+ * serializing it into the initial route HTML.
+ *
+ * @param accountId Account identifier from the authenticated account route.
+ * @returns Chart timeline data, or a stable error state.
+ */
+export async function loadAccountValuationChartDataAction(
+  accountId: string,
+): Promise<AccountValuationChartDataActionResult> {
+  const currentProfile = await requireCurrentProfile();
+  const account =
+    await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
+      currentProfile.profile.id,
+      accountId,
+    );
+
+  if (!account) {
+    return {
+      message: "Ce compte n'est plus accessible.",
+      status: 'error',
+    };
+  }
+
+  try {
+    const [positions, transactions, valuationSnapshots] = await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+    ]);
+    const performanceData = buildAccountDetailPerformanceData({
+      accountKind: account.kind,
+      positions,
+      transactions,
+      valuationSnapshots,
+    });
+
+    return {
+      data: {
+        accountValuationTimeline: performanceData.accountValuationTimeline,
+      },
+      status: 'success',
+    };
+  } catch {
+    return {
+      message:
+        "Les données du graphique n'ont pas pu être chargées pour le moment.",
+      status: 'error',
+    };
+  }
+}

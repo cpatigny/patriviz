@@ -65,7 +65,6 @@ export type AccountDetailServerData = {
   accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate;
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   estimatedAt: Date;
   hasAnyTransactions: boolean;
@@ -258,7 +257,6 @@ export async function loadAccountDetailServerData({
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),
-    accountValuationTimeline: performanceData.accountValuationTimeline,
     annualPerformanceRows: performanceData.annualPerformanceRows,
     estimatedAt,
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,

@@ -185,7 +185,6 @@ export default async function AccountDetailPage({
         <AccountDetailContent
           accountId={account.id}
           accountKind={account.kind}
-          accountValuationTimeline={accountDetailData.accountValuationTimeline}
           annualPerformanceRows={accountDetailData.annualPerformanceRows}
           currency={account.currency}
           hasAnyTransactions={accountDetailData.hasAnyTransactions}

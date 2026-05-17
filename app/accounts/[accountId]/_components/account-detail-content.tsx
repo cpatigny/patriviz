@@ -5,9 +5,8 @@
  * table controls and mutation dialogs.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type {
-  PortfolioAccountValuationTimelinePoint,
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
@@ -30,11 +29,14 @@ import type {
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
 import { ValuationHistorySection } from './valuations-section';
+import {
+  loadAccountValuationChartDataAction,
+  type AccountValuationChartDataActionResult,
+} from '../_actions/account-chart-actions';
 
 type AccountDetailContentProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   currency: string;
   hasAnyTransactions: boolean;
@@ -83,7 +85,6 @@ type AccountDetailValuationHistoryPage = {
 export function AccountDetailContent({
   accountId,
   accountKind,
-  accountValuationTimeline,
   annualPerformanceRows,
   currency,
   hasAnyTransactions,
@@ -106,6 +107,23 @@ export function AccountDetailContent({
     PortfolioPositionHoldingSummary[]
   >([]);
   const [deletedPositionIds, setDeletedPositionIds] = useState<string[]>([]);
+  const [chartDataResult, setChartDataResult] =
+    useState<AccountValuationChartDataActionResult | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    void loadAccountValuationChartDataAction(accountId).then((result) => {
+      if (isMounted) {
+        setChartDataResult(result);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [accountId]);
+
   const localPositions = useMemo(() => {
     const overridesById = new Map(
       positionOverrides.map((position) => [position.id, position]),
@@ -139,6 +157,13 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const accountValuationTimeline =
+    chartDataResult?.status === 'success'
+      ? chartDataResult.data.accountValuationTimeline
+      : [];
+  const accountValuationTimelineError =
+    chartDataResult?.status === 'error' ? chartDataResult.message : null;
+  const accountValuationTimelineLoading = chartDataResult === null;
 
   return (
     <>
@@ -155,6 +180,8 @@ export function AccountDetailContent({
             accountId={accountId}
             accountKind={accountKind}
             accountValuationTimeline={accountValuationTimeline}
+            accountValuationTimelineError={accountValuationTimelineError}
+            accountValuationTimelineLoading={accountValuationTimelineLoading}
             currency={currency}
             latestPositionValuations={latestPositionValuationsById}
             positionMetrics={positionMetricsById}
@@ -219,6 +246,8 @@ export function AccountDetailContent({
             accountId={accountId}
             accountKind={accountKind}
             accountValuationTimeline={accountValuationTimeline}
+            accountValuationTimelineError={accountValuationTimelineError}
+            accountValuationTimelineLoading={accountValuationTimelineLoading}
             coveragePositions={localPositions}
             currency={currency}
             hasAnyValuationSnapshots={hasAnyValuationSnapshots}
