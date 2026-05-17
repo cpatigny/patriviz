@@ -72,6 +72,7 @@ import {
   createDashboardAssetTypeAllocationData,
 } from '../_components/dashboard-allocation-model';
 import type { DashboardUnrealizedGainLossBreakdownRow } from '../_components/unrealized-gain-loss-account-breakdown';
+import type { DashboardWealthEvolutionTimelinePoint } from '../_components/wealth-evolution-chart';
 
 type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
@@ -108,7 +109,9 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   );
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
-  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline);
+  const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline, {
+    threshold: 60,
+  });
   const positions = getDashboardPositions(accountAnalytics);
   const latestValuationSnapshots =
     getDashboardLatestValuationSnapshots(accountAnalytics);
@@ -150,7 +153,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
-    wealthTimeline: chartWealthTimeline,
+    wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
 }
 
@@ -294,6 +297,20 @@ function createDashboardWealthTimeline(
       timeline: account.timeline,
     })),
   );
+}
+
+function createDashboardWealthEvolutionTimeline(
+  timeline: ReturnType<typeof createDashboardWealthTimeline>,
+): DashboardWealthEvolutionTimelinePoint[] {
+  return timeline.map((point) => ({
+    accounts: point.accounts.map((account) => ({
+      accountId: account.accountId,
+      accountName: account.accountName,
+      totalValue: account.totalValue,
+    })),
+    totalValue: point.totalValue,
+    valuedAt: point.valuedAt,
+  }));
 }
 
 /**

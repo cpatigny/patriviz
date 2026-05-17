@@ -40,18 +40,27 @@ import {
 } from '@/components/ui/money-chart';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
 
 const TOTAL_WEALTH_CHART_COLOR = 'var(--accent)';
 const MAX_VISIBLE_ACCOUNT_SERIES = MAX_SELECTABLE_MONEY_CHART_SERIES;
 
+export type DashboardWealthEvolutionTimelinePoint = {
+  accounts: Array<{
+    accountId: string;
+    accountName: string;
+    totalValue: string;
+  }>;
+  totalValue: string;
+  valuedAt: Date;
+};
+
 type WealthEvolutionChartProps = {
   currency: string;
-  timeline: PortfolioWealthValuationTimelinePoint[];
+  timeline: DashboardWealthEvolutionTimelinePoint[];
 };
 
 type WealthEvolutionChartPoint = {
-  accounts: PortfolioWealthValuationTimelinePoint['accounts'];
+  accounts: DashboardWealthEvolutionTimelinePoint['accounts'];
   accountSeriesValues: WealthEvolutionAccountSeriesValue[];
   dateLabel: string;
   totalValue: number;
@@ -384,7 +393,7 @@ function TooltipMetric({
 }
 
 function getWealthEvolutionChartData(
-  timeline: readonly PortfolioWealthValuationTimelinePoint[],
+  timeline: readonly DashboardWealthEvolutionTimelinePoint[],
   accountSeries: readonly WealthEvolutionAccountSeries[],
 ): WealthEvolutionChartPoint[] {
   return [...timeline].reverse().map((point) => {
@@ -413,7 +422,7 @@ function getWealthEvolutionChartData(
 }
 
 function getWealthEvolutionAccountSeries(
-  timeline: readonly PortfolioWealthValuationTimelinePoint[],
+  timeline: readonly DashboardWealthEvolutionTimelinePoint[],
 ): WealthEvolutionAccountSeries[] {
   const accounts = new Map<string, { label: string; value: number }>();
 
