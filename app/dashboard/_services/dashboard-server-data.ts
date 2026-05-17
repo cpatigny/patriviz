@@ -31,12 +31,15 @@ import {
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
+  listPrismaLatestActivePortfolioPositionValuationsByProfileId,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
   type PortfolioCalculationValuationSnapshotSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-valuation-repository';
 import type {
   PortfolioAccountKind,
+  PortfolioPositionLatestValuationSummary,
   PortfolioTaxLotSummary,
+  PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 import {
   calculatePortfolioAccountTaxEstimate,
@@ -69,6 +72,7 @@ type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
   | PortfolioCalculationTransactionSummaryWithAccountId
   | PortfolioCalculationValuationSnapshotSummaryWithAccountId
+  | (PortfolioValuationSnapshotSummary & { portfolioAccountId: string })
   | PortfolioTaxLotSummary;
 
 export type DashboardServerData = Awaited<
@@ -152,6 +156,7 @@ async function loadDashboardDataSources(profileId: string) {
     transactionAggregates,
     allTransactions,
     allValuationSnapshots,
+    latestPositionValuations,
     allTaxLots,
   ] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profileId),
@@ -159,6 +164,7 @@ async function loadDashboardDataSources(profileId: string) {
     listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
     listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
     listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
     listPrismaPortfolioTaxLotsByProfileId(profileId),
   ]);
 
@@ -168,6 +174,7 @@ async function loadDashboardDataSources(profileId: string) {
     allTaxLots,
     allTransactions,
     allValuationSnapshots,
+    latestPositionValuations,
     transactionAggregates,
   };
 }
@@ -186,6 +193,11 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
   const valuationSnapshotsByAccountId = groupByAccountId(
     dataSources.allValuationSnapshots,
   );
+  const latestValuationSnapshotsByAccountId =
+    groupLatestValuationSnapshotsByAccountId(
+      dataSources.allPositions,
+      dataSources.latestPositionValuations,
+    );
   const taxLotsByAccountId = groupByAccountId(dataSources.allTaxLots);
 
   return dataSources.accounts.map((account) => {
@@ -220,6 +232,8 @@ function createDashboardAccountAnalytics(dataSources: DashboardDataSources) {
       ),
       transactions,
       valuationSnapshots,
+      latestValuationSnapshots:
+        latestValuationSnapshotsByAccountId.get(account.id) ?? [],
     };
   });
 }
@@ -459,7 +473,7 @@ function createDashboardTaxSummary(input: {
       taxExitMode: account.taxExitMode,
       taxLots: account.taxLots,
       transactions: account.transactions,
-      valuationSnapshots: account.valuationSnapshots,
+      valuationSnapshots: account.latestValuationSnapshots,
     };
     const baselineAccountTaxEstimate =
       account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
@@ -552,7 +566,7 @@ function createDashboardTaxSummary(input: {
           accountKind: account.accountKind,
           positions: account.positions,
           transactions: account.transactions,
-          valuationSnapshots: account.valuationSnapshots,
+          valuationSnapshots: account.latestValuationSnapshots,
         },
       ]);
 
@@ -653,20 +667,67 @@ function createDashboardTaxSummary(input: {
 function createDashboardChartSummary(
   accountAnalytics: readonly DashboardAccountAnalytics[],
 ) {
-  const chartInputs = accountAnalytics.map((account) => ({
+  const investmentInputs = accountAnalytics.map((account) => ({
     accountName: account.accountName,
     accountKind: account.accountKind,
     positions: account.positions,
     transactions: account.transactions,
     valuationSnapshots: account.valuationSnapshots,
   }));
+  const currentValueInputs = accountAnalytics.map((account) => ({
+    accountName: account.accountName,
+    accountKind: account.accountKind,
+    positions: account.positions,
+    transactions: account.transactions,
+    valuationSnapshots: account.latestValuationSnapshots,
+  }));
 
   return {
     investmentValueTimeline: downsamplePortfolioChartTimeline(
-      calculatePortfolioInvestmentValueTimeline(chartInputs),
+      calculatePortfolioInvestmentValueTimeline(investmentInputs),
     ),
-    unrealizedGainLoss: calculatePortfolioUnrealizedGainLoss(chartInputs),
+    unrealizedGainLoss:
+      calculatePortfolioUnrealizedGainLoss(currentValueInputs),
   };
+}
+
+function groupLatestValuationSnapshotsByAccountId(
+  positions: readonly PortfolioPositionSummaryWithAccountId[],
+  latestValuations: readonly PortfolioPositionLatestValuationSummary[],
+) {
+  const activePositionsById = new Map(
+    positions
+      .filter((position) => !position.isArchived)
+      .map((position) => [position.id, position]),
+  );
+
+  return groupByAccountId(
+    latestValuations.flatMap((valuation) => {
+      const position = activePositionsById.get(valuation.portfolioPositionId);
+
+      if (!position) {
+        return [];
+      }
+
+      return [
+        {
+          createdAt: valuation.valuedAt,
+          id: `latest-${valuation.portfolioPositionId}`,
+          portfolioAccountId: position.portfolioAccountId,
+          portfolioPositionId: valuation.portfolioPositionId,
+          positionAssetType: position.assetType,
+          positionLabel: position.label,
+          positionSymbol: position.symbol,
+          source: 'MANUAL',
+          updatedAt: valuation.valuedAt,
+          valuedAt: valuation.valuedAt,
+          value: valuation.value,
+        } satisfies PortfolioValuationSnapshotSummary & {
+          portfolioAccountId: string;
+        },
+      ];
+    }),
+  );
 }
 
 /**
