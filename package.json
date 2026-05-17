@@ -23,6 +23,7 @@
     "dev:clean-portfolio": "node scripts/clean-portfolio-data.js",
     "demo:seed": "node scripts/seed-demo-portfolio.js",
     "demo:seed:extra": "node scripts/seed-demo-portfolio-extra-accounts.js",
+    "perf:seed-heavy": "node scripts/seed-heavy-portfolio-profile.mjs",
     "test": "jest --watch",
     "test:run": "jest --runInBand --testPathIgnorePatterns=tests/e2e --testPathIgnorePatterns=tests/integration",
     "test:integration": "jest --runInBand tests/integration",

@@ -7,6 +7,7 @@ const prismaWriteMethods =
   'create|createMany|update|updateMany|delete|deleteMany|upsert';
 const devOnlyPortfolioSqlFiles = new Set([
   path.normalize('scripts/dev-portfolio-db.js'),
+  path.normalize('scripts/seed-heavy-portfolio-profile.mjs'),
   path.normalize('scripts/seed-demo-portfolio-runner.js'),
 ]);
 const protectedPortfolioMutationRules = [

@@ -120,6 +120,17 @@ npm run dev:clean-portfolio -- --email=you@example.com
 This deletes only portfolio accounts, positions, operations, and valuation
 snapshots for the selected profile. Auth, profile, and allowlist data are kept.
 
+To seed a large local profile for production-readiness smoke checks, use:
+
+```bash
+npm run perf:seed-heavy -- --email=you@example.com --replace
+```
+
+This creates deterministic `[Perf]` accounts with 10 years of history, 20
+accounts, 300 positions, 50k transactions, 20k valuation snapshots, fiscal
+imports, and tax lots. Use `--dry-run` to print the planned row counts without
+writing data.
+
 ## Portfolio Domain Policies
 
 Portfolio mutation boundaries, ledger invariants, type mutability rules, and
