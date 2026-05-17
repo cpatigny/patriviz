@@ -153,8 +153,8 @@ jest.mock('./_components/account-summary-cards', () => ({
   AccountSummaryCards: () => <section>Résumé du compte</section>,
 }));
 
-jest.mock('./_tax/account-fiscal-card-deferred', () => ({
-  AccountFiscalCardDeferred: () => <section>Fiscalité du compte</section>,
+jest.mock('./_tax/account-fiscal-card-server', () => ({
+  AccountFiscalCardServer: () => <section>Fiscalité du compte</section>,
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({

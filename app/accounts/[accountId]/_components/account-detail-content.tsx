@@ -5,9 +5,10 @@
  * table controls and mutation dialogs.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   PortfolioAccountKind,
+  PortfolioAccountValuationTimelinePoint,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
   PortfolioPositionSummary,
@@ -41,6 +42,7 @@ type AccountDetailContentProps = {
   currency: string;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
+  initialAccountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: PortfolioPositionMetricsSummary[];
   positions: PortfolioPositionHoldingSummary[];
@@ -51,7 +53,6 @@ type AccountDetailContentProps = {
     | undefined;
   valuationHistory?: AccountDetailValuationHistoryPage | undefined;
   valuationPositionOptions: AccountHistoryFilterOption[];
-  fiscalCard?: ReactNode;
   readOnly?: boolean;
 };
 
@@ -78,7 +79,6 @@ type AccountDetailValuationHistoryPage = {
  * @param accountId Account identifier used by child mutation controls.
  * @param accountKind Account kind used for position and transaction display.
  * @param currency Account currency code.
- * @param fiscalCard Optional account fiscal summary inserted before tabs.
  * @param readOnly Whether mutation controls should be hidden.
  * @returns Account detail tabs with locally updated data.
  */
@@ -89,6 +89,7 @@ export function AccountDetailContent({
   currency,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
+  initialAccountValuationTimeline,
   latestPositionValuations,
   positionMetrics,
   positions,
@@ -97,7 +98,6 @@ export function AccountDetailContent({
   valuationCoverageByDate,
   valuationHistory,
   valuationPositionOptions,
-  fiscalCard,
   readOnly = false,
 }: AccountDetailContentProps) {
   const [createdPositions, setCreatedPositions] = useState<
@@ -108,9 +108,18 @@ export function AccountDetailContent({
   >([]);
   const [deletedPositionIds, setDeletedPositionIds] = useState<string[]>([]);
   const [chartDataResult, setChartDataResult] =
-    useState<AccountValuationChartDataActionResult | null>(null);
+    useState<AccountValuationChartDataActionResult | null>(() => ({
+      data: {
+        accountValuationTimeline: initialAccountValuationTimeline,
+      },
+      status: 'success',
+    }));
 
   useEffect(() => {
+    if (initialAccountValuationTimeline.length > 0) {
+      return;
+    }
+
     let isMounted = true;
 
     void loadAccountValuationChartDataAction(accountId).then((result) => {
@@ -122,7 +131,7 @@ export function AccountDetailContent({
     return () => {
       isMounted = false;
     };
-  }, [accountId]);
+  }, [accountId, initialAccountValuationTimeline.length]);
 
   const localPositions = useMemo(() => {
     const overridesById = new Map(
@@ -168,12 +177,13 @@ export function AccountDetailContent({
   return (
     <>
       <AnnualPerformanceSection
+        key="annual-performance"
         currency={currency}
         rows={annualPerformanceRows}
         scope="account"
       />
-      {fiscalCard}
       <AccountDetailTabs
+        key="account-detail-tabs"
         accountKind={accountKind}
         positions={
           <PositionsSection

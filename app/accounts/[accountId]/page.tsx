@@ -29,7 +29,7 @@ import {
   getAccountDetailDescription,
 } from './_components/account-detail-formatters';
 import { AccountSummaryCards } from './_components/account-summary-cards';
-import { AccountFiscalCardDeferred } from './_tax/account-fiscal-card-deferred';
+import { AccountFiscalCardServer } from './_tax/account-fiscal-card-server';
 import { loadAccountDetailServerData } from './_services/account-detail-server-data';
 
 type AccountDetailPageProps = {
@@ -182,6 +182,13 @@ export default async function AccountDetailPage({
           taxHistoryDeferred={accountDetailData.hasTaxLots}
         />
 
+        <AccountFiscalCardServer
+          account={account}
+          positions={accountDetailData.positionShells}
+          readOnly={account.isArchived}
+          taxLots={accountDetailData.taxLots}
+        />
+
         <AccountDetailContent
           accountId={account.id}
           accountKind={account.kind}
@@ -192,14 +199,10 @@ export default async function AccountDetailPage({
           latestPositionValuations={accountDetailData.latestPositionValuations}
           positionMetrics={accountDetailData.positionMetrics}
           positions={accountDetailData.positions}
-          transactionKindOptions={accountDetailData.transactionKindOptions}
-          fiscalCard={
-            <AccountFiscalCardDeferred
-              account={account}
-              positions={accountDetailData.positionShells}
-              readOnly={account.isArchived}
-            />
+          initialAccountValuationTimeline={
+            accountDetailData.accountValuationTimeline
           }
+          transactionKindOptions={accountDetailData.transactionKindOptions}
           transactionHistory={accountDetailData.transactionHistory}
           valuationCoverageByDate={accountDetailData.valuationCoverageByDate}
           valuationHistory={accountDetailData.valuationHistory}

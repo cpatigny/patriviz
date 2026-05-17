@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { Skeleton } from '@/components/ui/skeleton';
 import type {
   PortfolioAccountSummary,
   PortfolioPositionSummary,
@@ -33,6 +32,8 @@ type AccountFiscalCardDeferredProps = {
 
 /**
  * Loads fiscal history after hydration and renders the existing fiscal card.
+ * The initial state intentionally renders nothing instead of a skeleton so the
+ * already-visible account page does not visually regress while tax lots load.
  *
  * @param account Account used for fiscal policy and form scoping.
  * @param positions Account positions used by fiscal import controls.
@@ -63,7 +64,7 @@ export function AccountFiscalCardDeferred({
   }, [account.id]);
 
   if (!result) {
-    return <AccountFiscalCardLoading />;
+    return null;
   }
 
   if (result.status === 'error') {
@@ -77,21 +78,6 @@ export function AccountFiscalCardDeferred({
       readOnly={readOnly}
       taxLots={result.data.taxLots}
     />
-  );
-}
-
-function AccountFiscalCardLoading() {
-  return (
-    <Card className="px-6 py-6">
-      <div className="space-y-5">
-        <div className="space-y-3">
-          <CardLabel>Fiscalité</CardLabel>
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-4 w-full max-w-lg" />
-        </div>
-        <Skeleton className="h-28 w-full rounded-xl" />
-      </div>
-    </Card>
   );
 }
 

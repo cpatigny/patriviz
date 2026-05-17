@@ -63,6 +63,7 @@ import { buildAccountDetailPerformanceData } from './account-detail-performance-
 export type AccountDetailServerData = {
   accountCashBalance: string;
   accountTaxEstimate: PortfolioAccountTaxEstimate | null;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate;
   annualPerformanceRows: AnnualPerformanceSectionRow[];
@@ -80,6 +81,7 @@ export type AccountDetailServerData = {
   positions: PortfolioPositionHoldingSummary[];
   positionShells: PortfolioPositionSummary[];
   taxProfile: PortfolioTaxProfile;
+  taxLots: PortfolioTaxLotSummary[];
   transactionHistory: {
     currentPage: number;
     filters: AccountHistoryQueryState['filters'];
@@ -257,6 +259,7 @@ export async function loadAccountDetailServerData({
         taxProfile,
         unrealizedGainLoss: accountUnrealizedGainLoss,
       }),
+    accountValuationTimeline: performanceData.accountValuationTimeline,
     annualPerformanceRows: performanceData.annualPerformanceRows,
     estimatedAt,
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
@@ -287,6 +290,7 @@ export async function loadAccountDetailServerData({
     positions,
     positionShells,
     taxProfile,
+    taxLots,
     transactionHistory: {
       currentPage: transactionPage.currentPage,
       filters: accountHistoryQuery.transactions.filters,
