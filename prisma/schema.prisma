@@ -266,6 +266,7 @@ model PortfolioAccount {
   taxImportBatches                PortfolioTaxImportBatch[]
 
   @@index([profileId, kind])
+  @@index([profileId, isArchived])
 }
 
 model PortfolioPosition {
@@ -320,6 +321,7 @@ model PortfolioTransaction {
   taxLots             PortfolioTaxLot[]
 
   @@index([portfolioAccountId, executedAt, createdAt])
+  @@index([portfolioAccountId, kind, executedAt])
   @@index([portfolioPositionId, executedAt, createdAt])
   @@index([transactionGroupId])
 }
