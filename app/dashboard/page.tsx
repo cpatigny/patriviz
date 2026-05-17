@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
 import { ActionArrowLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
@@ -19,9 +18,9 @@ import {
   CashBalanceCard,
   CurrentWealthCard,
 } from './_components/current-wealth-card';
+import { DashboardDeferredSections } from './_components/dashboard-deferred-sections';
 import { DashboardKpiDetailsCard } from './_components/dashboard-kpi-details-card';
 import { IncomeAndFeesCard } from './_components/income-and-fees-card';
-import { InvestmentValueChart } from './_components/investment-value-chart';
 import { NetCashContributionsCard } from './_components/net-cash-contributions-card';
 import { UnrealizedGainLossCard } from './_components/unrealized-gain-loss-card';
 import { WealthEvolutionChart } from './_components/wealth-evolution-chart';
@@ -119,14 +118,8 @@ export default async function DashboardPage() {
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
           timeline={dashboardData.wealthTimeline}
         />
-        <InvestmentValueChart
+        <DashboardDeferredSections
           currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          timeline={dashboardData.investmentValueTimeline}
-        />
-        <AnnualPerformanceSection
-          currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-          rows={dashboardData.annualPerformanceRows}
-          scope="portfolio"
         />
 
         <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

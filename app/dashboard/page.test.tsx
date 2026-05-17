@@ -49,6 +49,9 @@ const mockDashboardKpiDetailsCard = jest.fn<(props: unknown) => null>(
 const mockAnnualPerformanceSection = jest.fn<(props: unknown) => null>(
   () => null,
 );
+const mockDashboardDeferredSections = jest.fn<(props: unknown) => null>(
+  () => null,
+);
 
 jest.mock('next/navigation', () => ({
   redirect: jest.fn(),
@@ -173,6 +176,10 @@ jest.mock('./_components/income-and-fees-card', () => ({
 
 jest.mock('./_components/dashboard-kpi-details-card', () => ({
   DashboardKpiDetailsCard: mockDashboardKpiDetailsCard,
+}));
+
+jest.mock('./_components/dashboard-deferred-sections', () => ({
+  DashboardDeferredSections: mockDashboardDeferredSections,
 }));
 
 jest.mock('./_components/investment-value-chart', () => ({
@@ -395,53 +402,14 @@ describe('DashboardPage', () => {
         accountName: 'Assurance-vie',
       }),
     ]);
-    expect(calculatePortfolioInvestmentValueTimelineMock).toHaveBeenCalledWith(
-      [
-        {
-          accountName: 'PEA',
-          accountKind: 'PEA',
-          positions: [position],
-          transactions: [],
-          valuationSnapshots: [snapshot],
-        },
-        {
-          accountName: 'CTO',
-          accountKind: 'BROKERAGE',
-          positions: [],
-          transactions: [transaction],
-          valuationSnapshots: [],
-        },
-        {
-          accountName: 'Assurance-vie',
-          accountKind: 'LIFE_INSURANCE',
-          positions: [],
-          transactions: [
-            {
-              id: 'transaction-2',
-              portfolioAccountId: 'account-3',
-            },
-          ],
-          valuationSnapshots: [],
-        },
-      ],
-      { maxTimelinePoints: 18 },
-    );
-    expect(calculatePortfolioAnnualPerformanceMock).toHaveBeenCalledWith(
-      [],
-      [
-        transaction,
-        {
-          id: 'transaction-2',
-          portfolioAccountId: 'account-3',
-        },
-      ],
-      { scope: 'portfolio' },
-    );
-    expect(mockAnnualPerformanceSection.mock.calls[0]?.[0]).toEqual(
+    expect(
+      calculatePortfolioInvestmentValueTimelineMock,
+    ).not.toHaveBeenCalled();
+    expect(calculatePortfolioAnnualPerformanceMock).not.toHaveBeenCalled();
+    expect(mockAnnualPerformanceSection).not.toHaveBeenCalled();
+    expect(mockDashboardDeferredSections.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         currency: 'EUR',
-        rows: [],
-        scope: 'portfolio',
       }),
     );
     expect(mockNetCashContributionsCard.mock.calls[0]?.[0]).toEqual(

@@ -78,6 +78,9 @@ type AccountScopedDashboardRow =
 export type DashboardServerData = Awaited<
   ReturnType<typeof loadDashboardServerData>
 >;
+export type DashboardSecondaryServerData = Awaited<
+  ReturnType<typeof loadDashboardSecondaryServerData>
+>;
 
 type DashboardDataSources = Awaited<
   ReturnType<typeof loadDashboardDataSources>
@@ -101,11 +104,6 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
   const chartWealthTimeline = downsamplePortfolioChartTimeline(wealthTimeline);
-  const transactions = getDashboardTransactions(accountAnalytics);
-  const annualPerformanceRows = createDashboardAnnualPerformanceRows(
-    wealthTimeline,
-    transactions,
-  );
   const positions = getDashboardPositions(accountAnalytics);
   const latestValuationSnapshots =
     getDashboardLatestValuationSnapshots(accountAnalytics);
@@ -114,7 +112,8 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
     transactionAggregatesByAccountId,
     wealthTimeline,
   });
-  const chartSummary = createDashboardChartSummary(accountAnalytics);
+  const currentPerformanceSummary =
+    createDashboardCurrentPerformanceSummary(accountAnalytics);
   const taxSummary = createDashboardTaxSummary({
     accountAnalytics,
     profile,
@@ -122,24 +121,48 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
   });
 
   return {
-    annualPerformanceRows,
     cashBalanceBreakdown: currentSummary.cashBalanceBreakdown,
     currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
     currentWealth: currentSummary.currentWealth,
     estimatedAt: taxSummary.estimatedAt,
     incomeAndFees: currentSummary.incomeAndFees,
     incomeBreakdown: currentSummary.incomeBreakdown,
-    investmentValueTimeline: chartSummary.investmentValueTimeline,
     netCashContributionBreakdown: currentSummary.netCashContributionBreakdown,
     netCashContributions: currentSummary.netCashContributions,
     positions,
     taxEstimateSummary: taxSummary.taxEstimateSummary,
-    unrealizedGainLoss: chartSummary.unrealizedGainLoss,
+    unrealizedGainLoss: currentPerformanceSummary.unrealizedGainLoss,
     unrealizedGainLossBreakdown: taxSummary.unrealizedGainLossBreakdown,
     unrealizedGainTaxEstimateSummary:
       taxSummary.unrealizedGainTaxEstimateSummary,
     valuationSnapshots: latestValuationSnapshots,
     wealthTimeline: chartWealthTimeline,
+  };
+}
+
+/**
+ * Loads below-the-fold dashboard sections that are expensive enough to keep out
+ * of the initial route response.
+ *
+ * @param profile Authenticated profile used to scope all portfolio reads.
+ * @returns Annual performance rows and invested-capital chart data.
+ */
+export async function loadDashboardSecondaryServerData(
+  profile: ProfileSummary,
+) {
+  const dataSources = await loadDashboardDataSources(profile.id);
+  const accountAnalytics = createDashboardAccountAnalytics(dataSources);
+  const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const transactions = getDashboardTransactions(accountAnalytics);
+  const annualPerformanceRows = createDashboardAnnualPerformanceRows(
+    wealthTimeline,
+    transactions,
+  );
+  const chartSummary = createDashboardChartSummary(accountAnalytics);
+
+  return {
+    annualPerformanceRows,
+    investmentValueTimeline: chartSummary.investmentValueTimeline,
   };
 }
 
@@ -663,10 +686,33 @@ function createDashboardTaxSummary(input: {
 }
 
 /**
- * Builds dashboard chart-specific timeline and performance data.
+ * Builds current dashboard performance data from latest valuations only.
  *
  * @param accountAnalytics Active account analytics for the dashboard.
- * @returns Investment timeline and gross unrealized gain/loss summary.
+ * @returns Gross unrealized gain/loss summary.
+ */
+function createDashboardCurrentPerformanceSummary(
+  accountAnalytics: readonly DashboardAccountAnalytics[],
+) {
+  const currentValueInputs = accountAnalytics.map((account) => ({
+    accountName: account.accountName,
+    accountKind: account.accountKind,
+    positions: account.positions,
+    transactions: account.transactions,
+    valuationSnapshots: account.latestValuationSnapshots,
+  }));
+
+  return {
+    unrealizedGainLoss:
+      calculatePortfolioUnrealizedGainLoss(currentValueInputs),
+  };
+}
+
+/**
+ * Builds dashboard chart-specific invested-capital data.
+ *
+ * @param accountAnalytics Active account analytics for the dashboard.
+ * @returns Investment timeline data for the deferred chart.
  */
 function createDashboardChartSummary(
   accountAnalytics: readonly DashboardAccountAnalytics[],
@@ -678,13 +724,6 @@ function createDashboardChartSummary(
     transactions: account.transactions,
     valuationSnapshots: account.valuationSnapshots,
   }));
-  const currentValueInputs = accountAnalytics.map((account) => ({
-    accountName: account.accountName,
-    accountKind: account.accountKind,
-    positions: account.positions,
-    transactions: account.transactions,
-    valuationSnapshots: account.latestValuationSnapshots,
-  }));
 
   return {
     investmentValueTimeline: downsamplePortfolioChartTimeline(
@@ -692,8 +731,6 @@ function createDashboardChartSummary(
         maxTimelinePoints: 18,
       }),
     ),
-    unrealizedGainLoss:
-      calculatePortfolioUnrealizedGainLoss(currentValueInputs),
   };
 }
 
