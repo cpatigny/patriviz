@@ -10,7 +10,9 @@ import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
 } from '@/lib/constants/portfolio';
+import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
+import { addMoneyAmounts } from '@/lib/portfolio/portfolio-ledger';
 import { listPrismaActivePortfolioAccountsByProfileId } from '@/lib/portfolio/portfolio-account-repository';
 import {
   calculatePortfolioAnnualPerformance,
@@ -31,6 +33,7 @@ import {
   type PortfolioCalculationTransactionSummaryWithAccountId,
 } from '@/lib/portfolio/portfolio-transaction-repository';
 import {
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
   listPrismaLatestActivePortfolioPositionValuationsByProfileId,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
   type PortfolioCalculationValuationSnapshotSummaryWithAccountId,
@@ -103,12 +106,18 @@ type DashboardAccountAnalytics = ReturnType<
  * @returns Display-ready dashboard cards, charts, breakdowns, and table rows.
  */
 export async function loadDashboardServerData(profile: ProfileSummary) {
-  const dataSources = await loadDashboardDataSources(profile.id);
+  const dataSources = await loadDashboardDataSources(profile.id, {
+    includeFullValuationSnapshots: false,
+  });
   const transactionAggregatesByAccountId = new Map(
     dataSources.transactionAggregates.map((row) => [row.accountId, row]),
   );
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
-  const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
+  const wealthTimeline = createDashboardLatestWealthTimeline({
+    accounts: dataSources.accounts,
+    latestAccountValuations: dataSources.latestAccountValuations,
+    transactionAggregatesByAccountId,
+  });
   const positions = getDashboardPositions(accountAnalytics);
   const latestValuationSnapshots =
     getDashboardLatestValuationSnapshots(accountAnalytics);
@@ -190,13 +199,17 @@ export async function loadDashboardSecondaryServerData(
  * @param profileId Profile whose active portfolio data should be loaded.
  * @returns Raw repository results grouped by dashboard concern.
  */
-async function loadDashboardDataSources(profileId: string) {
+async function loadDashboardDataSources(
+  profileId: string,
+  options: { includeFullValuationSnapshots?: boolean } = {},
+) {
   const [
     accounts,
     allPositions,
     transactionAggregates,
     allTransactions,
     allValuationSnapshots,
+    latestAccountValuations,
     latestPositionValuations,
     allTaxLots,
   ] = await Promise.all([
@@ -204,7 +217,10 @@ async function loadDashboardDataSources(profileId: string) {
     listPrismaPortfolioPositionsByProfileId(profileId),
     listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
     listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
-    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+    options.includeFullValuationSnapshots === false
+      ? Promise.resolve([])
+      : listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
     listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
     listPrismaPortfolioTaxLotsByProfileId(profileId),
   ]);
@@ -215,6 +231,7 @@ async function loadDashboardDataSources(profileId: string) {
     allTaxLots,
     allTransactions,
     allValuationSnapshots,
+    latestAccountValuations,
     latestPositionValuations,
     transactionAggregates,
   };
@@ -311,6 +328,91 @@ function createDashboardWealthEvolutionTimeline(
     totalValue: point.totalValue,
     valuedAt: point.valuedAt,
   }));
+}
+
+/**
+ * Builds a one-point dashboard wealth timeline from latest account valuation
+ * aggregates and cash-balance aggregates. This keeps the initial dashboard off
+ * the full valuation history path; long histories are reserved for deferred
+ * charts and annual performance.
+ *
+ * @param input Active accounts, latest valuation totals, and cash aggregates.
+ * @returns One latest wealth point, or an empty timeline when no account has a
+ * current value.
+ */
+function createDashboardLatestWealthTimeline(input: {
+  accounts: DashboardDataSources['accounts'];
+  latestAccountValuations: DashboardDataSources['latestAccountValuations'];
+  transactionAggregatesByAccountId: ReadonlyMap<
+    string,
+    PortfolioDashboardTransactionAggregateRow
+  >;
+}) {
+  const latestAccountValuationsByAccountId = new Map(
+    input.latestAccountValuations.map((valuation) => [
+      valuation.accountId,
+      valuation,
+    ]),
+  );
+  const valuedAt =
+    input.latestAccountValuations.reduce<Date | null>((latestDate, row) => {
+      if (!row.latestValuedAt) {
+        return latestDate;
+      }
+
+      if (!latestDate || row.latestValuedAt > latestDate) {
+        return row.latestValuedAt;
+      }
+
+      return latestDate;
+    }, null) ?? new Date();
+  const accounts = input.accounts.flatMap((account) => {
+    const latestValuation = latestAccountValuationsByAccountId.get(account.id);
+    const cashBalance =
+      input.transactionAggregatesByAccountId.get(account.id)?.cashBalance ??
+      '0.00';
+    const positionValueTotal = latestValuation?.positionValueTotal ?? '0.00';
+    const totalValue = addMoneyAmounts(positionValueTotal, cashBalance);
+
+    if (Number(totalValue) === 0) {
+      return [];
+    }
+
+    const valuationFamily = getPortfolioAccountBehavior(
+      account.kind,
+    ).valuationFamily;
+
+    return [
+      {
+        accountId: account.id,
+        accountKind: account.kind,
+        accountName: account.name,
+        balanceValueTotal: valuationFamily === 'BALANCE' ? totalValue : '0.00',
+        cashBalance: valuationFamily === 'BALANCE' ? '0.00' : cashBalance,
+        positionValueTotal:
+          valuationFamily === 'POSITION' ? positionValueTotal : '0.00',
+        supportValueTotal:
+          valuationFamily === 'SUPPORT' ? positionValueTotal : '0.00',
+        totalValue,
+        valuationFamily,
+      },
+    ];
+  });
+
+  if (accounts.length === 0) {
+    return [];
+  }
+
+  return [
+    {
+      accounts,
+      totalValue: accounts.reduce(
+        (total, account) => addMoneyAmounts(total, account.totalValue),
+        '0.00',
+      ),
+      valuedAt,
+    },
+  ];
 }
 
 /**

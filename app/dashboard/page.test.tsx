@@ -14,6 +14,8 @@ const listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioTaxLotsByProfileIdMock =
@@ -126,6 +128,8 @@ jest.mock('@/lib/portfolio/portfolio-transaction-repository', () => ({
 }));
 
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId:
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
   listPrismaLatestActivePortfolioPositionValuationsByProfileId:
     listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
   listPrismaPortfolioCalculationValuationSnapshotsByProfileId:
@@ -221,6 +225,9 @@ describe('DashboardPage', () => {
     calculatePortfolioInvestmentValueTimelineMock.mockReturnValue([]);
     calculatePortfolioUnrealizedGainLossMock.mockReturnValue(null);
     listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
       [],
     );
     listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock.mockResolvedValue(
@@ -372,6 +379,9 @@ describe('DashboardPage', () => {
     ).toHaveBeenCalledWith('profile-1');
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock,
     ).toHaveBeenCalledWith('profile-1');
     expect(
       listPrismaLatestActivePortfolioPositionValuationsByProfileIdMock,
@@ -381,7 +391,7 @@ describe('DashboardPage', () => {
     );
     expect(
       calculatePortfolioAccountValuationTimelineMock,
-    ).toHaveBeenNthCalledWith(1, [], [snapshot], [position], 'PEA', {
+    ).toHaveBeenNthCalledWith(1, [], [], [position], 'PEA', {
       includeValuationCoverage: false,
     });
     expect(
@@ -389,23 +399,9 @@ describe('DashboardPage', () => {
     ).toHaveBeenNthCalledWith(2, [transaction], [], [], 'BROKERAGE', {
       includeValuationCoverage: false,
     });
-    expect(calculatePortfolioWealthValuationTimelineMock).toHaveBeenCalledWith([
-      expect.objectContaining({
-        accountId: 'account-1',
-        accountKind: 'PEA',
-        accountName: 'PEA',
-      }),
-      expect.objectContaining({
-        accountId: 'account-2',
-        accountKind: 'BROKERAGE',
-        accountName: 'CTO',
-      }),
-      expect.objectContaining({
-        accountId: 'account-3',
-        accountKind: 'LIFE_INSURANCE',
-        accountName: 'Assurance-vie',
-      }),
-    ]);
+    expect(
+      calculatePortfolioWealthValuationTimelineMock,
+    ).not.toHaveBeenCalled();
     expect(
       calculatePortfolioInvestmentValueTimelineMock,
     ).not.toHaveBeenCalled();
@@ -554,20 +550,12 @@ describe('DashboardPage', () => {
         createLatestValuation('position-2'),
       ],
     );
-    calculatePortfolioWealthValuationTimelineMock.mockReturnValue([
-      {
-        accounts: [
-          {
-            accountId: 'brokerage-1',
-            totalValue: '1500.00',
-          },
-          {
-            accountId: 'brokerage-2',
-            totalValue: '1500.00',
-          },
-        ],
-      },
-    ]);
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [
+        createLatestAccountValuation('brokerage-1'),
+        createLatestAccountValuation('brokerage-2'),
+      ],
+    );
     calculatePortfolioUnrealizedGainLossMock
       .mockReturnValueOnce({
         amount: '1000.00',
@@ -670,20 +658,12 @@ describe('DashboardPage', () => {
         createLatestValuation('position-2'),
       ],
     );
-    calculatePortfolioWealthValuationTimelineMock.mockReturnValue([
-      {
-        accounts: [
-          {
-            accountId: 'brokerage-1',
-            totalValue: '1500.00',
-          },
-          {
-            accountId: 'brokerage-2',
-            totalValue: '1500.00',
-          },
-        ],
-      },
-    ]);
+    listPrismaLatestActivePortfolioAccountValuationsByProfileIdMock.mockResolvedValue(
+      [
+        createLatestAccountValuation('brokerage-1'),
+        createLatestAccountValuation('brokerage-2'),
+      ],
+    );
     calculatePortfolioUnrealizedGainLossMock
       .mockReturnValueOnce({
         amount: '1000.00',
@@ -794,5 +774,13 @@ function createLatestValuation(portfolioPositionId: string) {
     portfolioPositionId,
     value: '1500.00',
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+  };
+}
+
+function createLatestAccountValuation(accountId: string) {
+  return {
+    accountId,
+    latestValuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    positionValueTotal: '1500.00',
   };
 }
