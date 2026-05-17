@@ -69,7 +69,7 @@ describe('performance script helpers', () => {
   });
 
   it('parses positive integer options with validation', async () => {
-    const { getPositiveIntegerOption } =
+    const { getPositiveIntegerOption, hasCliFlag } =
       await import('./perf-script-helpers.mjs');
 
     expect(getPositiveIntegerOption(['--runs=4'], 'runs', 2)).toBe(4);
@@ -77,6 +77,8 @@ describe('performance script helpers', () => {
     expect(() => getPositiveIntegerOption(['--runs=0'], 'runs', 2)).toThrow(
       '--runs must be a positive integer.',
     );
+    expect(hasCliFlag(['--fail-on-warn'], 'fail-on-warn')).toBe(true);
+    expect(hasCliFlag(['--fail-on-warn=false'], 'fail-on-warn')).toBe(false);
   });
 
   it('formats bytes and normalizes base URLs for smoke output', async () => {

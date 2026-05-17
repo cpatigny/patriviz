@@ -146,6 +146,13 @@ pages, then prints status, median/min/max response time, and HTML size. Use
 `--runs=5`, `--accounts=5`, `--warn-ms=3000`, or `--warn-kib=300` to tune the
 check locally or on a Vercel preview deployment.
 
+For staging or CI-style gates, use the strict wrapper so performance warnings
+fail the command:
+
+```bash
+npm run perf:smoke-heavy:strict -- --email=you@example.com --base-url=https://your-preview.vercel.app --runs=3 --warn-ms=2500 --warn-kib=300
+```
+
 Interpret the smoke output as follows:
 
 - `median`, `min`, and `max` measure authenticated server response time for the
@@ -167,6 +174,16 @@ operations/valuations, and fiscal import history. Treat warnings as prompts to
 inspect query plans and indexes, not as strict benchmarks. If EXPLAIN is fast
 but the smoke route is slow, the bottleneck is application calculation,
 rendering, or payload size rather than raw SQL.
+
+To inspect the largest files emitted by the last Next.js build, run:
+
+```bash
+npm run perf:inspect-build -- --limit=20 --warn-kib=250
+```
+
+This reads `.next` locally and reports the largest client static files and
+server app route artifacts. It is intentionally lightweight: use it to spot
+obvious bundle or route-output growth before reaching for a full analyzer.
 
 ## Portfolio Domain Policies
 

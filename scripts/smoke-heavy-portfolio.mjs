@@ -16,6 +16,7 @@ import {
   getPercentile,
   getPositiveIntegerOption,
   getSmokeRouteStatus,
+  hasCliFlag,
   isMainModule,
   listHeavyAccountIds,
   normalizeBaseUrl,
@@ -85,6 +86,7 @@ async function main(argv) {
   );
   const warnMs = getPositiveIntegerOption(argv, 'warn-ms', DEFAULT_WARN_MS);
   const warnKiB = getPositiveIntegerOption(argv, 'warn-kib', DEFAULT_WARN_KIB);
+  const failOnWarn = hasCliFlag(argv, 'fail-on-warn');
   const timeoutMs = getPositiveIntegerOption(
     argv,
     'timeout-ms',
@@ -131,7 +133,17 @@ async function main(argv) {
       warnMs,
     });
 
-    if (routeResults.some((result) => result.failed)) {
+    if (
+      routeResults.some((result) => result.failed) ||
+      (failOnWarn &&
+        routeResults.some(
+          (result) =>
+            getSmokeRouteStatus(result, {
+              warnBytes: warnKiB * 1024,
+              warnMs,
+            }) === 'WARN',
+        ))
+    ) {
       process.exitCode = 1;
     }
   } finally {
@@ -256,6 +268,7 @@ Options:
   --timeout-ms=<ms>     Per-request timeout. Defaults to ${DEFAULT_TIMEOUT_MS}
   --warn-ms=<ms>        Median duration warning threshold. Defaults to ${DEFAULT_WARN_MS}
   --warn-kib=<kib>      HTML response size warning threshold. Defaults to ${DEFAULT_WARN_KIB}
+  --fail-on-warn        Exit with failure when a route exceeds warning thresholds
   --help                Show this message
 
 Expected flow:

@@ -24,6 +24,17 @@ export function getCliOption(argv, name) {
 }
 
 /**
+ * Checks whether a boolean command-line flag is present.
+ *
+ * @param {readonly string[]} argv Process argument list.
+ * @param {string} name Flag name without the leading dashes.
+ * @returns {boolean} True when `--name` is present.
+ */
+export function hasCliFlag(argv, name) {
+  return argv.includes(`--${name}`);
+}
+
+/**
  * Checks whether an ESM script is being executed directly.
  *
  * @param {string} metaUrl Current module URL.
