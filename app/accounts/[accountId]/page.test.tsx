@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+﻿import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
@@ -153,8 +153,8 @@ jest.mock('./_components/account-summary-cards', () => ({
   AccountSummaryCards: () => <section>Résumé du compte</section>,
 }));
 
-jest.mock('./_tax/account-fiscal-card', () => ({
-  AccountFiscalCard: () => <section>Fiscalité du compte</section>,
+jest.mock('./_tax/account-fiscal-card-deferred', () => ({
+  AccountFiscalCardDeferred: () => <section>Fiscalité du compte</section>,
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({

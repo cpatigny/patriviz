@@ -69,6 +69,7 @@ export type AccountDetailServerData = {
   estimatedAt: Date;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
+  hasTaxLots: boolean;
   latestAccountValuation: PortfolioAccountValuationTimelinePoint | null;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: ReturnType<
@@ -78,7 +79,6 @@ export type AccountDetailServerData = {
     : never;
   positions: PortfolioPositionHoldingSummary[];
   positionShells: PortfolioPositionSummary[];
-  taxLots: PortfolioTaxLotSummary[];
   taxProfile: PortfolioTaxProfile;
   transactionHistory: {
     currentPage: number;
@@ -261,6 +261,7 @@ export async function loadAccountDetailServerData({
     estimatedAt,
     hasAnyTransactions: transactionHistoryPresence.hasAnyTransactions,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
+    hasTaxLots: taxLots.length > 0,
     latestAccountValuation: performanceData.latestAccountValuation,
     latestPositionValuations,
     positionMetrics: Array.from(
@@ -285,7 +286,6 @@ export async function loadAccountDetailServerData({
     ),
     positions,
     positionShells,
-    taxLots,
     taxProfile,
     transactionHistory: {
       currentPage: transactionPage.currentPage,
