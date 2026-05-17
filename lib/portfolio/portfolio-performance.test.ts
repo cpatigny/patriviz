@@ -986,6 +986,41 @@ describe('portfolio performance', () => {
     ]);
   });
 
+  it('can limit investment timeline points before expensive per-day calculations', () => {
+    const snapshots = [1, 2, 3, 4, 5].map((day) =>
+      createSnapshot({
+        id: `snapshot-${day}`,
+        portfolioPositionId: 'position-1',
+        value: `${1000 + day}.00`,
+        valuedAt: new Date(`2025-01-0${day}T00:00:00.000Z`),
+      }),
+    );
+
+    expect(
+      calculatePortfolioInvestmentValueTimeline(
+        [
+          {
+            accountName: 'PEA',
+            accountKind: 'PEA',
+            positions: [createPosition({ id: 'position-1' })],
+            transactions: [
+              createTransaction({
+                id: 'transaction-1',
+                kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+                amount: '1000.00',
+                portfolioPositionId: 'position-1',
+                quantity: '10.00000000',
+                executedAt: new Date('2025-01-01T00:00:00.000Z'),
+              }),
+            ],
+            valuationSnapshots: snapshots,
+          },
+        ],
+        { maxTimelinePoints: 3 },
+      ).map((point) => point.valuedAt.toISOString().slice(0, 10)),
+    ).toEqual(['2025-01-05', '2025-01-03', '2025-01-01']);
+  });
+
   it('excludes bank savings, cash positions, and unmeasurable cost basis from investment timeline', () => {
     expect(
       calculatePortfolioInvestmentValueTimeline([

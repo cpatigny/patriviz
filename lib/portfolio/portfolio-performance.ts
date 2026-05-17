@@ -128,11 +128,15 @@ export function calculatePortfolioEstimatedGainLoss(
  */
 export function calculatePortfolioInvestmentValueTimeline(
   accounts: readonly PortfolioUnrealizedGainLossAccountInput[],
+  options: { maxTimelinePoints?: number } = {},
 ): PortfolioInvestmentValueTimelinePoint[] {
   const investableAccounts = accounts.filter(
     (account) => !isAccountExcludedFromUnrealizedGainLoss(account.accountKind),
   );
-  const dayKeys = getSortedValuationDayKeys(investableAccounts);
+  const dayKeys = selectInvestmentTimelineDayKeys(
+    getSortedValuationDayKeys(investableAccounts),
+    options.maxTimelinePoints,
+  );
 
   return dayKeys
     .map((dayKey) => {
@@ -152,6 +156,29 @@ export function calculatePortfolioInvestmentValueTimeline(
         Number(point.investedValue) > 0 || Number(point.totalValue) > 0,
     )
     .reverse();
+}
+
+function selectInvestmentTimelineDayKeys(
+  dayKeys: readonly string[],
+  maxTimelinePoints: number | undefined,
+) {
+  if (!maxTimelinePoints || dayKeys.length <= maxTimelinePoints) {
+    return dayKeys;
+  }
+
+  const selectedDayKeys = new Set<string>();
+  const lastIndex = dayKeys.length - 1;
+
+  for (let index = 0; index < maxTimelinePoints; index += 1) {
+    const sourceIndex = Math.round(
+      (index * lastIndex) / (maxTimelinePoints - 1),
+    );
+    selectedDayKeys.add(dayKeys[sourceIndex]!);
+  }
+
+  selectedDayKeys.add(dayKeys[lastIndex]!);
+
+  return [...selectedDayKeys].sort();
 }
 
 /**

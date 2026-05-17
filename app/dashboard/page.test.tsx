@@ -395,34 +395,37 @@ describe('DashboardPage', () => {
         accountName: 'Assurance-vie',
       }),
     ]);
-    expect(calculatePortfolioInvestmentValueTimelineMock).toHaveBeenCalledWith([
-      {
-        accountName: 'PEA',
-        accountKind: 'PEA',
-        positions: [position],
-        transactions: [],
-        valuationSnapshots: [snapshot],
-      },
-      {
-        accountName: 'CTO',
-        accountKind: 'BROKERAGE',
-        positions: [],
-        transactions: [transaction],
-        valuationSnapshots: [],
-      },
-      {
-        accountName: 'Assurance-vie',
-        accountKind: 'LIFE_INSURANCE',
-        positions: [],
-        transactions: [
-          {
-            id: 'transaction-2',
-            portfolioAccountId: 'account-3',
-          },
-        ],
-        valuationSnapshots: [],
-      },
-    ]);
+    expect(calculatePortfolioInvestmentValueTimelineMock).toHaveBeenCalledWith(
+      [
+        {
+          accountName: 'PEA',
+          accountKind: 'PEA',
+          positions: [position],
+          transactions: [],
+          valuationSnapshots: [snapshot],
+        },
+        {
+          accountName: 'CTO',
+          accountKind: 'BROKERAGE',
+          positions: [],
+          transactions: [transaction],
+          valuationSnapshots: [],
+        },
+        {
+          accountName: 'Assurance-vie',
+          accountKind: 'LIFE_INSURANCE',
+          positions: [],
+          transactions: [
+            {
+              id: 'transaction-2',
+              portfolioAccountId: 'account-3',
+            },
+          ],
+          valuationSnapshots: [],
+        },
+      ],
+      { maxTimelinePoints: 36 },
+    );
     expect(calculatePortfolioAnnualPerformanceMock).toHaveBeenCalledWith(
       [],
       [

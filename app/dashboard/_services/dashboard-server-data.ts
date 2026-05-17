@@ -684,7 +684,9 @@ function createDashboardChartSummary(
 
   return {
     investmentValueTimeline: downsamplePortfolioChartTimeline(
-      calculatePortfolioInvestmentValueTimeline(investmentInputs),
+      calculatePortfolioInvestmentValueTimeline(investmentInputs, {
+        maxTimelinePoints: 36,
+      }),
     ),
     unrealizedGainLoss:
       calculatePortfolioUnrealizedGainLoss(currentValueInputs),
