@@ -19,8 +19,11 @@ describe('performance script helpers', () => {
   });
 
   it('documents the critical explain query set', async () => {
-    const { listHeavyPortfolioExplainQueryNames } =
-      await import('./explain-heavy-portfolio-queries.mjs');
+    const {
+      getHeavyPortfolioExplainCoverage,
+      listHeavyPortfolioExplainQueriesForTest,
+      listHeavyPortfolioExplainQueryNames,
+    } = await import('./explain-heavy-portfolio-queries.mjs');
 
     expect(listHeavyPortfolioExplainQueryNames()).toEqual([
       'dashboard_active_accounts',
@@ -34,6 +37,35 @@ describe('performance script helpers', () => {
       'account_tax_import_batches',
       'account_tax_import_row_status_counts',
     ]);
+    expect(getHeavyPortfolioExplainCoverage()).toEqual(
+      expect.objectContaining({
+        dashboard_calculation_transactions:
+          expect.stringContaining('Dashboard'),
+        dashboard_latest_position_valuations:
+          'Dashboard current valuation and allocation summaries.',
+      }),
+    );
+    expect(
+      listHeavyPortfolioExplainQueriesForTest({
+        accountId: 'account-1',
+        importBatchPageSize: 5,
+        importRowPreviewSize: 25,
+        profileId: 'profile-1',
+        transactionPageSize: 10,
+        valuationGroupPageSize: 3,
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'dashboard_latest_position_valuations',
+          sql: expect.stringContaining('"PortfolioValuationSnapshot"'),
+        }),
+        expect.objectContaining({
+          name: 'account_transaction_page',
+          sql: expect.stringContaining('"PortfolioTransaction"'),
+        }),
+      ]),
+    );
   });
 
   it('parses positive integer options with validation', async () => {

@@ -22,6 +22,24 @@ const DEFAULT_IMPORT_BATCH_PAGE_SIZE = 5;
 const DEFAULT_IMPORT_ROW_PREVIEW_SIZE = 25;
 const DEFAULT_WARN_MS = 100;
 
+const HEAVY_PORTFOLIO_EXPLAIN_COVERAGE = {
+  dashboard_active_accounts: 'Dashboard active account shell loading.',
+  dashboard_transaction_aggregates:
+    'Dashboard cash, contribution, income, and fee KPI aggregates.',
+  dashboard_latest_position_valuations:
+    'Dashboard current valuation and allocation summaries.',
+  dashboard_calculation_transactions:
+    'Dashboard timeline, annual performance, and tax calculation ledgers.',
+  dashboard_calculation_valuations:
+    'Dashboard wealth timeline and historical valuation calculations.',
+  account_transaction_page: 'Account transaction history pagination.',
+  account_valuation_group_dates: 'Account valuation date-group pagination.',
+  account_valuation_group_rows: 'Account valuation rows for visible groups.',
+  account_tax_import_batches: 'Account fiscal import history batch pagination.',
+  account_tax_import_row_status_counts:
+    'Account fiscal import expanded-batch row status counts.',
+};
+
 if (isMainModule(import.meta.url)) {
   void main(process.argv.slice(2)).catch((error) => {
     console.error(error);
@@ -35,18 +53,27 @@ if (isMainModule(import.meta.url)) {
  * @returns {string[]} Stable query names.
  */
 export function listHeavyPortfolioExplainQueryNames() {
-  return [
-    'dashboard_active_accounts',
-    'dashboard_transaction_aggregates',
-    'dashboard_latest_position_valuations',
-    'dashboard_calculation_transactions',
-    'dashboard_calculation_valuations',
-    'account_transaction_page',
-    'account_valuation_group_dates',
-    'account_valuation_group_rows',
-    'account_tax_import_batches',
-    'account_tax_import_row_status_counts',
-  ];
+  return Object.keys(HEAVY_PORTFOLIO_EXPLAIN_COVERAGE);
+}
+
+/**
+ * Documents which runtime dashboard/account concern each heavy EXPLAIN query
+ * protects. Keep this map aligned when repository SQL changes.
+ *
+ * @returns Query-name to runtime-concern mapping.
+ */
+export function getHeavyPortfolioExplainCoverage() {
+  return { ...HEAVY_PORTFOLIO_EXPLAIN_COVERAGE };
+}
+
+/**
+ * Returns raw heavy EXPLAIN query descriptors for unit coverage and execution.
+ *
+ * @param {Parameters<typeof buildExplainQueries>[0]} input Query inputs.
+ * @returns Raw query descriptors.
+ */
+export function listHeavyPortfolioExplainQueriesForTest(input) {
+  return buildExplainQueries(input);
 }
 
 async function main(argv) {
