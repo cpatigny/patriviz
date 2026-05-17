@@ -131,6 +131,32 @@ accounts, 300 positions, 50k transactions, 20k valuation snapshots, fiscal
 imports, and tax lots. Use `--dry-run` to print the planned row counts without
 writing data.
 
+To measure authenticated page responses against that heavy profile, run the app
+in production mode and then execute:
+
+```bash
+npm run build
+npm run start
+npm run perf:smoke-heavy -- --email=you@example.com --base-url=http://127.0.0.1:3000
+```
+
+The smoke script creates a temporary Auth.js database session for the selected
+user, requests the dashboard, accounts page, and several heavy account detail
+pages, then prints status, median/min/max response time, and HTML size. Use
+`--runs=5`, `--accounts=5`, or `--warn-ms=3000` to tune the check locally or on
+a Vercel preview deployment.
+
+To inspect database plans for the same profile, use:
+
+```bash
+npm run perf:explain-heavy -- --email=you@example.com
+```
+
+This runs `EXPLAIN ANALYZE` for representative dashboard and account-detail
+queries: active accounts, transaction aggregates, latest valuations, paginated
+operations/valuations, and fiscal import history. Treat warnings as prompts to
+inspect query plans and indexes, not as strict benchmarks.
+
 ## Portfolio Domain Policies
 
 Portfolio mutation boundaries, ledger invariants, type mutability rules, and

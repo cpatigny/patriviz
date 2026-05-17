@@ -6,6 +6,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 import devPortfolioDb from './dev-portfolio-db.js';
 
@@ -41,7 +42,7 @@ const ASSET_TYPES = [
   'CRYPTO',
 ];
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMainModule(import.meta.url)) {
   void main(process.argv.slice(2)).catch((error) => {
     console.error(error);
     process.exitCode = 1;
@@ -412,7 +413,7 @@ function groupBy(rows, key) {
 }
 
 function printUsage() {
-  console.log(`Usage: node scripts/seed-heavy-portfolio-profile.js --email=<email> [--replace] [--dry-run]
+  console.log(`Usage: node scripts/seed-heavy-portfolio-profile.mjs --email=<email> [--replace] [--dry-run]
 
 Seeds a deterministic heavy portfolio fixture:
 - 10 years of dated history
@@ -428,6 +429,10 @@ Options:
   --replace             Delete existing [Perf] accounts for the profile first.
   --dry-run             Print expected counts without writing rows.
 `);
+}
+
+function isMainModule(metaUrl) {
+  return process.argv[1] === fileURLToPath(metaUrl);
 }
 
 export { buildHeavyPortfolioPlan };
