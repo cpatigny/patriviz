@@ -341,11 +341,12 @@ async function insertRows(client, tableName, rows) {
     return;
   }
 
-  const columns = Object.keys(rows[0]);
+  const rowsWithTimestamps = rows.map(addPersistenceTimestamps);
+  const columns = Object.keys(rowsWithTimestamps[0]);
   const quotedColumns = columns.map((column) => `"${column}"`).join(', ');
 
-  for (let offset = 0; offset < rows.length; offset += 500) {
-    const chunk = rows.slice(offset, offset + 500);
+  for (let offset = 0; offset < rowsWithTimestamps.length; offset += 500) {
+    const chunk = rowsWithTimestamps.slice(offset, offset + 500);
     const values = [];
     const placeholders = chunk.map((row, rowIndex) => {
       const rowPlaceholders = columns.map((column, columnIndex) => {
@@ -361,6 +362,16 @@ async function insertRows(client, tableName, rows) {
       values,
     );
   }
+}
+
+function addPersistenceTimestamps(row) {
+  const now = new Date();
+
+  return {
+    createdAt: now,
+    updatedAt: now,
+    ...row,
+  };
 }
 
 function getHeavyTransactionKind(index) {
