@@ -91,6 +91,36 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByRole('spinbutton', { name: /Quantité/i })).toBeVisible();
   });
 
+  it('keeps field ids unique when several transaction forms are mounted', () => {
+    const { container } = render(
+      <>
+        <AddPortfolioTransactionForm
+          action={noopAction}
+          accountKind="PEA"
+          initialValues={{
+            ...initialValues,
+            kind: 'BUY',
+            positionId: 'position-1',
+          }}
+          positions={[seededPosition]}
+        />
+        <AddPortfolioTransactionForm
+          action={noopAction}
+          accountKind="PEA"
+          initialValues={{
+            ...initialValues,
+            kind: 'BUY',
+            positionId: 'position-1',
+            transactionId: 'transaction-2',
+          }}
+          positions={[seededPosition]}
+        />
+      </>,
+    );
+
+    expect(getDuplicateElementIds(container)).toEqual([]);
+  });
+
   it('shows the combobox input for a dividende', () => {
     render(
       <AddPortfolioTransactionForm
@@ -737,3 +767,11 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
 });
+
+function getDuplicateElementIds(container: HTMLElement) {
+  const ids = Array.from(container.querySelectorAll<HTMLElement>('[id]')).map(
+    (element) => element.id,
+  );
+
+  return ids.filter((id, index) => ids.indexOf(id) !== index);
+}

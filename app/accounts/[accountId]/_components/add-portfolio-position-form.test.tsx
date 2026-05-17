@@ -165,6 +165,29 @@ describe('AddPortfolioPositionForm', () => {
     ).toBeVisible();
   });
 
+  it('keeps field ids unique when several position forms are mounted', () => {
+    const { container } = render(
+      <>
+        <AddPortfolioPositionForm
+          action={noopAction}
+          initialValues={{
+            ...initialValues,
+            positionId: 'position-1',
+          }}
+        />
+        <AddPortfolioPositionForm
+          action={noopAction}
+          initialValues={{
+            ...initialValues,
+            positionId: 'position-2',
+          }}
+        />
+      </>,
+    );
+
+    expect(getDuplicateElementIds(container)).toEqual([]);
+  });
+
   it.each<
     [
       accountKind: PortfolioAccountKind,
@@ -327,3 +350,11 @@ describe('AddPortfolioPositionForm', () => {
     expect(screen.queryByText('ETF')).not.toBeInTheDocument();
   });
 });
+
+function getDuplicateElementIds(container: HTMLElement) {
+  const ids = Array.from(container.querySelectorAll<HTMLElement>('[id]')).map(
+    (element) => element.id,
+  );
+
+  return ids.filter((id, index) => ids.indexOf(id) !== index);
+}

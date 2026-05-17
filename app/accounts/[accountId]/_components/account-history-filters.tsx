@@ -7,7 +7,13 @@
 import { format } from 'date-fns';
 import { CalendarIcon, RotateCcw, Search, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, useDeferredValue, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useDeferredValue,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import { Button } from '@/components/ui/button';
@@ -259,9 +265,10 @@ export function AccountHistoryFiltersBar({
   onFiltersChange,
   onReset,
 }: AccountHistoryFiltersBarProps) {
+  const instanceId = useId();
   const hasOptions = Boolean(options?.length);
   const hasActiveFilters = hasAccountHistoryActiveFilters(filters);
-  const searchInputId = getAccountHistoryFilterInputId(searchLabel);
+  const searchInputId = getAccountHistoryFilterInputId(searchLabel, instanceId);
 
   return (
     <div className={cn('space-y-2', className)}>
@@ -659,9 +666,9 @@ function normalizeHistoryFilterText(value: string) {
     .trim();
 }
 
-function getAccountHistoryFilterInputId(label: string) {
+function getAccountHistoryFilterInputId(label: string, instanceId: string) {
   return `account-history-filter-${normalizeHistoryFilterText(label).replace(
     /[^a-z0-9]+/g,
     '-',
-  )}`;
+  )}-${normalizeHistoryFilterText(instanceId).replace(/[^a-z0-9]+/g, '')}`;
 }

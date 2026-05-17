@@ -100,6 +100,7 @@ export function AddPortfolioTransactionForm({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const feeAmountInputRef = useRef<HTMLInputElement>(null);
+  const formId = React.useId();
   const positionInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
@@ -173,8 +174,9 @@ export function AddPortfolioTransactionForm({
     });
   }, [state.focusField, state.status]);
 
-  const alertId = 'portfolio-transaction-form-alert';
+  const alertId = `${formId}-portfolio-transaction-form-alert`;
   const linkedResourceCopy = getAccountDetailSubjectCopy(accountKind);
+  const positionFieldId = `${formId}-portfolio-transaction-position`;
 
   return (
     <form action={formAction} className="space-y-4">
@@ -221,6 +223,7 @@ export function AddPortfolioTransactionForm({
         selectedPosition={transactionFormState.selectedPosition}
         showAlertDescription={Boolean(state.message)}
         showsAmountInput={transactionFormState.uiState.showsAmountInput}
+        idPrefix={formId}
         onAmountChange={setAmount}
         onExecutedAtChange={setExecutedAt}
         onQuantityChange={setQuantity}
@@ -237,7 +240,7 @@ export function AddPortfolioTransactionForm({
           ref={positionInputRef}
           alertId={alertId}
           ariaLabel={linkedResourceCopy.fieldLabel}
-          id="portfolio-transaction-position"
+          id={positionFieldId}
           disabled={pending}
           label={linkedResourceCopy.fieldLabel}
           positions={positions}
@@ -273,6 +276,7 @@ export function AddPortfolioTransactionForm({
           }
           unitPrice={unitPrice}
           unitPriceInputRef={unitPriceInputRef}
+          idPrefix={formId}
           onFeeAmountChange={setFeeAmount}
           onUnitPriceChange={setUnitPrice}
         />
@@ -282,6 +286,7 @@ export function AddPortfolioTransactionForm({
         accountKind={accountKind}
         description={description}
         disabled={pending}
+        id={`${formId}-portfolio-transaction-description`}
         kind={kind}
         positionAssetType={transactionFormState.selectedPositionAssetType}
         onDescriptionChange={setDescription}

@@ -34,4 +34,43 @@ describe('EditPortfolioValuationForm', () => {
     ).toBeVisible();
     expect(screen.getByText(/pas le nominal/i)).toBeVisible();
   });
+
+  it('keeps field ids unique when several valuation edit forms are mounted', () => {
+    const { container } = render(
+      <>
+        <EditPortfolioValuationForm
+          action={noopAction}
+          initialValues={{
+            accountId: 'account-1',
+            accountKind: 'PEA',
+            positionAssetType: 'ETF',
+            snapshotId: 'snapshot-1',
+            value: '2500.00',
+            valuedAt: '2026-05-15',
+          }}
+        />
+        <EditPortfolioValuationForm
+          action={noopAction}
+          initialValues={{
+            accountId: 'account-1',
+            accountKind: 'PEA',
+            positionAssetType: 'ETF',
+            snapshotId: 'snapshot-2',
+            value: '2700.00',
+            valuedAt: '2026-05-16',
+          }}
+        />
+      </>,
+    );
+
+    expect(getDuplicateElementIds(container)).toEqual([]);
+  });
 });
+
+function getDuplicateElementIds(container: HTMLElement) {
+  const ids = Array.from(container.querySelectorAll<HTMLElement>('[id]')).map(
+    (element) => element.id,
+  );
+
+  return ids.filter((id, index) => ids.indexOf(id) !== index);
+}

@@ -50,7 +50,10 @@ describe('AccountHistoryFiltersBar', () => {
 
     expect(
       screen.getByRole('searchbox', { name: 'Recherche' }),
-    ).toHaveAttribute('id', 'account-history-filter-recherche');
+    ).toHaveAttribute(
+      'id',
+      expect.stringMatching(/^account-history-filter-recherche-/),
+    );
     expect(screen.getByRole('button', { name: /^Période/ })).toBeVisible();
     expect(screen.getByRole('combobox', { name: 'Opération' })).toBeVisible();
     expect(
@@ -59,6 +62,40 @@ describe('AccountHistoryFiltersBar', () => {
     expect(
       screen.getByRole('button', { name: 'Ajouter une opération' }),
     ).toBeVisible();
+  });
+
+  it('keeps search input ids unique when several filter bars are mounted', () => {
+    const filters: AccountHistoryFilterState = {
+      endDate: '',
+      optionValue: '__all__',
+      query: '',
+      startDate: '',
+    };
+
+    render(
+      <>
+        <AccountHistoryFiltersBar
+          filters={filters}
+          searchLabel="Recherche"
+          searchPlaceholder="Position, symbole, note..."
+          onFiltersChange={() => undefined}
+          onReset={() => undefined}
+        />
+        <AccountHistoryFiltersBar
+          filters={filters}
+          searchLabel="Recherche"
+          searchPlaceholder="Support, symbole, note..."
+          onFiltersChange={() => undefined}
+          onReset={() => undefined}
+        />
+      </>,
+    );
+
+    const searchInputIds = screen
+      .getAllByRole('searchbox', { name: 'Recherche' })
+      .map((input) => input.id);
+
+    expect(new Set(searchInputIds).size).toBe(searchInputIds.length);
   });
 });
 

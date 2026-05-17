@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
 
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
@@ -126,6 +126,7 @@ export function AddPortfolioPositionForm({
 }: PortfolioPositionFormProps) {
   const labelInputRef = useRef<HTMLInputElement>(null);
   const isinInputRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
   const [label, setLabel] = useState(initialValues.label);
   const [assetType, setAssetType] = useState<string>(initialValues.assetType);
   const assetTypeLocked = initialValues.assetTypeLocked === true;
@@ -202,7 +203,7 @@ export function AddPortfolioPositionForm({
     });
   }, [state.focusField, state.status]);
 
-  const alertId = 'portfolio-position-form-alert';
+  const alertId = `${formId}-portfolio-position-form-alert`;
 
   return (
     <PortfolioPositionFormView
@@ -218,6 +219,7 @@ export function AddPortfolioPositionForm({
       cryptoCustody={cryptoCustody}
       cryptoNetwork={cryptoNetwork}
       formAction={formAction}
+      formId={formId}
       fundProvider={fundProvider}
       fundShareClass={fundShareClass}
       isin={isin}
@@ -258,6 +260,7 @@ type PortfolioPositionFormViewProps = {
   assetType: string;
   assetTypeLocked: boolean;
   formAction: (formData: FormData) => void;
+  formId: string;
   bondCouponRate: string;
   bondIssuer: string;
   bondMaturityDate: string;
@@ -308,6 +311,7 @@ function PortfolioPositionFormView({
   cryptoCustody,
   cryptoNetwork,
   formAction,
+  formId,
   fundProvider,
   fundShareClass,
   isin,
@@ -342,6 +346,9 @@ function PortfolioPositionFormView({
   const portfolioPositionTypeOptions =
     getPortfolioAccountAllowedPositionAssetTypes(accountKind);
   const copy = getPortfolioPositionFormCopy(accountKind);
+  const labelFieldId = `${formId}-portfolio-position-label`;
+  const symbolFieldId = `${formId}-portfolio-position-symbol`;
+  const isinFieldId = `${formId}-portfolio-position-isin`;
 
   return (
     <form action={formAction} className="space-y-4">
@@ -363,14 +370,10 @@ function PortfolioPositionFormView({
         title="Identification"
         description={copy.identificationDescription}
       >
-        <AccountFormField
-          id="portfolio-position-label"
-          label={copy.labelField}
-          required
-        >
+        <AccountFormField id={labelFieldId} label={copy.labelField} required>
           <Input
             ref={labelInputRef}
-            id="portfolio-position-label"
+            id={labelFieldId}
             name="label"
             placeholder={copy.labelPlaceholder}
             maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
@@ -384,13 +387,9 @@ function PortfolioPositionFormView({
         </AccountFormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <AccountFormField
-            id="portfolio-position-symbol"
-            label="Symbole"
-            optional
-          >
+          <AccountFormField id={symbolFieldId} label="Symbole" optional>
             <Input
-              id="portfolio-position-symbol"
+              id={symbolFieldId}
               name="symbol"
               placeholder={getPortfolioPositionSymbolPlaceholder(assetType)}
               maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
@@ -400,10 +399,10 @@ function PortfolioPositionFormView({
             />
           </AccountFormField>
 
-          <AccountFormField id="portfolio-position-isin" label="ISIN" optional>
+          <AccountFormField id={isinFieldId} label="ISIN" optional>
             <Input
               ref={isinInputRef}
-              id="portfolio-position-isin"
+              id={isinFieldId}
               name="isin"
               placeholder={getPortfolioPositionIsinPlaceholder(assetType)}
               maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
@@ -472,6 +471,7 @@ function PortfolioPositionFormView({
           cryptoCustody={cryptoCustody}
           cryptoNetwork={cryptoNetwork}
           disabled={pending}
+          formId={formId}
           fundProvider={fundProvider}
           fundShareClass={fundShareClass}
           scpiSharePrice={scpiSharePrice}
@@ -514,6 +514,7 @@ function PositionTypeSpecificFields({
   cryptoCustody,
   cryptoNetwork,
   disabled,
+  formId,
   fundProvider,
   fundShareClass,
   scpiSharePrice,
@@ -537,6 +538,7 @@ function PositionTypeSpecificFields({
   cryptoCustody: string;
   cryptoNetwork: string;
   disabled: boolean;
+  formId: string;
   fundProvider: string;
   fundShareClass: string;
   scpiSharePrice: string;
@@ -564,6 +566,7 @@ function PositionTypeSpecificFields({
             assetType={assetType}
             definition={definition}
             disabled={disabled}
+            formId={formId}
             value={getPositionMetadataFieldValue(definition.field, {
               bondCouponRate,
               bondIssuer,
@@ -642,18 +645,20 @@ function PositionMetadataField({
   assetType,
   definition,
   disabled,
+  formId,
   onChange,
   value,
 }: {
   assetType: string;
   definition: PortfolioPositionMetadataFieldDefinition;
   disabled: boolean;
+  formId: string;
   onChange: (value: string) => void;
   value: string;
 }) {
   const commonProps = {
     disabled,
-    id: `portfolio-position-${toKebabCase(definition.field)}`,
+    id: `${formId}-portfolio-position-${toKebabCase(definition.field)}`,
     label: definition.label,
     name: definition.field,
     placeholder: definition.placeholder ?? '',

@@ -5,7 +5,7 @@
  * snapshot.
  */
 
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState } from 'react';
 
 import { CurrencyInput } from '@/components/ui/currency-input';
 import { StatusAlert } from '@/components/ui/status-alert';
@@ -64,6 +64,7 @@ export function EditPortfolioValuationForm({
 }: EditPortfolioValuationFormProps) {
   const dateButtonRef = useRef<HTMLButtonElement>(null);
   const valueInputRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
   const [valuedAt, setValuedAt] = useState(
     initialValues.valuedAt || getTodayDateInputValue(),
   );
@@ -76,6 +77,8 @@ export function EditPortfolioValuationForm({
     initialValues.accountKind,
     initialValues.positionAssetType,
   );
+  const valueFieldId = `${formId}-portfolio-valuation-value`;
+  const valueErrorId = `${valueFieldId}-error`;
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -122,7 +125,7 @@ export function EditPortfolioValuationForm({
       />
 
       <AccountFormField
-        id="portfolio-valuation-value"
+        id={valueFieldId}
         label={positionCapabilities.valuationLabel}
         required
         help={
@@ -134,7 +137,7 @@ export function EditPortfolioValuationForm({
       >
         <CurrencyInput
           ref={valueInputRef}
-          id="portfolio-valuation-value"
+          id={valueFieldId}
           name="value"
           min="0.01"
           step="0.01"
@@ -142,16 +145,11 @@ export function EditPortfolioValuationForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={Boolean(state.valueError)}
-          aria-describedby={
-            state.valueError ? 'portfolio-valuation-value-error' : undefined
-          }
+          aria-describedby={state.valueError ? valueErrorId : undefined}
           className="text-left"
         />
         {state.valueError ? (
-          <p
-            id="portfolio-valuation-value-error"
-            className="text-sm text-red-300"
-          >
+          <p id={valueErrorId} className="text-sm text-red-300">
             {state.valueError}
           </p>
         ) : null}

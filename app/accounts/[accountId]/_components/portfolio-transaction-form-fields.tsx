@@ -229,6 +229,7 @@ export function PortfolioTransactionPrimaryFields({
   selectedPosition,
   showAlertDescription,
   showsAmountInput,
+  idPrefix,
   onAmountChange,
   onExecutedAtChange,
   onQuantityChange,
@@ -248,10 +249,14 @@ export function PortfolioTransactionPrimaryFields({
   selectedPosition: PortfolioPositionHoldingSummary | null;
   showAlertDescription: boolean;
   showsAmountInput: boolean;
+  idPrefix: string;
   onAmountChange: (value: string) => void;
   onExecutedAtChange: (value: string) => void;
   onQuantityChange: (value: string) => void;
 }) {
+  const amountFieldId = `${idPrefix}-portfolio-transaction-amount`;
+  const quantityFieldId = `${idPrefix}-portfolio-transaction-quantity`;
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <PortfolioTransactionDateField
@@ -265,13 +270,13 @@ export function PortfolioTransactionPrimaryFields({
 
       {showsAmountInput ? (
         <AccountFormField
-          id="portfolio-transaction-amount"
+          id={amountFieldId}
           label={getPortfolioTransactionAmountLabel(accountKind, kind)}
           required
         >
           <CurrencyInput
             ref={amountInputRef}
-            id="portfolio-transaction-amount"
+            id={amountFieldId}
             name="amount"
             min="0.01"
             max={getAmountInputMax(kind, selectedPosition)}
@@ -287,13 +292,13 @@ export function PortfolioTransactionPrimaryFields({
         </AccountFormField>
       ) : (
         <AccountFormField
-          id="portfolio-transaction-quantity"
+          id={quantityFieldId}
           label={positionCapabilities.holdingLabel}
           required
         >
           <Input
             ref={quantityInputRef}
-            id="portfolio-transaction-quantity"
+            id={quantityFieldId}
             name="quantity"
             type="number"
             inputMode="decimal"
@@ -364,6 +369,7 @@ export function PortfolioTransactionTradeFields({
   positionCapabilities,
   unitPrice,
   unitPriceInputRef,
+  idPrefix,
   onFeeAmountChange,
   onUnitPriceChange,
 }: {
@@ -377,20 +383,24 @@ export function PortfolioTransactionTradeFields({
   positionCapabilities: PortfolioPositionCapabilities;
   unitPrice: string;
   unitPriceInputRef: RefObject<HTMLInputElement | null>;
+  idPrefix: string;
   onFeeAmountChange: (value: string) => void;
   onUnitPriceChange: (value: string) => void;
 }) {
+  const feeAmountFieldId = `${idPrefix}-portfolio-transaction-fee-amount`;
+  const unitPriceFieldId = `${idPrefix}-portfolio-transaction-unit-price`;
+
   return (
     <div className={cn('grid gap-4', showsUnitPriceInput && 'sm:grid-cols-2')}>
       {showsUnitPriceInput ? (
         <AccountFormField
-          id="portfolio-transaction-unit-price"
+          id={unitPriceFieldId}
           label={positionCapabilities.priceLabel ?? 'Prix unitaire'}
           required
         >
           <CurrencyInput
             ref={unitPriceInputRef}
-            id="portfolio-transaction-unit-price"
+            id={unitPriceFieldId}
             name="unitPrice"
             min={getUnitPriceInputMin(positionCapabilities.tradeInputMode)}
             step={positionCapabilities.priceStep ?? '0.01'}
@@ -405,13 +415,13 @@ export function PortfolioTransactionTradeFields({
       ) : null}
 
       <AccountFormField
-        id="portfolio-transaction-fee-amount"
+        id={feeAmountFieldId}
         label={getPortfolioTransactionFieldCopy(accountKind).feeLabel}
         optional
       >
         <CurrencyInput
           ref={feeAmountInputRef}
-          id="portfolio-transaction-fee-amount"
+          id={feeAmountFieldId}
           name="feeAmount"
           min="0"
           max={feeAmountMax}
@@ -437,6 +447,7 @@ export function PortfolioTransactionDescriptionField({
   accountKind,
   description,
   disabled,
+  id,
   kind,
   positionAssetType,
   onDescriptionChange,
@@ -444,18 +455,19 @@ export function PortfolioTransactionDescriptionField({
   accountKind: PortfolioAccountKind;
   description: string;
   disabled: boolean;
+  id: string;
   kind: PortfolioTransactionKind;
   positionAssetType?: PortfolioPositionAssetType | null;
   onDescriptionChange: (value: string) => void;
 }) {
   return (
     <AccountFormField
-      id="portfolio-transaction-description"
+      id={id}
       label={getPortfolioTransactionDescriptionLabel(kind)}
       optional
     >
       <Input
-        id="portfolio-transaction-description"
+        id={id}
         name="description"
         placeholder={getPortfolioTransactionDescriptionPlaceholder(
           accountKind,
