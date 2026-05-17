@@ -8,6 +8,7 @@ import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioPositionAssetType,
+  PortfolioPositionLatestValuationSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
 
@@ -58,6 +59,12 @@ export type PortfolioValuationHistoryPresenceSummary = {
   hasAnyValuationSnapshots: boolean;
 };
 
+export type PortfolioLatestAccountValuationSummary = {
+  accountId: string;
+  latestValuedAt: Date | null;
+  positionValueTotal: string;
+};
+
 /**
  * Lists valuation snapshots for one profile-owned account in reverse
  * chronological order.
@@ -85,6 +92,126 @@ export async function listPrismaPortfolioValuationSnapshotsByAccountIdForProfile
   });
 
   return snapshots.map(mapPortfolioValuationSnapshotRecord);
+}
+
+/**
+ * Lists the latest valuation snapshot for each position in one profile-owned
+ * account without loading the full valuation history.
+ *
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose latest position valuations
+ * are needed.
+ * @returns Latest valuation rows keyed by position id.
+ */
+export async function listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioPositionLatestValuationSummary[]> {
+  const rows = await prisma.$queryRaw<LatestPortfolioPositionValuationRow[]>`
+    SELECT DISTINCT ON (snapshot."portfolioPositionId")
+      snapshot."portfolioPositionId",
+      snapshot."valuedAt",
+      snapshot."value"
+    FROM "PortfolioValuationSnapshot" snapshot
+    INNER JOIN "PortfolioPosition" position
+      ON position."id" = snapshot."portfolioPositionId"
+    INNER JOIN "PortfolioAccount" account
+      ON account."id" = position."portfolioAccountId"
+    WHERE account."profileId" = ${profileId}
+      AND account."id" = ${accountId}
+    ORDER BY
+      snapshot."portfolioPositionId" ASC,
+      snapshot."valuedAt" DESC,
+      snapshot."createdAt" DESC,
+      snapshot."id" DESC
+  `;
+
+  return rows.map(mapLatestPortfolioPositionValuationRow);
+}
+
+/**
+ * Lists the latest valuation snapshot for each non-archived position in active
+ * profile accounts.
+ *
+ * @param profileId Identifier of the profile whose active latest valuations
+ * are needed.
+ * @returns Latest valuation rows scoped to active accounts and positions.
+ */
+export async function listPrismaLatestActivePortfolioPositionValuationsByProfileId(
+  profileId: string,
+): Promise<PortfolioPositionLatestValuationSummary[]> {
+  const rows = await prisma.$queryRaw<LatestPortfolioPositionValuationRow[]>`
+    SELECT DISTINCT ON (snapshot."portfolioPositionId")
+      snapshot."portfolioPositionId",
+      snapshot."valuedAt",
+      snapshot."value"
+    FROM "PortfolioValuationSnapshot" snapshot
+    INNER JOIN "PortfolioPosition" position
+      ON position."id" = snapshot."portfolioPositionId"
+    INNER JOIN "PortfolioAccount" account
+      ON account."id" = position."portfolioAccountId"
+    WHERE account."profileId" = ${profileId}
+      AND account."isArchived" = false
+      AND position."isArchived" = false
+    ORDER BY
+      snapshot."portfolioPositionId" ASC,
+      snapshot."valuedAt" DESC,
+      snapshot."createdAt" DESC,
+      snapshot."id" DESC
+  `;
+
+  return rows.map(mapLatestPortfolioPositionValuationRow);
+}
+
+/**
+ * Aggregates latest active position valuations by active account.
+ *
+ * @param profileId Identifier of the profile whose latest account valuation
+ * totals are needed.
+ * @returns One valuation total per active account with valued positions.
+ */
+export async function listPrismaLatestActivePortfolioAccountValuationsByProfileId(
+  profileId: string,
+): Promise<PortfolioLatestAccountValuationSummary[]> {
+  const rows = await prisma.$queryRaw<
+    Array<{
+      accountId: string;
+      latestValuedAt: Date | null;
+      positionValueTotal: unknown;
+    }>
+  >`
+    WITH latest_position_values AS (
+      SELECT DISTINCT ON (snapshot."portfolioPositionId")
+        position."portfolioAccountId" AS "accountId",
+        snapshot."valuedAt",
+        snapshot."value"
+      FROM "PortfolioValuationSnapshot" snapshot
+      INNER JOIN "PortfolioPosition" position
+        ON position."id" = snapshot."portfolioPositionId"
+      INNER JOIN "PortfolioAccount" account
+        ON account."id" = position."portfolioAccountId"
+      WHERE account."profileId" = ${profileId}
+        AND account."isArchived" = false
+        AND position."isArchived" = false
+      ORDER BY
+        snapshot."portfolioPositionId" ASC,
+        snapshot."valuedAt" DESC,
+        snapshot."createdAt" DESC,
+        snapshot."id" DESC
+    )
+    SELECT
+      "accountId",
+      MAX("valuedAt") AS "latestValuedAt",
+      SUM("value") AS "positionValueTotal"
+    FROM latest_position_values
+    GROUP BY "accountId"
+  `;
+
+  return rows.map((row) => ({
+    accountId: row.accountId,
+    latestValuedAt: row.latestValuedAt,
+    positionValueTotal: normalizeDecimalString(row.positionValueTotal),
+  }));
 }
 
 /**
@@ -443,6 +570,22 @@ function mapPortfolioCalculationValuationSnapshotRecord(snapshot: {
     valuedAt: snapshot.valuedAt,
     createdAt: snapshot.createdAt,
     updatedAt: snapshot.createdAt,
+  };
+}
+
+type LatestPortfolioPositionValuationRow = {
+  portfolioPositionId: string;
+  valuedAt: Date;
+  value: unknown;
+};
+
+function mapLatestPortfolioPositionValuationRow(
+  row: LatestPortfolioPositionValuationRow,
+): PortfolioPositionLatestValuationSummary {
+  return {
+    portfolioPositionId: row.portfolioPositionId,
+    valuedAt: row.valuedAt,
+    value: normalizeDecimalString(row.value),
   };
 }
 

@@ -33,14 +33,12 @@ import {
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import {
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile,
+  listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile,
   listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile,
   listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile,
   listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfile,
 } from '@/lib/portfolio/portfolio-valuation-repository';
-import {
-  calculateLatestPortfolioPositionValuations,
-  getExpectedPortfolioValuationPositionsAtDate,
-} from '@/lib/portfolio/portfolio-valuations';
+import { getExpectedPortfolioValuationPositionsAtDate } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountDetail,
   PortfolioAccountValuationTimelinePoint,
@@ -132,6 +130,7 @@ export async function loadAccountDetailServerData({
     transactionKindFilterSummaries,
     valuationHistoryPresence,
     valuationPositionFilterSummaries,
+    latestPositionValuations,
     taxLots,
   ] = await Promise.all([
     listPrismaPortfolioPositionsByAccountIdForProfile(profile.id, account.id),
@@ -189,6 +188,10 @@ export async function loadAccountDetailServerData({
       profile.id,
       account.id,
     ),
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile(
+      profile.id,
+      account.id,
+    ),
     listPrismaPortfolioTaxLotsByAccountIdForProfile({
       accountId: account.id,
       profileId: profile.id,
@@ -206,12 +209,6 @@ export async function loadAccountDetailServerData({
     positionShells,
     transactions,
     valuationSnapshots,
-  );
-  const latestPositionValuations = Array.from(
-    calculateLatestPortfolioPositionValuations(
-      positionShells,
-      valuationSnapshots,
-    ).values(),
   );
   const taxProfile = createPortfolioTaxProfile({
     taxCapitalLossCarryforwardAmount: profile.taxCapitalLossCarryforwardAmount,

@@ -24,6 +24,8 @@ const listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock =
   jest.fn<() => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock =
   jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
+const listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock =
+  jest.fn<(profileId: string, accountId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioValuationSnapshotGroupPageByAccountIdForProfileMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock =
@@ -104,6 +106,8 @@ jest.mock(
 jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
   getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile:
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock,
+  listPrismaLatestPortfolioPositionValuationsByAccountIdForProfile:
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
   listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile:
     listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
   listPrismaPortfolioValuationPositionFilterSummariesByAccountIdForProfile:
@@ -189,6 +193,9 @@ describe('AccountDetailPage', () => {
       [],
     );
     listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
+    listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
     getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfileMock.mockResolvedValue(
@@ -344,6 +351,9 @@ describe('AccountDetailPage', () => {
     });
     expect(
       listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
+      listPrismaLatestPortfolioPositionValuationsByAccountIdForProfileMock,
     ).toHaveBeenCalledWith('profile-1', 'account-1');
     expect(
       listPrismaPortfolioTaxImportBatchesByAccountIdForProfileMock,
