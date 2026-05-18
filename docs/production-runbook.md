@@ -73,6 +73,8 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 
 Run these checks after deployment:
 
+- Confirm `/api/health/live` returns `200` and `/api/health/ready` returns
+  `200` after migrations and environment configuration are complete.
 - Open `/` signed out and confirm Google sign-in is available.
 - Sign in with an allowlisted Google account.
 - Confirm `/dashboard`, `/accounts`, and `/settings` render without server
@@ -85,8 +87,42 @@ Run these checks after deployment:
 - Confirm a non-allowlisted account cannot sign in.
 - Confirm response headers include the production CSP and security headers.
 
-## Deferred Operational Work
+## Observability And Health Checks
 
-Production observability, health checks, and alerting are intentionally deferred
-for the current remediation scope. Add them before broader release or before
-operating with multiple real users.
+Server-side errors are emitted as structured JSON logs through the observability
+helpers in `lib/observability`. The log contract is intentionally privacy-safe:
+event names, route patterns, operation names, error types, and short error
+message hashes are acceptable; raw request bodies, imported CSV rows, emails,
+account labels, transaction descriptions, OAuth/session tokens, and exact
+financial values are not.
+
+Health probes are available for deployment platforms and external monitors:
+
+- `/api/health/live`: process liveness only. It should stay cheap and should
+  not touch the database or external services.
+- `/api/health/ready`: readiness for traffic. It validates server runtime
+  configuration and confirms the database responds to a minimal query. A failed
+  check returns `503`.
+
+Configure the deployment platform or uptime monitor to alert on:
+
+- `/api/health/ready` returning non-`200` after deployment;
+- repeated structured `error` logs for dashboard, account, auth, import, or
+  health events;
+- elevated 5xx rates, failed migrations, or database connection failures;
+- unusual bursts of denied sign-in attempts.
+
+No analytics, advertising trackers, heatmaps, or session replay are enabled.
+Do not add them without updating the privacy notice and reassessing whether
+consent management is required.
+
+## Privacy Operations
+
+The current privacy posture is documented in
+[`docs/privacy-notice.md`](privacy-notice.md). Keep it aligned with production
+behavior, especially before adding any third-party logging, analytics, session
+replay, email, or notification provider.
+
+Before broader production use, define the operator process for data export,
+profile deletion or anonymization, backup retention, and third-party processor
+review.
