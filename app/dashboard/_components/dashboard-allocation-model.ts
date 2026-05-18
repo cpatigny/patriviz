@@ -338,6 +338,7 @@ function getAccountTypeAllocationFamily(
 ): DashboardAccountTypeAllocationFamily {
   if (
     accountKind === PORTFOLIO_ACCOUNT_KINDS.pea ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.peaPme ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
   ) {
     return 'brokerage';

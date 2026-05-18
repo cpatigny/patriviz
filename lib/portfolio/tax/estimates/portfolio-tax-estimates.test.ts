@@ -119,10 +119,13 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('estimates PEA tax with PFU before five years', () => {
+  it.each([
+    ['PEA', PORTFOLIO_ACCOUNT_KINDS.pea],
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
+  ])('estimates %s tax with PFU before five years', (_label, accountKind) => {
     expect(
       calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        accountKind,
         estimatedAt: estimateDate,
         grossValue: '1200.00',
         openedAt: new Date('2022-05-10T00:00:00.000Z'),
@@ -144,29 +147,35 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('estimates PEA social contributions only after five years', () => {
-    expect(
-      calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        estimatedAt: estimateDate,
-        grossValue: '1200.00',
-        openedAt: new Date('2021-05-10T00:00:00.000Z'),
-        positions: [],
-        transactions: [
-          createTransaction({
-            amount: '1000.00',
-            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-          }),
-        ],
-        valuationSnapshots: [],
-      }),
-    ).toMatchObject({
-      afterTaxValueCents: 116280,
-      estimatedTaxCents: 3720,
-      status: 'estimated',
-      taxableGainCents: 20000,
-    });
-  });
+  it.each([
+    ['PEA', PORTFOLIO_ACCOUNT_KINDS.pea],
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
+  ])(
+    'estimates %s social contributions only after five years',
+    (_label, accountKind) => {
+      expect(
+        calculatePortfolioAccountTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          grossValue: '1200.00',
+          openedAt: new Date('2021-05-10T00:00:00.000Z'),
+          positions: [],
+          transactions: [
+            createTransaction({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+            }),
+          ],
+          valuationSnapshots: [],
+        }),
+      ).toMatchObject({
+        afterTaxValueCents: 116280,
+        estimatedTaxCents: 3720,
+        status: 'estimated',
+        taxableGainCents: 20000,
+      });
+    },
+  );
 
   it('applies assurance-vie allowance after eight years', () => {
     const estimate = calculatePortfolioAccountTaxEstimate({
@@ -2693,34 +2702,40 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('estimates PEA liquidation gain from net contributions after withdrawals', () => {
-    expect(
-      calculatePortfolioAccountTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        estimatedAt: estimateDate,
-        grossValue: '1200.00',
-        openedAt: new Date('2020-05-10T00:00:00.000Z'),
-        positions: [],
-        transactions: [
-          createTransaction({
-            amount: '1000.00',
-            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-          }),
-          createTransaction({
-            amount: '200.00',
-            kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
-          }),
-        ],
-        valuationSnapshots: [],
-      }),
-    ).toMatchObject({
-      afterTaxValueCents: 112560,
-      estimatedTaxCents: 7440,
-      ruleId: 'PFU_2026_CAPITAL_INCOME',
-      status: 'estimated',
-      taxableGainCents: 40000,
-    });
-  });
+  it.each([
+    ['PEA', PORTFOLIO_ACCOUNT_KINDS.pea],
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
+  ])(
+    'estimates %s liquidation gain from net contributions after withdrawals',
+    (_label, accountKind) => {
+      expect(
+        calculatePortfolioAccountTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          grossValue: '1200.00',
+          openedAt: new Date('2020-05-10T00:00:00.000Z'),
+          positions: [],
+          transactions: [
+            createTransaction({
+              amount: '1000.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+            }),
+            createTransaction({
+              amount: '200.00',
+              kind: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+            }),
+          ],
+          valuationSnapshots: [],
+        }),
+      ).toMatchObject({
+        afterTaxValueCents: 112560,
+        estimatedTaxCents: 7440,
+        ruleId: 'PFU_2026_CAPITAL_INCOME',
+        status: 'estimated',
+        taxableGainCents: 40000,
+      });
+    },
+  );
 
   it('keeps non-estimable gross value separate in portfolio summaries', () => {
     expect(
@@ -3023,39 +3038,51 @@ describe('portfolio tax estimates', () => {
     });
   });
 
-  it('estimates PEA unrealized gain tax from the displayed latent gain', () => {
-    expect(
-      calculatePortfolioUnrealizedGainTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        estimatedAt: estimateDate,
-        openedAt: new Date('2021-05-10T00:00:00.000Z'),
-        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
-      }),
-    ).toMatchObject({
-      afterTaxGainCents: 40700,
-      estimatedTaxCents: 9300,
-      grossGainCents: 50000,
-      ruleId: 'PFU_2026_CAPITAL_INCOME',
-      status: 'estimated',
-    });
-  });
+  it.each([
+    ['PEA', PORTFOLIO_ACCOUNT_KINDS.pea],
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
+  ])(
+    'estimates %s unrealized gain tax from the displayed latent gain',
+    (_label, accountKind) => {
+      expect(
+        calculatePortfolioUnrealizedGainTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          openedAt: new Date('2021-05-10T00:00:00.000Z'),
+          unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+        }),
+      ).toMatchObject({
+        afterTaxGainCents: 40700,
+        estimatedTaxCents: 9300,
+        grossGainCents: 50000,
+        ruleId: 'PFU_2026_CAPITAL_INCOME',
+        status: 'estimated',
+      });
+    },
+  );
 
-  it('estimates PEA unrealized gain with PFU before five years', () => {
-    expect(
-      calculatePortfolioUnrealizedGainTaxEstimate({
-        accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
-        estimatedAt: estimateDate,
-        openedAt: new Date('2021-05-11T00:00:00.000Z'),
-        unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
-      }),
-    ).toMatchObject({
-      afterTaxGainCents: 34300,
-      estimatedTaxCents: 15700,
-      grossGainCents: 50000,
-      ruleId: 'PFU_2026_CAPITAL_INCOME',
-      status: 'estimated',
-    });
-  });
+  it.each([
+    ['PEA', PORTFOLIO_ACCOUNT_KINDS.pea],
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
+  ])(
+    'estimates %s unrealized gain with PFU before five years',
+    (_label, accountKind) => {
+      expect(
+        calculatePortfolioUnrealizedGainTaxEstimate({
+          accountKind,
+          estimatedAt: estimateDate,
+          openedAt: new Date('2021-05-11T00:00:00.000Z'),
+          unrealizedGainLoss: createUnrealizedGainLoss({ amount: '500.00' }),
+        }),
+      ).toMatchObject({
+        afterTaxGainCents: 34300,
+        estimatedTaxCents: 15700,
+        grossGainCents: 50000,
+        ruleId: 'PFU_2026_CAPITAL_INCOME',
+        status: 'estimated',
+      });
+    },
+  );
 
   it('applies assurance-vie allowance to displayed unrealized gain after eight years', () => {
     expect(

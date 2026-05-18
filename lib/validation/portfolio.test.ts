@@ -49,6 +49,7 @@ describe('portfolio account form validation', () => {
   });
 
   it.each([
+    ['PEA-PME', PORTFOLIO_ACCOUNT_KINDS.peaPme],
     ['PER retraite', PORTFOLIO_ACCOUNT_KINDS.per],
     ['PEE entreprise', PORTFOLIO_ACCOUNT_KINDS.pee],
     ['PERCO collectif', PORTFOLIO_ACCOUNT_KINDS.perco],

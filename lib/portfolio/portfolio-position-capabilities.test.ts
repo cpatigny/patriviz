@@ -13,6 +13,29 @@ import {
 } from './portfolio-position-capabilities';
 
 describe('portfolio position account capabilities', () => {
+  it.each([PORTFOLIO_ACCOUNT_KINDS.pea, PORTFOLIO_ACCOUNT_KINDS.peaPme])(
+    'treats %s as a security investment wrapper',
+    (accountKind) => {
+      expect(getDefaultPortfolioAccountTradeInputMode(accountKind)).toBe(
+        PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.securityQuantity,
+      );
+      expect(getPortfolioAccountAllowedPositionAssetTypes(accountKind)).toEqual(
+        expect.arrayContaining([
+          PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          PORTFOLIO_POSITION_ASSET_TYPES.stock,
+          PORTFOLIO_POSITION_ASSET_TYPES.opcvm,
+          PORTFOLIO_POSITION_ASSET_TYPES.fund,
+        ]),
+      );
+      expect(
+        isPortfolioPositionAssetTypeAllowedForAccountKind(
+          accountKind,
+          PORTFOLIO_POSITION_ASSET_TYPES.crypto,
+        ),
+      ).toBe(false);
+    },
+  );
+
   it.each([
     PORTFOLIO_ACCOUNT_KINDS.per,
     PORTFOLIO_ACCOUNT_KINDS.pee,

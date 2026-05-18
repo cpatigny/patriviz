@@ -484,6 +484,10 @@ const ACCOUNT_TAX_EXPLANATIONS = {
     description: `Avant 5 ans, l’estimation applique une fiscalité de type PFU de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.totalFlatTaxRate)} sur les gains, dont ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.incomeTaxRate)} d’impôt sur le revenu et ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)} de prélèvements sociaux. Après 5 ans, les gains sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)}.`,
     title: 'PEA',
   },
+  [PORTFOLIO_ACCOUNT_KINDS.peaPme]: {
+    description: `Avant 5 ans, l’estimation applique une fiscalité de type PFU de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.totalFlatTaxRate)} sur les gains, dont ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.incomeTaxRate)} d’impôt sur le revenu et ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)} de prélèvements sociaux. Après 5 ans, les gains sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.pfu2026CapitalIncome.socialContributionRate)}.`,
+    title: 'PEA-PME',
+  },
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: {
     description: `Le calcul porte uniquement sur les gains estimés, pas sur le capital versé. Avant 8 ans, les gains sont taxés forfaitairement à ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026Pre8Years.totalFlatTaxRate)}. Après 8 ans, l’impôt sur le revenu est estimé après abattement annuel de ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.single)} pour une personne seule ou ${formatTaxAllowance(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.allowanceCents?.couple)} pour un couple soumis à imposition commune ; la part taxable restante est estimée à ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.incomeTaxRate)}. Les prélèvements sociaux de ${formatTaxRate(PORTFOLIO_TAX_RULES.assuranceVieDefault2026After8Years.socialContributionRate)} restent estimés sur les gains.`,
     title: 'Assurance-vie',
@@ -586,7 +590,7 @@ export function calculatePortfolioAccountTaxEstimate(
     return calculatePerTaxEstimate(input, grossValueCents, taxProfile);
   }
 
-  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.pea) {
+  if (isPeaTaxAccount(input.accountKind)) {
     return calculatePeaTaxEstimate(input, grossValueCents, taxProfile);
   }
 
@@ -727,7 +731,7 @@ export function calculatePortfolioUnrealizedGainTaxEstimate(
     return calculatePerUnrealizedGainTaxEstimate(input, grossGainCents);
   }
 
-  if (input.accountKind === PORTFOLIO_ACCOUNT_KINDS.pea) {
+  if (isPeaTaxAccount(input.accountKind)) {
     return calculatePeaUnrealizedGainTaxEstimate(input, grossGainCents);
   }
 
@@ -3217,7 +3221,7 @@ function calculateTaxOnGainEstimate({
     };
   }
 
-  if (accountKind === PORTFOLIO_ACCOUNT_KINDS.pea) {
+  if (isPeaTaxAccount(accountKind)) {
     return calculatePeaTaxOnGain({
       estimatedAt,
       openedAt,
@@ -4276,6 +4280,13 @@ function isTaxExemptSavingsAccount(accountKind: PortfolioAccountKind) {
     accountKind === PORTFOLIO_ACCOUNT_KINDS.livretA ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.ldds ||
     accountKind === PORTFOLIO_ACCOUNT_KINDS.lep
+  );
+}
+
+function isPeaTaxAccount(accountKind: PortfolioAccountKind) {
+  return (
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.pea ||
+    accountKind === PORTFOLIO_ACCOUNT_KINDS.peaPme
   );
 }
 

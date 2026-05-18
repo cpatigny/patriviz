@@ -8,6 +8,7 @@ import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 const PORTFOLIO_POSITION_LABEL_PLACEHOLDERS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: 'Amundi MSCI World',
+  [PORTFOLIO_ACCOUNT_KINDS.peaPme]: 'Eligible PEA-PME',
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: 'Fonds euros Suravenir',
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]: 'Air Liquide',
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: 'Bitcoin',

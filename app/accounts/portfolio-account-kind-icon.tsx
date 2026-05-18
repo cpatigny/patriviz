@@ -16,6 +16,7 @@ import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 const portfolioAccountKindIcons = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]: Landmark,
+  [PORTFOLIO_ACCOUNT_KINDS.peaPme]: Landmark,
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]: Umbrella,
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]: BriefcaseBusiness,
   [PORTFOLIO_ACCOUNT_KINDS.crypto]: Bitcoin,

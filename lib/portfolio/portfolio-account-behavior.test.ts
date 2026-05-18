@@ -32,6 +32,9 @@ describe('portfolio account behavior policy', () => {
       isSingleBalancePortfolioAccountKind(PORTFOLIO_ACCOUNT_KINDS.pea),
     ).toBe(false);
     expect(
+      isSingleBalancePortfolioAccountKind(PORTFOLIO_ACCOUNT_KINDS.peaPme),
+    ).toBe(false);
+    expect(
       isSingleBalancePortfolioAccountKind(PORTFOLIO_ACCOUNT_KINDS.pee),
     ).toBe(false);
   });
@@ -51,6 +54,9 @@ describe('portfolio account behavior policy', () => {
   it('drives category and trade input mode from the shared behavior object', () => {
     expect(getPortfolioAccountCategory(PORTFOLIO_ACCOUNT_KINDS.pee)).toBe(
       PORTFOLIO_ACCOUNT_CATEGORIES.employeeSavings,
+    );
+    expect(getPortfolioAccountCategory(PORTFOLIO_ACCOUNT_KINDS.peaPme)).toBe(
+      PORTFOLIO_ACCOUNT_CATEGORIES.investment,
     );
     expect(getPortfolioAccountCategory(PORTFOLIO_ACCOUNT_KINDS.crypto)).toBe(
       PORTFOLIO_ACCOUNT_CATEGORIES.crypto,

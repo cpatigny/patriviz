@@ -15,6 +15,8 @@ import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 const ACCOUNT_DETAIL_DESCRIPTIONS = {
   [PORTFOLIO_ACCOUNT_KINDS.pea]:
     'Retrouvez les opérations passées sur ce PEA et suivez l’évolution de vos lignes au fil du temps.',
+  [PORTFOLIO_ACCOUNT_KINDS.peaPme]:
+    'Retrouvez les opérations passées sur ce PEA-PME et suivez l’évolution de vos lignes au fil du temps.',
   [PORTFOLIO_ACCOUNT_KINDS.brokerage]:
     'Retrouvez les opérations passées sur ce CTO et suivez l’évolution de vos lignes au fil du temps.',
   [PORTFOLIO_ACCOUNT_KINDS.lifeInsurance]:

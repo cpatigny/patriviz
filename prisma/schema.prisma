@@ -17,6 +17,7 @@ enum UserRole {
 
 enum PortfolioAccountKind {
   PEA
+  PEA_PME
   LIFE_INSURANCE
   BROKERAGE
   CRYPTO

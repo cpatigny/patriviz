@@ -238,6 +238,11 @@ export const accountTypeCreationScenarios: AccountTypeCreationScenario[] = [
     name: 'PEA E2E',
   },
   {
+    kind: PORTFOLIO_ACCOUNT_KINDS.peaPme,
+    label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.peaPme],
+    name: 'PEA-PME E2E',
+  },
+  {
     kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
     label: PORTFOLIO_ACCOUNT_KIND_LABELS[PORTFOLIO_ACCOUNT_KINDS.lifeInsurance],
     name: 'Assurance-vie E2E',
