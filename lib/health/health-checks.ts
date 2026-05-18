@@ -6,7 +6,6 @@ import 'server-only';
 
 import { getServerEnv } from '@/lib/config/server-env';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
-import { prisma } from '@/lib/prisma';
 
 export type HealthCheckName = 'database' | 'server_env';
 
@@ -40,10 +39,12 @@ export function runLivenessCheck(): HealthResponseBody {
  */
 export async function runReadinessCheck(): Promise<HealthResponseBody> {
   const checks: HealthCheckResult[] = [];
+  let serverEnvIsReady = false;
 
   try {
     getServerEnv();
     checks.push({ name: 'server_env', status: 'ok' });
+    serverEnvIsReady = true;
   } catch (error) {
     checks.push({ name: 'server_env', status: 'error' });
     captureServerError(error, {
@@ -53,8 +54,15 @@ export async function runReadinessCheck(): Promise<HealthResponseBody> {
     });
   }
 
+  if (!serverEnvIsReady) {
+    checks.push({ name: 'database', status: 'error' });
+    return buildHealthResponse(checks);
+  }
+
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    const { checkDatabaseReadiness } =
+      await import('./database-health-runtime');
+    await checkDatabaseReadiness();
     checks.push({ name: 'database', status: 'ok' });
   } catch (error) {
     checks.push({ name: 'database', status: 'error' });

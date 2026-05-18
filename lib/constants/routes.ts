@@ -14,6 +14,8 @@ export const APP_ROUTES = {
   accounts: '/accounts',
   adminAccounts: '/admin/accounts',
   adminAllowlist: '/admin/allowlist',
+  adminOps: '/admin/ops',
+  privacy: '/confidentialite',
 } as const;
 
 /**

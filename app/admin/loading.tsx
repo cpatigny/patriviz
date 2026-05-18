@@ -11,7 +11,7 @@ export default function AdminLoading() {
   return (
     <AppLoadingShell>
       <AppLoadingHeader eyebrowWidth="w-32" titleWidth="w-80" />
-      <AppLoadingCardGrid count={2} columnsClassName="lg:grid-cols-2" />
+      <AppLoadingCardGrid count={3} columnsClassName="lg:grid-cols-3" />
     </AppLoadingShell>
   );
 }

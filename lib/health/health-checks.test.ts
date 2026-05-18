@@ -5,8 +5,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const getServerEnvMock = jest.fn() as jest.MockedFunction<() => unknown>;
-const queryRawMock = jest.fn() as jest.MockedFunction<
-  (...args: unknown[]) => Promise<unknown>
+const checkDatabaseReadinessMock = jest.fn() as jest.MockedFunction<
+  () => Promise<void>
 >;
 const captureServerErrorMock = jest.fn() as jest.MockedFunction<
   (error: unknown, context: unknown) => void
@@ -18,10 +18,8 @@ jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: getServerEnvMock,
 }));
 
-jest.mock('@/lib/prisma', () => ({
-  prisma: {
-    $queryRaw: queryRawMock,
-  },
+jest.mock('./database-health-runtime', () => ({
+  checkDatabaseReadiness: checkDatabaseReadinessMock,
 }));
 
 jest.mock('@/lib/observability/server-error-tracking', () => ({
@@ -37,7 +35,7 @@ describe('health checks', () => {
       AUTH_SECRET: 'auth-secret',
       DATABASE_URL: 'postgresql://postgres:postgres@example.test/patriviz',
     });
-    queryRawMock.mockResolvedValue([{ '?column?': 1 }]);
+    checkDatabaseReadinessMock.mockResolvedValue(undefined);
   });
 
   it('returns a liveness body without dependency checks', async () => {
@@ -48,7 +46,7 @@ describe('health checks', () => {
       status: 'ok',
     });
     expect(getServerEnvMock).not.toHaveBeenCalled();
-    expect(queryRawMock).not.toHaveBeenCalled();
+    expect(checkDatabaseReadinessMock).not.toHaveBeenCalled();
   });
 
   it('returns ready when env and database checks pass', async () => {
@@ -67,7 +65,7 @@ describe('health checks', () => {
   it('returns an error and captures a server event when the database fails', async () => {
     const { runReadinessCheck } = await import('./health-checks');
     const error = new Error('connection refused');
-    queryRawMock.mockRejectedValueOnce(error);
+    checkDatabaseReadinessMock.mockRejectedValueOnce(error);
 
     await expect(runReadinessCheck()).resolves.toMatchObject({
       checks: [
@@ -78,6 +76,28 @@ describe('health checks', () => {
     });
     expect(captureServerErrorMock).toHaveBeenCalledWith(error, {
       event: 'health.ready.database_failed',
+      operation: 'run_readiness_check',
+      route: '/api/health/ready',
+    });
+  });
+
+  it('does not import the database probe when env validation fails', async () => {
+    const { runReadinessCheck } = await import('./health-checks');
+    const error = new Error('Invalid server environment configuration');
+    getServerEnvMock.mockImplementationOnce(() => {
+      throw error;
+    });
+
+    await expect(runReadinessCheck()).resolves.toMatchObject({
+      checks: [
+        { name: 'server_env', status: 'error' },
+        { name: 'database', status: 'error' },
+      ],
+      status: 'error',
+    });
+    expect(checkDatabaseReadinessMock).not.toHaveBeenCalled();
+    expect(captureServerErrorMock).toHaveBeenCalledWith(error, {
+      event: 'health.ready.server_env_failed',
       operation: 'run_readiness_check',
       route: '/api/health/ready',
     });

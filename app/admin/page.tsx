@@ -1,4 +1,4 @@
-import { LockKeyhole, UsersRound } from 'lucide-react';
+import { Activity, LockKeyhole, UsersRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -36,6 +36,14 @@ export default async function AdminPage() {
       label: 'Accès',
       title: 'Gérer les accès autorisés',
     },
+    {
+      description:
+        'Contrôlez la disponibilité applicative, la configuration serveur et la connexion base de données.',
+      href: APP_ROUTES.adminOps,
+      icon: Activity,
+      label: 'Santé',
+      title: 'Vérifier la santé de production',
+    },
   ];
 
   return (
@@ -47,7 +55,7 @@ export default async function AdminPage() {
           description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les comptes enregistrés et la liste des accès autorisés."
         />
 
-        <section className="grid gap-4 lg:grid-cols-2">
+        <section className="grid gap-4 lg:grid-cols-3">
           {adminEntries.map(
             ({ description, href, icon: Icon, label, title }) => (
               <Card
