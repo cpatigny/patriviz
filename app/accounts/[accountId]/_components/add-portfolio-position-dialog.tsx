@@ -55,10 +55,11 @@ export function AddPortfolioPositionDialog({
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
+  }
 
-    if (nextOpen) {
-      setFormKey((currentKey) => currentKey + 1);
-    }
+  function closeAndResetForm() {
+    setOpen(false);
+    setFormKey((currentKey) => currentKey + 1);
   }
 
   return (
@@ -100,13 +101,13 @@ export function AddPortfolioPositionDialog({
                 scpiWithdrawalPrice: '',
                 symbol: '',
               }}
-              onCancel={() => setOpen(false)}
+              onCancel={closeAndResetForm}
               onSuccess={(state) => {
                 if (state.position) {
                   onPositionCreated?.(state.position);
                 }
 
-                setOpen(false);
+                closeAndResetForm();
                 if (!onPositionCreated) {
                   refresh();
                 }
