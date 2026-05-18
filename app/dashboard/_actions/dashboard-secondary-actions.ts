@@ -5,6 +5,7 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 
 import {
   loadDashboardSecondaryServerData,
@@ -35,7 +36,11 @@ export async function loadDashboardSecondaryDataAction(): Promise<DashboardSecon
       status: 'success',
     };
   } catch (error) {
-    console.error('Failed to load deferred dashboard sections.', error);
+    captureServerError(error, {
+      event: 'dashboard.secondary.load_failed',
+      operation: 'load_dashboard_secondary_data',
+      route: '/dashboard',
+    });
 
     return {
       message:

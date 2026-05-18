@@ -6,6 +6,7 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import type { PortfolioTaxLotSummary } from '@/lib/types/portfolio';
@@ -55,7 +56,13 @@ export async function loadAccountFiscalDataAction(
       },
       status: 'success',
     };
-  } catch {
+  } catch (error) {
+    captureServerError(error, {
+      event: 'account.fiscal.load_failed',
+      operation: 'load_account_fiscal_data',
+      route: '/accounts/[accountId]',
+    });
+
     return {
       message:
         "Les données fiscales n'ont pas pu être chargées pour le moment.",

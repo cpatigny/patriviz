@@ -6,6 +6,7 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -78,7 +79,13 @@ export async function loadAccountValuationChartDataAction(
       },
       status: 'success',
     };
-  } catch {
+  } catch (error) {
+    captureServerError(error, {
+      event: 'account.chart.load_failed',
+      operation: 'load_account_valuation_chart_data',
+      route: '/accounts/[accountId]',
+    });
+
     return {
       message:
         "Les données du graphique n'ont pas pu être chargées pour le moment.",
