@@ -445,11 +445,13 @@ async function createPosition(
     typeLabel: string;
   },
 ) {
+  const dialog = page.getByRole('dialog', { name: 'Ajouter une position' });
+
+  await expect(dialog).toBeHidden();
   await page
     .getByRole('button', { name: 'Ajouter une position' })
     .first()
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Ajouter une position' });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Nom de la position').fill(input.label);
   await dialog.getByRole('combobox', { name: 'Type de position' }).click();
@@ -468,6 +470,10 @@ async function createPosition(
   await dialog.getByRole('button', { name: 'Ajouter' }).click();
   await expect(
     page.getByText(`Position ajoutée : ${input.label}.`),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.getByRole('row').filter({ hasText: input.label }),
   ).toBeVisible();
 }
 
