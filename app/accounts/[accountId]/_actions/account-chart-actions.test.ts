@@ -31,8 +31,12 @@ const listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfileMock 
     (profileId: string, accountId: string) => Promise<unknown[]>
   >;
 const buildAccountDetailPerformanceDataMock = jest.fn() as jest.MockedFunction<
-  (input: unknown) => { accountValuationTimeline: unknown[] }
+  (input: unknown) => {
+    accountValuationTimeline: unknown[];
+  }
 >;
+const buildAccountDetailInvestmentValueTimelineMock =
+  jest.fn() as jest.MockedFunction<(input: unknown) => unknown[]>;
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -59,6 +63,8 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
 }));
 
 jest.mock('../_services/account-detail-performance-data', () => ({
+  buildAccountDetailInvestmentValueTimeline:
+    buildAccountDetailInvestmentValueTimelineMock,
   buildAccountDetailPerformanceData: buildAccountDetailPerformanceDataMock,
 }));
 
@@ -88,6 +94,9 @@ describe('account chart actions', () => {
     buildAccountDetailPerformanceDataMock.mockReturnValue({
       accountValuationTimeline: [{ valuedAt: new Date('2026-01-01') }],
     });
+    buildAccountDetailInvestmentValueTimelineMock.mockReturnValue([
+      { valuedAt: new Date('2026-01-01') },
+    ]);
   });
 
   it('loads chart data for an account owned by the current profile', async () => {
@@ -106,6 +115,26 @@ describe('account chart actions', () => {
       findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
     ).toHaveBeenCalledWith('profile-1', 'account-1');
     expect(buildAccountDetailPerformanceDataMock).toHaveBeenCalledWith({
+      accountKind: 'PEA',
+      positions: [{ id: 'position-1' }],
+      transactions: [{ id: 'transaction-1' }],
+      valuationSnapshots: [{ id: 'valuation-1' }],
+    });
+  });
+
+  it('loads deferred investment-value chart data for an owned account', async () => {
+    const { loadAccountInvestmentValueChartDataAction } =
+      await import('./account-chart-actions');
+
+    await expect(
+      loadAccountInvestmentValueChartDataAction('account-1'),
+    ).resolves.toEqual({
+      data: {
+        investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
+      },
+      status: 'success',
+    });
+    expect(buildAccountDetailInvestmentValueTimelineMock).toHaveBeenCalledWith({
       accountKind: 'PEA',
       positions: [{ id: 'position-1' }],
       transactions: [{ id: 'transaction-1' }],

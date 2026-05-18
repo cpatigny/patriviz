@@ -226,6 +226,7 @@ function AccountDetailContentSectionSkeleton() {
       </Card>
       <AccountChartSkeleton />
       <AccountChartSkeleton />
+      <AccountChartSkeleton />
       <div
         aria-hidden="true"
         className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"

@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 
 import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
+import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -66,6 +67,11 @@ export function DashboardDeferredSections({
         currency={currency}
         timeline={result.data.investmentValueTimeline}
       />
+      <UnrealizedGainEvolutionChart
+        currency={currency}
+        scope="portfolio"
+        timeline={result.data.investmentValueTimeline}
+      />
       <AnnualPerformanceSection
         currency={currency}
         rows={result.data.annualPerformanceRows}
@@ -92,6 +98,16 @@ function DashboardDeferredSectionsLoading({ currency }: { currency: string }) {
         <div className="space-y-5">
           <div className="space-y-3">
             <CardLabel size="md">Investi vs valeur</CardLabel>
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-4 w-full max-w-md" />
+          </div>
+          <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+        </div>
+      </Card>
+      <Card className="px-5 py-5 sm:px-6">
+        <div className="space-y-5">
+          <div className="space-y-3">
+            <CardLabel size="md">Évolution des plus-values</CardLabel>
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-4 w-full max-w-md" />
           </div>

@@ -12,6 +12,10 @@ import {
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
+import {
+  calculatePortfolioInvestmentValueTimeline,
+  type PortfolioInvestmentValueTimelinePoint,
+} from '@/lib/portfolio/portfolio-performance';
 import { calculatePortfolioAccountValuationTimeline } from '@/lib/portfolio/portfolio-valuations';
 import type {
   PortfolioAccountKind,
@@ -76,4 +80,32 @@ export function buildAccountDetailPerformanceData({
     ),
     latestAccountValuation: accountValuationTimeline[0] ?? null,
   };
+}
+
+/**
+ * Builds the account-level measurable investment timeline used by lazy-loaded
+ * latent gain charts.
+ *
+ * @param input Account kind plus ledger, position, and valuation source rows.
+ * @returns Downsampled invested-value timeline sorted newest first.
+ */
+export function buildAccountDetailInvestmentValueTimeline({
+  accountKind,
+  positions,
+  transactions,
+  valuationSnapshots,
+}: BuildAccountDetailPerformanceDataInput): PortfolioInvestmentValueTimelinePoint[] {
+  return downsamplePortfolioChartTimeline(
+    calculatePortfolioInvestmentValueTimeline(
+      [
+        {
+          accountKind,
+          positions,
+          transactions,
+          valuationSnapshots,
+        },
+      ],
+      { maxTimelinePoints: 18 },
+    ),
+  );
 }

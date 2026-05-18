@@ -21,6 +21,6 @@ describe('AccountDetailLoading', () => {
 
     const cards = container.querySelectorAll('[data-slot="card"]');
 
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(8);
   });
 });

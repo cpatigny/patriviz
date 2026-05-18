@@ -12,8 +12,12 @@ import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfol
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 
-import { buildAccountDetailPerformanceData } from '../_services/account-detail-performance-data';
+import {
+  buildAccountDetailInvestmentValueTimeline,
+  buildAccountDetailPerformanceData,
+} from '../_services/account-detail-performance-data';
 
 export type AccountValuationChartDataActionResult =
   | {
@@ -89,6 +93,84 @@ export async function loadAccountValuationChartDataAction(
     return {
       message:
         "Les données du graphique n'ont pas pu être chargées pour le moment.",
+      status: 'error',
+    };
+  }
+}
+
+export type AccountInvestmentValueChartDataActionResult =
+  | {
+      data: {
+        investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
+      };
+      status: 'success';
+    }
+  | {
+      message: string;
+      status: 'error';
+    };
+
+/**
+ * Loads the account investment-value timeline used by the latent gain chart
+ * after higher-priority account content has rendered.
+ *
+ * @param accountId Account identifier from the authenticated account route.
+ * @returns Investment timeline data, or a stable error state.
+ */
+export async function loadAccountInvestmentValueChartDataAction(
+  accountId: string,
+): Promise<AccountInvestmentValueChartDataActionResult> {
+  const currentProfile = await requireCurrentProfile();
+  const account =
+    await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
+      currentProfile.profile.id,
+      accountId,
+    );
+
+  if (!account) {
+    return {
+      message: "Ce compte n'est plus accessible.",
+      status: 'error',
+    };
+  }
+
+  try {
+    const [positions, transactions, valuationSnapshots] = await Promise.all([
+      listPrismaPortfolioPositionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+      listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
+        currentProfile.profile.id,
+        account.id,
+      ),
+    ]);
+
+    return {
+      data: {
+        investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
+          accountKind: account.kind,
+          positions,
+          transactions,
+          valuationSnapshots,
+        }),
+      },
+      status: 'success',
+    };
+  } catch (error) {
+    captureServerError(error, {
+      event: 'account.investment_value_chart.load_failed',
+      operation: 'load_account_investment_value_chart_data',
+      route: '/accounts/[accountId]',
+    });
+
+    return {
+      message:
+        "Les données du graphique de plus-values n'ont pas pu être chargées pour le moment.",
       status: 'error',
     };
   }

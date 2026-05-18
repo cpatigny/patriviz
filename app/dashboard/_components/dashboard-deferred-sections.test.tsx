@@ -11,6 +11,9 @@ const mockWealthEvolutionChart = jest.fn(() => (
 const mockAnnualPerformanceSection = jest.fn(() => (
   <div>Performance annuelle chargée</div>
 ));
+const mockUnrealizedGainEvolutionChart = jest.fn(() => (
+  <div>Évolution des plus-values chargée</div>
+));
 
 jest.mock('../_actions/dashboard-secondary-actions', () => ({
   loadDashboardSecondaryDataAction: loadDashboardSecondaryDataActionMock,
@@ -26,6 +29,10 @@ jest.mock('./wealth-evolution-chart', () => ({
 
 jest.mock('@/components/portfolio/annual-performance-section', () => ({
   AnnualPerformanceSection: mockAnnualPerformanceSection,
+}));
+
+jest.mock('@/components/portfolio/unrealized-gain-evolution-chart', () => ({
+  UnrealizedGainEvolutionChart: mockUnrealizedGainEvolutionChart,
 }));
 
 const { DashboardDeferredSections } = jest.requireActual(
@@ -44,6 +51,7 @@ describe('DashboardDeferredSections', () => {
 
     expect(screen.getByText('Évolution du patrimoine')).not.toBeNull();
     expect(screen.getByText('Investi vs valeur')).not.toBeNull();
+    expect(screen.getByText('Évolution des plus-values')).not.toBeNull();
     expect(mockAnnualPerformanceSection).toHaveBeenCalledWith(
       expect.objectContaining({
         currency: 'EUR',
@@ -79,6 +87,14 @@ describe('DashboardDeferredSections', () => {
     expect(mockInvestmentValueChart).toHaveBeenCalledWith(
       expect.objectContaining({
         currency: 'EUR',
+        timeline: [{ valuedAt: new Date('2026-01-01') }],
+      }),
+      undefined,
+    );
+    expect(mockUnrealizedGainEvolutionChart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        currency: 'EUR',
+        scope: 'portfolio',
         timeline: [{ valuedAt: new Date('2026-01-01') }],
       }),
       undefined,

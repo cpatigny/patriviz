@@ -1,8 +1,16 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+
+const loadAccountInvestmentValueChartDataActionMock =
+  jest.fn() as jest.MockedFunction<(accountId: string) => Promise<unknown>>;
 
 jest.mock('@/components/portfolio/annual-performance-section', () => ({
   AnnualPerformanceSection: () => <section>Performance annuelle</section>,
+}));
+jest.mock('@/components/portfolio/unrealized-gain-evolution-chart', () => ({
+  UnrealizedGainEvolutionChart: () => (
+    <section data-testid="unrealized-gain-evolution-chart" />
+  ),
 }));
 jest.mock('./account-detail-tabs', () => ({
   AccountDetailTabs: () => <section data-testid="account-detail-tabs" />,
@@ -31,12 +39,26 @@ jest.mock('./valuations-section', () => ({
 }));
 
 jest.mock('../_actions/account-chart-actions', () => ({
+  loadAccountInvestmentValueChartDataAction:
+    loadAccountInvestmentValueChartDataActionMock,
   loadAccountValuationChartDataAction: jest.fn(),
 }));
 
 describe('AccountDetailContent', () => {
   it('renders account charts before the management tabs', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
+    loadAccountInvestmentValueChartDataActionMock.mockResolvedValue({
+      data: {
+        investmentValueTimeline: [
+          {
+            investedValue: '400.00',
+            totalValue: '500.00',
+            valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+          },
+        ],
+      },
+      status: 'success',
+    });
 
     render(
       <AccountDetailContent
@@ -96,6 +118,9 @@ describe('AccountDetailContent', () => {
     const positionChart = screen.getByTestId(
       'account-position-valuation-chart',
     );
+    const gainEvolutionChart = await screen.findByTestId(
+      'unrealized-gain-evolution-chart',
+    );
     const tabs = screen.getByTestId('account-detail-tabs');
 
     expect(
@@ -106,5 +131,14 @@ describe('AccountDetailContent', () => {
       positionChart.compareDocumentPosition(tabs) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    expect(
+      gainEvolutionChart.compareDocumentPosition(tabs) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        loadAccountInvestmentValueChartDataActionMock,
+      ).toHaveBeenCalledWith('account-1'),
+    );
   });
 });

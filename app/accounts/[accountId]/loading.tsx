@@ -76,6 +76,7 @@ export default function AccountDetailLoading() {
 
       <AccountChartSkeleton />
       <AccountChartSkeleton />
+      <AccountChartSkeleton />
 
       <section className="flex flex-col gap-6">
         <div

@@ -19,8 +19,13 @@ import {
   AnnualPerformanceSection,
   type AnnualPerformanceSectionRow,
 } from '@/components/portfolio/annual-performance-section';
+import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import { getPortfolioPositionCapabilities } from '@/lib/portfolio/portfolio-position-capabilities';
+import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 import type { PortfolioPositionMetricsSummary } from '@/lib/portfolio/portfolio-position-metrics';
 
 import { AccountDetailTabs } from './account-detail-tabs';
@@ -35,7 +40,9 @@ import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
 import { ValuationHistorySection } from './valuations-section';
 import {
+  loadAccountInvestmentValueChartDataAction,
   loadAccountValuationChartDataAction,
+  type AccountInvestmentValueChartDataActionResult,
   type AccountValuationChartDataActionResult,
 } from '../_actions/account-chart-actions';
 
@@ -115,6 +122,8 @@ export function AccountDetailContent({
   const [deletedPositionIds, setDeletedPositionIds] = useState<string[]>([]);
   const [loadedChartDataResult, setLoadedChartDataResult] =
     useState<AccountValuationChartDataActionResult | null>(null);
+  const [loadedInvestmentValueDataResult, setLoadedInvestmentValueDataResult] =
+    useState<AccountInvestmentValueChartDataActionResult | null>(null);
 
   useEffect(() => {
     if (
@@ -140,6 +149,24 @@ export function AccountDetailContent({
     hasAnyValuationSnapshots,
     initialAccountValuationTimeline.length,
   ]);
+
+  useEffect(() => {
+    if (!hasAnyValuationSnapshots) {
+      return;
+    }
+
+    let isMounted = true;
+
+    void loadAccountInvestmentValueChartDataAction(accountId).then((result) => {
+      if (isMounted) {
+        setLoadedInvestmentValueDataResult(result);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [accountId, hasAnyValuationSnapshots]);
 
   const chartDataResult = getAccountValuationChartDataResult(
     initialAccountValuationTimeline,
@@ -179,13 +206,19 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
-  const accountValuationTimeline =
-    chartDataResult?.status === 'success'
-      ? chartDataResult.data.accountValuationTimeline
-      : [];
+  const chartData = getSuccessfulAccountChartData(chartDataResult);
+  const accountValuationTimeline = chartData?.accountValuationTimeline ?? [];
   const accountValuationTimelineError =
-    chartDataResult?.status === 'error' ? chartDataResult.message : null;
+    getAccountValuationTimelineError(chartDataResult);
   const accountValuationTimelineLoading = chartDataResult === null;
+  const investmentValueTimeline = getInvestmentValueTimeline(
+    loadedInvestmentValueDataResult,
+  );
+  const investmentValueTimelineError = getInvestmentValueTimelineError(
+    loadedInvestmentValueDataResult,
+  );
+  const investmentValueTimelineLoading =
+    hasAnyValuationSnapshots && loadedInvestmentValueDataResult === null;
 
   return (
     <>
@@ -223,6 +256,9 @@ export function AccountDetailContent({
         accountValuationTimelineLoading={accountValuationTimelineLoading}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        investmentValueTimeline={investmentValueTimeline}
+        investmentValueTimelineError={investmentValueTimelineError}
+        investmentValueTimelineLoading={investmentValueTimelineLoading}
         positions={activePositions}
       />
       <AccountDetailTabs
@@ -311,6 +347,46 @@ export function AccountDetailContent({
   );
 }
 
+function getSuccessfulAccountChartData(
+  chartDataResult: AccountValuationChartDataActionResult | null,
+) {
+  if (chartDataResult?.status !== 'success') {
+    return null;
+  }
+
+  return chartDataResult.data;
+}
+
+function getAccountValuationTimelineError(
+  chartDataResult: AccountValuationChartDataActionResult | null,
+) {
+  if (chartDataResult?.status !== 'error') {
+    return null;
+  }
+
+  return chartDataResult.message;
+}
+
+function getInvestmentValueTimeline(
+  chartDataResult: AccountInvestmentValueChartDataActionResult | null,
+) {
+  if (chartDataResult?.status !== 'success') {
+    return [];
+  }
+
+  return chartDataResult.data.investmentValueTimeline;
+}
+
+function getInvestmentValueTimelineError(
+  chartDataResult: AccountInvestmentValueChartDataActionResult | null,
+) {
+  if (chartDataResult?.status !== 'error') {
+    return null;
+  }
+
+  return chartDataResult.message;
+}
+
 function AccountDetailChartsSection({
   accountKind,
   accountValuationTimeline,
@@ -318,6 +394,9 @@ function AccountDetailChartsSection({
   accountValuationTimelineLoading,
   currency,
   hasAnyValuationSnapshots,
+  investmentValueTimeline,
+  investmentValueTimelineError,
+  investmentValueTimelineLoading,
   positions,
 }: {
   accountKind: PortfolioAccountKind;
@@ -326,6 +405,9 @@ function AccountDetailChartsSection({
   accountValuationTimelineLoading: boolean;
   currency: string;
   hasAnyValuationSnapshots: boolean;
+  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
+  investmentValueTimelineError: string | null;
+  investmentValueTimelineLoading: boolean;
   positions: PortfolioPositionHoldingSummary[];
 }) {
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
@@ -359,7 +441,76 @@ function AccountDetailChartsSection({
           timelineLoading={accountValuationTimelineLoading}
         />
       ) : null}
+      <AccountInvestmentValueChartSlot
+        currency={currency}
+        error={investmentValueTimelineError}
+        loading={investmentValueTimelineLoading}
+        timeline={investmentValueTimeline}
+      />
     </section>
+  );
+}
+
+function AccountInvestmentValueChartSlot({
+  currency,
+  error,
+  loading,
+  timeline,
+}: {
+  currency: string;
+  error: string | null;
+  loading: boolean;
+  timeline: PortfolioInvestmentValueTimelinePoint[];
+}) {
+  if (loading) {
+    return <AccountInvestmentValueChartLoadingState />;
+  }
+
+  if (error) {
+    return <AccountInvestmentValueChartErrorState message={error} />;
+  }
+
+  if (timeline.length === 0) {
+    return null;
+  }
+
+  return (
+    <UnrealizedGainEvolutionChart
+      currency={currency}
+      scope="account"
+      timeline={timeline}
+    />
+  );
+}
+
+function AccountInvestmentValueChartLoadingState() {
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <CardLabel size="md">Évolution des plus-values</CardLabel>
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="h-4 w-full max-w-md" />
+        </div>
+        <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+      </div>
+    </Card>
+  );
+}
+
+function AccountInvestmentValueChartErrorState({
+  message,
+}: {
+  message: string;
+}) {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-2">
+        <CardLabel>Évolution des plus-values</CardLabel>
+        <CardTitle size="lg">Données indisponibles</CardTitle>
+        <CardDescription>{message}</CardDescription>
+      </div>
+    </Card>
   );
 }
 
