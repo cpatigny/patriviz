@@ -1,8 +1,10 @@
+import Link from 'next/link';
 import {
-  ArrowUpRight,
-  BriefcaseBusiness,
-  ChartColumnIncreasing,
-  Landmark,
+  ArrowRight,
+  ChartNoAxesCombined,
+  CircleCheck,
+  LockKeyhole,
+  ShieldCheck,
   WalletCards,
 } from 'lucide-react';
 
@@ -18,231 +20,490 @@ import { CardLabel } from '@/components/ui/card-label';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
+import { APP_ROUTES } from '@/lib/constants/routes';
 
 type HomePageProps = {
   searchParams: Promise<{ error?: string | string[] }>;
 };
 
-type LoginPanelProps = {
-  titleId: string;
-  showAccessDenied: boolean;
-};
-
-const portfolioSlices = [
+const productPillars = [
   {
-    icon: Landmark,
-    label: 'PEA',
-    metric: 'Actions Europe',
-    value: '442 k€',
-  },
-  {
+    description:
+      'Ajoutez vos comptes, positions et valorisations, puis retrouvez une vue consolidée sans donner accès à votre banque.',
     icon: WalletCards,
+    title: 'Vos données réunies proprement',
+  },
+  {
+    description:
+      'Patriviz transforme vos saisies en répartition, performance, historique et indicateurs utiles pour suivre vos décisions.',
+    icon: ChartNoAxesCombined,
+    title: 'Les calculs faits pour vous',
+  },
+  {
+    description:
+      'Gardez la main sur ce que vous renseignez, corrigez vos données quand vous voulez et visualisez immédiatement l’impact.',
+    icon: ShieldCheck,
+    title: 'Un suivi que vous contrôlez',
+  },
+] as const;
+
+const previewAccounts = [
+  {
     label: 'Assurance-vie',
-    metric: 'Unités de compte',
     value: '699 k€',
+    widthClassName: 'w-[72%]',
   },
   {
-    icon: BriefcaseBusiness,
     label: 'CTO',
-    metric: 'Titres vifs & ETF',
     value: '534 k€',
+    widthClassName: 'w-[54%]',
   },
   {
-    icon: ChartColumnIncreasing,
+    label: 'PEA',
+    value: '442 k€',
+    widthClassName: 'w-[46%]',
+  },
+  {
     label: 'Crypto',
-    metric: 'Exposition satellite',
     value: '165 k€',
+    widthClassName: 'w-[18%]',
   },
 ] as const;
 
-const oversightSignals = [
-  {
-    detail: 'PEA, assurance-vie, CTO et crypto au même endroit.',
-    title: 'Vue d’ensemble',
-  },
-  {
-    detail: 'Une lecture simple de la répartition globale.',
-    title: 'Répartition',
-  },
-  {
-    detail: 'Les opérations importantes restent visibles.',
-    title: 'Suivi',
-  },
+const previewMetrics = [
+  { label: 'Patrimoine suivi', value: '1,84 M€' },
+  { label: 'Plus-value latente', value: '+186 k€' },
+  { label: 'Comptes actifs', value: '8' },
 ] as const;
 
-function LoginPanel({ titleId, showAccessDenied }: LoginPanelProps) {
-  return (
-    <Card className="w-full px-8 py-8 sm:px-10 sm:py-10">
-      <div className="space-y-7">
-        <CardHeader className="space-y-3">
-          <CardLabel size="md">Authentification</CardLabel>
-          <h1
-            id={titleId}
-            className="text-balance text-3xl font-semibold tracking-tight text-white"
-          >
-            {LOGIN_COPY.heading}
-          </h1>
-          <CardDescription size="lg">{LOGIN_COPY.helper}</CardDescription>
-        </CardHeader>
+const workflowSteps = [
+  'Créez vos enveloppes: PEA, CTO, assurance-vie ou crypto.',
+  'Ajoutez les valorisations et opérations que vous voulez suivre.',
+  'Visualisez allocation, performance et fiscalité dans un tableau de bord unique.',
+] as const;
 
-        <div className="h-px bg-gradient-to-r from-app-divider-accent-strong via-app-divider-accent-soft to-transparent" />
+const offerHighlights = [
+  'Commencez sans carte bancaire',
+  'Aucune connexion à votre banque ou courtier',
+  'Une offre payante seulement pour les usages avancés',
+] as const;
 
-        {showAccessDenied ? (
-          <StatusAlert
-            className="rounded-xl !px-4 !py-4"
-            variant="error"
-            description={LOGIN_COPY.accessDenied}
-          />
-        ) : null}
-
-        <SignInButton className="w-full justify-center" />
-
-        <p className="text-muted-foreground text-sm leading-6">
-          {LOGIN_COPY.consent}
-        </p>
-
-        <Card variant="subtle" className="rounded-xl px-4 py-4">
-          <CardLabel>Accès</CardLabel>
-          <CardDescription className="mt-2">
-            Connexion réservée aux comptes approuvés, pour retrouver votre
-            espace privé plus facilement.
-          </CardDescription>
-        </Card>
-      </div>
-    </Card>
-  );
-}
-
+/**
+ * Public landing page for Patriviz acquisition and Google sign-in.
+ */
 export default async function HomePage({ searchParams }: HomePageProps) {
   const { error } = await searchParams;
   const errorCode = Array.isArray(error) ? error[0] : error;
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-6 py-6 lg:grid-cols-[minmax(0,1.2fr)_24rem] lg:gap-12 lg:px-10 lg:py-10">
-        <section
-          aria-labelledby="login-overview-title"
-          className="flex min-w-0 flex-col justify-between lg:order-1"
-        >
-          <div className="space-y-8 lg:space-y-10">
-            <header className="flex items-center justify-between border-b border-border pb-6">
-              <div className="min-w-0">
-                <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
-                  Patriviz
-                </p>
-                <p className="text-muted-foreground mt-2 max-w-xl text-sm leading-6">
-                  {LOGIN_COPY.intro}
-                </p>
-              </div>
-              <div className="hidden rounded-full border border-border px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-zinc-400 lg:block">
-                Plateforme privée
-              </div>
-            </header>
+    <main className="min-h-screen overflow-x-hidden bg-background text-white">
+      <HeroSection showAccessDenied={showAccessDenied} />
+      <ProductPillarsSection />
+      <WorkflowSection />
+      <OfferSection />
+    </main>
+  );
+}
 
-            <div className="max-w-3xl space-y-5">
-              <div className="space-y-3">
-                <p className="text-accent text-sm font-semibold uppercase tracking-[0.18em]">
-                  {LOGIN_COPY.supportedUniverse}
-                </p>
-                <h2
-                  id="login-overview-title"
-                  className="max-w-2xl text-balance text-[2.4rem] font-semibold leading-[1.02] tracking-tight text-white sm:text-[2.8rem] lg:text-[3.35rem]"
+function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
+  return (
+    <section
+      aria-labelledby="landing-title"
+      className="min-h-[calc(100svh-5rem)] overflow-hidden border-b border-border bg-background"
+    >
+      <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl flex-col px-6 py-6 lg:px-10">
+        <header className="flex items-center justify-between gap-4 py-2">
+          <Link
+            href={APP_ROUTES.home}
+            className="text-lg font-semibold tracking-tight text-white transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+          >
+            Patriviz
+          </Link>
+          <nav aria-label="Navigation principale" className="hidden md:block">
+            <ul className="flex items-center gap-6 text-sm text-zinc-300">
+              <li>
+                <a
+                  href="#fonctionnalites"
+                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
                 >
-                  Un patrimoine, une vue.
-                </h2>
-                <p className="max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg">
-                  Patriviz rassemble PEA, assurance-vie, CTO et crypto dans une
-                  lecture patrimoniale unique, pensée pour suivre l’allocation,
-                  la liquidité et les opérations importantes sans bruit inutile.
-                </p>
-              </div>
+                  Fonctionnalités
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#offre"
+                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                >
+                  Offre
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </header>
+
+        <div className="grid flex-1 items-center gap-10 py-12 lg:py-16 min-[75rem]:grid-cols-[minmax(0,33rem)_minmax(0,1fr)] min-[75rem]:gap-12">
+          <div className="max-w-3xl min-[75rem]:max-w-none">
+            <Badge
+              variant="surface"
+              size="pill"
+              className="max-w-full justify-center border-white/12 px-3 text-center text-[0.68rem] leading-5 tracking-[0.08em] sm:justify-start sm:px-4 sm:text-xs sm:tracking-[0.14em]"
+            >
+              Suivi patrimonial sans connexion bancaire
+            </Badge>
+            <h1
+              id="landing-title"
+              className="mt-6 text-balance text-4xl font-semibold leading-[1.02] tracking-tight text-white sm:text-6xl lg:text-7xl"
+            >
+              Patriviz
+            </h1>
+            <p className="mt-5 text-pretty text-xl font-medium leading-8 text-white sm:text-3xl sm:leading-9">
+              Le tableau de bord patrimonial pour suivre vos comptes sans
+              tableur ni connexion bancaire.
+            </p>
+            <p className="mt-4 text-pretty text-lg leading-8 text-zinc-300">
+              Rassemblez vos valorisations, allocations et indicateurs fiscaux
+              dans une vue privée, claire et maîtrisée.
+            </p>
+
+            <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
+              <SignInButton className="sm:min-w-[16rem]" />
+              <a
+                href="#fonctionnalites"
+                className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              >
+                Voir le produit
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </a>
             </div>
 
-            <section
-              aria-labelledby="login-panel-title-mobile"
-              className="flex items-center justify-center lg:hidden"
-            >
-              <LoginPanel
-                titleId="login-panel-title-mobile"
-                showAccessDenied={showAccessDenied}
+            {showAccessDenied ? (
+              <StatusAlert
+                className="mt-5 max-w-xl rounded-xl !px-4 !py-4"
+                variant="error"
+                description={LOGIN_COPY.accessDenied}
               />
-            </section>
+            ) : null}
 
-            <Card className="overflow-hidden">
-              <CardHeader
-                layout="split"
-                className="border-b border-border px-6 py-6"
-              >
-                <div>
-                  <CardLabel>Synthèse patrimoniale</CardLabel>
-                  <CardTitle className="mt-3 font-mono text-3xl tabular-nums">
-                    1,84 M€
-                  </CardTitle>
-                </div>
-                <Badge>
-                  +2,4 % sur 30 j
-                  <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </Badge>
-              </CardHeader>
-
-              <div className="grid gap-0 divide-y divide-border">
-                {portfolioSlices.map(({ icon: Icon, label, metric, value }) => (
-                  <div
-                    key={label}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-muted"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-                        <Icon aria-hidden="true" className="h-4.5 w-4.5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-white">
-                          {label}
-                        </p>
-                        <p className="text-muted-foreground truncate text-sm">
-                          {metric}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="font-mono text-sm font-medium text-white tabular-nums">
-                      {value}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
+              {LOGIN_COPY.consent} Aucune connexion bancaire n’est requise.
+            </p>
           </div>
 
-          <div className="mt-8 grid gap-3 lg:mt-10 lg:max-w-3xl lg:grid-cols-3">
-            {oversightSignals.map(({ detail, title }) => (
-              <Card
-                key={title}
-                variant="interactive"
-                className="rounded-2xl px-4 py-4 hover:-translate-y-0.5"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="bg-accent h-2 w-2 shrink-0 rounded-full" />
-                  <p className="text-sm font-medium text-white">{title}</p>
-                </div>
-                <p className="text-muted-foreground mt-3 text-sm leading-6">
-                  {detail}
-                </p>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="login-panel-title"
-          className="order-1 hidden items-center justify-center lg:order-2 lg:flex"
-        >
-          <LoginPanel
-            titleId="login-panel-title"
-            showAccessDenied={showAccessDenied}
-          />
-        </section>
+          <MobileHeroPreview />
+          <DashboardPreviewScene />
+        </div>
       </div>
-    </main>
+    </section>
+  );
+}
+
+function DashboardPreviewScene() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none hidden min-w-0 min-[75rem]:block"
+    >
+      <div className="w-full rounded-[1.75rem] border border-white/10 bg-card p-5 shadow-2xl shadow-black/45">
+        <div className="flex items-center justify-between border-b border-border pb-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+              Patriviz
+            </p>
+            <p className="mt-2 text-2xl font-semibold text-white">
+              Tableau de bord
+            </p>
+          </div>
+          <span className="rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+            +44 k€ YTD
+          </span>
+        </div>
+
+        <PreviewMetricCards />
+
+        <div className="grid gap-4 min-[75rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <div className="rounded-2xl border border-border bg-background/55 p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-white">
+                Évolution du patrimoine
+              </p>
+              <p className="font-mono text-xs text-muted-foreground">12 mois</p>
+            </div>
+            <PortfolioLineScene />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-background/55 p-5">
+            <p className="text-sm font-medium text-white">Répartition</p>
+            <PreviewAllocationRows />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileHeroPreview() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-8 rounded-[1.5rem] border border-white/10 bg-card p-4 shadow-xl shadow-black/30 sm:p-5 min-[75rem]:hidden"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            Aperçu
+          </p>
+          <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-white">
+            1,84 M€
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Tableau de bord</p>
+        </div>
+        <span className="rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+          +186 k€ latent
+        </span>
+      </div>
+
+      <PreviewMetricCards compact />
+
+      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.9fr)]">
+        <div className="rounded-2xl border border-border bg-background/55 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-white">
+              Évolution du patrimoine
+            </p>
+            <p className="font-mono text-xs text-muted-foreground">12 mois</p>
+          </div>
+          <PortfolioLineScene compact />
+        </div>
+
+        <div className="rounded-2xl border border-border bg-background/55 p-4">
+          <p className="text-sm font-medium text-white">Répartition</p>
+          <PreviewAllocationRows compact />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewMetricCards({ compact = false }: { compact?: boolean }) {
+  return (
+    <div
+      className={
+        compact
+          ? 'mt-5 grid grid-cols-2 gap-3 min-[31.25rem]:grid-cols-3'
+          : 'grid gap-4 py-5 sm:grid-cols-3'
+      }
+    >
+      {previewMetrics.map((metric) => (
+        <div
+          key={metric.label}
+          className={
+            compact
+              ? `${metric.label === 'Comptes actifs' ? 'hidden min-[31.25rem]:block' : ''} min-w-0 rounded-2xl border border-border bg-background/55 px-3 py-3`
+              : 'rounded-2xl border border-border bg-background/55 px-4 py-4'
+          }
+        >
+          <p className="text-xs text-muted-foreground">{metric.label}</p>
+          <p
+            className={
+              compact
+                ? 'mt-2 font-mono text-lg font-semibold tabular-nums text-white'
+                : 'mt-2 font-mono text-xl font-semibold tabular-nums text-white'
+            }
+          >
+            {metric.value}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PortfolioLineScene({ compact = false }: { compact?: boolean }) {
+  const gridLines = compact ? [24, 60, 96] : [36, 75, 114];
+  const chartPoints = compact
+    ? [
+        [4, 106, 3],
+        [56, 84, 4],
+        [108, 64, 5],
+        [160, 68, 5],
+        [212, 44, 5],
+        [264, 18, 6],
+        [316, 12, 7],
+      ]
+    : [
+        [0, 132, 3],
+        [52, 110, 4],
+        [104, 92, 5],
+        [156, 96, 5],
+        [208, 70, 5],
+        [260, 38, 6],
+        [320, 26, 7],
+      ];
+  const polylinePoints = chartPoints.map(([cx, cy]) => `${cx},${cy}`).join(' ');
+
+  return (
+    <svg
+      aria-hidden="true"
+      className={`${compact ? 'mt-4 h-36 sm:h-40' : 'mt-6 h-40'} w-full overflow-visible`}
+      viewBox={compact ? '0 0 320 120' : '0 0 320 150'}
+    >
+      {gridLines.map((y) => (
+        <line key={y} x1="0" x2="320" y1={y} y2={y} className="stroke-border" />
+      ))}
+      <polyline
+        fill="none"
+        points={polylinePoints}
+        className="stroke-accent"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="4"
+      />
+      {chartPoints.map(([cx, cy, r]) => (
+        <circle
+          key={`${cx}-${cy}`}
+          cx={cx}
+          cy={cy}
+          r={r}
+          className="fill-accent stroke-background"
+          strokeWidth="3"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function PreviewAllocationRows({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={compact ? 'mt-5 space-y-3' : 'mt-5 space-y-4'}>
+      {previewAccounts.map((account) => (
+        <div key={account.label} className="space-y-2">
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-zinc-300">{account.label}</span>
+            <span className="font-mono tabular-nums text-white">
+              {account.value}
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-white/8">
+            <div
+              className={`${account.widthClassName} h-full rounded-full bg-accent`}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ProductPillarsSection() {
+  return (
+    <section
+      id="fonctionnalites"
+      className="scroll-mt-24 border-b border-border"
+    >
+      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
+        <div className="max-w-2xl">
+          <CardLabel>Pourquoi Patriviz</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+            Transformez vos données patrimoniales en suivi clair, exploitable et
+            facile à relire.
+          </h2>
+        </div>
+
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          {productPillars.map(({ description, icon: Icon, title }) => (
+            <Card key={title} className="px-6 py-6">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+              </span>
+              <CardTitle className="mt-5" size="lg">
+                {title}
+              </CardTitle>
+              <CardDescription className="mt-3">{description}</CardDescription>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WorkflowSection() {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-6 py-16 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)] lg:px-10 lg:py-20">
+        <div>
+          <CardLabel>Du suivi brut à la lecture utile</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+            Un tableau de bord pensé pour vos mises à jour régulières.
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
+            Ajoutez vos nouvelles valorisations quand vous le souhaitez et
+            suivez l’évolution de votre patrimoine dans le temps.
+          </p>
+        </div>
+        <div className="grid gap-3">
+          {workflowSteps.map((step, index) => (
+            <div
+              key={step}
+              className="flex items-start gap-4 rounded-2xl border border-border bg-card px-5 py-5"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-accent-muted font-mono text-sm font-semibold text-accent">
+                {index + 1}
+              </span>
+              <p className="pt-1 text-base leading-7 text-zinc-200">{step}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function OfferSection() {
+  return (
+    <section id="offre" className="scroll-mt-24">
+      <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:px-10 lg:py-20">
+        <Card className="px-6 py-6">
+          <CardHeader className="space-y-3">
+            <CardLabel>Offre</CardLabel>
+            <CardTitle size="xl">
+              Essayez gratuitement, payez seulement si votre suivi devient plus
+              exigeant.
+            </CardTitle>
+            <CardDescription size="lg">
+              Patriviz est pensé pour démarrer simplement, puis accompagner des
+              besoins plus avancés: historique plus profond, imports, fiscalité
+              et analyses détaillées.
+            </CardDescription>
+          </CardHeader>
+          <ul className="mt-6 grid gap-3">
+            {offerHighlights.map((highlight) => (
+              <li key={highlight} className="flex items-start gap-3 text-sm">
+                <CircleCheck
+                  aria-hidden="true"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                />
+                <span className="text-zinc-300">{highlight}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card className="px-6 py-6">
+          <LockKeyhole aria-hidden="true" className="h-5 w-5 text-accent" />
+          <CardTitle className="mt-5" size="lg">
+            Connexion sécurisée
+          </CardTitle>
+          <CardDescription className="mt-3">
+            Continuez avec Google pour retrouver votre espace Patriviz, puis
+            ajoutez vos comptes, positions et valorisations à votre rythme.
+          </CardDescription>
+          <div className="mt-6">
+            <SignInButton />
+          </div>
+        </Card>
+      </div>
+    </section>
   );
 }

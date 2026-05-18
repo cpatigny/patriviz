@@ -5,20 +5,19 @@
 
 export const LOGIN_COPY = {
   accessDenied:
-    'Ce compte Google n’est pas autorisé à accéder à cette plateforme.',
+    'Ce compte Google n’est pas encore autorisé à accéder à Patriviz.',
   accessModel:
     'Connexion Google réservée aux comptes approuvés et aux rôles internes.',
   accounts:
     'PEA, assurance-vie, CTO et crypto réunis dans une lecture patrimoniale unique.',
-  consent:
-    'En poursuivant, vous confirmez utiliser un compte Google validé pour cet environnement.',
+  consent: 'Aucune carte bancaire n’est demandée pour essayer Patriviz.',
   currentSession: 'Connecté en tant que',
-  heading: 'Se connecter à Patriviz',
+  heading: 'Essayer Patriviz',
   helper:
-    'Accédez à votre espace privé pour suivre vos comptes, votre allocation et vos arbitrages.',
+    'Créez votre espace pour suivre vos comptes, votre allocation et vos arbitrages.',
   intro:
-    'Pilotage patrimonial privé pour agréger et suivre plusieurs enveloppes d’investissement.',
+    'Pilotage patrimonial pour agréger et suivre plusieurs enveloppes d’investissement.',
   signedInFallback: 'utilisateur inconnu',
-  signInButton: 'Se connecter avec Google',
+  signInButton: 'Continuer avec Google',
   supportedUniverse: 'Patrimoine consolidé',
 } as const;

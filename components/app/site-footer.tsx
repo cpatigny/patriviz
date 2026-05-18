@@ -11,7 +11,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-6 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-10">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-6 py-6 text-center text-sm sm:flex-row sm:justify-between sm:text-left lg:px-10">
         <p>© {currentYear} Patriviz</p>
         <nav aria-label="Liens légaux">
           <Link
