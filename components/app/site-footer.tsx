@@ -7,10 +7,12 @@ import { APP_ROUTES } from '@/lib/constants/routes';
  * Patriviz pages.
  */
 export function SiteFooter() {
+  const currentYear = new Date().getFullYear();
+
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-6 py-6 text-sm sm:flex-row sm:items-center sm:justify-between lg:px-10">
-        <p>© 2026 Patriviz. Plateforme privée.</p>
+        <p>© {currentYear} Patriviz.</p>
         <nav aria-label="Liens légaux">
           <Link
             href={APP_ROUTES.privacy}
