@@ -29,12 +29,12 @@ describe('next security config', () => {
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'object-src': ["'none'"],
       'script-src': ["'self'", "'nonce-nonce-value'", "'strict-dynamic'"],
-      'style-src': ["'self'", "'nonce-nonce-value'"],
+      'style-src': ["'self'", "'unsafe-inline'"],
       'upgrade-insecure-requests': [],
     });
     expect(directives['script-src']).not.toContain("'unsafe-eval'");
     expect(directives['script-src']).not.toContain("'unsafe-inline'");
-    expect(directives['style-src']).not.toContain("'unsafe-inline'");
+    expect(directives['style-src']).not.toContain("'nonce-nonce-value'");
   });
 
   it('relaxes CSP only for local development tooling', () => {

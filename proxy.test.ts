@@ -98,6 +98,8 @@ describe('proxy', () => {
     expect(response.headers.get('x-nonce')).toBeTruthy();
     expect(csp).toContain("'strict-dynamic'");
     expect(csp).toContain("'nonce-");
-    expect(csp).not.toContain("'unsafe-inline'");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).not.toContain("style-src 'self' 'nonce-");
+    expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
   });
 });

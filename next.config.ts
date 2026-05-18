@@ -19,8 +19,10 @@ const REQUIRED_CSP_DIRECTIVES = {
 } as const;
 
 /**
- * Builds the app-wide CSP. Production avoids `unsafe-eval`; development keeps
- * the allowances required by Next.js HMR and local tooling.
+ * Builds the app-wide CSP. Production keeps scripts nonce-backed. Styles keep
+ * `unsafe-inline` without a nonce because browsers ignore `unsafe-inline` when
+ * a style nonce is also present, and Next.js, Recharts, and dynamic UI
+ * measurements rely on style attributes that cannot be nonce-covered.
  *
  * @param nodeEnv Current Node environment.
  * @returns A normalized Content-Security-Policy header value.
@@ -49,7 +51,7 @@ export function createContentSecurityPolicy(
 
   if (nonce) {
     directives['script-src']?.push(`'nonce-${nonce}'`, "'strict-dynamic'");
-    directives['style-src']?.push(`'nonce-${nonce}'`);
+    directives['style-src']?.push("'unsafe-inline'");
   }
 
   return Object.entries(directives)
