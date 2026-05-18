@@ -1,8 +1,10 @@
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
+import { BriefcaseBusiness } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
+import { ActionLink } from '@/components/ui/action';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
@@ -71,6 +73,21 @@ export default async function DashboardPage() {
               liquidités et soldes pour suivre leur évolution au même endroit.
             </p>
           </div>
+          {setupStatus.hasAccount ? (
+            <div className="mt-5 flex sm:justify-start">
+              <ActionLink
+                href={APP_ROUTES.accounts}
+                size="compact"
+                variant="surface"
+                className="w-full sm:w-auto"
+                iconStart={
+                  <BriefcaseBusiness aria-hidden="true" className="h-4 w-4" />
+                }
+              >
+                Gérer mes comptes
+              </ActionLink>
+            </div>
+          ) : null}
         </header>
 
         {!setupStatus.hasAccount ? (

@@ -123,6 +123,9 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Activity section')).toBeVisible();
     expect(screen.getByText('Deferred sections')).toBeVisible();
     expect(screen.getByText('Allocation section')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Gérer mes comptes' }),
+    ).toHaveAttribute('href', '/accounts');
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {
@@ -153,6 +156,9 @@ describe('DashboardPage', () => {
 
     expect(screen.getByText('Onboarding section')).toBeVisible();
     expect(screen.queryByText('KPI section')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Gérer mes comptes' }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps a setup checklist visible until the first valuation exists', async () => {
