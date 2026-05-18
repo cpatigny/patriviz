@@ -24,11 +24,11 @@ import {
   testBaseUrl,
 } from '../support/test-auth-db';
 
-function visibleLoginPanel(page: Page) {
+function visiblePublicHero(page: Page) {
   return page
     .locator('section:visible')
     .filter({
-      has: page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
+      has: page.getByRole('heading', { level: 1, name: 'Patriviz' }),
     })
     .first();
 }
@@ -59,13 +59,13 @@ test('public entry page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
   await expect(
-    visibleLoginPanel(page).getByRole('heading', {
+    visiblePublicHero(page).getByRole('heading', {
       level: 1,
-      name: LOGIN_COPY.heading,
+      name: 'Patriviz',
     }),
   ).toBeVisible();
   await expect(
-    visibleLoginPanel(page).getByText(LOGIN_COPY.accessDenied),
+    visiblePublicHero(page).getByText(LOGIN_COPY.accessDenied),
   ).toBeVisible();
 });
 
@@ -360,9 +360,9 @@ test('signing out clears the session and sends the user back to the public entry
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
   await expect(
-    visibleLoginPanel(page).getByRole('heading', {
+    visiblePublicHero(page).getByRole('heading', {
       level: 1,
-      name: LOGIN_COPY.heading,
+      name: 'Patriviz',
     }),
   ).toBeVisible();
 

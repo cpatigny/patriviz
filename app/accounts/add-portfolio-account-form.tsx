@@ -44,6 +44,7 @@ const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
 
 const portfolioAccountKindOptions = [
   PORTFOLIO_ACCOUNT_KINDS.pea,
+  PORTFOLIO_ACCOUNT_KINDS.peaPme,
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.brokerage,
   PORTFOLIO_ACCOUNT_KINDS.per,

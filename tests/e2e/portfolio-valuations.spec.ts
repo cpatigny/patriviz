@@ -120,13 +120,22 @@ test('authenticated users can add a valuation snapshot from an account detail pa
   await expect(
     page.getByRole('heading', { name: 'Ajouter des valorisations' }),
   ).toBeVisible();
-  const valuationDialog = page.getByRole('dialog');
+  const valuationDialog = page.getByRole('dialog', {
+    name: 'Ajouter des valorisations',
+  });
   await valuationDialog.locator('[data-slot="popover-trigger"]').click();
   await page.getByRole('gridcell', { name: '15' }).click();
   await page
     .getByLabel('Valeur totale de la ligne pour Amundi MSCI World ETF')
     .fill('500');
+  const valuationResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes(getAccountRoute(account.id)) &&
+      response.request().method() === 'POST',
+  );
   await page.getByRole('button', { name: 'Ajouter les valorisations' }).click();
+  expect((await valuationResponse).ok()).toBe(true);
+  await page.reload();
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(page.getByText(`Au ${expectedValuationDate}`)).toBeVisible();

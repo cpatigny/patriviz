@@ -10,25 +10,25 @@ test('unauthenticated users can land directly on the public entry page', async (
   await page.goto(APP_ROUTES.home);
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);
-  const visibleLoginPanel = page
+  const visibleHeroSection = page
     .locator('section:visible')
     .filter({
-      has: page.getByRole('heading', { level: 1, name: LOGIN_COPY.heading }),
+      has: page.getByRole('heading', { level: 1, name: 'Patriviz' }),
     })
     .first();
 
   await expect(
-    visibleLoginPanel.getByRole('heading', {
+    visibleHeroSection.getByRole('heading', {
       level: 1,
-      name: LOGIN_COPY.heading,
+      name: 'Patriviz',
     }),
   ).toBeVisible();
   await expect(
-    visibleLoginPanel.getByRole('button', {
+    visibleHeroSection.getByRole('button', {
       name: LOGIN_COPY.signInButton,
     }),
   ).toBeVisible();
-  await expect(visibleLoginPanel.getByText(LOGIN_COPY.helper)).toBeVisible();
+  await expect(visibleHeroSection.getByText(LOGIN_COPY.consent)).toBeVisible();
 });
 
 test('unauthenticated users can access the custom auth error page', async ({

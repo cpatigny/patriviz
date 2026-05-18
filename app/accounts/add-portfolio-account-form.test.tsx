@@ -12,6 +12,7 @@ const noopAction = async (
 
 describe('AddPortfolioAccountForm', () => {
   it.each([
+    [PORTFOLIO_ACCOUNT_KINDS.peaPme, 'PEA-PME'],
     [PORTFOLIO_ACCOUNT_KINDS.per, 'PER'],
     [PORTFOLIO_ACCOUNT_KINDS.pee, 'PEE'],
     [PORTFOLIO_ACCOUNT_KINDS.perco, 'PERCO / PERECO'],
