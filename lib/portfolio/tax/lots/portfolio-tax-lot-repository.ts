@@ -46,6 +46,27 @@ export type UpdatePortfolioTaxLotInput = PersistPortfolioTaxLotInput & {
 };
 
 /**
+ * Deletes every fiscal tax lot attached to accounts owned by one profile.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose portfolio tax lots should be removed.
+ * @returns Prisma delete result for the removed tax lots.
+ */
+export async function deletePrismaPortfolioTaxLotsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioTaxLot.deleteMany({
+    where: {
+      portfolioAccount: {
+        profileId,
+      },
+    },
+  });
+}
+
+/**
  * Lists tax lots for one active account owned by a profile.
  *
  * @param input Scoped profile and account identifiers.

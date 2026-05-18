@@ -1059,6 +1059,7 @@ async function insertPortfolioTransactionRow(
  */
 export async function seedAuthenticatedSession(input: {
   email: string;
+  lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
 }) {
@@ -1083,7 +1084,9 @@ export async function seedAuthenticatedSession(input: {
  * Inserts a User row with the requested role for auth integration tests.
  */
 export async function seedUser(input: {
+  deletedAt?: Date | null;
   email: string;
+  lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
 }) {
@@ -1098,8 +1101,8 @@ export async function seedUser(input: {
   );
 
   const userResult = await pool.query(
-    `INSERT INTO "User" ("id", "profileId", "email", "name", "role")
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO "User" ("id", "profileId", "email", "name", "role", "lastSensitiveAuthAt", "deletedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING "id", "profileId", "email", "name", "role"`,
     [
       userId,
@@ -1107,6 +1110,8 @@ export async function seedUser(input: {
       email,
       input.name ?? null,
       input.role ?? USER_ROLES.user,
+      input.lastSensitiveAuthAt ?? null,
+      input.deletedAt ?? null,
     ],
   );
 
@@ -1915,7 +1920,7 @@ export function createAllowlistReader() {
     },
     async findAuthUserByEmail(email: string) {
       const result = await pool.query(
-        `SELECT "id" FROM "User" WHERE "email" = $1 LIMIT 1`,
+        `SELECT "id" FROM "User" WHERE "email" = $1 AND "deletedAt" IS NULL LIMIT 1`,
         [email],
       );
 
@@ -1936,8 +1941,18 @@ export function createAllowlistReader() {
     },
     async updateUserRoleByEmail(email: string, role: UserRole) {
       const result = await pool.query(
-        `UPDATE "User" SET "role" = $2 WHERE "email" = $1`,
+        `UPDATE "User" SET "role" = $2 WHERE "email" = $1 AND "deletedAt" IS NULL`,
         [email, role],
+      );
+
+      return result.rowCount ?? 0;
+    },
+    async markSensitiveAuthCompletedByEmail(email: string) {
+      const result = await pool.query(
+        `UPDATE "User"
+         SET "lastSensitiveAuthAt" = NOW()
+         WHERE "email" = $1 AND "deletedAt" IS NULL`,
+        [email],
       );
 
       return result.rowCount ?? 0;
@@ -1992,6 +2007,20 @@ export async function getUserRoleByEmail(email: string) {
   );
 
   return (result.rows[0]?.role as string | undefined) ?? null;
+}
+
+/**
+ * Reads the last sensitive-auth timestamp stored for a persisted user.
+ */
+export async function getUserLastSensitiveAuthAtByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT "lastSensitiveAuthAt" FROM "User" WHERE "email" = $1 LIMIT 1`,
+    [normalizeTestEmail(email)],
+  );
+
+  return (
+    (result.rows[0]?.lastSensitiveAuthAt as Date | null | undefined) ?? null
+  );
 }
 
 /**

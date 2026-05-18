@@ -39,11 +39,57 @@ type UpdateProfileTaxSettingsMock = (input: {
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
+type FindAccountDeletionReadinessMock = (
+  userId: string,
+) => Promise<{ lastSensitiveAuthAt: Date | null } | null>;
+type DeleteUserAccountMock = (input: {
+  email: string;
+  profileId: string;
+  userId: string;
+}) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>;
+type ConsumeSensitiveAuthMock = (userId: string) => Promise<number>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const updateProfileTaxSettingsMock =
   jest.fn() as jest.MockedFunction<UpdateProfileTaxSettingsMock>;
+const findAccountDeletionReadinessMock =
+  jest.fn() as jest.MockedFunction<FindAccountDeletionReadinessMock>;
+const deleteUserAccountMock =
+  jest.fn() as jest.MockedFunction<DeleteUserAccountMock>;
+const consumeSensitiveAuthMock =
+  jest.fn() as jest.MockedFunction<ConsumeSensitiveAuthMock>;
+const signInMock = jest.fn() as jest.MockedFunction<
+  (
+    provider: string,
+    options: Record<string, unknown>,
+    authorizationParams: Record<string, string>,
+  ) => Promise<never>
+>;
+const cookieSetMock = jest.fn();
+const cookiesMock = jest.fn(async () => ({
+  set: cookieSetMock,
+}));
+
+jest.mock('@/auth', () => ({
+  signIn: signInMock,
+}));
+
+jest.mock('next/headers', () => ({
+  cookies: cookiesMock,
+}));
+
+jest.mock('@/lib/auth/account-deletion-repository', () => ({
+  consumeSensitiveAuthByUserId: consumeSensitiveAuthMock,
+  deleteUserAccount: deleteUserAccountMock,
+  findAccountDeletionReadinessByUserId: findAccountDeletionReadinessMock,
+}));
+
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    AUTH_SECRET: 'test-secret',
+  }),
+}));
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -64,7 +110,13 @@ describe('updateProfileTaxSettingsAction', () => {
   };
 
   beforeEach(() => {
+    consumeSensitiveAuthMock.mockReset();
+    deleteUserAccountMock.mockReset();
+    findAccountDeletionReadinessMock.mockReset();
     requireCurrentProfileMock.mockReset();
+    cookieSetMock.mockReset();
+    cookiesMock.mockClear();
+    signInMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
   });
 
@@ -174,6 +226,121 @@ describe('updateProfileTaxSettingsAction', () => {
       taxMarginalIncomeRateError: null,
     });
     expect(updateProfileTaxSettingsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteCurrentAccountAction', () => {
+  const initialState = {
+    confirmationError: null,
+    message: null,
+    status: 'idle' as const,
+  };
+
+  beforeEach(() => {
+    consumeSensitiveAuthMock.mockReset();
+    deleteUserAccountMock.mockReset();
+    findAccountDeletionReadinessMock.mockReset();
+    requireCurrentProfileMock.mockReset();
+    cookieSetMock.mockReset();
+    cookiesMock.mockClear();
+    signInMock.mockReset();
+    updateProfileTaxSettingsMock.mockReset();
+  });
+
+  it('starts Google reauthentication with a one-time deletion challenge', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    signInMock.mockImplementation(async () => undefined as never);
+
+    const { requestAccountDeletionReauthAction } = await import('./actions');
+
+    await requestAccountDeletionReauthAction();
+
+    expect(cookieSetMock).toHaveBeenCalledWith(
+      'patriviz.account-deletion-reauth',
+      expect.any(String),
+      expect.objectContaining({
+        httpOnly: true,
+        maxAge: 300,
+        path: '/settings',
+        sameSite: 'lax',
+      }),
+    );
+    const challenge = cookieSetMock.mock.calls[0]?.[1] as string;
+    expect(challenge).toMatch(/^v1\./);
+    const redirectTo = signInMock.mock.calls[0]?.[1]?.redirectTo;
+    const token = new URL(`http://localhost${redirectTo}`).searchParams.get(
+      'token',
+    );
+    expect(token).toEqual(expect.any(String));
+    expect(signInMock).toHaveBeenCalledWith(
+      'google',
+      {
+        redirectTo: `/settings/account-deletion/verified?token=${token}`,
+      },
+      {
+        login_hint: 'owner@example.com',
+        prompt: 'login',
+      },
+    );
+  });
+
+  it('rejects deletion without the exact typed confirmation', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    const formData = new FormData();
+    formData.set('confirmation', 'supprimer');
+
+    const { deleteCurrentAccountAction } = await import('./actions');
+
+    await expect(
+      deleteCurrentAccountAction(initialState, formData),
+    ).resolves.toMatchObject({
+      confirmationError: 'Saisissez SUPPRIMER pour confirmer.',
+      status: 'error',
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('requires a recent sensitive authentication before deletion', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    findAccountDeletionReadinessMock.mockResolvedValue({
+      lastSensitiveAuthAt: null,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+
+    const { deleteCurrentAccountAction } = await import('./actions');
+
+    await expect(
+      deleteCurrentAccountAction(initialState, formData),
+    ).resolves.toMatchObject({
+      message:
+        'Confirmez d’abord votre identité avec Google avant de supprimer le compte.',
+      status: 'error',
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('consumes recent sensitive auth before deleting the account', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    findAccountDeletionReadinessMock.mockResolvedValue({
+      lastSensitiveAuthAt: new Date(),
+    });
+    consumeSensitiveAuthMock.mockResolvedValue(1);
+    deleteUserAccountMock.mockResolvedValue({ ok: true });
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+
+    const { deleteCurrentAccountAction } = await import('./actions');
+
+    await expect(
+      deleteCurrentAccountAction(initialState, formData),
+    ).rejects.toThrow();
+    expect(consumeSensitiveAuthMock).toHaveBeenCalledWith('user-1');
+    expect(deleteUserAccountMock).toHaveBeenCalledWith({
+      email: 'owner@example.com',
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
   });
 });
 

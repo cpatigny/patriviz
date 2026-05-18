@@ -171,10 +171,13 @@ model Profile {
   taxCapitalLossCarryforwardTaxYear Int?
   createdAt                        DateTime                  @default(now())
   updatedAt                        DateTime                  @updatedAt
+  deletedAt                        DateTime?
   users                            User[]
   taxCapitalLossCarryforwards      ProfileCapitalLossCarryforward[]
   portfolioAccounts                PortfolioAccount[]
   portfolioTaxImports              PortfolioTaxImportBatch[]
+
+  @@index([deletedAt])
 }
 
 model ProfileCapitalLossCarryforward {
@@ -192,16 +195,20 @@ model ProfileCapitalLossCarryforward {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  profileId     String
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  role          UserRole  @default(USER)
-  profile       Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  accounts      Account[]
-  sessions      Session[]
+  id                  String    @id @default(cuid())
+  profileId           String
+  name                String?
+  email               String?   @unique
+  emailVerified       DateTime?
+  image               String?
+  role                UserRole  @default(USER)
+  lastSensitiveAuthAt DateTime?
+  deletedAt           DateTime?
+  profile             Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  accounts            Account[]
+  sessions            Session[]
+
+  @@index([deletedAt])
 }
 
 model AllowedUser {

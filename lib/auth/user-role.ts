@@ -21,8 +21,11 @@ export async function getPersistedUserRole(email?: string | null) {
     return USER_ROLES.user;
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
+  const user = await prisma.user.findFirst({
+    where: {
+      deletedAt: null,
+      email: normalizedEmail,
+    },
     select: { role: true },
   });
 

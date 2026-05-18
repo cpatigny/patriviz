@@ -1,0 +1,171 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+jest.mock('server-only', () => ({}));
+
+type UpdateManyMock = (args: unknown) => Promise<{ count: number }>;
+type DeleteManyMock = (args: unknown) => Promise<unknown>;
+type FindFirstMock = (args: unknown) => Promise<unknown>;
+type UpdateMock = (args: unknown) => Promise<unknown>;
+
+const userFindFirstMock = jest.fn() as jest.MockedFunction<FindFirstMock>;
+const userUpdateMock = jest.fn() as jest.MockedFunction<UpdateMock>;
+const userUpdateManyMock = jest.fn() as jest.MockedFunction<UpdateManyMock>;
+const transactionMock = {
+  account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
+  allowedUser: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
+  portfolioAccount: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  portfolioPosition: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  portfolioTaxImportBatch: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  portfolioTaxLot: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  portfolioTransaction: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  portfolioValuationSnapshot: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  profile: { update: jest.fn() as jest.MockedFunction<UpdateMock> },
+  profileCapitalLossCarryforward: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
+  session: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
+  user: {
+    findFirst: userFindFirstMock,
+    update: userUpdateMock,
+  },
+};
+const prismaMock = {
+  $transaction: jest.fn(
+    async (callback: (client: typeof transactionMock) => Promise<unknown>) =>
+      callback(transactionMock),
+  ),
+  user: {
+    updateMany: userUpdateManyMock,
+    findFirst: userFindFirstMock,
+  },
+};
+
+jest.mock('@/lib/prisma', () => ({
+  prisma: prismaMock,
+}));
+
+describe('account deletion repository', () => {
+  beforeEach(() => {
+    prismaMock.$transaction.mockClear();
+    userFindFirstMock.mockReset();
+    userUpdateMock.mockReset();
+    userUpdateManyMock.mockReset();
+
+    for (const model of Object.values(transactionMock)) {
+      for (const method of Object.values(model)) {
+        method.mockReset();
+      }
+    }
+  });
+
+  it('marks sensitive auth only for active normalized users', async () => {
+    userUpdateManyMock.mockResolvedValue({ count: 1 });
+    const { markSensitiveAuthCompletedByEmail } =
+      await import('./account-deletion-repository');
+
+    await expect(
+      markSensitiveAuthCompletedByEmail(' Owner@Example.com '),
+    ).resolves.toBe(1);
+    expect(userUpdateManyMock).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        email: 'owner@example.com',
+      },
+      data: {
+        lastSensitiveAuthAt: expect.any(Date),
+      },
+    });
+  });
+
+  it('removes owned data before anonymizing the user and profile', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'user-1',
+      profileId: 'profile-1',
+    });
+    const { deleteUserAccount } = await import('./account-deletion-repository');
+
+    await expect(
+      deleteUserAccount({
+        email: 'Owner@Example.com',
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(transactionMock.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
+    });
+    expect(
+      transactionMock.portfolioValuationSnapshot.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: {
+        portfolioPosition: {
+          portfolioAccount: {
+            profileId: 'profile-1',
+          },
+        },
+      },
+    });
+    expect(
+      transactionMock.portfolioTransaction.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: {
+        portfolioAccount: {
+          profileId: 'profile-1',
+        },
+      },
+    });
+    expect(transactionMock.allowedUser.deleteMany).toHaveBeenCalledWith({
+      where: { email: 'owner@example.com' },
+    });
+    expect(userUpdateMock).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      data: expect.objectContaining({
+        deletedAt: expect.any(Date),
+        email: null,
+        lastSensitiveAuthAt: null,
+        name: null,
+      }),
+    });
+    expect(transactionMock.profile.update).toHaveBeenCalledWith({
+      where: { id: 'profile-1' },
+      data: expect.objectContaining({
+        deletedAt: expect.any(Date),
+        displayName: null,
+        taxHouseholdStatus: null,
+      }),
+    });
+  });
+
+  it('does not delete data when the active user is missing', async () => {
+    userFindFirstMock.mockResolvedValue(null);
+    const { deleteUserAccount } = await import('./account-deletion-repository');
+
+    await expect(
+      deleteUserAccount({
+        email: 'owner@example.com',
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({ code: 'missing-user', ok: false });
+    expect(transactionMock.session.deleteMany).not.toHaveBeenCalled();
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+});

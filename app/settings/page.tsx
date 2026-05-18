@@ -1,5 +1,11 @@
 import type { Metadata } from 'next';
-import { ArrowLeft, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Mail,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -11,12 +17,18 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { findAccountDeletionReadinessByUserId } from '@/lib/auth/account-deletion-repository';
+import {
+  getSensitiveAuthExpiresAt,
+  isSensitiveAuthRecent,
+} from '@/lib/auth/account-deletion-policy';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
+import { AccountDeletionSection } from './account-deletion-section';
 import { ProfileTaxSettingsForm } from './profile-tax-settings-form';
 
 type SettingsIdentityCard = {
@@ -42,6 +54,12 @@ export default async function SettingsPage() {
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
   ]);
+  const accountDeletionReadiness = await findAccountDeletionReadinessByUserId(
+    currentProfile.userId,
+  );
+  const accountDeletionReauthExpiresAt = getSensitiveAuthExpiresAt(
+    accountDeletionReadiness?.lastSensitiveAuthAt,
+  );
   const identityCards: SettingsIdentityCard[] = [
     {
       description: 'Nom affiché dans l’application.',
@@ -196,6 +214,36 @@ export default async function SettingsPage() {
               </div>
             </Card>
           ) : null}
+
+          <Card
+            id="zone-sensible"
+            className="scroll-mt-8 border-red-500/50 bg-card px-6 py-6"
+          >
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="text-app-danger-text flex items-center gap-2">
+                  <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+                  <CardTitle size="default" className="text-app-danger-text">
+                    Zone sensible
+                  </CardTitle>
+                </div>
+                <CardDescription className="max-w-2xl text-zinc-300">
+                  Actions irréversibles sur votre compte.
+                </CardDescription>
+              </div>
+
+              <AccountDeletionSection
+                reauthExpiresAt={
+                  accountDeletionReauthExpiresAt &&
+                  isSensitiveAuthRecent(
+                    accountDeletionReadiness?.lastSensitiveAuthAt,
+                  )
+                    ? accountDeletionReauthExpiresAt.toISOString()
+                    : null
+                }
+              />
+            </div>
+          </Card>
         </section>
       </AppPage>
     </AppShell>

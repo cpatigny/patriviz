@@ -1,11 +1,32 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
+
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+
+import { signIn } from '@/auth';
 import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import {
+  consumeSensitiveAuthByUserId,
+  deleteUserAccount,
+  findAccountDeletionReadinessByUserId,
+} from '@/lib/auth/account-deletion-repository';
+import {
+  ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE,
+  ACCOUNT_DELETION_REAUTH_WINDOW_MS,
+  isAccountDeletionConfirmationValid,
+  isSensitiveAuthRecent,
+} from '@/lib/auth/account-deletion-policy';
+import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { updatePrismaProfileTaxSettings } from '@/lib/auth/profile-repository';
+import { getServerEnv } from '@/lib/config/server-env';
+import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { parseProfileTaxSettingsFormData } from '@/lib/validation/profile-tax-settings';
 
 export type ProfileTaxSettingsFormState = {
@@ -16,6 +37,14 @@ export type ProfileTaxSettingsFormState = {
   taxHouseholdStatusError: string | null;
   taxMarginalIncomeRateError: string | null;
 };
+
+export type DeleteAccountFormState = {
+  confirmationError: string | null;
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+const ACCOUNT_DELETION_REAUTH_TOKEN_PARAM = 'token';
 
 /**
  * Updates the current profile's tax settings from the settings page.
@@ -94,4 +123,103 @@ export async function updateProfileTaxSettingsAction(
     taxHouseholdStatusError: null,
     taxMarginalIncomeRateError: null,
   });
+}
+
+/**
+ * Starts a fresh Google authentication flow before sensitive account deletion.
+ *
+ * @returns Never resolves in normal operation because Auth.js redirects.
+ */
+export async function requestAccountDeletionReauthAction() {
+  const currentProfile = await requireCurrentProfile();
+  const token = randomUUID();
+  const challenge = createAccountDeletionReauthChallenge({
+    secret: getServerEnv().AUTH_SECRET,
+    token,
+    userId: currentProfile.userId,
+  });
+  const cookieStore = await cookies();
+  const callbackUrl = `${APP_ROUTES.accountDeletionReauthCallback}?${ACCOUNT_DELETION_REAUTH_TOKEN_PARAM}=${token}`;
+
+  cookieStore.set(ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE, challenge, {
+    httpOnly: true,
+    maxAge: Math.floor(ACCOUNT_DELETION_REAUTH_WINDOW_MS / 1000),
+    path: APP_ROUTES.settings,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  });
+
+  await signIn(
+    AUTH_PROVIDER_IDS.google,
+    { redirectTo: callbackUrl },
+    {
+      login_hint: currentProfile.email,
+      prompt: 'login',
+    },
+  );
+}
+
+/**
+ * Permanently removes the current user's financial data and anonymizes the
+ * retained account shell after typed confirmation and recent reauthentication.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns Error form state when deletion cannot proceed.
+ */
+export async function deleteCurrentAccountAction(
+  _previousState: DeleteAccountFormState,
+  formData: FormData,
+): Promise<DeleteAccountFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const confirmation = formData.get('confirmation');
+
+  if (
+    typeof confirmation !== 'string' ||
+    !isAccountDeletionConfirmationValid(confirmation)
+  ) {
+    return actionErrorState({
+      confirmationError: 'Saisissez SUPPRIMER pour confirmer.',
+      message: 'Confirmation invalide.',
+    });
+  }
+
+  const readiness = await findAccountDeletionReadinessByUserId(
+    currentProfile.userId,
+  );
+
+  if (!readiness || !isSensitiveAuthRecent(readiness.lastSensitiveAuthAt)) {
+    return actionErrorState({
+      confirmationError: null,
+      message:
+        'Confirmez d’abord votre identité avec Google avant de supprimer le compte.',
+    });
+  }
+
+  const consumedCount = await consumeSensitiveAuthByUserId(
+    currentProfile.userId,
+  );
+
+  if (consumedCount < 1) {
+    return actionErrorState({
+      confirmationError: null,
+      message:
+        'La vérification Google a expiré. Confirmez de nouveau votre identité.',
+    });
+  }
+
+  const deletionResult = await deleteUserAccount({
+    email: currentProfile.email,
+    profileId: currentProfile.profile.id,
+    userId: currentProfile.userId,
+  });
+
+  if (!deletionResult.ok) {
+    return actionErrorState({
+      confirmationError: null,
+      message: 'Le compte n’existe plus ou a déjà été supprimé.',
+    });
+  }
+
+  redirect(APP_ROUTES.home);
 }

@@ -58,6 +58,27 @@ export type PortfolioTransactionKindFilterSummary = {
   kind: PortfolioTransactionKind;
 };
 
+/**
+ * Deletes every transaction attached to accounts owned by one profile.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose transactions should be removed.
+ * @returns Prisma delete result for the removed transactions.
+ */
+export async function deletePrismaPortfolioTransactionsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioTransaction.deleteMany({
+    where: {
+      portfolioAccount: {
+        profileId,
+      },
+    },
+  });
+}
+
 export type PortfolioTransactionHistoryPresenceSummary = {
   hasAnyTransactions: boolean;
 };

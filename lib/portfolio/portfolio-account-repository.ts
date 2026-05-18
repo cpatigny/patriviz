@@ -29,6 +29,24 @@ import { canCreateManualPortfolioPosition } from './portfolio-account-behavior';
 import { createPrismaDefaultSingleBalancePortfolioPositionInTransaction } from './portfolio-position-repository';
 
 /**
+ * Deletes every portfolio account owned by one profile after dependent
+ * portfolio records have been removed by their repositories.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose accounts should be removed.
+ * @returns Prisma delete result for the removed accounts.
+ */
+export async function deletePrismaPortfolioAccountsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioAccount.deleteMany({
+    where: { profileId },
+  });
+}
+
+/**
  * Lists active portfolio accounts for a single profile in stable UI order.
  *
  * @param profileId Persisted profile owner whose accounts should be listed.

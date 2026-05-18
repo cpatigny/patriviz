@@ -34,6 +34,27 @@ export type PortfolioPositionSummaryWithAccountId = PortfolioPositionSummary & {
 };
 
 /**
+ * Deletes every position shell attached to accounts owned by one profile.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose positions should be removed.
+ * @returns Prisma delete result for the removed positions.
+ */
+export async function deletePrismaPortfolioPositionsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioPosition.deleteMany({
+    where: {
+      portfolioAccount: {
+        profileId,
+      },
+    },
+  });
+}
+
+/**
  * Lists positions for one profile-owned account in stable UI order.
  *
  * @param profileId Identifier of the profile that must own the account.

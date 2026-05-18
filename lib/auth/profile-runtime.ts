@@ -13,8 +13,14 @@ import {
 } from './profile';
 
 const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
-  const user = await prisma.user.findUnique({
-    where: { email },
+  const user = await prisma.user.findFirst({
+    where: {
+      deletedAt: null,
+      email,
+      profile: {
+        deletedAt: null,
+      },
+    },
     select: {
       email: true,
       id: true,

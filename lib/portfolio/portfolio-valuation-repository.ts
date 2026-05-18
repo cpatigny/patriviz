@@ -56,6 +56,29 @@ export type PortfolioValuationPositionFilterSummary = {
   value: string;
 };
 
+/**
+ * Deletes every valuation snapshot attached to accounts owned by one profile.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose valuation snapshots should be removed.
+ * @returns Prisma delete result for the removed snapshots.
+ */
+export async function deletePrismaPortfolioValuationSnapshotsByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioValuationSnapshot.deleteMany({
+    where: {
+      portfolioPosition: {
+        portfolioAccount: {
+          profileId,
+        },
+      },
+    },
+  });
+}
+
 export type PortfolioValuationHistoryPresenceSummary = {
   hasAnyValuationSnapshots: boolean;
 };

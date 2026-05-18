@@ -12,6 +12,7 @@ export const APP_ROUTES = {
   admin: '/admin',
   dashboard: '/dashboard',
   accounts: '/accounts',
+  accountDeletionReauthCallback: '/settings/account-deletion/verified',
   adminAccounts: '/admin/accounts',
   adminAllowlist: '/admin/allowlist',
   adminOps: '/admin/ops',

@@ -36,8 +36,11 @@ const authPolicyDependencies = {
       return null;
     }
 
-    return prisma.user.findUnique({
-      where: { email: normalizedEmail },
+    return prisma.user.findFirst({
+      where: {
+        deletedAt: null,
+        email: normalizedEmail,
+      },
       select: { id: true },
     });
   },
@@ -62,7 +65,7 @@ const authPolicyDependencies = {
     }
 
     const result = await prisma.user.updateMany({
-      where: { email: normalizedEmail },
+      where: { deletedAt: null, email: normalizedEmail },
       data: { role },
     });
 

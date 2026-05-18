@@ -68,6 +68,24 @@ export type PortfolioTaxImportBatchPageInput = {
   rowPreviewSize: number;
 };
 
+/**
+ * Deletes every tax import batch owned by one profile. Import rows cascade from
+ * the batch, while tax lots are removed by the tax-lot repository first.
+ *
+ * @param transaction Prisma transaction client used by the caller's atomic
+ * account-deletion workflow.
+ * @param profileId Profile whose import batches should be removed.
+ * @returns Prisma delete result for the removed import batches.
+ */
+export async function deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  return transaction.portfolioTaxImportBatch.deleteMany({
+    where: { profileId },
+  });
+}
+
 export type ApplyPortfolioTaxImportBatchTransactionContext = {
   batch: PortfolioTaxImportBatchWithRows;
   createPortfolioTaxLot: (
