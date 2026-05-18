@@ -13,15 +13,38 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'Patriviz',
-  description: 'Application privée Patriviz',
+  applicationName: 'Patriviz',
+  metadataBase: new URL('https://patriviz.com'),
+  title: {
+    default: 'Patriviz',
+    template: '%s | Patriviz',
+  },
+  alternates: {
+    canonical: '/',
+  },
+  description:
+    'Suivez votre patrimoine, vos comptes, vos valorisations et vos indicateurs dans un tableau de bord clair, sans connexion bancaire.',
+  openGraph: {
+    title: 'Patriviz',
+    description:
+      'Le tableau de bord patrimonial pour suivre vos comptes sans tableur ni connexion bancaire.',
+    url: '/',
+    siteName: 'Patriviz',
+    locale: 'fr_FR',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Patriviz',
+    description:
+      'Le tableau de bord patrimonial pour suivre vos comptes sans tableur ni connexion bancaire.',
+  },
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
     googleBot: {
-      index: false,
-      follow: false,
-      noimageindex: true,
+      index: true,
+      follow: true,
     },
   },
 };

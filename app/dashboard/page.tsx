@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { BriefcaseBusiness } from 'lucide-react';
@@ -23,6 +24,14 @@ import {
   DashboardOnboardingSection,
   DashboardSetupChecklistSection,
 } from './_components/dashboard-onboarding-section';
+
+export const metadata: Metadata = {
+  title: 'Tableau de bord',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 /**
  * Renders the dashboard shell immediately, then streams dashboard sections in

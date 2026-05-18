@@ -1,5 +1,7 @@
 import { cn } from '@/lib/utils';
 
+import { PatrivizLogoMark } from './patriviz-logo-mark';
+
 type PatrivizLogoProps = {
   className?: string;
   markClassName?: string;
@@ -45,55 +47,14 @@ export function PatrivizLogo({
 
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <svg
+      <PatrivizLogoMark
         aria-hidden="true"
         className={cn(
           'shrink-0 text-accent',
           sizeClassNames.mark,
           markClassName,
         )}
-        fill="none"
-        viewBox="0 0 32 32"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <rect
-          className="fill-current opacity-10"
-          height="32"
-          rx="8"
-          width="32"
-          x="0"
-          y="0"
-        />
-        <path
-          className="stroke-current opacity-25"
-          d="M7.75 24.5V7"
-          strokeLinecap="round"
-          strokeWidth="2.125"
-        />
-        <path
-          className="stroke-current opacity-35"
-          d="M13.5 24.5V11.5"
-          strokeLinecap="round"
-          strokeWidth="2.125"
-        />
-        <path
-          className="stroke-current opacity-45"
-          d="M19.25 24.5V8.75"
-          strokeLinecap="round"
-          strokeWidth="2.125"
-        />
-        <path
-          className="stroke-current"
-          d="M7.5 22.625L13.25 16.875L18.75 20.375L25.875 11"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.5"
-        />
-        <circle className="fill-current" cx="7.5" cy="22.625" r="2" />
-        <circle className="fill-current" cx="13.25" cy="16.875" r="2" />
-        <circle className="fill-current" cx="18.75" cy="20.375" r="2" />
-        <circle className="fill-current" cx="25.875" cy="11" r="2" />
-      </svg>
+      />
       {showWordmark ? (
         <span
           className={cn(

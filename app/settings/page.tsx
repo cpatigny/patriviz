@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { ArrowLeft, Mail, ShieldCheck, UserRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
@@ -23,6 +24,14 @@ type SettingsIdentityCard = {
   icon: typeof UserRound;
   label: string;
   value: string;
+};
+
+export const metadata: Metadata = {
+  title: 'Compte',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 /**

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Archive, Building2, CalendarDays, CircleCheck } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -49,6 +50,14 @@ type AccountsPageProps = {
     page?: string | string[];
     status?: string | string[];
   }>;
+};
+
+export const metadata: Metadata = {
+  title: 'Comptes',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 /**

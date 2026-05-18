@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Link2, ShieldCheck, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 
@@ -41,6 +42,14 @@ type AdminAccountsPageProps = {
   searchParams?: Promise<{
     page?: string | string[];
   }>;
+};
+
+export const metadata: Metadata = {
+  title: 'Comptes connectés',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 function getAccessBadgeVariant(accessState: string) {

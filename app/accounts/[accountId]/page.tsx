@@ -38,6 +38,14 @@ type AccountDetailPageProps = {
   }>;
 };
 
+export const metadata = {
+  title: 'Compte',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 /**
  * Renders the account detail page with its summary, historical valuation data,
  * and tabbed account records for the authenticated profile.

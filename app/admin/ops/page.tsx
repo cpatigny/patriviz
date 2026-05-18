@@ -22,7 +22,11 @@ import {
 } from '@/lib/health/health-checks';
 
 export const metadata: Metadata = {
-  title: 'Santé opérationnelle | Patriviz',
+  title: 'Santé opérationnelle',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 const HEALTH_ENDPOINTS = [

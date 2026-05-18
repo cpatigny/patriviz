@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { UserRoundCheck } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
@@ -29,6 +30,14 @@ const ADMIN_DATE_FORMATTER = new Intl.DateTimeFormat('fr-FR', {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
+
+export const metadata: Metadata = {
+  title: 'Comptes autorisés',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 function formatAdminDate(date: Date) {
   return ADMIN_DATE_FORMATTER.format(date);

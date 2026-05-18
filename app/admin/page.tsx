@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Activity, LockKeyhole, UsersRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
@@ -15,6 +16,14 @@ type AdminEntryCard = {
   icon: typeof UsersRound;
   label: string;
   title: string;
+};
+
+export const metadata: Metadata = {
+  title: 'Administration',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function AdminPage() {
