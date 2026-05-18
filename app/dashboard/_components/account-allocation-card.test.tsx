@@ -52,7 +52,7 @@ describe('AccountAllocationCard', () => {
       allocationList
         .closest('[data-slot="scroll-area"]')
         ?.querySelector('[data-slot="scroll-area-scrollbar"]'),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
     expect(within(rows[0]!).getByText('PEA')).toBeInTheDocument();
     expect(
       within(rows[0]!).getByText('Titres et positions'),

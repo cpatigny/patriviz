@@ -47,7 +47,7 @@ function ScrollArea({
 
 function ScrollBar({
   className,
-  keepMounted = true,
+  keepMounted = false,
   orientation = 'vertical',
   ...props
 }: React.ComponentProps<typeof ScrollAreaPrimitive.Scrollbar>) {
