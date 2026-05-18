@@ -5,6 +5,8 @@
 
 import type { AdapterUser } from '@auth/core/adapters';
 
+import { normalizeEmail } from '@/lib/auth/email';
+
 /**
  * Builds the Prisma create payload that persists a new auth user together with
  * an attached Profile row. This keeps future product data anchored to Profile
@@ -15,7 +17,12 @@ import type { AdapterUser } from '@auth/core/adapters';
  * its owning Profile.
  */
 export function buildProfiledUserCreateData(user: AdapterUser) {
-  const { email, emailVerified } = user;
+  const { emailVerified } = user;
+  const email = normalizeEmail(user.email);
+
+  if (!email) {
+    throw new Error('Auth user email is required.');
+  }
 
   return {
     email,

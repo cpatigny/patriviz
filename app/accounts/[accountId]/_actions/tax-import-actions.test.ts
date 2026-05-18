@@ -305,7 +305,11 @@ describe('portfolio tax import actions', () => {
   });
 
   it('returns CSV validation feedback when staging throws', async () => {
-    stageCryptoTaxImportCsvMock.mockRejectedValue(new Error('bad csv'));
+    const csvError = Object.assign(new Error('bad csv'), {
+      code: 'CSV_INVALID_CLOSING_QUOTE',
+      name: 'CsvError',
+    });
+    stageCryptoTaxImportCsvMock.mockRejectedValue(csvError);
     const formData = new FormData();
 
     formData.set('accountId', 'account-1');
@@ -394,7 +398,7 @@ describe('portfolio tax import actions', () => {
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
-  it('returns a stable error when applying throws', async () => {
+  it('rethrows unexpected apply failures', async () => {
     applyPortfolioTaxImportBatchMock.mockRejectedValue(new Error('db down'));
     const formData = new FormData();
 
@@ -406,10 +410,7 @@ describe('portfolio tax import actions', () => {
 
     await expect(
       applyPortfolioTaxImportBatchAction(initialState, formData),
-    ).resolves.toEqual({
-      message: 'Cet import fiscal est introuvable.',
-      status: 'error',
-    });
+    ).rejects.toThrow('db down');
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
@@ -442,7 +443,7 @@ describe('portfolio tax import actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
-  it('returns a stable error when rejecting throws', async () => {
+  it('rethrows unexpected reject failures', async () => {
     rejectPortfolioTaxImportBatchMock.mockRejectedValue(new Error('db down'));
     const formData = new FormData();
 
@@ -454,10 +455,7 @@ describe('portfolio tax import actions', () => {
 
     await expect(
       rejectPortfolioTaxImportBatchAction(initialState, formData),
-    ).resolves.toEqual({
-      message: 'Cet import fiscal est introuvable.',
-      status: 'error',
-    });
+    ).rejects.toThrow('db down');
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 

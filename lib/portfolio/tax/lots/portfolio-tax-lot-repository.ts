@@ -6,6 +6,7 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
+import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import type {
   PortfolioTaxLotKind,
   PortfolioTaxLotMetadata,
@@ -58,6 +59,7 @@ export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
   return prisma.portfolioTaxLot
     .findMany({
       orderBy: [{ acquiredAt: 'asc' }, { createdAt: 'asc' }],
+      take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountTaxLots,
       select: portfolioTaxLotSelect,
       where: {
         portfolioAccountId: input.accountId,
@@ -85,6 +87,7 @@ export async function listPrismaPortfolioTaxLotsByProfileId(
         { acquiredAt: 'asc' },
         { createdAt: 'asc' },
       ],
+      take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileTaxLots,
       select: portfolioTaxLotSelect,
       where: {
         portfolioAccount: getActivePortfolioAccountOwnershipFilter(profileId),

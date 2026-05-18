@@ -2,6 +2,13 @@
  * @fileoverview Money and tax-rate helpers shared by portfolio tax estimates.
  */
 
+import {
+  centsToSafeNumber,
+  decimalProductToSafeNumberCents,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+} from '@/lib/portfolio/money';
+
 /**
  * Converts the decimal money string used by persisted portfolio records to
  * internal cents.
@@ -10,16 +17,7 @@
  * @returns Amount expressed in cents.
  */
 export function moneyAmountToCents(amount: string): number {
-  const normalizedAmount = amount.trim();
-  const isNegative = normalizedAmount.startsWith('-');
-  const absoluteAmount = isNegative
-    ? normalizedAmount.slice(1)
-    : normalizedAmount;
-  const [wholePart = '0', decimalPart = ''] = absoluteAmount.split('.');
-  const cents =
-    Number(wholePart) * 100 + Number((decimalPart + '00').slice(0, 2));
-
-  return isNegative ? -cents : cents;
+  return centsToSafeNumber(moneyAmountToMinorUnits(amount));
 }
 
 /**
@@ -33,7 +31,7 @@ export function decimalProductToCents(
   quantity: string,
   unitPrice: string,
 ): number {
-  return Math.round(Number(quantity) * Number(unitPrice) * 100);
+  return decimalProductToSafeNumberCents(quantity, unitPrice);
 }
 
 /**
@@ -43,12 +41,7 @@ export function decimalProductToCents(
  * @returns Decimal money string with two decimals.
  */
 export function centsToMoneyAmount(cents: number): string {
-  const sign = cents < 0 ? '-' : '';
-  const absoluteValue = Math.abs(cents);
-  const wholePart = Math.floor(absoluteValue / 100);
-  const decimalPart = String(absoluteValue % 100).padStart(2, '0');
-
-  return `${sign}${wholePart}.${decimalPart}`;
+  return minorUnitsToMoneyAmount(cents);
 }
 
 /**

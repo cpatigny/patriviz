@@ -4,6 +4,12 @@
 
 import { parse } from 'csv-parse/sync';
 
+import {
+  centsToSafeNumber,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+} from '@/lib/portfolio/money';
+
 export type CsvRecord = Record<string, string>;
 
 export type ParsePortfolioTaxCsvInput = {
@@ -76,7 +82,7 @@ export function normalizeCsvMoney(value: string) {
   const normalizedValue = value.replace(/\s/g, '').replace(',', '.');
 
   return /^\d+(\.\d{1,2})?$/.test(normalizedValue)
-    ? Number(normalizedValue).toFixed(2)
+    ? minorUnitsToMoneyAmount(moneyAmountToMinorUnits(normalizedValue))
     : null;
 }
 
@@ -89,7 +95,7 @@ export function normalizeCsvMoney(value: string) {
 export function normalizeCsvPositiveMoney(value: string) {
   const amount = normalizeCsvMoney(value);
 
-  return amount && Number(amount) > 0 ? amount : null;
+  return amount && moneyAmountToMinorUnits(amount) > BigInt(0) ? amount : null;
 }
 
 /**
@@ -141,7 +147,7 @@ export function normalizeOptionalCsvPositiveDecimal(
 
   const decimal = normalizeCsvDecimal(value, fractionDigits);
 
-  return decimal && Number(decimal) > 0 ? decimal : 'INVALID';
+  return decimal && isPositiveDecimal(decimal) ? decimal : 'INVALID';
 }
 
 /**
@@ -155,7 +161,7 @@ export function moneyStringToCents(value: string | null | undefined) {
     return null;
   }
 
-  return Math.round(Number(value) * 100);
+  return centsToSafeNumber(moneyAmountToMinorUnits(value));
 }
 
 /**
@@ -331,5 +337,13 @@ function isValidCalendarDate({
     date.getUTCFullYear() === Number(year) &&
     date.getUTCMonth() === Number(month) - 1 &&
     date.getUTCDate() === Number(day)
+  );
+}
+
+function isPositiveDecimal(value: string) {
+  const [integerPart = '0', decimalPart = ''] = value.split('.');
+
+  return (
+    BigInt(integerPart) > BigInt(0) || BigInt(decimalPart || '0') > BigInt(0)
   );
 }

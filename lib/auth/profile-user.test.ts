@@ -51,4 +51,24 @@ describe('buildProfiledUserCreateData', () => {
       },
     });
   });
+
+  it('normalizes persisted auth emails before profile creation', () => {
+    const data = buildProfiledUserCreateData({
+      id: 'user-id',
+      email: ' Owner@Example.COM ',
+      emailVerified: null,
+    } as AdapterUser);
+
+    expect(data.email).toBe('owner@example.com');
+  });
+
+  it('rejects auth users without an email address', () => {
+    expect(() =>
+      buildProfiledUserCreateData({
+        id: 'user-id',
+        email: '',
+        emailVerified: null,
+      } as AdapterUser),
+    ).toThrow('Auth user email is required.');
+  });
 });

@@ -5,6 +5,7 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioAccountKind,
@@ -120,6 +121,7 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
       },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountTransactions,
     select: {
       id: true,
       kind: true,
@@ -185,6 +187,7 @@ export async function listPrismaPortfolioCalculationTransactionsByPositionIdForP
       },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileTransactions,
     select: {
       id: true,
       kind: true,

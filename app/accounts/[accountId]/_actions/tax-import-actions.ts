@@ -395,7 +395,11 @@ async function tryStageCryptoTaxImportCsv(
 ) {
   try {
     return await stageCryptoTaxImportCsv(input);
-  } catch {
+  } catch (error) {
+    if (!isCsvParsingError(error)) {
+      throw error;
+    }
+
     return 'INVALID_CSV' as const;
   }
 }
@@ -405,7 +409,11 @@ async function tryStageBrokerageTaxImportCsv(
 ) {
   try {
     return await stageBrokerageTaxImportCsv(input);
-  } catch {
+  } catch (error) {
+    if (!isCsvParsingError(error)) {
+      throw error;
+    }
+
     return 'INVALID_CSV' as const;
   }
 }
@@ -415,7 +423,11 @@ async function tryStageLifeInsuranceTaxImportCsv(
 ) {
   try {
     return await stageLifeInsuranceTaxImportCsv(input);
-  } catch {
+  } catch (error) {
+    if (!isCsvParsingError(error)) {
+      throw error;
+    }
+
     return 'INVALID_CSV' as const;
   }
 }
@@ -425,7 +437,11 @@ async function tryStageEmployeeSavingsTaxImportCsv(
 ) {
   try {
     return await stageEmployeeSavingsTaxImportCsv(input);
-  } catch {
+  } catch (error) {
+    if (!isCsvParsingError(error)) {
+      throw error;
+    }
+
     return 'INVALID_CSV' as const;
   }
 }
@@ -433,29 +449,28 @@ async function tryStageEmployeeSavingsTaxImportCsv(
 async function tryApplyPortfolioTaxImportBatch(
   input: Parameters<typeof applyPortfolioTaxImportBatch>[0],
 ) {
-  try {
-    return await applyPortfolioTaxImportBatch(input);
-  } catch {
-    return { code: 'BATCH_NOT_FOUND', ok: false } as const;
-  }
+  return applyPortfolioTaxImportBatch(input);
 }
 
 async function tryRejectPortfolioTaxImportBatch(
   input: Parameters<typeof rejectPortfolioTaxImportBatch>[0],
 ) {
-  try {
-    return await rejectPortfolioTaxImportBatch(input);
-  } catch {
-    return { code: 'BATCH_NOT_FOUND', ok: false } as const;
-  }
+  return rejectPortfolioTaxImportBatch(input);
 }
 
 async function tryRejectPortfolioTaxImportRow(
   input: Parameters<typeof rejectPortfolioTaxImportRow>[0],
 ) {
-  try {
-    return await rejectPortfolioTaxImportRow(input);
-  } catch {
-    return { code: 'ROW_NOT_FOUND', ok: false } as const;
+  return rejectPortfolioTaxImportRow(input);
+}
+
+function isCsvParsingError(error: unknown) {
+  if (!(error instanceof Error)) {
+    return false;
   }
+
+  const code =
+    'code' in error && typeof error.code === 'string' ? error.code : '';
+
+  return error.name === 'CsvError' || code.startsWith('CSV_');
 }

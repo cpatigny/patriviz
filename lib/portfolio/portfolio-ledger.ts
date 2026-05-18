@@ -22,6 +22,14 @@ import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
+import {
+  addMoneyAmounts as addMoneyAmountsInternal,
+  decimalStringToScaledBigInt,
+  minorUnitsToMoneyAmount as minorUnitsToMoneyAmountInternal,
+  moneyAmountToMinorUnits as moneyAmountToMinorUnitsInternal,
+  subtractMoneyAmounts as subtractMoneyAmountsInternal,
+  scaledBigIntToDecimalString,
+} from './money';
 
 /**
  * Income and fee totals derived from transaction history.
@@ -103,7 +111,7 @@ export function calculatePortfolioAccountCashBalance(
     return direction === 'credit'
       ? total + amountInMinorUnits
       : total - amountInMinorUnits;
-  }, 0);
+  }, BigInt(0));
 
   return minorUnitsToMoneyAmount(balanceInMinorUnits);
 }
@@ -131,7 +139,7 @@ export function calculatePortfolioNetCashContributions(
 
       return total;
     },
-    0,
+    BigInt(0),
   );
 
   return minorUnitsToMoneyAmount(netContributionsInMinorUnits);
@@ -150,12 +158,12 @@ export function calculatePortfolioIncomeAndFees(
   >[],
 ): PortfolioIncomeAndFeesSummary {
   const totals = transactions.reduce(createIncomeAndFeeTotals, {
-    couponsInMinorUnits: 0,
-    distributionsInMinorUnits: 0,
-    dividendsInMinorUnits: 0,
-    feesInMinorUnits: 0,
-    incomeInMinorUnits: 0,
-    otherIncomeInMinorUnits: 0,
+    couponsInMinorUnits: BigInt(0),
+    distributionsInMinorUnits: BigInt(0),
+    dividendsInMinorUnits: BigInt(0),
+    feesInMinorUnits: BigInt(0),
+    incomeInMinorUnits: BigInt(0),
+    otherIncomeInMinorUnits: BigInt(0),
   });
 
   return {
@@ -171,12 +179,12 @@ export function calculatePortfolioIncomeAndFees(
 }
 
 type IncomeAndFeeTotals = {
-  couponsInMinorUnits: number;
-  distributionsInMinorUnits: number;
-  dividendsInMinorUnits: number;
-  feesInMinorUnits: number;
-  incomeInMinorUnits: number;
-  otherIncomeInMinorUnits: number;
+  couponsInMinorUnits: bigint;
+  distributionsInMinorUnits: bigint;
+  dividendsInMinorUnits: bigint;
+  feesInMinorUnits: bigint;
+  incomeInMinorUnits: bigint;
+  otherIncomeInMinorUnits: bigint;
 };
 
 function createIncomeAndFeeTotals(
@@ -188,7 +196,7 @@ function createIncomeAndFeeTotals(
 ): IncomeAndFeeTotals {
   const feeAmountInMinorUnits = transaction.feeAmount
     ? moneyAmountToMinorUnits(transaction.feeAmount)
-    : 0;
+    : BigInt(0);
 
   if (transaction.kind === PORTFOLIO_TRANSACTION_KINDS.dividend) {
     const incomeTotals = addIncomeByAssetType(
@@ -222,7 +230,7 @@ function createIncomeAndFeeTotals(
 function addIncomeByAssetType(
   totals: IncomeAndFeeTotals,
   assetType: PortfolioTransactionSummary['assetType'],
-  amountInMinorUnits: number,
+  amountInMinorUnits: bigint,
 ): IncomeAndFeeTotals {
   const nextTotals = {
     ...totals,
@@ -365,10 +373,7 @@ export function calculatePortfolioPositionHoldings(
  * @returns BigInt integer representation.
  */
 export function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart, decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return BigInt(`${integerPart}${normalizedDecimalPart}`);
+  return decimalStringToScaledBigInt(value, scale);
 }
 
 /**
@@ -378,7 +383,7 @@ export function scaledDecimalToBigInt(value: string, scale: number) {
  * @returns Integer number of cents.
  */
 export function moneyAmountToMinorUnits(value: string) {
-  return Number(scaledDecimalToBigInt(value, 2));
+  return moneyAmountToMinorUnitsInternal(value);
 }
 
 /**
@@ -387,13 +392,8 @@ export function moneyAmountToMinorUnits(value: string) {
  * @param value Integer number of cents.
  * @returns Money string with two decimals.
  */
-export function minorUnitsToMoneyAmount(value: number) {
-  const sign = value < 0 ? '-' : '';
-  const absoluteValue = Math.abs(value);
-  const integerPart = Math.floor(absoluteValue / 100);
-  const decimalPart = String(absoluteValue % 100).padStart(2, '0');
-
-  return `${sign}${integerPart}.${decimalPart}`;
+export function minorUnitsToMoneyAmount(value: bigint | number) {
+  return minorUnitsToMoneyAmountInternal(value);
 }
 
 /**
@@ -404,9 +404,7 @@ export function minorUnitsToMoneyAmount(value: number) {
  * @returns Sum as a normalized money string.
  */
 export function addMoneyAmounts(left: string, right: string) {
-  return minorUnitsToMoneyAmount(
-    moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
-  );
+  return addMoneyAmountsInternal(left, right);
 }
 
 /**
@@ -417,9 +415,7 @@ export function addMoneyAmounts(left: string, right: string) {
  * @returns Difference as a normalized money string.
  */
 export function subtractMoneyAmounts(left: string, right: string) {
-  return minorUnitsToMoneyAmount(
-    moneyAmountToMinorUnits(left) - moneyAmountToMinorUnits(right),
-  );
+  return subtractMoneyAmountsInternal(left, right);
 }
 
 /**
@@ -527,12 +523,5 @@ function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
 }
 
 function scaledIntegerToDecimalString(value: bigint, scale: number) {
-  const zero = BigInt(0);
-  const sign = value < zero ? '-' : '';
-  const absoluteValue = value < zero ? -value : value;
-  const paddedValue = absoluteValue.toString().padStart(scale + 1, '0');
-  const integerPart = paddedValue.slice(0, -scale);
-  const decimalPart = paddedValue.slice(-scale);
-
-  return `${sign}${integerPart}.${decimalPart}`;
+  return scaledBigIntToDecimalString(value, scale);
 }

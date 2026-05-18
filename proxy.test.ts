@@ -86,4 +86,18 @@ describe('proxy', () => {
 
     expect(response.status).toBe(200);
   });
+
+  it('sets a nonce-backed content security policy on rendered responses', async () => {
+    const response = await runProxy({
+      auth: { user: { email: 'owner@example.com' } },
+      nextUrl: new URL('https://patriviz.test/settings'),
+    });
+
+    const csp = response.headers.get('content-security-policy');
+
+    expect(response.headers.get('x-nonce')).toBeTruthy();
+    expect(csp).toContain("'strict-dynamic'");
+    expect(csp).toContain("'nonce-");
+    expect(csp).not.toContain("'unsafe-inline'");
+  });
 });

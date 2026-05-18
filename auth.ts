@@ -8,6 +8,7 @@ import Google from 'next-auth/providers/google';
 
 import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
+import { normalizeEmail } from '@/lib/auth/email';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
@@ -16,28 +17,52 @@ import type { UserRole } from '@/lib/types/auth';
 const serverEnv = getServerEnv();
 
 const authPolicyDependencies = {
-  findAllowedUserByEmail(email: string) {
+  async findAllowedUserByEmail(email: string) {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      return null;
+    }
+
     return prisma.allowedUser.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
       select: { id: true },
     });
   },
-  findAuthUserByEmail(email: string) {
+  async findAuthUserByEmail(email: string) {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      return null;
+    }
+
     return prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
       select: { id: true },
     });
   },
   async upsertAllowedUserByEmail(email: string, note: string) {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      return;
+    }
+
     await prisma.allowedUser.upsert({
-      where: { email },
-      create: { email, note },
+      where: { email: normalizedEmail },
+      create: { email: normalizedEmail, note },
       update: { note },
     });
   },
   async updateUserRoleByEmail(email: string, role: UserRole) {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      return 0;
+    }
+
     const result = await prisma.user.updateMany({
-      where: { email },
+      where: { email: normalizedEmail },
       data: { role },
     });
 

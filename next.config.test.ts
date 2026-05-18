@@ -16,7 +16,7 @@ describe('next security config', () => {
   });
 
   it('uses a complete production content security policy', () => {
-    const csp = createContentSecurityPolicy('production');
+    const csp = createContentSecurityPolicy('production', 'nonce-value');
     const directives = parseContentSecurityPolicy(csp);
 
     expect(directives).toMatchObject({
@@ -28,11 +28,13 @@ describe('next security config', () => {
       'frame-ancestors': ["'none'"],
       'img-src': ["'self'", 'data:', 'blob:', 'https:'],
       'object-src': ["'none'"],
-      'script-src': ["'self'", "'unsafe-inline'"],
-      'style-src': ["'self'", "'unsafe-inline'"],
+      'script-src': ["'self'", "'nonce-nonce-value'", "'strict-dynamic'"],
+      'style-src': ["'self'", "'nonce-nonce-value'"],
       'upgrade-insecure-requests': [],
     });
     expect(directives['script-src']).not.toContain("'unsafe-eval'");
+    expect(directives['script-src']).not.toContain("'unsafe-inline'");
+    expect(directives['style-src']).not.toContain("'unsafe-inline'");
   });
 
   it('relaxes CSP only for local development tooling', () => {

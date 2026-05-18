@@ -5,6 +5,7 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { PORTFOLIO_CALCULATION_ROW_LIMITS } from '@/lib/constants/portfolio';
 import { prisma } from '@/lib/prisma';
 import type {
   PortfolioPositionAssetType,
@@ -258,6 +259,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountValuationSnapshots,
     select: {
       id: true,
       value: true,
@@ -329,6 +331,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByPosition
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileValuationSnapshots,
     select: {
       id: true,
       value: true,

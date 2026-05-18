@@ -14,8 +14,8 @@ const REQUIRED_CSP_DIRECTIVES = {
   'frame-ancestors': ["'none'"],
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
   'object-src': ["'none'"],
-  'script-src': ["'self'", "'unsafe-inline'"],
-  'style-src': ["'self'", "'unsafe-inline'"],
+  'script-src': ["'self'"],
+  'style-src': ["'self'"],
 } as const;
 
 /**
@@ -27,6 +27,7 @@ const REQUIRED_CSP_DIRECTIVES = {
  */
 export function createContentSecurityPolicy(
   nodeEnv = process.env.NODE_ENV,
+  nonce?: string,
 ): string {
   const directives: Record<string, string[]> = Object.fromEntries(
     Object.entries(REQUIRED_CSP_DIRECTIVES).map(([key, values]) => [
@@ -46,6 +47,11 @@ export function createContentSecurityPolicy(
     directives['upgrade-insecure-requests'] = [];
   }
 
+  if (nonce) {
+    directives['script-src']?.push(`'nonce-${nonce}'`, "'strict-dynamic'");
+    directives['style-src']?.push(`'nonce-${nonce}'`);
+  }
+
   return Object.entries(directives)
     .map(([directive, values]) =>
       values.length > 0 ? `${directive} ${values.join(' ')}` : directive,
@@ -54,10 +60,6 @@ export function createContentSecurityPolicy(
 }
 
 export const SECURITY_HEADERS: readonly SecurityHeader[] = [
-  {
-    key: 'Content-Security-Policy',
-    value: createContentSecurityPolicy(),
-  },
   {
     key: 'Cross-Origin-Opener-Policy',
     value: 'same-origin',

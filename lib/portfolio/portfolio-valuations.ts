@@ -24,6 +24,12 @@ import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
+import {
+  addMoneyAmounts as addMoneyAmountsInternal,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  sumMoneyAmounts as sumMoneyAmountsInternal,
+} from './money';
 
 export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
   invalidPositionId: 'INVALID_POSITION_ID',
@@ -543,7 +549,7 @@ export function calculatePortfolioAccountValuationTimeline(
   >();
   const timeline: PortfolioAccountValuationTimelinePoint[] = [];
   let transactionCursor = 0;
-  let cashBalanceInMinorUnits = 0;
+  let cashBalanceInMinorUnits = BigInt(0);
 
   for (const [valuedAtKey, datedSnapshots] of groupedSnapshots) {
     const firstSnapshot = datedSnapshots[0];
@@ -617,7 +623,7 @@ function getSkippedTimelinePointValuationCoverage(): PortfolioValuationDateCover
 }
 
 function applyTransactionToCashBalance(
-  currentBalanceInMinorUnits: number,
+  currentBalanceInMinorUnits: bigint,
   transaction: Pick<PortfolioTransactionSummary, 'amount' | 'kind'>,
 ) {
   const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
@@ -1018,40 +1024,14 @@ function groupSnapshotsByDate(
  * Adds database decimal money strings without floating-point arithmetic.
  */
 function sumMoneyAmounts(values: readonly string[]) {
-  return minorUnitsToMoneyAmount(
-    values.reduce((total, value) => total + moneyAmountToMinorUnits(value), 0),
-  );
+  return sumMoneyAmountsInternal(values);
 }
 
 /**
  * Adds two database decimal money strings without floating-point arithmetic.
  */
 function addMoneyAmounts(left: string, right: string) {
-  return minorUnitsToMoneyAmount(
-    moneyAmountToMinorUnits(left) + moneyAmountToMinorUnits(right),
-  );
-}
-
-function moneyAmountToMinorUnits(amount: string) {
-  const normalizedAmount = amount.trim();
-  const isNegative = normalizedAmount.startsWith('-');
-  const absoluteAmount = isNegative
-    ? normalizedAmount.slice(1)
-    : normalizedAmount;
-  const [wholePart = '0', decimalPart = ''] = absoluteAmount.split('.');
-  const minorUnits =
-    Number(wholePart) * 100 + Number((decimalPart + '00').slice(0, 2));
-
-  return isNegative ? -minorUnits : minorUnits;
-}
-
-function minorUnitsToMoneyAmount(value: number) {
-  const sign = value < 0 ? '-' : '';
-  const absoluteValue = Math.abs(value);
-  const wholePart = Math.floor(absoluteValue / 100);
-  const decimalPart = String(absoluteValue % 100).padStart(2, '0');
-
-  return `${sign}${wholePart}.${decimalPart}`;
+  return addMoneyAmountsInternal(left, right);
 }
 
 function getDayKey(date: Date) {

@@ -335,6 +335,15 @@ export const PORTFOLIO_ACCOUNT_KIND_POSITION_TRANSACTION_KINDS = {
 
 export const DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY = 'EUR';
 
+export const PORTFOLIO_CALCULATION_ROW_LIMITS = {
+  accountTaxLots: 5_000,
+  accountTransactions: 20_000,
+  accountValuationSnapshots: 10_000,
+  profileTaxLots: 20_000,
+  profileTransactions: 50_000,
+  profileValuationSnapshots: 30_000,
+} as const;
+
 export const PORTFOLIO_VALUATION_SOURCES = {
   manual: 'MANUAL',
 } as const;

@@ -34,7 +34,9 @@ export async function loadDashboardSecondaryDataAction(): Promise<DashboardSecon
       data: await loadDashboardSecondaryServerData(currentProfile.profile),
       status: 'success',
     };
-  } catch {
+  } catch (error) {
+    console.error('Failed to load deferred dashboard sections.', error);
+
     return {
       message:
         "Les données de performance n'ont pas pu être chargées pour le moment.",

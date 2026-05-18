@@ -25,6 +25,12 @@ import {
   calculatePortfolioPositionHoldings,
 } from './portfolio-ledger';
 import {
+  decimalStringToScaledBigInt,
+  minorUnitsToMoneyAmount,
+  moneyAmountToMinorUnits,
+  roundScaledBigInt,
+} from './money';
+import {
   getDefaultPortfolioAccountTradeInputMode,
   getPortfolioPositionCapabilities,
 } from './portfolio-position-capabilities';
@@ -1503,7 +1509,9 @@ function calculateTradeTransactionAmount(
   const grossInScale16 =
     scaledDecimalToBigInt(quantity, 8) * scaledDecimalToBigInt(unitPrice, 8);
   const grossInMinorUnits = roundScaledBigInt(grossInScale16, 16, 2);
-  const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
+  const feeInMinorUnits = feeAmount
+    ? moneyAmountToMinorUnits(feeAmount)
+    : BigInt(0);
 
   if (isFeeAboveGrossTradeAmount(kind, feeInMinorUnits, grossInMinorUnits)) {
     return null;
@@ -1515,7 +1523,7 @@ function calculateTradeTransactionAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= 0) {
+  if (netMinorUnits <= BigInt(0)) {
     return null;
   }
 
@@ -1532,7 +1540,9 @@ function calculateTradeTransactionAmountFromGrossAmount(
   feeAmount: string | null,
 ) {
   const grossInMinorUnits = moneyAmountToMinorUnits(amount);
-  const feeInMinorUnits = feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0;
+  const feeInMinorUnits = feeAmount
+    ? moneyAmountToMinorUnits(feeAmount)
+    : BigInt(0);
 
   if (isFeeAboveGrossTradeAmount(kind, feeInMinorUnits, grossInMinorUnits)) {
     return null;
@@ -1544,7 +1554,7 @@ function calculateTradeTransactionAmountFromGrossAmount(
     feeInMinorUnits,
   );
 
-  if (netMinorUnits <= 0) {
+  if (netMinorUnits <= BigInt(0)) {
     return null;
   }
 
@@ -1560,8 +1570,8 @@ function isPositionDecreasingTransactionKind(kind: PortfolioTransactionKind) {
 
 function calculateNetTradeMinorUnits(
   kind: PositionTradeTransactionKind,
-  grossInMinorUnits: number,
-  feeInMinorUnits: number,
+  grossInMinorUnits: bigint,
+  feeInMinorUnits: bigint,
 ) {
   if (
     kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
@@ -1577,8 +1587,8 @@ function calculateNetTradeMinorUnits(
 
 function isFeeAboveGrossTradeAmount(
   kind: PositionTradeTransactionKind,
-  feeInMinorUnits: number,
-  grossInMinorUnits: number,
+  feeInMinorUnits: bigint,
+  grossInMinorUnits: bigint,
 ) {
   if (kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn) {
     return false;
@@ -1593,9 +1603,9 @@ function calculateArbitrageTargetAmount(
 ) {
   const targetMinorUnits =
     moneyAmountToMinorUnits(sourceAmount) -
-    (feeAmount ? moneyAmountToMinorUnits(feeAmount) : 0);
+    (feeAmount ? moneyAmountToMinorUnits(feeAmount) : BigInt(0));
 
-  return targetMinorUnits > 0
+  return targetMinorUnits > BigInt(0)
     ? minorUnitsToMoneyAmount(targetMinorUnits)
     : null;
 }
@@ -1604,47 +1614,5 @@ function calculateArbitrageTargetAmount(
  * Converts one decimal string into a scaled bigint for exact arithmetic.
  */
 function scaledDecimalToBigInt(value: string, scale: number) {
-  const [integerPart = '0', decimalPart = ''] = value.split('.');
-  const normalizedDecimalPart = decimalPart.padEnd(scale, '0').slice(0, scale);
-
-  return (
-    BigInt(integerPart) * BigInt(10) ** BigInt(scale) +
-    BigInt(normalizedDecimalPart || '0')
-  );
-}
-
-/**
- * Rounds one scaled bigint down to a lower scale using half-up rounding.
- */
-function roundScaledBigInt(value: bigint, fromScale: number, toScale: number) {
-  if (fromScale <= toScale) {
-    return Number(value * BigInt(10) ** BigInt(toScale - fromScale));
-  }
-
-  const divisor = BigInt(10) ** BigInt(fromScale - toScale);
-  const quotient = value / divisor;
-  const remainder = value % divisor;
-  const rounded =
-    remainder * BigInt(2) >= divisor ? quotient + BigInt(1) : quotient;
-
-  return Number(rounded);
-}
-
-/**
- * Converts one normalized money string to integer minor units.
- */
-function moneyAmountToMinorUnits(value: string) {
-  return Math.round(Number(value) * 100);
-}
-
-/**
- * Converts integer minor units back to a normalized money string.
- */
-function minorUnitsToMoneyAmount(value: number) {
-  const sign = value < 0 ? '-' : '';
-  const absoluteValue = Math.abs(value);
-  const integerPart = Math.floor(absoluteValue / 100);
-  const decimalPart = absoluteValue % 100;
-
-  return `${sign}${integerPart}.${decimalPart.toString().padStart(2, '0')}`;
+  return decimalStringToScaledBigInt(value, scale);
 }

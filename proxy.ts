@@ -6,7 +6,49 @@
 import { NextResponse } from 'next/server';
 
 import { auth } from '@/auth';
+import { createContentSecurityPolicy } from '@/next.config';
 import { APP_ROUTES } from '@/lib/constants/routes';
+
+function createCspNonce() {
+  return Buffer.from(crypto.randomUUID()).toString('base64');
+}
+
+function createContentSecurityPolicyHeader() {
+  const nonce = createCspNonce();
+  const csp = createContentSecurityPolicy(process.env.NODE_ENV, nonce);
+
+  return { csp, nonce };
+}
+
+function withContentSecurityPolicy(response: NextResponse) {
+  const { csp, nonce } = createContentSecurityPolicyHeader();
+
+  response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('x-nonce', nonce);
+
+  return response;
+}
+
+function nextWithContentSecurityPolicy(
+  request: Parameters<Parameters<typeof auth>[0]>[0],
+) {
+  const { csp, nonce } = createContentSecurityPolicyHeader();
+  const requestHeaders = new Headers(request.headers);
+
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+
+  response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('x-nonce', nonce);
+
+  return response;
+}
 
 function isPublicEntryPath(pathname: string) {
   return pathname === APP_ROUTES.home;
@@ -36,20 +78,22 @@ export const proxy = auth((request) => {
   const isLoggedIn = Boolean(request.auth?.user);
 
   if (isPublicEntryPath(pathname) && isLoggedIn) {
-    return NextResponse.redirect(
-      new URL(APP_ROUTES.dashboard, request.nextUrl),
+    return withContentSecurityPolicy(
+      NextResponse.redirect(new URL(APP_ROUTES.dashboard, request.nextUrl)),
     );
   }
 
   if (isProtectedPath(pathname) && !isLoggedIn) {
-    return NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl));
+    return withContentSecurityPolicy(
+      NextResponse.redirect(new URL(APP_ROUTES.home, request.nextUrl)),
+    );
   }
 
   if (isPublicAnonymousPath(pathname)) {
-    return NextResponse.next();
+    return nextWithContentSecurityPolicy(request);
   }
 
-  return NextResponse.next();
+  return nextWithContentSecurityPolicy(request);
 });
 
 export const config = {

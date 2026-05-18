@@ -18,6 +18,7 @@ import {
   parseLifeInsuranceTaxImportCsv,
 } from './portfolio-tax-import-csv';
 import { getCryptoDisposalImportValidationError } from './crypto-tax-import-validation';
+import { moneyAmountToSafeNumberCents } from '../../money';
 import { findPrismaDuplicatePortfolioTaxLotForProfile } from '../lots/portfolio-tax-lot-repository';
 import {
   applyPrismaPortfolioTaxImportBatchTransaction,
@@ -778,7 +779,7 @@ function moneyStringToCents(value: string | null | undefined) {
     return null;
   }
 
-  return Math.round(Number(value) * 100);
+  return moneyAmountToSafeNumberCents(value);
 }
 
 function hasPositiveMoneyAmount(value: string | null | undefined) {
