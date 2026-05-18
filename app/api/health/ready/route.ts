@@ -1,0 +1,23 @@
+/**
+ * @fileoverview Readiness endpoint for production dependency health probes.
+ */
+
+import { NextResponse } from 'next/server';
+
+import { runReadinessCheck } from '@/lib/health/health-checks';
+
+/**
+ * Handles readiness probes by checking required runtime dependencies.
+ *
+ * @returns JSON health response with 200 when ready, or 503 when unavailable.
+ */
+export async function GET(): Promise<NextResponse> {
+  const body = await runReadinessCheck();
+
+  return NextResponse.json(body, {
+    headers: {
+      'Cache-Control': 'no-store',
+    },
+    status: body.status === 'ok' ? 200 : 503,
+  });
+}
