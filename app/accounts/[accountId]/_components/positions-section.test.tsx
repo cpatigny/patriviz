@@ -448,6 +448,11 @@ describe('PositionsSection', () => {
       'Performance',
       'Actions',
     ]);
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .find((header) => header.textContent?.trim() === 'Plus-value latente'),
+    ).toHaveClass('w-[25%]');
     expect(desktopColumnLabels).not.toContain('Symbole');
     expect(desktopColumnLabels).not.toContain('ISIN');
   });

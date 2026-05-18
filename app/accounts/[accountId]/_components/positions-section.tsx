@@ -460,12 +460,12 @@ function PositionGroupEntries({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               <TableHead
-                className={`w-[30%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
+                className={`w-[27%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
               >
                 {subjectColumnLabel}
               </TableHead>
               <TableHead
-                className={`w-[19%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
+                className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
               >
                 <div className="flex justify-end">
                   <PositionColumnHelp
@@ -478,13 +478,13 @@ function PositionGroupEntries({
                   />
                 </div>
               </TableHead>
-              <TableHead className={`w-[20%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+              <TableHead className={`w-[25%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
                 <PositionColumnHelp
                   label="Plus-value latente"
                   description={POSITION_UNREALIZED_GAIN_HELP}
                 />
               </TableHead>
-              <TableHead className={`w-[19%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+              <TableHead className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
                 <PositionColumnHelp
                   label="Performance"
                   description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
