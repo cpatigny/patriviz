@@ -208,7 +208,7 @@ function InvestmentValueTooltip({
       <dl className="grid gap-2">
         <TooltipMetric
           color="var(--color-totalValue)"
-          label="Valeur"
+          label="Valeur actuelle"
           value={formatMoneyChartCurrency(
             point.totalValue.toFixed(2),
             currency,

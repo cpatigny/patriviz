@@ -978,7 +978,7 @@ function createDashboardChartSummary(
   return {
     investmentValueTimeline: downsamplePortfolioChartTimeline(
       calculatePortfolioInvestmentValueTimeline(investmentInputs, {
-        maxTimelinePoints: 18,
+        maxTimelinePoints: 80,
       }),
     ),
   };

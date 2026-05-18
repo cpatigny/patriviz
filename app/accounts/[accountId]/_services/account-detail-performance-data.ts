@@ -105,7 +105,7 @@ export function buildAccountDetailInvestmentValueTimeline({
           valuationSnapshots,
         },
       ],
-      { maxTimelinePoints: 18 },
+      { maxTimelinePoints: 80 },
     ),
   );
 }

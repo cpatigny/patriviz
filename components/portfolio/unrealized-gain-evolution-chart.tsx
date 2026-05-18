@@ -306,7 +306,7 @@ function UnrealizedGainEvolutionTooltip({
           value={formatMoneyChartCurrency(point.costBasis.toFixed(2), currency)}
         />
         <TooltipMetric
-          label="Valeur"
+          label="Valeur actuelle"
           value={formatMoneyChartCurrency(
             point.currentValue.toFixed(2),
             currency,
