@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
+import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -105,9 +106,7 @@ function AppShellMobileMenu({
         />
         <SheetContent side="left">
           <SheetHeader>
-            <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
-              {APP_SHELL_COPY.appName}
-            </p>
+            <PatrivizLogo size="sm" />
             <SheetTitle className="text-2xl font-semibold tracking-tight text-white">
               {APP_SHELL_COPY.navigationTitle}
             </SheetTitle>

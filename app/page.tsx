@@ -8,6 +8,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 
+import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { SignInButton } from '@/components/auth/sign-in-button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -116,9 +117,9 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
         <header className="flex items-center justify-between gap-4 py-2">
           <Link
             href={APP_ROUTES.home}
-            className="text-lg font-semibold tracking-tight text-white transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+            className="transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
           >
-            Patriviz
+            <PatrivizLogo />
           </Link>
           <nav aria-label="Navigation principale" className="hidden md:block">
             <ul className="flex items-center gap-6 text-sm text-zinc-300">

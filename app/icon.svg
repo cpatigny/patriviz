@@ -1,0 +1,13 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Patriviz</title>
+  <desc id="desc">Patriviz wealth chart mark.</desc>
+  <rect width="256" height="256" rx="64" fill="#17202A"/>
+  <path d="M62 196V56" stroke="#35D7A4" stroke-opacity="0.38" stroke-width="17" stroke-linecap="round"/>
+  <path d="M108 196V92" stroke="#35D7A4" stroke-opacity="0.48" stroke-width="17" stroke-linecap="round"/>
+  <path d="M154 196V70" stroke="#35D7A4" stroke-opacity="0.58" stroke-width="17" stroke-linecap="round"/>
+  <path d="M60 181L106 135L150 163L207 88" stroke="#35D7A4" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="60" cy="181" r="16" fill="#35D7A4"/>
+  <circle cx="106" cy="135" r="16" fill="#35D7A4"/>
+  <circle cx="150" cy="163" r="16" fill="#35D7A4"/>
+  <circle cx="207" cy="88" r="16" fill="#35D7A4"/>
+</svg>

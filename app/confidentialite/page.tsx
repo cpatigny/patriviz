@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -66,9 +67,9 @@ export default function PrivacyPolicyPage() {
         <header className="border-b border-border pb-8">
           <Link
             href={APP_ROUTES.home}
-            className="text-accent text-xs font-semibold uppercase tracking-[0.18em] transition-colors hover:text-app-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+            className="transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
           >
-            Patriviz
+            <PatrivizLogo />
           </Link>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Politique de confidentialité

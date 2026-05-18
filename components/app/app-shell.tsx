@@ -1,15 +1,13 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { AppUserMenu } from '@/components/app/app-user-menu';
 import { AppShellNav } from '@/components/app/app-shell-nav';
 import { SignOutButton } from '@/components/auth/sign-out-button';
 import { SignOutMenuItem } from '@/components/auth/sign-out-menu-item';
 import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
-import {
-  APP_NAVIGATION_ITEMS,
-  APP_SHELL_COPY,
-} from '@/lib/constants/navigation';
+import { APP_NAVIGATION_ITEMS } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type AppShellProps = {
@@ -46,17 +44,17 @@ export function AppShell({ children, user }: AppShellProps) {
             />
             <Link
               href={APP_ROUTES.dashboard}
-              className="shrink-0 text-lg font-semibold tracking-tight text-white transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
             >
-              {APP_SHELL_COPY.appName}
+              <PatrivizLogo />
             </Link>
           </div>
 
           <Link
             href={APP_ROUTES.dashboard}
-            className="hidden shrink-0 text-lg font-semibold tracking-tight text-white transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:block"
+            className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:block"
           >
-            {APP_SHELL_COPY.appName}
+            <PatrivizLogo />
           </Link>
 
           <div className="hidden flex-1 justify-center md:flex">
