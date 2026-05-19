@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Link2, ShieldCheck, UsersRound } from 'lucide-react';
+import { ShieldCheck, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 
 import { AppPage } from '@/components/app/app-page';
@@ -27,11 +27,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
-import {
-  ACCOUNT_ACCESS_STATES,
-  listAdminAccountPage,
-} from '@/lib/auth/accounts-admin-repository';
-import { ACCOUNT_ACCESS_LABELS } from '@/lib/constants/admin';
+import { listAdminAccountPage } from '@/lib/auth/accounts-admin-repository';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
@@ -51,28 +47,6 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
-
-function getAccessBadgeVariant(accessState: string) {
-  switch (accessState) {
-    case ACCOUNT_ACCESS_STATES.allowlisted:
-      return 'accent';
-    case ACCOUNT_ACCESS_STATES.bootstrap:
-      return 'surface';
-    default:
-      return 'danger';
-  }
-}
-
-function getAccessLabel(accessState: string) {
-  switch (accessState) {
-    case ACCOUNT_ACCESS_STATES.allowlisted:
-      return ACCOUNT_ACCESS_LABELS.allowlisted;
-    case ACCOUNT_ACCESS_STATES.bootstrap:
-      return ACCOUNT_ACCESS_LABELS.bootstrap;
-    default:
-      return ACCOUNT_ACCESS_LABELS.removed;
-  }
-}
 
 function getAccountRoleLabel(role: string) {
   return USER_ROLE_LABELS[role as keyof typeof USER_ROLE_LABELS];
@@ -97,13 +71,13 @@ export default async function AdminAccountsPage({
         <AdminPageHeader
           eyebrow="Administration"
           title="Comptes connectés"
-          description="Retrouvez ici les comptes déjà reliés à Patriviz, le profil auquel ils appartiennent et leur niveau d’accès actuel."
+          description="Retrouvez ici les comptes déjà reliés à Patriviz et le profil auquel ils appartiennent."
         />
 
         <AdminTableCard
           eyebrow="Comptes"
           title="Comptes enregistrés"
-          description="Chaque compte connecté est rattaché à un profil Patriviz. Cette vue vous aide à vérifier rapidement à qui il appartient et s’il peut encore accéder à l’application."
+          description="Chaque compte connecté est rattaché à un profil Patriviz. Cette vue vous aide à vérifier rapidement à qui il appartient."
           emptyMessage="Aucun compte n’a encore été persisté via la connexion Google."
           actions={
             <Badge>
@@ -153,20 +127,6 @@ export default async function AdminAccountsPage({
                               </span>
                             </AdminResponsiveDataRow>
                           ) : null}
-                          <AdminResponsiveDataRow label="Accès">
-                            <Badge
-                              variant={getAccessBadgeVariant(
-                                account.accessState,
-                              )}
-                              className="w-fit whitespace-nowrap"
-                            >
-                              <Link2
-                                aria-hidden="true"
-                                className="h-3.5 w-3.5"
-                              />
-                              {getAccessLabel(account.accessState)}
-                            </Badge>
-                          </AdminResponsiveDataRow>
                         </>
                       }
                     />
@@ -177,10 +137,9 @@ export default async function AdminAccountsPage({
               <div className="hidden min-[68.75rem]:block">
                 <Table className="divide-y divide-border">
                   <colgroup>
-                    <col className="w-[34%]" />
-                    <col className="w-[18%]" />
-                    <col className="w-[28%]" />
+                    <col className="w-[40%]" />
                     <col className="w-[20%]" />
+                    <col className="w-[40%]" />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
@@ -192,9 +151,6 @@ export default async function AdminAccountsPage({
                       </TableHead>
                       <TableHead scope="col" className="px-6">
                         Profil
-                      </TableHead>
-                      <TableHead scope="col" className="px-6 whitespace-nowrap">
-                        Accès
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -217,15 +173,6 @@ export default async function AdminAccountsPage({
                           <p className="text-sm font-medium text-white">
                             {account.profile.displayName ?? 'Profil sans nom'}
                           </p>
-                        </TableCell>
-                        <TableCell className="px-6 py-4">
-                          <Badge
-                            variant={getAccessBadgeVariant(account.accessState)}
-                            className="whitespace-nowrap"
-                          >
-                            <Link2 aria-hidden="true" className="h-3.5 w-3.5" />
-                            {getAccessLabel(account.accessState)}
-                          </Badge>
                         </TableCell>
                       </TableRow>
                     ))}

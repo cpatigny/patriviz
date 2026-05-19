@@ -84,11 +84,6 @@ jest.mock('@/lib/auth/app-shell-runtime', () => ({
 }));
 
 jest.mock('@/lib/auth/accounts-admin-repository', () => ({
-  ACCOUNT_ACCESS_STATES: {
-    allowlisted: 'allowlisted',
-    bootstrap: 'bootstrap',
-    removed: 'removed',
-  },
   listAdminAccountPage: listAdminAccountPageMock,
 }));
 
@@ -140,7 +135,6 @@ describe('AdminAccountsPage', () => {
 
 function createAccount(id: string, email: string) {
   return {
-    accessState: 'allowlisted',
     email,
     id,
     name: 'Owner',

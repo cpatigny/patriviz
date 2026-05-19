@@ -16,7 +16,6 @@ const userUpdateMock = jest.fn() as jest.MockedFunction<UpdateMock>;
 const userUpdateManyMock = jest.fn() as jest.MockedFunction<UpdateManyMock>;
 const transactionMock = {
   account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
-  allowedUser: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
   portfolioAccount: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
@@ -131,9 +130,6 @@ describe('account deletion repository', () => {
           profileId: 'profile-1',
         },
       },
-    });
-    expect(transactionMock.allowedUser.deleteMany).toHaveBeenCalledWith({
-      where: { email: 'owner@example.com' },
     });
     expect(userUpdateMock).toHaveBeenCalledWith({
       where: { id: 'user-1' },

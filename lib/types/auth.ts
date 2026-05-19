@@ -26,16 +26,3 @@ export type ProfileSummary = {
   taxCapitalLossCarryforwardAmount: string | null;
   taxCapitalLossCarryforwardTaxYear: number | null;
 };
-
-export type AllowlistEntry = {
-  id: string;
-  email: string;
-  note: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-export type AllowlistEntryIdentifier = {
-  id: string;
-  email: string;
-};

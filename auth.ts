@@ -17,46 +17,6 @@ import type { UserRole } from '@/lib/types/auth';
 const serverEnv = getServerEnv();
 
 const authPolicyDependencies = {
-  async findAllowedUserByEmail(email: string) {
-    const normalizedEmail = normalizeEmail(email);
-
-    if (!normalizedEmail) {
-      return null;
-    }
-
-    return prisma.allowedUser.findUnique({
-      where: { email: normalizedEmail },
-      select: { id: true },
-    });
-  },
-  async findAuthUserByEmail(email: string) {
-    const normalizedEmail = normalizeEmail(email);
-
-    if (!normalizedEmail) {
-      return null;
-    }
-
-    return prisma.user.findFirst({
-      where: {
-        deletedAt: null,
-        email: normalizedEmail,
-      },
-      select: { id: true },
-    });
-  },
-  async upsertAllowedUserByEmail(email: string, note: string) {
-    const normalizedEmail = normalizeEmail(email);
-
-    if (!normalizedEmail) {
-      return;
-    }
-
-    await prisma.allowedUser.upsert({
-      where: { email: normalizedEmail },
-      create: { email: normalizedEmail, note },
-      update: { note },
-    });
-  },
   async updateUserRoleByEmail(email: string, role: UserRole) {
     const normalizedEmail = normalizeEmail(email);
 
@@ -93,7 +53,7 @@ const authConfig = {
       clientSecret: serverEnv.AUTH_GOOGLE_SECRET,
     }),
   ],
-  callbacks: createAuthCallbacks(authPolicyDependencies, authPolicyOptions),
+  callbacks: createAuthCallbacks(),
   events: createAuthEvents(authPolicyDependencies, authPolicyOptions),
 } satisfies NextAuthConfig;
 

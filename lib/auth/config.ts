@@ -6,13 +6,10 @@
  */
 
 import {
-  type FindAllowedUserByEmail,
-  type FindAuthUserByEmail,
-  getAllowlistedSignInResult,
+  getPublicSignInResult,
   syncBootstrapAdminRole,
-  type UpsertAllowedUserByEmail,
   type UpdateUserRoleByEmail,
-} from '@/lib/auth/allowlist';
+} from '@/lib/auth/sign-in-policy';
 
 /**
  * Minimal function contracts the auth policy needs. Keeping these narrow makes
@@ -20,9 +17,6 @@ import {
  * generated Prisma client everywhere.
  */
 type AuthPolicyDependencies = {
-  findAllowedUserByEmail: FindAllowedUserByEmail;
-  findAuthUserByEmail: FindAuthUserByEmail;
-  upsertAllowedUserByEmail?: UpsertAllowedUserByEmail;
   updateUserRoleByEmail?: UpdateUserRoleByEmail;
 };
 
@@ -35,26 +29,17 @@ type AuthPolicyOptions = {
 };
 
 /**
- * Returns the auth callbacks that gate sign-in before Auth.js persists any
- * user/session data. Keeping this as a plain function lets integration tests
- * exercise the exact policy without importing the NextAuth runtime wrapper.
+ * Returns the auth callbacks that validate provider sign-in before Auth.js
+ * persists any user/session data. Keeping this as a plain function lets
+ * integration tests exercise the exact policy without importing the NextAuth
+ * runtime wrapper.
  *
- * @param dependencies Narrow persistence contracts used by the sign-in policy.
- * @param options Optional overrides for bootstrap-admin tests and setup flows.
  * @returns The Auth.js callback handlers used before persistence.
  */
-export function createAuthCallbacks(
-  dependencies: AuthPolicyDependencies,
-  options: AuthPolicyOptions = {},
-) {
+export function createAuthCallbacks() {
   return {
     async signIn({ user }: { user: { email?: string | null } }) {
-      return getAllowlistedSignInResult(
-        dependencies.findAllowedUserByEmail,
-        dependencies.findAuthUserByEmail,
-        user.email,
-        options.adminEmail,
-      );
+      return getPublicSignInResult(user.email);
     },
   };
 }
@@ -76,7 +61,6 @@ export function createAuthEvents(
     async signIn({ user }: { user: { email?: string | null } }) {
       await syncBootstrapAdminRole(
         dependencies.updateUserRoleByEmail,
-        dependencies.upsertAllowedUserByEmail,
         user.email,
         options.adminEmail,
       );

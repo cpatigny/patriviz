@@ -117,7 +117,6 @@ export async function consumeSensitiveAuthByUserId(userId: string) {
  * @returns Success when the active user was found and deleted.
  */
 export async function deleteUserAccount(input: DeleteUserAccountInput) {
-  const normalizedEmail = normalizeEmail(input.email);
   const deletedAt = new Date();
 
   const result = await prisma.$transaction(async (transaction) => {
@@ -172,12 +171,6 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
       transaction,
       user.profileId,
     );
-
-    if (normalizedEmail) {
-      await transaction.allowedUser.deleteMany({
-        where: { email: normalizedEmail },
-      });
-    }
 
     await transaction.user.update({
       where: { id: user.id },

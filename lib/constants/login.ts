@@ -5,9 +5,8 @@
 
 export const LOGIN_COPY = {
   accessDenied:
-    'Ce compte Google n’est pas encore autorisé à accéder à Patriviz.',
-  accessModel:
-    'Connexion Google réservée aux comptes approuvés et aux rôles internes.',
+    'La connexion Google n’a pas pu être validée. Réessayez avec un compte Google actif.',
+  accessModel: 'Connexion Google ouverte à tous les utilisateurs.',
   accounts:
     'PEA, assurance-vie, CTO et crypto réunis dans une lecture patrimoniale unique.',
   consent: 'Aucune carte bancaire n’est demandée pour essayer Patriviz.',

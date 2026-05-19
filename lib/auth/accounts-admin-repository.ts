@@ -3,18 +3,8 @@
  * surface.
  */
 
-import { isBootstrapAdminEmail } from '@/lib/auth/allowlist';
 import { prisma } from '@/lib/prisma';
 import type { ProfileSummary, UserRole } from '@/lib/types/auth';
-
-export const ACCOUNT_ACCESS_STATES = {
-  allowlisted: 'allowlisted',
-  bootstrap: 'bootstrap',
-  removed: 'removed',
-} as const;
-
-type AccountAccessState =
-  (typeof ACCOUNT_ACCESS_STATES)[keyof typeof ACCOUNT_ACCESS_STATES];
 
 type AdminAccountRecord = {
   id: string;
@@ -35,7 +25,6 @@ type AdminAccountRecord = {
 };
 
 export type AdminAccountEntry = {
-  accessState: AccountAccessState;
   id: string;
   email: string | null;
   name: string | null;
@@ -57,7 +46,7 @@ export type AdminAccountPageInput = {
 
 /**
  * Returns one page of persisted login identities with their linked Profile
- * owner and current allowlist status.
+ * owner.
  *
  * @param input Requested page and page size.
  * @returns Admin-facing account rows and pagination metadata.
@@ -98,25 +87,10 @@ export async function listAdminAccountPage(
     skip: (currentPage - 1) * pageSize,
     take: pageSize,
   });
-  const userEmails = users.flatMap((user) => (user.email ? [user.email] : []));
-  const allowlistedEmails =
-    userEmails.length > 0
-      ? await prisma.allowedUser.findMany({
-          select: {
-            email: true,
-          },
-          where: {
-            email: { in: userEmails },
-          },
-        })
-      : [];
-  const allowlistedEmailSet = new Set(
-    allowlistedEmails.map(({ email }) => email),
-  );
 
   return {
     currentPage,
-    items: users.map((user) => mapAdminAccountEntry(user, allowlistedEmailSet)),
+    items: users.map(mapAdminAccountEntry),
     pageCount,
     totalCount,
   };
@@ -124,58 +98,44 @@ export async function listAdminAccountPage(
 
 /**
  * Returns persisted login identities with their linked Profile owner and
- * current allowlist status.
+ * account metadata.
  *
  * @returns Admin-facing account rows enriched with their current access state.
  */
 export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
-  const [users, allowlistedEmails] = await Promise.all([
-    prisma.user.findMany({
-      orderBy: [{ role: 'asc' }, { email: 'asc' }],
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        role: true,
-        profile: {
-          select: {
-            id: true,
-            displayName: true,
-            taxCapitalLossCarryforwards: {
-              orderBy: { taxYear: 'asc' },
-              select: {
-                amount: true,
-                notes: true,
-                taxYear: true,
-              },
+  const users = await prisma.user.findMany({
+    orderBy: [{ role: 'asc' }, { email: 'asc' }],
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      profile: {
+        select: {
+          id: true,
+          displayName: true,
+          taxCapitalLossCarryforwards: {
+            orderBy: { taxYear: 'asc' },
+            select: {
+              amount: true,
+              notes: true,
+              taxYear: true,
             },
-            taxCapitalLossCarryforwardAmount: true,
-            taxCapitalLossCarryforwardTaxYear: true,
-            taxHouseholdStatus: true,
-            taxMarginalIncomeRate: true,
           },
+          taxCapitalLossCarryforwardAmount: true,
+          taxCapitalLossCarryforwardTaxYear: true,
+          taxHouseholdStatus: true,
+          taxMarginalIncomeRate: true,
         },
       },
-    }),
-    prisma.allowedUser.findMany({
-      select: {
-        email: true,
-      },
-    }),
-  ]);
-  const allowlistedEmailSet = new Set(
-    allowlistedEmails.map(({ email }) => email),
-  );
+    },
+  });
 
-  return users.map((user) => mapAdminAccountEntry(user, allowlistedEmailSet));
+  return users.map(mapAdminAccountEntry);
 }
 
-function mapAdminAccountEntry(
-  user: AdminAccountRecord,
-  allowlistedEmailSet: Set<string>,
-): AdminAccountEntry {
+function mapAdminAccountEntry(user: AdminAccountRecord): AdminAccountEntry {
   return {
-    accessState: resolveAccessState(user.email, allowlistedEmailSet),
     email: user.email,
     id: user.id,
     name: user.name,
@@ -192,28 +152,4 @@ function mapAdminAccountEntry(
     },
     role: user.role,
   };
-}
-
-/**
- * Resolves the allowlist access state shown in the admin accounts table for
- * one persisted login identity.
- *
- * @param email Persisted login email for the current row.
- * @param allowlistedEmailSet Preloaded allowlisted email set used to avoid one
- * query per row.
- * @returns The admin-facing access state label for the row.
- */
-function resolveAccessState(
-  email: string | null,
-  allowlistedEmailSet: Set<string>,
-): AccountAccessState {
-  if (email && allowlistedEmailSet.has(email)) {
-    return ACCOUNT_ACCESS_STATES.allowlisted;
-  }
-
-  if (isBootstrapAdminEmail(email)) {
-    return ACCOUNT_ACCESS_STATES.bootstrap;
-  }
-
-  return ACCOUNT_ACCESS_STATES.removed;
 }

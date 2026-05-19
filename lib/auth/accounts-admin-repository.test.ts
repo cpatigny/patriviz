@@ -2,14 +2,9 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const userCountMock = jest.fn<() => Promise<number>>();
 const userFindManyMock = jest.fn<(input: unknown) => Promise<unknown[]>>();
-const allowedUserFindManyMock =
-  jest.fn<(input: unknown) => Promise<Array<{ email: string }>>>();
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
-    allowedUser: {
-      findMany: allowedUserFindManyMock,
-    },
     user: {
       count: userCountMock,
       findMany: userFindManyMock,
@@ -25,10 +20,9 @@ describe('listAdminAccountPage', () => {
       createUserRecord('user-1', 'owner@example.com'),
       createUserRecord('user-2', 'viewer@example.com'),
     ]);
-    allowedUserFindManyMock.mockResolvedValue([{ email: 'owner@example.com' }]);
   });
 
-  it('loads only the requested user page and matching allowlist rows', async () => {
+  it('loads only the requested user page', async () => {
     const { listAdminAccountPage } =
       await import('./accounts-admin-repository');
 
@@ -43,12 +37,6 @@ describe('listAdminAccountPage', () => {
         take: 20,
       }),
     );
-    expect(allowedUserFindManyMock).toHaveBeenCalledWith({
-      select: { email: true },
-      where: {
-        email: { in: ['owner@example.com', 'viewer@example.com'] },
-      },
-    });
     expect(result).toMatchObject({
       currentPage: 2,
       pageCount: 2,
@@ -56,11 +44,9 @@ describe('listAdminAccountPage', () => {
     });
     expect(result.items).toEqual([
       expect.objectContaining({
-        accessState: 'allowlisted',
         email: 'owner@example.com',
       }),
       expect.objectContaining({
-        accessState: 'removed',
         email: 'viewer@example.com',
       }),
     ]);

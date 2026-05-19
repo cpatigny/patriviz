@@ -1,5 +1,5 @@
 /**
- * @fileoverview Shared email normalization helpers for auth and allowlist
+ * @fileoverview Shared email normalization helpers for auth policy code.
  * flows.
  */
 

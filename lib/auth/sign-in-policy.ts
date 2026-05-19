@@ -1,25 +1,10 @@
-import { USER_ROLES } from '@/lib/constants/auth';
 import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
 import { normalizeEmail } from '@/lib/auth/email';
+import { USER_ROLES } from '@/lib/constants/auth';
 import type { UserRole } from '@/lib/types/auth';
 
-const DEFAULT_USER_ROLE = USER_ROLES.user;
 const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
-
-/**
- * Minimal read contract needed to decide whether an email may continue the
- * sign-in flow.
- */
-export type FindAllowedUserByEmail = (
-  email: string,
-) => Promise<{ id: string } | null>;
-
-/**
- * Minimal read contract used to keep the bootstrap-admin bypass one-time.
- */
-export type FindAuthUserByEmail = (
-  email: string,
-) => Promise<{ id: string } | null>;
+const DEFAULT_USER_ROLE = USER_ROLES.user;
 
 /**
  * Additional write contract used only after persistence, when the bootstrap
@@ -31,20 +16,8 @@ export type UpdateUserRoleByEmail = (
 ) => Promise<number | void>;
 
 /**
- * Additional write contract used to seed the bootstrap admin into the
- * allowlist after its first successful sign-in.
- */
-export type UpsertAllowedUserByEmail = (
-  email: string,
-  note: string,
-) => Promise<void>;
-
-const BOOTSTRAP_ADMIN_ALLOWLIST_NOTE = 'Administrateur initial';
-
-/**
  * Returns true when the incoming email matches the bootstrap admin address from
- * configuration. This path exists only to let the first owner into a locked
- * down app without a manual database edit.
+ * configuration.
  *
  * @param email Candidate sign-in email.
  * @param adminEmail Bootstrap admin email configured for the app.
@@ -66,38 +39,20 @@ export function isBootstrapAdminEmail(
 
 /**
  * Decides whether a Google account is allowed to continue the sign-in flow.
- * The bootstrap admin email bypasses the allowlist only before its first User
- * row exists; every other account must already exist in AllowedUser.
+ * Patriviz is public, so any OAuth account with a normalized email can sign in.
  *
- * @param findAllowedUserByEmail Read contract used to check allowlist
- * persistence.
  * @param email Candidate sign-in email.
- * @param adminEmail Bootstrap admin email configured for the app.
- * @returns `true` when access is allowed, otherwise the shared access-denied
- * redirect target.
+ * @returns `true` when the provider returned an email, otherwise the shared
+ * access-denied redirect target.
  */
-export async function getAllowlistedSignInResult(
-  findAllowedUserByEmail: FindAllowedUserByEmail,
-  findAuthUserByEmail: FindAuthUserByEmail,
-  email?: string | null,
-  adminEmail = process.env.ADMIN_EMAIL,
-) {
+export function getPublicSignInResult(email?: string | null) {
   const normalizedEmail = normalizeEmail(email);
 
   if (!normalizedEmail) {
     return ACCESS_DENIED_REDIRECT;
   }
 
-  if (
-    isBootstrapAdminEmail(normalizedEmail, adminEmail) &&
-    !(await findAuthUserByEmail(normalizedEmail))
-  ) {
-    return true;
-  }
-
-  const allowedUser = await findAllowedUserByEmail(normalizedEmail);
-
-  return allowedUser ? true : ACCESS_DENIED_REDIRECT;
+  return true;
 }
 
 /**
@@ -113,7 +68,6 @@ export async function getAllowlistedSignInResult(
  */
 export async function syncBootstrapAdminRole(
   updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,
-  upsertAllowedUserByEmail: UpsertAllowedUserByEmail | undefined,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
 ) {
@@ -128,10 +82,6 @@ export async function syncBootstrapAdminRole(
   }
 
   await updateUserRoleByEmail(normalizedEmail, DEFAULT_ADMIN_ROLE);
-  await upsertAllowedUserByEmail?.(
-    normalizedEmail,
-    BOOTSTRAP_ADMIN_ALLOWLIST_NOTE,
-  );
 
   return true;
 }

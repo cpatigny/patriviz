@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+import { LOGIN_COPY } from '@/lib/constants/login';
 
 import HomePage from './page';
 
@@ -36,10 +37,6 @@ describe('HomePage', () => {
       }),
     );
 
-    expect(
-      screen.getByText(
-        'Ce compte Google n’est pas encore autorisé à accéder à Patriviz.',
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
   });
 });

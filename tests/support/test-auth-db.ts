@@ -1,8 +1,8 @@
 /**
  * @fileoverview Database helpers for auth integration and Playwright tests.
  *
- * This file seeds allowlist entries, users, and sessions in the isolated test
- * database so auth policy and route protection can be exercised end to end.
+ * This file seeds users and sessions in the isolated test database so auth
+ * policy and route protection can be exercised end to end.
  */
 
 import '../../scripts/load-test-env.mjs';
@@ -39,11 +39,7 @@ import {
   parseLifeInsuranceTaxImportCsv,
 } from '../../lib/portfolio/tax/imports/portfolio-tax-import-csv';
 import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/tax/imports/crypto-tax-import-validation';
-import type {
-  AllowlistEntry,
-  AllowlistEntryIdentifier,
-  UserRole,
-} from '../../lib/types/auth';
+import type { UserRole } from '../../lib/types/auth';
 import type {
   PortfolioAccountKind,
   PortfolioPerContributionDeductibility,
@@ -101,79 +97,7 @@ export async function resetTestAuthState() {
   await pool.query('DELETE FROM "Session"');
   await pool.query('DELETE FROM "Account"');
   await pool.query('DELETE FROM "User"');
-  await pool.query('DELETE FROM "AllowedUser"');
   await pool.query('DELETE FROM "Profile"');
-}
-
-/**
- * Inserts an email into the allowlist table used by the sign-in policy.
- */
-export async function seedAllowedUser(email: string, note?: string) {
-  const normalizedEmail = normalizeTestEmail(email);
-  const result = await pool.query(
-    `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
-     VALUES ($1, $2, $3, NOW(), NOW())
-     RETURNING "id", "email", "note"`,
-    [randomUUID(), normalizedEmail, note ?? null],
-  );
-
-  return result.rows[0] as { id: string; email: string; note: string | null };
-}
-
-/**
- * Returns the minimal repository contract the allowlist admin mutation helpers
- * expect for reading and mutating entries.
- */
-export function createAllowlistAdminDb() {
-  return {
-    async createAllowlistEntry(input: { email: string; note: string | null }) {
-      const result = await pool.query(
-        `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, NOW(), NOW())
-         RETURNING "id", "email", "note", "createdAt", "updatedAt"`,
-        [randomUUID(), input.email, input.note],
-      );
-
-      return result.rows[0] as AllowlistEntry;
-    },
-    async deleteAllowlistEntryById(id: string) {
-      const result = await pool.query(
-        `DELETE FROM "AllowedUser"
-         WHERE "id" = $1
-         RETURNING "id", "email"`,
-        [id],
-      );
-
-      return result.rows[0] as AllowlistEntryIdentifier;
-    },
-    async findAllowlistEntryByEmail(email: string) {
-      const result = await pool.query(
-        `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
-        [email],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return { id: result.rows[0].id as string };
-    },
-    async findAllowlistEntryById(id: string) {
-      const result = await pool.query(
-        `SELECT "id", "email" FROM "AllowedUser" WHERE "id" = $1 LIMIT 1`,
-        [id],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return {
-        id: result.rows[0].id as string,
-        email: result.rows[0].email as string,
-      };
-    },
-  };
 }
 
 /**
@@ -1904,41 +1828,8 @@ export async function seedPortfolioValuationSnapshot(input: {
 /**
  * Returns the minimal function contracts the auth policy factories expect.
  */
-export function createAllowlistReader() {
+export function createAuthPolicyTestDb() {
   return {
-    async findAllowedUserByEmail(email: string) {
-      const result = await pool.query(
-        `SELECT "id" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
-        [email],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return { id: result.rows[0].id as string };
-    },
-    async findAuthUserByEmail(email: string) {
-      const result = await pool.query(
-        `SELECT "id" FROM "User" WHERE "email" = $1 AND "deletedAt" IS NULL LIMIT 1`,
-        [email],
-      );
-
-      if (!result.rows[0]) {
-        return null;
-      }
-
-      return { id: result.rows[0].id as string };
-    },
-    async upsertAllowedUserByEmail(email: string, note: string) {
-      await pool.query(
-        `INSERT INTO "AllowedUser" ("id", "email", "note", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, NOW(), NOW())
-         ON CONFLICT ("email")
-         DO UPDATE SET "note" = EXCLUDED."note", "updatedAt" = NOW()`,
-        [randomUUID(), email, note],
-      );
-    },
     async updateUserRoleByEmail(email: string, role: UserRole) {
       const result = await pool.query(
         `UPDATE "User" SET "role" = $2 WHERE "email" = $1 AND "deletedAt" IS NULL`,
@@ -1971,30 +1862,6 @@ export async function countUsersByEmail(email: string) {
   );
 
   return result.rows[0]?.count ?? 0;
-}
-
-/**
- * Counts allowlist entries for a given email.
- */
-export async function countAllowedUsersByEmail(email: string) {
-  const result = await pool.query(
-    `SELECT COUNT(*)::int AS "count" FROM "AllowedUser" WHERE "email" = $1`,
-    [normalizeTestEmail(email)],
-  );
-
-  return result.rows[0]?.count ?? 0;
-}
-
-/**
- * Reads the stored note for an allowlist entry.
- */
-export async function getAllowedUserNoteByEmail(email: string) {
-  const result = await pool.query(
-    `SELECT "note" FROM "AllowedUser" WHERE "email" = $1 LIMIT 1`,
-    [normalizeTestEmail(email)],
-  );
-
-  return (result.rows[0]?.note as string | null | undefined) ?? null;
 }
 
 /**

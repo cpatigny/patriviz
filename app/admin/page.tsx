@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Activity, LockKeyhole, UsersRound } from 'lucide-react';
+import { Activity, UsersRound } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
@@ -39,14 +39,6 @@ export default async function AdminPage() {
     },
     {
       description:
-        'Ajoutez ou retirez des adresses autorisées à se connecter à Patriviz.',
-      href: APP_ROUTES.adminAllowlist,
-      icon: LockKeyhole,
-      label: 'Accès',
-      title: 'Gérer les accès autorisés',
-    },
-    {
-      description:
         'Contrôlez la disponibilité applicative, la configuration serveur et la connexion base de données.',
       href: APP_ROUTES.adminOps,
       icon: Activity,
@@ -61,10 +53,10 @@ export default async function AdminPage() {
         <AdminPageHeader
           eyebrow="Administration"
           title="Centre d’administration"
-          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les comptes enregistrés et la liste des accès autorisés."
+          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les comptes enregistrés et la santé de production."
         />
 
-        <section className="grid gap-4 lg:grid-cols-3">
+        <section className="grid gap-4 md:grid-cols-2">
           {adminEntries.map(
             ({ description, href, icon: Icon, label, title }) => (
               <Card
