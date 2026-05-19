@@ -132,7 +132,7 @@ describe('updateProfileDisplayNameAction', () => {
       ),
     ).resolves.toMatchObject({
       displayNameError: null,
-      message: 'Nom d’affichage mis à jour.',
+      message: 'Nom dans Patriviz mis à jour.',
       status: 'success',
     });
     expect(updateProfileDisplayNameMock).toHaveBeenCalledWith({

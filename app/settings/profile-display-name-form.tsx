@@ -58,7 +58,7 @@ export function ProfileDisplayNameForm({
 
       <div className="space-y-2">
         <FormFieldLabel htmlFor="profile-display-name" optional>
-          Nom d’affichage
+          Nom dans Patriviz
         </FormFieldLabel>
         <Input
           id="profile-display-name"

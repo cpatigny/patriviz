@@ -65,7 +65,7 @@ export default async function SettingsPage() {
   const displayName = currentProfile.profile.displayName ?? user.name;
   const identityCards: SettingsIdentityCard[] = [
     {
-      description: 'Nom affiché dans l’application.',
+      description: 'Nom utilisé dans Patriviz.',
       icon: UserRound,
       label: 'Nom',
       value: displayName ?? 'Non renseigné',
@@ -172,7 +172,7 @@ export default async function SettingsPage() {
               <div className="space-y-3">
                 <CardLabel>Profil</CardLabel>
                 <div className="space-y-2">
-                  <CardTitle size="xl">Nom d’affichage</CardTitle>
+                  <CardTitle size="xl">Nom dans Patriviz</CardTitle>
                   <CardDescription className="max-w-2xl">
                     Choisissez le nom affiché dans Patriviz sans modifier votre
                     compte Google.

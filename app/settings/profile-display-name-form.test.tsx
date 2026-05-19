@@ -6,7 +6,7 @@ import type { ProfileDisplayNameFormState } from './actions';
 const updateProfileDisplayNameActionMock = jest.fn(
   async (): Promise<ProfileDisplayNameFormState> => ({
     displayNameError: null,
-    message: 'Nom d’affichage mis à jour.',
+    message: 'Nom dans Patriviz mis à jour.',
     status: 'success',
   }),
 );
@@ -28,7 +28,7 @@ describe('ProfileDisplayNameForm', () => {
     );
 
     expect(
-      screen.getByRole('textbox', { name: /Nom d’affichage/i }),
+      screen.getByRole('textbox', { name: /Nom dans Patriviz/i }),
     ).toHaveValue('Alice');
     expect(screen.getByPlaceholderText('Google Owner')).toBeVisible();
     expect(
@@ -45,7 +45,7 @@ describe('ProfileDisplayNameForm', () => {
     );
 
     fireEvent.change(
-      screen.getByRole('textbox', { name: /Nom d’affichage/i }),
+      screen.getByRole('textbox', { name: /Nom dans Patriviz/i }),
       {
         target: { value: 'Alice Martin' },
       },

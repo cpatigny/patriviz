@@ -88,8 +88,8 @@ export async function updateProfileDisplayNameAction(
   return actionSuccessState({
     displayNameError: null,
     message: parsedFormData.data.displayName
-      ? 'Nom d’affichage mis à jour.'
-      : 'Nom d’affichage personnalisé supprimé.',
+      ? 'Nom dans Patriviz mis à jour.'
+      : 'Nom dans Patriviz personnalisé supprimé.',
   });
 }
 
