@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import {
   AlertTriangle,
   ArrowLeft,
+  Download,
   Mail,
   ShieldCheck,
   UserRound,
@@ -214,6 +215,27 @@ export default async function SettingsPage() {
               </div>
             </Card>
           ) : null}
+
+          <Card className="px-6 py-6">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <CardLabel>Données</CardLabel>
+                <CardTitle size="lg">Exporter mes données</CardTitle>
+                <CardDescription>
+                  Téléchargez une archive JSON contenant les informations de
+                  votre compte, vos paramètres fiscaux et les données de
+                  portefeuille saisies dans Patriviz.
+                </CardDescription>
+              </div>
+              <ActionLink
+                href={APP_ROUTES.settingsDataExport}
+                iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
+                download
+              >
+                Télécharger mes données
+              </ActionLink>
+            </div>
+          </Card>
 
           <Card
             id="zone-sensible"
