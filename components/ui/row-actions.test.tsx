@@ -40,6 +40,7 @@ describe('row action primitives', () => {
     });
 
     expect(editButton.className).toContain('bg-muted');
+    expect(editButton.className).toContain('cursor-pointer');
     expect(deleteButton.className).toContain('bg-app-danger-surface');
     expect(buyButton.className).toContain('bg-emerald-500/10');
 

@@ -69,7 +69,7 @@ export function InlineRowActionButton({
     <button
       type="button"
       className={cn(
-        'inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 [&_svg]:h-3.5 [&_svg]:w-3.5',
+        'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 [&_svg]:h-3.5 [&_svg]:w-3.5',
         inlineButtonVariants[variant],
         className,
       )}

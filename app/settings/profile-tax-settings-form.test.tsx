@@ -30,9 +30,18 @@ describe('ProfileTaxSettingsForm', () => {
 
     expect(screen.getByText('Foyer fiscal')).toBeVisible();
     expect(screen.getByText('Taux marginal d’imposition')).toBeVisible();
+    expect(
+      screen.getByText(/pertes déjà déclarées sur vos ventes de titres/i),
+    ).toBeVisible();
     expect(screen.getAllByLabelText('Montant')).toHaveLength(2);
-    expect(screen.getAllByLabelText('Montant')[0]).toHaveValue('300.00');
-    expect(screen.getAllByLabelText('Année')[1]).toHaveValue('2025');
+    expect(screen.getAllByLabelText('Montant')[0]).toHaveValue(300);
+    expect(screen.getAllByLabelText('Année')[1]).toHaveValue(2025);
+    expect(screen.getAllByRole('spinbutton', { name: 'Montant' })).toHaveLength(
+      2,
+    );
+    expect(screen.getAllByRole('spinbutton', { name: 'Année' })).toHaveLength(
+      2,
+    );
     expect(
       screen.getByRole('button', { name: 'Ajouter une année' }),
     ).toBeVisible();
@@ -52,9 +61,33 @@ describe('ProfileTaxSettingsForm', () => {
       />,
     );
 
+    expect(
+      screen.queryByRole('button', {
+        name: 'Supprimer cette année de moins-value reportable',
+      }),
+    ).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une année' }));
 
     expect(screen.getAllByLabelText('Montant')).toHaveLength(2);
     expect(screen.getAllByLabelText('Année')).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', {
+        name: 'Supprimer cette année de moins-value reportable',
+      }),
+    ).toHaveLength(2);
+
+    const deleteButtons = screen.getAllByRole('button', {
+      name: 'Supprimer cette année de moins-value reportable',
+    });
+
+    fireEvent.click(deleteButtons[0]!);
+
+    expect(screen.getAllByLabelText('Montant')).toHaveLength(1);
+    expect(
+      screen.queryByRole('button', {
+        name: 'Supprimer cette année de moins-value reportable',
+      }),
+    ).not.toBeInTheDocument();
   });
 });

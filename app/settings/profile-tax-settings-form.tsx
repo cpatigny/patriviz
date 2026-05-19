@@ -9,9 +9,11 @@ import {
 import { Plus, Save, Trash2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { InlineRowActionButton } from '@/components/ui/row-actions';
 import {
   Select,
   SelectContent,
@@ -41,6 +43,7 @@ const INITIAL_PROFILE_TAX_SETTINGS_FORM_STATE: ProfileTaxSettingsFormState = {
   taxHouseholdStatusError: null,
   taxMarginalIncomeRateError: null,
 };
+const CURRENT_TAX_YEAR = new Date().getFullYear();
 
 type CapitalLossCarryforwardRow = {
   amount: string;
@@ -206,20 +209,33 @@ export function ProfileTaxSettingsForm({
 
       <div className="space-y-3">
         <FormFieldLabel>Moins-values mobilières reportables</FormFieldLabel>
-        <div className="space-y-3">
+        <p className="text-sm leading-6 text-muted-foreground">
+          Renseignez ici les pertes déjà déclarées sur vos ventes de titres
+          imposables, par exemple sur un CTO. Patriviz les utilise uniquement
+          pour estimer la part taxable de futures plus-values CTO. Laissez vide
+          si vous n’avez pas de moins-value reportable connue.
+        </p>
+        <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(7rem,0.45fr)_2.5rem] gap-3 border-b border-border px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground sm:grid">
+            <span>Montant reportable</span>
+            <span>Année fiscale</span>
+            <span className="sr-only">Action</span>
+          </div>
           {taxCapitalLossCarryforwardRows.map((row, index) => (
             <div
               key={row.id}
-              className="grid gap-3 rounded-lg border border-border bg-muted/40 p-3 sm:grid-cols-[1fr_1fr_auto]"
+              className="relative grid gap-3 border-b border-border/70 px-4 py-4 pr-14 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(6.5rem,0.45fr)_2.5rem] sm:items-start sm:pr-4"
             >
               <div className="space-y-2">
-                <FormFieldLabel htmlFor={`${row.id}-amount`}>
+                <FormFieldLabel
+                  htmlFor={`${row.id}-amount`}
+                  className="sm:sr-only"
+                >
                   Montant
                 </FormFieldLabel>
-                <Input
+                <CurrencyInput
                   id={`${row.id}-amount`}
                   name="taxCapitalLossCarryforwardAmounts"
-                  inputMode="decimal"
                   value={row.amount}
                   onChange={(event) =>
                     updateCapitalLossCarryforwardRow(
@@ -228,7 +244,9 @@ export function ProfileTaxSettingsForm({
                       { amount: event.target.value },
                     )
                   }
-                  placeholder="0,00"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
                   aria-describedby="taxCapitalLossCarryforwardAmount-help taxCapitalLossCarryforwardAmount-error"
                   aria-invalid={Boolean(
                     state.taxCapitalLossCarryforwardAmountError,
@@ -237,13 +255,20 @@ export function ProfileTaxSettingsForm({
                 />
               </div>
               <div className="space-y-2">
-                <FormFieldLabel htmlFor={`${row.id}-tax-year`}>
+                <FormFieldLabel
+                  htmlFor={`${row.id}-tax-year`}
+                  className="sm:sr-only"
+                >
                   Année
                 </FormFieldLabel>
                 <Input
                   id={`${row.id}-tax-year`}
                   name="taxCapitalLossCarryforwardTaxYears"
+                  type="number"
                   inputMode="numeric"
+                  min="2000"
+                  max={CURRENT_TAX_YEAR}
+                  step="1"
                   value={row.taxYear}
                   onChange={(event) =>
                     updateCapitalLossCarryforwardRow(
@@ -260,24 +285,24 @@ export function ProfileTaxSettingsForm({
                   disabled={pending}
                 />
               </div>
-              <ActionButton
-                type="button"
-                variant="subtle"
-                iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
-                className="self-end"
-                disabled={
-                  pending || taxCapitalLossCarryforwardRows.length === 1
-                }
-                onClick={() =>
-                  setTaxCapitalLossCarryforwardRows((currentRows) =>
-                    currentRows.filter(
-                      (currentRow) => currentRow.id !== row.id,
-                    ),
-                  )
-                }
-              >
-                Supprimer
-              </ActionButton>
+              {taxCapitalLossCarryforwardRows.length > 1 ? (
+                <InlineRowActionButton
+                  label="Supprimer cette année de moins-value reportable"
+                  tooltip="Supprimer"
+                  variant="negative"
+                  className="absolute top-4 right-4 sm:static sm:mt-1.5"
+                  disabled={pending}
+                  onClick={() =>
+                    setTaxCapitalLossCarryforwardRows((currentRows) =>
+                      currentRows.filter(
+                        (currentRow) => currentRow.id !== row.id,
+                      ),
+                    )
+                  }
+                >
+                  <Trash2 aria-hidden="true" />
+                </InlineRowActionButton>
+              ) : null}
               {index === 0 ? (
                 <>
                   <input
@@ -294,6 +319,25 @@ export function ProfileTaxSettingsForm({
               ) : null}
             </div>
           ))}
+          <div className="border-t border-border bg-card/40 px-4 py-3">
+            <ActionButton
+              type="button"
+              variant="surface"
+              size="compact"
+              iconStart={<Plus aria-hidden="true" className="h-4 w-4" />}
+              disabled={pending}
+              onClick={() =>
+                setTaxCapitalLossCarryforwardRows((currentRows) => [
+                  ...currentRows,
+                  createEmptyCapitalLossCarryforwardRow(
+                    `capital-loss-carryforward-new-${currentRows.length}`,
+                  ),
+                ])
+              }
+            >
+              Ajouter une année
+            </ActionButton>
+          </div>
         </div>
         <p
           id="taxCapitalLossCarryforwardAmount-help"
@@ -311,22 +355,6 @@ export function ProfileTaxSettingsForm({
             {state.taxCapitalLossCarryforwardAmountError}
           </p>
         ) : null}
-        <ActionButton
-          type="button"
-          variant="surface"
-          iconStart={<Plus aria-hidden="true" className="h-4 w-4" />}
-          disabled={pending}
-          onClick={() =>
-            setTaxCapitalLossCarryforwardRows((currentRows) => [
-              ...currentRows,
-              createEmptyCapitalLossCarryforwardRow(
-                `capital-loss-carryforward-new-${currentRows.length}`,
-              ),
-            ])
-          }
-        >
-          Ajouter une année
-        </ActionButton>
         <p
           id="taxCapitalLossCarryforwardTaxYear-help"
           className="text-sm text-muted-foreground"
