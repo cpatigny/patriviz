@@ -1,20 +1,117 @@
-import {
-  AppLoadingCardGrid,
-  AppLoadingHeader,
-  AppLoadingShell,
-} from '@/components/app/app-loading-skeleton';
+import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
+import { Card, CardHeader } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * Loading state for the settings route while session-backed data is resolved.
  */
 export default function SettingsLoading() {
   return (
-    <AppLoadingShell>
-      <AppLoadingHeader eyebrowWidth="w-24" titleWidth="w-72" action />
-      <section className="flex max-w-4xl flex-col gap-4">
-        <AppLoadingCardGrid count={1} columnsClassName="" />
-        <AppLoadingCardGrid count={1} columnsClassName="" />
+    <AppLoadingShell pageClassName="max-w-4xl">
+      <header className="border-b border-border pb-6">
+        <div className="max-w-3xl space-y-4">
+          <Skeleton className="h-9 w-48 rounded-xl" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-24 rounded-full" />
+            <Skeleton className="h-10 w-36 rounded-full" />
+          </div>
+          <div className="max-w-2xl space-y-2">
+            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-4 w-4/5 rounded-full" />
+          </div>
+        </div>
+      </header>
+
+      <section className="flex flex-col gap-4">
+        <SettingsIdentityCardLoading />
+        <SettingsFormCardLoading />
+        <SettingsSensitiveCardLoading />
       </section>
     </AppLoadingShell>
+  );
+}
+
+function SettingsIdentityCardLoading() {
+  return (
+    <Card>
+      <CardHeader layout="split" className="border-b border-border px-6 py-6">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-64 max-w-full rounded-full" />
+            <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+            <Skeleton className="h-4 w-72 max-w-full rounded-full" />
+          </div>
+        </div>
+      </CardHeader>
+
+      <div className="grid gap-0 divide-y divide-border">
+        {Array.from({ length: 3 }, (_, index) => (
+          <article
+            key={index}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
+              <div className="min-w-0 space-y-2">
+                <Skeleton className="h-4 w-24 rounded-full" />
+                <Skeleton className="h-4 w-56 max-w-full rounded-full" />
+              </div>
+            </div>
+            <Skeleton className="h-4 w-36 rounded-full" />
+          </article>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function SettingsFormCardLoading() {
+  return (
+    <Card>
+      <CardHeader layout="split" className="border-b border-border px-6 py-6">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-24 rounded-full" />
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-56 max-w-full rounded-full" />
+            <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+            <Skeleton className="h-4 w-80 max-w-full rounded-full" />
+          </div>
+        </div>
+      </CardHeader>
+
+      <div className="grid gap-4 px-6 py-6 sm:grid-cols-2">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="space-y-2">
+            <Skeleton className="h-4 w-40 rounded-full" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
+        ))}
+        <Skeleton className="h-11 w-40 rounded-xl sm:col-start-2 sm:justify-self-end" />
+      </div>
+    </Card>
+  );
+}
+
+function SettingsSensitiveCardLoading() {
+  return (
+    <Card className="border-red-500/50 bg-card px-6 py-6">
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-5 w-40 rounded-full" />
+          <Skeleton className="h-4 w-72 max-w-full rounded-full" />
+        </div>
+        <div className="rounded-[1.25rem] border border-red-500/35 bg-red-950/10 p-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-48 rounded-full" />
+              <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+              <Skeleton className="h-4 w-64 max-w-full rounded-full" />
+            </div>
+            <Skeleton className="h-10 w-32 rounded-xl" />
+          </div>
+        </div>
+      </div>
+    </Card>
   );
 }
