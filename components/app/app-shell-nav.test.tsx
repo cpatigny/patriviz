@@ -5,6 +5,7 @@ import {
   APP_NAVIGATION_ITEMS,
   APP_SHELL_COPY,
 } from '@/lib/constants/navigation';
+import { USER_ROLES } from '@/lib/constants/auth';
 
 import { AppShellNav } from './app-shell-nav';
 
@@ -27,6 +28,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName="Owner"
@@ -49,6 +51,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName="Owner"
@@ -68,6 +71,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName="Owner"
@@ -90,6 +94,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="all"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName="Owner"
@@ -112,6 +117,7 @@ describe('AppShellNav', () => {
         isAdmin
         mode="mobile"
         items={APP_NAVIGATION_ITEMS}
+        role={USER_ROLES.owner}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="admin@example.com"
         userName="Admin Owner"
@@ -128,7 +134,7 @@ describe('AppShellNav', () => {
     ).toBeVisible();
     expect(screen.getByText('Admin Owner')).toBeVisible();
     expect(screen.getByText('admin@example.com')).toBeVisible();
-    expect(screen.getByText('Administrateur')).toBeVisible();
+    expect(screen.getByText('Propriétaire')).toBeVisible();
 
     expect(
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
@@ -146,6 +152,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="mobile"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName={null}
@@ -168,6 +175,7 @@ describe('AppShellNav', () => {
         isAdmin={false}
         mode="mobile"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
         signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
         userEmail="owner@example.com"
         userName="Owner"

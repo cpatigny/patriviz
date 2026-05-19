@@ -9,6 +9,10 @@ type AuthErrorPageProps = {
 };
 
 function resolveAuthErrorContent(errorCode?: string) {
+  if (errorCode === AUTH_ERROR_CODES.accountBanned) {
+    return AUTH_ERROR_CONTENT[AUTH_ERROR_CODES.accountBanned];
+  }
+
   if (errorCode === AUTH_ERROR_CODES.configuration) {
     return AUTH_ERROR_CONTENT[AUTH_ERROR_CODES.configuration];
   }

@@ -10,6 +10,7 @@ import { createProfiledAuthAdapter } from '@/lib/auth/adapter';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
 import { normalizeEmail } from '@/lib/auth/email';
 import { getServerEnv } from '@/lib/config/server-env';
+import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
@@ -17,6 +18,34 @@ import type { UserRole } from '@/lib/types/auth';
 const serverEnv = getServerEnv();
 
 const authPolicyDependencies = {
+  async hasActiveOwner(excludingEmail: string) {
+    const ownerCount = await prisma.user.count({
+      where: {
+        deletedAt: null,
+        email: { not: excludingEmail },
+        role: USER_ROLES.owner,
+      },
+    });
+
+    return ownerCount > 0;
+  },
+  async isUserBannedByEmail(email: string) {
+    const normalizedEmail = normalizeEmail(email);
+
+    if (!normalizedEmail) {
+      return false;
+    }
+
+    const bannedUserCount = await prisma.user.count({
+      where: {
+        deletedAt: null,
+        email: normalizedEmail,
+        status: USER_STATUSES.banned,
+      },
+    });
+
+    return bannedUserCount > 0;
+  },
   async updateUserRoleByEmail(email: string, role: UserRole) {
     const normalizedEmail = normalizeEmail(email);
 
@@ -53,7 +82,7 @@ const authConfig = {
       clientSecret: serverEnv.AUTH_GOOGLE_SECRET,
     }),
   ],
-  callbacks: createAuthCallbacks(),
+  callbacks: createAuthCallbacks(authPolicyDependencies),
   events: createAuthEvents(authPolicyDependencies, authPolicyOptions),
 } satisfies NextAuthConfig;
 

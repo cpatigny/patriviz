@@ -3,9 +3,10 @@
  * tests.
  */
 
-import type { USER_ROLES } from '@/lib/constants/auth';
+import type { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
+export type UserStatus = (typeof USER_STATUSES)[keyof typeof USER_STATUSES];
 
 export type ProfileSummary = {
   displayName: string | null;

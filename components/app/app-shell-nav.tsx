@@ -27,6 +27,8 @@ import {
   type AppNavigationItem,
 } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
+import type { UserRole } from '@/lib/types/auth';
 import { cn } from '@/lib/utils';
 
 const navItemIcons = {
@@ -39,6 +41,7 @@ type AppShellNavProps = {
   isAdmin: boolean;
   mode?: 'all' | 'desktop' | 'mobile';
   items: readonly AppNavigationItem[];
+  role: UserRole;
   signOutButton: ReactNode;
   userEmail: string;
   userName: string | null;
@@ -83,11 +86,16 @@ function AppShellMobileMenu({
   isAdmin,
   items,
   pathname,
+  role,
   signOutButton,
   userEmail,
   userName,
 }: AppShellNavProps & { pathname: string | null }) {
   const [open, setOpen] = useState(false);
+  const adminRoleLabel =
+    role === USER_ROLES.owner
+      ? USER_ROLE_LABELS[USER_ROLES.owner]
+      : USER_ROLE_LABELS[USER_ROLES.admin];
 
   return (
     <div className="md:hidden">
@@ -150,7 +158,7 @@ function AppShellMobileMenu({
                   <div className="pt-3">
                     <Badge variant="surface">
                       <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-                      Administrateur
+                      {adminRoleLabel}
                     </Badge>
                   </div>
                 ) : null}

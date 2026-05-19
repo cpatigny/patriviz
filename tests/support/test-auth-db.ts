@@ -16,7 +16,7 @@ import type {
   TaxHouseholdStatus,
   TaxMarginalIncomeRate,
 } from '../../lib/auth/profile-tax-settings';
-import { USER_ROLES } from '../../lib/constants/auth';
+import { USER_ROLES, USER_STATUSES } from '../../lib/constants/auth';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_TAX_IMPORT_KINDS,
@@ -39,7 +39,7 @@ import {
   parseLifeInsuranceTaxImportCsv,
 } from '../../lib/portfolio/tax/imports/portfolio-tax-import-csv';
 import { getCryptoDisposalImportValidationError } from '../../lib/portfolio/tax/imports/crypto-tax-import-validation';
-import type { UserRole } from '../../lib/types/auth';
+import type { UserRole, UserStatus } from '../../lib/types/auth';
 import type {
   PortfolioAccountKind,
   PortfolioPerContributionDeductibility,
@@ -986,6 +986,7 @@ export async function seedAuthenticatedSession(input: {
   lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
+  status?: UserStatus;
 }) {
   const user = await seedUser(input);
   const sessionToken = randomUUID();
@@ -1013,6 +1014,7 @@ export async function seedUser(input: {
   lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
+  status?: UserStatus;
 }) {
   const email = normalizeTestEmail(input.email);
   const profileId = randomUUID();
@@ -1025,16 +1027,19 @@ export async function seedUser(input: {
   );
 
   const userResult = await pool.query(
-    `INSERT INTO "User" ("id", "profileId", "email", "name", "role", "lastSensitiveAuthAt", "deletedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING "id", "profileId", "email", "name", "role"`,
+    `INSERT INTO "User" ("id", "profileId", "email", "name", "role", "status", "lastSensitiveAuthAt", "deletedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING "id", "profileId", "email", "name", "role", "status"`,
     [
       userId,
       profileId,
       email,
       input.name ?? null,
       input.role ?? USER_ROLES.user,
-      input.lastSensitiveAuthAt ?? null,
+      input.status ?? USER_STATUSES.active,
+      input.lastSensitiveAuthAt
+        ? formatTestTimestampWithoutTimeZone(input.lastSensitiveAuthAt)
+        : null,
       input.deletedAt ?? null,
     ],
   );
@@ -1045,7 +1050,12 @@ export async function seedUser(input: {
     email: string;
     name: string | null;
     role: UserRole;
+    status: UserStatus;
   };
+}
+
+function formatTestTimestampWithoutTimeZone(value: Date) {
+  return value.toISOString().replace('T', ' ').replace('Z', '');
 }
 
 /**
@@ -1830,6 +1840,17 @@ export async function seedPortfolioValuationSnapshot(input: {
  */
 export function createAuthPolicyTestDb() {
   return {
+    async hasActiveOwner(excludingEmail: string) {
+      const result = await pool.query(
+        `SELECT EXISTS(
+          SELECT 1 FROM "User"
+          WHERE "role" = $1 AND "email" <> $2 AND "deletedAt" IS NULL
+        ) AS "exists"`,
+        [USER_ROLES.owner, excludingEmail],
+      );
+
+      return Boolean(result.rows[0]?.exists);
+    },
     async updateUserRoleByEmail(email: string, role: UserRole) {
       const result = await pool.query(
         `UPDATE "User" SET "role" = $2 WHERE "email" = $1 AND "deletedAt" IS NULL`,
@@ -1837,6 +1858,17 @@ export function createAuthPolicyTestDb() {
       );
 
       return result.rowCount ?? 0;
+    },
+    async isUserBannedByEmail(email: string) {
+      const result = await pool.query(
+        `SELECT EXISTS(
+          SELECT 1 FROM "User"
+          WHERE "email" = $1 AND "status" = $2 AND "deletedAt" IS NULL
+        ) AS "exists"`,
+        [email, USER_STATUSES.banned],
+      );
+
+      return Boolean(result.rows[0]?.exists);
     },
     async markSensitiveAuthCompletedByEmail(email: string) {
       const result = await pool.query(
@@ -1874,6 +1906,18 @@ export async function getUserRoleByEmail(email: string) {
   );
 
   return (result.rows[0]?.role as string | undefined) ?? null;
+}
+
+/**
+ * Reads the stored status for a user after admin account actions mutate it.
+ */
+export async function getUserStatusByEmail(email: string) {
+  const result = await pool.query(
+    `SELECT "status" FROM "User" WHERE "email" = $1 LIMIT 1`,
+    [normalizeTestEmail(email)],
+  );
+
+  return (result.rows[0]?.status as string | undefined) ?? null;
 }
 
 /**

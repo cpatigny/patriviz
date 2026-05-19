@@ -12,11 +12,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import type { UserRole } from '@/lib/types/auth';
 
 type AppUserMenuProps = {
   isAdmin: boolean;
+  role: UserRole;
   signOutButton: ReactNode;
   userEmail: string;
   userName: string | null;
@@ -27,10 +30,16 @@ type AppUserMenuProps = {
  */
 export function AppUserMenu({
   isAdmin,
+  role,
   signOutButton,
   userEmail,
   userName,
 }: AppUserMenuProps) {
+  const adminRoleLabel =
+    role === USER_ROLES.owner
+      ? USER_ROLE_LABELS[USER_ROLES.owner]
+      : USER_ROLE_LABELS[USER_ROLES.admin];
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -59,7 +68,7 @@ export function AppUserMenu({
             <div className="mt-3">
               <Badge variant="surface">
                 <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
-                Administrateur
+                {adminRoleLabel}
               </Badge>
             </div>
           ) : null}

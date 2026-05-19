@@ -1,9 +1,11 @@
-import { ACCESS_DENIED_REDIRECT } from '@/lib/constants/routes';
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '@/lib/constants/routes';
 import { normalizeEmail } from '@/lib/auth/email';
 import { USER_ROLES } from '@/lib/constants/auth';
 import type { UserRole } from '@/lib/types/auth';
 
 const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
+const DEFAULT_OWNER_ROLE = USER_ROLES.owner;
 const DEFAULT_USER_ROLE = USER_ROLES.user;
 
 /**
@@ -14,6 +16,18 @@ export type UpdateUserRoleByEmail = (
   email: string,
   role: UserRole,
 ) => Promise<number | void>;
+
+/**
+ * Read contract used by the bootstrap flow to avoid creating multiple owners
+ * when ADMIN_EMAIL changes after the first production owner exists.
+ */
+export type HasActiveOwner = (excludingEmail: string) => Promise<boolean>;
+
+/**
+ * Read contract used before persistence to reject accounts blocked by an
+ * administrator.
+ */
+export type IsUserBannedByEmail = (email: string) => Promise<boolean>;
 
 /**
  * Returns true when the incoming email matches the bootstrap admin address from
@@ -56,9 +70,40 @@ export function getPublicSignInResult(email?: string | null) {
 }
 
 /**
- * Promotes the persisted User row to ADMIN after the bootstrap admin has
- * successfully signed in. This runs after Auth.js has created the user, so it
- * only updates existing records and does not participate in access checks.
+ * Decides whether a public Google account can sign in, including the persisted
+ * ban policy when the user already exists.
+ *
+ * @param isUserBannedByEmail Optional persistence callback for ban lookups.
+ * @param email Candidate sign-in email.
+ * @returns `true` when the sign-in may continue, otherwise a redirect target.
+ */
+export async function resolvePublicSignInResult(
+  isUserBannedByEmail: IsUserBannedByEmail | undefined,
+  email?: string | null,
+) {
+  const publicResult = getPublicSignInResult(email);
+
+  if (publicResult !== true) {
+    return publicResult;
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail || !isUserBannedByEmail) {
+    return true;
+  }
+
+  if (await isUserBannedByEmail(normalizedEmail)) {
+    return `${APP_ROUTES.authError}?error=${AUTH_ERROR_CODES.accountBanned}`;
+  }
+
+  return true;
+}
+
+/**
+ * Promotes the persisted User row after the bootstrap admin has successfully
+ * signed in. This runs after Auth.js has created the user, so it only updates
+ * existing records and does not participate in access checks.
  *
  * @param updateUserRoleByEmail Optional persistence callback able to promote a
  * stored user role.
@@ -70,6 +115,7 @@ export async function syncBootstrapAdminRole(
   updateUserRoleByEmail: UpdateUserRoleByEmail | undefined,
   email?: string | null,
   adminEmail = process.env.ADMIN_EMAIL,
+  hasActiveOwner?: HasActiveOwner,
 ) {
   const normalizedEmail = normalizeEmail(email);
 
@@ -81,10 +127,22 @@ export async function syncBootstrapAdminRole(
     return false;
   }
 
-  await updateUserRoleByEmail(normalizedEmail, DEFAULT_ADMIN_ROLE);
+  const ownerExists = hasActiveOwner
+    ? await hasActiveOwner(normalizedEmail)
+    : false;
+
+  await updateUserRoleByEmail(
+    normalizedEmail,
+    ownerExists ? DEFAULT_ADMIN_ROLE : DEFAULT_OWNER_ROLE,
+  );
 
   return true;
 }
 
-export { ACCESS_DENIED_REDIRECT, DEFAULT_ADMIN_ROLE, DEFAULT_USER_ROLE };
+export {
+  ACCESS_DENIED_REDIRECT,
+  DEFAULT_ADMIN_ROLE,
+  DEFAULT_OWNER_ROLE,
+  DEFAULT_USER_ROLE,
+};
 export { normalizeEmail };

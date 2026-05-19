@@ -318,10 +318,11 @@ describe('deleteCurrentAccountAction', () => {
   it('starts Google reauthentication with a one-time deletion challenge', async () => {
     requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
     signInMock.mockImplementation(async () => undefined as never);
+    const formData = new FormData();
 
     const { requestAccountDeletionReauthAction } = await import('./actions');
 
-    await requestAccountDeletionReauthAction();
+    await requestAccountDeletionReauthAction(formData);
 
     expect(cookieSetMock).toHaveBeenCalledWith(
       'patriviz.account-deletion-reauth',
@@ -349,6 +350,24 @@ describe('deleteCurrentAccountAction', () => {
         login_hint: 'owner@example.com',
         prompt: 'login',
       },
+    );
+  });
+
+  it('keeps the requested deletion dialog return marker through reauthentication', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    signInMock.mockImplementation(async () => undefined as never);
+    const formData = new FormData();
+    formData.set('sensitiveAction', 'settings:delete-account');
+
+    const { requestAccountDeletionReauthAction } = await import('./actions');
+
+    await requestAccountDeletionReauthAction(formData);
+
+    const redirectTo = signInMock.mock.calls[0]?.[1]?.redirectTo;
+    const callbackUrl = new URL(`http://localhost${redirectTo}`);
+
+    expect(callbackUrl.searchParams.get('sensitiveAction')).toBe(
+      'settings:delete-account',
     );
   });
 

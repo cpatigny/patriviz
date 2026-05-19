@@ -1,13 +1,35 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-const userCountMock = jest.fn<() => Promise<number>>();
+import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
+
+const userCountMock = jest.fn<(input?: unknown) => Promise<number>>();
 const userFindManyMock = jest.fn<(input: unknown) => Promise<unknown[]>>();
+const userFindFirstMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const userUpdateMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const sessionDeleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const transactionMock = jest.fn<
+  (
+    callback: (transaction: {
+      session: {
+        deleteMany: typeof sessionDeleteManyMock;
+      };
+      user: {
+        count: typeof userCountMock;
+        findFirst: typeof userFindFirstMock;
+        update: typeof userUpdateMock;
+      };
+    }) => Promise<unknown>,
+  ) => Promise<unknown>
+>();
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    $transaction: transactionMock,
     user: {
       count: userCountMock,
+      findFirst: userFindFirstMock,
       findMany: userFindManyMock,
+      update: userUpdateMock,
     },
   },
 }));
@@ -15,11 +37,25 @@ jest.mock('@/lib/prisma', () => ({
 describe('listAdminAccountPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    userCountMock.mockResolvedValue(21);
+    userCountMock.mockImplementation(async (input?: unknown) =>
+      JSON.stringify(input).includes('"ADMIN"') ? 1 : 21,
+    );
     userFindManyMock.mockResolvedValue([
       createUserRecord('user-1', 'owner@example.com'),
       createUserRecord('user-2', 'viewer@example.com'),
     ]);
+    transactionMock.mockImplementation(async (callback) =>
+      callback({
+        user: {
+          count: userCountMock,
+          findFirst: userFindFirstMock,
+          update: userUpdateMock,
+        },
+        session: {
+          deleteMany: sessionDeleteManyMock,
+        },
+      }),
+    );
   });
 
   it('loads only the requested user page', async () => {
@@ -35,9 +71,11 @@ describe('listAdminAccountPage', () => {
       expect.objectContaining({
         skip: 20,
         take: 20,
+        where: { deletedAt: null },
       }),
     );
     expect(result).toMatchObject({
+      adminCount: 1,
       currentPage: 2,
       pageCount: 2,
       totalCount: 21,
@@ -50,6 +88,28 @@ describe('listAdminAccountPage', () => {
         email: 'viewer@example.com',
       }),
     ]);
+  });
+
+  it('applies role and search filters to paginated user lists', async () => {
+    const { listAdminAccountPage } =
+      await import('./accounts-admin-repository');
+
+    await listAdminAccountPage({
+      currentPage: 1,
+      pageSize: 20,
+      query: 'owner',
+      role: USER_ROLES.admin,
+    });
+
+    expect(userFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.any(Array),
+          deletedAt: null,
+          role: { in: [USER_ROLES.admin, USER_ROLES.owner] },
+        }),
+      }),
+    );
   });
 
   it('clamps requested pages past the end before querying', async () => {
@@ -70,6 +130,424 @@ describe('listAdminAccountPage', () => {
   });
 });
 
+describe('updateAdminAccountRole', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    transactionMock.mockImplementation(async (callback) =>
+      callback({
+        user: {
+          count: userCountMock,
+          findFirst: userFindFirstMock,
+          update: userUpdateMock,
+        },
+        session: {
+          deleteMany: sessionDeleteManyMock,
+        },
+      }),
+    );
+    userCountMock.mockResolvedValue(1);
+  });
+
+  it('promotes an active user to admin', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      role: USER_ROLES.user,
+    });
+    const { updateAdminAccountRole } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'user-1',
+        role: USER_ROLES.admin,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(userUpdateMock).toHaveBeenCalledWith({
+      where: { id: 'user-2' },
+      data: { role: USER_ROLES.admin },
+    });
+  });
+
+  it('rejects role changes from non-owner admins', async () => {
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.admin,
+        currentUserId: 'admin-user',
+        role: USER_ROLES.admin,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.forbidden,
+      ok: false,
+    });
+    expect(userFindFirstMock).not.toHaveBeenCalled();
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects demoting yourself from admin', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'user-1',
+      role: USER_ROLES.admin,
+    });
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'user-1',
+        role: USER_ROLES.user,
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.selfDemotion,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects demoting the last admin', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'user-2',
+      role: USER_ROLES.admin,
+    });
+    userCountMock.mockResolvedValue(0);
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'user-1',
+        role: USER_ROLES.user,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.lastAdmin,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects demoting the configured owner account', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'owner-user',
+      role: USER_ROLES.admin,
+    });
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'other-admin',
+        ownerEmail: 'OWNER@example.com',
+        role: USER_ROLES.user,
+        userId: 'owner-user',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.ownerDemotion,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects demoting a persisted owner role even if ADMIN_EMAIL changed', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'original-owner@example.com',
+      id: 'owner-user',
+      role: USER_ROLES.owner,
+    });
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'other-admin',
+        ownerEmail: 'new-admin@example.com',
+        role: USER_ROLES.user,
+        userId: 'owner-user',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.ownerDemotion,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing users', async () => {
+    userFindFirstMock.mockResolvedValue(null);
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'CONFIRMER',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'user-1',
+        role: USER_ROLES.admin,
+        userId: 'missing-user',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.notFound,
+      ok: false,
+    });
+  });
+
+  it('rejects role changes when confirmation does not match the target', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      role: USER_ROLES.user,
+    });
+    const { updateAdminAccountRole, UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountRole({
+        confirmation: 'wrong@example.com',
+        currentUserRole: USER_ROLES.owner,
+        currentUserId: 'user-1',
+        role: USER_ROLES.admin,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS.confirmationMismatch,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('updateAdminAccountStatus', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    transactionMock.mockImplementation(async (callback) =>
+      callback({
+        session: {
+          deleteMany: sessionDeleteManyMock,
+        },
+        user: {
+          count: userCountMock,
+          findFirst: userFindFirstMock,
+          update: userUpdateMock,
+        },
+      }),
+    );
+  });
+
+  it('bans a regular user and clears existing sessions', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      role: USER_ROLES.user,
+      status: USER_STATUSES.active,
+    });
+    const { updateAdminAccountStatus } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountStatus({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        status: USER_STATUSES.banned,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(userUpdateMock).toHaveBeenCalledWith({
+      where: { id: 'user-2' },
+      data: { status: USER_STATUSES.banned },
+    });
+    expect(sessionDeleteManyMock).toHaveBeenCalledWith({
+      where: { userId: 'user-2' },
+    });
+  });
+
+  it('rejects banning yourself', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'admin@example.com',
+      id: 'admin-user',
+      role: USER_ROLES.admin,
+      status: USER_STATUSES.active,
+    });
+    const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountStatus({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        status: USER_STATUSES.banned,
+        userId: 'admin-user',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.selfBan,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects banning privileged accounts before demotion', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'other-admin@example.com',
+      id: 'other-admin',
+      role: USER_ROLES.admin,
+      status: USER_STATUSES.active,
+    });
+    const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountStatus({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        status: USER_STATUSES.banned,
+        userId: 'other-admin',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.protectedUser,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('forceSignOutAdminAccount', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    transactionMock.mockImplementation(async (callback) =>
+      callback({
+        session: {
+          deleteMany: sessionDeleteManyMock,
+        },
+        user: {
+          count: userCountMock,
+          findFirst: userFindFirstMock,
+          update: userUpdateMock,
+        },
+      }),
+    );
+  });
+
+  it('deletes persisted sessions for a regular user', async () => {
+    userFindFirstMock.mockResolvedValue({
+      id: 'user-2',
+      role: USER_ROLES.user,
+    });
+    const { forceSignOutAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      forceSignOutAdminAccount({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.admin,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(sessionDeleteManyMock).toHaveBeenCalledWith({
+      where: { userId: 'user-2' },
+    });
+  });
+
+  it('rejects force sign-out for the current admin session owner', async () => {
+    userFindFirstMock.mockResolvedValue({
+      id: 'admin-user',
+      role: USER_ROLES.admin,
+    });
+    const { forceSignOutAdminAccount, FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      forceSignOutAdminAccount({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.admin,
+        userId: 'admin-user',
+      }),
+    ).resolves.toEqual({
+      code: FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS.selfSignOut,
+      ok: false,
+    });
+    expect(sessionDeleteManyMock).not.toHaveBeenCalled();
+  });
+
+  it('allows only the owner to force sign-out another admin', async () => {
+    userFindFirstMock.mockResolvedValue({
+      id: 'other-admin',
+      role: USER_ROLES.admin,
+    });
+    const { forceSignOutAdminAccount, FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      forceSignOutAdminAccount({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.admin,
+        userId: 'other-admin',
+      }),
+    ).resolves.toEqual({
+      code: FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS.forbidden,
+      ok: false,
+    });
+    expect(sessionDeleteManyMock).not.toHaveBeenCalled();
+
+    await expect(
+      forceSignOutAdminAccount({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'owner-user',
+        currentUserRole: USER_ROLES.owner,
+        userId: 'other-admin',
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(sessionDeleteManyMock).toHaveBeenCalledWith({
+      where: { userId: 'other-admin' },
+    });
+  });
+
+  it('rejects force sign-out for an owner account', async () => {
+    userFindFirstMock.mockResolvedValue({
+      id: 'owner-user',
+      role: USER_ROLES.owner,
+    });
+    const { forceSignOutAdminAccount, FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      forceSignOutAdminAccount({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.owner,
+        userId: 'owner-user',
+      }),
+    ).resolves.toEqual({
+      code: FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS.forbidden,
+      ok: false,
+    });
+    expect(sessionDeleteManyMock).not.toHaveBeenCalled();
+  });
+});
+
 function createUserRecord(id: string, email: string) {
   return {
     email,
@@ -84,6 +562,7 @@ function createUserRecord(id: string, email: string) {
       taxHouseholdStatus: null,
       taxMarginalIncomeRate: null,
     },
-    role: 'USER',
+    role: USER_ROLES.user,
+    status: USER_STATUSES.active,
   };
 }

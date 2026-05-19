@@ -13,6 +13,7 @@ export const APP_ROUTES = {
   dashboard: '/dashboard',
   accounts: '/accounts',
   accountDeletionReauthCallback: '/settings/account-deletion/verified',
+  adminSensitiveAuthCallback: '/admin/sensitive-auth/verified',
   settingsDataExport: '/settings/export',
   adminAccounts: '/admin/accounts',
   adminOps: '/admin/ops',

@@ -28,6 +28,7 @@ import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { normalizeSensitiveActionReturnValue } from '@/lib/constants/sensitive-actions';
 
 import { AccountDeletionSection } from './account-deletion-section';
 import { ProfileDisplayNameForm } from './profile-display-name-form';
@@ -48,14 +49,28 @@ export const metadata: Metadata = {
   },
 };
 
+type SettingsPageProps = {
+  searchParams?: Promise<{
+    sensitiveAction?: string | string[];
+  }>;
+};
+
 /**
  * Renders user-facing account and session settings for the authenticated user.
  */
-export default async function SettingsPage() {
-  const [user, currentProfile] = await Promise.all([
+export default async function SettingsPage({
+  searchParams = Promise.resolve({}),
+}: SettingsPageProps) {
+  const [{ sensitiveAction }, user, currentProfile] = await Promise.all([
+    searchParams,
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
   ]);
+  const requestedSensitiveAction = normalizeSensitiveActionReturnValue(
+    Array.isArray(sensitiveAction)
+      ? (sensitiveAction[0] ?? null)
+      : (sensitiveAction ?? null),
+  );
   const accountDeletionReadiness = await findAccountDeletionReadinessByUserId(
     currentProfile.userId,
   );
@@ -290,6 +305,7 @@ export default async function SettingsPage() {
                     ? accountDeletionReauthExpiresAt.toISOString()
                     : null
                 }
+                requestedSensitiveAction={requestedSensitiveAction}
               />
             </div>
           </Card>

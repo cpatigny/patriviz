@@ -8,11 +8,13 @@ import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
   DEFAULT_ADMIN_ROLE,
+  DEFAULT_OWNER_ROLE,
   DEFAULT_USER_ROLE,
   getPublicSignInResult,
   syncBootstrapAdminRole,
 } from '@/lib/auth/sign-in-policy';
 import { createAuthCallbacks, createAuthEvents } from '@/lib/auth/config';
+import { USER_STATUSES } from '@/lib/constants/auth';
 
 import {
   createAuthPolicyTestDb,
@@ -26,7 +28,8 @@ import {
 
 describe('public auth integration', () => {
   const adminEmail = 'owner@example.com';
-  const callbacks = createAuthCallbacks();
+  const authPolicyTestDb = createAuthPolicyTestDb();
+  const callbacks = createAuthCallbacks(authPolicyTestDb);
   const events = createAuthEvents(createAuthPolicyTestDb(), { adminEmail });
 
   beforeEach(async () => {
@@ -42,7 +45,7 @@ describe('public auth integration', () => {
     expect(getPublicSignInResult('outsider@example.com')).toBe(true);
   });
 
-  it('allows the bootstrap admin email and promotes its User role to ADMIN', async () => {
+  it('allows the bootstrap admin email and promotes its User role to OWNER when no owner exists', async () => {
     expect(getPublicSignInResult(adminEmail)).toBe(true);
 
     await seedAuthenticatedSession({
@@ -58,7 +61,7 @@ describe('public auth integration', () => {
       ),
     ).resolves.toBe(true);
     await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
-      DEFAULT_ADMIN_ROLE,
+      DEFAULT_OWNER_ROLE,
     );
   });
 
@@ -75,8 +78,55 @@ describe('public auth integration', () => {
     ).resolves.toBe(true);
   });
 
-  it('auth config events.signIn promotes the bootstrap admin to ADMIN', async () => {
+  it('auth config signIn callback rejects banned users', async () => {
+    await seedUser({
+      email: 'banned@example.com',
+      name: 'Banned',
+      status: USER_STATUSES.banned,
+    });
+
+    await expect(
+      callbacks.signIn({
+        user: { email: 'banned@example.com' },
+      }),
+    ).resolves.toBe('/auth/error?error=AccountBanned');
+  });
+
+  it('auth config events.signIn promotes the first bootstrap admin to OWNER', async () => {
     await seedUser({ email: adminEmail, name: 'Owner' });
+
+    await events.signIn({
+      user: { email: adminEmail },
+    });
+
+    await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
+      DEFAULT_OWNER_ROLE,
+    );
+  });
+
+  it('auth config events.signIn keeps the existing bootstrap owner as OWNER on later logins', async () => {
+    await seedUser({
+      email: adminEmail,
+      name: 'Owner',
+      role: DEFAULT_OWNER_ROLE,
+    });
+
+    await events.signIn({
+      user: { email: adminEmail },
+    });
+
+    await expect(getUserRoleByEmail(adminEmail)).resolves.toBe(
+      DEFAULT_OWNER_ROLE,
+    );
+  });
+
+  it('auth config events.signIn does not create a second owner when ADMIN_EMAIL changes', async () => {
+    await seedUser({
+      email: 'existing-owner@example.com',
+      name: 'Owner',
+      role: DEFAULT_OWNER_ROLE,
+    });
+    await seedUser({ email: adminEmail, name: 'New Admin' });
 
     await events.signIn({
       user: { email: adminEmail },

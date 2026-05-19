@@ -1,0 +1,27 @@
+import { describe, expect, it } from '@jest/globals';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { USER_ROLES } from '@/lib/constants/auth';
+
+import { AppUserMenu } from './app-user-menu';
+
+describe('AppUserMenu', () => {
+  it('shows the owner role label for owner users', async () => {
+    render(
+      <AppUserMenu
+        isAdmin
+        role={USER_ROLES.owner}
+        signOutButton={<button type="button">Déconnexion</button>}
+        userEmail="owner@example.com"
+        userName="Owner"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ouvrir le menu utilisateur' }),
+    );
+
+    expect(screen.getByText('Propriétaire')).toBeInTheDocument();
+    expect(screen.queryByText('Administrateur')).not.toBeInTheDocument();
+  });
+});

@@ -11,6 +11,10 @@ import { verifyAccountDeletionReauthChallenge } from '@/lib/auth/account-deletio
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  normalizeSensitiveActionReturnValue,
+  SENSITIVE_ACTION_QUERY_PARAM,
+} from '@/lib/constants/sensitive-actions';
 
 const ACCOUNT_DELETION_REAUTH_TOKEN_PARAM = 'token';
 
@@ -23,18 +27,15 @@ const ACCOUNT_DELETION_REAUTH_TOKEN_PARAM = 'token';
 export async function GET(request: NextRequest) {
   const redirectUrl = new URL(APP_ROUTES.settings, request.url);
   redirectUrl.hash = 'zone-sensible';
-  const response = NextResponse.redirect(redirectUrl);
   const token = request.nextUrl.searchParams.get(
     ACCOUNT_DELETION_REAUTH_TOKEN_PARAM,
+  );
+  const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
+    request.nextUrl.searchParams.get(SENSITIVE_ACTION_QUERY_PARAM),
   );
   const challenge = request.cookies.get(
     ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE,
   )?.value;
-
-  response.cookies.set(ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE, '', {
-    maxAge: 0,
-    path: APP_ROUTES.settings,
-  });
 
   const currentProfile = await requireCurrentProfile();
   const validChallenge = verifyAccountDeletionReauthChallenge({
@@ -44,11 +45,23 @@ export async function GET(request: NextRequest) {
     token,
   });
 
-  if (!validChallenge) {
-    return response;
+  if (validChallenge) {
+    await markSensitiveAuthCompletedByEmail(currentProfile.email);
+
+    if (sensitiveActionReturnValue) {
+      redirectUrl.searchParams.set(
+        SENSITIVE_ACTION_QUERY_PARAM,
+        sensitiveActionReturnValue,
+      );
+    }
   }
 
-  await markSensitiveAuthCompletedByEmail(currentProfile.email);
+  const response = NextResponse.redirect(redirectUrl);
+
+  response.cookies.set(ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE, '', {
+    maxAge: 0,
+    path: APP_ROUTES.settings,
+  });
 
   return response;
 }

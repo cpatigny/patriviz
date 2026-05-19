@@ -1,9 +1,11 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 
-import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
+import { USER_ROLES, USER_STATUSES } from '../../lib/constants/auth';
 import { APP_ROUTES } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
 import {
+  getUserRoleByEmail,
+  getUserStatusByEmail,
   resetTestAuthState,
   seedAuthenticatedSession,
   seedUser,
@@ -19,7 +21,12 @@ test.beforeEach(async () => {
 
 async function signInWithSeededSession(
   context: BrowserContext,
-  input: { email: string; name?: string; role?: UserRole },
+  input: {
+    email: string;
+    lastSensitiveAuthAt?: Date | null;
+    name?: string;
+    role?: UserRole;
+  },
 ) {
   const seededSession = await seedAuthenticatedSession(input);
 
@@ -67,6 +74,7 @@ test('admins can access the accounts page and see linked profile status', async 
   });
   await signInWithSeededSession(context, {
     email: bootstrapAdminEmail,
+    lastSensitiveAuthAt: new Date(),
     name: 'Owner',
     role: USER_ROLES.admin,
   });
@@ -74,7 +82,7 @@ test('admins can access the accounts page and see linked profile status', async 
   await page.goto(APP_ROUTES.adminAccounts);
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Comptes connectés' }),
+    page.getByRole('heading', { level: 1, name: 'Utilisateurs' }),
   ).toBeVisible();
   await expect(
     page.getByRole('cell', { name: 'brother@example.com', exact: true }),
@@ -83,13 +91,129 @@ test('admins can access the accounts page and see linked profile status', async 
     page.getByRole('cell', { name: 'former@example.com', exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('row').filter({
-      has: page.getByRole('cell', {
-        name: 'brother@example.com',
-        exact: true,
-      }),
+    page.getByRole('heading', { level: 2, name: 'Utilisateurs' }),
+  ).toBeVisible();
+});
+
+test('owners can promote a regular user from the accounts page', async ({
+  context,
+  page,
+}) => {
+  await seedUser({
+    email: 'viewer@example.com',
+    name: 'Viewer',
+  });
+  await signInWithSeededSession(context, {
+    email: bootstrapAdminEmail,
+    lastSensitiveAuthAt: new Date(),
+    name: 'Owner',
+    role: USER_ROLES.owner,
+  });
+
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  const userRow = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'viewer@example.com',
+      exact: true,
     }),
-  ).toContainText(USER_ROLE_LABELS[USER_ROLES.user]);
+  });
+
+  await userRow.getByRole('button', { name: 'Rendre admin' }).click();
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Rendre cet utilisateur administrateur ?',
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Saisissez CONFIRMER').fill('CONFIRMER');
+  await dialog.getByRole('button', { name: 'Confirmer le rôle admin' }).click();
+
+  await expect
+    .poll(() => getUserRoleByEmail('viewer@example.com'))
+    .toBe(USER_ROLES.admin);
+});
+
+test('admins do not see role-management actions', async ({ context, page }) => {
+  await seedUser({
+    email: 'other-admin@example.com',
+    name: 'Other Admin',
+    role: USER_ROLES.admin,
+  });
+  await seedUser({
+    email: 'viewer@example.com',
+    name: 'Viewer',
+  });
+  await signInWithSeededSession(context, {
+    email: bootstrapAdminEmail,
+    lastSensitiveAuthAt: new Date(),
+    name: 'Admin',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  const userRow = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'viewer@example.com',
+      exact: true,
+    }),
+  });
+  const adminRow = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'other-admin@example.com',
+      exact: true,
+    }),
+  });
+  const row = adminRow;
+
+  await expect(
+    userRow.getByRole('button', { name: 'Rendre admin' }),
+  ).toHaveCount(0);
+  await expect(
+    adminRow.getByRole('button', { name: 'Rétrograder' }),
+  ).toHaveCount(0);
+  await expect(adminRow.getByRole('button', { name: 'Bannir' })).toHaveCount(0);
+  await expect(
+    row.getByText(
+      'Seul le propriétaire peut modifier les rôles administrateurs.',
+    ),
+  ).toBeVisible();
+});
+
+test('admins can ban a regular user from the accounts page', async ({
+  context,
+  page,
+}) => {
+  await seedUser({
+    email: 'viewer@example.com',
+    name: 'Viewer',
+  });
+  await signInWithSeededSession(context, {
+    email: bootstrapAdminEmail,
+    lastSensitiveAuthAt: new Date(),
+    name: 'Owner',
+    role: USER_ROLES.admin,
+  });
+
+  await page.goto(APP_ROUTES.adminAccounts);
+
+  const row = page.getByRole('row').filter({
+    has: page.getByRole('cell', {
+      name: 'viewer@example.com',
+      exact: true,
+    }),
+  });
+
+  await row.getByRole('button', { name: 'Bannir' }).click();
+  const dialog = page.getByRole('alertdialog', {
+    name: 'Bannir cet utilisateur ?',
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Saisissez CONFIRMER').fill('CONFIRMER');
+  await dialog.getByRole('button', { name: 'Bannir le compte' }).click();
+
+  await expect
+    .poll(() => getUserStatusByEmail('viewer@example.com'))
+    .toBe(USER_STATUSES.banned);
 });
 
 test('admins can inspect connected accounts on mobile without horizontal scrolling', async ({
@@ -110,7 +234,7 @@ test('admins can inspect connected accounts on mobile without horizontal scrolli
   await page.goto(APP_ROUTES.adminAccounts);
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Comptes connectés' }),
+    page.getByRole('heading', { level: 1, name: 'Utilisateurs' }),
   ).toBeVisible();
 
   const mobileAccount = page
@@ -119,7 +243,7 @@ test('admins can inspect connected accounts on mobile without horizontal scrolli
     .first();
 
   await expect(mobileAccount).toContainText('brother@example.com');
-  await expect(mobileAccount).toContainText(USER_ROLE_LABELS[USER_ROLES.user]);
+  await expect(mobileAccount).toContainText('Utilisateur');
   await mobileAccount
     .getByRole('button', { name: 'Détails du compte' })
     .click();

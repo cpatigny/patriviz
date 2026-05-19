@@ -9,6 +9,10 @@ describe('admin access helpers', () => {
     expect(isAdminRole(USER_ROLES.admin)).toBe(true);
   });
 
+  it('treats OWNER as an admin role', () => {
+    expect(isAdminRole(USER_ROLES.owner)).toBe(true);
+  });
+
   it('does not treat USER as an admin role', () => {
     expect(isAdminRole(USER_ROLES.user)).toBe(false);
   });

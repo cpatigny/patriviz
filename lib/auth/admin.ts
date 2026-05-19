@@ -16,7 +16,7 @@ export type AdminRoleReader = (email?: string | null) => Promise<string>;
  * @returns `true` when the role should be treated as administrative.
  */
 export function isAdminRole(role: string) {
-  return role === USER_ROLES.admin;
+  return role === USER_ROLES.admin || role === USER_ROLES.owner;
 }
 
 /**

@@ -6,7 +6,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import type { AccountDeletionSection as AccountDeletionSectionComponent } from './account-deletion-section';
 
@@ -28,7 +28,7 @@ describe('AccountDeletionSection', () => {
     jest.useRealTimers();
   });
 
-  it('returns to Google confirmation when the step-up window expires', () => {
+  it('returns to the verification step when the step-up window expires', () => {
     render(
       <AccountDeletionSection reauthExpiresAt="2026-05-18T12:00:01.000Z" />,
     );
@@ -42,11 +42,35 @@ describe('AccountDeletionSection', () => {
       jest.advanceTimersByTime(1000);
     });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+
     expect(
-      screen.getByRole('button', { name: 'Confirmer avec Google' }),
+      screen.getByRole('button', { name: 'Vérifier avec Google' }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Supprimer' }),
+      screen.getByRole('heading', { name: 'Vérification requise' }),
+    ).toBeVisible();
+  });
+
+  it('opens directly on deletion confirmation after returning from step-up auth', () => {
+    render(
+      <AccountDeletionSection
+        reauthExpiresAt="2026-05-18T12:05:00.000Z"
+        requestedSensitiveAction="settings:delete-account"
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Supprimer définitivement votre compte ?',
+      }),
+    ).toBeVisible();
+    expect(screen.getByPlaceholderText('SUPPRIMER')).toHaveAttribute(
+      'placeholder',
+      'SUPPRIMER',
+    );
+    expect(
+      screen.queryByRole('heading', { name: 'Vérification requise' }),
     ).not.toBeInTheDocument();
   });
 });

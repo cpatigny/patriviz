@@ -33,6 +33,7 @@ export function AppShell({ children, user }: AppShellProps) {
               isAdmin={user.isAdmin}
               mode="mobile"
               items={navigationItems}
+              role={user.role}
               signOutButton={
                 <SignOutButton
                   kind="minimal"
@@ -62,6 +63,7 @@ export function AppShell({ children, user }: AppShellProps) {
               isAdmin={user.isAdmin}
               mode="desktop"
               items={navigationItems}
+              role={user.role}
               signOutButton={
                 <SignOutButton
                   kind="minimal"
@@ -76,6 +78,7 @@ export function AppShell({ children, user }: AppShellProps) {
           <div className="ml-auto hidden items-center justify-end gap-3 md:flex">
             <AppUserMenu
               isAdmin={user.isAdmin}
+              role={user.role}
               signOutButton={<SignOutMenuItem />}
               userEmail={user.email}
               userName={user.name}

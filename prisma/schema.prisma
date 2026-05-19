@@ -13,6 +13,12 @@ datasource db {
 enum UserRole {
   USER
   ADMIN
+  OWNER
+}
+
+enum UserStatus {
+  ACTIVE
+  BANNED
 }
 
 enum PortfolioAccountKind {
@@ -202,6 +208,7 @@ model User {
   emailVerified       DateTime?
   image               String?
   role                UserRole  @default(USER)
+  status              UserStatus @default(ACTIVE)
   lastSensitiveAuthAt DateTime?
   deletedAt           DateTime?
   profile             Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)

@@ -1,0 +1,68 @@
+/**
+ * @fileoverview Shared identifiers for UI-only sensitive-action return state.
+ */
+
+export const SENSITIVE_ACTION_QUERY_PARAM = 'sensitiveAction';
+
+export const SETTINGS_ACCOUNT_DELETION_SENSITIVE_ACTION =
+  'settings:delete-account';
+
+const SENSITIVE_ACTION_RETURN_MAX_LENGTH = 160;
+const SENSITIVE_ACTION_RETURN_PATTERN = /^[A-Za-z0-9:_-]+$/;
+
+/**
+ * Builds the UI return marker for one admin role-management dialog.
+ *
+ * @param userId Persisted user id targeted by the role action.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserRoleSensitiveAction(userId: string) {
+  return `admin-user-role:${userId}`;
+}
+
+/**
+ * Builds the UI return marker for one admin status-management dialog.
+ *
+ * @param userId Persisted user id targeted by the status action.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserStatusSensitiveAction(userId: string) {
+  return `admin-user-status:${userId}`;
+}
+
+/**
+ * Builds the UI return marker for one admin force-sign-out dialog.
+ *
+ * @param userId Persisted user id targeted by the session action.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserForceSignOutSensitiveAction(userId: string) {
+  return `admin-user-sign-out:${userId}`;
+}
+
+/**
+ * Accepts only short, local sensitive-action markers before reflecting them in
+ * same-origin callback redirects.
+ *
+ * @param value Raw form value submitted before the OAuth redirect.
+ * @returns Normalized marker, or null when the value is not safe to reflect.
+ */
+export function normalizeSensitiveActionReturnValue(
+  value: FormDataEntryValue | null,
+) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmedValue = value.trim();
+
+  if (
+    !trimmedValue ||
+    trimmedValue.length > SENSITIVE_ACTION_RETURN_MAX_LENGTH ||
+    !SENSITIVE_ACTION_RETURN_PATTERN.test(trimmedValue)
+  ) {
+    return null;
+  }
+
+  return trimmedValue;
+}

@@ -3,8 +3,11 @@ import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
 const requireAuthenticatedAdminAppUserMock = jest.fn<() => Promise<unknown>>();
+const requireCurrentProfileMock = jest.fn<() => Promise<{ userId: string }>>();
 const listAdminAccountPageMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const findAccountDeletionReadinessByUserIdMock =
+  jest.fn<(userId: string) => Promise<{ lastSensitiveAuthAt: Date | null }>>();
 
 jest.mock('@/components/app/app-page', () => ({
   AppPage: ({ children }: { children: React.ReactNode }) => (
@@ -83,8 +86,59 @@ jest.mock('@/lib/auth/app-shell-runtime', () => ({
   requireAuthenticatedAdminAppUser: requireAuthenticatedAdminAppUserMock,
 }));
 
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
 jest.mock('@/lib/auth/accounts-admin-repository', () => ({
   listAdminAccountPage: listAdminAccountPageMock,
+}));
+
+jest.mock('@/lib/auth/account-deletion-repository', () => ({
+  findAccountDeletionReadinessByUserId:
+    findAccountDeletionReadinessByUserIdMock,
+}));
+
+jest.mock('./admin-user-role-form', () => ({
+  AdminUserRoleForm: ({ userId }: { userId: string }) => (
+    <form aria-label={`Gestion ${userId}`}>
+      <button type="submit">Modifier le rôle</button>
+    </form>
+  ),
+}));
+
+jest.mock('./admin-user-status-form', () => ({
+  AdminUserStatusForm: ({ userId }: { userId: string }) => (
+    <form aria-label={`Statut ${userId}`}>
+      <button type="submit">Modifier le statut</button>
+    </form>
+  ),
+}));
+
+jest.mock('./admin-user-force-sign-out-form', () => ({
+  AdminUserForceSignOutForm: ({ userId }: { userId: string }) => (
+    <form aria-label={`Déconnexion ${userId}`}>
+      <button type="submit">Déconnecter</button>
+    </form>
+  ),
+}));
+
+jest.mock('./actions', () => ({
+  requestAdminUserManagementReauthAction: jest.fn(),
+}));
+
+jest.mock('./admin-users-search-form', () => ({
+  AdminUsersSearchForm: ({
+    queryParam,
+    searchQuery,
+  }: {
+    queryParam: string;
+    searchQuery: string;
+  }) => (
+    <form aria-label={`Recherche ${queryParam}`}>
+      <input defaultValue={searchQuery} />
+    </form>
+  ),
 }));
 
 describe('AdminAccountsPage', () => {
@@ -93,11 +147,23 @@ describe('AdminAccountsPage', () => {
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'admin@example.com',
     });
-    listAdminAccountPageMock.mockResolvedValue({
-      currentPage: 1,
-      items: [createAccount('account-1', 'owner@example.com')],
-      pageCount: 2,
-      totalCount: 21,
+    requireCurrentProfileMock.mockResolvedValue({ userId: 'admin-user' });
+    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
+      lastSensitiveAuthAt: new Date(),
+    });
+    listAdminAccountPageMock.mockImplementation(async (input) => {
+      const role = (input as { role: string }).role;
+
+      return {
+        adminCount: 1,
+        currentPage: (input as { currentPage: number }).currentPage,
+        items:
+          role === 'ADMIN'
+            ? [createAccount('admin-user', 'admin@example.com', 'OWNER')]
+            : [createAccount('account-1', 'owner@example.com', 'USER')],
+        pageCount: 2,
+        totalCount: role === 'ADMIN' ? 1 : 20,
+      };
     });
   });
 
@@ -106,15 +172,34 @@ describe('AdminAccountsPage', () => {
 
     render(
       await AdminAccountsPage({
-        searchParams: Promise.resolve({ page: '2' }),
+        searchParams: Promise.resolve({ adminPage: '2', adminQ: 'owner' }),
       }),
     );
 
-    expect(listAdminAccountPageMock).toHaveBeenCalledWith({
+    expect(listAdminAccountPageMock).toHaveBeenNthCalledWith(1, {
       currentPage: 2,
       pageSize: 20,
+      query: 'owner',
+      role: 'ADMIN',
     });
-    expect(screen.getByText('21 comptes')).toBeVisible();
+    expect(listAdminAccountPageMock).toHaveBeenNthCalledWith(2, {
+      currentPage: 1,
+      pageSize: 20,
+      query: '',
+      role: 'USER',
+    });
+    expect(
+      screen.getByRole('heading', { name: 'Administrateurs' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Utilisateurs' }),
+    ).toBeVisible();
+    expect(screen.getByText('1 admin')).toBeVisible();
+    expect(screen.getByText('20 utilisateurs')).toBeVisible();
+    expect(screen.getAllByText('Propriétaire')[0]).toBeVisible();
+    expect(
+      screen.getAllByRole('button', { name: 'Gérer owner@example.com' })[0],
+    ).toBeVisible();
   });
 
   it('renders server pagination links for additional pages', async () => {
@@ -126,14 +211,14 @@ describe('AdminAccountsPage', () => {
       }),
     );
 
-    expect(screen.getByRole('link', { name: 'Page 2' })).toHaveAttribute(
-      'href',
-      '/admin/accounts?page=2',
-    );
+    const pageLinks = screen.getAllByRole('link', { name: 'Page 2' });
+
+    expect(pageLinks[0]).toHaveAttribute('href', '/admin/accounts?adminPage=2');
+    expect(pageLinks[1]).toHaveAttribute('href', '/admin/accounts?userPage=2');
   });
 });
 
-function createAccount(id: string, email: string) {
+function createAccount(id: string, email: string, role: string) {
   return {
     email,
     id,
@@ -147,6 +232,7 @@ function createAccount(id: string, email: string) {
       taxHouseholdStatus: null,
       taxMarginalIncomeRate: null,
     },
-    role: 'USER',
+    role,
+    status: 'ACTIVE',
   };
 }

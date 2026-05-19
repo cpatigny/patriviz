@@ -1,0 +1,70 @@
+/**
+ * @fileoverview Callback endpoint that completes the admin user-management
+ * reauthentication challenge after the Google provider redirects back.
+ */
+
+import { NextResponse, type NextRequest } from 'next/server';
+
+import { markSensitiveAuthCompletedByEmail } from '@/lib/auth/account-deletion-repository';
+import {
+  ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE,
+  ADMIN_SENSITIVE_REAUTH_TOKEN_PARAM,
+  verifyAdminSensitiveReauthChallenge,
+} from '@/lib/auth/admin-sensitive-reauth-challenge';
+import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { getServerEnv } from '@/lib/config/server-env';
+import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  normalizeSensitiveActionReturnValue,
+  SENSITIVE_ACTION_QUERY_PARAM,
+} from '@/lib/constants/sensitive-actions';
+
+/**
+ * Consumes the one-time browser challenge and records recent sensitive auth.
+ *
+ * @param request Incoming callback request from the identity provider flow.
+ * @returns Redirect response back to admin users with the challenge cookie
+ * cleared.
+ */
+export async function GET(request: NextRequest) {
+  const redirectUrl = new URL(APP_ROUTES.adminAccounts, request.url);
+  const token = request.nextUrl.searchParams.get(
+    ADMIN_SENSITIVE_REAUTH_TOKEN_PARAM,
+  );
+  const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
+    request.nextUrl.searchParams.get(SENSITIVE_ACTION_QUERY_PARAM),
+  );
+  const challenge = request.cookies.get(
+    ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE,
+  )?.value;
+
+  await requireAuthenticatedAdminAppUser();
+  const currentProfile = await requireCurrentProfile();
+  const validChallenge = verifyAdminSensitiveReauthChallenge({
+    challenge,
+    expectedUserId: currentProfile.userId,
+    secret: getServerEnv().AUTH_SECRET,
+    token,
+  });
+
+  if (validChallenge) {
+    await markSensitiveAuthCompletedByEmail(currentProfile.email);
+
+    if (sensitiveActionReturnValue) {
+      redirectUrl.searchParams.set(
+        SENSITIVE_ACTION_QUERY_PARAM,
+        sensitiveActionReturnValue,
+      );
+    }
+  }
+
+  const response = NextResponse.redirect(redirectUrl);
+
+  response.cookies.set(ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE, '', {
+    maxAge: 0,
+    path: APP_ROUTES.admin,
+  });
+
+  return response;
+}

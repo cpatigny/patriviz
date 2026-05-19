@@ -66,6 +66,32 @@ describe('account deletion reauth callback route', () => {
     );
   });
 
+  it('preserves a valid sensitive-action return marker after a valid callback', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      userId: 'user-1',
+    });
+    markSensitiveAuthCompletedByEmailMock.mockResolvedValue(1);
+    const { GET } = await import('./route');
+    const challenge = createAccountDeletionReauthChallenge({
+      secret: 'test-secret',
+      token: 'challenge-token',
+      userId: 'user-1',
+    });
+
+    const response = await GET(
+      createRequest({
+        cookieChallenge: challenge,
+        queryToken: 'challenge-token',
+        sensitiveAction: 'settings:delete-account',
+      }),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost/settings?sensitiveAction=settings%3Adelete-account#zone-sensible',
+    );
+  });
+
   it('does not mark sensitive auth when the challenge is missing or mismatched', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -92,11 +118,16 @@ describe('account deletion reauth callback route', () => {
 function createRequest(input: {
   cookieChallenge: string | null;
   queryToken: string | null;
+  sensitiveAction?: string | null | undefined;
 }) {
   const url = new URL('http://localhost/settings/account-deletion/verified');
 
   if (input.queryToken) {
     url.searchParams.set('token', input.queryToken);
+  }
+
+  if (input.sensitiveAction) {
+    url.searchParams.set('sensitiveAction', input.sensitiveAction);
   }
 
   return {

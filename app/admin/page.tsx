@@ -31,11 +31,11 @@ export default async function AdminPage() {
   const adminEntries: AdminEntryCard[] = [
     {
       description:
-        'Consultez les comptes déjà reliés à Patriviz, le profil associé et leur accès actuel.',
+        'Consultez les utilisateurs enregistrés sur Patriviz, leur profil associé, leur rôle et leur statut d’accès.',
       href: APP_ROUTES.adminAccounts,
       icon: UsersRound,
-      label: 'Comptes',
-      title: 'Voir les comptes connectés',
+      label: 'Utilisateurs',
+      title: 'Gérer les utilisateurs',
     },
     {
       description:
@@ -53,7 +53,7 @@ export default async function AdminPage() {
         <AdminPageHeader
           eyebrow="Administration"
           title="Centre d’administration"
-          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les comptes enregistrés et la santé de production."
+          description="Cette page regroupe les espaces d’administration de Patriviz. Utilisez-la pour naviguer entre les utilisateurs enregistrés et la santé de production."
         />
 
         <section className="grid gap-4 md:grid-cols-2">

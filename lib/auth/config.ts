@@ -6,8 +6,10 @@
  */
 
 import {
-  getPublicSignInResult,
+  resolvePublicSignInResult,
   syncBootstrapAdminRole,
+  type HasActiveOwner,
+  type IsUserBannedByEmail,
   type UpdateUserRoleByEmail,
 } from '@/lib/auth/sign-in-policy';
 
@@ -17,6 +19,8 @@ import {
  * generated Prisma client everywhere.
  */
 type AuthPolicyDependencies = {
+  hasActiveOwner?: HasActiveOwner;
+  isUserBannedByEmail?: IsUserBannedByEmail;
   updateUserRoleByEmail?: UpdateUserRoleByEmail;
 };
 
@@ -36,10 +40,13 @@ type AuthPolicyOptions = {
  *
  * @returns The Auth.js callback handlers used before persistence.
  */
-export function createAuthCallbacks() {
+export function createAuthCallbacks(dependencies: AuthPolicyDependencies = {}) {
   return {
     async signIn({ user }: { user: { email?: string | null } }) {
-      return getPublicSignInResult(user.email);
+      return resolvePublicSignInResult(
+        dependencies.isUserBannedByEmail,
+        user.email,
+      );
     },
   };
 }
@@ -63,6 +70,7 @@ export function createAuthEvents(
         dependencies.updateUserRoleByEmail,
         user.email,
         options.adminEmail,
+        dependencies.hasActiveOwner,
       );
     },
   };

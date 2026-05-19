@@ -31,6 +31,10 @@ import {
 import { getServerEnv } from '@/lib/config/server-env';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  normalizeSensitiveActionReturnValue,
+  SENSITIVE_ACTION_QUERY_PARAM,
+} from '@/lib/constants/sensitive-actions';
 import { parseProfileDisplayNameFormData } from '@/lib/validation/profile-display-name';
 import { parseProfileTaxSettingsFormData } from '@/lib/validation/profile-tax-settings';
 
@@ -177,16 +181,31 @@ export async function updateProfileTaxSettingsAction(
  *
  * @returns Never resolves in normal operation because Auth.js redirects.
  */
-export async function requestAccountDeletionReauthAction() {
+export async function requestAccountDeletionReauthAction(formData: FormData) {
   const currentProfile = await requireCurrentProfile();
   const token = randomUUID();
+  const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
+    formData.get(SENSITIVE_ACTION_QUERY_PARAM),
+  );
   const challenge = createAccountDeletionReauthChallenge({
     secret: getServerEnv().AUTH_SECRET,
     token,
     userId: currentProfile.userId,
   });
   const cookieStore = await cookies();
-  const callbackUrl = `${APP_ROUTES.accountDeletionReauthCallback}?${ACCOUNT_DELETION_REAUTH_TOKEN_PARAM}=${token}`;
+  const callbackUrl = new URL(
+    APP_ROUTES.accountDeletionReauthCallback,
+    'http://localhost',
+  );
+
+  callbackUrl.searchParams.set(ACCOUNT_DELETION_REAUTH_TOKEN_PARAM, token);
+
+  if (sensitiveActionReturnValue) {
+    callbackUrl.searchParams.set(
+      SENSITIVE_ACTION_QUERY_PARAM,
+      sensitiveActionReturnValue,
+    );
+  }
 
   cookieStore.set(ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE, challenge, {
     httpOnly: true,
@@ -198,7 +217,7 @@ export async function requestAccountDeletionReauthAction() {
 
   await signIn(
     AUTH_PROVIDER_IDS.google,
-    { redirectTo: callbackUrl },
+    { redirectTo: `${callbackUrl.pathname}${callbackUrl.search}` },
     {
       login_hint: currentProfile.email,
       prompt: 'login',
