@@ -11,6 +11,16 @@ const noopAction = async (
 ): Promise<PortfolioAccountFormState> => state;
 
 describe('AddPortfolioAccountForm', () => {
+  it('focuses the account name field when the form mounts', async () => {
+    render(<AddPortfolioAccountForm action={noopAction} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('textbox', { name: /Nom du compte/i }),
+      ).toHaveFocus();
+    });
+  });
+
   it.each([
     [PORTFOLIO_ACCOUNT_KINDS.peaPme, 'PEA-PME'],
     [PORTFOLIO_ACCOUNT_KINDS.per, 'PER'],

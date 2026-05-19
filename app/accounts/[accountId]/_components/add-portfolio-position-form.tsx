@@ -376,6 +376,7 @@ function PortfolioPositionFormView({
             ref={labelInputRef}
             id={labelFieldId}
             name="label"
+            autoFocus
             placeholder={copy.labelPlaceholder}
             maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
             required

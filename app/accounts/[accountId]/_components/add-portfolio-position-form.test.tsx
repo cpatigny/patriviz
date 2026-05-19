@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -44,6 +44,21 @@ const noopAction = async (
 ): Promise<PortfolioPositionFormState> => state;
 
 describe('AddPortfolioPositionForm', () => {
+  it('focuses the position name field when the form mounts', async () => {
+    render(
+      <AddPortfolioPositionForm
+        action={noopAction}
+        initialValues={initialValues}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('textbox', { name: /Nom de la position/i }),
+      ).toHaveFocus();
+    });
+  });
+
   it.each<
     [
       accountKind: PortfolioAccountKind,

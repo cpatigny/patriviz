@@ -309,6 +309,7 @@ function PortfolioAccountFormView({
           ref={nameInputRef}
           id="portfolio-account-name"
           name="name"
+          autoFocus
           placeholder="PEA principal"
           maxLength={MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH}
           required

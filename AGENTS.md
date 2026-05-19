@@ -65,6 +65,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - For custom UI, ensure keyboard access, visible focus states, semantic structure, sufficient color contrast, and accessible names for interactive elements.
 - Do not rely on color, hover, or pointer-only behavior to convey meaning or unlock functionality.
 - Link form controls to labels and error/help text, and use appropriate ARIA attributes when semantic HTML alone is not enough.
+- For form dialogs where the expected next action is immediate data entry, add explicit `autoFocus` to the first meaningful editable field. Do not add autofocus when users should read or confirm context first, such as destructive actions, sensitive flows, review screens, or dialogs where focusing a field would trigger an unwanted keyboard or scroll jump.
 - Use semantic landmarks and roles where they improve navigation or announce dynamic states correctly.
 - Prefer the shared theme tokens in `app/globals.css` for reusable colors, surfaces, borders, and interactive states.
 - When the design language evolves, update the global CSS variables instead of scattering new hardcoded values across components.
