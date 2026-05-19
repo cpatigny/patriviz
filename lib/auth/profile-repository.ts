@@ -21,6 +21,34 @@ export type UpdateProfileTaxSettingsInput = {
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 };
 
+export type UpdateProfileDisplayNameInput = {
+  displayName: string | null;
+  profileId: string;
+};
+
+/**
+ * Updates the display name attached to a profile.
+ *
+ * @param input Profile identifier and normalized display name.
+ * @returns Updated profile display name.
+ */
+export async function updatePrismaProfileDisplayName(
+  input: UpdateProfileDisplayNameInput,
+) {
+  return prisma.profile.update({
+    where: {
+      id: input.profileId,
+    },
+    data: {
+      displayName: input.displayName,
+    },
+    select: {
+      displayName: true,
+      id: true,
+    },
+  });
+}
+
 /**
  * Updates the tax settings attached to a profile owner.
  *

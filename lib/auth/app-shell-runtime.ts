@@ -11,7 +11,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import type { UserRole } from '@/lib/types/auth';
 
 import { isAdminRole } from './admin';
-import { getPersistedUserRole } from './user-role';
+import { getPersistedUserDisplayName, getPersistedUserRole } from './user-role';
 
 export type AuthenticatedAppUser = {
   email: string;
@@ -35,12 +35,15 @@ export const getAuthenticatedAppUser = cache(async () => {
     redirect(APP_ROUTES.home);
   }
 
-  const role = await getPersistedUserRole(email);
+  const [displayName, role] = await Promise.all([
+    getPersistedUserDisplayName(email),
+    getPersistedUserRole(email),
+  ]);
 
   return {
     email,
     isAdmin: isAdminRole(role),
-    name,
+    name: displayName ?? name,
     role,
   } satisfies AuthenticatedAppUser;
 });

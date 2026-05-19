@@ -13,6 +13,8 @@ const getPersistedUserRoleMock =
   jest.fn<
     (email: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
   >();
+const getPersistedUserDisplayNameMock =
+  jest.fn<(email: string) => Promise<string | null>>();
 
 jest.mock('@/auth', () => ({
   auth: authMock,
@@ -23,6 +25,7 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('./user-role', () => ({
+  getPersistedUserDisplayName: getPersistedUserDisplayNameMock,
   getPersistedUserRole: getPersistedUserRoleMock,
 }));
 
@@ -30,6 +33,7 @@ describe('app shell runtime', () => {
   beforeEach(() => {
     authMock.mockReset();
     redirectMock.mockReset();
+    getPersistedUserDisplayNameMock.mockReset();
     getPersistedUserRoleMock.mockReset();
   });
 
@@ -49,6 +53,7 @@ describe('app shell runtime', () => {
     authMock.mockResolvedValue({
       user: { email: 'admin@example.com', name: 'Admin Owner' },
     });
+    getPersistedUserDisplayNameMock.mockResolvedValue('Patriviz Admin');
     getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.admin);
 
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
@@ -56,7 +61,7 @@ describe('app shell runtime', () => {
     await expect(getAuthenticatedAppUser()).resolves.toEqual({
       email: 'admin@example.com',
       isAdmin: true,
-      name: 'Admin Owner',
+      name: 'Patriviz Admin',
       role: USER_ROLES.admin,
     });
   });
@@ -65,6 +70,7 @@ describe('app shell runtime', () => {
     authMock.mockResolvedValue({
       user: { email: 'owner@example.com', name: 'Owner' },
     });
+    getPersistedUserDisplayNameMock.mockResolvedValue(null);
     getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.user);
     redirectMock.mockImplementation(() => {
       throw new Error('REDIRECT_DASHBOARD');

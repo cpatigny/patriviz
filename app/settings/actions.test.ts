@@ -39,6 +39,10 @@ type UpdateProfileTaxSettingsMock = (input: {
   taxHouseholdStatus: TaxHouseholdStatus | null;
   taxMarginalIncomeRate: TaxMarginalIncomeRate | null;
 }) => Promise<unknown>;
+type UpdateProfileDisplayNameMock = (input: {
+  displayName: string | null;
+  profileId: string;
+}) => Promise<unknown>;
 type FindAccountDeletionReadinessMock = (
   userId: string,
 ) => Promise<{ lastSensitiveAuthAt: Date | null } | null>;
@@ -53,6 +57,8 @@ const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
 const updateProfileTaxSettingsMock =
   jest.fn() as jest.MockedFunction<UpdateProfileTaxSettingsMock>;
+const updateProfileDisplayNameMock =
+  jest.fn() as jest.MockedFunction<UpdateProfileDisplayNameMock>;
 const findAccountDeletionReadinessMock =
   jest.fn() as jest.MockedFunction<FindAccountDeletionReadinessMock>;
 const deleteUserAccountMock =
@@ -70,6 +76,7 @@ const cookieSetMock = jest.fn();
 const cookiesMock = jest.fn(async () => ({
   set: cookieSetMock,
 }));
+const revalidatePathMock = jest.fn();
 
 jest.mock('@/auth', () => ({
   signIn: signInMock,
@@ -77,6 +84,10 @@ jest.mock('@/auth', () => ({
 
 jest.mock('next/headers', () => ({
   cookies: cookiesMock,
+}));
+
+jest.mock('next/cache', () => ({
+  revalidatePath: revalidatePathMock,
 }));
 
 jest.mock('@/lib/auth/account-deletion-repository', () => ({
@@ -96,8 +107,61 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 }));
 
 jest.mock('@/lib/auth/profile-repository', () => ({
+  updatePrismaProfileDisplayName: updateProfileDisplayNameMock,
   updatePrismaProfileTaxSettings: updateProfileTaxSettingsMock,
 }));
+
+describe('updateProfileDisplayNameAction', () => {
+  beforeEach(() => {
+    requireCurrentProfileMock.mockReset();
+    revalidatePathMock.mockReset();
+    updateProfileDisplayNameMock.mockReset();
+  });
+
+  it('updates the current profile display name', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    const formData = new FormData();
+    formData.set('displayName', '  Alice   Martin  ');
+
+    const { updateProfileDisplayNameAction } = await import('./actions');
+
+    await expect(
+      updateProfileDisplayNameAction(
+        { displayNameError: null, message: null, status: 'idle' },
+        formData,
+      ),
+    ).resolves.toMatchObject({
+      displayNameError: null,
+      message: 'Nom d’affichage mis à jour.',
+      status: 'success',
+    });
+    expect(updateProfileDisplayNameMock).toHaveBeenCalledWith({
+      displayName: 'Alice Martin',
+      profileId: 'profile-1',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/settings');
+  });
+
+  it('rejects invalid display names before writing', async () => {
+    requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
+    const formData = new FormData();
+    formData.set('displayName', 'a'.repeat(81));
+
+    const { updateProfileDisplayNameAction } = await import('./actions');
+
+    await expect(
+      updateProfileDisplayNameAction(
+        { displayNameError: null, message: null, status: 'idle' },
+        formData,
+      ),
+    ).resolves.toMatchObject({
+      displayNameError:
+        'Saisissez un nom de 80 caractères maximum, ou laissez vide.',
+      status: 'error',
+    });
+    expect(updateProfileDisplayNameMock).not.toHaveBeenCalled();
+  });
+});
 
 describe('updateProfileTaxSettingsAction', () => {
   const initialState: ProfileTaxSettingsFormState = {
@@ -114,10 +178,12 @@ describe('updateProfileTaxSettingsAction', () => {
     deleteUserAccountMock.mockReset();
     findAccountDeletionReadinessMock.mockReset();
     requireCurrentProfileMock.mockReset();
+    revalidatePathMock.mockReset();
     cookieSetMock.mockReset();
     cookiesMock.mockClear();
     signInMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
+    updateProfileDisplayNameMock.mockReset();
   });
 
   it('updates the current profile tax settings', async () => {
@@ -241,10 +307,12 @@ describe('deleteCurrentAccountAction', () => {
     deleteUserAccountMock.mockReset();
     findAccountDeletionReadinessMock.mockReset();
     requireCurrentProfileMock.mockReset();
+    revalidatePathMock.mockReset();
     cookieSetMock.mockReset();
     cookiesMock.mockClear();
     signInMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
+    updateProfileDisplayNameMock.mockReset();
   });
 
   it('starts Google reauthentication with a one-time deletion challenge', async () => {

@@ -31,3 +31,36 @@ export async function getPersistedUserRole(email?: string | null) {
 
   return user?.role ?? USER_ROLES.user;
 }
+
+/**
+ * Returns the profile display name stored for a signed-in user email.
+ *
+ * @param email Candidate authenticated email.
+ * @returns Persisted profile display name, or `null` when none is configured.
+ */
+export async function getPersistedUserDisplayName(email?: string | null) {
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail) {
+    return null;
+  }
+
+  const user = await prisma.user.findFirst({
+    where: {
+      deletedAt: null,
+      email: normalizedEmail,
+      profile: {
+        deletedAt: null,
+      },
+    },
+    select: {
+      profile: {
+        select: {
+          displayName: true,
+        },
+      },
+    },
+  });
+
+  return user?.profile.displayName ?? null;
+}

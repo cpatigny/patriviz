@@ -30,6 +30,7 @@ import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { AccountDeletionSection } from './account-deletion-section';
+import { ProfileDisplayNameForm } from './profile-display-name-form';
 import { ProfileTaxSettingsForm } from './profile-tax-settings-form';
 
 type SettingsIdentityCard = {
@@ -61,12 +62,13 @@ export default async function SettingsPage() {
   const accountDeletionReauthExpiresAt = getSensitiveAuthExpiresAt(
     accountDeletionReadiness?.lastSensitiveAuthAt,
   );
+  const displayName = currentProfile.profile.displayName ?? user.name;
   const identityCards: SettingsIdentityCard[] = [
     {
       description: 'Nom affiché dans l’application.',
       icon: UserRound,
       label: 'Nom',
-      value: user.name ?? 'Non renseigné',
+      value: displayName ?? 'Non renseigné',
     },
     {
       description: 'Adresse associée à votre compte.',
@@ -159,6 +161,31 @@ export default async function SettingsPage() {
                   </article>
                 ),
               )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader
+              layout="split"
+              className="border-b border-border px-6 py-6"
+            >
+              <div className="space-y-3">
+                <CardLabel>Profil</CardLabel>
+                <div className="space-y-2">
+                  <CardTitle size="xl">Nom d’affichage</CardTitle>
+                  <CardDescription className="max-w-2xl">
+                    Choisissez le nom affiché dans Patriviz sans modifier votre
+                    compte Google.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+
+            <div className="px-6 py-6">
+              <ProfileDisplayNameForm
+                fallbackName={user.name}
+                initialDisplayName={currentProfile.profile.displayName}
+              />
             </div>
           </Card>
 

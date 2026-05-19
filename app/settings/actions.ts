@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 
 import { signIn } from '@/auth';
 import {
@@ -23,10 +24,14 @@ import {
 } from '@/lib/auth/account-deletion-policy';
 import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { updatePrismaProfileTaxSettings } from '@/lib/auth/profile-repository';
+import {
+  updatePrismaProfileDisplayName,
+  updatePrismaProfileTaxSettings,
+} from '@/lib/auth/profile-repository';
 import { getServerEnv } from '@/lib/config/server-env';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { parseProfileDisplayNameFormData } from '@/lib/validation/profile-display-name';
 import { parseProfileTaxSettingsFormData } from '@/lib/validation/profile-tax-settings';
 
 export type ProfileTaxSettingsFormState = {
@@ -38,6 +43,12 @@ export type ProfileTaxSettingsFormState = {
   taxMarginalIncomeRateError: string | null;
 };
 
+export type ProfileDisplayNameFormState = {
+  displayNameError: string | null;
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
 export type DeleteAccountFormState = {
   confirmationError: string | null;
   message: string | null;
@@ -45,6 +56,42 @@ export type DeleteAccountFormState = {
 };
 
 const ACCOUNT_DELETION_REAUTH_TOKEN_PARAM = 'token';
+
+/**
+ * Updates the current profile display name from the settings page.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns Next form state with a user-facing outcome.
+ */
+export async function updateProfileDisplayNameAction(
+  _previousState: ProfileDisplayNameFormState,
+  formData: FormData,
+): Promise<ProfileDisplayNameFormState> {
+  const currentProfile = await requireCurrentProfile();
+  const parsedFormData = parseProfileDisplayNameFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return actionErrorState({
+      displayNameError:
+        'Saisissez un nom de 80 caractères maximum, ou laissez vide.',
+      message: 'Le nom d’affichage est invalide.',
+    });
+  }
+
+  await updatePrismaProfileDisplayName({
+    displayName: parsedFormData.data.displayName,
+    profileId: currentProfile.profile.id,
+  });
+  revalidatePath(APP_ROUTES.settings);
+
+  return actionSuccessState({
+    displayNameError: null,
+    message: parsedFormData.data.displayName
+      ? 'Nom d’affichage mis à jour.'
+      : 'Nom d’affichage personnalisé supprimé.',
+  });
+}
 
 /**
  * Updates the current profile's tax settings from the settings page.

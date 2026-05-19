@@ -19,6 +19,9 @@ const transactionMock = jest.fn<
 jest.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: transactionMock,
+    profile: {
+      update: updateProfileMock,
+    },
   },
 }));
 
@@ -112,5 +115,31 @@ describe('updatePrismaProfileTaxSettings', () => {
       where: { profileId: 'profile-1' },
     });
     expect(createManyCarryforwardsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('updatePrismaProfileDisplayName', () => {
+  beforeEach(() => {
+    updateProfileMock.mockReset();
+    updateProfileMock.mockResolvedValue({
+      displayName: 'Alice Martin',
+      id: 'profile-1',
+    });
+  });
+
+  it('updates the profile display name', async () => {
+    const { updatePrismaProfileDisplayName } =
+      await import('./profile-repository');
+
+    await updatePrismaProfileDisplayName({
+      displayName: 'Alice Martin',
+      profileId: 'profile-1',
+    });
+
+    expect(updateProfileMock).toHaveBeenCalledWith({
+      data: { displayName: 'Alice Martin' },
+      select: { displayName: true, id: true },
+      where: { id: 'profile-1' },
+    });
   });
 });
