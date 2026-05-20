@@ -58,14 +58,21 @@ describe('AdminUserRoleForm', () => {
         name: 'Rendre cet utilisateur administrateur ?',
       }),
     ).toBeVisible();
-    expect(screen.getByLabelText('Saisissez CONFIRMER')).toHaveAttribute(
-      'name',
-      'confirmation',
-    );
-    expect(screen.getByLabelText('Saisissez CONFIRMER')).toHaveAttribute(
-      'placeholder',
-      'CONFIRMER',
-    );
+    const confirmationInput = screen.getByLabelText(/Saisissez CONFIRMER/);
+
+    expect(confirmationInput).toHaveAttribute('name', 'confirmation');
+    expect(confirmationInput).toHaveAttribute('placeholder', 'CONFIRMER');
+    expect(
+      screen.getByRole('button', { name: 'Confirmer le rôle admin' }),
+    ).toBeDisabled();
+
+    fireEvent.change(confirmationInput, {
+      target: { value: 'CONFIRMER' },
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Confirmer le rôle admin' }),
+    ).toBeEnabled();
   });
 
   it('opens directly on confirmation after returning from step-up auth', async () => {

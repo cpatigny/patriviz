@@ -4,8 +4,12 @@ import { useActionState, useCallback, useState } from 'react';
 import { LogOut } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
+import {
+  SensitiveConfirmationField,
+  SensitiveConfirmationSubmitButton,
+  useSensitiveConfirmationText,
+} from '@/components/security/sensitive-confirmation';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
-import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialogCancelButton,
   AlertDialogDescription,
@@ -13,8 +17,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { RowActionsMenuItem } from '@/components/ui/row-actions';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT } from '@/lib/constants/auth';
@@ -63,6 +65,9 @@ export function AdminUserForceSignOutForm({
     INITIAL_FORCE_SIGN_OUT_ADMIN_USER_STATE,
   );
   const confirmationLabel = userEmail ?? userId;
+  const confirmationState = useSensitiveConfirmationText(
+    ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
+  );
   const reauthReturnValue =
     sensitiveActionReturnValue ??
     getAdminUserForceSignOutSensitiveAction(userId);
@@ -70,6 +75,7 @@ export function AdminUserForceSignOutForm({
   useActionStateFeedback(state, {
     onSuccess: () => {
       setRequestedOpen(false);
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     },
   });
@@ -78,12 +84,14 @@ export function AdminUserForceSignOutForm({
     setRequestedOpen(open);
 
     if (!open) {
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     }
   };
   const handleVerificationExpired = useCallback(() => {
+    confirmationState.resetConfirmation();
     clearSensitiveActionReturnFromUrl();
-  }, []);
+  }, [confirmationState]);
 
   return (
     <SensitiveActionDialog
@@ -126,22 +134,12 @@ export function AdminUserForceSignOutForm({
       <form action={formAction} className="mt-5 space-y-5">
         <input type="hidden" name="userId" value={userId} />
 
-        <div className="space-y-2">
-          <label
-            className="text-sm font-medium text-zinc-200"
-            htmlFor={`force-sign-out-confirmation-${userId}`}
-          >
-            Saisissez {ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-          </label>
-          <Input
-            autoFocus
-            autoComplete="off"
-            id={`force-sign-out-confirmation-${userId}`}
-            name="confirmation"
-            placeholder={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-            required
-          />
-        </div>
+        <SensitiveConfirmationField
+          confirmationState={confirmationState}
+          inputId={`force-sign-out-confirmation-${userId}`}
+          label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
+          text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
+        />
 
         {state.status === 'error' && state.message ? (
           <StatusAlert
@@ -153,21 +151,15 @@ export function AdminUserForceSignOutForm({
 
         <AlertDialogFooter>
           <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-          <ActionButton
-            type="submit"
+          <SensitiveConfirmationSubmitButton
             variant="surface"
             className="w-full sm:w-auto"
-            disabled={pending}
-            iconStart={
-              pending ? (
-                <LoadingSpinner />
-              ) : (
-                <LogOut aria-hidden="true" className="h-4 w-4" />
-              )
-            }
+            confirmationState={confirmationState}
+            pending={pending}
+            iconStart={<LogOut aria-hidden="true" className="h-4 w-4" />}
           >
             {pending ? 'Déconnexion...' : 'Déconnecter'}
-          </ActionButton>
+          </SensitiveConfirmationSubmitButton>
         </AlertDialogFooter>
       </form>
     </SensitiveActionDialog>

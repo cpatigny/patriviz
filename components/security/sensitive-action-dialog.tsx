@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 
 import { ShieldCheck } from 'lucide-react';
 
@@ -59,6 +65,24 @@ export function SensitiveActionDialog({
     isVerified &&
     (!verifiedExpiresAt || verifiedExpiresAt !== expiredVerifiedExpiresAt);
 
+  const expireVerification = useCallback(() => {
+    if (verifiedExpiresAt) {
+      setExpiredVerifiedExpiresAt(verifiedExpiresAt);
+    }
+
+    onVerificationExpired?.();
+  }, [onVerificationExpired, verifiedExpiresAt]);
+
+  const hasVerificationExpired = () => {
+    if (!verifiedExpiresAt) {
+      return false;
+    }
+
+    const expiresAtMs = new Date(verifiedExpiresAt).getTime();
+
+    return Number.isFinite(expiresAtMs) && expiresAtMs <= Date.now();
+  };
+
   useEffect(() => {
     if (!isVerified || !verifiedExpiresAt) {
       return;
@@ -74,14 +98,23 @@ export function SensitiveActionDialog({
 
     const timeoutId = window.setTimeout(
       () => {
-        setExpiredVerifiedExpiresAt(verifiedExpiresAt);
-        onVerificationExpired?.();
+        expireVerification();
       },
       Math.max(expiresInMs, 0),
     );
 
     return () => window.clearTimeout(timeoutId);
-  }, [isVerified, onVerificationExpired, verifiedExpiresAt]);
+  }, [expireVerification, isVerified, verifiedExpiresAt]);
+
+  const handleVerifiedSubmitCapture = (event: FormEvent<HTMLDivElement>) => {
+    if (!effectivelyVerified || !hasVerificationExpired()) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    expireVerification();
+  };
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -89,7 +122,7 @@ export function SensitiveActionDialog({
 
       <AlertDialogContent>
         {effectivelyVerified ? (
-          children
+          <div onSubmitCapture={handleVerifiedSubmitCapture}>{children}</div>
         ) : (
           <>
             <AlertDialogHeader>

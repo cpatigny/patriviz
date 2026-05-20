@@ -4,6 +4,11 @@ import { useActionState, useCallback, useState } from 'react';
 import { Ban, RotateCcw } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
+import {
+  SensitiveConfirmationField,
+  SensitiveConfirmationSubmitButton,
+  useSensitiveConfirmationText,
+} from '@/components/security/sensitive-confirmation';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton } from '@/components/ui/action';
 import {
@@ -13,8 +18,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { RowActionsMenuItem } from '@/components/ui/row-actions';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
@@ -93,6 +96,9 @@ export function AdminUserStatusForm({
     userId,
   });
   const confirmationLabel = userEmail ?? userId;
+  const confirmationState = useSensitiveConfirmationText(
+    ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
+  );
   const reauthReturnValue = getStatusReauthReturnValue({
     sensitiveActionReturnValue,
     userId,
@@ -101,6 +107,7 @@ export function AdminUserStatusForm({
   useActionStateFeedback(state, {
     onSuccess: () => {
       setRequestedOpen(false);
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     },
   });
@@ -109,12 +116,14 @@ export function AdminUserStatusForm({
     setRequestedOpen(open);
 
     if (!open) {
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     }
   };
   const handleVerificationExpired = useCallback(() => {
+    confirmationState.resetConfirmation();
     clearSensitiveActionReturnFromUrl();
-  }, []);
+  }, [confirmationState]);
 
   return (
     <div className={cn(triggerMode === 'menu-item' && 'w-full', className)}>
@@ -176,38 +185,26 @@ export function AdminUserStatusForm({
               value={statusAction.targetStatus}
             />
 
-            <div className="space-y-2">
-              <label
-                className="text-sm font-medium text-zinc-200"
-                htmlFor={`status-confirmation-${userId}`}
-              >
-                Saisissez {ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-              </label>
-              <Input
-                autoFocus
-                autoComplete="off"
-                id={`status-confirmation-${userId}`}
-                name="confirmation"
-                placeholder={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-                required
-              />
-            </div>
+            <SensitiveConfirmationField
+              confirmationState={confirmationState}
+              inputId={`status-confirmation-${userId}`}
+              label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
+              text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
+            />
 
             <StatusFormAlert state={state} />
 
             <AlertDialogFooter>
               <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-              <ActionButton
-                type="submit"
+              <SensitiveConfirmationSubmitButton
                 variant={statusAction.variant}
                 className="w-full sm:w-auto"
-                disabled={pending}
-                iconStart={
-                  pending ? <LoadingSpinner /> : statusAction.confirmationIcon
-                }
+                confirmationState={confirmationState}
+                pending={pending}
+                iconStart={statusAction.confirmationIcon}
               >
                 {pending ? 'Mise à jour...' : statusAction.confirmationLabel}
-              </ActionButton>
+              </SensitiveConfirmationSubmitButton>
             </AlertDialogFooter>
           </form>
         </SensitiveActionDialog>

@@ -6,7 +6,8 @@ import {
   it,
   jest,
 } from '@jest/globals';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import type React from 'react';
 
 import { SensitiveActionDialog } from './sensitive-action-dialog';
 
@@ -51,6 +52,37 @@ describe('SensitiveActionDialog', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Vérifier avec Google' }),
+    ).toBeVisible();
+  });
+
+  it('blocks a stale confirmation submit and returns to Google verification', () => {
+    const onSubmit = jest.fn((event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+    });
+
+    render(
+      <SensitiveActionDialog
+        open
+        onOpenChange={jest.fn()}
+        isVerified
+        verifiedExpiresAt="2026-05-18T12:00:01.000Z"
+        reauthAction={jest.fn(async () => undefined)}
+        reauthDescription="Confirmez votre identité."
+        trigger={<button type="button">Action sensible</button>}
+      >
+        <form onSubmit={onSubmit}>
+          <button type="submit">Confirmer</button>
+        </form>
+      </SensitiveActionDialog>,
+    );
+
+    jest.setSystemTime(new Date('2026-05-18T12:00:02.000Z'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('heading', { name: 'Vérification requise' }),
     ).toBeVisible();
   });
 });

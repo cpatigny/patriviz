@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type React from 'react';
 
 import type { ForceSignOutAdminUserState } from './actions';
@@ -54,7 +54,21 @@ describe('AdminUserForceSignOutForm', () => {
       }),
     ).toBeVisible();
     expect(screen.getByPlaceholderText('CONFIRMER')).toHaveAccessibleName(
-      'Saisissez CONFIRMER',
+      /Saisissez CONFIRMER/,
     );
+    const dialog = screen.getByRole('alertdialog', {
+      name: /cet utilisateur/i,
+    });
+    const submitButton = within(dialog).getByRole('button', {
+      name: /connecter/i,
+    });
+
+    expect(submitButton).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Saisissez CONFIRMER/), {
+      target: { value: 'CONFIRMER' },
+    });
+
+    expect(submitButton).toBeEnabled();
   });
 });

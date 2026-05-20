@@ -4,6 +4,11 @@ import { useActionState, useCallback, useState } from 'react';
 import { ShieldCheck, ShieldMinus } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
+import {
+  SensitiveConfirmationField,
+  SensitiveConfirmationSubmitButton,
+  useSensitiveConfirmationText,
+} from '@/components/security/sensitive-confirmation';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton } from '@/components/ui/action';
 import {
@@ -13,8 +18,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { RowActionsMenuItem } from '@/components/ui/row-actions';
 import { StatusAlert } from '@/components/ui/status-alert';
 import {
@@ -95,15 +98,18 @@ export function AdminUserRoleForm({
     pending,
     userId,
   });
-  const confirmationLabel = userEmail ?? userId;
+  const confirmationLabel = getConfirmationLabel(userEmail, userId);
+  const confirmationState = useSensitiveConfirmationText(
+    ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
+  );
   const reauthReturnValue = getRoleReauthReturnValue({
     sensitiveActionReturnValue,
     userId,
   });
-
   useActionStateFeedback(state, {
     onSuccess: () => {
       setRequestedOpen(false);
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     },
   });
@@ -112,12 +118,14 @@ export function AdminUserRoleForm({
     setRequestedOpen(open);
 
     if (!open) {
+      confirmationState.resetConfirmation();
       clearSensitiveActionReturnFromUrl();
     }
   };
   const handleVerificationExpired = useCallback(() => {
+    confirmationState.resetConfirmation();
     clearSensitiveActionReturnFromUrl();
-  }, []);
+  }, [confirmationState]);
 
   return (
     <div className={cn(triggerMode === 'menu-item' && 'w-full', className)}>
@@ -174,38 +182,26 @@ export function AdminUserRoleForm({
             <input type="hidden" name="userId" value={userId} />
             <input type="hidden" name="role" value={roleAction.targetRole} />
 
-            <div className="space-y-2">
-              <label
-                className="text-sm font-medium text-zinc-200"
-                htmlFor={`role-confirmation-${userId}`}
-              >
-                Saisissez {ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-              </label>
-              <Input
-                autoFocus
-                autoComplete="off"
-                id={`role-confirmation-${userId}`}
-                name="confirmation"
-                placeholder={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-                required
-              />
-            </div>
+            <SensitiveConfirmationField
+              confirmationState={confirmationState}
+              inputId={`role-confirmation-${userId}`}
+              label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
+              text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
+            />
 
             <RoleStatusAlert state={state} />
 
             <AlertDialogFooter>
               <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-              <ActionButton
-                type="submit"
+              <SensitiveConfirmationSubmitButton
                 variant={roleAction.variant}
                 className="w-full sm:w-auto"
-                disabled={pending}
-                iconStart={
-                  pending ? <LoadingSpinner /> : roleAction.confirmationIcon
-                }
+                confirmationState={confirmationState}
+                pending={pending}
+                iconStart={roleAction.confirmationIcon}
               >
                 {pending ? 'Mise à jour...' : roleAction.confirmationLabel}
-              </ActionButton>
+              </SensitiveConfirmationSubmitButton>
             </AlertDialogFooter>
           </form>
         </SensitiveActionDialog>
@@ -217,7 +213,7 @@ export function AdminUserRoleForm({
         />
 
         <p className="sr-only">
-          Modifier le rôle de {userEmail ?? 'cet utilisateur'} vers{' '}
+          Modifier le rôle de {getAccessibleUserLabel(userEmail)} vers{' '}
           {USER_ROLE_LABELS[roleAction.targetRole]}.
         </p>
       </div>
@@ -228,6 +224,14 @@ export function AdminUserRoleForm({
 }
 
 type RoleAction = ReturnType<typeof getAdminRoleAction>;
+
+function getConfirmationLabel(userEmail: string | null, userId: string) {
+  return userEmail ?? userId;
+}
+
+function getAccessibleUserLabel(userEmail: string | null) {
+  return userEmail ?? 'cet utilisateur';
+}
 
 function RoleStatusAlert({ state }: { state: UpdateAdminUserRoleState }) {
   if (state.status !== 'error' || !state.message) {

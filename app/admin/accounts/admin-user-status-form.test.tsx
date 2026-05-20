@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
@@ -33,6 +33,35 @@ describe('AdminUserStatusForm', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Bannir' })).toBeEnabled();
+  });
+
+  it('enables ban submission only after exact confirmation text', async () => {
+    const { AdminUserStatusForm } = await import('./admin-user-status-form');
+
+    render(
+      <AdminUserStatusForm
+        currentRole={USER_ROLES.user}
+        currentStatus={USER_STATUSES.active}
+        currentUserId="admin-user"
+        sensitiveAuthReady
+        userEmail="viewer@example.com"
+        userId="viewer-user"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bannir' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Bannir le compte' }),
+    ).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Saisissez CONFIRMER/), {
+      target: { value: 'CONFIRMER' },
+    });
+
+    expect(
+      screen.getByRole('button', { name: 'Bannir le compte' }),
+    ).toBeEnabled();
   });
 
   it('renders a reactivate action for banned users', async () => {
