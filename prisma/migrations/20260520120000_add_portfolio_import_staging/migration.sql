@@ -1,4 +1,4 @@
-﻿-- CreateEnum
+-- CreateEnum
 CREATE TYPE "PortfolioImportKind" AS ENUM ('VALUATIONS_CSV', 'POSITIONS_CSV', 'TRANSACTIONS_CSV');
 
 -- CreateEnum

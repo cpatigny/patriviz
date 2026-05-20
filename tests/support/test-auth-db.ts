@@ -1836,6 +1836,25 @@ export async function seedPortfolioValuationSnapshot(input: {
 }
 
 /**
+ * Counts valuation snapshots attached to one position in E2E fixtures.
+ *
+ * @param positionId Portfolio position identifier.
+ * @returns Number of valuation snapshots currently persisted.
+ */
+export async function countPortfolioValuationSnapshotsForPosition(
+  positionId: string,
+) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS "count"
+     FROM "PortfolioValuationSnapshot"
+     WHERE "portfolioPositionId" = $1`,
+    [positionId],
+  );
+
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+/**
  * Returns the minimal function contracts the auth policy factories expect.
  */
 export function createAuthPolicyTestDb() {

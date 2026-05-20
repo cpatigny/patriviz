@@ -8,6 +8,7 @@ import {
 import { getAccountRoute } from '../../lib/constants/routes';
 import type { UserRole } from '../../lib/types/auth';
 import {
+  countPortfolioValuationSnapshotsForPosition,
   resetTestAuthState,
   seedAuthenticatedSession,
   seedPortfolioAccount,
@@ -159,6 +160,72 @@ test('authenticated users can add a valuation snapshot from an account detail pa
     name: new RegExp(`${expectedValuationDate}.*Amundi MSCI World ETF.*500,00`),
   });
   await expect(valuationRow).toBeVisible();
+});
+
+test('authenticated users can import valuation snapshots from a CSV preview', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'valuation-importer@example.com',
+    name: 'Valuation Importer',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA import valorisations',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    institution: 'Boursobank',
+  });
+  const position = await seedPortfolioPosition({
+    accountId: account.id,
+    label: 'ETF CSV E2E',
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    symbol: 'CSV',
+    isin: 'FR001400CSV1',
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Valorisations');
+  await page
+    .getByRole('button', { name: 'Importer des valorisations' })
+    .click();
+
+  const dialog = page.getByRole('dialog', {
+    name: 'Importer des valorisations',
+  });
+  await expect(dialog).toBeVisible();
+  await dialog
+    .getByLabel('Contenu CSV')
+    .fill(
+      [
+        'date;position_label;isin;symbol;value;currency',
+        '2026-05-12;ETF CSV E2E;FR001400CSV1;CSV;1234,56;EUR',
+      ].join('\n'),
+    );
+  await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
+
+  await expect(dialog.getByText(/Pr.tes 1/)).toBeVisible();
+  await expect(dialog.getByText(/Erreurs 0/)).toBeVisible();
+  await dialog
+    .getByRole('button', { name: /Appliquer les lignes pr.tes/ })
+    .click();
+  await expect
+    .poll(() => countPortfolioValuationSnapshotsForPosition(position.id), {
+      timeout: 15_000,
+    })
+    .toBe(1);
+
+  await page.goto(
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-valuations`,
+  );
+  await expectActiveAccountDetailTab(page, 'Valorisations');
+
+  await expect(page.getByText('Au 12/05/2026')).toBeVisible();
+  await expect(
+    page.getByRole('row', {
+      name: /12\/05\/2026.*ETF CSV E2E.*1.234,56/,
+    }),
+  ).toBeVisible();
 });
 
 test('authenticated users are guided to archive sold positions and can include them in valuations', async ({
