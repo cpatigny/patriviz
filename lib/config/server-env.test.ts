@@ -13,6 +13,7 @@ describe('server env validation', () => {
         AUTH_GOOGLE_SECRET: 'google-client-secret',
         AUTH_SECRET: 'test-auth-secret',
         AUTH_URL: '',
+        CRON_SECRET: '',
         DATABASE_URL:
           'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
       }),
@@ -22,6 +23,7 @@ describe('server env validation', () => {
       AUTH_GOOGLE_SECRET: 'google-client-secret',
       AUTH_SECRET: 'test-auth-secret',
       AUTH_URL: undefined,
+      CRON_SECRET: undefined,
       DATABASE_URL:
         'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
     });
@@ -35,10 +37,11 @@ describe('server env validation', () => {
         AUTH_GOOGLE_SECRET: 'google-client-secret',
         AUTH_SECRET: 'test-auth-secret',
         AUTH_URL: 'not-a-url',
+        CRON_SECRET: 'short',
         DATABASE_URL: 'postgresql://user:password@example.invalid/db',
       }),
     ).toThrow(
-      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL',
+      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET',
     );
   });
 });

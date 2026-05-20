@@ -194,14 +194,18 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
     name: 'Importer des valorisations',
   });
   await expect(dialog).toBeVisible();
-  await dialog
-    .getByLabel('Contenu CSV')
-    .fill(
-      [
-        'date;position_label;isin;symbol;value;currency',
-        '2026-05-12;ETF CSV E2E;FR001400CSV1;CSV;1234,56;EUR',
-      ].join('\n'),
-    );
+  const csvText = [
+    'date;position_label;isin;symbol;value;currency',
+    '2026-05-12;ETF CSV E2E;FR001400CSV1;CSV;1234,56;EUR',
+  ].join('\n');
+  await dialog.getByLabel('Fichier CSV').setInputFiles({
+    buffer: Buffer.from(csvText, 'utf8'),
+    mimeType: 'text/csv',
+    name: 'valorisations-e2e.csv',
+  });
+  await expect(dialog.getByLabel('Contenu CSV à prévisualiser')).toHaveValue(
+    csvText,
+  );
   await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
 
   await expect(dialog.getByText(/Pr.tes 1/)).toBeVisible();

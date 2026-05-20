@@ -62,7 +62,10 @@ export async function AccountHeaderActionsSection({
 
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <PortfolioImportDialog accountId={account.id} />
+      <PortfolioImportDialog
+        accountId={account.id}
+        triggerPresentation="compactSurface"
+      />
       <EditPortfolioAccountDialog
         account={account}
         hasLinkedData={accountHasLinkedData}

@@ -378,11 +378,7 @@ export function AccountHistoryFiltersBar({
           </Button>
         </div>
 
-        {action ? (
-          <div className="w-full min-[64rem]:ml-auto min-[64rem]:w-auto">
-            {action}
-          </div>
-        ) : null}
+        {action ? <div className="min-w-fit shrink-0">{action}</div> : null}
       </div>
     </div>
   );

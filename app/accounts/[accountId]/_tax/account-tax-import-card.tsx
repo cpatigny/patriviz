@@ -10,6 +10,7 @@ import { FileUp, Play, XCircle } from 'lucide-react';
 import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { FileInput } from '@/components/ui/file-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -182,6 +183,7 @@ function TaxImportForm({
   config: TaxImportConfig;
   onImportStaged?: (() => void) | undefined;
 }) {
+  const [fileError, setFileError] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [csvText, setCsvText] = useState('');
   const [state, formAction, pending] = useActionState(
@@ -198,11 +200,28 @@ function TaxImportForm({
     onSuccess: () => {
       queueMicrotask(() => {
         setCsvText('');
+        setFileError(null);
         setFileName('');
       });
       onImportStaged?.();
     },
   });
+
+  async function loadTaxCsvFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+
+    setFileName(file.name);
+
+    if (file.size > PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES) {
+      setFileError('Le fichier CSV dépasse la taille maximale autorisée.');
+      return;
+    }
+
+    setFileError(null);
+    setCsvText(await readCsvFileText(file));
+  }
 
   return (
     <form action={formAction} className="grid gap-4 lg:grid-cols-2">
@@ -219,6 +238,25 @@ function TaxImportForm({
         </p>
       </div>
       <input type="hidden" name="accountId" value={accountId} />
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="tax-import-csv-file" optional>
+          Fichier CSV
+        </FormFieldLabel>
+        <FileInput
+          id="tax-import-csv-file"
+          accept=".csv,text/csv"
+          disabled={pending}
+          fileName={fileName}
+          onFileChange={loadTaxCsvFile}
+        />
+        <p className="text-xs leading-5 text-muted-foreground">
+          Le fichier remplit automatiquement le contenu CSV. Vous pouvez le
+          relire ou le corriger avant de préparer l’import.
+        </p>
+        {fileError ? (
+          <p className="text-xs leading-5 text-destructive">{fileError}</p>
+        ) : null}
+      </div>
       <div className="space-y-2">
         <FormFieldLabel htmlFor="tax-import-file-name" optional>
           Nom du fichier
@@ -240,7 +278,10 @@ function TaxImportForm({
           id="tax-import-csv"
           name="csvText"
           value={csvText}
-          onChange={(event) => setCsvText(event.target.value)}
+          onChange={(event) => {
+            setFileError(null);
+            setCsvText(event.target.value);
+          }}
           placeholder={config.placeholder}
           disabled={pending}
           maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
@@ -286,7 +327,7 @@ function TaxImportForm({
         <ActionButton
           type="submit"
           variant="primary"
-          disabled={pending || Boolean(csvLimitError)}
+          disabled={pending || Boolean(csvLimitError || fileError)}
           iconStart={
             pending ? (
               <LoadingSpinner />
@@ -1076,6 +1117,19 @@ function readCryptoDisposalMetadata(value: unknown) {
 
 function readStringValue(value: unknown) {
   return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function readCsvFileText(file: File) {
+  if ('text' in file && typeof file.text === 'function') {
+    return file.text();
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(String(reader.result ?? '')));
+    reader.addEventListener('error', () => reject(reader.error));
+    reader.readAsText(file);
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

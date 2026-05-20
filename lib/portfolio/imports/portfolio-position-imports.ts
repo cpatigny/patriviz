@@ -5,8 +5,16 @@
 
 import { z } from 'zod';
 
-import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+} from '@/lib/constants/portfolio';
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { isPortfolioPositionAssetTypeAllowedForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
+import type {
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+} from '@/lib/types/portfolio';
 import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
@@ -82,6 +90,7 @@ export async function stagePortfolioPositionsCsv(
   const rows = parsePortfolioImportCsvRecords(input.text).map((record, index) =>
     parsePositionImportRow({
       accountId: input.portfolioAccountId,
+      accountKind: account.kind,
       duplicateScope,
       profileId: input.profileId,
       record,
@@ -161,12 +170,14 @@ export async function applyPortfolioPositionsImportBatch(input: {
 
 function parsePositionImportRow({
   accountId,
+  accountKind,
   duplicateScope,
   profileId,
   record,
   rowIndex,
 }: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   duplicateScope: PositionDuplicateScope;
   profileId: string;
   record: PortfolioImportCsvRecord;
@@ -174,6 +185,7 @@ function parsePositionImportRow({
 }): PortfolioImportRowInput {
   const normalizedDataResult = getPositionImportNormalizedData({
     accountId,
+    accountKind,
     profileId,
     record,
   });
@@ -218,6 +230,7 @@ function parsePositionImportRow({
 
 function getPositionImportNormalizedData(input: {
   accountId: string;
+  accountKind: PortfolioAccountKind;
   profileId: string;
   record: PortfolioImportCsvRecord;
 }):
@@ -231,6 +244,25 @@ function getPositionImportNormalizedData(input: {
   if (!label || !assetType) {
     return {
       message: 'Ligne invalide : renseignez un libellé et un type de position.',
+      ok: false,
+    };
+  }
+
+  if (!isPortfolioPositionAssetType(assetType)) {
+    return {
+      message: 'Ligne invalide : ce type de position n’est pas reconnu.',
+      ok: false,
+    };
+  }
+
+  if (
+    !isPortfolioPositionAssetTypeAllowedForAccountKind(
+      input.accountKind,
+      assetType,
+    )
+  ) {
+    return {
+      message: 'Ce type de position n’est pas disponible pour ce compte.',
       ok: false,
     };
   }
@@ -447,6 +479,14 @@ function getPositionImportDuplicateMessage(
   }
 
   return null;
+}
+
+function isPortfolioPositionAssetType(
+  value: string,
+): value is PortfolioPositionAssetType {
+  return Object.values(PORTFOLIO_POSITION_ASSET_TYPES).includes(
+    value as PortfolioPositionAssetType,
+  );
 }
 
 function rememberPositionImportDuplicateKeys(

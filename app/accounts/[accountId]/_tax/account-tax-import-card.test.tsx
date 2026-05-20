@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import {
@@ -134,6 +134,34 @@ describe('AccountTaxImportCard', () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
+  });
+
+  it('loads fiscal CSV content from an uploaded file before staging', async () => {
+    render(
+      <AccountTaxImportCard
+        account={{ id: 'account-1', kind: PORTFOLIO_ACCOUNT_KINDS.crypto }}
+        importBatches={[]}
+        readOnly={false}
+      />,
+    );
+
+    const csvText = 'date;type;montant\n2026-05-12;achat;1000,00';
+    const file = new File([csvText], 'crypto-import.csv', {
+      type: 'text/csv',
+    });
+
+    fireEvent.change(screen.getByLabelText(/Fichier CSV/), {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(/CSV crypto/) as HTMLTextAreaElement).value,
+      ).toBe(csvText);
+    });
+    expect(
+      (screen.getByLabelText(/Nom du fichier/) as HTMLInputElement).value,
+    ).toBe('crypto-import.csv');
   });
 
   it('renders CTO CSV staging controls for brokerage accounts', () => {

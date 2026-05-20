@@ -27,6 +27,10 @@ export const ACCOUNT_TABLE_ACTION_CELL_CLASS = 'px-6 py-4 text-right';
 /** Shared compact right-aligned desktop table cell spacing. */
 export const ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS = 'px-4 py-4 text-right';
 
+/** Shared secondary action button treatment for account-detail controls. */
+export const ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS =
+  'h-11 rounded-xl border-border bg-app-surface-raised px-4 py-[0.6875rem] text-zinc-200 hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-white dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
+
 /**
  * Empty state shared by account-detail tabs.
  *
@@ -158,7 +162,7 @@ export function AccountDialogFormActions({
           type="button"
           variant="outline"
           size="lg"
-          className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
+          className={ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS}
           onClick={onCancel}
           disabled={pending}
         >

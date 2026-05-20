@@ -2,9 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   PORTFOLIO_IMPORT_MAX_COLUMNS,
+  PORTFOLIO_IMPORT_MAX_CSV_BYTES,
   PORTFOLIO_IMPORT_MAX_DATA_ROWS,
   countPortfolioImportCsvDataRows,
   getPortfolioImportCsvLimitError,
+  getPortfolioImportCsvSizeBytes,
 } from './portfolio-import-limits';
 
 describe('portfolio import limits', () => {
@@ -36,5 +38,15 @@ describe('portfolio import limits', () => {
     expect(getPortfolioImportCsvLimitError(tooManyColumns)).toMatch(
       /trop de colonnes/,
     );
+  });
+
+  it('measures CSV payload size and rejects oversized content', () => {
+    expect(getPortfolioImportCsvSizeBytes('date;value\n2026-01-01;1')).toBe(23);
+
+    expect(
+      getPortfolioImportCsvLimitError(
+        'x'.repeat(PORTFOLIO_IMPORT_MAX_CSV_BYTES + 1),
+      ),
+    ).toMatch(/trop volumineux/);
   });
 });

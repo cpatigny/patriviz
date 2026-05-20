@@ -9,11 +9,13 @@ jest.mock('@/lib/prisma', () => ({
     $transaction: jest.fn(),
     portfolioImportBatch: {
       count: jest.fn(),
+      deleteMany: jest.fn(),
       findFirst: jest.fn(),
       findMany: jest.fn(),
       updateMany: jest.fn(),
     },
     portfolioImportRow: {
+      deleteMany: jest.fn(),
       groupBy: jest.fn(),
       updateMany: jest.fn(),
     },
@@ -25,11 +27,13 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
     $transaction: jest.MockedFunction<TransactionMock>;
     portfolioImportBatch: {
       count: jest.MockedFunction<CountMock>;
+      deleteMany: jest.MockedFunction<DeleteManyMock>;
       findFirst: jest.MockedFunction<FindFirstBatchMock>;
       findMany: jest.MockedFunction<FindManyMock>;
       updateMany: jest.MockedFunction<UpdateManyMock>;
     };
     portfolioImportRow: {
+      deleteMany: jest.MockedFunction<DeleteManyMock>;
       groupBy: jest.MockedFunction<GroupByMock>;
       updateMany: jest.MockedFunction<UpdateManyMock>;
     };
@@ -37,6 +41,7 @@ const { prisma } = jest.requireMock('@/lib/prisma') as {
 };
 const {
   applyPrismaPortfolioImportBatchTransaction,
+  cleanupExpiredPrismaPortfolioImportBatches,
   createPrismaPortfolioImportBatch,
   getPrismaPortfolioImportBatchWithRowsForProfile,
   listPrismaPortfolioImportBatchPageByAccountIdForProfile,
@@ -48,6 +53,7 @@ const {
 
 type CountMock = (args: unknown) => Promise<number>;
 type CreateBatchMock = (args: unknown) => Promise<unknown>;
+type DeleteManyMock = (args: unknown) => Promise<{ count: number }>;
 type FindFirstAccountMock = (args: unknown) => Promise<{ id: string } | null>;
 type FindFirstBatchMock = (args: unknown) => Promise<unknown>;
 type FindManyMock = (args: unknown) => Promise<unknown[]>;
@@ -307,6 +313,67 @@ describe('portfolio import repository', () => {
         }),
       }),
     );
+  });
+  it('deletes expired import batches with cascading rows in bounded batches', async () => {
+    const transaction = {
+      portfolioImportBatch: {
+        deleteMany: (
+          jest.fn() as jest.MockedFunction<DeleteManyMock>
+        ).mockResolvedValueOnce({ count: 2 }),
+        findMany: (
+          jest.fn() as jest.MockedFunction<FindManyMock>
+        ).mockResolvedValueOnce([
+          { id: 'batch-old-staged' },
+          { id: 'batch-old-applied' },
+        ]),
+      },
+      portfolioImportRow: {
+        deleteMany: (
+          jest.fn() as jest.MockedFunction<DeleteManyMock>
+        ).mockResolvedValueOnce({ count: 7 }),
+      },
+    };
+    prisma.$transaction.mockImplementationOnce(
+      async (callback) => await callback(transaction),
+    );
+
+    await expect(
+      cleanupExpiredPrismaPortfolioImportBatches({
+        now: new Date('2026-05-20T12:00:00.000Z'),
+        take: 100,
+      }),
+    ).resolves.toEqual({ deletedBatches: 2, deletedRows: 7 });
+    expect(transaction.portfolioImportBatch.findMany).toHaveBeenCalledWith({
+      orderBy: { updatedAt: 'asc' },
+      select: { id: true },
+      take: 100,
+      where: {
+        OR: [
+          {
+            status: 'STAGED',
+            updatedAt: { lt: new Date('2026-05-19T12:00:00.000Z') },
+          },
+          {
+            status: 'REJECTED',
+            updatedAt: { lt: new Date('2026-05-13T12:00:00.000Z') },
+          },
+          {
+            status: 'FAILED',
+            updatedAt: { lt: new Date('2026-04-20T12:00:00.000Z') },
+          },
+          {
+            status: 'APPLIED',
+            updatedAt: { lt: new Date('2026-04-20T12:00:00.000Z') },
+          },
+        ],
+      },
+    });
+    expect(transaction.portfolioImportRow.deleteMany).toHaveBeenCalledWith({
+      where: { batchId: { in: ['batch-old-staged', 'batch-old-applied'] } },
+    });
+    expect(transaction.portfolioImportBatch.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['batch-old-staged', 'batch-old-applied'] } },
+    });
   });
 });
 

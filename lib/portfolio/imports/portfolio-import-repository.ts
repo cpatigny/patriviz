@@ -64,10 +64,25 @@ export type PortfolioImportBatchPageInput = {
   rowPreviewSize: number;
 };
 
+export type CleanupExpiredPortfolioImportBatchesInput = {
+  now: Date;
+  take: number;
+};
+
+export type CleanupExpiredPortfolioImportBatchesResult = {
+  deletedBatches: number;
+  deletedRows: number;
+};
+
 export type PortfolioAppliedImportRowKeys = {
   externalIds: Set<string>;
   rowHashes: Set<string>;
 };
+
+const STAGED_IMPORT_RETENTION_MS = 24 * 60 * 60 * 1000;
+const REJECTED_IMPORT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const FAILED_IMPORT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const APPLIED_IMPORT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type PortfolioImportRowInput = {
   errorMessage?: string | null;
@@ -164,6 +179,55 @@ export async function createPrismaPortfolioImportBatch(
       },
       select: portfolioImportBatchSelect,
     });
+  });
+}
+
+/**
+ * Deletes expired staged portfolio import batches in a bounded transaction.
+ *
+ * Rows cascade from their batches; row count is measured before deletion for
+ * operational logs.
+ *
+ * @param input Current clock and maximum number of batches to delete.
+ * @returns Deleted batch and row counts.
+ */
+export async function cleanupExpiredPrismaPortfolioImportBatches(
+  input: CleanupExpiredPortfolioImportBatchesInput,
+): Promise<CleanupExpiredPortfolioImportBatchesResult> {
+  const take = Math.max(1, input.take);
+  const cutoffs = getPortfolioImportCleanupCutoffs(input.now);
+
+  return prisma.$transaction(async (transaction) => {
+    const expiredBatches = await transaction.portfolioImportBatch.findMany({
+      orderBy: { updatedAt: 'asc' },
+      select: { id: true },
+      take,
+      where: {
+        OR: [
+          { status: 'STAGED', updatedAt: { lt: cutoffs.staged } },
+          { status: 'REJECTED', updatedAt: { lt: cutoffs.rejected } },
+          { status: 'FAILED', updatedAt: { lt: cutoffs.failed } },
+          { status: 'APPLIED', updatedAt: { lt: cutoffs.applied } },
+        ],
+      },
+    });
+    const batchIds = expiredBatches.map((batch) => batch.id);
+
+    if (batchIds.length === 0) {
+      return { deletedBatches: 0, deletedRows: 0 };
+    }
+
+    const deletedRows = await transaction.portfolioImportRow.deleteMany({
+      where: { batchId: { in: batchIds } },
+    });
+    const deletedBatches = await transaction.portfolioImportBatch.deleteMany({
+      where: { id: { in: batchIds } },
+    });
+
+    return {
+      deletedBatches: deletedBatches.count,
+      deletedRows: deletedRows.count,
+    };
   });
 }
 
@@ -510,6 +574,19 @@ function getPortfolioImportRowStatusCounts(
     [PORTFOLIO_IMPORT_ROW_STATUSES.ready]:
       counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.ready] ?? 0,
   };
+}
+
+function getPortfolioImportCleanupCutoffs(now: Date) {
+  return {
+    applied: subtractMs(now, APPLIED_IMPORT_RETENTION_MS),
+    failed: subtractMs(now, FAILED_IMPORT_RETENTION_MS),
+    rejected: subtractMs(now, REJECTED_IMPORT_RETENTION_MS),
+    staged: subtractMs(now, STAGED_IMPORT_RETENTION_MS),
+  };
+}
+
+function subtractMs(date: Date, ms: number) {
+  return new Date(date.getTime() - ms);
 }
 
 const portfolioImportBatchSelect = {

@@ -5,10 +5,23 @@
 
 import { parse } from 'csv-parse/sync';
 
-import { DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY } from '@/lib/constants/portfolio';
+import {
+  DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
+  PORTFOLIO_IMPORT_KINDS,
+} from '@/lib/constants/portfolio';
+import type { PortfolioImportKind } from '@/lib/types/portfolio';
 import { isValidDateOnlyString } from '@/lib/validation/date-only';
 
 export type PortfolioImportCsvRecord = Record<string, string>;
+
+const PORTFOLIO_IMPORT_HEADERS = {
+  [PORTFOLIO_IMPORT_KINDS.valuationsCsv]:
+    'date;position_label;isin;symbol;value;currency',
+  [PORTFOLIO_IMPORT_KINDS.positionsCsv]:
+    'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+  [PORTFOLIO_IMPORT_KINDS.transactionsCsv]:
+    'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+} as const satisfies Record<PortfolioImportKind, string>;
 
 /**
  * Parses a strict Patriviz CSV template using semicolon separators.
@@ -27,6 +40,43 @@ export function parsePortfolioImportCsvRecords(
     skip_empty_lines: true,
     trim: true,
   });
+}
+
+/**
+ * Returns the exact V1 CSV header expected by a portfolio import kind.
+ *
+ * @param kind Portfolio import kind.
+ * @returns Semicolon-separated CSV header.
+ */
+export function getPortfolioImportExpectedHeader(kind: PortfolioImportKind) {
+  return PORTFOLIO_IMPORT_HEADERS[kind];
+}
+
+/**
+ * Detects the Patriviz portfolio import kind from the first CSV line.
+ *
+ * @param text Raw CSV content.
+ * @returns Matching import kind, or null when the header is unknown.
+ */
+export function detectPortfolioImportKindFromCsvHeader(
+  text: string,
+): PortfolioImportKind | null {
+  const firstLine = text
+    .replace(/^\uFEFF/u, '')
+    .split(/\r?\n/u)
+    .find((line) => line.trim());
+
+  if (!firstLine) {
+    return null;
+  }
+
+  const normalizedHeader = normalizePortfolioImportHeader(firstLine);
+  const matchingEntry = Object.entries(PORTFOLIO_IMPORT_HEADERS).find(
+    ([, expectedHeader]) =>
+      normalizePortfolioImportHeader(expectedHeader) === normalizedHeader,
+  );
+
+  return (matchingEntry?.[0] as PortfolioImportKind | undefined) ?? null;
 }
 
 /**
@@ -84,6 +134,13 @@ export function normalizePortfolioImportCsvToken(value: string) {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .trim();
+}
+
+function normalizePortfolioImportHeader(value: string) {
+  return value
+    .split(';')
+    .map((header) => normalizePortfolioImportCsvToken(header))
+    .join(';');
 }
 
 /**

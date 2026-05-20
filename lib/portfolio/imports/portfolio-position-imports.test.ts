@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_IMPORT_KINDS,
+} from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountSummary,
   PortfolioPositionSummary,
@@ -157,6 +160,43 @@ describe('portfolio position imports', () => {
     );
   });
 
+  it('blocks account-incompatible position types during staging', async () => {
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(
+      createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+        name: 'Assurance-vie',
+      }),
+    );
+    const { stagePortfolioPositionsCsv } =
+      await import('./portfolio-position-imports');
+
+    await stagePortfolioPositionsCsv({
+      fileName: 'positions.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+        createPositionCsvRow({
+          asset_type: 'CRYPTO',
+          position_label: 'Bitcoin',
+          symbol: 'BTC',
+        }),
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Ce type de position n’est pas disponible pour ce compte.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
   it('applies ready positions transactionally through the position repository', async () => {
     const batch = createBatchWithRows([
       {
@@ -237,7 +277,9 @@ describe('portfolio position imports', () => {
   });
 });
 
-function createAccount(): PortfolioAccountSummary {
+function createAccount(
+  overrides: Partial<PortfolioAccountSummary> = {},
+): PortfolioAccountSummary {
   return {
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     currency: 'EUR',
@@ -250,6 +292,7 @@ function createAccount(): PortfolioAccountSummary {
     perContributionDeductibility: null,
     taxExitMode: null,
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
   };
 }
 

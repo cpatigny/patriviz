@@ -24,6 +24,7 @@ DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/patriviz_dev?schema=p
 AUTH_SECRET=...
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
+CRON_SECRET=...
 ```
 
 Start the local database:
@@ -94,6 +95,30 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+### Vercel cron maintenance
+
+Vercel Cron calls `GET /api/cron/portfolio-import-cleanup` once per day from
+`vercel.json`. The endpoint removes expired staged CSV import batches in a
+bounded run:
+
+- `STAGED` older than 24 hours
+- `REJECTED` older than 7 days
+- `FAILED` older than 30 days
+- `APPLIED` older than 30 days
+
+Set `CRON_SECRET` in Vercel production environment variables. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+Vercel sends that secret as `Authorization: Bearer <CRON_SECRET>`. To test the
+endpoint manually against a deployment:
+
+```bash
+curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/portfolio-import-cleanup
+```
 
 ### Demo portfolio data
 

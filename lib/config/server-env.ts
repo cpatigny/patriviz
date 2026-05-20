@@ -15,6 +15,10 @@ const serverEnvSchema = z.object({
   AUTH_GOOGLE_SECRET: z.string().trim().min(1),
   AUTH_SECRET: z.string().trim().min(1),
   AUTH_URL: z.preprocess(emptyStringToUndefined, z.url().optional()),
+  CRON_SECRET: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(32).optional(),
+  ),
   DATABASE_URL: z.url(),
 });
 

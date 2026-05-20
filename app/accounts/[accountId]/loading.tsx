@@ -25,7 +25,11 @@ export default function AccountDetailLoading() {
             <Skeleton className="h-4 w-4/5 rounded-full" />
           </div>
         </div>
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+        <div
+          data-testid="account-header-action-skeletons"
+          className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
+        >
+          <Skeleton className="h-10 w-28 rounded-xl" />
           <Skeleton className="h-10 w-36 rounded-xl" />
           <Skeleton className="h-10 w-28 rounded-xl" />
         </div>

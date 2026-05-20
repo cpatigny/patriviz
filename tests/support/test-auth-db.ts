@@ -1744,6 +1744,20 @@ export async function countPortfolioPositionsForAccount(accountId: string) {
 }
 
 /**
+ * Counts persisted transactions still attached to one portfolio account.
+ */
+export async function countPortfolioTransactionsForAccount(accountId: string) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS "count"
+     FROM "PortfolioTransaction"
+     WHERE "portfolioAccountId" = $1`,
+    [accountId],
+  );
+
+  return Number(result.rows[0]?.count ?? 0);
+}
+
+/**
  * Inserts one account transaction for the requested account.
  */
 export async function seedPortfolioTransaction(input: {

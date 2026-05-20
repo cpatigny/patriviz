@@ -5,6 +5,10 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import {
+  PORTFOLIO_IMPORT_MAX_CSV_BYTES,
+  PORTFOLIO_IMPORT_MAX_DATA_ROWS,
+} from '@/lib/portfolio/imports/portfolio-import-limits';
 import type {
   PortfolioImportBatchSummary,
   PortfolioImportBatchWithRows,
@@ -223,6 +227,13 @@ describe('portfolio import actions', () => {
       await import('./portfolio-import-actions');
     const formData = createStageFormData();
     formData.set('kind', PORTFOLIO_IMPORT_KINDS.positionsCsv);
+    formData.set(
+      'csvText',
+      [
+        'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+        'ETF World;ETF;CW8;FR0014003IY1;Amundi;C;ETF capitalisant;;;;;;;;',
+      ].join('\n'),
+    );
 
     await expect(
       stagePortfolioImportCsvAction(undefined, formData),
@@ -238,6 +249,23 @@ describe('portfolio import actions', () => {
     );
   });
 
+  it('rejects a CSV sent to the wrong import kind with a clear message', async () => {
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+    const formData = createStageFormData();
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.positionsCsv);
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, formData),
+    ).resolves.toMatchObject({
+      focusField: 'csvText',
+      message:
+        'Ce fichier ressemble à un CSV de valorisations. Sélectionnez le type d’import valorisations avant de prévisualiser.',
+      status: 'error',
+    });
+    expect(stagePortfolioPositionsCsvMock).not.toHaveBeenCalled();
+  });
+
   it('stages a transaction CSV through the transaction import service', async () => {
     stagePortfolioTransactionsCsvMock.mockResolvedValue({
       ...createBatchSummary(),
@@ -250,6 +278,13 @@ describe('portfolio import actions', () => {
       await import('./portfolio-import-actions');
     const formData = createStageFormData();
     formData.set('kind', PORTFOLIO_IMPORT_KINDS.transactionsCsv);
+    formData.set(
+      'csvText',
+      [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;ACHAT;ETF World;FR0014003IY1;CW8;2;100,50;;1,00;EUR;Achat mensuel;buy-001',
+      ].join('\n'),
+    );
 
     await expect(
       stagePortfolioImportCsvAction(undefined, formData),
@@ -263,6 +298,48 @@ describe('portfolio import actions', () => {
         profileId: 'profile-1',
       }),
     );
+  });
+
+  it('rejects oversized portfolio CSV text before staging', async () => {
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+    const formData = createStageFormData();
+    formData.set(
+      'csvText',
+      [
+        'date;position_label;isin;symbol;value;currency',
+        ...Array.from(
+          { length: PORTFOLIO_IMPORT_MAX_DATA_ROWS + 1 },
+          (_, index) =>
+            `2026-05-${String((index % 28) + 1).padStart(2, '0')};ETF World;;;100,50;EUR`,
+        ),
+      ].join('\n'),
+    );
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, formData),
+    ).resolves.toMatchObject({
+      focusField: 'csvText',
+      message: 'Le CSV contient trop de lignes pour un import.',
+      status: 'error',
+    });
+    expect(stagePortfolioValuationsCsvMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects oversized portfolio CSV byte payloads before staging', async () => {
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+    const formData = createStageFormData();
+    formData.set('csvText', 'x'.repeat(PORTFOLIO_IMPORT_MAX_CSV_BYTES + 1));
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, formData),
+    ).resolves.toMatchObject({
+      focusField: 'csvText',
+      message: 'Le CSV est trop volumineux pour être importé.',
+      status: 'error',
+    });
+    expect(stagePortfolioValuationsCsvMock).not.toHaveBeenCalled();
   });
 });
 

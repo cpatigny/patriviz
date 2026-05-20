@@ -390,7 +390,7 @@ function PositionImportAndCreateActions({
     | undefined;
 }) {
   return (
-    <div className="flex flex-col gap-2 min-[36rem]:flex-row min-[36rem]:justify-end">
+    <div className="flex flex-wrap items-center justify-end gap-2">
       <PortfolioImportDialog
         accountId={accountId}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}

@@ -27,6 +27,7 @@ import {
   type PortfolioImportBatchWithRows,
   type PortfolioImportRowStatusCounts,
 } from '@/lib/portfolio/imports/portfolio-import-repository';
+import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
   applyPortfolioValuationsImportBatch,
   stagePortfolioValuationsCsv,
@@ -39,6 +40,7 @@ import {
   applyPortfolioTransactionsImportBatch,
   stagePortfolioTransactionsCsv,
 } from '@/lib/portfolio/imports/portfolio-transaction-imports';
+import { getPortfolioImportCsvLimitError } from '@/lib/portfolio/imports/portfolio-import-limits';
 import type {
   PortfolioImportKind,
   PortfolioImportRowStatus,
@@ -85,6 +87,11 @@ const UNSUPPORTED_IMPORT_KIND_MESSAGE =
   'Ce type d’import n’est pas encore disponible.';
 const INACCESSIBLE_IMPORT_MESSAGE = 'Cet import est introuvable.';
 const EMPTY_CSV_MESSAGE = 'Collez le contenu CSV à importer.';
+const PORTFOLIO_IMPORT_KIND_LABELS = {
+  [PORTFOLIO_IMPORT_KINDS.positionsCsv]: 'positions',
+  [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: 'opérations',
+  [PORTFOLIO_IMPORT_KINDS.valuationsCsv]: 'valorisations',
+} as const satisfies Record<PortfolioImportKind, string>;
 
 /**
  * Stages a portfolio CSV import without writing business portfolio data.
@@ -105,27 +112,30 @@ export async function stagePortfolioImportCsvAction(
   const kind = readPortfolioImportKind(formData);
   const text = readRequiredFormString(formData, 'csvText');
   const fileName = formData.get('fileName')?.toString().trim() || null;
+  const preStageValidation = getPortfolioImportPreStageValidation({
+    accountId,
+    kind,
+    text,
+  });
 
-  if (!accountId || !kind) {
-    return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
+  if (!preStageValidation.ok) {
+    return preStageValidation.error;
   }
 
-  if (!text) {
-    return getPortfolioImportErrorState(EMPTY_CSV_MESSAGE, 'csvText');
-  }
+  const importKind = preStageValidation.kind;
 
   try {
     const batch = await stagePortfolioImportBatchByKind({
       accountId,
       fileName,
-      kind,
+      kind: importKind,
       profileId: currentProfile.profile.id,
       text,
     });
 
     if (!batch) {
       return getPortfolioImportErrorState(
-        kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv
+        importKind === PORTFOLIO_IMPORT_KINDS.transactionsCsv
           ? UNSUPPORTED_IMPORT_KIND_MESSAGE
           : INACCESSIBLE_IMPORT_MESSAGE,
       );
@@ -139,7 +149,7 @@ export async function stagePortfolioImportCsvAction(
     writePortfolioImportLog('portfolio_import.staged', {
       accountId,
       batchId: batch.id,
-      kind,
+      kind: importKind,
       rowCount: preview?.rowCount ?? batch.rowCount,
       ...getPortfolioImportLogCounts(preview),
     });
@@ -147,14 +157,14 @@ export async function stagePortfolioImportCsvAction(
     return actionSuccessState({
       batch: preview,
       focusField: null,
-      message: getPortfolioImportStageSuccessMessage(kind),
+      message: getPortfolioImportStageSuccessMessage(importKind),
     });
   } catch (error) {
     captureServerError(error, {
       event: 'portfolio_import.stage_failed',
       fields: {
         accountId,
-        kind,
+        kind: importKind,
       },
       operation: 'stage_portfolio_import_csv',
       route: getAccountRoute(accountId),
@@ -214,6 +224,51 @@ function getPortfolioImportStageSuccessMessage(kind: PortfolioImportKind) {
   }
 
   return VALUATION_IMPORT_SUCCESS_MESSAGE;
+}
+
+function getPortfolioImportPreStageValidation(input: {
+  accountId: string;
+  kind: PortfolioImportKind | null;
+  text: string;
+}):
+  | { error: PortfolioImportActionState; ok: false }
+  | { kind: PortfolioImportKind; ok: true } {
+  if (!input.accountId || !input.kind) {
+    return {
+      error: getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE),
+      ok: false,
+    };
+  }
+
+  if (!input.text) {
+    return {
+      error: getPortfolioImportErrorState(EMPTY_CSV_MESSAGE, 'csvText'),
+      ok: false,
+    };
+  }
+
+  const limitError = getPortfolioImportCsvLimitError(input.text);
+
+  if (limitError) {
+    return {
+      error: getPortfolioImportErrorState(limitError, 'csvText'),
+      ok: false,
+    };
+  }
+
+  const detectedKind = detectPortfolioImportKindFromCsvHeader(input.text);
+
+  if (detectedKind && detectedKind !== input.kind) {
+    return {
+      error: getPortfolioImportErrorState(
+        `Ce fichier ressemble à un CSV de ${PORTFOLIO_IMPORT_KIND_LABELS[detectedKind]}. Sélectionnez le type d’import ${PORTFOLIO_IMPORT_KIND_LABELS[detectedKind]} avant de prévisualiser.`,
+        'csvText',
+      ),
+      ok: false,
+    };
+  }
+
+  return { kind: input.kind, ok: true };
 }
 
 /**

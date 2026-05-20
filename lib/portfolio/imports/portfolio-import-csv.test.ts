@@ -1,6 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+
 import {
+  detectPortfolioImportKindFromCsvHeader,
   normalizePortfolioImportCsvDate,
   normalizePortfolioImportCsvPositiveMoney,
   normalizePortfolioImportCurrency,
@@ -46,5 +49,23 @@ describe('portfolio import CSV helpers', () => {
   it('requires the imported currency to match the account currency', () => {
     expect(normalizePortfolioImportCurrency('eur', 'EUR')).toBe('EUR');
     expect(normalizePortfolioImportCurrency('USD', 'EUR')).toBeNull();
+  });
+
+  it('detects the portfolio import kind from strict Patriviz headers', () => {
+    expect(
+      detectPortfolioImportKindFromCsvHeader(
+        'date;position_label;isin;symbol;value;currency\n2026-05-12;ETF World;FR0014003IY1;CW8;12345,67;EUR',
+      ),
+    ).toBe(PORTFOLIO_IMPORT_KINDS.valuationsCsv);
+    expect(
+      detectPortfolioImportKindFromCsvHeader(
+        'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
+      ),
+    ).toBe(PORTFOLIO_IMPORT_KINDS.positionsCsv);
+    expect(
+      detectPortfolioImportKindFromCsvHeader(
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+      ),
+    ).toBe(PORTFOLIO_IMPORT_KINDS.transactionsCsv);
   });
 });
