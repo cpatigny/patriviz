@@ -24,6 +24,10 @@ const consumeSensitiveAuthByUserIdMock =
   jest.fn<(userId: string) => Promise<number>>();
 const revalidatePathMock = jest.fn<(path: string) => void>();
 const signInMock = jest.fn<() => Promise<never>>();
+const getServerEnvMock = jest.fn(() => ({
+  ADMIN_EMAIL: 'owner@example.com',
+  AUTH_SECRET: 'test-secret',
+}));
 
 jest.mock('next/cache', () => ({
   revalidatePath: revalidatePathMock,
@@ -73,6 +77,10 @@ jest.mock('@/lib/auth/account-deletion-repository', () => ({
     findAccountDeletionReadinessByUserIdMock,
 }));
 
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: getServerEnvMock,
+}));
+
 describe('updateAdminUserRoleAction', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -109,7 +117,7 @@ describe('updateAdminUserRoleAction', () => {
       confirmation: 'CONFIRMER',
       currentUserRole: USER_ROLES.admin,
       currentUserId: 'current-user',
-      ownerEmail: 'clement.patigny@gmail.com',
+      ownerEmail: 'owner@example.com',
       role: USER_ROLES.admin,
       userId: 'target-user',
     });
