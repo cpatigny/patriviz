@@ -172,6 +172,14 @@ export const PORTFOLIO_IMPORT_ROW_STATUSES = {
   ready: 'READY',
 } as const;
 
+export const PORTFOLIO_IMPORT_ROW_STATUS_LABELS = {
+  [PORTFOLIO_IMPORT_ROW_STATUSES.applied]: 'Appliquée',
+  [PORTFOLIO_IMPORT_ROW_STATUSES.error]: 'Erreur',
+  [PORTFOLIO_IMPORT_ROW_STATUSES.ignored]: 'Ignorée',
+  [PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution]: 'À résoudre',
+  [PORTFOLIO_IMPORT_ROW_STATUSES.ready]: 'Prête',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

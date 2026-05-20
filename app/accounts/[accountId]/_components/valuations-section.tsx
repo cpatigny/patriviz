@@ -59,6 +59,7 @@ import {
 } from './account-detail-section-primitives';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { PortfolioValuationRowActions } from './portfolio-valuation-row-actions';
 
@@ -613,12 +614,18 @@ function getValuationCreationAction({
   }
 
   return (
-    <AddPortfolioValuationDialog
-      accountId={accountId}
-      accountKind={accountKind}
-      onValuationsCreated={onValuationsCreated}
-      positions={positions}
-    />
+    <div className="flex flex-col gap-2 min-[36rem]:flex-row min-[36rem]:justify-end">
+      <PortfolioImportDialog
+        accountId={accountId}
+        triggerLabel="Importer des valorisations"
+      />
+      <AddPortfolioValuationDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        onValuationsCreated={onValuationsCreated}
+        positions={positions}
+      />
+    </div>
   );
 }
 

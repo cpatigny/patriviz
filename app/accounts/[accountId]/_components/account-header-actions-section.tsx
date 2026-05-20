@@ -10,6 +10,7 @@ import {
   loadAccountHeaderActionsServerData,
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 
 type AccountHeaderActionsSectionProps = {
   account: PortfolioAccountDetail;
@@ -61,6 +62,7 @@ export async function AccountHeaderActionsSection({
 
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+      <PortfolioImportDialog accountId={account.id} />
       <EditPortfolioAccountDialog
         account={account}
         hasLinkedData={accountHasLinkedData}

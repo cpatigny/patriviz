@@ -1,0 +1,370 @@
+'use server';
+
+/**
+ * @fileoverview Server actions for staging, previewing, applying, and rejecting
+ * account-scoped portfolio CSV imports.
+ */
+
+import { revalidatePath } from 'next/cache';
+
+import {
+  actionErrorState,
+  actionIdleState,
+  actionSuccessState,
+} from '@/lib/actions/action-state';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_IMPORT_ROW_STATUSES,
+} from '@/lib/constants/portfolio';
+import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import {
+  getPrismaPortfolioImportBatchWithRowsForProfile,
+  updatePrismaPortfolioImportBatchStatus,
+  updatePrismaPortfolioImportRowsStatus,
+  type PortfolioImportBatchWithRows,
+  type PortfolioImportRowStatusCounts,
+} from '@/lib/portfolio/imports/portfolio-import-repository';
+import {
+  applyPortfolioValuationsImportBatch,
+  stagePortfolioValuationsCsv,
+} from '@/lib/portfolio/imports/portfolio-valuation-imports';
+import type {
+  PortfolioImportKind,
+  PortfolioImportRowStatus,
+} from '@/lib/types/portfolio';
+
+export type PortfolioImportPreviewRow = {
+  errorMessage: string | null;
+  id: string;
+  rawData: Record<string, string>;
+  rowIndex: number;
+  status: PortfolioImportRowStatus;
+};
+
+export type PortfolioImportBatchPreview = {
+  id: string;
+  kind: PortfolioImportKind;
+  rowCount: number;
+  rowStatusCounts: PortfolioImportRowStatusCounts;
+  rows: PortfolioImportPreviewRow[];
+  status: PortfolioImportBatchWithRows['status'];
+};
+
+export type PortfolioImportActionState = {
+  batch: PortfolioImportBatchPreview | null;
+  focusField: 'csvText' | null;
+  message: string | null;
+  status: 'error' | 'idle' | 'success';
+};
+
+const getInitialPortfolioImportActionState = (): PortfolioImportActionState =>
+  actionIdleState({
+    batch: null,
+    focusField: null,
+    message: null,
+  });
+
+const VALUATION_IMPORT_SUCCESS_MESSAGE =
+  'Le fichier est prêt à être vérifié avant application.';
+const UNSUPPORTED_IMPORT_KIND_MESSAGE =
+  'Ce type d’import n’est pas encore disponible.';
+const INACCESSIBLE_IMPORT_MESSAGE = 'Cet import est introuvable.';
+const EMPTY_CSV_MESSAGE = 'Collez le contenu CSV à importer.';
+
+/**
+ * Stages a portfolio CSV import without writing business portfolio data.
+ *
+ * @param previousState Previous action state from `useActionState`.
+ * @param formData Browser form payload containing account id, kind, file name,
+ * and CSV text.
+ * @returns Preview state for the newly staged batch.
+ */
+export async function stagePortfolioImportCsvAction(
+  previousState: PortfolioImportActionState = getInitialPortfolioImportActionState(),
+  formData: FormData,
+): Promise<PortfolioImportActionState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const accountId = readRequiredFormString(formData, 'accountId');
+  const kind = readPortfolioImportKind(formData);
+  const text = readRequiredFormString(formData, 'csvText');
+  const fileName = formData.get('fileName')?.toString().trim() || null;
+
+  if (!accountId || !kind) {
+    return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
+  }
+
+  if (!text) {
+    return getPortfolioImportErrorState(EMPTY_CSV_MESSAGE, 'csvText');
+  }
+
+  if (kind !== PORTFOLIO_IMPORT_KINDS.valuationsCsv) {
+    return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
+  }
+
+  try {
+    const batch = await stagePortfolioValuationsCsv({
+      fileName,
+      portfolioAccountId: accountId,
+      profileId: currentProfile.profile.id,
+      text,
+    });
+
+    if (!batch) {
+      return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+    }
+
+    const preview = await loadPortfolioImportBatchPreview({
+      batchId: batch.id,
+      profileId: currentProfile.profile.id,
+    });
+
+    return actionSuccessState({
+      batch: preview,
+      focusField: null,
+      message: VALUATION_IMPORT_SUCCESS_MESSAGE,
+    });
+  } catch {
+    return getPortfolioImportErrorState(
+      'Le fichier CSV est invalide. Vérifiez le séparateur ; et les colonnes du template.',
+      'csvText',
+    );
+  }
+}
+
+/**
+ * Applies every ready row from one staged portfolio import batch.
+ *
+ * @param previousState Previous action state from `useActionState`.
+ * @param formData Browser form payload containing account id, batch id, and
+ * kind.
+ * @returns Updated preview state after transactional application.
+ */
+export async function applyPortfolioImportBatchAction(
+  previousState: PortfolioImportActionState = getInitialPortfolioImportActionState(),
+  formData: FormData,
+): Promise<PortfolioImportActionState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const accountId = readRequiredFormString(formData, 'accountId');
+  const batchId = readRequiredFormString(formData, 'batchId');
+  const kind = readPortfolioImportKind(formData);
+
+  if (!accountId || !batchId || kind !== PORTFOLIO_IMPORT_KINDS.valuationsCsv) {
+    return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
+  }
+
+  const result = await applyPortfolioValuationsImportBatch({
+    batchId,
+    portfolioAccountId: accountId,
+    profileId: currentProfile.profile.id,
+  });
+
+  if (!result.ok) {
+    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+  }
+
+  revalidatePortfolioImportMutationPaths(accountId);
+
+  const preview = await loadPortfolioImportBatchPreview({
+    batchId,
+    profileId: currentProfile.profile.id,
+  });
+
+  return actionSuccessState({
+    batch: preview,
+    focusField: null,
+    message:
+      result.failedRows > 0
+        ? `${result.appliedRows} ligne(s) appliquée(s). Certaines lignes restent à corriger.`
+        : `${result.appliedRows} ligne(s) appliquée(s).`,
+  });
+}
+
+/**
+ * Rejects a staged import batch without applying business data.
+ *
+ * @param previousState Previous action state from `useActionState`.
+ * @param formData Browser form payload containing the batch id.
+ * @returns Action state confirming the rejection.
+ */
+export async function rejectPortfolioImportBatchAction(
+  previousState: PortfolioImportActionState = getInitialPortfolioImportActionState(),
+  formData: FormData,
+): Promise<PortfolioImportActionState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const batchId = readRequiredFormString(formData, 'batchId');
+
+  if (!batchId) {
+    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+  }
+
+  const rejected = await updatePrismaPortfolioImportBatchStatus({
+    batchId,
+    profileId: currentProfile.profile.id,
+    status: 'REJECTED',
+  });
+
+  if (!rejected) {
+    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+  }
+
+  return actionSuccessState({
+    batch: null,
+    focusField: null,
+    message: 'Import rejeté. Aucune donnée patrimoniale n’a été modifiée.',
+  });
+}
+
+/**
+ * Ignores one staged import row before applying the batch.
+ *
+ * @param previousState Previous action state from `useActionState`.
+ * @param formData Browser form payload containing the batch and row ids.
+ * @returns Updated preview for the batch.
+ */
+export async function rejectPortfolioImportRowAction(
+  previousState: PortfolioImportActionState = getInitialPortfolioImportActionState(),
+  formData: FormData,
+): Promise<PortfolioImportActionState> {
+  void previousState;
+
+  const currentProfile = await requireCurrentProfile();
+  const batchId = readRequiredFormString(formData, 'batchId');
+  const rowId = readRequiredFormString(formData, 'rowId');
+
+  if (!batchId || !rowId) {
+    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+  }
+
+  const updatedRows = await updatePrismaPortfolioImportRowsStatus({
+    batchId,
+    profileId: currentProfile.profile.id,
+    rowIds: [rowId],
+    status: PORTFOLIO_IMPORT_ROW_STATUSES.ignored,
+  });
+
+  if (updatedRows === 0) {
+    return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
+  }
+
+  const preview = await loadPortfolioImportBatchPreview({
+    batchId,
+    profileId: currentProfile.profile.id,
+  });
+
+  return actionSuccessState({
+    batch: preview,
+    focusField: null,
+    message: 'Ligne ignorée pour cet import.',
+  });
+}
+
+function getPortfolioImportErrorState(
+  message: string,
+  focusField: PortfolioImportActionState['focusField'] = null,
+) {
+  return actionErrorState({
+    batch: null,
+    focusField,
+    message,
+  });
+}
+
+async function loadPortfolioImportBatchPreview(input: {
+  batchId: string;
+  profileId: string;
+}) {
+  const batch = await getPrismaPortfolioImportBatchWithRowsForProfile(input);
+
+  if (!batch) {
+    return null;
+  }
+
+  return mapPortfolioImportBatchPreview(batch);
+}
+
+function mapPortfolioImportBatchPreview(
+  batch: PortfolioImportBatchWithRows,
+): PortfolioImportBatchPreview {
+  return {
+    id: batch.id,
+    kind: batch.kind,
+    rowCount: batch.rowCount,
+    rowStatusCounts: getPortfolioImportRowStatusCounts(batch.rows),
+    rows: batch.rows.slice(0, 25).map((row) => ({
+      errorMessage: row.errorMessage,
+      id: row.id,
+      rawData: getPortfolioImportRawDataPreview(row.rawData),
+      rowIndex: row.rowIndex,
+      status: row.status,
+    })),
+    status: batch.status,
+  };
+}
+
+function getPortfolioImportRowStatusCounts(
+  rows: readonly PortfolioImportBatchWithRows['rows'][number][],
+): PortfolioImportRowStatusCounts {
+  return {
+    APPLIED: countRowsByStatus(rows, PORTFOLIO_IMPORT_ROW_STATUSES.applied),
+    ERROR: countRowsByStatus(rows, PORTFOLIO_IMPORT_ROW_STATUSES.error),
+    IGNORED: countRowsByStatus(rows, PORTFOLIO_IMPORT_ROW_STATUSES.ignored),
+    NEEDS_RESOLUTION: countRowsByStatus(
+      rows,
+      PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution,
+    ),
+    READY: countRowsByStatus(rows, PORTFOLIO_IMPORT_ROW_STATUSES.ready),
+  };
+}
+
+function countRowsByStatus(
+  rows: readonly PortfolioImportBatchWithRows['rows'][number][],
+  status: PortfolioImportRowStatus,
+) {
+  return rows.filter((row) => row.status === status).length;
+}
+
+function getPortfolioImportRawDataPreview(
+  rawData: PortfolioImportBatchWithRows['rows'][number]['rawData'],
+) {
+  if (!rawData || typeof rawData !== 'object' || Array.isArray(rawData)) {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(rawData).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value : String(value ?? ''),
+    ]),
+  );
+}
+
+function readRequiredFormString(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() ?? '';
+}
+
+function readPortfolioImportKind(formData: FormData) {
+  const value = readRequiredFormString(formData, 'kind');
+
+  if (
+    value === PORTFOLIO_IMPORT_KINDS.valuationsCsv ||
+    value === PORTFOLIO_IMPORT_KINDS.positionsCsv ||
+    value === PORTFOLIO_IMPORT_KINDS.transactionsCsv
+  ) {
+    return value;
+  }
+
+  return null;
+}
+
+function revalidatePortfolioImportMutationPaths(accountId: string) {
+  revalidatePath(getAccountRoute(accountId));
+  revalidatePath(APP_ROUTES.dashboard);
+  revalidatePath(APP_ROUTES.accounts);
+}
