@@ -673,34 +673,52 @@ export async function upsertPrismaPortfolioValuationSnapshots(
   inputs: readonly PersistPortfolioValuationSnapshotInput[],
 ): Promise<PortfolioValuationSnapshotSummary[]> {
   return prisma.$transaction(async (transaction) => {
-    const snapshots = [];
-
-    for (const input of inputs) {
-      const snapshot = await transaction.portfolioValuationSnapshot.upsert({
-        where: {
-          portfolioPositionId_valuedAt: {
-            portfolioPositionId: input.portfolioPositionId,
-            valuedAt: input.valuedAt,
-          },
-        },
-        create: {
-          portfolioPositionId: input.portfolioPositionId,
-          source: input.source,
-          valuedAt: input.valuedAt,
-          value: input.value,
-        },
-        update: {
-          source: input.source,
-          value: input.value,
-        },
-        select: portfolioValuationSnapshotSelect,
-      });
-
-      snapshots.push(mapPortfolioValuationSnapshotRecord(snapshot));
-    }
-
-    return snapshots;
+    return upsertPrismaPortfolioValuationSnapshotsInTransaction(
+      transaction,
+      inputs,
+    );
   });
+}
+
+/**
+ * Creates or updates several manual daily valuation snapshots inside an
+ * existing transaction.
+ *
+ * @param transaction Prisma transaction client owned by the caller.
+ * @param inputs Normalized valuation payloads ready for persistence.
+ * @returns Created or updated valuation snapshot summary rows in input order.
+ */
+export async function upsertPrismaPortfolioValuationSnapshotsInTransaction(
+  transaction: Prisma.TransactionClient,
+  inputs: readonly PersistPortfolioValuationSnapshotInput[],
+): Promise<PortfolioValuationSnapshotSummary[]> {
+  const snapshots = [];
+
+  for (const input of inputs) {
+    const snapshot = await transaction.portfolioValuationSnapshot.upsert({
+      where: {
+        portfolioPositionId_valuedAt: {
+          portfolioPositionId: input.portfolioPositionId,
+          valuedAt: input.valuedAt,
+        },
+      },
+      create: {
+        portfolioPositionId: input.portfolioPositionId,
+        source: input.source,
+        valuedAt: input.valuedAt,
+        value: input.value,
+      },
+      update: {
+        source: input.source,
+        value: input.value,
+      },
+      select: portfolioValuationSnapshotSelect,
+    });
+
+    snapshots.push(mapPortfolioValuationSnapshotRecord(snapshot));
+  }
+
+  return snapshots;
 }
 
 /**
