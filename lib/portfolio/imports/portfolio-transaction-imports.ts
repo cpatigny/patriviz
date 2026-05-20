@@ -43,6 +43,8 @@ import { hashPortfolioImportRow } from './portfolio-import-hash';
 import {
   applyPrismaPortfolioImportBatchTransaction,
   createPrismaPortfolioImportBatch,
+  listPrismaAppliedPortfolioImportRowKeys,
+  type PortfolioAppliedImportRowKeys,
   type PortfolioImportBatchSummary,
   type PortfolioImportBatchWithRows,
   type PortfolioImportRowInput,
@@ -97,9 +99,15 @@ export async function stagePortfolioTransactionsCsv(
       input.profileId,
       input.portfolioAccountId,
     );
+  const appliedImportRowKeys = await listPrismaAppliedPortfolioImportRowKeys({
+    kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+  });
   const rows = parsePortfolioImportCsvRecords(input.text).map((record, index) =>
     parseTransactionImportRow({
       account,
+      appliedImportRowKeys,
       existingTransactions,
       positions,
       profileId: input.profileId,
@@ -180,6 +188,7 @@ export async function applyPortfolioTransactionsImportBatch(input: {
 
 function parseTransactionImportRow({
   account,
+  appliedImportRowKeys,
   existingTransactions,
   positions,
   profileId,
@@ -187,6 +196,7 @@ function parseTransactionImportRow({
   rowIndex,
 }: {
   account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+  appliedImportRowKeys: PortfolioAppliedImportRowKeys;
   existingTransactions: readonly { portfolioPositionId: string | null }[];
   positions: readonly PortfolioPositionSummary[];
   profileId: string;
@@ -210,14 +220,56 @@ function parseTransactionImportRow({
     };
   }
 
+  const rowHash = hashPortfolioImportRow(normalizedData.data);
+  const duplicateMessage = getAppliedTransactionImportDuplicateMessage(
+    appliedImportRowKeys,
+    {
+      externalId: normalizedData.data.externalId,
+      rowHash,
+    },
+  );
+
+  if (duplicateMessage) {
+    return {
+      errorMessage: duplicateMessage,
+      externalId: normalizedData.data.externalId,
+      normalizedData: normalizedData.data,
+      rawData: record,
+      rowHash,
+      rowIndex,
+      status: 'ERROR',
+    };
+  }
+
   return {
     externalId: normalizedData.data.externalId,
     normalizedData: normalizedData.data,
     rawData: record,
-    rowHash: hashPortfolioImportRow(normalizedData.data),
+    rowHash,
     rowIndex,
     status: 'READY',
   };
+}
+
+function getAppliedTransactionImportDuplicateMessage(
+  keys: PortfolioAppliedImportRowKeys,
+  row: { externalId: string | null; rowHash: string },
+) {
+  if (row.externalId && keys.externalIds.has(row.externalId)) {
+    return 'Cette opération a déjà été importée avec le même identifiant externe.';
+  }
+
+  if (keys.rowHashes.has(row.rowHash)) {
+    return 'Cette opération ressemble à une ligne déjà importée.';
+  }
+
+  keys.rowHashes.add(row.rowHash);
+
+  if (row.externalId) {
+    keys.externalIds.add(row.externalId);
+  }
+
+  return null;
 }
 
 function getTransactionImportNormalizedData(input: {

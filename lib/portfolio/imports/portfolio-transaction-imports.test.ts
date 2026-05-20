@@ -71,6 +71,12 @@ const createPrismaPortfolioImportBatchMock =
       input: CreatePortfolioImportBatchInput,
     ) => Promise<PortfolioImportBatchSummary | null>
   >();
+const listPrismaAppliedPortfolioImportRowKeysMock = jest.fn<
+  (input: unknown) => Promise<{
+    externalIds: Set<string>;
+    rowHashes: Set<string>;
+  }>
+>();
 
 jest.mock('server-only', () => ({}));
 jest.mock('../portfolio-account-repository', () => ({
@@ -93,6 +99,8 @@ jest.mock('./portfolio-import-repository', () => ({
   applyPrismaPortfolioImportBatchTransaction:
     applyPrismaPortfolioImportBatchTransactionMock,
   createPrismaPortfolioImportBatch: createPrismaPortfolioImportBatchMock,
+  listPrismaAppliedPortfolioImportRowKeys:
+    listPrismaAppliedPortfolioImportRowKeysMock,
 }));
 
 describe('portfolio transaction imports', () => {
@@ -115,6 +123,10 @@ describe('portfolio transaction imports', () => {
       status: 'STAGED',
       updatedAt: new Date('2026-05-12T00:00:00.000Z'),
     }));
+    listPrismaAppliedPortfolioImportRowKeysMock.mockResolvedValue({
+      externalIds: new Set(),
+      rowHashes: new Set(),
+    });
   });
 
   it('stages supported transactions and marks unknown positions for resolution', async () => {
@@ -238,6 +250,37 @@ describe('portfolio transaction imports', () => {
         portfolioPositionId: 'position-1',
         quantity: '2.00000000',
         unitPrice: '100.50000000',
+      }),
+    );
+  });
+
+  it('blocks transaction rows already applied with the same external id', async () => {
+    listPrismaAppliedPortfolioImportRowKeysMock.mockResolvedValueOnce({
+      externalIds: new Set(['broker-1']),
+      rowHashes: new Set(),
+    });
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-05-12;ACHAT;ETF World;;CW8;2;100,50;;1,00;EUR;Achat mensuel;broker-1',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Cette opération a déjà été importée avec le même identifiant externe.',
+            status: 'ERROR',
+          }),
+        ],
       }),
     );
   });

@@ -64,6 +64,11 @@ export type PortfolioImportBatchPageInput = {
   rowPreviewSize: number;
 };
 
+export type PortfolioAppliedImportRowKeys = {
+  externalIds: Set<string>;
+  rowHashes: Set<string>;
+};
+
 export type PortfolioImportRowInput = {
   errorMessage?: string | null;
   externalId?: string | null;
@@ -230,6 +235,47 @@ export async function getPrismaPortfolioImportBatchWithRowsForProfile(input: {
       profileId: input.profileId,
     },
   });
+}
+
+/**
+ * Lists external ids and deterministic row hashes that were already applied
+ * for one account/import kind.
+ *
+ * @param input Profile/account/kind scope for duplicate detection.
+ * @returns Sets of previously applied row keys.
+ */
+export async function listPrismaAppliedPortfolioImportRowKeys(input: {
+  kind: PortfolioImportKind;
+  portfolioAccountId: string;
+  profileId: string;
+}): Promise<PortfolioAppliedImportRowKeys> {
+  const rows = await prisma.portfolioImportRow.findMany({
+    select: {
+      externalId: true,
+      rowHash: true,
+    },
+    where: {
+      status: PORTFOLIO_IMPORT_ROW_STATUSES.applied,
+      batch: {
+        kind: input.kind,
+        portfolioAccountId: input.portfolioAccountId,
+        profileId: input.profileId,
+      },
+    },
+  });
+
+  return {
+    externalIds: new Set(
+      rows
+        .map((row) => row.externalId)
+        .filter((value): value is string => Boolean(value)),
+    ),
+    rowHashes: new Set(
+      rows
+        .map((row) => row.rowHash)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  };
 }
 
 /**
