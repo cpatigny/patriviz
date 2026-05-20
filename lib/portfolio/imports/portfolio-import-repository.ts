@@ -5,6 +5,94 @@
 import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
+import { PORTFOLIO_IMPORT_ROW_STATUSES } from '@/lib/constants/portfolio';
+import type {
+  PortfolioImportKind,
+  PortfolioImportRowStatus,
+  PortfolioImportStatus,
+} from '@/lib/types/portfolio';
+
+import { getActivePortfolioAccountOwnershipFilter } from '../portfolio-account-access-repository';
+
+export type PortfolioImportBatchSummary = {
+  createdAt: Date;
+  fileName: string | null;
+  id: string;
+  kind: PortfolioImportKind;
+  portfolioAccountId: string;
+  profileId: string;
+  rowCount: number;
+  status: PortfolioImportStatus;
+  updatedAt: Date;
+};
+
+export type PortfolioImportRowSummary = {
+  errorMessage: string | null;
+  externalId: string | null;
+  id: string;
+  normalizedData: Prisma.JsonValue | null;
+  rawData: Prisma.JsonValue;
+  rowHash: string | null;
+  rowIndex: number;
+  status: PortfolioImportRowStatus;
+};
+
+export type PortfolioImportRowStatusCounts = Record<
+  PortfolioImportRowStatus,
+  number
+>;
+
+export type PortfolioImportBatchWithRows = PortfolioImportBatchSummary & {
+  rowStatusCounts?: PortfolioImportRowStatusCounts;
+  rows: PortfolioImportRowSummary[];
+  visibleRowCount?: number;
+};
+
+export type PortfolioImportBatchPage = {
+  currentPage: number;
+  items: PortfolioImportBatchWithRows[];
+  pageCount: number;
+  totalCount: number;
+};
+
+export type PortfolioImportBatchPageInput = {
+  accountId: string;
+  currentPage: number;
+  pageSize: number;
+  profileId: string;
+  rowPreviewSize: number;
+};
+
+export type PortfolioImportRowInput = {
+  errorMessage?: string | null;
+  externalId?: string | null;
+  normalizedData?: Prisma.InputJsonValue | null;
+  rawData: Prisma.InputJsonValue;
+  rowHash?: string | null;
+  rowIndex: number;
+  status: PortfolioImportRowStatus;
+};
+
+export type CreatePortfolioImportBatchInput = {
+  fileName?: string | null;
+  kind: PortfolioImportKind;
+  metadata?: Prisma.InputJsonValue | null;
+  portfolioAccountId: string;
+  profileId: string;
+  rows: readonly PortfolioImportRowInput[];
+  status?: PortfolioImportStatus;
+};
+
+export type ApplyPortfolioImportBatchTransactionContext = {
+  batch: PortfolioImportBatchWithRows;
+  updateBatchStatus: (status: PortfolioImportStatus) => Promise<boolean>;
+  updateRowsStatus: (input: {
+    errorMessage?: string | null;
+    rowIds: readonly string[];
+    status: PortfolioImportRowStatus;
+  }) => Promise<number>;
+};
 
 /**
  * Deletes every staged portfolio import batch owned by one profile. Import rows
@@ -23,3 +111,388 @@ export async function deletePrismaPortfolioImportBatchesByProfileIdInTransaction
     where: { profileId },
   });
 }
+
+/**
+ * Creates one profile/account-scoped portfolio import batch and staged rows.
+ *
+ * @param input Batch metadata and normalized row staging data.
+ * @returns Created batch summary, or null when the account is inaccessible.
+ */
+export async function createPrismaPortfolioImportBatch(
+  input: CreatePortfolioImportBatchInput,
+): Promise<PortfolioImportBatchSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.findFirst({
+      select: { id: true },
+      where: {
+        id: input.portfolioAccountId,
+        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
+      },
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    return transaction.portfolioImportBatch.create({
+      data: {
+        fileName: input.fileName ?? null,
+        kind: input.kind,
+        ...(input.metadata ? { metadata: input.metadata } : {}),
+        portfolioAccountId: account.id,
+        profileId: input.profileId,
+        rowCount: input.rows.length,
+        rows: {
+          create: input.rows.map((row) => ({
+            errorMessage: row.errorMessage ?? null,
+            externalId: row.externalId ?? null,
+            ...(row.normalizedData
+              ? { normalizedData: row.normalizedData }
+              : {}),
+            rawData: row.rawData,
+            rowHash: row.rowHash ?? null,
+            rowIndex: row.rowIndex,
+            status: row.status,
+          })),
+        },
+        status: input.status ?? 'STAGED',
+      },
+      select: portfolioImportBatchSelect,
+    });
+  });
+}
+
+/**
+ * Lists one page of account-scoped import batches with limited row previews.
+ *
+ * @param input Account scope and pagination settings.
+ * @returns Import batches plus pagination metadata.
+ */
+export async function listPrismaPortfolioImportBatchPageByAccountIdForProfile(
+  input: PortfolioImportBatchPageInput,
+): Promise<PortfolioImportBatchPage> {
+  const where = {
+    portfolioAccountId: input.accountId,
+    portfolioAccount: getActivePortfolioAccountOwnershipFilter(input.profileId),
+    profileId: input.profileId,
+  };
+  const totalCount = await prisma.portfolioImportBatch.count({ where });
+  const pageCount = Math.max(1, Math.ceil(totalCount / input.pageSize));
+  const currentPage = Math.min(input.currentPage, pageCount);
+  const batches = await prisma.portfolioImportBatch.findMany({
+    orderBy: { createdAt: 'desc' },
+    select: {
+      ...portfolioImportBatchSelect,
+      rows: {
+        orderBy: { rowIndex: 'asc' },
+        select: portfolioImportRowSelect,
+        take: input.rowPreviewSize,
+      },
+    },
+    skip: (currentPage - 1) * input.pageSize,
+    take: input.pageSize,
+    where,
+  });
+  const rowStatusCountsByBatchId =
+    await listPortfolioImportRowStatusCountsByBatchId({
+      batchIds: batches.map((batch) => batch.id),
+      profileId: input.profileId,
+    });
+
+  return {
+    currentPage,
+    items: batches.map((batch) => ({
+      ...batch,
+      rowStatusCounts: getPortfolioImportRowStatusCounts(
+        rowStatusCountsByBatchId.get(batch.id),
+      ),
+      visibleRowCount: batch.rows.length,
+    })),
+    pageCount,
+    totalCount,
+  };
+}
+
+/**
+ * Loads one import batch and all rows for the owning profile.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @returns Batch with rows, or null when inaccessible.
+ */
+export async function getPrismaPortfolioImportBatchWithRowsForProfile(input: {
+  batchId: string;
+  profileId: string;
+}): Promise<PortfolioImportBatchWithRows | null> {
+  return prisma.portfolioImportBatch.findFirst({
+    select: portfolioImportBatchWithRowsSelect,
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+}
+
+/**
+ * Applies changes for one import batch inside a single locked transaction.
+ *
+ * @param input Scoped profile and batch identifiers.
+ * @param applyBatch Callback that performs import-kind-specific writes.
+ * @returns Callback result, or null when the batch is inaccessible.
+ */
+export async function applyPrismaPortfolioImportBatchTransaction<T>(
+  input: {
+    batchId: string;
+    profileId: string;
+  },
+  applyBatch: (
+    context: ApplyPortfolioImportBatchTransactionContext,
+    transaction: Prisma.TransactionClient,
+  ) => Promise<T>,
+): Promise<T | null> {
+  return prisma.$transaction(async (transaction) => {
+    const [batchLock] = await transaction.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "PortfolioImportBatch"
+      WHERE "id" = ${input.batchId}
+        AND "profileId" = ${input.profileId}
+      FOR UPDATE
+    `;
+
+    if (!batchLock) {
+      return null;
+    }
+
+    await transaction.$queryRaw<Array<{ id: string }>>`
+      SELECT "id"
+      FROM "PortfolioImportRow"
+      WHERE "batchId" = ${input.batchId}
+      FOR UPDATE
+    `;
+
+    const batch = await transaction.portfolioImportBatch.findFirst({
+      select: portfolioImportBatchWithRowsSelect,
+      where: {
+        id: input.batchId,
+        profileId: input.profileId,
+      },
+    });
+
+    if (!batch) {
+      return null;
+    }
+
+    return applyBatch(
+      {
+        batch,
+        updateBatchStatus(status) {
+          return updatePrismaPortfolioImportBatchStatusInTransaction(
+            transaction,
+            {
+              batchId: input.batchId,
+              profileId: input.profileId,
+              status,
+            },
+          );
+        },
+        updateRowsStatus(rowInput) {
+          return updatePrismaPortfolioImportRowsStatusInTransaction(
+            transaction,
+            {
+              ...rowInput,
+              batchId: input.batchId,
+              profileId: input.profileId,
+            },
+          );
+        },
+      },
+      transaction,
+    );
+  });
+}
+
+/**
+ * Updates portfolio import rows within profile ownership scope.
+ *
+ * @param input Scoped batch, row ids, next status, and optional error message.
+ * @returns Number of updated rows.
+ */
+export async function updatePrismaPortfolioImportRowsStatus(input: {
+  batchId: string;
+  errorMessage?: string | null;
+  profileId: string;
+  rowIds: readonly string[];
+  status: PortfolioImportRowStatus;
+}) {
+  if (input.rowIds.length === 0) {
+    return 0;
+  }
+
+  const result = await prisma.portfolioImportRow.updateMany({
+    data: {
+      errorMessage: input.errorMessage ?? null,
+      status: input.status,
+    },
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: input.batchId,
+      id: { in: [...input.rowIds] },
+    },
+  });
+
+  return result.count;
+}
+
+/**
+ * Updates one profile-owned portfolio import batch status.
+ *
+ * @param input Scoped batch id and next status.
+ * @returns True when a batch was updated.
+ */
+export async function updatePrismaPortfolioImportBatchStatus(input: {
+  batchId: string;
+  profileId: string;
+  status: PortfolioImportStatus;
+}) {
+  const result = await prisma.portfolioImportBatch.updateMany({
+    data: { status: input.status },
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count > 0;
+}
+
+async function updatePrismaPortfolioImportRowsStatusInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    batchId: string;
+    errorMessage?: string | null;
+    profileId: string;
+    rowIds: readonly string[];
+    status: PortfolioImportRowStatus;
+  },
+) {
+  if (input.rowIds.length === 0) {
+    return 0;
+  }
+
+  const result = await transaction.portfolioImportRow.updateMany({
+    data: {
+      errorMessage: input.errorMessage ?? null,
+      status: input.status,
+    },
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: input.batchId,
+      id: { in: [...input.rowIds] },
+    },
+  });
+
+  return result.count;
+}
+
+async function updatePrismaPortfolioImportBatchStatusInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: {
+    batchId: string;
+    profileId: string;
+    status: PortfolioImportStatus;
+  },
+) {
+  const result = await transaction.portfolioImportBatch.updateMany({
+    data: { status: input.status },
+    where: {
+      id: input.batchId,
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count > 0;
+}
+
+async function listPortfolioImportRowStatusCountsByBatchId(input: {
+  batchIds: readonly string[];
+  profileId: string;
+}) {
+  const countsByBatchId = new Map<
+    string,
+    Partial<PortfolioImportRowStatusCounts>
+  >();
+
+  if (input.batchIds.length === 0) {
+    return countsByBatchId;
+  }
+
+  const rows = await prisma.portfolioImportRow.groupBy({
+    _count: { _all: true },
+    by: ['batchId', 'status'],
+    where: {
+      batch: {
+        profileId: input.profileId,
+      },
+      batchId: { in: [...input.batchIds] },
+    },
+  });
+
+  for (const row of rows) {
+    const counts = countsByBatchId.get(row.batchId) ?? {};
+    counts[row.status] = row._count._all;
+    countsByBatchId.set(row.batchId, counts);
+  }
+
+  return countsByBatchId;
+}
+
+function getPortfolioImportRowStatusCounts(
+  counts?: Partial<PortfolioImportRowStatusCounts>,
+): PortfolioImportRowStatusCounts {
+  return {
+    [PORTFOLIO_IMPORT_ROW_STATUSES.applied]:
+      counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.applied] ?? 0,
+    [PORTFOLIO_IMPORT_ROW_STATUSES.error]:
+      counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.error] ?? 0,
+    [PORTFOLIO_IMPORT_ROW_STATUSES.ignored]:
+      counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.ignored] ?? 0,
+    [PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution]:
+      counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.needsResolution] ?? 0,
+    [PORTFOLIO_IMPORT_ROW_STATUSES.ready]:
+      counts?.[PORTFOLIO_IMPORT_ROW_STATUSES.ready] ?? 0,
+  };
+}
+
+const portfolioImportBatchSelect = {
+  createdAt: true,
+  fileName: true,
+  id: true,
+  kind: true,
+  portfolioAccountId: true,
+  profileId: true,
+  rowCount: true,
+  status: true,
+  updatedAt: true,
+} as const;
+
+const portfolioImportRowSelect = {
+  errorMessage: true,
+  externalId: true,
+  id: true,
+  normalizedData: true,
+  rawData: true,
+  rowHash: true,
+  rowIndex: true,
+  status: true,
+} as const;
+
+const portfolioImportBatchWithRowsSelect = {
+  ...portfolioImportBatchSelect,
+  rows: {
+    orderBy: { rowIndex: 'asc' },
+    select: portfolioImportRowSelect,
+  },
+} as const;
