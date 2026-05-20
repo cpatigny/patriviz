@@ -145,6 +145,33 @@ export const PORTFOLIO_TAX_IMPORT_ROW_STATUSES = {
   ready: 'READY',
 } as const;
 
+export const PORTFOLIO_IMPORT_KINDS = {
+  positionsCsv: 'POSITIONS_CSV',
+  transactionsCsv: 'TRANSACTIONS_CSV',
+  valuationsCsv: 'VALUATIONS_CSV',
+} as const;
+
+export const PORTFOLIO_IMPORT_KIND_LABELS = {
+  [PORTFOLIO_IMPORT_KINDS.positionsCsv]: 'Import CSV positions',
+  [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: 'Import CSV opérations',
+  [PORTFOLIO_IMPORT_KINDS.valuationsCsv]: 'Import CSV valorisations',
+} as const;
+
+export const PORTFOLIO_IMPORT_STATUSES = {
+  applied: 'APPLIED',
+  failed: 'FAILED',
+  rejected: 'REJECTED',
+  staged: 'STAGED',
+} as const;
+
+export const PORTFOLIO_IMPORT_ROW_STATUSES = {
+  applied: 'APPLIED',
+  error: 'ERROR',
+  ignored: 'IGNORED',
+  needsResolution: 'NEEDS_RESOLUTION',
+  ready: 'READY',
+} as const;
+
 export const PORTFOLIO_ACCOUNT_KINDS_WITH_ARBITRAGE = [
   PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   PORTFOLIO_ACCOUNT_KINDS.per,

@@ -168,20 +168,42 @@ enum PortfolioTaxImportRowStatus {
   IGNORED
 }
 
+enum PortfolioImportKind {
+  VALUATIONS_CSV
+  POSITIONS_CSV
+  TRANSACTIONS_CSV
+}
+
+enum PortfolioImportStatus {
+  STAGED
+  APPLIED
+  REJECTED
+  FAILED
+}
+
+enum PortfolioImportRowStatus {
+  READY
+  NEEDS_RESOLUTION
+  ERROR
+  APPLIED
+  IGNORED
+}
+
 model Profile {
-  id                               String                    @id @default(cuid())
-  displayName                      String?
-  taxHouseholdStatus               TaxHouseholdStatus?
-  taxMarginalIncomeRate            TaxMarginalIncomeRate?
-  taxCapitalLossCarryforwardAmount Decimal?                  @db.Decimal(20, 2)
+  id                                String                           @id @default(cuid())
+  displayName                       String?
+  taxHouseholdStatus                TaxHouseholdStatus?
+  taxMarginalIncomeRate             TaxMarginalIncomeRate?
+  taxCapitalLossCarryforwardAmount  Decimal?                         @db.Decimal(20, 2)
   taxCapitalLossCarryforwardTaxYear Int?
-  createdAt                        DateTime                  @default(now())
-  updatedAt                        DateTime                  @updatedAt
-  deletedAt                        DateTime?
-  users                            User[]
-  taxCapitalLossCarryforwards      ProfileCapitalLossCarryforward[]
-  portfolioAccounts                PortfolioAccount[]
-  portfolioTaxImports              PortfolioTaxImportBatch[]
+  createdAt                         DateTime                         @default(now())
+  updatedAt                         DateTime                         @updatedAt
+  deletedAt                         DateTime?
+  users                             User[]
+  taxCapitalLossCarryforwards       ProfileCapitalLossCarryforward[]
+  portfolioAccounts                 PortfolioAccount[]
+  portfolioImports                  PortfolioImportBatch[]
+  portfolioTaxImports               PortfolioTaxImportBatch[]
 
   @@index([deletedAt])
 }
@@ -201,17 +223,17 @@ model ProfileCapitalLossCarryforward {
 }
 
 model User {
-  id                  String    @id @default(cuid())
+  id                  String     @id @default(cuid())
   profileId           String
   name                String?
-  email               String?   @unique
+  email               String?    @unique
   emailVerified       DateTime?
   image               String?
-  role                UserRole  @default(USER)
+  role                UserRole   @default(USER)
   status              UserStatus @default(ACTIVE)
   lastSensitiveAuthAt DateTime?
   deletedAt           DateTime?
-  profile             Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  profile             Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
   accounts            Account[]
   sessions            Session[]
 
@@ -270,6 +292,7 @@ model PortfolioAccount {
   positions                       PortfolioPosition[]
   transactions                    PortfolioTransaction[]
   taxLots                         PortfolioTaxLot[]
+  importBatches                   PortfolioImportBatch[]
   taxImportBatches                PortfolioTaxImportBatch[]
 
   @@index([profileId, kind])
@@ -418,4 +441,46 @@ model PortfolioTaxImportRow {
   @@unique([batchId, rowIndex])
   @@index([batchId, status])
   @@index([batchId, status, rowIndex])
+}
+
+model PortfolioImportBatch {
+  id                 String                @id @default(cuid())
+  profileId          String
+  portfolioAccountId String
+  kind               PortfolioImportKind
+  status             PortfolioImportStatus @default(STAGED)
+  fileName           String?
+  rowCount           Int                   @default(0)
+  metadata           Json?
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  profile            Profile               @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  portfolioAccount   PortfolioAccount      @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+  rows               PortfolioImportRow[]
+
+  @@index([profileId, createdAt])
+  @@index([profileId, status])
+  @@index([portfolioAccountId, createdAt])
+  @@index([kind, status])
+}
+
+model PortfolioImportRow {
+  id             String                   @id @default(cuid())
+  batchId        String
+  rowIndex       Int
+  status         PortfolioImportRowStatus @default(ERROR)
+  rawData        Json
+  normalizedData Json?
+  errorMessage   String?
+  externalId     String?
+  rowHash        String?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  batch          PortfolioImportBatch     @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowIndex])
+  @@index([batchId, status])
+  @@index([batchId, status, rowIndex])
+  @@index([externalId])
+  @@index([rowHash])
 }

@@ -11,6 +11,7 @@ import { deletePrismaPortfolioAccountsByProfileIdInTransaction } from '@/lib/por
 import { deletePrismaPortfolioPositionsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-position-repository';
 import { deletePrismaPortfolioTransactionsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-transaction-repository';
 import { deletePrismaPortfolioValuationSnapshotsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-valuation-repository';
+import { deletePrismaPortfolioImportBatchesByProfileIdInTransaction } from '@/lib/portfolio/imports/portfolio-import-repository';
 import { deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { deletePrismaPortfolioTaxLotsByProfileIdInTransaction } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import { prisma } from '@/lib/prisma';
@@ -152,6 +153,10 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
       user.profileId,
     );
     await deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction(
+      transaction,
+      user.profileId,
+    );
+    await deletePrismaPortfolioImportBatchesByProfileIdInTransaction(
       transaction,
       user.profileId,
     );

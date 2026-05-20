@@ -19,6 +19,9 @@ const transactionMock = {
   portfolioAccount: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
+  portfolioImportBatch: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
   portfolioPosition: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
@@ -121,6 +124,11 @@ describe('account deletion repository', () => {
           },
         },
       },
+    });
+    expect(
+      transactionMock.portfolioImportBatch.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: { profileId: 'profile-1' },
     });
     expect(
       transactionMock.portfolioTransaction.deleteMany,
