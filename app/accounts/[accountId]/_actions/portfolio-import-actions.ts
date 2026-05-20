@@ -18,6 +18,8 @@ import {
   PORTFOLIO_IMPORT_ROW_STATUSES,
 } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
+import { writeServerLog } from '@/lib/observability/server-logger';
 import {
   getPrismaPortfolioImportBatchWithRowsForProfile,
   updatePrismaPortfolioImportBatchStatus,
@@ -134,12 +136,30 @@ export async function stagePortfolioImportCsvAction(
       profileId: currentProfile.profile.id,
     });
 
+    writePortfolioImportLog('portfolio_import.staged', {
+      accountId,
+      batchId: batch.id,
+      kind,
+      rowCount: preview?.rowCount ?? batch.rowCount,
+      ...getPortfolioImportLogCounts(preview),
+    });
+
     return actionSuccessState({
       batch: preview,
       focusField: null,
       message: getPortfolioImportStageSuccessMessage(kind),
     });
-  } catch {
+  } catch (error) {
+    captureServerError(error, {
+      event: 'portfolio_import.stage_failed',
+      fields: {
+        accountId,
+        kind,
+      },
+      operation: 'stage_portfolio_import_csv',
+      route: getAccountRoute(accountId),
+    });
+
     return getPortfolioImportErrorState(
       'Le fichier CSV est invalide. Vérifiez le séparateur ; et les colonnes du template.',
       'csvText',
@@ -241,6 +261,13 @@ export async function applyPortfolioImportBatchAction(
           : { code: 'INVALID_BATCH_KIND', ok: false as const };
 
   if (!result.ok) {
+    writePortfolioImportLog('portfolio_import.apply_rejected', {
+      accountId,
+      batchId,
+      kind,
+      reason: result.code,
+    });
+
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
 
@@ -249,6 +276,16 @@ export async function applyPortfolioImportBatchAction(
   const preview = await loadPortfolioImportBatchPreview({
     batchId,
     profileId: currentProfile.profile.id,
+  });
+
+  writePortfolioImportLog('portfolio_import.applied', {
+    accountId,
+    appliedRows: result.appliedRows,
+    batchId,
+    failedRows: result.failedRows,
+    kind,
+    rowCount: preview?.rowCount ?? null,
+    ...getPortfolioImportLogCounts(preview),
   });
 
   return actionSuccessState({
@@ -290,6 +327,10 @@ export async function rejectPortfolioImportBatchAction(
   if (!rejected) {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
+
+  writePortfolioImportLog('portfolio_import.rejected', {
+    batchId,
+  });
 
   return actionSuccessState({
     batch: null,
@@ -333,6 +374,12 @@ export async function rejectPortfolioImportRowAction(
   const preview = await loadPortfolioImportBatchPreview({
     batchId,
     profileId: currentProfile.profile.id,
+  });
+
+  writePortfolioImportLog('portfolio_import.row_ignored', {
+    batchId,
+    rowId,
+    ...getPortfolioImportLogCounts(preview),
   });
 
   return actionSuccessState({
@@ -444,4 +491,27 @@ function revalidatePortfolioImportMutationPaths(accountId: string) {
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+function getPortfolioImportLogCounts(
+  preview: PortfolioImportBatchPreview | null,
+) {
+  return {
+    errorRows: preview?.rowStatusCounts.ERROR ?? 0,
+    ignoredRows: preview?.rowStatusCounts.IGNORED ?? 0,
+    needsResolutionRows: preview?.rowStatusCounts.NEEDS_RESOLUTION ?? 0,
+    readyRows: preview?.rowStatusCounts.READY ?? 0,
+    statusAppliedRows: preview?.rowStatusCounts.APPLIED ?? 0,
+  };
+}
+
+function writePortfolioImportLog(
+  event: string,
+  fields: Parameters<typeof writeServerLog>[0]['fields'],
+) {
+  writeServerLog({
+    event,
+    fields: fields ?? {},
+    level: 'info',
+  });
 }

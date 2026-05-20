@@ -218,6 +218,10 @@ Portfolio mutation boundaries, ledger invariants, type mutability rules, and
 shared presentation sources of truth are documented in
 [`docs/portfolio-domain-policies.md`](docs/portfolio-domain-policies.md).
 
+Account-scoped CSV import templates, staging rules, duplicate protection, and
+logging constraints are documented in
+[`docs/portfolio-csv-imports.md`](docs/portfolio-csv-imports.md).
+
 ## Production Runbook
 
 Production environment variables, migration steps, backup expectations,

@@ -61,7 +61,9 @@ const updatePrismaPortfolioImportBatchStatusMock =
   jest.fn() as jest.MockedFunction<(input: unknown) => Promise<boolean>>;
 const updatePrismaPortfolioImportRowsStatusMock =
   jest.fn() as jest.MockedFunction<(input: unknown) => Promise<number>>;
+const captureServerErrorMock = jest.fn();
 const revalidatePathMock = jest.fn();
+const writeServerLogMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -90,6 +92,14 @@ jest.mock('@/lib/portfolio/imports/portfolio-import-repository', () => ({
     updatePrismaPortfolioImportBatchStatusMock,
   updatePrismaPortfolioImportRowsStatus:
     updatePrismaPortfolioImportRowsStatusMock,
+}));
+
+jest.mock('@/lib/observability/server-error-tracking', () => ({
+  captureServerError: captureServerErrorMock,
+}));
+
+jest.mock('@/lib/observability/server-logger', () => ({
+  writeServerLog: writeServerLogMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -149,6 +159,21 @@ describe('portfolio import actions', () => {
       portfolioAccountId: 'account-1',
       profileId: 'profile-1',
       text: expect.stringContaining('date;position_label'),
+    });
+    expect(writeServerLogMock).toHaveBeenCalledWith({
+      event: 'portfolio_import.staged',
+      fields: {
+        accountId: 'account-1',
+        batchId: 'batch-1',
+        errorRows: 1,
+        ignoredRows: 0,
+        kind: PORTFOLIO_IMPORT_KINDS.valuationsCsv,
+        needsResolutionRows: 0,
+        readyRows: 1,
+        rowCount: 2,
+        statusAppliedRows: 0,
+      },
+      level: 'info',
     });
   });
 
