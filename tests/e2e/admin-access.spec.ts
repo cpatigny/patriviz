@@ -1,4 +1,10 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import {
+  expect,
+  test,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { USER_ROLES, USER_STATUSES } from '../../lib/constants/auth';
 import { APP_ROUTES } from '../../lib/constants/routes';
@@ -41,6 +47,15 @@ async function signInWithSeededSession(
   ]);
 
   return seededSession;
+}
+
+async function openAdminRowAction(
+  page: Page,
+  row: Locator,
+  actionName: string,
+) {
+  await row.getByRole('button', { name: /Gérer/ }).click();
+  await page.getByRole('menuitem', { name: actionName }).click();
 }
 
 test('admins can access the admin hub', async ({ context, page }) => {
@@ -119,7 +134,7 @@ test('owners can promote a regular user from the accounts page', async ({
     }),
   });
 
-  await userRow.getByRole('button', { name: 'Rendre admin' }).click();
+  await openAdminRowAction(page, userRow, 'Rendre admin');
   const dialog = page.getByRole('alertdialog', {
     name: 'Rendre cet utilisateur administrateur ?',
   });
@@ -203,7 +218,7 @@ test('admins can ban a regular user from the accounts page', async ({
     }),
   });
 
-  await row.getByRole('button', { name: 'Bannir' }).click();
+  await openAdminRowAction(page, row, 'Bannir');
   const dialog = page.getByRole('alertdialog', {
     name: 'Bannir cet utilisateur ?',
   });

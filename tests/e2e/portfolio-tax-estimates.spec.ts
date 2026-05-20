@@ -681,13 +681,20 @@ test('changing capital loss carryforward settings updates CTO after-tax estimate
   await expect(page.getByText('343,00 €').first()).toBeVisible();
 
   await page.goto(APP_ROUTES.settings);
-  await page.getByLabel('Montant').fill('100,00');
-  await page.getByLabel('Année').fill('2024');
+  const carryforwardAmounts = page
+    .locator('input[name="taxCapitalLossCarryforwardAmounts"]')
+    .filter({ visible: true });
+  const carryforwardYears = page
+    .locator('input[name="taxCapitalLossCarryforwardTaxYears"]')
+    .filter({ visible: true });
+
+  await carryforwardAmounts.first().fill('100.00');
+  await carryforwardYears.first().fill('2024');
   await page.getByRole('button', { name: 'Ajouter une année' }).click();
-  await page.getByLabel('Montant').nth(1).fill('200,00');
-  await page.getByLabel('Année').nth(1).fill('2025');
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByLabel('Montant').first()).toBeEnabled({
+  await carryforwardAmounts.nth(1).fill('200.00');
+  await carryforwardYears.nth(1).fill('2025');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(carryforwardAmounts.first()).toBeEnabled({
     timeout: 30_000,
   });
 
