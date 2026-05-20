@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/tabs';
 import {
+  PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_POSITION_ASSET_TYPE_LABELS,
 } from '@/lib/constants/portfolio';
@@ -57,6 +58,7 @@ import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PositionAnnualPerformanceDialogTrigger } from './position-annual-performance-dialog-trigger';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
   PositionIndicatorResponsiveHelp,
@@ -309,7 +311,7 @@ function PositionList({
         description={emptyDescription}
         action={
           readOnly || archived || singleBalance ? null : (
-            <AddPortfolioPositionDialog
+            <PositionImportAndCreateActions
               accountId={accountId}
               accountKind={accountKind}
               onPositionCreated={onPositionCreated}
@@ -331,7 +333,7 @@ function PositionList({
             {formatPositionCount(positions.length, subjectCopy)}
           </p>
           {canCreatePosition ? (
-            <AddPortfolioPositionDialog
+            <PositionImportAndCreateActions
               accountId={accountId}
               accountKind={accountKind}
               onPositionCreated={onPositionCreated}
@@ -372,6 +374,33 @@ function PositionList({
           />
         </section>
       ))}
+    </div>
+  );
+}
+
+function PositionImportAndCreateActions({
+  accountId,
+  accountKind,
+  onPositionCreated,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  onPositionCreated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-2 min-[36rem]:flex-row min-[36rem]:justify-end">
+      <PortfolioImportDialog
+        accountId={accountId}
+        kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+        triggerLabel="Importer des positions"
+      />
+      <AddPortfolioPositionDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        onPositionCreated={onPositionCreated}
+      />
     </div>
   );
 }

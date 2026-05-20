@@ -36,6 +36,11 @@ jest.mock('./add-portfolio-position-dialog', () => ({
 jest.mock('./archive-portfolio-position-button', () => ({
   ArchivePortfolioPositionButton: () => <button>Archiver</button>,
 }));
+jest.mock('./portfolio-import-dialog', () => ({
+  PortfolioImportDialog: ({ triggerLabel = 'Importer' }) => (
+    <button>{triggerLabel}</button>
+  ),
+}));
 jest.mock('./portfolio-position-row-actions', () => ({
   PortfolioPositionRowActions: () => <button>Actions</button>,
 }));

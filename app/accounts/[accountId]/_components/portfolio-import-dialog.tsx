@@ -57,10 +57,11 @@ const importKindCopy = {
     title: 'Importer des valorisations',
   },
   [PORTFOLIO_IMPORT_KINDS.positionsCsv]: {
-    description: 'Import des positions bientôt disponible.',
+    description:
+      'Collez un CSV Patriviz de positions. Les doublons par libellé ou ISIN sont bloqués avant création.',
     fileName: 'patriviz-positions-template.csv',
     template:
-      'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes',
+      'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
     title: 'Importer des positions',
   },
   [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: {

@@ -21,6 +21,9 @@ const requireCurrentProfileMock =
 const stagePortfolioValuationsCsvMock = jest.fn() as jest.MockedFunction<
   (input: unknown) => Promise<PortfolioImportBatchSummary | null>
 >;
+const stagePortfolioPositionsCsvMock = jest.fn() as jest.MockedFunction<
+  (input: unknown) => Promise<PortfolioImportBatchSummary | null>
+>;
 const applyPortfolioValuationsImportBatchMock =
   jest.fn() as jest.MockedFunction<
     (input: unknown) => Promise<{
@@ -30,6 +33,14 @@ const applyPortfolioValuationsImportBatchMock =
       ok: true;
     }>
   >;
+const applyPortfolioPositionsImportBatchMock = jest.fn() as jest.MockedFunction<
+  (input: unknown) => Promise<{
+    appliedRows: number;
+    batchId: string;
+    failedRows: number;
+    ok: true;
+  }>
+>;
 const getPrismaPortfolioImportBatchWithRowsForProfileMock =
   jest.fn() as jest.MockedFunction<
     (input: unknown) => Promise<PortfolioImportBatchWithRows | null>
@@ -47,6 +58,11 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/portfolio/imports/portfolio-valuation-imports', () => ({
   applyPortfolioValuationsImportBatch: applyPortfolioValuationsImportBatchMock,
   stagePortfolioValuationsCsv: stagePortfolioValuationsCsvMock,
+}));
+
+jest.mock('@/lib/portfolio/imports/portfolio-position-imports', () => ({
+  applyPortfolioPositionsImportBatch: applyPortfolioPositionsImportBatchMock,
+  stagePortfolioPositionsCsv: stagePortfolioPositionsCsvMock,
 }));
 
 jest.mock('@/lib/portfolio/imports/portfolio-import-repository', () => ({
@@ -150,6 +166,33 @@ describe('portfolio import actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('stages a position CSV through the position import service', async () => {
+    stagePortfolioPositionsCsvMock.mockResolvedValue({
+      ...createBatchSummary(),
+      kind: PORTFOLIO_IMPORT_KINDS.positionsCsv,
+    });
+    getPrismaPortfolioImportBatchWithRowsForProfileMock.mockResolvedValue(
+      createBatchWithRows({ kind: PORTFOLIO_IMPORT_KINDS.positionsCsv }),
+    );
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+    const formData = createStageFormData();
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.positionsCsv);
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, formData),
+    ).resolves.toMatchObject({
+      message: 'Les positions sont prêtes à être vérifiées avant création.',
+      status: 'success',
+    });
+    expect(stagePortfolioPositionsCsvMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    );
   });
 });
 

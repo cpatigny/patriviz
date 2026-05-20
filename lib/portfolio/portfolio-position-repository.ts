@@ -391,6 +391,40 @@ export async function createPrismaPortfolioPosition(
 }
 
 /**
+ * Persists a new manual position inside an existing import transaction.
+ *
+ * @param transaction Prisma transaction client owned by the import apply
+ * workflow.
+ * @param input Normalized position shell payload ready for persistence.
+ * @returns The created position summary row, or null when the account cannot
+ * receive a manual position.
+ */
+export async function createPrismaPortfolioPositionInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioPositionInput,
+): Promise<PortfolioPositionSummary | null> {
+  const account = await lockActivePortfolioPositionAccountForMutation(
+    transaction,
+    input,
+  );
+
+  if (!account) {
+    return null;
+  }
+
+  if (isSingleBalancePortfolioAccountKind(account.kind)) {
+    return null;
+  }
+
+  const position = await transaction.portfolioPosition.create({
+    data: getPortfolioPositionPersistenceData(input),
+    select: portfolioPositionSelect,
+  });
+
+  return mapPortfolioPositionRecord(position);
+}
+
+/**
  * Archives one existing position shell while preserving its history.
  *
  * @param input Scoped position archive identifiers.
