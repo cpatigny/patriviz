@@ -1,0 +1,335 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountSummary,
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+} from '@/lib/types/portfolio';
+import type {
+  ApplyPortfolioImportBatchTransactionContext,
+  CreatePortfolioImportBatchInput,
+  PortfolioImportBatchSummary,
+  PortfolioImportBatchWithRows,
+} from './portfolio-import-repository';
+
+type MockPortfolioImportTransaction = {
+  portfolioAccount: {
+    findFirst: (input: unknown) => Promise<{ id: string; kind: 'PEA' } | null>;
+  };
+  portfolioPosition: {
+    findFirst: (input: unknown) => Promise<{
+      assetType: 'ETF';
+      id: string;
+      isin: string | null;
+      label: string | null;
+      symbol: string | null;
+    } | null>;
+  };
+  portfolioTransaction: {
+    findMany: (input: unknown) => Promise<[]>;
+  };
+};
+
+const findPrismaPortfolioAccountByIdForProfileMock =
+  jest.fn<
+    (
+      profileId: string,
+      accountId: string,
+    ) => Promise<PortfolioAccountSummary | null>
+  >();
+const listPrismaPortfolioPositionsByAccountIdForProfileMock =
+  jest.fn<
+    (
+      profileId: string,
+      accountId: string,
+    ) => Promise<PortfolioPositionSummary[]>
+  >();
+const createPrismaPortfolioTransactionInTransactionMock =
+  jest.fn<
+    (
+      transaction: unknown,
+      input: unknown,
+    ) => Promise<PortfolioTransactionSummary>
+  >();
+const applyPrismaPortfolioImportBatchTransactionMock =
+  jest.fn<
+    (
+      input: { batchId: string; profileId: string },
+      callback: (
+        context: ApplyPortfolioImportBatchTransactionContext,
+        transaction: MockPortfolioImportTransaction,
+      ) => Promise<unknown>,
+    ) => Promise<unknown>
+  >();
+const createPrismaPortfolioImportBatchMock =
+  jest.fn<
+    (
+      input: CreatePortfolioImportBatchInput,
+    ) => Promise<PortfolioImportBatchSummary | null>
+  >();
+
+jest.mock('server-only', () => ({}));
+jest.mock('../portfolio-account-repository', () => ({
+  findPrismaPortfolioAccountByIdForProfile:
+    findPrismaPortfolioAccountByIdForProfileMock,
+}));
+jest.mock('../portfolio-position-repository', () => ({
+  listPrismaPortfolioPositionsByAccountIdForProfile:
+    listPrismaPortfolioPositionsByAccountIdForProfileMock,
+}));
+jest.mock('../portfolio-transaction-repository', () => ({
+  createPrismaPortfolioTransactionInTransaction:
+    createPrismaPortfolioTransactionInTransactionMock,
+  listPrismaPortfolioTransactionsByAccountIdForProfile: jest.fn(async () => []),
+  listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction: jest.fn(
+    async () => [],
+  ),
+}));
+jest.mock('./portfolio-import-repository', () => ({
+  applyPrismaPortfolioImportBatchTransaction:
+    applyPrismaPortfolioImportBatchTransactionMock,
+  createPrismaPortfolioImportBatch: createPrismaPortfolioImportBatchMock,
+}));
+
+describe('portfolio transaction imports', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue(
+      createAccount(),
+    );
+    listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([
+      createPosition(),
+    ]);
+    createPrismaPortfolioImportBatchMock.mockImplementation(async (input) => ({
+      createdAt: new Date('2026-05-12T00:00:00.000Z'),
+      fileName: input.fileName ?? null,
+      id: 'batch-1',
+      kind: input.kind,
+      portfolioAccountId: input.portfolioAccountId,
+      profileId: input.profileId,
+      rowCount: input.rows.length,
+      status: 'STAGED',
+      updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+    }));
+  });
+
+  it('stages supported transactions and marks unknown positions for resolution', async () => {
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await expect(
+      stagePortfolioTransactionsCsv({
+        fileName: 'operations.csv',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+        text: [
+          'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+          '2026-05-12;ACHAT;ETF World;;CW8;2;100,50;;1,00;EUR;Achat mensuel;broker-1',
+          '2026-05-13;DIVIDENDE;Inconnue;;;;;10,00;;EUR;Coupon;',
+        ].join('\n'),
+      }),
+    ).resolves.toMatchObject({
+      kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+      rowCount: 2,
+    });
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            externalId: 'broker-1',
+            normalizedData: expect.objectContaining({
+              kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+              positionId: 'position-1',
+              quantity: '2',
+              unitPrice: '100.50',
+            }),
+            status: 'READY',
+          }),
+          expect.objectContaining({
+            status: 'NEEDS_RESOLUTION',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('applies ready transaction rows through the transaction service', async () => {
+    const batch = createBatchWithRows([
+      {
+        id: 'row-ready',
+        normalizedData: {
+          accountId: 'account-1',
+          accountKind: 'PEA',
+          amount: null,
+          description: 'Achat mensuel',
+          executedAt: '2026-05-12',
+          externalId: 'broker-1',
+          feeAmount: '1.00',
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          positionAssetType: 'ETF',
+          positionId: 'position-1',
+          profileId: 'profile-1',
+          quantity: '2',
+          unitPrice: '100.50',
+        },
+        status: 'READY',
+      },
+    ]);
+    const updateRowsStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateRowsStatus']
+    >(async () => 1);
+    const updateBatchStatus = jest.fn<
+      ApplyPortfolioImportBatchTransactionContext['updateBatchStatus']
+    >(async () => true);
+    const transaction: MockPortfolioImportTransaction = {
+      portfolioAccount: {
+        findFirst: jest.fn(async () => ({
+          id: 'account-1',
+          kind: 'PEA' as const,
+        })),
+      },
+      portfolioPosition: {
+        findFirst: jest.fn(async () => ({
+          assetType: 'ETF' as const,
+          id: 'position-1',
+          isin: null,
+          label: 'ETF World',
+          symbol: 'CW8',
+        })),
+      },
+      portfolioTransaction: {
+        findMany: jest.fn(async () => [] as []),
+      },
+    };
+    applyPrismaPortfolioImportBatchTransactionMock.mockImplementationOnce(
+      async (_input, callback) =>
+        callback({ batch, updateBatchStatus, updateRowsStatus }, transaction),
+    );
+    createPrismaPortfolioTransactionInTransactionMock.mockResolvedValue(
+      createTransaction(),
+    );
+    const { applyPortfolioTransactionsImportBatch } =
+      await import('./portfolio-transaction-imports');
+
+    await expect(
+      applyPortfolioTransactionsImportBatch({
+        batchId: 'batch-1',
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).resolves.toEqual({
+      appliedRows: 1,
+      batchId: 'batch-1',
+      failedRows: 0,
+      ok: true,
+    });
+    expect(
+      createPrismaPortfolioTransactionInTransactionMock,
+    ).toHaveBeenCalledWith(
+      transaction,
+      expect.objectContaining({
+        amount: '202.00',
+        feeAmount: '1.00',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '2.00000000',
+        unitPrice: '100.50000000',
+      }),
+    );
+  });
+});
+
+function createAccount(): PortfolioAccountSummary {
+  return {
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    id: 'account-1',
+    institution: null,
+    isArchived: false,
+    kind: 'PEA',
+    name: 'PEA',
+    openedAt: new Date('2026-01-01T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    taxExitMode: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createPosition(): PortfolioPositionSummary {
+  return {
+    assetType: 'ETF',
+    bondCouponRate: null,
+    bondIssuer: null,
+    bondMaturityDate: null,
+    bondNominalValue: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    cryptoCustody: null,
+    cryptoNetwork: null,
+    fundProvider: null,
+    fundShareClass: null,
+    id: 'position-1',
+    isin: null,
+    isArchived: false,
+    label: 'ETF World',
+    scpiSharePrice: null,
+    scpiWithdrawalPrice: null,
+    symbol: 'CW8',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+function createTransaction(): PortfolioTransactionSummary {
+  return {
+    amount: '202.00',
+    assetIsin: null,
+    assetLabel: 'ETF World',
+    assetSymbol: 'CW8',
+    assetType: 'ETF',
+    createdAt: new Date('2026-05-12T00:00:00.000Z'),
+    currency: 'EUR',
+    description: 'Achat mensuel',
+    executedAt: new Date('2026-05-12T00:00:00.000Z'),
+    feeAmount: '1.00',
+    id: 'transaction-1',
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: 'position-1',
+    quantity: '2.00000000',
+    transactionGroupId: null,
+    unitPrice: '100.50000000',
+    updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+  };
+}
+
+function createBatchWithRows(
+  rows: Array<{
+    id: string;
+    normalizedData: PortfolioImportBatchWithRows['rows'][number]['normalizedData'];
+    status: PortfolioImportBatchWithRows['rows'][number]['status'];
+  }>,
+): PortfolioImportBatchWithRows {
+  return {
+    createdAt: new Date('2026-05-12T00:00:00.000Z'),
+    fileName: 'operations.csv',
+    id: 'batch-1',
+    kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+    portfolioAccountId: 'account-1',
+    profileId: 'profile-1',
+    rowCount: rows.length,
+    rows: rows.map((row, index) => ({
+      errorMessage: null,
+      externalId: null,
+      id: row.id,
+      normalizedData: row.normalizedData,
+      rawData: {},
+      rowHash: null,
+      rowIndex: index + 1,
+      status: row.status,
+    })),
+    status: 'STAGED',
+    updatedAt: new Date('2026-05-12T00:00:00.000Z'),
+  };
+}

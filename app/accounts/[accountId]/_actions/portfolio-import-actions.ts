@@ -33,6 +33,10 @@ import {
   applyPortfolioPositionsImportBatch,
   stagePortfolioPositionsCsv,
 } from '@/lib/portfolio/imports/portfolio-position-imports';
+import {
+  applyPortfolioTransactionsImportBatch,
+  stagePortfolioTransactionsCsv,
+} from '@/lib/portfolio/imports/portfolio-transaction-imports';
 import type {
   PortfolioImportKind,
   PortfolioImportRowStatus,
@@ -73,6 +77,8 @@ const VALUATION_IMPORT_SUCCESS_MESSAGE =
   'Le fichier est prêt à être vérifié avant application.';
 const POSITION_IMPORT_SUCCESS_MESSAGE =
   'Les positions sont prêtes à être vérifiées avant création.';
+const TRANSACTION_IMPORT_SUCCESS_MESSAGE =
+  'Les opérations sont prêtes à être vérifiées avant application.';
 const UNSUPPORTED_IMPORT_KIND_MESSAGE =
   'Ce type d’import n’est pas encore disponible.';
 const INACCESSIBLE_IMPORT_MESSAGE = 'Cet import est introuvable.';
@@ -131,10 +137,7 @@ export async function stagePortfolioImportCsvAction(
     return actionSuccessState({
       batch: preview,
       focusField: null,
-      message:
-        kind === PORTFOLIO_IMPORT_KINDS.positionsCsv
-          ? POSITION_IMPORT_SUCCESS_MESSAGE
-          : VALUATION_IMPORT_SUCCESS_MESSAGE,
+      message: getPortfolioImportStageSuccessMessage(kind),
     });
   } catch {
     return getPortfolioImportErrorState(
@@ -169,7 +172,28 @@ async function stagePortfolioImportBatchByKind(input: {
     });
   }
 
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    return stagePortfolioTransactionsCsv({
+      fileName: input.fileName,
+      portfolioAccountId: input.accountId,
+      profileId: input.profileId,
+      text: input.text,
+    });
+  }
+
   return null;
+}
+
+function getPortfolioImportStageSuccessMessage(kind: PortfolioImportKind) {
+  if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
+    return POSITION_IMPORT_SUCCESS_MESSAGE;
+  }
+
+  if (kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    return TRANSACTION_IMPORT_SUCCESS_MESSAGE;
+  }
+
+  return VALUATION_IMPORT_SUCCESS_MESSAGE;
 }
 
 /**
@@ -202,13 +226,19 @@ export async function applyPortfolioImportBatchAction(
           portfolioAccountId: accountId,
           profileId: currentProfile.profile.id,
         })
-      : kind === PORTFOLIO_IMPORT_KINDS.valuationsCsv
-        ? await applyPortfolioValuationsImportBatch({
+      : kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv
+        ? await applyPortfolioTransactionsImportBatch({
             batchId,
             portfolioAccountId: accountId,
             profileId: currentProfile.profile.id,
           })
-        : { code: 'INVALID_BATCH_KIND', ok: false as const };
+        : kind === PORTFOLIO_IMPORT_KINDS.valuationsCsv
+          ? await applyPortfolioValuationsImportBatch({
+              batchId,
+              portfolioAccountId: accountId,
+              profileId: currentProfile.profile.id,
+            })
+          : { code: 'INVALID_BATCH_KIND', ok: false as const };
 
   if (!result.ok) {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);

@@ -122,6 +122,34 @@ export async function listPrismaPortfolioTransactionsByAccountIdForProfile(
 }
 
 /**
+ * Lists transactions for one profile-owned account inside an existing
+ * transaction.
+ *
+ * @param transaction Prisma transaction client owned by the caller.
+ * @param profileId Identifier of the profile that must own the account.
+ * @param accountId Identifier of the account whose ledger should be listed.
+ * @returns Persisted transactions mapped into the shared summary shape.
+ */
+export async function listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+  accountId: string,
+): Promise<PortfolioTransactionSummary[]> {
+  const transactions = await transaction.portfolioTransaction.findMany({
+    where: {
+      portfolioAccountId: accountId,
+      portfolioAccount: {
+        profileId,
+      },
+    },
+    orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    select: portfolioTransactionSelect,
+  });
+
+  return transactions.map(mapPortfolioTransactionRecord);
+}
+
+/**
  * Lists the narrower transaction ledger shape needed by account-detail
  * calculations for one profile-owned account.
  *
@@ -601,6 +629,46 @@ export async function createPrismaPortfolioTransaction(
 
     return mapPortfolioTransactionRecord(persistedTransaction);
   });
+}
+
+/**
+ * Persists one account transaction inside an existing import transaction.
+ *
+ * @param transaction Prisma transaction client owned by the import workflow.
+ * @param input Normalized transaction payload ready for persistence.
+ * @returns The created transaction summary row used by UI and services.
+ */
+export async function createPrismaPortfolioTransactionInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioTransactionInput,
+): Promise<PortfolioTransactionSummary> {
+  const account = await lockPortfolioTransactionAccount(transaction, input);
+  await validatePortfolioTransactionPositionScope(transaction, input);
+  const transactions = await listPortfolioTransactionRecordsForLockedAccount(
+    transaction,
+    input.portfolioAccountId,
+  );
+  const holdingCheck = validatePersistedSellDoesNotExceedHolding(
+    input,
+    account.kind,
+    transactions,
+  );
+
+  if (!holdingCheck.ok) {
+    throw new PortfolioTransactionPersistenceError(holdingCheck.code);
+  }
+
+  assertPortfolioTransactionLedgerNeverNegative(account.kind, [
+    ...transactions,
+    createPortfolioTransactionSummaryFromInput(input),
+  ]);
+
+  const persistedTransaction = await transaction.portfolioTransaction.create({
+    data: getPortfolioTransactionPersistenceData(input),
+    select: portfolioTransactionSelect,
+  });
+
+  return mapPortfolioTransactionRecord(persistedTransaction);
 }
 
 /**

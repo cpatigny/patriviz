@@ -24,6 +24,9 @@ const stagePortfolioValuationsCsvMock = jest.fn() as jest.MockedFunction<
 const stagePortfolioPositionsCsvMock = jest.fn() as jest.MockedFunction<
   (input: unknown) => Promise<PortfolioImportBatchSummary | null>
 >;
+const stagePortfolioTransactionsCsvMock = jest.fn() as jest.MockedFunction<
+  (input: unknown) => Promise<PortfolioImportBatchSummary | null>
+>;
 const applyPortfolioValuationsImportBatchMock =
   jest.fn() as jest.MockedFunction<
     (input: unknown) => Promise<{
@@ -41,6 +44,15 @@ const applyPortfolioPositionsImportBatchMock = jest.fn() as jest.MockedFunction<
     ok: true;
   }>
 >;
+const applyPortfolioTransactionsImportBatchMock =
+  jest.fn() as jest.MockedFunction<
+    (input: unknown) => Promise<{
+      appliedRows: number;
+      batchId: string;
+      failedRows: number;
+      ok: true;
+    }>
+  >;
 const getPrismaPortfolioImportBatchWithRowsForProfileMock =
   jest.fn() as jest.MockedFunction<
     (input: unknown) => Promise<PortfolioImportBatchWithRows | null>
@@ -63,6 +75,12 @@ jest.mock('@/lib/portfolio/imports/portfolio-valuation-imports', () => ({
 jest.mock('@/lib/portfolio/imports/portfolio-position-imports', () => ({
   applyPortfolioPositionsImportBatch: applyPortfolioPositionsImportBatchMock,
   stagePortfolioPositionsCsv: stagePortfolioPositionsCsvMock,
+}));
+
+jest.mock('@/lib/portfolio/imports/portfolio-transaction-imports', () => ({
+  applyPortfolioTransactionsImportBatch:
+    applyPortfolioTransactionsImportBatchMock,
+  stagePortfolioTransactionsCsv: stagePortfolioTransactionsCsvMock,
 }));
 
 jest.mock('@/lib/portfolio/imports/portfolio-import-repository', () => ({
@@ -188,6 +206,33 @@ describe('portfolio import actions', () => {
       status: 'success',
     });
     expect(stagePortfolioPositionsCsvMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        portfolioAccountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    );
+  });
+
+  it('stages a transaction CSV through the transaction import service', async () => {
+    stagePortfolioTransactionsCsvMock.mockResolvedValue({
+      ...createBatchSummary(),
+      kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+    });
+    getPrismaPortfolioImportBatchWithRowsForProfileMock.mockResolvedValue(
+      createBatchWithRows({ kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv }),
+    );
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+    const formData = createStageFormData();
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.transactionsCsv);
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, formData),
+    ).resolves.toMatchObject({
+      message: 'Les opérations sont prêtes à être vérifiées avant application.',
+      status: 'success',
+    });
+    expect(stagePortfolioTransactionsCsvMock).toHaveBeenCalledWith(
       expect.objectContaining({
         portfolioAccountId: 'account-1',
         profileId: 'profile-1',

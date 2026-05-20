@@ -15,6 +15,11 @@ jest.mock('./add-portfolio-transaction-dialog', () => ({
 jest.mock('./add-portfolio-arbitrage-dialog', () => ({
   AddPortfolioArbitrageDialog: () => <button>Ajouter un arbitrage</button>,
 }));
+jest.mock('./portfolio-import-dialog', () => ({
+  PortfolioImportDialog: ({ triggerLabel = 'Importer' }) => (
+    <button>{triggerLabel}</button>
+  ),
+}));
 jest.mock('./portfolio-transaction-row-actions', () => ({
   PortfolioTransactionRowActions: () => <button>Actions</button>,
 }));

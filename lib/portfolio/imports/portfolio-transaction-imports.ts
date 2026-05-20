@@ -1,0 +1,691 @@
+/**
+ * @fileoverview Staging and application service for portfolio transaction CSV
+ * imports.
+ */
+
+import { z } from 'zod';
+
+import {
+  PORTFOLIO_IMPORT_KINDS,
+  PORTFOLIO_TRANSACTION_KINDS,
+} from '@/lib/constants/portfolio';
+import type { Prisma } from '@/lib/generated/prisma/client';
+import type {
+  PortfolioAccountSummary,
+  PortfolioAccountKind,
+  PortfolioPositionAssetType,
+  PortfolioPositionSummary,
+  PortfolioTransactionKind,
+} from '@/lib/types/portfolio';
+
+import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
+import { listPrismaPortfolioPositionsByAccountIdForProfile } from '../portfolio-position-repository';
+import {
+  createPrismaPortfolioTransactionInTransaction,
+  listPrismaPortfolioTransactionsByAccountIdForProfile,
+  listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction,
+} from '../portfolio-transaction-repository';
+import {
+  createPortfolioTransaction,
+  type CreatePortfolioTransactionInput,
+} from '../portfolio-transactions';
+import {
+  normalizePortfolioImportCsvDate,
+  normalizePortfolioImportCsvPositiveMoney,
+  normalizePortfolioImportCurrency,
+  normalizePortfolioImportCsvToken,
+  normalizePortfolioImportOptionalPositiveDecimal,
+  parsePortfolioImportCsvRecords,
+  readPortfolioImportCsvValue,
+  type PortfolioImportCsvRecord,
+} from './portfolio-import-csv';
+import { hashPortfolioImportRow } from './portfolio-import-hash';
+import {
+  applyPrismaPortfolioImportBatchTransaction,
+  createPrismaPortfolioImportBatch,
+  type PortfolioImportBatchSummary,
+  type PortfolioImportBatchWithRows,
+  type PortfolioImportRowInput,
+} from './portfolio-import-repository';
+
+export type StagePortfolioTransactionsCsvInput = {
+  fileName?: string | null;
+  portfolioAccountId: string;
+  profileId: string;
+  text: string;
+};
+
+export type ApplyPortfolioTransactionsImportBatchResult =
+  | {
+      appliedRows: number;
+      batchId: string;
+      failedRows: number;
+      ok: true;
+    }
+  | {
+      code: 'BATCH_NOT_FOUND' | 'INVALID_BATCH_KIND';
+      ok: false;
+    };
+
+/**
+ * Parses and stages a Patriviz transaction CSV for review.
+ *
+ * @param input Profile/account scope plus raw CSV content.
+ * @returns Created import batch summary, or null when the account is
+ * inaccessible.
+ */
+export async function stagePortfolioTransactionsCsv(
+  input: StagePortfolioTransactionsCsvInput,
+): Promise<PortfolioImportBatchSummary | null> {
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    input.profileId,
+    input.portfolioAccountId,
+  );
+
+  if (!account) {
+    return null;
+  }
+
+  const positions = (
+    await listPrismaPortfolioPositionsByAccountIdForProfile(
+      input.profileId,
+      input.portfolioAccountId,
+    )
+  ).filter((position) => !position.isArchived);
+  const existingTransactions =
+    await listPrismaPortfolioTransactionsByAccountIdForProfile(
+      input.profileId,
+      input.portfolioAccountId,
+    );
+  const rows = parsePortfolioImportCsvRecords(input.text).map((record, index) =>
+    parseTransactionImportRow({
+      account,
+      existingTransactions,
+      positions,
+      profileId: input.profileId,
+      record,
+      rowIndex: index + 1,
+    }),
+  );
+
+  return createPrismaPortfolioImportBatch({
+    fileName: input.fileName ?? null,
+    kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv,
+    metadata: { parser: 'TRANSACTIONS_CSV_V1' },
+    portfolioAccountId: input.portfolioAccountId,
+    profileId: input.profileId,
+    rows,
+  });
+}
+
+/**
+ * Applies all ready rows from a staged transaction import batch.
+ *
+ * @param input Scoped profile/account/batch identifiers.
+ * @returns Application summary, or a stable error when inaccessible.
+ */
+export async function applyPortfolioTransactionsImportBatch(input: {
+  batchId: string;
+  portfolioAccountId: string;
+  profileId: string;
+}): Promise<ApplyPortfolioTransactionsImportBatchResult> {
+  const result = await applyPrismaPortfolioImportBatchTransaction(
+    {
+      batchId: input.batchId,
+      profileId: input.profileId,
+    },
+    async (context, transaction) => {
+      if (
+        context.batch.kind !== PORTFOLIO_IMPORT_KINDS.transactionsCsv ||
+        context.batch.portfolioAccountId !== input.portfolioAccountId
+      ) {
+        return { code: 'INVALID_BATCH_KIND', ok: false } as const;
+      }
+
+      const rowResults = await applyTransactionImportRows({
+        batch: context.batch,
+        portfolioAccountId: input.portfolioAccountId,
+        profileId: input.profileId,
+        transaction,
+      });
+
+      await context.updateRowsStatus({
+        rowIds: rowResults.appliedRowIds,
+        status: 'APPLIED',
+      });
+
+      for (const invalidRow of rowResults.invalidRows) {
+        await context.updateRowsStatus({
+          errorMessage: invalidRow.errorMessage,
+          rowIds: [invalidRow.rowId],
+          status: 'ERROR',
+        });
+      }
+
+      await context.updateBatchStatus(
+        rowResults.failedRows > 0 ? 'FAILED' : 'APPLIED',
+      );
+
+      return {
+        appliedRows: rowResults.appliedRowIds.length,
+        batchId: input.batchId,
+        failedRows: rowResults.failedRows,
+        ok: true,
+      } as const;
+    },
+  );
+
+  return result ?? { code: 'BATCH_NOT_FOUND', ok: false };
+}
+
+function parseTransactionImportRow({
+  account,
+  existingTransactions,
+  positions,
+  profileId,
+  record,
+  rowIndex,
+}: {
+  account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+  existingTransactions: readonly { portfolioPositionId: string | null }[];
+  positions: readonly PortfolioPositionSummary[];
+  profileId: string;
+  record: PortfolioImportCsvRecord;
+  rowIndex: number;
+}): PortfolioImportRowInput {
+  const normalizedData = getTransactionImportNormalizedData({
+    account,
+    existingTransactions,
+    positions,
+    profileId,
+    record,
+  });
+
+  if (!normalizedData.ok) {
+    return {
+      errorMessage: normalizedData.message,
+      rawData: record,
+      rowIndex,
+      status: normalizedData.status,
+    };
+  }
+
+  return {
+    externalId: normalizedData.data.externalId,
+    normalizedData: normalizedData.data,
+    rawData: record,
+    rowHash: hashPortfolioImportRow(normalizedData.data),
+    rowIndex,
+    status: 'READY',
+  };
+}
+
+function getTransactionImportNormalizedData(input: {
+  account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
+  existingTransactions: readonly { portfolioPositionId: string | null }[];
+  positions: readonly PortfolioPositionSummary[];
+  profileId: string;
+  record: PortfolioImportCsvRecord;
+}):
+  | { data: PortfolioTransactionImportNormalizedData; ok: true }
+  | { message: string; ok: false; status: 'ERROR' | 'NEEDS_RESOLUTION' } {
+  const kind = normalizeImportedTransactionKind(
+    readPortfolioImportCsvValue(input.record, 'type'),
+  );
+  const executedAt = normalizePortfolioImportCsvDate(
+    readPortfolioImportCsvValue(input.record, 'date'),
+  );
+  const currency = normalizePortfolioImportCurrency(
+    readPortfolioImportCsvValue(input.record, 'currency'),
+    input.account.currency,
+  );
+
+  if (!kind || !executedAt || !currency) {
+    return {
+      message:
+        'Ligne invalide : renseignez une date, un type supporté et la devise du compte.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
+
+  const positionResolution = resolveImportedTransactionPosition({
+    kind,
+    positions: input.positions,
+    record: input.record,
+  });
+
+  if (!positionResolution.ok) {
+    return positionResolution;
+  }
+
+  if (
+    hasBlockedPositionOpeningHistory({
+      existingTransactions: input.existingTransactions,
+      kind,
+      position: positionResolution.position,
+    })
+  ) {
+    return {
+      message:
+        'Solde initial bloqué : cette position possède déjà un historique d’opérations.',
+      ok: false,
+      status: 'ERROR',
+    };
+  }
+
+  const values = getTransactionImportValues(input.record, kind);
+
+  if (!values.ok) {
+    return values;
+  }
+
+  return {
+    data: {
+      accountId: input.account.id,
+      accountKind: input.account.kind,
+      description: readOptionalImportText(input.record, 'description'),
+      executedAt,
+      externalId: readOptionalImportText(input.record, 'external_id'),
+      kind,
+      positionAssetType: positionResolution.position?.assetType ?? null,
+      positionId: positionResolution.position?.id ?? null,
+      profileId: input.profileId,
+      ...values.data,
+    },
+    ok: true,
+  };
+}
+
+function hasBlockedPositionOpeningHistory(input: {
+  existingTransactions: readonly { portfolioPositionId: string | null }[];
+  kind: PortfolioTransactionKind;
+  position: PortfolioPositionSummary | null;
+}) {
+  if (input.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
+    return false;
+  }
+
+  if (!input.position) {
+    return false;
+  }
+
+  return input.existingTransactions.some(
+    (transaction) => transaction.portfolioPositionId === input.position?.id,
+  );
+}
+
+function getTransactionImportValues(
+  record: PortfolioImportCsvRecord,
+  kind: PortfolioTransactionKind,
+):
+  | {
+      data: Pick<
+        CreatePortfolioTransactionInput,
+        'amount' | 'feeAmount' | 'quantity' | 'unitPrice'
+      >;
+      ok: true;
+    }
+  | { message: string; ok: false; status: 'ERROR' } {
+  const values = readTransactionImportNumericValues(record);
+
+  if (!values.ok) {
+    return getInvalidTransactionAmountResult();
+  }
+
+  if (
+    kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    kind === PORTFOLIO_TRANSACTION_KINDS.sell
+  ) {
+    return getTradeTransactionImportValues(values.data);
+  }
+
+  if (!values.data.grossAmount) {
+    return getInvalidTransactionAmountResult();
+  }
+
+  return {
+    data: {
+      amount: values.data.grossAmount,
+      feeAmount: null,
+      quantity:
+        kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening
+          ? values.data.quantity
+          : null,
+      unitPrice: null,
+    },
+    ok: true,
+  };
+}
+
+function readTransactionImportNumericValues(record: PortfolioImportCsvRecord):
+  | {
+      data: {
+        fees: string | null;
+        grossAmount: string | null;
+        quantity: string | null;
+        unitPrice: string | null;
+      };
+      ok: true;
+    }
+  | { ok: false } {
+  const grossAmount = normalizePortfolioImportCsvPositiveMoney(
+    readPortfolioImportCsvValue(record, 'gross_amount'),
+  );
+  const fees =
+    normalizePortfolioImportOptionalPositiveDecimal(
+      readPortfolioImportCsvValue(record, 'fees'),
+      2,
+    ) ?? null;
+  const quantity =
+    normalizeOptionalTransactionDecimal(
+      readPortfolioImportCsvValue(record, 'quantity'),
+      8,
+    ) ?? null;
+  const unitPrice =
+    normalizeOptionalTransactionDecimal(
+      readPortfolioImportCsvValue(record, 'unit_price'),
+      8,
+    ) ?? null;
+
+  if (fees === 'INVALID' || quantity === 'INVALID' || unitPrice === 'INVALID') {
+    return { ok: false };
+  }
+
+  return { data: { fees, grossAmount, quantity, unitPrice }, ok: true };
+}
+
+function getTradeTransactionImportValues(values: {
+  fees: string | null;
+  grossAmount: string | null;
+  quantity: string | null;
+  unitPrice: string | null;
+}) {
+  if (!values.grossAmount && (!values.quantity || !values.unitPrice)) {
+    return getInvalidTransactionAmountResult();
+  }
+
+  return {
+    data: {
+      amount: values.grossAmount ?? undefined,
+      feeAmount: values.fees,
+      quantity: values.grossAmount ? undefined : values.quantity,
+      unitPrice: values.grossAmount ? undefined : values.unitPrice,
+    },
+    ok: true as const,
+  };
+}
+
+function resolveImportedTransactionPosition(input: {
+  kind: PortfolioTransactionKind;
+  positions: readonly PortfolioPositionSummary[];
+  record: PortfolioImportCsvRecord;
+}):
+  | { ok: true; position: PortfolioPositionSummary | null }
+  | { message: string; ok: false; status: 'ERROR' | 'NEEDS_RESOLUTION' } {
+  const requiresPosition =
+    input.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
+    input.kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
+    input.kind === PORTFOLIO_TRANSACTION_KINDS.dividend ||
+    input.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening;
+
+  if (!requiresPosition) {
+    return { ok: true, position: null };
+  }
+
+  const position = resolveImportedPosition({
+    isin: readPortfolioImportCsvValue(input.record, 'isin'),
+    label: readPortfolioImportCsvValue(input.record, 'position_label'),
+    positions: input.positions,
+    symbol: readPortfolioImportCsvValue(input.record, 'symbol'),
+  });
+
+  if (!position) {
+    return {
+      message:
+        'Position introuvable ou ambiguë : renseignez un ISIN, un symbole ou un libellé unique.',
+      ok: false,
+      status: 'NEEDS_RESOLUTION',
+    };
+  }
+
+  return { ok: true, position };
+}
+
+async function applyTransactionImportRows(input: {
+  batch: PortfolioImportBatchWithRows;
+  portfolioAccountId: string;
+  profileId: string;
+  transaction: Prisma.TransactionClient;
+}) {
+  const appliedRowIds: string[] = [];
+  const invalidRows: Array<{ errorMessage: string; rowId: string }> = [];
+  let failedRows = 0;
+
+  for (const row of input.batch.rows) {
+    if (row.status === 'ERROR' || row.status === 'NEEDS_RESOLUTION') {
+      failedRows += 1;
+      continue;
+    }
+
+    if (row.status !== 'READY') {
+      continue;
+    }
+
+    const normalizedData = transactionImportNormalizedDataSchema.safeParse(
+      row.normalizedData,
+    );
+
+    if (!normalizedData.success) {
+      invalidRows.push({
+        errorMessage: 'Donnée d’opération normalisée invalide.',
+        rowId: row.id,
+      });
+      failedRows += 1;
+      continue;
+    }
+
+    const result = await createPortfolioTransaction(
+      (profileId, accountId) =>
+        findPortfolioImportAccountInTransaction(input.transaction, {
+          accountId,
+          profileId,
+        }),
+      (profileId, accountId, positionId) =>
+        findPortfolioImportPositionInTransaction(input.transaction, {
+          accountId,
+          positionId,
+          profileId,
+        }),
+      (transactionInput) =>
+        createPrismaPortfolioTransactionInTransaction(
+          input.transaction,
+          transactionInput,
+        ),
+      normalizedData.data,
+      (profileId, accountId) =>
+        listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction(
+          input.transaction,
+          profileId,
+          accountId,
+        ),
+    );
+
+    if (!result.ok) {
+      invalidRows.push({
+        errorMessage: getTransactionImportApplyErrorMessage(result.code),
+        rowId: row.id,
+      });
+      failedRows += 1;
+      continue;
+    }
+
+    appliedRowIds.push(row.id);
+  }
+
+  return { appliedRowIds, failedRows, invalidRows };
+}
+
+function normalizeImportedTransactionKind(value: string) {
+  const token = normalizePortfolioImportCsvToken(value)
+    .replace(/[_\s-]+/g, '')
+    .toUpperCase();
+  const map: Record<string, PortfolioTransactionKind> = {
+    ACHAT: PORTFOLIO_TRANSACTION_KINDS.buy,
+    BUY: PORTFOLIO_TRANSACTION_KINDS.buy,
+    DIVIDEND: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    DIVIDENDE: PORTFOLIO_TRANSACTION_KINDS.dividend,
+    FEE: PORTFOLIO_TRANSACTION_KINDS.fee,
+    FRAIS: PORTFOLIO_TRANSACTION_KINDS.fee,
+    RETRAIT: PORTFOLIO_TRANSACTION_KINDS.cashWithdrawal,
+    SELL: PORTFOLIO_TRANSACTION_KINDS.sell,
+    SOLDEINITIAL: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    VENTE: PORTFOLIO_TRANSACTION_KINDS.sell,
+    VERSEMENT: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+  };
+
+  return map[token] ?? null;
+}
+
+function resolveImportedPosition(input: {
+  isin: string;
+  label: string;
+  positions: readonly PortfolioPositionSummary[];
+  symbol: string;
+}) {
+  const isin = input.isin.trim().toUpperCase();
+  const symbol = input.symbol.trim().toUpperCase();
+  const label = normalizePortfolioImportCsvToken(input.label);
+  const isinMatches = input.positions.filter(
+    (position) => isin && position.isin?.toUpperCase() === isin,
+  );
+
+  if (isinMatches.length === 1) {
+    return isinMatches[0]!;
+  }
+
+  const symbolMatches = input.positions.filter(
+    (position) => symbol && position.symbol?.toUpperCase() === symbol,
+  );
+
+  if (symbolMatches.length === 1) {
+    return symbolMatches[0]!;
+  }
+
+  const labelMatches = input.positions.filter(
+    (position) =>
+      label && normalizePortfolioImportCsvToken(position.label) === label,
+  );
+
+  return labelMatches.length === 1 ? labelMatches[0]! : null;
+}
+
+async function findPortfolioImportAccountInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: { accountId: string; profileId: string },
+) {
+  return transaction.portfolioAccount.findFirst({
+    select: { id: true, kind: true },
+    where: {
+      id: input.accountId,
+      isArchived: false,
+      profileId: input.profileId,
+    },
+  });
+}
+
+async function findPortfolioImportPositionInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: { accountId: string; positionId: string; profileId: string },
+) {
+  return transaction.portfolioPosition.findFirst({
+    select: {
+      assetType: true,
+      id: true,
+      isin: true,
+      label: true,
+      symbol: true,
+    },
+    where: {
+      id: input.positionId,
+      isArchived: false,
+      portfolioAccountId: input.accountId,
+      portfolioAccount: {
+        isArchived: false,
+        profileId: input.profileId,
+      },
+    },
+  });
+}
+
+function getInvalidTransactionAmountResult() {
+  return {
+    message: 'Ligne invalide : montants, quantités ou frais incorrects.',
+    ok: false as const,
+    status: 'ERROR' as const,
+  };
+}
+
+function getTransactionImportApplyErrorMessage(code: string) {
+  if (code === 'SELL_EXCEEDS_HOLDING') {
+    return 'Cette vente rendrait la détention négative.';
+  }
+
+  if (code === 'POSITION_NOT_FOUND') {
+    return 'La position ciblée est introuvable.';
+  }
+
+  return 'Opération impossible à créer : vérifiez le type, les montants et la position.';
+}
+
+function readOptionalImportText(
+  record: PortfolioImportCsvRecord,
+  header: string,
+) {
+  const value = readPortfolioImportCsvValue(record, header).trim();
+
+  return value ? value : null;
+}
+
+function normalizeOptionalTransactionDecimal(
+  value: string,
+  fractionDigits: number,
+) {
+  const normalizedValue = value.trim().replace(',', '.');
+
+  if (!normalizedValue) {
+    return null;
+  }
+
+  const decimalPattern = new RegExp(`^\\d+(?:\\.\\d{1,${fractionDigits}})?$`);
+
+  if (!decimalPattern.test(normalizedValue)) {
+    return 'INVALID';
+  }
+
+  const [integerPart = '0', decimalPart = ''] = normalizedValue.split('.');
+  const isPositive =
+    BigInt(integerPart) > BigInt(0) || BigInt(decimalPart || '0') > BigInt(0);
+
+  return isPositive ? normalizedValue : 'INVALID';
+}
+
+const transactionImportNormalizedDataSchema = z.object({
+  accountId: z.string().min(1),
+  accountKind: z.custom<PortfolioAccountKind>(),
+  amount: z.string().optional().nullable(),
+  description: z.string().nullable(),
+  executedAt: z.string().min(1),
+  externalId: z.string().nullable(),
+  feeAmount: z.string().nullable().optional(),
+  kind: z.custom<PortfolioTransactionKind>(),
+  positionAssetType: z.custom<PortfolioPositionAssetType>().nullable(),
+  positionId: z.string().nullable(),
+  profileId: z.string().min(1),
+  quantity: z.string().nullable().optional(),
+  unitPrice: z.string().nullable().optional(),
+});
+
+export type PortfolioTransactionImportNormalizedData = z.infer<
+  typeof transactionImportNormalizedDataSchema
+>;

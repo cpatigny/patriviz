@@ -19,6 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
   PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
@@ -72,6 +73,7 @@ import {
   getTransactionsEmptyDescription,
 } from './account-detail-copy';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 
 type TransactionsSectionProps = {
   accountId: string;
@@ -213,6 +215,11 @@ function TransactionsSectionView({
             action={
               readOnly ? null : (
                 <div className="flex flex-wrap items-center gap-2">
+                  <PortfolioImportDialog
+                    accountId={accountId}
+                    kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+                    triggerLabel="Importer des opérations"
+                  />
                   <AddPortfolioTransactionDialog
                     accountId={accountId}
                     accountKind={accountKind}
@@ -435,6 +442,11 @@ function TransactionsSectionView({
           action={
             readOnly ? null : (
               <div className="flex flex-wrap items-center justify-center gap-2">
+                <PortfolioImportDialog
+                  accountId={accountId}
+                  kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+                  triggerLabel="Importer des opérations"
+                />
                 <AddPortfolioTransactionDialog
                   accountId={accountId}
                   accountKind={accountKind}
