@@ -28,6 +28,7 @@ jest.mock('@/lib/observability/server-logger', () => ({
 }));
 
 const schema = z.object({
+  generatedAt: z.date().optional(),
   total: z.number(),
 });
 
@@ -88,6 +89,37 @@ describe('cache runtime', () => {
       JSON.stringify({ total: 42 }),
       { EX: 60 },
     );
+  });
+
+  it('round-trips Date values without turning them into strings', async () => {
+    redisMock.set.mockResolvedValue('OK');
+    redisMock.get.mockImplementation(async () => {
+      const [, rawValue] = redisMock.set.mock.calls[0] ?? [];
+      return typeof rawValue === 'string' ? rawValue : null;
+    });
+    const { readCache, writeCache } = await import('./cache-runtime');
+    const generatedAt = new Date('2026-05-21T10:00:00.000Z');
+
+    await writeCache({
+      name: 'summary',
+      parts: ['profile-1'],
+      schema,
+      scope: CACHE_SCOPES.dashboard,
+      ttlSeconds: 60,
+      value: { generatedAt, total: 42 },
+    });
+
+    await expect(
+      readCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toEqual({
+      hit: true,
+      value: { generatedAt, total: 42 },
+    });
   });
 
   it('invalidates exact keys and cache families', async () => {

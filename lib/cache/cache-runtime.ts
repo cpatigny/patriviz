@@ -62,7 +62,7 @@ export async function readCache<TSchema extends z.ZodType>(
       return { hit: false, value: null };
     }
 
-    const parsedJson = JSON.parse(rawValue) as unknown;
+    const parsedJson = JSON.parse(rawValue, reviveCacheJsonValue) as unknown;
     const parsedValue = input.schema.safeParse(parsedJson);
 
     if (!parsedValue.success) {
@@ -105,9 +105,13 @@ export async function writeCache<TSchema extends z.ZodType>(
     }
 
     const redis = await getRedisClient();
-    const result = await redis.set(key, JSON.stringify(parsedValue.data), {
-      EX: input.ttlSeconds,
-    });
+    const result = await redis.set(
+      key,
+      JSON.stringify(serializeCacheValue(parsedValue.data)),
+      {
+        EX: input.ttlSeconds,
+      },
+    );
 
     logCacheEvent('cache.set', {
       ...getCacheLogFields(input),
@@ -212,4 +216,51 @@ function logCacheError(
     message: error instanceof Error ? error.message : 'Unknown cache error',
     operation,
   });
+}
+
+function serializeCacheValue(value: unknown): unknown {
+  if (value instanceof Date) {
+    return {
+      __cacheType: 'Date',
+      value: value.toISOString(),
+    };
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(serializeCacheValue);
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entryValue]) => [
+        key,
+        serializeCacheValue(entryValue),
+      ]),
+    );
+  }
+
+  return value;
+}
+
+function reviveCacheJsonValue(_key: string, value: unknown) {
+  if (!isSerializedCacheDate(value)) {
+    return value;
+  }
+
+  const date = new Date(value.value);
+
+  return Number.isNaN(date.getTime()) ? value : date;
+}
+
+function isSerializedCacheDate(
+  value: unknown,
+): value is { __cacheType: 'Date'; value: string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    '__cacheType' in value &&
+    'value' in value &&
+    value.__cacheType === 'Date' &&
+    typeof value.value === 'string'
+  );
 }
