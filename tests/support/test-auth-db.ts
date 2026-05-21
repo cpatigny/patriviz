@@ -128,6 +128,7 @@ export async function disconnectTestDb() {
  */
 export async function resetTestAuthState() {
   await resetTestSensitiveAuthState();
+  await resetTestPortfolioCacheState();
   await pool.query('DELETE FROM "PortfolioTaxLot"');
   await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
@@ -147,6 +148,23 @@ export async function resetTestSensitiveAuthState() {
   const keyBatches = await Promise.all(
     getTestSensitiveAuthEnvironments().map((environment) =>
       redis.keys(`patriviz:${environment}:sensitive-auth:v1:*`),
+    ),
+  );
+  const keys = keyBatches.flat();
+
+  if (keys.length > 0) {
+    await redis.del(keys);
+  }
+}
+
+/**
+ * Removes Redis-backed portfolio read caches owned by the test environment.
+ */
+export async function resetTestPortfolioCacheState() {
+  const redis = await getTestRedisClient();
+  const keyBatches = await Promise.all(
+    getTestCacheEnvironments().map((environment) =>
+      redis.keys(`patriviz:${environment}:cache:v1:*`),
     ),
   );
   const keys = keyBatches.flat();
@@ -185,6 +203,10 @@ export async function seedSensitiveAuthReadiness(input: {
 }
 
 function getTestSensitiveAuthEnvironments() {
+  return ['test', 'production'];
+}
+
+function getTestCacheEnvironments() {
   return ['test', 'production'];
 }
 
@@ -1266,6 +1288,7 @@ export async function updatePortfolioAccountTaxAssumptions(input: {
       input.perAnnuityStartAge ?? null,
     ],
   );
+  await resetTestPortfolioCacheState();
 }
 
 /**
@@ -1281,6 +1304,7 @@ export async function updateProfileTaxHouseholdStatus(input: {
      WHERE "id" = $1`,
     [input.profileId, input.taxHouseholdStatus],
   );
+  await resetTestPortfolioCacheState();
 }
 
 /**
@@ -1309,6 +1333,7 @@ export async function updateProfileTaxSettings(input: {
       input.taxCapitalLossCarryforwardTaxYear ?? null,
     ],
   );
+  await resetTestPortfolioCacheState();
 }
 
 /**
