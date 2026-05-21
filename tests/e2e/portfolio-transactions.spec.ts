@@ -605,8 +605,17 @@ test('authenticated users can filter account operations by search, kind and peri
   ).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
-  await page.getByRole('combobox', { name: 'Opération' }).click();
-  await page.getByRole('option', { name: 'Versement', exact: true }).click();
+  await expect(page.getByRole('searchbox', { name: 'Recherche' })).toHaveValue(
+    '',
+  );
+  const operationFilter = page.getByRole('combobox', { name: 'Opération' });
+  await expect(async () => {
+    await operationFilter.click();
+    await page.getByRole('option', { name: 'Versement', exact: true }).click();
+    await expect(operationFilter).toContainText('Versement', {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 5_000 });
   await expect(
     page.getByRole('cell', { name: 'Virement mensuel' }).first(),
   ).toBeVisible();
@@ -615,6 +624,7 @@ test('authenticated users can filter account operations by search, kind and peri
   ).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
+  await expect(operationFilter).toContainText('Toutes les opérations');
   await selectFilterDateRange(page, { fromDay: '1', toDay: '5' });
   await expect(
     page.getByRole('cell', { name: 'Ordre CW8 long terme' }).first(),

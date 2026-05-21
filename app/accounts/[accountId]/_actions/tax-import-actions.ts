@@ -18,6 +18,8 @@ import {
   stageLifeInsuranceTaxImportCsv,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-imports';
 import { getPortfolioTaxImportCsvLimitError } from '@/lib/portfolio/tax/imports/portfolio-tax-import-limits';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 export type PortfolioTaxImportFormState = {
   message: string | null;
@@ -53,6 +55,17 @@ export async function stageCryptoTaxImportCsvAction(
 ): Promise<PortfolioTaxImportFormState> {
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'stageCryptoTaxImportCsvAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
+    scope: createTaxImportRateLimitScope(accountId, 'crypto'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -105,6 +118,17 @@ export async function stageBrokerageTaxImportCsvAction(
 ): Promise<PortfolioTaxImportFormState> {
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'stageBrokerageTaxImportCsvAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
+    scope: createTaxImportRateLimitScope(accountId, 'brokerage'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -157,6 +181,17 @@ export async function stageLifeInsuranceTaxImportCsvAction(
 ): Promise<PortfolioTaxImportFormState> {
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'stageLifeInsuranceTaxImportCsvAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
+    scope: createTaxImportRateLimitScope(accountId, 'life-insurance'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -210,6 +245,17 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
 ): Promise<PortfolioTaxImportFormState> {
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'stageEmployeeSavingsTaxImportCsvAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
+    scope: createTaxImportRateLimitScope(accountId, 'employee-savings'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -264,6 +310,16 @@ export async function applyPortfolioTaxImportBatchAction(
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'applyPortfolioTaxImportBatchAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importApply,
+    scope: createTaxImportRateLimitScope(accountId, batchId),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
 
   if (!accountId || !batchId) {
     return actionErrorState({
@@ -306,6 +362,16 @@ export async function rejectPortfolioTaxImportBatchAction(
   const currentProfile = await requireCurrentProfile();
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'rejectPortfolioTaxImportBatchAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: createTaxImportRateLimitScope(accountId, batchId),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
 
   if (!accountId || !batchId) {
     return actionErrorState({
@@ -346,6 +412,16 @@ export async function rejectPortfolioTaxImportRowAction(
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
   const rowId = getRequiredFormString(formData, 'rowId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'rejectPortfolioTaxImportRowAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: createTaxImportRateLimitScope(accountId, rowId || batchId),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({ message: rateLimit.message });
+  }
 
   if (!accountId || !batchId || !rowId) {
     return actionErrorState({
@@ -382,6 +458,10 @@ function getOptionalFormString(formData: FormData, name: string) {
   const value = getRequiredFormString(formData, name);
 
   return value ? value : null;
+}
+
+function createTaxImportRateLimitScope(accountId: string, kindOrId: string) {
+  return [accountId, kindOrId].filter(Boolean).join(':') || undefined;
 }
 
 function revalidateTaxImportPaths(accountId: string) {

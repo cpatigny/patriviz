@@ -9,6 +9,8 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioTaxLotsByAccountIdForProfile } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type { PortfolioTaxLotSummary } from '@/lib/types/portfolio';
 
 export type AccountFiscalDataActionResult =
@@ -33,6 +35,20 @@ export async function loadAccountFiscalDataAction(
   accountId: string,
 ): Promise<AccountFiscalDataActionResult> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadAccountFiscalDataAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+    scope: accountId,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const account =
     await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
       currentProfile.profile.id,

@@ -20,6 +20,8 @@ import {
   parseDeletePortfolioTaxHistoryFormData,
   parseUpdatePortfolioTaxHistoryFormData,
 } from '@/lib/validation/portfolio-tax-history';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 export type PortfolioTaxHistoryFormState = {
   amountError: string | null;
@@ -46,6 +48,17 @@ export async function createPortfolioTaxHistoryAction(
   formData: FormData,
 ): Promise<PortfolioTaxHistoryFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'createPortfolioTaxHistoryAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readTaxHistoryScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getTaxHistoryRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseCreatePortfolioTaxHistoryFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -91,6 +104,17 @@ export async function updatePortfolioTaxHistoryAction(
   formData: FormData,
 ): Promise<PortfolioTaxHistoryFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updatePortfolioTaxHistoryAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readTaxHistoryScope(formData, 'taxLotId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getTaxHistoryRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseUpdatePortfolioTaxHistoryFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -137,6 +161,19 @@ export async function deletePortfolioTaxHistoryAction(
   formData: FormData,
 ): Promise<DeletePortfolioTaxHistoryState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deletePortfolioTaxHistoryAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: readTaxHistoryScope(formData, 'taxLotId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseDeletePortfolioTaxHistoryFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -160,6 +197,21 @@ export async function deletePortfolioTaxHistoryAction(
 
   return actionSuccessState({
     message: 'Donnée fiscale supprimée.',
+  });
+}
+
+function readTaxHistoryScope(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() || undefined;
+}
+
+function getTaxHistoryRateLimitErrorState(
+  message: string,
+): PortfolioTaxHistoryFormState {
+  return actionErrorState({
+    amountError: null,
+    dateError: null,
+    message,
+    quantityError: null,
   });
 }
 

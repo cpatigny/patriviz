@@ -13,6 +13,8 @@ import { calculatePortfolioPositionAnnualPerformance } from '@/lib/portfolio/por
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByPositionIdForProfileAndAccount } from '@/lib/portfolio/portfolio-valuation-repository';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
@@ -51,6 +53,20 @@ export async function loadPortfolioPositionAnalysisAction(input: {
   }
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadPortfolioPositionAnalysisAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+    scope: input.positionId,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const position = await findPrismaPortfolioPositionByIdForProfileAndAccount(
     currentProfile.profile.id,
     input.accountId,

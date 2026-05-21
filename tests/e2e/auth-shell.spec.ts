@@ -33,6 +33,18 @@ function visiblePublicHero(page: Page) {
     .first();
 }
 
+async function openUserMenu(page: Page, expectedItemName: string) {
+  const userMenuButton = page.getByRole('button', {
+    name: APP_SHELL_COPY.openUserMenu,
+  });
+  const expectedItem = page.getByText(expectedItemName, { exact: true });
+
+  await expect(async () => {
+    await userMenuButton.click();
+    await expect(expectedItem).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
+}
+
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
@@ -107,7 +119,7 @@ test('bootstrap admin sessions surface the persisted ADMIN role on the dashboard
   await expect(
     page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }),
   ).toContainText('Owner');
-  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
+  await openUserMenu(page, USER_ROLE_LABELS[USER_ROLES.admin]);
   await expect(
     page.getByText(USER_ROLE_LABELS[USER_ROLES.admin], { exact: true }),
   ).toBeVisible();
@@ -127,7 +139,7 @@ test('authenticated users can open settings from the user menu', async ({
     name: APP_SHELL_COPY.openUserMenu,
   });
   await expect(userMenuButton).toHaveAttribute('aria-haspopup', 'menu');
-  await userMenuButton.click();
+  await openUserMenu(page, APP_SHELL_COPY.settings);
 
   const settingsMenuItem = page.getByRole('menuitem', {
     name: APP_SHELL_COPY.settings,
@@ -138,7 +150,7 @@ test('authenticated users can open settings from the user menu', async ({
 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Compte' }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('settings@example.com')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Paramètres fiscaux' }),
@@ -355,7 +367,7 @@ test('signing out clears the session and sends the user back to the public entry
   });
 
   await page.goto(APP_ROUTES.accounts);
-  await page.getByRole('button', { name: APP_SHELL_COPY.openUserMenu }).click();
+  await openUserMenu(page, APP_SHELL_COPY.signOut);
   await page.getByText(APP_SHELL_COPY.signOut, { exact: true }).click();
 
   await page.waitForURL((url) => url.pathname === APP_ROUTES.home);

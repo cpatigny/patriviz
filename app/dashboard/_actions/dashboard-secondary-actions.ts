@@ -6,6 +6,8 @@
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 import {
   loadDashboardSecondaryServerData,
@@ -29,6 +31,18 @@ export type DashboardSecondaryDataActionResult =
  */
 export async function loadDashboardSecondaryDataAction(): Promise<DashboardSecondaryDataActionResult> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadDashboardSecondaryDataAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
 
   try {
     return {

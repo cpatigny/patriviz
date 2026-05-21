@@ -35,6 +35,8 @@ import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
 } from '@/lib/constants/sensitive-actions';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import {
   parseForceSignOutAdminUserFormData,
   parseUpdateAdminUserRoleFormData,
@@ -59,6 +61,16 @@ export async function requestAdminUserManagementReauthAction(
 ) {
   await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'requestAdminUserManagementReauthAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+  });
+
+  if (!rateLimit.ok) {
+    return;
+  }
+
   const token = randomUUID();
   const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
     formData.get(SENSITIVE_ACTION_QUERY_PARAM),
@@ -114,6 +126,20 @@ export async function updateAdminUserRoleAction(
 ): Promise<UpdateAdminUserRoleState> {
   const user = await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updateAdminUserRoleAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const parsedFormData = parseUpdateAdminUserRoleFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -168,6 +194,20 @@ export async function updateAdminUserStatusAction(
 ): Promise<UpdateAdminUserStatusState> {
   await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updateAdminUserStatusAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const parsedFormData = parseUpdateAdminUserStatusFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -223,6 +263,20 @@ export async function forceSignOutAdminUserAction(
 ): Promise<ForceSignOutAdminUserState> {
   const user = await requireAuthenticatedAdminAppUser();
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'forceSignOutAdminUserAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const parsedFormData = parseForceSignOutAdminUserFormData(formData);
 
   if (!parsedFormData.ok) {

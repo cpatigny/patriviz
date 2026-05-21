@@ -32,6 +32,8 @@ import {
   parseUpdatePortfolioValuationFormData,
   UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS,
 } from '@/lib/validation/portfolio-valuations';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 import { type PortfolioValuationFormState } from '../_components/portfolio-valuation-form-state';
 
@@ -80,6 +82,17 @@ export async function createPortfolioValuationSnapshotAction(
   void previousState;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'createPortfolioValuationSnapshotAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readValuationScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioValuationRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseCreatePortfolioValuationFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -130,6 +143,17 @@ export async function updatePortfolioValuationSnapshotAction(
   void previousState;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updatePortfolioValuationSnapshotAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readValuationScope(formData, 'snapshotId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioValuationRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseUpdatePortfolioValuationFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -177,6 +201,19 @@ export async function deletePortfolioValuationSnapshotAction(
   void previousState;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deletePortfolioValuationSnapshotAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: readValuationScope(formData, 'snapshotId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const accountId = formData.get('accountId')?.toString().trim() ?? '';
   const snapshotId = formData.get('snapshotId')?.toString().trim() ?? '';
 
@@ -216,6 +253,20 @@ export async function deletePortfolioValuationSnapshotAction(
   return actionSuccessState({
     deletedSnapshotId: snapshotId,
     message: `Valorisation supprimée : ${snapshot.positionLabel}.`,
+  });
+}
+
+function readValuationScope(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() || undefined;
+}
+
+function getPortfolioValuationRateLimitErrorState(
+  message: string,
+): PortfolioValuationFormState {
+  return actionErrorState({
+    focusField: null,
+    message,
+    valueError: null,
   });
 }
 

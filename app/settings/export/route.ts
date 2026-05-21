@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
+import { enforceRateLimit } from '@/lib/rate-limit/limiter';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
+import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 
 /**
  * Streams the current user's Patriviz data as a JSON attachment.
@@ -10,6 +14,17 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
  */
 export async function GET(): Promise<NextResponse> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceRateLimit({
+    actor: getCurrentProfileRateLimitActor(currentProfile),
+    actorType: 'profile',
+    policyName: RATE_LIMIT_POLICY_NAMES.dataExport,
+    route: '/settings/export',
+  });
+
+  if (!rateLimit.ok) {
+    return createRateLimitResponse(rateLimit);
+  }
+
   const exportData = await findProfileDataExport({
     profileId: currentProfile.profile.id,
     userId: currentProfile.userId,

@@ -41,6 +41,8 @@ import {
   stagePortfolioTransactionsCsv,
 } from '@/lib/portfolio/imports/portfolio-transaction-imports';
 import { getPortfolioImportCsvLimitError } from '@/lib/portfolio/imports/portfolio-import-limits';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type {
   PortfolioImportKind,
   PortfolioImportRowStatus,
@@ -110,6 +112,17 @@ export async function stagePortfolioImportCsvAction(
   const currentProfile = await requireCurrentProfile();
   const accountId = readRequiredFormString(formData, 'accountId');
   const kind = readPortfolioImportKind(formData);
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'stagePortfolioImportCsvAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importStage,
+    scope: createImportRateLimitScope(accountId, kind),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioImportErrorState(rateLimit.message);
+  }
+
   const text = readRequiredFormString(formData, 'csvText');
   const fileName = formData.get('fileName')?.toString().trim() || null;
   const preStageValidation = getPortfolioImportPreStageValidation({
@@ -214,6 +227,39 @@ async function stagePortfolioImportBatchByKind(input: {
   return null;
 }
 
+async function applyPortfolioImportBatchByKind(input: {
+  accountId: string;
+  batchId: string;
+  kind: PortfolioImportKind;
+  profileId: string;
+}) {
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
+    return applyPortfolioPositionsImportBatch({
+      batchId: input.batchId,
+      portfolioAccountId: input.accountId,
+      profileId: input.profileId,
+    });
+  }
+
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    return applyPortfolioTransactionsImportBatch({
+      batchId: input.batchId,
+      portfolioAccountId: input.accountId,
+      profileId: input.profileId,
+    });
+  }
+
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.valuationsCsv) {
+    return applyPortfolioValuationsImportBatch({
+      batchId: input.batchId,
+      portfolioAccountId: input.accountId,
+      profileId: input.profileId,
+    });
+  }
+
+  return { code: 'INVALID_BATCH_KIND', ok: false as const };
+}
+
 function getPortfolioImportStageSuccessMessage(kind: PortfolioImportKind) {
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
     return POSITION_IMPORT_SUCCESS_MESSAGE;
@@ -289,31 +335,27 @@ export async function applyPortfolioImportBatchAction(
   const accountId = readRequiredFormString(formData, 'accountId');
   const batchId = readRequiredFormString(formData, 'batchId');
   const kind = readPortfolioImportKind(formData);
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'applyPortfolioImportBatchAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.importApply,
+    scope: createImportRateLimitScope(accountId, kind),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioImportErrorState(rateLimit.message);
+  }
 
   if (!accountId || !batchId || !kind) {
     return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
   }
 
-  const result =
-    kind === PORTFOLIO_IMPORT_KINDS.positionsCsv
-      ? await applyPortfolioPositionsImportBatch({
-          batchId,
-          portfolioAccountId: accountId,
-          profileId: currentProfile.profile.id,
-        })
-      : kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv
-        ? await applyPortfolioTransactionsImportBatch({
-            batchId,
-            portfolioAccountId: accountId,
-            profileId: currentProfile.profile.id,
-          })
-        : kind === PORTFOLIO_IMPORT_KINDS.valuationsCsv
-          ? await applyPortfolioValuationsImportBatch({
-              batchId,
-              portfolioAccountId: accountId,
-              profileId: currentProfile.profile.id,
-            })
-          : { code: 'INVALID_BATCH_KIND', ok: false as const };
+  const result = await applyPortfolioImportBatchByKind({
+    accountId,
+    batchId,
+    kind,
+    profileId: currentProfile.profile.id,
+  });
 
   if (!result.ok) {
     writePortfolioImportLog('portfolio_import.apply_rejected', {
@@ -368,6 +410,16 @@ export async function rejectPortfolioImportBatchAction(
 
   const currentProfile = await requireCurrentProfile();
   const batchId = readRequiredFormString(formData, 'batchId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'rejectPortfolioImportBatchAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: batchId || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioImportErrorState(rateLimit.message);
+  }
 
   if (!batchId) {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
@@ -410,6 +462,16 @@ export async function rejectPortfolioImportRowAction(
   const currentProfile = await requireCurrentProfile();
   const batchId = readRequiredFormString(formData, 'batchId');
   const rowId = readRequiredFormString(formData, 'rowId');
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'rejectPortfolioImportRowAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: rowId || batchId || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioImportErrorState(rateLimit.message);
+  }
 
   if (!batchId || !rowId) {
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
@@ -540,6 +602,13 @@ function readPortfolioImportKind(formData: FormData) {
   }
 
   return null;
+}
+
+function createImportRateLimitScope(
+  accountId: string,
+  kind: PortfolioImportKind | null,
+) {
+  return [accountId, kind].filter(Boolean).join(':') || undefined;
 }
 
 function revalidatePortfolioImportMutationPaths(accountId: string) {

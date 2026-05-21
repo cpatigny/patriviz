@@ -48,6 +48,8 @@ import {
   parseUpdatePortfolioPositionFormData,
 } from '@/lib/validation/portfolio';
 import type { PortfolioPositionSummary } from '@/lib/types/portfolio';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 export type PortfolioPositionFormState = {
   focusField: 'isin' | 'label' | null;
@@ -85,6 +87,17 @@ export async function createPortfolioPositionAction(
   formData: FormData,
 ): Promise<PortfolioPositionFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'createPortfolioPositionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readActionScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioPositionRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseCreatePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -131,6 +144,17 @@ export async function updatePortfolioPositionAction(
   formData: FormData,
 ): Promise<PortfolioPositionFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updatePortfolioPositionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readActionScope(formData, 'positionId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioPositionRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseUpdatePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -178,6 +202,19 @@ export async function deletePortfolioPositionAction(
   formData: FormData,
 ): Promise<DeletePortfolioPositionState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deletePortfolioPositionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: readActionScope(formData, 'positionId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -229,6 +266,19 @@ export async function archivePortfolioPositionAction(
   formData: FormData,
 ): Promise<ArchivePortfolioPositionState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'archivePortfolioPositionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readActionScope(formData, 'positionId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -263,6 +313,19 @@ export async function restorePortfolioPositionAction(
   formData: FormData,
 ): Promise<ArchivePortfolioPositionState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'restorePortfolioPositionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readActionScope(formData, 'positionId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseDeletePortfolioPositionFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -281,6 +344,20 @@ export async function restorePortfolioPositionAction(
   );
 
   return getPortfolioPositionArchiveActionState(result, 'restaurée');
+}
+
+function readActionScope(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() || undefined;
+}
+
+function getPortfolioPositionRateLimitErrorState(
+  message: string,
+): PortfolioPositionFormState {
+  return actionErrorState({
+    focusField: null,
+    labelError: null,
+    message,
+  });
 }
 
 /**

@@ -4,11 +4,15 @@
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { RATE_LIMIT_POLICY_NAMES } from './lib/rate-limit/policies';
+
 type ProxyRequest = {
   auth?: { user?: { email?: string | null } | null } | null;
+  headers: Headers;
   nextUrl: URL;
 };
 
+const mockEnforceRateLimit = jest.fn();
 const authWrapperMock =
   jest.fn<
     (request: ProxyRequest) => Response | Promise<Response | void> | void
@@ -26,6 +30,10 @@ jest.mock('@/auth', () => ({
   },
 }));
 
+jest.mock('@/lib/rate-limit/limiter', () => ({
+  enforceRateLimit: mockEnforceRateLimit,
+}));
+
 async function runProxy(request: ProxyRequest) {
   const { proxy } = await import('./proxy');
 
@@ -35,11 +43,21 @@ async function runProxy(request: ProxyRequest) {
 describe('proxy', () => {
   beforeEach(() => {
     authWrapperMock.mockReset();
+    mockEnforceRateLimit.mockReset();
+    mockEnforceRateLimit.mockResolvedValue({
+      actorHash: 'actor-hash',
+      limit: 3_000,
+      ok: true,
+      policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+      remaining: 2_999,
+      resetAt: new Date('2026-01-01T00:05:00.000Z'),
+    } as never);
   });
 
   it('redirects signed-in users away from the public entry page', async () => {
     const response = await runProxy({
       auth: { user: { email: 'owner@example.com' } },
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/'),
     });
 
@@ -52,6 +70,7 @@ describe('proxy', () => {
   it('redirects anonymous users away from protected routes', async () => {
     const response = await runProxy({
       auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/accounts/account-1'),
     });
 
@@ -62,6 +81,7 @@ describe('proxy', () => {
   it('redirects anonymous users away from settings', async () => {
     const response = await runProxy({
       auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/settings'),
     });
 
@@ -72,6 +92,7 @@ describe('proxy', () => {
   it('allows public anonymous routes through unchanged', async () => {
     const response = await runProxy({
       auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/auth/error'),
     });
 
@@ -81,6 +102,7 @@ describe('proxy', () => {
   it('allows signed-in users through protected top-level routes', async () => {
     const response = await runProxy({
       auth: { user: { email: 'owner@example.com' } },
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/settings'),
     });
 
@@ -90,6 +112,7 @@ describe('proxy', () => {
   it('sets a nonce-backed content security policy on rendered responses', async () => {
     const response = await runProxy({
       auth: { user: { email: 'owner@example.com' } },
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
       nextUrl: new URL('https://patriviz.test/settings'),
     });
 
@@ -101,5 +124,97 @@ describe('proxy', () => {
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).not.toContain("style-src 'self' 'nonce-");
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+  });
+
+  it('exempts health probes from rate limiting', async () => {
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+      nextUrl: new URL('https://patriviz.test/api/health/ready'),
+    });
+
+    expect(response.status).toBe(200);
+    expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+  });
+
+  it('applies separate auth read, sign-in and callback policies', async () => {
+    for (const pathname of [
+      '/api/auth/session',
+      '/api/auth/signin',
+      '/api/auth/callback/google',
+    ]) {
+      await runProxy({
+        auth: null,
+        headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+        nextUrl: new URL(`https://patriviz.test${pathname}`),
+      });
+    }
+
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policyName: RATE_LIMIT_POLICY_NAMES.authRead,
+        route: '/api/auth/session',
+      }),
+    );
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policyName: RATE_LIMIT_POLICY_NAMES.authSignin,
+        route: '/api/auth/signin',
+      }),
+    );
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        policyName: RATE_LIMIT_POLICY_NAMES.authCallback,
+        route: '/api/auth/callback/google',
+      }),
+    );
+  });
+
+  it('returns 429 when the limiter rejects a request', async () => {
+    mockEnforceRateLimit.mockResolvedValueOnce({
+      actorHash: 'actor-hash',
+      limit: 3_000,
+      ok: false,
+      policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+      reason: 'limited',
+      remaining: 0,
+      resetAt: new Date('2026-01-01T00:05:00.000Z'),
+      retryAfterSeconds: 60,
+    } as never);
+
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+      nextUrl: new URL('https://patriviz.test/dashboard'),
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(response.headers.get('retry-after')).toBe('60');
+  });
+
+  it('keeps API rate-limit responses JSON', async () => {
+    mockEnforceRateLimit.mockResolvedValueOnce({
+      actorHash: 'actor-hash',
+      limit: 3_000,
+      ok: false,
+      policyName: RATE_LIMIT_POLICY_NAMES.globalRequest,
+      reason: 'limited',
+      remaining: 0,
+      resetAt: new Date('2026-01-01T00:05:00.000Z'),
+      retryAfterSeconds: 60,
+    } as never);
+
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({ 'x-forwarded-for': '203.0.113.10' }),
+      nextUrl: new URL('https://patriviz.test/api/auth/session'),
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    await expect(response.json()).resolves.toEqual({
+      message: 'Trop de tentatives. Réessayez dans environ 1 minute.',
+    });
   });
 });

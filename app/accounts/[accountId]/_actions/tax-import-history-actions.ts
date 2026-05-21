@@ -9,6 +9,8 @@ import {
   listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile,
   type PortfolioTaxImportBatchWithRows,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
 import type { LoadPortfolioTaxImportBatchesActionResult } from './tax-import-history-action-model';
 
@@ -37,6 +39,20 @@ export async function loadPortfolioTaxImportBatchesAction(input: {
   }
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadPortfolioTaxImportBatchesAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+    scope: input.accountId,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const importBatchPage =
     await listPrismaPortfolioTaxImportBatchPageByAccountIdForProfile({
       accountId: input.accountId,

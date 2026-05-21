@@ -15,6 +15,10 @@ import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
 } from '@/lib/constants/sensitive-actions';
+import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
+import { enforceRateLimit } from '@/lib/rate-limit/limiter';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
+import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 
 const ACCOUNT_DELETION_REAUTH_TOKEN_PARAM = 'token';
 
@@ -38,6 +42,17 @@ export async function GET(request: NextRequest) {
   )?.value;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceRateLimit({
+    actor: getCurrentProfileRateLimitActor(currentProfile),
+    actorType: 'profile',
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    route: APP_ROUTES.accountDeletionReauthCallback,
+  });
+
+  if (!rateLimit.ok) {
+    return createRateLimitResponse(rateLimit);
+  }
+
   const validChallenge = verifyAccountDeletionReauthChallenge({
     challenge,
     expectedUserId: currentProfile.userId,

@@ -8,6 +8,10 @@ const getServerEnvMock = jest.fn() as jest.MockedFunction<() => unknown>;
 const checkDatabaseReadinessMock = jest.fn() as jest.MockedFunction<
   () => Promise<void>
 >;
+const redisPingMock = jest.fn() as jest.MockedFunction<() => Promise<string>>;
+const getRedisClientMock = jest.fn() as jest.MockedFunction<
+  () => Promise<{ ping: typeof redisPingMock }>
+>;
 const captureServerErrorMock = jest.fn() as jest.MockedFunction<
   (error: unknown, context: unknown) => void
 >;
@@ -20,6 +24,10 @@ jest.mock('@/lib/config/server-env', () => ({
 
 jest.mock('./database-health-runtime', () => ({
   checkDatabaseReadiness: checkDatabaseReadinessMock,
+}));
+
+jest.mock('@/lib/redis', () => ({
+  getRedisClient: getRedisClientMock,
 }));
 
 jest.mock('@/lib/observability/server-error-tracking', () => ({
@@ -36,6 +44,8 @@ describe('health checks', () => {
       DATABASE_URL: 'postgresql://postgres:postgres@example.test/patriviz',
     });
     checkDatabaseReadinessMock.mockResolvedValue(undefined);
+    redisPingMock.mockResolvedValue('PONG');
+    getRedisClientMock.mockResolvedValue({ ping: redisPingMock });
   });
 
   it('returns a liveness body without dependency checks', async () => {
@@ -49,13 +59,14 @@ describe('health checks', () => {
     expect(checkDatabaseReadinessMock).not.toHaveBeenCalled();
   });
 
-  it('returns ready when env and database checks pass', async () => {
+  it('returns ready when env, database, and Redis checks pass', async () => {
     const { runReadinessCheck } = await import('./health-checks');
 
     await expect(runReadinessCheck()).resolves.toMatchObject({
       checks: [
         { name: 'server_env', status: 'ok' },
         { name: 'database', status: 'ok' },
+        { name: 'redis', status: 'ok' },
       ],
       status: 'ok',
     });
@@ -71,6 +82,7 @@ describe('health checks', () => {
       checks: [
         { name: 'server_env', status: 'ok' },
         { name: 'database', status: 'error' },
+        { name: 'redis', status: 'ok' },
       ],
       status: 'error',
     });
@@ -92,12 +104,33 @@ describe('health checks', () => {
       checks: [
         { name: 'server_env', status: 'error' },
         { name: 'database', status: 'error' },
+        { name: 'redis', status: 'error' },
       ],
       status: 'error',
     });
     expect(checkDatabaseReadinessMock).not.toHaveBeenCalled();
     expect(captureServerErrorMock).toHaveBeenCalledWith(error, {
       event: 'health.ready.server_env_failed',
+      operation: 'run_readiness_check',
+      route: '/api/health/ready',
+    });
+  });
+
+  it('returns an error and captures a server event when Redis fails', async () => {
+    const { runReadinessCheck } = await import('./health-checks');
+    const error = new Error('redis unavailable');
+    getRedisClientMock.mockRejectedValueOnce(error);
+
+    await expect(runReadinessCheck()).resolves.toMatchObject({
+      checks: [
+        { name: 'server_env', status: 'ok' },
+        { name: 'database', status: 'ok' },
+        { name: 'redis', status: 'error' },
+      ],
+      status: 'error',
+    });
+    expect(captureServerErrorMock).toHaveBeenCalledWith(error, {
+      event: 'health.ready.redis_failed',
       operation: 'run_readiness_check',
       route: '/api/health/ready',
     });

@@ -401,8 +401,20 @@ test('authenticated users can filter valuations by search, position and period',
   await expect(page.getByRole('row', { name: /Air Liquide/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Réinitialiser les filtres' }).click();
-  await page.getByRole('combobox', { exact: true, name: 'Position' }).click();
-  await page.getByRole('option', { name: /Air Liquide/ }).click();
+  await expect(page.getByRole('searchbox', { name: 'Recherche' })).toHaveValue(
+    '',
+  );
+  const positionFilter = page.getByRole('combobox', {
+    exact: true,
+    name: 'Position',
+  });
+  await expect(async () => {
+    await positionFilter.click();
+    await page.getByRole('option', { name: /Air Liquide/ }).click();
+    await expect(positionFilter).toContainText(/Air Liquide/, {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 5_000 });
   await expect(
     page.getByRole('row', { name: /Air Liquide/ }).first(),
   ).toBeVisible();

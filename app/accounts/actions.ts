@@ -22,6 +22,8 @@ import {
   updatePrismaPortfolioAccountTaxAssumptions,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { normalizePortfolioAccountTaxAssumptions } from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import {
   CREATE_PORTFOLIO_ACCOUNT_ERRORS,
   DELETE_PORTFOLIO_ACCOUNT_ERRORS,
@@ -88,6 +90,16 @@ export async function createPortfolioAccountAction(
   formData: FormData,
 ): Promise<PortfolioAccountFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'createPortfolioAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioAccountRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseCreatePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -132,6 +144,17 @@ export async function updatePortfolioAccountAction(
   formData: FormData,
 ): Promise<PortfolioAccountFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updatePortfolioAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readFormScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioAccountRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseUpdatePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -172,6 +195,19 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
   formData: FormData,
 ): Promise<PortfolioAccountTaxAssumptionsFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updatePortfolioAccountTaxAssumptionsAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readFormScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioAccountTaxAssumptionsRateLimitErrorState(
+      rateLimit.message,
+    );
+  }
+
   const parsedFormData = parsePortfolioAccountTaxAssumptionsFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -235,6 +271,19 @@ export async function archivePortfolioAccountAction(
   formData: FormData,
 ): Promise<ArchivePortfolioAccountState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'archivePortfolioAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readFormScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseArchivePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -277,6 +326,19 @@ export async function restorePortfolioAccountAction(
   formData: FormData,
 ): Promise<RestorePortfolioAccountState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'restorePortfolioAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: readFormScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseRestorePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -320,6 +382,19 @@ export async function deletePortfolioAccountAction(
   formData: FormData,
 ): Promise<DeletePortfolioAccountState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deletePortfolioAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: readFormScope(formData, 'accountId'),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseDeletePortfolioAccountFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -344,6 +419,34 @@ export async function deletePortfolioAccountAction(
 
   return actionSuccessState({
     message: 'Compte supprimé définitivement.',
+  });
+}
+
+function readFormScope(formData: FormData, key: string) {
+  return formData.get(key)?.toString().trim() || undefined;
+}
+
+function getPortfolioAccountRateLimitErrorState(
+  message: string,
+): PortfolioAccountFormState {
+  return actionErrorState({
+    focusField: null,
+    nameError: null,
+    openedAtError: null,
+    message,
+  });
+}
+
+function getPortfolioAccountTaxAssumptionsRateLimitErrorState(
+  message: string,
+): PortfolioAccountTaxAssumptionsFormState {
+  return actionErrorState({
+    message,
+    perAnnuityStartAgeError: null,
+    perAnnuityTypeError: null,
+    perContributionDeductibilityError: null,
+    perDeductedContributionShareError: null,
+    taxExitModeError: null,
   });
 }
 

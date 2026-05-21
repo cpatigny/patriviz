@@ -35,6 +35,8 @@ import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
 } from '@/lib/constants/sensitive-actions';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import { parseProfileDisplayNameFormData } from '@/lib/validation/profile-display-name';
 import { parseProfileTaxSettingsFormData } from '@/lib/validation/profile-tax-settings';
 
@@ -73,6 +75,19 @@ export async function updateProfileDisplayNameAction(
   formData: FormData,
 ): Promise<ProfileDisplayNameFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updateProfileDisplayNameAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      displayNameError: null,
+      message: rateLimit.message,
+    });
+  }
+
   const parsedFormData = parseProfileDisplayNameFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -109,6 +124,16 @@ export async function updateProfileTaxSettingsAction(
   formData: FormData,
 ): Promise<ProfileTaxSettingsFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'updateProfileTaxSettingsAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+  });
+
+  if (!rateLimit.ok) {
+    return getProfileTaxSettingsRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseProfileTaxSettingsFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -183,6 +208,16 @@ export async function updateProfileTaxSettingsAction(
  */
 export async function requestAccountDeletionReauthAction(formData: FormData) {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'requestAccountDeletionReauthAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+  });
+
+  if (!rateLimit.ok) {
+    return;
+  }
+
   const token = randomUUID();
   const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
     formData.get(SENSITIVE_ACTION_QUERY_PARAM),
@@ -238,6 +273,19 @@ export async function deleteCurrentAccountAction(
   formData: FormData,
 ): Promise<DeleteAccountFormState> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deleteCurrentAccountAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      confirmationError: null,
+      message: rateLimit.message,
+    });
+  }
+
   const confirmation = formData.get('confirmation');
 
   if (
@@ -288,4 +336,16 @@ export async function deleteCurrentAccountAction(
   }
 
   redirect(APP_ROUTES.home);
+}
+
+function getProfileTaxSettingsRateLimitErrorState(
+  message: string,
+): ProfileTaxSettingsFormState {
+  return actionErrorState({
+    message,
+    taxCapitalLossCarryforwardAmountError: null,
+    taxCapitalLossCarryforwardTaxYearError: null,
+    taxHouseholdStatusError: null,
+    taxMarginalIncomeRateError: null,
+  });
 }

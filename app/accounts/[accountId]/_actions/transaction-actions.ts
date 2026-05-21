@@ -40,6 +40,8 @@ import {
   parseCreatePortfolioArbitrageFormData,
   parseCreatePortfolioTransactionFormData,
 } from '@/lib/validation/portfolio-transactions';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type {
   PortfolioAccountDetail,
   PortfolioPositionAssetType,
@@ -156,6 +158,17 @@ export async function createPortfolioArbitrageAction(
   void previousState;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'createPortfolioArbitrageAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope: getTransactionAccountId(formData),
+  });
+
+  if (!rateLimit.ok) {
+    return getPortfolioTransactionRateLimitErrorState(rateLimit.message);
+  }
+
   const parsedFormData = parseCreatePortfolioArbitrageFormData(formData);
 
   if (!parsedFormData.ok) {
@@ -215,6 +228,19 @@ export async function deletePortfolioTransactionAction(
   void previousState;
 
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deletePortfolioTransactionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: getTransactionId(formData),
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      message: rateLimit.message,
+    });
+  }
+
   const accountId = getTransactionAccountId(formData);
   const transactionId = getTransactionId(formData);
 
@@ -355,6 +381,26 @@ async function resolveTransactionActionContext(
   | { ok: false; state: PortfolioTransactionFormState }
 > {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action:
+      options.mode === 'create'
+        ? 'createPortfolioTransactionAction'
+        : 'updatePortfolioTransactionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+    scope:
+      options.mode === 'create'
+        ? getTransactionAccountId(formData)
+        : getTransactionId(formData),
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      ok: false,
+      state: getPortfolioTransactionRateLimitErrorState(rateLimit.message),
+    };
+  }
+
   const accountId = getTransactionAccountId(formData);
 
   if (!accountId) {
@@ -822,5 +868,15 @@ function getTransactionNotFoundState(): PortfolioTransactionFormState {
     amountError: null,
     focusField: null,
     message: TRANSACTION_NOT_FOUND_MESSAGE,
+  });
+}
+
+function getPortfolioTransactionRateLimitErrorState(
+  message: string,
+): PortfolioTransactionFormState {
+  return actionErrorState({
+    amountError: null,
+    focusField: null,
+    message,
   });
 }

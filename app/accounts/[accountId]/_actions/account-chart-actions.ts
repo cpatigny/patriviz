@@ -11,6 +11,8 @@ import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { listPrismaPortfolioCalculationTransactionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-transaction-repository';
 import { listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile } from '@/lib/portfolio/portfolio-valuation-repository';
+import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 
@@ -42,6 +44,20 @@ export async function loadAccountValuationChartDataAction(
   accountId: string,
 ): Promise<AccountValuationChartDataActionResult> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadAccountValuationChartDataAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+    scope: accountId,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const account =
     await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
       currentProfile.profile.id,
@@ -121,6 +137,20 @@ export async function loadAccountInvestmentValueChartDataAction(
   accountId: string,
 ): Promise<AccountInvestmentValueChartDataActionResult> {
   const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'loadAccountInvestmentValueChartDataAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+    scope: accountId,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
   const account =
     await findPrismaPortfolioAccountByIdForProfileIncludingArchived(
       currentProfile.profile.id,
