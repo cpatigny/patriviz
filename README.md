@@ -36,15 +36,17 @@ docker compose up -d db redis
 docker-compose up -d db redis
 ```
 
-Redis backs production rate limiting and short-lived step-up authentication
-readiness for sensitive actions. In production, protected app traffic fails
-closed when `REDIS_URL` is missing or Redis is unavailable. In development and
-test, the limiter fails open when Redis is absent so local UI work is not
-blocked; integration and E2E checks use the dedicated test Redis service.
+Redis backs production rate limiting, short-lived step-up authentication
+readiness for sensitive actions, and short-lived private portfolio read caches
+for dashboard aggregates and account chart data. In production, protected app
+traffic fails closed when `REDIS_URL` is missing or Redis is unavailable. In
+development and test, the limiter fails open when Redis is absent so local UI
+work is not blocked; integration and E2E checks use the dedicated test Redis
+service.
 
-Rate-limit and step-up-auth keys include the deployment environment and a hash
-of the actor identifier. Patriviz relies on the platform proxy to sanitize
-forwarded client IP headers before they reach Next.js.
+Rate-limit, step-up-auth, and cache keys include the deployment environment and
+a hash of the actor or cache identifier. Patriviz relies on the platform proxy
+to sanitize forwarded client IP headers before they reach Next.js.
 
 Neon Local is still available when you need to test against a persistent Neon
 branch. It runs on `localhost:5434` so it does not conflict with the default
