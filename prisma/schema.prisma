@@ -231,7 +231,6 @@ model User {
   image               String?
   role                UserRole   @default(USER)
   status              UserStatus @default(ACTIVE)
-  lastSensitiveAuthAt DateTime?
   deletedAt           DateTime?
   profile             Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
   accounts            Account[]

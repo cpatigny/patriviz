@@ -10,8 +10,10 @@ import '../../scripts/load-test-env.mjs';
 import { randomUUID } from 'node:crypto';
 
 import { Pool, type PoolClient } from 'pg';
+import { createClient } from 'redis';
 
 import { normalizeEmail } from '../../lib/auth/email';
+import { createSensitiveAuthRedisKey } from '../../lib/auth/sensitive-auth-keys';
 import type {
   TaxHouseholdStatus,
   TaxMarginalIncomeRate,
@@ -73,6 +75,7 @@ if (!connectionString) {
 const pool = new Pool({ connectionString });
 const testSessionLifetimeMs = 1000 * 60 * 60;
 let testDbDisconnected = false;
+let testRedisClient: ReturnType<typeof createClient> | null = null;
 
 export const testBaseUrl = 'http://127.0.0.1:3001';
 export const sessionCookieName = 'authjs.session-token';
@@ -112,6 +115,10 @@ export async function disconnectTestDb() {
     return;
   }
 
+  if (testRedisClient?.isOpen) {
+    await testRedisClient.quit();
+  }
+
   await pool.end();
   testDbDisconnected = true;
 }
@@ -120,6 +127,7 @@ export async function disconnectTestDb() {
  * Removes auth-related rows so each test starts from a clean database state.
  */
 export async function resetTestAuthState() {
+  await resetTestSensitiveAuthState();
   await pool.query('DELETE FROM "PortfolioTaxLot"');
   await pool.query('DELETE FROM "PortfolioValuationSnapshot"');
   await pool.query('DELETE FROM "PortfolioTransaction"');
@@ -129,6 +137,70 @@ export async function resetTestAuthState() {
   await pool.query('DELETE FROM "Account"');
   await pool.query('DELETE FROM "User"');
   await pool.query('DELETE FROM "Profile"');
+}
+
+/**
+ * Removes short-lived Redis step-up markers owned by the test environment.
+ */
+export async function resetTestSensitiveAuthState() {
+  const redis = await getTestRedisClient();
+  const keyBatches = await Promise.all(
+    getTestSensitiveAuthEnvironments().map((environment) =>
+      redis.keys(`patriviz:${environment}:sensitive-auth:v1:*`),
+    ),
+  );
+  const keys = keyBatches.flat();
+
+  if (keys.length > 0) {
+    await redis.del(keys);
+  }
+}
+
+/**
+ * Seeds a live step-up marker for E2E users that skip the OAuth flow.
+ */
+export async function seedSensitiveAuthReadiness(input: {
+  userId: string;
+  verifiedAt?: Date | undefined;
+}) {
+  const redis = await getTestRedisClient();
+  const verifiedAt = input.verifiedAt ?? new Date();
+  const ttlMs = Math.max(
+    1,
+    5 * 60 * 1000 - (Date.now() - verifiedAt.getTime()),
+  );
+
+  await Promise.all(
+    getTestSensitiveAuthEnvironments().map((environment) =>
+      redis.set(
+        createSensitiveAuthRedisKey({
+          environment,
+          userId: input.userId,
+        }),
+        verifiedAt.toISOString(),
+        { PX: ttlMs },
+      ),
+    ),
+  );
+}
+
+function getTestSensitiveAuthEnvironments() {
+  return ['test', 'production'];
+}
+
+async function getTestRedisClient() {
+  if (!process.env.REDIS_URL) {
+    throw new Error('REDIS_URL is not set for test auth helpers');
+  }
+
+  if (testRedisClient?.isReady) {
+    return testRedisClient;
+  }
+
+  testRedisClient = createClient({ url: process.env.REDIS_URL });
+  await testRedisClient.connect();
+
+  return testRedisClient;
 }
 
 /**
@@ -1022,9 +1094,9 @@ async function insertPortfolioTransactionRow(
  */
 export async function seedAuthenticatedSession(input: {
   email: string;
-  lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
+  sensitiveAuthVerifiedAt?: Date | null;
   status?: UserStatus;
 }) {
   const user = await seedUser(input);
@@ -1036,6 +1108,13 @@ export async function seedAuthenticatedSession(input: {
      VALUES ($1, $2, $3, $4)`,
     [randomUUID(), sessionToken, user.id, expires],
   );
+
+  if (input.sensitiveAuthVerifiedAt) {
+    await seedSensitiveAuthReadiness({
+      userId: user.id,
+      verifiedAt: input.sensitiveAuthVerifiedAt,
+    });
+  }
 
   return {
     user,
@@ -1050,7 +1129,6 @@ export async function seedAuthenticatedSession(input: {
 export async function seedUser(input: {
   deletedAt?: Date | null;
   email: string;
-  lastSensitiveAuthAt?: Date | null;
   name?: string;
   role?: UserRole;
   status?: UserStatus;
@@ -1066,8 +1144,8 @@ export async function seedUser(input: {
   );
 
   const userResult = await pool.query(
-    `INSERT INTO "User" ("id", "profileId", "email", "name", "role", "status", "lastSensitiveAuthAt", "deletedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+    `INSERT INTO "User" ("id", "profileId", "email", "name", "role", "status", "deletedAt")
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING "id", "profileId", "email", "name", "role", "status"`,
     [
       userId,
@@ -1076,9 +1154,6 @@ export async function seedUser(input: {
       input.name ?? null,
       input.role ?? USER_ROLES.user,
       input.status ?? USER_STATUSES.active,
-      input.lastSensitiveAuthAt
-        ? formatTestTimestampWithoutTimeZone(input.lastSensitiveAuthAt)
-        : null,
       input.deletedAt ?? null,
     ],
   );
@@ -1091,10 +1166,6 @@ export async function seedUser(input: {
     role: UserRole;
     status: UserStatus;
   };
-}
-
-function formatTestTimestampWithoutTimeZone(value: Date) {
-  return value.toISOString().replace('T', ' ').replace('Z', '');
 }
 
 /**
@@ -1942,16 +2013,6 @@ export function createAuthPolicyTestDb() {
 
       return Boolean(result.rows[0]?.exists);
     },
-    async markSensitiveAuthCompletedByEmail(email: string) {
-      const result = await pool.query(
-        `UPDATE "User"
-         SET "lastSensitiveAuthAt" = NOW()
-         WHERE "email" = $1 AND "deletedAt" IS NULL`,
-        [email],
-      );
-
-      return result.rowCount ?? 0;
-    },
   };
 }
 
@@ -1990,20 +2051,6 @@ export async function getUserStatusByEmail(email: string) {
   );
 
   return (result.rows[0]?.status as string | undefined) ?? null;
-}
-
-/**
- * Reads the last sensitive-auth timestamp stored for a persisted user.
- */
-export async function getUserLastSensitiveAuthAtByEmail(email: string) {
-  const result = await pool.query(
-    `SELECT "lastSensitiveAuthAt" FROM "User" WHERE "email" = $1 LIMIT 1`,
-    [normalizeTestEmail(email)],
-  );
-
-  return (
-    (result.rows[0]?.lastSensitiveAuthAt as Date | null | undefined) ?? null
-  );
 }
 
 /**

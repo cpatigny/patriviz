@@ -16,12 +16,6 @@ import { deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction } from '@
 import { deletePrismaPortfolioTaxLotsByProfileIdInTransaction } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
 import { prisma } from '@/lib/prisma';
 
-import { normalizeEmail } from './email';
-
-export type AccountDeletionReadiness = {
-  lastSensitiveAuthAt: Date | null;
-};
-
 export type DeleteUserAccountInput = {
   email: string;
   profileId: string;
@@ -31,83 +25,6 @@ export type DeleteUserAccountInput = {
 export type DeleteUserAccountResult =
   | { ok: true }
   | { code: 'missing-user'; ok: false };
-
-/**
- * Updates the persisted timestamp proving the user recently completed the
- * identity provider flow used for sensitive account actions.
- *
- * @param email Authenticated email returned by the identity provider.
- * @returns Number of active user rows updated.
- */
-export async function markSensitiveAuthCompletedByEmail(email: string) {
-  const normalizedEmail = normalizeEmail(email);
-
-  if (!normalizedEmail) {
-    return 0;
-  }
-
-  const result = await prisma.user.updateMany({
-    where: {
-      deletedAt: null,
-      email: normalizedEmail,
-    },
-    data: {
-      lastSensitiveAuthAt: new Date(),
-    },
-  });
-
-  return result.count;
-}
-
-/**
- * Reads the sensitive-action readiness fields for the current active user.
- *
- * @param userId Current authenticated user id.
- * @returns Readiness data, or null when the active user no longer exists.
- */
-export async function findAccountDeletionReadinessByUserId(userId: string) {
-  const user = await prisma.user.findFirst({
-    where: {
-      deletedAt: null,
-      id: userId,
-      profile: {
-        deletedAt: null,
-      },
-    },
-    select: {
-      lastSensitiveAuthAt: true,
-    },
-  });
-
-  return user satisfies AccountDeletionReadiness | null;
-}
-
-/**
- * Consumes a recent sensitive-authentication timestamp so the same step-up
- * verification cannot be reused after a destructive attempt starts.
- *
- * @param userId Current authenticated user id.
- * @returns Number of active user rows whose timestamp was cleared.
- */
-export async function consumeSensitiveAuthByUserId(userId: string) {
-  const result = await prisma.user.updateMany({
-    where: {
-      deletedAt: null,
-      id: userId,
-      lastSensitiveAuthAt: {
-        not: null,
-      },
-      profile: {
-        deletedAt: null,
-      },
-    },
-    data: {
-      lastSensitiveAuthAt: null,
-    },
-  });
-
-  return result.count;
-}
 
 /**
  * Deletes or anonymizes all data owned by one authenticated account in a single
@@ -184,7 +101,6 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
         email: null,
         emailVerified: null,
         image: null,
-        lastSensitiveAuthAt: null,
         name: null,
       },
     });

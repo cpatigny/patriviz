@@ -29,9 +29,9 @@ async function signInWithSeededSession(
   context: BrowserContext,
   input: {
     email: string;
-    lastSensitiveAuthAt?: Date | null;
     name?: string;
     role?: UserRole;
+    sensitiveAuthVerifiedAt?: Date | null;
   },
 ) {
   const seededSession = await seedAuthenticatedSession(input);
@@ -89,9 +89,9 @@ test('admins can access the accounts page and see linked profile status', async 
   });
   await signInWithSeededSession(context, {
     email: bootstrapAdminEmail,
-    lastSensitiveAuthAt: new Date(),
     name: 'Owner',
     role: USER_ROLES.admin,
+    sensitiveAuthVerifiedAt: new Date(),
   });
 
   await page.goto(APP_ROUTES.adminAccounts);
@@ -120,9 +120,9 @@ test('owners can promote a regular user from the accounts page', async ({
   });
   await signInWithSeededSession(context, {
     email: bootstrapAdminEmail,
-    lastSensitiveAuthAt: new Date(),
     name: 'Owner',
     role: USER_ROLES.owner,
+    sensitiveAuthVerifiedAt: new Date(),
   });
 
   await page.goto(APP_ROUTES.adminAccounts);
@@ -159,9 +159,9 @@ test('admins do not see role-management actions', async ({ context, page }) => {
   });
   await signInWithSeededSession(context, {
     email: bootstrapAdminEmail,
-    lastSensitiveAuthAt: new Date(),
     name: 'Admin',
     role: USER_ROLES.admin,
+    sensitiveAuthVerifiedAt: new Date(),
   });
 
   await page.goto(APP_ROUTES.adminAccounts);
@@ -204,9 +204,9 @@ test('admins can ban a regular user from the accounts page', async ({
   });
   await signInWithSeededSession(context, {
     email: bootstrapAdminEmail,
-    lastSensitiveAuthAt: new Date(),
     name: 'Owner',
     role: USER_ROLES.admin,
+    sensitiveAuthVerifiedAt: new Date(),
   });
 
   await page.goto(APP_ROUTES.adminAccounts);

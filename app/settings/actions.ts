@@ -11,19 +11,18 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import {
-  consumeSensitiveAuthByUserId,
-  deleteUserAccount,
-  findAccountDeletionReadinessByUserId,
-} from '@/lib/auth/account-deletion-repository';
+import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
 import {
   ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE,
   ACCOUNT_DELETION_REAUTH_WINDOW_MS,
   isAccountDeletionConfirmationValid,
-  isSensitiveAuthRecent,
 } from '@/lib/auth/account-deletion-policy';
 import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  consumeSensitiveAuthByUserId,
+  findSensitiveAuthReadinessByUserId,
+} from '@/lib/auth/sensitive-auth-store';
 import {
   updatePrismaProfileDisplayName,
   updatePrismaProfileTaxSettings,
@@ -298,11 +297,11 @@ export async function deleteCurrentAccountAction(
     });
   }
 
-  const readiness = await findAccountDeletionReadinessByUserId(
+  const readiness = await findSensitiveAuthReadinessByUserId(
     currentProfile.userId,
   );
 
-  if (!readiness || !isSensitiveAuthRecent(readiness.lastSensitiveAuthAt)) {
+  if (!readiness) {
     return actionErrorState({
       confirmationError: null,
       message:
@@ -310,11 +309,11 @@ export async function deleteCurrentAccountAction(
     });
   }
 
-  const consumedCount = await consumeSensitiveAuthByUserId(
+  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId(
     currentProfile.userId,
   );
 
-  if (consumedCount < 1) {
+  if (!sensitiveAuthConsumed) {
     return actionErrorState({
       confirmationError: null,
       message:

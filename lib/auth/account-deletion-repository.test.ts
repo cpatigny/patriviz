@@ -6,14 +6,12 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 jest.mock('server-only', () => ({}));
 
-type UpdateManyMock = (args: unknown) => Promise<{ count: number }>;
 type DeleteManyMock = (args: unknown) => Promise<unknown>;
 type FindFirstMock = (args: unknown) => Promise<unknown>;
 type UpdateMock = (args: unknown) => Promise<unknown>;
 
 const userFindFirstMock = jest.fn() as jest.MockedFunction<FindFirstMock>;
 const userUpdateMock = jest.fn() as jest.MockedFunction<UpdateMock>;
-const userUpdateManyMock = jest.fn() as jest.MockedFunction<UpdateManyMock>;
 const transactionMock = {
   account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
   portfolioAccount: {
@@ -53,7 +51,6 @@ const prismaMock = {
       callback(transactionMock),
   ),
   user: {
-    updateMany: userUpdateManyMock,
     findFirst: userFindFirstMock,
   },
 };
@@ -67,32 +64,12 @@ describe('account deletion repository', () => {
     prismaMock.$transaction.mockClear();
     userFindFirstMock.mockReset();
     userUpdateMock.mockReset();
-    userUpdateManyMock.mockReset();
 
     for (const model of Object.values(transactionMock)) {
       for (const method of Object.values(model)) {
         method.mockReset();
       }
     }
-  });
-
-  it('marks sensitive auth only for active normalized users', async () => {
-    userUpdateManyMock.mockResolvedValue({ count: 1 });
-    const { markSensitiveAuthCompletedByEmail } =
-      await import('./account-deletion-repository');
-
-    await expect(
-      markSensitiveAuthCompletedByEmail(' Owner@Example.com '),
-    ).resolves.toBe(1);
-    expect(userUpdateManyMock).toHaveBeenCalledWith({
-      where: {
-        deletedAt: null,
-        email: 'owner@example.com',
-      },
-      data: {
-        lastSensitiveAuthAt: expect.any(Date),
-      },
-    });
   });
 
   it('removes owned data before anonymizing the user and profile', async () => {
@@ -144,7 +121,6 @@ describe('account deletion repository', () => {
       data: expect.objectContaining({
         deletedAt: expect.any(Date),
         email: null,
-        lastSensitiveAuthAt: null,
         name: null,
       }),
     });

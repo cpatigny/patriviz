@@ -43,15 +43,15 @@ type UpdateProfileDisplayNameMock = (input: {
   displayName: string | null;
   profileId: string;
 }) => Promise<unknown>;
-type FindAccountDeletionReadinessMock = (
+type FindSensitiveAuthReadinessMock = (
   userId: string,
-) => Promise<{ lastSensitiveAuthAt: Date | null } | null>;
+) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>;
 type DeleteUserAccountMock = (input: {
   email: string;
   profileId: string;
   userId: string;
 }) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>;
-type ConsumeSensitiveAuthMock = (userId: string) => Promise<number>;
+type ConsumeSensitiveAuthMock = (userId: string) => Promise<boolean>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -59,8 +59,8 @@ const updateProfileTaxSettingsMock =
   jest.fn() as jest.MockedFunction<UpdateProfileTaxSettingsMock>;
 const updateProfileDisplayNameMock =
   jest.fn() as jest.MockedFunction<UpdateProfileDisplayNameMock>;
-const findAccountDeletionReadinessMock =
-  jest.fn() as jest.MockedFunction<FindAccountDeletionReadinessMock>;
+const findSensitiveAuthReadinessMock =
+  jest.fn() as jest.MockedFunction<FindSensitiveAuthReadinessMock>;
 const deleteUserAccountMock =
   jest.fn() as jest.MockedFunction<DeleteUserAccountMock>;
 const consumeSensitiveAuthMock =
@@ -91,9 +91,12 @@ jest.mock('next/cache', () => ({
 }));
 
 jest.mock('@/lib/auth/account-deletion-repository', () => ({
-  consumeSensitiveAuthByUserId: consumeSensitiveAuthMock,
   deleteUserAccount: deleteUserAccountMock,
-  findAccountDeletionReadinessByUserId: findAccountDeletionReadinessMock,
+}));
+
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  consumeSensitiveAuthByUserId: consumeSensitiveAuthMock,
+  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessMock,
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -176,7 +179,7 @@ describe('updateProfileTaxSettingsAction', () => {
   beforeEach(() => {
     consumeSensitiveAuthMock.mockReset();
     deleteUserAccountMock.mockReset();
-    findAccountDeletionReadinessMock.mockReset();
+    findSensitiveAuthReadinessMock.mockReset();
     requireCurrentProfileMock.mockReset();
     revalidatePathMock.mockReset();
     cookieSetMock.mockReset();
@@ -305,7 +308,7 @@ describe('deleteCurrentAccountAction', () => {
   beforeEach(() => {
     consumeSensitiveAuthMock.mockReset();
     deleteUserAccountMock.mockReset();
-    findAccountDeletionReadinessMock.mockReset();
+    findSensitiveAuthReadinessMock.mockReset();
     requireCurrentProfileMock.mockReset();
     revalidatePathMock.mockReset();
     cookieSetMock.mockReset();
@@ -389,9 +392,7 @@ describe('deleteCurrentAccountAction', () => {
 
   it('requires a recent sensitive authentication before deletion', async () => {
     requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
-    findAccountDeletionReadinessMock.mockResolvedValue({
-      lastSensitiveAuthAt: null,
-    });
+    findSensitiveAuthReadinessMock.mockResolvedValue(null);
     const formData = new FormData();
     formData.set('confirmation', 'SUPPRIMER');
 
@@ -409,10 +410,11 @@ describe('deleteCurrentAccountAction', () => {
 
   it('consumes recent sensitive auth before deleting the account', async () => {
     requireCurrentProfileMock.mockResolvedValue(createCurrentProfileMock());
-    findAccountDeletionReadinessMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(),
+    findSensitiveAuthReadinessMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
-    consumeSensitiveAuthMock.mockResolvedValue(1);
+    consumeSensitiveAuthMock.mockResolvedValue(true);
     deleteUserAccountMock.mockResolvedValue({ ok: true });
     const formData = new FormData();
     formData.set('confirmation', 'SUPPRIMER');

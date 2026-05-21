@@ -5,7 +5,6 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { markSensitiveAuthCompletedByEmail } from '@/lib/auth/account-deletion-repository';
 import {
   ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE,
   ADMIN_SENSITIVE_REAUTH_TOKEN_PARAM,
@@ -13,6 +12,7 @@ import {
 } from '@/lib/auth/admin-sensitive-reauth-challenge';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { markSensitiveAuthCompletedByUserId } from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
@@ -64,9 +64,11 @@ export async function GET(request: NextRequest) {
   });
 
   if (validChallenge) {
-    await markSensitiveAuthCompletedByEmail(currentProfile.email);
+    const sensitiveAuthStored = await markSensitiveAuthCompletedByUserId(
+      currentProfile.userId,
+    );
 
-    if (sensitiveActionReturnValue) {
+    if (sensitiveAuthStored && sensitiveActionReturnValue) {
       redirectUrl.searchParams.set(
         SENSITIVE_ACTION_QUERY_PARAM,
         sensitiveActionReturnValue,

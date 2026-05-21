@@ -37,6 +37,8 @@ describe('rate-limit integration', () => {
     const redis = await getRedisClient();
     await redis.del(key);
     await redis.quit();
+    globalThis.redisClient = undefined;
+    globalThis.redisConnectionPromise = undefined;
     delete process.env.RATE_LIMIT_REDIS_IN_TESTS;
   });
 

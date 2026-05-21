@@ -18,14 +18,10 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { findAccountDeletionReadinessByUserId } from '@/lib/auth/account-deletion-repository';
-import {
-  getSensitiveAuthExpiresAt,
-  isSensitiveAuthRecent,
-} from '@/lib/auth/account-deletion-policy';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { findSensitiveAuthReadinessByUserId } from '@/lib/auth/sensitive-auth-store';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { normalizeSensitiveActionReturnValue } from '@/lib/constants/sensitive-actions';
@@ -71,12 +67,11 @@ export default async function SettingsPage({
       ? (sensitiveAction[0] ?? null)
       : (sensitiveAction ?? null),
   );
-  const accountDeletionReadiness = await findAccountDeletionReadinessByUserId(
+  const accountDeletionReadiness = await findSensitiveAuthReadinessByUserId(
     currentProfile.userId,
   );
-  const accountDeletionReauthExpiresAt = getSensitiveAuthExpiresAt(
-    accountDeletionReadiness?.lastSensitiveAuthAt,
-  );
+  const accountDeletionReauthExpiresAt =
+    accountDeletionReadiness?.expiresAt ?? null;
   const displayName = currentProfile.profile.displayName ?? user.name;
   const identityCards: SettingsIdentityCard[] = [
     {
@@ -298,10 +293,7 @@ export default async function SettingsPage({
 
               <AccountDeletionSection
                 reauthExpiresAt={
-                  accountDeletionReauthExpiresAt &&
-                  isSensitiveAuthRecent(
-                    accountDeletionReadiness?.lastSensitiveAuthAt,
-                  )
+                  accountDeletionReadiness && accountDeletionReauthExpiresAt
                     ? accountDeletionReauthExpiresAt.toISOString()
                     : null
                 }

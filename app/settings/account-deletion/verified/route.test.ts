@@ -7,15 +7,15 @@ import type { NextRequest } from 'next/server';
 
 import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
 
-const markSensitiveAuthCompletedByEmailMock = jest.fn() as jest.MockedFunction<
-  (email: string) => Promise<number>
+const markSensitiveAuthCompletedByUserIdMock = jest.fn() as jest.MockedFunction<
+  (userId: string) => Promise<boolean>
 >;
 const requireCurrentProfileMock = jest.fn() as jest.MockedFunction<
   () => Promise<{ email: string; userId: string }>
 >;
 
-jest.mock('@/lib/auth/account-deletion-repository', () => ({
-  markSensitiveAuthCompletedByEmail: markSensitiveAuthCompletedByEmailMock,
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  markSensitiveAuthCompletedByUserId: markSensitiveAuthCompletedByUserIdMock,
 }));
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -30,7 +30,7 @@ jest.mock('@/lib/config/server-env', () => ({
 
 describe('account deletion reauth callback route', () => {
   beforeEach(() => {
-    markSensitiveAuthCompletedByEmailMock.mockReset();
+    markSensitiveAuthCompletedByUserIdMock.mockReset();
     requireCurrentProfileMock.mockReset();
   });
 
@@ -39,7 +39,7 @@ describe('account deletion reauth callback route', () => {
       email: 'owner@example.com',
       userId: 'user-1',
     });
-    markSensitiveAuthCompletedByEmailMock.mockResolvedValue(1);
+    markSensitiveAuthCompletedByUserIdMock.mockResolvedValue(true);
     const { GET } = await import('./route');
     const challenge = createAccountDeletionReauthChallenge({
       secret: 'test-secret',
@@ -61,8 +61,8 @@ describe('account deletion reauth callback route', () => {
     expect(response.headers.get('set-cookie')).toContain(
       'patriviz.account-deletion-reauth=',
     );
-    expect(markSensitiveAuthCompletedByEmailMock).toHaveBeenCalledWith(
-      'owner@example.com',
+    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith(
+      'user-1',
     );
   });
 
@@ -71,7 +71,7 @@ describe('account deletion reauth callback route', () => {
       email: 'owner@example.com',
       userId: 'user-1',
     });
-    markSensitiveAuthCompletedByEmailMock.mockResolvedValue(1);
+    markSensitiveAuthCompletedByUserIdMock.mockResolvedValue(true);
     const { GET } = await import('./route');
     const challenge = createAccountDeletionReauthChallenge({
       secret: 'test-secret',
@@ -111,7 +111,7 @@ describe('account deletion reauth callback route', () => {
       }),
     );
 
-    expect(markSensitiveAuthCompletedByEmailMock).not.toHaveBeenCalled();
+    expect(markSensitiveAuthCompletedByUserIdMock).not.toHaveBeenCalled();
   });
 });
 

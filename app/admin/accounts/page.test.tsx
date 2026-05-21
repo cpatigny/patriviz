@@ -6,8 +6,10 @@ const requireAuthenticatedAdminAppUserMock = jest.fn<() => Promise<unknown>>();
 const requireCurrentProfileMock = jest.fn<() => Promise<{ userId: string }>>();
 const listAdminAccountPageMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
-const findAccountDeletionReadinessByUserIdMock =
-  jest.fn<(userId: string) => Promise<{ lastSensitiveAuthAt: Date | null }>>();
+const findSensitiveAuthReadinessByUserIdMock =
+  jest.fn<
+    (userId: string) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
+  >();
 
 jest.mock('@/components/app/app-page', () => ({
   AppPage: ({ children }: { children: React.ReactNode }) => (
@@ -94,9 +96,8 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
   listAdminAccountPage: listAdminAccountPageMock,
 }));
 
-jest.mock('@/lib/auth/account-deletion-repository', () => ({
-  findAccountDeletionReadinessByUserId:
-    findAccountDeletionReadinessByUserIdMock,
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
 }));
 
 jest.mock('./admin-user-role-form', () => ({
@@ -148,8 +149,9 @@ describe('AdminAccountsPage', () => {
       email: 'admin@example.com',
     });
     requireCurrentProfileMock.mockResolvedValue({ userId: 'admin-user' });
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(),
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
     listAdminAccountPageMock.mockImplementation(async (input) => {
       const role = (input as { role: string }).role;

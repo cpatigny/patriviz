@@ -5,14 +5,7 @@ import { cookies } from 'next/headers';
 import { randomUUID } from 'node:crypto';
 
 import { signIn } from '@/auth';
-import {
-  ACCOUNT_DELETION_REAUTH_WINDOW_MS,
-  isSensitiveAuthRecent,
-} from '@/lib/auth/account-deletion-policy';
-import {
-  consumeSensitiveAuthByUserId,
-  findAccountDeletionReadinessByUserId,
-} from '@/lib/auth/account-deletion-repository';
+import { ACCOUNT_DELETION_REAUTH_WINDOW_MS } from '@/lib/auth/account-deletion-policy';
 import {
   ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE,
   ADMIN_SENSITIVE_REAUTH_TOKEN_PARAM,
@@ -28,6 +21,10 @@ import {
 } from '@/lib/auth/accounts-admin-repository';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  consumeSensitiveAuthByUserId,
+  findSensitiveAuthReadinessByUserId,
+} from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
 import { AUTH_PROVIDER_IDS, USER_STATUSES } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -323,9 +320,9 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
       state: UpdateAdminUserRoleState;
     }
 > {
-  const readiness = await findAccountDeletionReadinessByUserId(userId);
+  const readiness = await findSensitiveAuthReadinessByUserId(userId);
 
-  if (!readiness || !isSensitiveAuthRecent(readiness.lastSensitiveAuthAt)) {
+  if (!readiness) {
     return {
       ok: false,
       state: {
@@ -336,9 +333,9 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
     };
   }
 
-  const consumedCount = await consumeSensitiveAuthByUserId(userId);
+  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId(userId);
 
-  if (consumedCount < 1) {
+  if (!sensitiveAuthConsumed) {
     return {
       ok: false,
       state: {

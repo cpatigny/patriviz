@@ -16,12 +16,12 @@ const forceSignOutAdminAccountMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
   >();
-const findAccountDeletionReadinessByUserIdMock =
+const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
-    (userId: string) => Promise<{ lastSensitiveAuthAt: Date | null } | null>
+    (userId: string) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
   >();
 const consumeSensitiveAuthByUserIdMock =
-  jest.fn<(userId: string) => Promise<number>>();
+  jest.fn<(userId: string) => Promise<boolean>>();
 const revalidatePathMock = jest.fn<(path: string) => void>();
 const signInMock = jest.fn<() => Promise<never>>();
 const getServerEnvMock = jest.fn(() => ({
@@ -71,10 +71,9 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
   updateAdminAccountStatus: updateAdminAccountStatusMock,
 }));
 
-jest.mock('@/lib/auth/account-deletion-repository', () => ({
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   consumeSensitiveAuthByUserId: consumeSensitiveAuthByUserIdMock,
-  findAccountDeletionReadinessByUserId:
-    findAccountDeletionReadinessByUserIdMock,
+  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -92,10 +91,11 @@ describe('updateAdminUserRoleAction', () => {
     updateAdminAccountRoleMock.mockResolvedValue({ ok: true });
     updateAdminAccountStatusMock.mockResolvedValue({ ok: true });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(),
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
-    consumeSensitiveAuthByUserIdMock.mockResolvedValue(1);
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
   });
 
   it('updates a target user role after checking admin access', async () => {
@@ -128,9 +128,7 @@ describe('updateAdminUserRoleAction', () => {
   });
 
   it('requires recent sensitive auth before changing a role', async () => {
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: null,
-    });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
     const formData = new FormData();
     formData.set('confirmation', 'CONFIRMER');
     formData.set('userId', 'target-user');
@@ -149,9 +147,7 @@ describe('updateAdminUserRoleAction', () => {
   });
 
   it('rejects role changes when the sensitive auth window is older than five minutes', async () => {
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(Date.now() - 301_000),
-    });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
     const formData = new FormData();
     formData.set('confirmation', 'CONFIRMER');
     formData.set('userId', 'target-user');
@@ -265,10 +261,11 @@ describe('updateAdminUserStatusAction', () => {
     requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
     updateAdminAccountStatusMock.mockResolvedValue({ ok: true });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(),
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
-    consumeSensitiveAuthByUserIdMock.mockResolvedValue(1);
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
   });
 
   it('bans a target user after checking admin access and sensitive auth', async () => {
@@ -298,9 +295,7 @@ describe('updateAdminUserStatusAction', () => {
   });
 
   it('rejects status changes when the sensitive auth window is older than five minutes', async () => {
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(Date.now() - 301_000),
-    });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
     const formData = new FormData();
     formData.set('confirmation', 'CONFIRMER');
     formData.set('userId', 'target-user');
@@ -342,10 +337,11 @@ describe('forceSignOutAdminUserAction', () => {
     });
     requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(),
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
-    consumeSensitiveAuthByUserIdMock.mockResolvedValue(1);
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
   });
 
   it('forces a target user sign-out after checking admin access and sensitive auth', async () => {
@@ -374,9 +370,7 @@ describe('forceSignOutAdminUserAction', () => {
   });
 
   it('rejects force sign-out when the sensitive auth window is older than five minutes', async () => {
-    findAccountDeletionReadinessByUserIdMock.mockResolvedValue({
-      lastSensitiveAuthAt: new Date(Date.now() - 301_000),
-    });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
     const formData = new FormData();
     formData.set('confirmation', 'CONFIRMER');
     formData.set('userId', 'target-user');

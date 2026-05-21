@@ -1,0 +1,115 @@
+/**
+ * @fileoverview Redis-backed short-lived step-up authentication state.
+ *
+ * The OAuth challenge cookie proves the callback is authentic. This module
+ * stores the resulting "recently verified" state in Redis so destructive
+ * actions can consume it once without keeping sensitive-auth timestamps in the
+ * relational user table.
+ */
+
+import 'server-only';
+
+import { writeServerLog } from '@/lib/observability/server-logger';
+import { getRedisClient } from '@/lib/redis';
+
+import { ACCOUNT_DELETION_REAUTH_WINDOW_MS } from './account-deletion-policy';
+import { createSensitiveAuthRedisKey } from './sensitive-auth-keys';
+
+export type SensitiveAuthReadiness = {
+  expiresAt: Date;
+  verifiedAt: Date;
+};
+
+/**
+ * Stores a recent step-up verification for the current active user.
+ *
+ * @param userId Authenticated user identifier.
+ * @returns True when Redis accepted the verification marker.
+ */
+export async function markSensitiveAuthCompletedByUserId(userId: string) {
+  try {
+    const redis = await getRedisClient();
+    const key = createSensitiveAuthRedisKey({ userId });
+    const verifiedAt = new Date();
+    const result = await redis.set(key, verifiedAt.toISOString(), {
+      PX: ACCOUNT_DELETION_REAUTH_WINDOW_MS,
+    });
+
+    return result === 'OK';
+  } catch (error) {
+    logSensitiveAuthRedisError('mark', error);
+    return false;
+  }
+}
+
+/**
+ * Reads the recent step-up verification marker for a user without consuming it.
+ *
+ * @param userId Authenticated user identifier.
+ * @returns Readiness timestamps, or null when no unexpired marker exists.
+ */
+export async function findSensitiveAuthReadinessByUserId(userId: string) {
+  try {
+    const redis = await getRedisClient();
+    const key = createSensitiveAuthRedisKey({ userId });
+    const [rawVerifiedAt, ttlMs] = await Promise.all([
+      redis.get(key),
+      redis.pTTL(key),
+    ]);
+
+    if (!rawVerifiedAt || ttlMs <= 0) {
+      return null;
+    }
+
+    const verifiedAt = new Date(rawVerifiedAt);
+
+    if (Number.isNaN(verifiedAt.getTime())) {
+      await redis.del(key);
+      return null;
+    }
+
+    return {
+      expiresAt: new Date(Date.now() + ttlMs),
+      verifiedAt,
+    } satisfies SensitiveAuthReadiness;
+  } catch (error) {
+    logSensitiveAuthRedisError('read', error);
+    return null;
+  }
+}
+
+/**
+ * Atomically consumes a recent step-up verification marker.
+ *
+ * @param userId Authenticated user identifier.
+ * @returns True when a live marker existed and has been consumed.
+ */
+export async function consumeSensitiveAuthByUserId(userId: string) {
+  try {
+    const redis = await getRedisClient();
+    const consumedValue = await redis.getDel(
+      createSensitiveAuthRedisKey({ userId }),
+    );
+
+    return Boolean(consumedValue);
+  } catch (error) {
+    logSensitiveAuthRedisError('consume', error);
+    return false;
+  }
+}
+
+export { createSensitiveAuthRedisKey };
+
+function logSensitiveAuthRedisError(
+  operation: 'consume' | 'mark' | 'read',
+  error: unknown,
+) {
+  writeServerLog({
+    event: 'sensitive_auth.redis.error',
+    fields: {
+      message: error instanceof Error ? error.message : 'Unknown Redis error',
+      operation,
+    },
+    level: 'error',
+  });
+}

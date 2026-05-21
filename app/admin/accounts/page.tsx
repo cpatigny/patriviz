@@ -34,12 +34,8 @@ import {
   listAdminAccountPage,
   type AdminAccountEntry,
 } from '@/lib/auth/accounts-admin-repository';
-import {
-  getSensitiveAuthExpiresAt,
-  isSensitiveAuthRecent,
-} from '@/lib/auth/account-deletion-policy';
-import { findAccountDeletionReadinessByUserId } from '@/lib/auth/account-deletion-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { findSensitiveAuthReadinessByUserId } from '@/lib/auth/sensitive-auth-store';
 import {
   USER_ROLES,
   USER_ROLE_LABELS,
@@ -110,15 +106,11 @@ export default async function AdminAccountsPage({
       requireCurrentProfile(),
     ],
   );
-  const sensitiveAuthReadiness = await findAccountDeletionReadinessByUserId(
+  const sensitiveAuthReadiness = await findSensitiveAuthReadinessByUserId(
     currentProfile.userId,
   );
-  const sensitiveAuthReady = isSensitiveAuthRecent(
-    sensitiveAuthReadiness?.lastSensitiveAuthAt,
-  );
-  const sensitiveAuthExpiresAt = getSensitiveAuthExpiresAt(
-    sensitiveAuthReadiness?.lastSensitiveAuthAt,
-  );
+  const sensitiveAuthReady = Boolean(sensitiveAuthReadiness);
+  const sensitiveAuthExpiresAt = sensitiveAuthReadiness?.expiresAt ?? null;
 
   return (
     <AppShell user={user}>

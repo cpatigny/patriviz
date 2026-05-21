@@ -7,8 +7,8 @@ import type { NextRequest } from 'next/server';
 
 import { createAdminSensitiveReauthChallenge } from '@/lib/auth/admin-sensitive-reauth-challenge';
 
-const markSensitiveAuthCompletedByEmailMock = jest.fn() as jest.MockedFunction<
-  (email: string) => Promise<number>
+const markSensitiveAuthCompletedByUserIdMock = jest.fn() as jest.MockedFunction<
+  (userId: string) => Promise<boolean>
 >;
 const requireAuthenticatedAdminAppUserMock = jest.fn() as jest.MockedFunction<
   () => Promise<unknown>
@@ -17,8 +17,8 @@ const requireCurrentProfileMock = jest.fn() as jest.MockedFunction<
   () => Promise<{ email: string; userId: string }>
 >;
 
-jest.mock('@/lib/auth/account-deletion-repository', () => ({
-  markSensitiveAuthCompletedByEmail: markSensitiveAuthCompletedByEmailMock,
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  markSensitiveAuthCompletedByUserId: markSensitiveAuthCompletedByUserIdMock,
 }));
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
@@ -37,7 +37,7 @@ jest.mock('@/lib/config/server-env', () => ({
 
 describe('admin sensitive-auth callback route', () => {
   beforeEach(() => {
-    markSensitiveAuthCompletedByEmailMock.mockReset();
+    markSensitiveAuthCompletedByUserIdMock.mockReset();
     requireAuthenticatedAdminAppUserMock.mockReset();
     requireCurrentProfileMock.mockReset();
   });
@@ -48,7 +48,7 @@ describe('admin sensitive-auth callback route', () => {
       email: 'owner@example.com',
       userId: 'user-1',
     });
-    markSensitiveAuthCompletedByEmailMock.mockResolvedValue(1);
+    markSensitiveAuthCompletedByUserIdMock.mockResolvedValue(true);
     const { GET } = await import('./route');
     const challenge = createAdminSensitiveReauthChallenge({
       secret: 'test-secret',
@@ -71,8 +71,8 @@ describe('admin sensitive-auth callback route', () => {
     expect(response.headers.get('set-cookie')).toContain(
       'patriviz.admin-sensitive-reauth=',
     );
-    expect(markSensitiveAuthCompletedByEmailMock).toHaveBeenCalledWith(
-      'owner@example.com',
+    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith(
+      'user-1',
     );
   });
 
@@ -95,7 +95,7 @@ describe('admin sensitive-auth callback route', () => {
     expect(response.headers.get('location')).toBe(
       'http://localhost/admin/accounts',
     );
-    expect(markSensitiveAuthCompletedByEmailMock).not.toHaveBeenCalled();
+    expect(markSensitiveAuthCompletedByUserIdMock).not.toHaveBeenCalled();
   });
 });
 
