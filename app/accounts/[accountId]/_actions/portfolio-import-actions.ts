@@ -13,6 +13,8 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_IMPORT_ROW_STATUSES,
@@ -368,7 +370,10 @@ export async function applyPortfolioImportBatchAction(
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
 
-  revalidatePortfolioImportMutationPaths(accountId);
+  await revalidatePortfolioImportMutationPaths(
+    accountId,
+    currentProfile.profile,
+  );
 
   const preview = await loadPortfolioImportBatchPreview({
     batchId,
@@ -611,7 +616,11 @@ function createImportRateLimitScope(
   return [accountId, kind].filter(Boolean).join(':') || undefined;
 }
 
-function revalidatePortfolioImportMutationPaths(accountId: string) {
+async function revalidatePortfolioImportMutationPaths(
+  accountId: string,
+  profile: ProfileSummary,
+) {
+  await invalidatePortfolioCachesForAccount({ accountId, profile });
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);

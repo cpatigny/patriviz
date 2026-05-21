@@ -23,6 +23,7 @@ import {
   consumeSensitiveAuthByUserId,
   findSensitiveAuthReadinessByUserId,
 } from '@/lib/auth/sensitive-auth-store';
+import { invalidateDashboardCachesForProfile } from '@/lib/cache/portfolio-cache-invalidation';
 import {
   updatePrismaProfileDisplayName,
   updatePrismaProfileTaxSettings,
@@ -190,6 +191,8 @@ export async function updateProfileTaxSettingsAction(
     taxHouseholdStatus: parsedFormData.data.taxHouseholdStatus,
     taxMarginalIncomeRate: parsedFormData.data.taxMarginalIncomeRate,
   });
+
+  await invalidateDashboardCachesForProfile(currentProfile.profile);
 
   return actionSuccessState({
     message: 'Paramètres fiscaux mis à jour.',

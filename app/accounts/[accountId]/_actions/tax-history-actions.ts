@@ -7,6 +7,8 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { PORTFOLIO_TAX_LOT_KINDS } from '@/lib/constants/portfolio';
 import {
@@ -82,7 +84,7 @@ export async function createPortfolioTaxHistoryAction(
     });
   }
 
-  revalidateTaxHistoryPaths(accountId);
+  await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     amountError: null,
@@ -139,7 +141,7 @@ export async function updatePortfolioTaxHistoryAction(
     });
   }
 
-  revalidateTaxHistoryPaths(accountId);
+  await revalidateTaxHistoryPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     amountError: null,
@@ -193,7 +195,10 @@ export async function deletePortfolioTaxHistoryAction(
     });
   }
 
-  revalidateTaxHistoryPaths(parsedFormData.data.accountId);
+  await revalidateTaxHistoryPaths(
+    parsedFormData.data.accountId,
+    currentProfile.profile,
+  );
 
   return actionSuccessState({
     message: 'Donnée fiscale supprimée.',
@@ -265,7 +270,11 @@ function getCreateTaxHistoryErrorState(
   });
 }
 
-function revalidateTaxHistoryPaths(accountId: string) {
+async function revalidateTaxHistoryPaths(
+  accountId: string,
+  profile: ProfileSummary,
+) {
+  await invalidatePortfolioCachesForAccount({ accountId, profile });
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);

@@ -1,4 +1,4 @@
-'use server';
+﻿'use server';
 
 /**
  * @fileoverview Server actions for creating, updating, and deleting portfolio
@@ -6,6 +6,7 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import {
   actionErrorState,
   actionSuccessState,
@@ -120,6 +121,11 @@ export async function createPortfolioPositionAction(
     return getCreatePortfolioPositionServiceErrorState(result.code);
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
+
   return actionSuccessState({
     focusField: null,
     labelError: null,
@@ -178,6 +184,11 @@ export async function updatePortfolioPositionAction(
   if (!result.ok) {
     return getUpdatePortfolioPositionServiceErrorState(result.code);
   }
+
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
 
   return actionSuccessState({
     focusField: null,
@@ -246,6 +257,11 @@ export async function deletePortfolioPositionAction(
     });
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
+
   return actionSuccessState({
     deletedPositionId: parsedFormData.data.positionId,
     message: 'Position supprimée',
@@ -296,6 +312,13 @@ export async function archivePortfolioPositionAction(
     },
   );
 
+  if (result.ok) {
+    await invalidatePortfolioCachesForAccount({
+      accountId: parsedFormData.data.accountId,
+      profile: currentProfile.profile,
+    });
+  }
+
   return getPortfolioPositionArchiveActionState(result, 'archivée');
 }
 
@@ -342,6 +365,13 @@ export async function restorePortfolioPositionAction(
       ...parsedFormData.data,
     },
   );
+
+  if (result.ok) {
+    await invalidatePortfolioCachesForAccount({
+      accountId: parsedFormData.data.accountId,
+      profile: currentProfile.profile,
+    });
+  }
 
   return getPortfolioPositionArchiveActionState(result, 'restaurée');
 }

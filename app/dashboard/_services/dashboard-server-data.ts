@@ -11,6 +11,11 @@ import { CACHE_SCOPES } from '@/lib/cache/cache-keys';
 import { CACHE_TTL_SECONDS } from '@/lib/cache/cache-policies';
 import { readCache, writeCache } from '@/lib/cache/cache-runtime';
 import {
+  DASHBOARD_CACHE_NAMES,
+  createDashboardKpiCacheParts,
+  createDashboardProfileCacheParts,
+} from '@/lib/cache/portfolio-cache';
+import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
@@ -126,12 +131,6 @@ type DashboardSecondaryCacheData = Awaited<
   ReturnType<typeof loadUncachedDashboardSecondaryServerData>
 >;
 
-const DASHBOARD_CACHE_NAMES = {
-  activity: 'activity',
-  allocation: 'allocation',
-  kpi: 'kpi',
-  secondary: 'secondary',
-} as const;
 const dashboardKpiCacheSchema = z.custom<DashboardKpiCacheData>(isCacheObject);
 const dashboardActivityCacheSchema =
   z.custom<DashboardActivityCacheData>(isCacheObject);
@@ -171,7 +170,7 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
 export async function loadDashboardKpiServerData(profile: ProfileSummary) {
   const cacheInput = {
     name: DASHBOARD_CACHE_NAMES.kpi,
-    parts: createDashboardProfileCacheParts(profile),
+    parts: createDashboardKpiCacheParts(profile),
     schema: dashboardKpiCacheSchema,
     scope: CACHE_SCOPES.dashboard,
   };
@@ -239,7 +238,7 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
 export async function loadDashboardActivityServerData(profile: ProfileSummary) {
   const cacheInput = {
     name: DASHBOARD_CACHE_NAMES.activity,
-    parts: [profile.id],
+    parts: createDashboardProfileCacheParts(profile.id),
     schema: dashboardActivityCacheSchema,
     scope: CACHE_SCOPES.dashboard,
   };
@@ -286,7 +285,7 @@ async function loadUncachedDashboardActivityServerData(
 export async function loadDashboardAllocationServerData(profileId: string) {
   const cacheInput = {
     name: DASHBOARD_CACHE_NAMES.allocation,
-    parts: [profileId],
+    parts: createDashboardProfileCacheParts(profileId),
     schema: dashboardAllocationCacheSchema,
     scope: CACHE_SCOPES.dashboard,
   };
@@ -358,7 +357,7 @@ export async function loadDashboardSecondaryServerData(
 ) {
   const cacheInput = {
     name: DASHBOARD_CACHE_NAMES.secondary,
-    parts: [profile.id],
+    parts: createDashboardProfileCacheParts(profile.id),
     schema: dashboardSecondaryCacheSchema,
     scope: CACHE_SCOPES.dashboard,
   };
@@ -400,19 +399,6 @@ async function loadUncachedDashboardSecondaryServerData(
     investmentValueTimeline: chartSummary.investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
-}
-
-function createDashboardProfileCacheParts(profile: ProfileSummary) {
-  return [
-    profile.id,
-    profile.taxHouseholdStatus ?? 'tax-household-null',
-    profile.taxMarginalIncomeRate ?? 'tax-rate-null',
-    profile.taxCapitalLossCarryforwardAmount ?? 'carryforward-amount-null',
-    String(
-      profile.taxCapitalLossCarryforwardTaxYear ?? 'carryforward-year-null',
-    ),
-    JSON.stringify(profile.taxCapitalLossCarryforwards),
-  ];
 }
 
 function isCacheObject(value: unknown) {

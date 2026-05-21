@@ -7,6 +7,10 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  invalidateDashboardCachesForProfile,
+  invalidatePortfolioCachesForAccount,
+} from '@/lib/cache/portfolio-cache-invalidation';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
@@ -115,6 +119,7 @@ export async function createPortfolioAccountAction(
     return getCreatePortfolioAccountServiceErrorState(result.code);
   }
 
+  await invalidateDashboardCachesForProfile(currentProfile.profile);
   revalidatePath(APP_ROUTES.accounts);
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(getAccountRoute(result.account.id));
@@ -174,6 +179,11 @@ export async function updatePortfolioAccountAction(
   if (!result.ok) {
     return getUpdatePortfolioAccountServiceErrorState(result.code);
   }
+
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
 
   return actionSuccessState({
     focusField: null,
@@ -241,6 +251,10 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
     ...normalizedAssumptions,
   });
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: account.id,
+    profile: currentProfile.profile,
+  });
   revalidatePath(getAccountRoute(account.id));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
@@ -307,6 +321,11 @@ export async function archivePortfolioAccountAction(
     });
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
+
   return actionSuccessState({
     message: 'Compte archivé.',
   });
@@ -355,6 +374,13 @@ export async function restorePortfolioAccountAction(
       ...parsedFormData.data,
     },
   );
+
+  if (result.ok) {
+    await invalidatePortfolioCachesForAccount({
+      accountId: parsedFormData.data.accountId,
+      profile: currentProfile.profile,
+    });
+  }
 
   if (!result.ok) {
     return actionErrorState({
@@ -416,6 +442,11 @@ export async function deletePortfolioAccountAction(
   if (!result.ok) {
     return getDeletePortfolioAccountServiceErrorState(result.code);
   }
+
+  await invalidatePortfolioCachesForAccount({
+    accountId: parsedFormData.data.accountId,
+    profile: currentProfile.profile,
+  });
 
   return actionSuccessState({
     message: 'Compte supprimé définitivement.',

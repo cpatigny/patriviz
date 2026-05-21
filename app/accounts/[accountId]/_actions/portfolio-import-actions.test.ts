@@ -68,9 +68,15 @@ const updatePrismaPortfolioImportRowsStatusMock =
 const captureServerErrorMock = jest.fn();
 const revalidatePathMock = jest.fn();
 const writeServerLogMock = jest.fn();
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/imports/portfolio-valuation-imports', () => ({
@@ -118,6 +124,7 @@ describe('portfolio import actions', () => {
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
 
   it('stages a valuation CSV and returns a row-status preview', async () => {

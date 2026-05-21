@@ -100,6 +100,10 @@ const countPrismaPortfolioAccountDeletionBlockingDataMock =
 const deletePrismaPortfolioAccountMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioAccountMock>;
 const revalidatePathMock = jest.fn();
+const invalidateDashboardCachesForProfileMock =
+  jest.fn<() => Promise<number>>();
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -107,6 +111,11 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('next/cache', () => ({
   revalidatePath: revalidatePathMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidateDashboardCachesForProfile: invalidateDashboardCachesForProfileMock,
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -153,6 +162,8 @@ describe('portfolio account actions', () => {
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
     revalidatePathMock.mockReset();
+    invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     archivePrismaPortfolioAccountMock.mockResolvedValue(true);
     restorePrismaPortfolioAccountMock.mockResolvedValue(true);
     deletePrismaPortfolioAccountMock.mockResolvedValue(true);

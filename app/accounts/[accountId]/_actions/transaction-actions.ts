@@ -6,6 +6,8 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import {
   actionErrorState,
   actionSuccessState,
@@ -94,6 +96,7 @@ type TransactionActionContext = {
   account: PortfolioAccountDetail;
   editableTransaction: PortfolioTransactionFormState['transaction'] | null;
   linkedPositionAssetType: PortfolioPositionAssetType | null;
+  profile: ProfileSummary;
   profileId: string;
   transactionId: string;
 };
@@ -202,6 +205,11 @@ export async function createPortfolioArbitrageAction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: account.id,
+    profile: currentProfile.profile,
+  });
+
   return actionSuccessState({
     amountError: null,
     focusField: null,
@@ -290,6 +298,11 @@ export async function deletePortfolioTransactionAction(
     });
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId,
+    profile: currentProfile.profile,
+  });
+
   return actionSuccessState({
     deletedTransactionId: transactionId,
     message: `${DELETED_TRANSACTION_MESSAGE_PREFIX} : ${PORTFOLIO_TRANSACTION_KIND_LABELS[transaction.kind]}`,
@@ -354,6 +367,11 @@ async function submitPortfolioTransaction(
     return getPortfolioTransactionServiceErrorState(result.code);
   }
 
+  await invalidatePortfolioCachesForAccount({
+    accountId: actionContext.account.id,
+    profile: actionContext.profile,
+  });
+
   return actionSuccessState({
     amountError: null,
     focusField: null,
@@ -375,6 +393,7 @@ async function resolveTransactionActionContext(
       account: PortfolioAccountDetail;
       editableTransaction: PortfolioTransactionFormState['transaction'] | null;
       linkedPositionAssetType: PortfolioPositionAssetType | null;
+      profile: ProfileSummary;
       profileId: string;
       transactionId: string;
     }
@@ -459,6 +478,7 @@ async function resolveTransactionActionContext(
     account,
     editableTransaction,
     linkedPositionAssetType,
+    profile: currentProfile.profile,
     profileId: currentProfile.profile.id,
     transactionId,
   };

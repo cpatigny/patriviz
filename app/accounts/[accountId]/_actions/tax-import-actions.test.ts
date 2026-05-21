@@ -71,9 +71,15 @@ const rejectPortfolioTaxImportBatchMock =
 const rejectPortfolioTaxImportRowMock =
   jest.fn() as jest.MockedFunction<RejectPortfolioTaxImportRowMock>;
 const revalidatePathMock = jest.fn();
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -106,6 +112,7 @@ describe('portfolio tax import actions', () => {
     rejectPortfolioTaxImportBatchMock.mockReset();
     rejectPortfolioTaxImportRowMock.mockReset();
     revalidatePathMock.mockReset();
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },

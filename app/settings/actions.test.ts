@@ -77,6 +77,8 @@ const cookiesMock = jest.fn(async () => ({
   set: cookieSetMock,
 }));
 const revalidatePathMock = jest.fn();
+const invalidateDashboardCachesForProfileMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/auth', () => ({
   signIn: signInMock,
@@ -88,6 +90,10 @@ jest.mock('next/headers', () => ({
 
 jest.mock('next/cache', () => ({
   revalidatePath: revalidatePathMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidateDashboardCachesForProfile: invalidateDashboardCachesForProfileMock,
 }));
 
 jest.mock('@/lib/auth/account-deletion-repository', () => ({
@@ -119,6 +125,7 @@ describe('updateProfileDisplayNameAction', () => {
     requireCurrentProfileMock.mockReset();
     revalidatePathMock.mockReset();
     updateProfileDisplayNameMock.mockReset();
+    invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
   });
 
   it('updates the current profile display name', async () => {
@@ -187,6 +194,7 @@ describe('updateProfileTaxSettingsAction', () => {
     signInMock.mockReset();
     updateProfileTaxSettingsMock.mockReset();
     updateProfileDisplayNameMock.mockReset();
+    invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
   });
 
   it('updates the current profile tax settings', async () => {

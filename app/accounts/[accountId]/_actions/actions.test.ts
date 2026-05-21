@@ -107,9 +107,15 @@ const restorePrismaPortfolioPositionMock =
 const findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -163,6 +169,7 @@ describe('portfolio position actions', () => {
     restorePrismaPortfolioPositionMock.mockReset();
     deletePrismaPortfolioPositionMock.mockResolvedValue(true);
     refreshMock.mockReset();
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
 
   it('returns a schema validation error when the label is missing on create', async () => {

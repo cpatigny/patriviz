@@ -13,6 +13,8 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
@@ -112,7 +114,10 @@ export async function createPortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  revalidateValuationMutationPaths(parsedFormData.data.accountId);
+  await revalidateValuationMutationPaths(
+    parsedFormData.data.accountId,
+    currentProfile.profile,
+  );
 
   return actionSuccessState({
     focusField: null,
@@ -173,7 +178,10 @@ export async function updatePortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
-  revalidateValuationMutationPaths(parsedFormData.data.accountId);
+  await revalidateValuationMutationPaths(
+    parsedFormData.data.accountId,
+    currentProfile.profile,
+  );
 
   return actionSuccessState({
     focusField: null,
@@ -248,7 +256,7 @@ export async function deletePortfolioValuationSnapshotAction(
     });
   }
 
-  revalidateValuationMutationPaths(accountId);
+  await revalidateValuationMutationPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     deletedSnapshotId: snapshotId,
@@ -275,7 +283,11 @@ function getPortfolioValuationRateLimitErrorState(
  *
  * @param accountId Account whose valuation history changed.
  */
-function revalidateValuationMutationPaths(accountId: string) {
+async function revalidateValuationMutationPaths(
+  accountId: string,
+  profile: ProfileSummary,
+) {
+  await invalidatePortfolioCachesForAccount({ accountId, profile });
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);

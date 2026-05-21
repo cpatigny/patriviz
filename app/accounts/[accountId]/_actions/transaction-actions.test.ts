@@ -134,9 +134,15 @@ const updatePrismaPortfolioTransactionMock =
 const deletePrismaPortfolioTransactionMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioTransactionMock>;
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -186,6 +192,7 @@ describe('portfolio transaction actions', () => {
     listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
       [],
     );
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     updatePrismaPortfolioTransactionMock.mockReset();
     deletePrismaPortfolioTransactionMock.mockReset();
     refreshMock.mockReset();

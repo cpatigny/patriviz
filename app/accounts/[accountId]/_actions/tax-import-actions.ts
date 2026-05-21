@@ -7,6 +7,8 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
   applyPortfolioTaxImportBatch,
@@ -341,7 +343,7 @@ export async function applyPortfolioTaxImportBatchAction(
     });
   }
 
-  revalidateTaxImportPaths(accountId);
+  await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     message: `${result.appliedRows} ligne${result.appliedRows > 1 ? 's' : ''} appliquée${result.appliedRows > 1 ? 's' : ''}.`,
@@ -390,7 +392,7 @@ export async function rejectPortfolioTaxImportBatchAction(
     });
   }
 
-  revalidateTaxImportPaths(accountId);
+  await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     message: `${result.ignoredRows} ligne${result.ignoredRows > 1 ? 's' : ''} ignorée${result.ignoredRows > 1 ? 's' : ''}.`,
@@ -441,7 +443,7 @@ export async function rejectPortfolioTaxImportRowAction(
     });
   }
 
-  revalidateTaxImportPaths(accountId);
+  await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
     message: 'Ligne ignorée.',
@@ -464,7 +466,11 @@ function createTaxImportRateLimitScope(accountId: string, kindOrId: string) {
   return [accountId, kindOrId].filter(Boolean).join(':') || undefined;
 }
 
-function revalidateTaxImportPaths(accountId: string) {
+async function revalidateTaxImportPaths(
+  accountId: string,
+  profile: ProfileSummary,
+) {
+  await invalidatePortfolioCachesForAccount({ accountId, profile });
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);

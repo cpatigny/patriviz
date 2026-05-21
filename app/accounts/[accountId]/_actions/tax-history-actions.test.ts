@@ -68,9 +68,15 @@ const deletePrismaPortfolioTaxLotMock =
 const updatePrismaPortfolioTaxLotMock =
   jest.fn() as jest.MockedFunction<UpdatePrismaPortfolioTaxLotMock>;
 const revalidatePathMock = jest.fn();
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -102,6 +108,7 @@ describe('portfolio tax history actions', () => {
     deletePrismaPortfolioTaxLotMock.mockReset();
     updatePrismaPortfolioTaxLotMock.mockReset();
     revalidatePathMock.mockReset();
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },

@@ -75,9 +75,15 @@ const updatePrismaPortfolioValuationSnapshotMock =
 const deletePrismaPortfolioValuationSnapshotMock =
   jest.fn() as jest.MockedFunction<DeletePrismaPortfolioValuationSnapshotMock>;
 const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
+const invalidatePortfolioCachesForAccountMock =
+  jest.fn<() => Promise<number>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
+  invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
@@ -120,6 +126,7 @@ describe('portfolio valuation actions', () => {
     updatePrismaPortfolioValuationSnapshotMock.mockReset();
     deletePrismaPortfolioValuationSnapshotMock.mockReset();
     revalidatePathMock.mockReset();
+    invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
 
   it('returns a schema validation error when no valuation value is filled', async () => {

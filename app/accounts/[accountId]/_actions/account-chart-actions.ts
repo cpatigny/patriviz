@@ -9,6 +9,10 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { CACHE_SCOPES } from '@/lib/cache/cache-keys';
 import { CACHE_TTL_SECONDS } from '@/lib/cache/cache-policies';
 import { readCache, writeCache } from '@/lib/cache/cache-runtime';
+import {
+  ACCOUNT_CACHE_NAMES,
+  createAccountCacheParts,
+} from '@/lib/cache/portfolio-cache';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
@@ -32,10 +36,6 @@ type AccountInvestmentValueChartCacheData = {
   investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
 };
 
-const ACCOUNT_CHART_CACHE_NAMES = {
-  investmentValueTimeline: 'investment-value-timeline',
-  valuationTimeline: 'valuation-timeline',
-} as const;
 const accountValuationChartCacheSchema =
   z.custom<AccountValuationChartCacheData>(isCacheObject);
 const accountInvestmentValueChartCacheSchema =
@@ -91,8 +91,11 @@ export async function loadAccountValuationChartDataAction(
 
   try {
     const cacheInput = {
-      name: ACCOUNT_CHART_CACHE_NAMES.valuationTimeline,
-      parts: [currentProfile.profile.id, account.id],
+      name: ACCOUNT_CACHE_NAMES.valuationTimeline,
+      parts: createAccountCacheParts({
+        accountId: account.id,
+        profileId: currentProfile.profile.id,
+      }),
       schema: accountValuationChartCacheSchema,
       scope: CACHE_SCOPES.account,
     };
@@ -204,8 +207,11 @@ export async function loadAccountInvestmentValueChartDataAction(
 
   try {
     const cacheInput = {
-      name: ACCOUNT_CHART_CACHE_NAMES.investmentValueTimeline,
-      parts: [currentProfile.profile.id, account.id],
+      name: ACCOUNT_CACHE_NAMES.investmentValueTimeline,
+      parts: createAccountCacheParts({
+        accountId: account.id,
+        profileId: currentProfile.profile.id,
+      }),
       schema: accountInvestmentValueChartCacheSchema,
       scope: CACHE_SCOPES.account,
     };
