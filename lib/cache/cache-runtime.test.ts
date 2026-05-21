@@ -1,0 +1,134 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { z } from 'zod';
+
+import { CACHE_SCOPES } from './cache-keys';
+
+jest.mock('server-only', () => ({}));
+
+const redisMock = {
+  del: jest.fn<(...args: unknown[]) => Promise<number>>(),
+  get: jest.fn<(...args: unknown[]) => Promise<string | null>>(),
+  scan: jest.fn<
+    (...args: unknown[]) => Promise<{ cursor: string; keys: string[] }>
+  >(),
+  set: jest.fn<(...args: unknown[]) => Promise<string | null>>(),
+};
+const writeServerLogMock = jest.fn();
+
+jest.mock('@/lib/redis', () => ({
+  getRedisClient: jest.fn(async () => redisMock),
+}));
+
+jest.mock('@/lib/observability/server-logger', () => ({
+  writeServerLog: writeServerLogMock,
+}));
+
+const schema = z.object({
+  total: z.number(),
+});
+
+describe('cache runtime', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('returns a typed hit for valid cached JSON', async () => {
+    redisMock.get.mockResolvedValue(JSON.stringify({ total: 42 }));
+    const { readCache } = await import('./cache-runtime');
+
+    await expect(
+      readCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toEqual({
+      hit: true,
+      value: { total: 42 },
+    });
+  });
+
+  it('fails open and deletes invalid cached payloads', async () => {
+    redisMock.get.mockResolvedValue(JSON.stringify({ total: 'bad' }));
+    redisMock.del.mockResolvedValue(1);
+    const { readCache } = await import('./cache-runtime');
+
+    await expect(
+      readCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toEqual({ hit: false, value: null });
+    expect(redisMock.del).toHaveBeenCalledWith(expect.any(String));
+  });
+
+  it('writes validated payloads with a TTL', async () => {
+    redisMock.set.mockResolvedValue('OK');
+    const { writeCache } = await import('./cache-runtime');
+
+    await expect(
+      writeCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+        ttlSeconds: 60,
+        value: { total: 42 },
+      }),
+    ).resolves.toBe(true);
+    expect(redisMock.set).toHaveBeenCalledWith(
+      expect.stringMatching(/^patriviz:test:cache:v1:dashboard:summary:/),
+      JSON.stringify({ total: 42 }),
+      { EX: 60 },
+    );
+  });
+
+  it('invalidates exact keys and cache families', async () => {
+    redisMock.del.mockResolvedValue(1);
+    redisMock.scan.mockResolvedValueOnce({
+      cursor: '0',
+      keys: ['cache-key-1', 'cache-key-2'],
+    });
+    const { invalidateCache } = await import('./cache-runtime');
+
+    await expect(
+      invalidateCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      invalidateCache({
+        name: 'summary',
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toBe(1);
+    expect(redisMock.scan).toHaveBeenCalledWith('0', {
+      COUNT: 100,
+      MATCH: 'patriviz:test:cache:v1:dashboard:summary:*',
+    });
+  });
+
+  it('fails open when Redis is unavailable', async () => {
+    const { getRedisClient } = await import('@/lib/redis');
+    jest.mocked(getRedisClient).mockRejectedValueOnce(new Error('offline'));
+    const { readCache } = await import('./cache-runtime');
+
+    await expect(
+      readCache({
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+      }),
+    ).resolves.toEqual({ hit: false, value: null });
+  });
+});
