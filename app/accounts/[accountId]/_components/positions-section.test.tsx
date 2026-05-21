@@ -422,6 +422,7 @@ describe('PositionsSection', () => {
     });
     expect(detailsRow).toHaveTextContent('10 titres');
     expect(detailsRow).toHaveTextContent('Poids');
+    expect(detailsRow).toHaveTextContent("Voir l'analyse");
   });
 
   it('groups desktop position columns around identity, holding, valuation, and performance', () => {

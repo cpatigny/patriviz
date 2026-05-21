@@ -15,7 +15,7 @@ import {
 } from 'react';
 import type { DateRange } from 'react-day-picker';
 
-import { BarChart3 } from 'lucide-react';
+import { ChartNoAxesCombined } from 'lucide-react';
 import {
   CartesianGrid,
   Line,
@@ -27,6 +27,7 @@ import {
 } from 'recharts';
 
 import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
+import { buttonVariants } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import {
@@ -71,6 +72,7 @@ export type PositionAnnualPerformanceDialogProps = {
   initialOpen?: boolean;
   positionId: string;
   positionLabel: string;
+  triggerVariant?: 'icon' | 'text';
 };
 
 type PositionValueChartPoint = {
@@ -111,6 +113,7 @@ export function PositionAnnualPerformanceDialog({
   initialOpen = false,
   positionId,
   positionLabel,
+  triggerVariant = 'icon',
 }: PositionAnnualPerformanceDialogProps) {
   const triggerLabel = `Analyse de ${positionLabel}`;
   const [open, setOpen] = useState(initialOpen);
@@ -169,21 +172,10 @@ export function PositionAnnualPerformanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DialogTrigger
-              className={cn(
-                'inline-flex h-7 w-7 items-center justify-center rounded-md border border-app-accent/40 bg-app-accent-muted/45 text-app-accent-soft transition-colors hover:border-app-accent/70 hover:bg-app-accent-muted/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40',
-              )}
-              aria-label={triggerLabel}
-            >
-              <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
-            </DialogTrigger>
-          }
-        />
-        <TooltipContent>{triggerLabel}</TooltipContent>
-      </Tooltip>
+      <PositionAnalysisDialogTrigger
+        label={triggerLabel}
+        variant={triggerVariant}
+      />
 
       <DialogContent className="w-[min(92vw,56rem)]">
         <div className="space-y-5 pr-9">
@@ -241,6 +233,47 @@ export function PositionAnnualPerformanceDialog({
       loadAnalysis();
     }
   }
+}
+
+function PositionAnalysisDialogTrigger({
+  label,
+  variant,
+}: {
+  label: string;
+  variant: 'icon' | 'text';
+}) {
+  if (variant === 'text') {
+    return (
+      <DialogTrigger
+        aria-label={label}
+        className={cn(
+          buttonVariants({ size: 'sm', variant: 'surfaceGhost' }),
+          'border border-app-accent/30 bg-app-accent-muted/35 text-app-accent-soft hover:border-app-accent/55 hover:bg-app-accent-muted/65 hover:text-white',
+        )}
+      >
+        <ChartNoAxesCombined aria-hidden="true" data-icon="inline-start" />
+        Voir l&apos;analyse
+      </DialogTrigger>
+    );
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <DialogTrigger
+            className={cn(
+              'inline-flex h-7 w-7 items-center justify-center rounded-md border border-app-accent/40 bg-app-accent-muted/45 text-app-accent-soft transition-colors hover:border-app-accent/70 hover:bg-app-accent-muted/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-accent/40',
+            )}
+            aria-label={label}
+          >
+            <ChartNoAxesCombined aria-hidden="true" className="h-3.5 w-3.5" />
+          </DialogTrigger>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 type PositionChartRangeSelectorProps = {

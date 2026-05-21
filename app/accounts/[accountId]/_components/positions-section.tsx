@@ -638,6 +638,7 @@ function PositionGroupEntries({
                     )}
                   </TableRow>
                   <DesktopPositionDetailsRow
+                    accountId={accountId}
                     colSpan={desktopColumnSpan}
                     currency={currency}
                     expanded={isDesktopExpanded}
@@ -672,6 +673,7 @@ function PositionColumnHelp({
 }
 
 function DesktopPositionDetailsRow({
+  accountId,
   colSpan,
   currency,
   expanded,
@@ -680,6 +682,7 @@ function DesktopPositionDetailsRow({
   position,
   singleBalance,
 }: {
+  accountId: string;
   colSpan: number;
   currency: string;
   expanded: boolean;
@@ -726,6 +729,17 @@ function DesktopPositionDetailsRow({
                       position={position}
                       currency={currency}
                     />
+                    {singleBalance ? null : (
+                      <div className="border-t border-border/60 pt-3">
+                        <PositionAnnualPerformanceDialogTrigger
+                          accountId={accountId}
+                          currency={currency}
+                          positionId={position.id}
+                          positionLabel={position.label}
+                          triggerVariant="text"
+                        />
+                      </div>
+                    )}
                   </DesktopDetailPanel>
                 </div>
               </div>
