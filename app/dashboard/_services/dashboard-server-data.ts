@@ -4,7 +4,12 @@
  */
 
 import { serializeAnnualPerformanceSectionRows } from '@/components/portfolio/annual-performance-section-model';
+import { z } from 'zod';
+
 import type { ProfileSummary } from '@/lib/auth/profile';
+import { CACHE_SCOPES } from '@/lib/cache/cache-keys';
+import { CACHE_TTL_SECONDS } from '@/lib/cache/cache-policies';
+import { readCache, writeCache } from '@/lib/cache/cache-runtime';
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -108,6 +113,33 @@ type DashboardAccountAnalytics = ReturnType<
   typeof createDashboardAccountAnalytics
 >[number];
 
+type DashboardKpiCacheData = Awaited<
+  ReturnType<typeof loadUncachedDashboardKpiServerData>
+>;
+type DashboardActivityCacheData = Awaited<
+  ReturnType<typeof loadUncachedDashboardActivityServerData>
+>;
+type DashboardAllocationCacheData = Awaited<
+  ReturnType<typeof loadUncachedDashboardAllocationServerData>
+>;
+type DashboardSecondaryCacheData = Awaited<
+  ReturnType<typeof loadUncachedDashboardSecondaryServerData>
+>;
+
+const DASHBOARD_CACHE_NAMES = {
+  activity: 'activity',
+  allocation: 'allocation',
+  kpi: 'kpi',
+  secondary: 'secondary',
+} as const;
+const dashboardKpiCacheSchema = z.custom<DashboardKpiCacheData>(isCacheObject);
+const dashboardActivityCacheSchema =
+  z.custom<DashboardActivityCacheData>(isCacheObject);
+const dashboardAllocationCacheSchema =
+  z.custom<DashboardAllocationCacheData>(isCacheObject);
+const dashboardSecondaryCacheSchema =
+  z.custom<DashboardSecondaryCacheData>(isCacheObject);
+
 /**
  * Loads and derives the server-owned data needed by the dashboard route.
  *
@@ -137,6 +169,30 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
  * @returns Current wealth, tax, cash, and unrealized gain KPI props.
  */
 export async function loadDashboardKpiServerData(profile: ProfileSummary) {
+  const cacheInput = {
+    name: DASHBOARD_CACHE_NAMES.kpi,
+    parts: createDashboardProfileCacheParts(profile),
+    schema: dashboardKpiCacheSchema,
+    scope: CACHE_SCOPES.dashboard,
+  };
+  const cachedData = await readCache(cacheInput);
+
+  if (cachedData.hit) {
+    return cachedData.value;
+  }
+
+  const data = await loadUncachedDashboardKpiServerData(profile);
+
+  await writeCache({
+    ...cacheInput,
+    ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
+    value: data,
+  });
+
+  return data;
+}
+
+async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
   const dataSources = await loadDashboardDataSources(profile.id, {
     includeFullValuationSnapshots: false,
   });
@@ -181,6 +237,32 @@ export async function loadDashboardKpiServerData(profile: ProfileSummary) {
  * @returns Income, fees, and net cash-contribution card props.
  */
 export async function loadDashboardActivityServerData(profile: ProfileSummary) {
+  const cacheInput = {
+    name: DASHBOARD_CACHE_NAMES.activity,
+    parts: [profile.id],
+    schema: dashboardActivityCacheSchema,
+    scope: CACHE_SCOPES.dashboard,
+  };
+  const cachedData = await readCache(cacheInput);
+
+  if (cachedData.hit) {
+    return cachedData.value;
+  }
+
+  const data = await loadUncachedDashboardActivityServerData(profile);
+
+  await writeCache({
+    ...cacheInput,
+    ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
+    value: data,
+  });
+
+  return data;
+}
+
+async function loadUncachedDashboardActivityServerData(
+  profile: ProfileSummary,
+) {
   const [accounts, transactionAggregates] = await Promise.all([
     listPrismaActivePortfolioAccountsByProfileId(profile.id),
     listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profile.id),
@@ -202,6 +284,30 @@ export async function loadDashboardActivityServerData(profile: ProfileSummary) {
  * @returns Display-ready allocation rows and totals.
  */
 export async function loadDashboardAllocationServerData(profileId: string) {
+  const cacheInput = {
+    name: DASHBOARD_CACHE_NAMES.allocation,
+    parts: [profileId],
+    schema: dashboardAllocationCacheSchema,
+    scope: CACHE_SCOPES.dashboard,
+  };
+  const cachedData = await readCache(cacheInput);
+
+  if (cachedData.hit) {
+    return cachedData.value;
+  }
+
+  const data = await loadUncachedDashboardAllocationServerData(profileId);
+
+  await writeCache({
+    ...cacheInput,
+    ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
+    value: data,
+  });
+
+  return data;
+}
+
+async function loadUncachedDashboardAllocationServerData(profileId: string) {
   const [
     accounts,
     allPositions,
@@ -250,6 +356,32 @@ export async function loadDashboardAllocationServerData(profileId: string) {
 export async function loadDashboardSecondaryServerData(
   profile: ProfileSummary,
 ) {
+  const cacheInput = {
+    name: DASHBOARD_CACHE_NAMES.secondary,
+    parts: [profile.id],
+    schema: dashboardSecondaryCacheSchema,
+    scope: CACHE_SCOPES.dashboard,
+  };
+  const cachedData = await readCache(cacheInput);
+
+  if (cachedData.hit) {
+    return cachedData.value;
+  }
+
+  const data = await loadUncachedDashboardSecondaryServerData(profile);
+
+  await writeCache({
+    ...cacheInput,
+    ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
+    value: data,
+  });
+
+  return data;
+}
+
+async function loadUncachedDashboardSecondaryServerData(
+  profile: ProfileSummary,
+) {
   const dataSources = await loadDashboardDataSources(profile.id);
   const accountAnalytics = createDashboardAccountAnalytics(dataSources);
   const wealthTimeline = createDashboardWealthTimeline(accountAnalytics);
@@ -268,6 +400,23 @@ export async function loadDashboardSecondaryServerData(
     investmentValueTimeline: chartSummary.investmentValueTimeline,
     wealthTimeline: createDashboardWealthEvolutionTimeline(chartWealthTimeline),
   };
+}
+
+function createDashboardProfileCacheParts(profile: ProfileSummary) {
+  return [
+    profile.id,
+    profile.taxHouseholdStatus ?? 'tax-household-null',
+    profile.taxMarginalIncomeRate ?? 'tax-rate-null',
+    profile.taxCapitalLossCarryforwardAmount ?? 'carryforward-amount-null',
+    String(
+      profile.taxCapitalLossCarryforwardTaxYear ?? 'carryforward-year-null',
+    ),
+    JSON.stringify(profile.taxCapitalLossCarryforwards),
+  ];
+}
+
+function isCacheObject(value: unknown) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

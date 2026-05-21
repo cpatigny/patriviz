@@ -8,6 +8,18 @@ const listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaPortfolioCalculationTransactionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
+const readCacheMock =
+  jest.fn<
+    (
+      input: unknown,
+    ) => Promise<{ hit: false; value: null } | { hit: true; value: unknown }>
+  >();
+const writeCacheMock = jest.fn<(input: unknown) => Promise<boolean>>();
+
+jest.mock('@/lib/cache/cache-runtime', () => ({
+  readCache: readCacheMock,
+  writeCache: writeCacheMock,
+}));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   listPrismaActivePortfolioAccountsByProfileId:
@@ -38,6 +50,8 @@ jest.mock('@/lib/portfolio/tax/lots/portfolio-tax-lot-repository', () => ({
 describe('dashboard server data split loaders', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    readCacheMock.mockResolvedValue({ hit: false, value: null });
+    writeCacheMock.mockResolvedValue(true);
   });
 
   it('loads activity totals from account-scoped transaction aggregates', async () => {
@@ -116,6 +130,48 @@ describe('dashboard server data split loaders', () => {
         value: '-250.00',
       },
     ]);
+    expect(writeCacheMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'activity',
+        scope: 'dashboard',
+        ttlSeconds: 60,
+        value: activityData,
+      }),
+    );
+  });
+
+  it('returns cached activity totals without loading dashboard repositories', async () => {
+    const cachedActivityData = {
+      incomeAndFees: {
+        couponsTotal: '0.00',
+        distributionsTotal: '0.00',
+        dividendsTotal: '0.00',
+        feesTotal: '0.00',
+        incomeTotal: '0.00',
+        otherIncomeTotal: '0.00',
+      },
+      incomeBreakdown: [],
+      netCashContributionBreakdown: [],
+      netCashContributions: '0.00',
+    };
+    readCacheMock.mockResolvedValueOnce({
+      hit: true,
+      value: cachedActivityData,
+    });
+
+    const { loadDashboardActivityServerData } =
+      await import('./dashboard-server-data');
+
+    await expect(
+      loadDashboardActivityServerData(createProfile()),
+    ).resolves.toEqual(cachedActivityData);
+    expect(
+      listPrismaActivePortfolioAccountsByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(
+      listPrismaPortfolioDashboardTransactionAggregatesByProfileIdMock,
+    ).not.toHaveBeenCalled();
+    expect(writeCacheMock).not.toHaveBeenCalled();
   });
 });
 
