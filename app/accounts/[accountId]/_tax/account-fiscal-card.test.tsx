@@ -46,10 +46,7 @@ describe('AccountFiscalCard', () => {
       />,
     );
 
-    expect(screen.getAllByText('Fiscalité')).toHaveLength(1);
-    expect(
-      screen.getByRole('heading', { name: 'Fiscalité du compte' }),
-    ).toBeTruthy();
+    expect(screen.getByText('Données fiscales')).toBeTruthy();
     expect(
       screen.getByRole('heading', { name: 'Paramètres fiscaux du compte' }),
     ).toBeTruthy();

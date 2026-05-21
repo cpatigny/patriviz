@@ -5,6 +5,7 @@ import {
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { AccountFiscalCardServer } from './account-fiscal-card-server';
+import { supportsAccountFiscalCard } from './account-fiscal-support';
 
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
@@ -18,16 +19,31 @@ export async function AccountFiscalSection({
   account,
   accountDetailDataPromises,
 }: AccountFiscalSectionProps) {
+  if (!supportsAccountFiscalCard(account.kind)) {
+    return null;
+  }
+
   const accountDetailData = await loadAccountFiscalServerData({
     dataPromises: accountDetailDataPromises,
   });
 
   return (
-    <AccountFiscalCardServer
-      account={account}
-      positions={accountDetailData.positionShells}
-      readOnly={account.isArchived}
-      taxLots={accountDetailData.taxLots}
-    />
+    <section className="space-y-4 pt-2">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold tracking-tight text-white">
+          Fiscalité du compte
+        </h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+          Paramètres et historiques utilisés pour affiner les estimations
+          fiscales de ce compte.
+        </p>
+      </div>
+      <AccountFiscalCardServer
+        account={account}
+        positions={accountDetailData.positionShells}
+        readOnly={account.isArchived}
+        taxLots={accountDetailData.taxLots}
+      />
+    </section>
   );
 }

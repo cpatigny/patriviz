@@ -39,10 +39,8 @@ import {
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-display';
 import {
   centsToMoneyAmount,
-  createPortfolioAccountTaxCalculationMethod,
   createPortfolioUnrealizedGainTaxCalculationMethod,
   summarizeCryptoFiscalHistory,
-  type PortfolioAccountTaxEstimate,
   type PortfolioTaxCalculationMethod,
   type PortfolioUnrealizedGainTaxEstimate,
 } from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
@@ -69,7 +67,6 @@ const EMPTY_WARNINGS: readonly string[] = [];
 type AccountSummaryCardsProps = {
   account: PortfolioAccountDetail;
   accountCashBalance: string;
-  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
   accountUnrealizedGainLoss: PortfolioUnrealizedGainLossSummary | null;
   accountUnrealizedGainTaxEstimate: PortfolioUnrealizedGainTaxEstimate | null;
   estimatedAt: Date;
@@ -95,7 +92,6 @@ type AccountSummaryCardsProps = {
 export function AccountSummaryCards({
   account,
   accountCashBalance,
-  accountTaxEstimate,
   accountUnrealizedGainLoss,
   accountUnrealizedGainTaxEstimate,
   estimatedAt,
@@ -110,21 +106,13 @@ export function AccountSummaryCards({
     <section
       className={cn(
         'grid items-stretch gap-4',
-        singleBalance ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+        singleBalance ? 'lg:grid-cols-2' : 'lg:grid-cols-3',
       )}
     >
       <AccountValuationSummaryCard
         account={account}
         currency={account.currency}
         latestAccountValuation={latestAccountValuation}
-      />
-
-      <AccountAfterTaxEstimateCard
-        accountTaxEstimate={accountTaxEstimate}
-        currency={account.currency}
-        estimatedAt={estimatedAt}
-        taxHistoryDeferred={taxHistoryDeferred}
-        taxLots={taxLots}
       />
 
       {singleBalance ? null : (
@@ -203,84 +191,6 @@ function AccountValuationSummaryCard({
           </CardDescription>
         </>
       )}
-    </Card>
-  );
-}
-
-function AccountAfterTaxEstimateCard({
-  accountTaxEstimate,
-  currency,
-  estimatedAt,
-  taxHistoryDeferred,
-  taxLots,
-}: {
-  accountTaxEstimate: PortfolioAccountTaxEstimate | null;
-  currency: string;
-  estimatedAt: Date;
-  taxHistoryDeferred: boolean;
-  taxLots: readonly PortfolioTaxLotSummary[];
-}) {
-  if (!accountTaxEstimate) {
-    return (
-      <Card className="h-full px-6 py-6">
-        <CardLabel>Valeur nette estimée</CardLabel>
-        <CardTitle size="lg" className="mt-3">
-          Aucune estimation
-        </CardTitle>
-        <CardDescription className="mt-3">
-          Ajoutez une valorisation pour calculer une estimation fiscale.
-        </CardDescription>
-      </Card>
-    );
-  }
-
-  const estimateLabel =
-    accountTaxEstimate.afterTaxValueCents === null
-      ? 'Non estimable'
-      : formatCurrency(
-          centsToMoneyAmount(accountTaxEstimate.afterTaxValueCents),
-          currency,
-        );
-  const notEstimableReason = getNotEstimableSummary(accountTaxEstimate);
-
-  return (
-    <Card className="h-full px-6 py-6">
-      <CardLabel>Valeur nette estimée</CardLabel>
-      <CardTitle
-        size={accountTaxEstimate.afterTaxValueCents === null ? 'lg' : 'xl'}
-        className={
-          accountTaxEstimate.afterTaxValueCents === null
-            ? 'mt-3'
-            : 'mt-3 font-mono tabular-nums'
-        }
-      >
-        {estimateLabel}
-      </CardTitle>
-      <CardDescription className="mt-3">
-        Estimation en cas de retrait total aujourd’hui.
-      </CardDescription>
-      {notEstimableReason ? (
-        <NotEstimableReason
-          reason={notEstimableReason}
-          taxEstimate={accountTaxEstimate}
-        />
-      ) : null}
-      <div className="mt-3 flex items-start justify-start text-xs">
-        <TaxDetailsDrawer
-          calculationMethod={createPortfolioAccountTaxCalculationMethod(
-            accountTaxEstimate,
-            { estimatedAt },
-          )}
-          amountLabel="Valeur nette estimée"
-          currency={currency}
-          description={accountTaxEstimate.taxExplanation.description}
-          estimatedAt={estimatedAt}
-          taxHistoryDeferred={taxHistoryDeferred}
-          taxLots={taxLots}
-          title={`Fiscalité ${accountTaxEstimate.taxExplanation.title}`}
-          warnings={accountTaxEstimate.warnings}
-        />
-      </div>
     </Card>
   );
 }
@@ -861,7 +771,7 @@ function NotEstimableReason({
   taxEstimate,
 }: {
   reason: string;
-  taxEstimate: PortfolioAccountTaxEstimate | PortfolioUnrealizedGainTaxEstimate;
+  taxEstimate: PortfolioUnrealizedGainTaxEstimate;
 }) {
   const completionActions = getPortfolioTaxMissingInputActions({
     accountTaxAssumptionsHref: '#tax-assumptions',
@@ -925,10 +835,7 @@ function TaxCompletionLink({
 }
 
 function getNotEstimableSummary(
-  taxEstimate:
-    | PortfolioAccountTaxEstimate
-    | PortfolioUnrealizedGainTaxEstimate
-    | null,
+  taxEstimate: PortfolioUnrealizedGainTaxEstimate | null,
 ) {
   if (!taxEstimate || taxEstimate.status !== 'not_estimable') {
     return null;

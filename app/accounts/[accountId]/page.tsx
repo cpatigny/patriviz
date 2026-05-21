@@ -161,18 +161,18 @@ export default async function AccountDetailPage({
           />
         </Suspense>
 
-        <Suspense fallback={<AccountFiscalSectionSkeleton />}>
-          <AccountFiscalSection
-            account={account}
-            accountDetailDataPromises={accountDetailDataPromises}
-          />
-        </Suspense>
-
         <Suspense fallback={<AccountDetailContentSectionSkeleton />}>
           <AccountDetailContentSection
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
             profile={currentProfile.profile}
+          />
+        </Suspense>
+
+        <Suspense fallback={<AccountFiscalSectionSkeleton />}>
+          <AccountFiscalSection
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
           />
         </Suspense>
       </AppPage>
@@ -191,8 +191,8 @@ function AccountHeaderActionsSkeleton() {
 
 function AccountSummarySectionSkeleton() {
   return (
-    <section className="grid items-stretch gap-4 lg:grid-cols-4">
-      {Array.from({ length: 4 }, (_, index) => (
+    <section className="grid items-stretch gap-4 lg:grid-cols-3">
+      {Array.from({ length: 3 }, (_, index) => (
         <Card key={index} className="px-6 py-6">
           <div className="space-y-4">
             <Skeleton className="h-4 w-36 rounded-full" />
@@ -208,23 +208,38 @@ function AccountSummarySectionSkeleton() {
 
 function AccountFiscalSectionSkeleton() {
   return (
-    <Card className="px-6 py-6">
-      <div className="space-y-5">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-20 rounded-full" />
-          <Skeleton className="h-7 w-64 max-w-full rounded-full" />
-          <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-          <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
-        </div>
-        <div className="h-28 rounded-xl border border-border/70 bg-muted/20" />
+    <section className="space-y-4 pt-2">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-44 rounded-full" />
+        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+        <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
       </div>
-    </Card>
+      <Card className="px-6 py-6">
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20 rounded-full" />
+            <Skeleton className="h-7 w-64 max-w-full rounded-full" />
+            <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+            <Skeleton className="h-4 w-4/5 max-w-lg rounded-full" />
+          </div>
+          <div className="h-28 rounded-xl border border-border/70 bg-muted/20" />
+        </div>
+      </Card>
+    </section>
   );
 }
 
 function AccountDetailContentSectionSkeleton() {
   return (
     <section className="flex flex-col gap-6">
+      <div
+        aria-hidden="true"
+        className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
+      >
+        <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
+        <Skeleton className="h-5 w-[4.9rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.1rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.4rem] sm:rounded-xl" />
+        <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
+      </div>
       <Card className="px-6 py-6">
         <div className="space-y-4">
           <Skeleton className="h-4 w-24 rounded-full" />
@@ -235,14 +250,6 @@ function AccountDetailContentSectionSkeleton() {
       <AccountChartSkeleton />
       <AccountChartSkeleton />
       <AccountChartSkeleton />
-      <div
-        aria-hidden="true"
-        className="flex w-full flex-nowrap justify-start gap-0.5 rounded-lg border border-border bg-card px-0.5 py-1 min-[28.125rem]:gap-1 min-[28.125rem]:rounded-xl min-[28.125rem]:p-1 sm:w-fit sm:gap-1.5 sm:rounded-2xl sm:p-1.5"
-      >
-        <Skeleton className="h-5 w-[3.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[5rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[5.8rem] sm:rounded-xl" />
-        <Skeleton className="h-5 w-[4.9rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.1rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.4rem] sm:rounded-xl" />
-        <Skeleton className="h-5 w-[4.8rem] min-[28.125rem]:h-7 min-[28.125rem]:w-[6.4rem] min-[28.125rem]:rounded-lg sm:h-10 sm:w-[7.2rem] sm:rounded-xl" />
-      </div>
     </section>
   );
 }

@@ -1,0 +1,81 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+import type React from 'react';
+
+import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
+
+import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
+
+const loadAccountFiscalServerDataMock = jest.fn<() => Promise<unknown>>();
+const accountFiscalCardServerMock = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <div>Carte fiscale</div>);
+
+jest.mock('../_services/account-detail-server-data', () => ({
+  loadAccountFiscalServerData: () => loadAccountFiscalServerDataMock(),
+}));
+
+jest.mock('./account-fiscal-card-server', () => ({
+  AccountFiscalCardServer: (props: unknown) =>
+    accountFiscalCardServerMock(props),
+}));
+
+describe('AccountFiscalSection', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('renders a secondary fiscal section title before the fiscal card', async () => {
+    loadAccountFiscalServerDataMock.mockResolvedValue({
+      positionShells: [],
+      taxLots: [],
+    });
+    const { AccountFiscalSection } = await import('./account-fiscal-section');
+
+    render(
+      await AccountFiscalSection({
+        account: createAccount(PORTFOLIO_ACCOUNT_KINDS.pea),
+        accountDetailDataPromises: {} as AccountDetailServerDataPromises,
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Fiscalité du compte' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Paramètres et historiques utilisés pour affiner les estimations fiscales/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Carte fiscale')).toBeInTheDocument();
+  });
+
+  it('does not render or load fiscal data for unsupported account kinds', async () => {
+    const { AccountFiscalSection } = await import('./account-fiscal-section');
+
+    const result = await AccountFiscalSection({
+      account: createAccount(PORTFOLIO_ACCOUNT_KINDS.livretA),
+      accountDetailDataPromises: {} as AccountDetailServerDataPromises,
+    });
+
+    expect(result).toBeNull();
+    expect(loadAccountFiscalServerDataMock).not.toHaveBeenCalled();
+  });
+});
+
+function createAccount(kind: PortfolioAccountDetail['kind']) {
+  return {
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    id: 'account-1',
+    institution: null,
+    isArchived: false,
+    kind,
+    name: 'Compte test',
+    openedAt: new Date('2021-04-12T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    taxExitMode: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  } satisfies PortfolioAccountDetail;
+}

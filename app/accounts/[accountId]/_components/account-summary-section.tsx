@@ -31,7 +31,6 @@ export async function AccountSummarySection({
     <AccountSummaryCards
       account={account}
       accountCashBalance={accountDetailData.accountCashBalance}
-      accountTaxEstimate={accountDetailData.accountTaxEstimate}
       accountUnrealizedGainLoss={accountDetailData.accountUnrealizedGainLoss}
       accountUnrealizedGainTaxEstimate={
         accountDetailData.accountUnrealizedGainTaxEstimate

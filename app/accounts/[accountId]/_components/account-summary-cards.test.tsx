@@ -38,25 +38,6 @@ describe('AccountSummaryCards', () => {
         accountCashBalance="1200.00"
         accountUnrealizedGainLoss={null}
         accountUnrealizedGainTaxEstimate={null}
-        accountTaxEstimate={{
-          afterTaxValueCents: 120000,
-          confidence: 'high',
-          estimatedTaxCents: 0,
-          grossValueCents: 120000,
-          missingInputs: [],
-          notEstimableReason: null,
-          ruleId: null,
-          ruleLabel: 'Épargne réglementée exonérée',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'exempt',
-          taxExplanation: {
-            description:
-              'Les intérêts du Livret A sont estimés exonérés d’impôt sur le revenu et de prélèvements sociaux.',
-            title: 'Livret A',
-          },
-          taxableGainCents: 0,
-          warnings: [],
-        }}
         estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
@@ -79,28 +60,6 @@ describe('AccountSummaryCards', () => {
         accountUnrealizedGainTaxEstimate={
           accountUnrealizedGainTaxEstimateFixture
         }
-        accountTaxEstimate={{
-          afterTaxValueCents: 110000,
-          calculationInputs: [
-            { amountCents: 70000, label: 'Versements nets retenus' },
-          ],
-          confidence: 'medium',
-          estimatedTaxCents: 10000,
-          grossValueCents: 120000,
-          missingInputs: [],
-          notEstimableReason: null,
-          ruleId: 'PFU_2026_CAPITAL_INCOME',
-          ruleLabel: 'PEA',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'estimated',
-          taxExplanation: {
-            description:
-              'Après 5 ans, les gains du PEA sont estimés exonérés d’impôt sur le revenu mais restent soumis aux prélèvements sociaux.',
-            title: 'PEA',
-          },
-          taxableGainCents: 50000,
-          warnings: ['Estimation hors cas particuliers.'],
-        }}
         estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
         taxLots={taxLotsFixture}
@@ -110,9 +69,8 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Liquidités')).toBeInTheDocument();
     expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
     expect(screen.getByText(/1 000,00 € en positions/i)).toBeInTheDocument();
-    expect(screen.getByText('Valeur nette estimée')).toBeInTheDocument();
+    expect(screen.queryByText('Valeur nette estimée')).not.toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
-    expect(screen.getByText('1 100,00 €')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(screen.getByText('+71,4 %')).toBeInTheDocument();
@@ -125,7 +83,7 @@ describe('AccountSummaryCards', () => {
       name: 'Voir le détail fiscal',
     });
 
-    expect(taxDetailsButtons).toHaveLength(2);
+    expect(taxDetailsButtons).toHaveLength(1);
     fireEvent.click(taxDetailsButtons[0]!);
     expect(
       screen.getByText(/après 5 ans, les gains du pea sont estimés exonérés/i),
@@ -141,8 +99,6 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Gain taxable estimé')).toBeInTheDocument();
     expect(screen.getByText('Fiscalité estimée')).toBeInTheDocument();
     expect(screen.getByText('Données utilisées')).toBeInTheDocument();
-    expect(screen.getByText('Versements nets retenus')).toBeInTheDocument();
-    expect(screen.getByText('700,00 €')).toBeInTheDocument();
     expect(screen.getByText('Paramètres fiscaux')).toBeInTheDocument();
     expect(screen.getByText('Taux forfaitaire total')).toBeInTheDocument();
     expect(screen.getByText('31,4 %')).toBeInTheDocument();
@@ -175,105 +131,14 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('120,00 €')).toBeInTheDocument();
     expect(screen.getByText(/depuis le 01\/01\/2026/i)).toBeInTheDocument();
     expect(
-      screen.getByText('Estimation hors cas particuliers.'),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole('link', { name: /valeurs mobili/i }),
     ).toHaveAttribute(
       'href',
       'https://www.impots.gouv.fr/particulier/questions/jai-des-valeurs-mobilieres-comment-sont-elles-imposees',
     );
     expect(screen.getAllByText('11/05/2026').length).toBeGreaterThan(0);
-
-    fireEvent.click(taxDetailsButtons[1]!);
     expect(screen.getAllByText('Valeur retenue').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
-  });
-
-  it('uses specific fiscal history labels in method drawers', () => {
-    render(
-      <AccountSummaryCards
-        account={{
-          ...accountFixture,
-          kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
-          name: 'Crypto',
-        }}
-        accountCashBalance="0.00"
-        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
-        accountUnrealizedGainTaxEstimate={null}
-        accountTaxEstimate={{
-          afterTaxValueCents: 110000,
-          confidence: 'low',
-          estimatedTaxCents: 10000,
-          grossValueCents: 120000,
-          missingInputs: ['missing_crypto_liquidation_basis'],
-          notEstimableReason: null,
-          ruleId: 'PFU_2026_CAPITAL_INCOME',
-          ruleLabel: 'Crypto',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'partial',
-          taxExplanation: {
-            description: 'Estimation crypto simplifiée.',
-            title: 'Crypto',
-          },
-          taxableGainCents: 50000,
-          warnings: ['Historique crypto partiel.'],
-        }}
-        estimatedAt={estimateDateFixture}
-        latestAccountValuation={accountValuationFixture}
-        taxLots={[
-          {
-            ...taxLotsFixture[0],
-            amount: '300.00',
-            costBasisAmount: null,
-            feeAmount: '5.00',
-            id: 'crypto-disposal',
-            kind: 'CRYPTO_DISPOSAL',
-            metadata: {
-              cryptoDisposal: {
-                globalAcquisitionCostAmount: '600.00',
-                globalPortfolioValueBeforeDisposalAmount: '1000.00',
-              },
-            },
-            productType: 'CRYPTO_ASSET',
-            taxRegime: 'CAPITAL_GAINS',
-          },
-          {
-            ...taxLotsFixture[0],
-            amount: '200.00',
-            costBasisAmount: null,
-            id: 'crypto-conversion',
-            kind: 'CRYPTO_CONVERSION',
-            productType: 'CRYPTO_ASSET',
-            taxRegime: 'CAPITAL_GAINS',
-          },
-        ]}
-      />,
-    );
-
-    fireEvent.click(
-      screen.getAllByRole('button', { name: 'Voir le détail fiscal' })[0]!,
-    );
-
-    expect(screen.getByText(/Cession crypto · crypto/i)).toBeInTheDocument();
-    expect(screen.getByText(/Conversion crypto · crypto/i)).toBeInTheDocument();
-    expect(screen.getByText('Cessions crypto')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Données à compléter/i).closest('div'),
-    ).toHaveTextContent(
-      /assiette globale du portefeuille crypto apr.s cessions ou conversions/i,
-    );
-    expect(
-      screen
-        .getByText(/Données à compléter/i)
-        .closest('div')
-        ?.querySelector('a[href="#tax-history"]')?.textContent,
-    ).toBe('Modifier');
-    expect(
-      screen.getByText('Cessions avec données complètes'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Gain imposable calculable')).toBeInTheDocument();
-    expect(screen.getByText('118,00 €')).toBeInTheDocument();
   });
 
   it('shows non-estimable tax status when the estimate has no after-tax value', () => {
@@ -293,27 +158,7 @@ describe('AccountSummaryCards', () => {
           missingInputs: ['missing_exit_mode'],
           notEstimableReason: 'requires_tax_profile',
           status: 'not_estimable',
-        }}
-        accountTaxEstimate={{
-          afterTaxValueCents: null,
-          confidence: 'low',
-          estimatedTaxCents: null,
-          grossValueCents: 120000,
-          missingInputs: ['missing_exit_mode', 'missing_tax_profile'],
-          notEstimableReason: 'requires_tax_profile',
-          ruleId: null,
-          ruleLabel: 'Fiscalité dépendante du mode de sortie',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'not_estimable',
-          taxExplanation: {
-            description:
-              'La fiscalité dépend du profil fiscal, du choix de déduction des versements et du mode de sortie.',
-            title: 'PER',
-          },
-          taxableGainCents: null,
-          warnings: [
-            'Non estimable : renseignez le mode de sortie prévu et le traitement fiscal des versements PER.',
-          ],
+          warnings: ['Non estimable : renseignez le mode de sortie prévu.'],
         }}
         estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
@@ -324,7 +169,7 @@ describe('AccountSummaryCards', () => {
     expect(
       screen.getAllByText(/renseignez le mode de sortie prévu/i).length,
     ).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Modifier' })).toHaveLength(1);
     expect(
       screen.getAllByRole('link', { name: 'Modifier' })[0],
     ).toHaveAttribute('href', '#tax-assumptions');
@@ -340,94 +185,6 @@ describe('AccountSummaryCards', () => {
         .closest('div')
         ?.querySelector('a[href="#tax-assumptions"]')?.textContent,
     ).toBe('Modifier');
-    expect(
-      screen.getAllByText(/traitement fiscal des versements PER/i).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it('links PER annuity missing assumptions to the tax assumptions section', () => {
-    render(
-      <AccountSummaryCards
-        account={{
-          ...accountFixture,
-          kind: PORTFOLIO_ACCOUNT_KINDS.per,
-          name: 'PER',
-        }}
-        accountCashBalance="0.00"
-        accountUnrealizedGainLoss={null}
-        accountUnrealizedGainTaxEstimate={null}
-        accountTaxEstimate={{
-          afterTaxValueCents: null,
-          confidence: 'low',
-          estimatedTaxCents: null,
-          grossValueCents: 120000,
-          missingInputs: [
-            'missing_per_annuity_type',
-            'missing_per_annuity_start_age',
-          ],
-          notEstimableReason: 'requires_tax_profile',
-          ruleId: null,
-          ruleLabel: 'Fiscalité dépendante du mode de sortie',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'not_estimable',
-          taxExplanation: {
-            description: 'Fiscalité de test.',
-            title: 'PER',
-          },
-          taxableGainCents: null,
-          warnings: [
-            'Non estimable : renseignez le type de rente PER et l’âge au premier versement.',
-          ],
-        }}
-        estimatedAt={estimateDateFixture}
-        latestAccountValuation={accountValuationFixture}
-      />,
-    );
-
-    expect(screen.getByText(/type de rente PER/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
-      'href',
-      '#tax-assumptions',
-    );
-  });
-
-  it('uses structured fallback reasons for non-estimable account tax summaries', () => {
-    render(
-      <AccountSummaryCards
-        account={{
-          ...accountFixture,
-          kind: PORTFOLIO_ACCOUNT_KINDS.per,
-          name: 'PER',
-        }}
-        accountCashBalance="0.00"
-        accountUnrealizedGainLoss={null}
-        accountUnrealizedGainTaxEstimate={null}
-        accountTaxEstimate={{
-          afterTaxValueCents: null,
-          confidence: 'low',
-          estimatedTaxCents: null,
-          grossValueCents: 120000,
-          missingInputs: [],
-          notEstimableReason: 'unsupported_tax_case',
-          ruleId: null,
-          ruleLabel: 'Fiscalité dépendante du mode de sortie',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'not_estimable',
-          taxExplanation: {
-            description: 'Fiscalité de test.',
-            title: 'PER',
-          },
-          taxableGainCents: null,
-          warnings: [],
-        }}
-        estimatedAt={estimateDateFixture}
-        latestAccountValuation={accountValuationFixture}
-      />,
-    );
-
-    expect(
-      screen.getByText(/Cas fiscal non couvert par l.estimation actuelle/i),
-    ).toBeInTheDocument();
   });
 
   it('uses support wording in valuation summaries for amount-based wrappers', () => {
@@ -443,67 +200,12 @@ describe('AccountSummaryCards', () => {
         accountUnrealizedGainTaxEstimate={
           accountUnrealizedGainTaxEstimateFixture
         }
-        accountTaxEstimate={null}
         estimatedAt={estimateDateFixture}
         latestAccountValuation={accountValuationFixture}
       />,
     );
 
     expect(screen.getByText(/1 000,00 € en supports/i)).toBeInTheDocument();
-  });
-
-  it('renders every useful completion action for multiple missing tax inputs', () => {
-    render(
-      <AccountSummaryCards
-        account={{
-          ...accountFixture,
-          kind: PORTFOLIO_ACCOUNT_KINDS.per,
-          name: 'PER',
-        }}
-        accountCashBalance="0.00"
-        accountUnrealizedGainLoss={null}
-        accountUnrealizedGainTaxEstimate={null}
-        accountTaxEstimate={{
-          afterTaxValueCents: null,
-          confidence: 'low',
-          estimatedTaxCents: null,
-          grossValueCents: 120000,
-          missingInputs: [
-            'missing_exit_mode',
-            'missing_marginal_income_tax_rate',
-            'missing_cost_basis',
-          ],
-          notEstimableReason: 'requires_tax_profile',
-          ruleId: null,
-          ruleLabel: 'Fiscalité dépendante du mode de sortie',
-          scenario: 'FULL_LIQUIDATION_TODAY',
-          status: 'not_estimable',
-          taxExplanation: {
-            description: 'Fiscalité de test.',
-            title: 'PER',
-          },
-          taxableGainCents: null,
-          warnings: ['Données fiscales incomplètes.'],
-        }}
-        estimatedAt={estimateDateFixture}
-        latestAccountValuation={accountValuationFixture}
-      />,
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Voir le détail fiscal' }),
-    );
-
-    expect(screen.getAllByRole('link', { name: 'Compte' })[0]).toHaveAttribute(
-      'href',
-      '#tax-assumptions',
-    );
-    expect(
-      screen.getAllByRole('link', { name: 'Profil fiscal' })[0],
-    ).toHaveAttribute('href', '/settings');
-    expect(
-      screen.getAllByRole('link', { name: 'Historique fiscal' })[0],
-    ).toHaveAttribute('href', '#tax-history');
   });
 });
 

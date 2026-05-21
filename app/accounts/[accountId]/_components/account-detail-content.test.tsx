@@ -59,7 +59,7 @@ describe('AccountDetailContent', () => {
     jest.clearAllMocks();
   });
 
-  it('renders account charts before the management tabs', async () => {
+  it('renders account management tabs before the analysis section', async () => {
     const { AccountDetailContent } = await import('./account-detail-content');
     loadAccountInvestmentValueChartDataActionMock.mockResolvedValue({
       data: {
@@ -136,17 +136,24 @@ describe('AccountDetailContent', () => {
       'unrealized-gain-evolution-chart',
     );
     const tabs = screen.getByTestId('account-detail-tabs');
+    const analysisHeading = screen.getByRole('heading', {
+      name: 'Analyse du compte',
+    });
 
     expect(
-      accountChart.compareDocumentPosition(tabs) &
+      tabs.compareDocumentPosition(accountChart) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      positionChart.compareDocumentPosition(tabs) &
+      tabs.compareDocumentPosition(positionChart) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      gainEvolutionChart.compareDocumentPosition(tabs) &
+      tabs.compareDocumentPosition(gainEvolutionChart) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      tabs.compareDocumentPosition(analysisHeading) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     await waitFor(() =>

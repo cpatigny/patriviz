@@ -244,22 +244,6 @@ export function AccountDetailContent({
           }
         />
       ) : null}
-      <AccountAnnualPerformanceSlot
-        currency={currency}
-        rows={annualPerformanceRows}
-      />
-      <AccountDetailChartsSection
-        accountKind={accountKind}
-        accountValuationTimeline={accountValuationTimeline}
-        accountValuationTimelineError={accountValuationTimelineError}
-        accountValuationTimelineLoading={accountValuationTimelineLoading}
-        currency={currency}
-        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
-        investmentValueTimeline={investmentValueTimeline}
-        investmentValueTimelineError={investmentValueTimelineError}
-        investmentValueTimelineLoading={investmentValueTimelineLoading}
-        positions={activePositions}
-      />
       <AccountDetailTabs
         key="account-detail-tabs"
         accountKind={accountKind}
@@ -342,7 +326,90 @@ export function AccountDetailContent({
           />
         }
       />
+      <AccountAnalysisSection
+        accountKind={accountKind}
+        accountValuationTimeline={accountValuationTimeline}
+        accountValuationTimelineError={accountValuationTimelineError}
+        accountValuationTimelineLoading={accountValuationTimelineLoading}
+        annualPerformanceRows={annualPerformanceRows}
+        currency={currency}
+        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        investmentValueTimeline={investmentValueTimeline}
+        investmentValueTimelineError={investmentValueTimelineError}
+        investmentValueTimelineLoading={investmentValueTimelineLoading}
+        positions={activePositions}
+      />
     </>
+  );
+}
+
+function AccountAnalysisSection({
+  accountKind,
+  accountValuationTimeline,
+  accountValuationTimelineError,
+  accountValuationTimelineLoading,
+  annualPerformanceRows,
+  currency,
+  hasAnyValuationSnapshots,
+  investmentValueTimeline,
+  investmentValueTimelineError,
+  investmentValueTimelineLoading,
+  positions,
+}: {
+  accountKind: PortfolioAccountKind;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError: string | null;
+  accountValuationTimelineLoading: boolean;
+  annualPerformanceRows: AnnualPerformanceSectionRow[];
+  currency: string;
+  hasAnyValuationSnapshots: boolean;
+  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
+  investmentValueTimelineError: string | null;
+  investmentValueTimelineLoading: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const shouldShowAnalysis =
+    annualPerformanceRows.length > 0 ||
+    shouldShowAccountDetailCharts({
+      accountKind,
+      accountValuationTimeline,
+      accountValuationTimelineError,
+      hasAnyValuationSnapshots,
+      positions,
+    });
+
+  if (!shouldShowAnalysis) {
+    return null;
+  }
+
+  return (
+    <section className="space-y-4 pt-2">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold tracking-tight text-white">
+          Analyse du compte
+        </h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+          Graphiques et indicateurs calculés à partir des opérations et
+          valorisations disponibles.
+        </p>
+      </div>
+      <AccountAnnualPerformanceSlot
+        currency={currency}
+        rows={annualPerformanceRows}
+      />
+      <AccountDetailChartsSection
+        accountKind={accountKind}
+        accountValuationTimeline={accountValuationTimeline}
+        accountValuationTimelineError={accountValuationTimelineError}
+        accountValuationTimelineLoading={accountValuationTimelineLoading}
+        currency={currency}
+        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        investmentValueTimeline={investmentValueTimeline}
+        investmentValueTimelineError={investmentValueTimelineError}
+        investmentValueTimelineLoading={investmentValueTimelineLoading}
+        positions={positions}
+      />
+    </section>
   );
 }
 
@@ -430,22 +497,21 @@ function AccountDetailChartsSection({
   investmentValueTimelineLoading: boolean;
   positions: PortfolioPositionHoldingSummary[];
 }) {
-  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
-  const shouldShowAccountValuationChart =
-    hasAnyValuationSnapshots || accountValuationTimeline.length > 0;
-  const shouldShowPositionValuationChart =
-    !singleBalance &&
-    positions.length > 0 &&
-    (hasAnyValuationSnapshots ||
-      accountValuationTimeline.length > 0 ||
-      accountValuationTimelineError !== null);
+  const { shouldShowAccountValuationChart, shouldShowPositionValuationChart } =
+    getAccountDetailChartsVisibility({
+      accountKind,
+      accountValuationTimeline,
+      accountValuationTimelineError,
+      hasAnyValuationSnapshots,
+      positions,
+    });
 
   if (!shouldShowAccountValuationChart && !shouldShowPositionValuationChart) {
     return null;
   }
 
   return (
-    <section className="space-y-6">
+    <div className="space-y-6">
       {shouldShowAccountValuationChart ? (
         <AccountValuationChart
           accountKind={accountKind}
@@ -471,8 +537,49 @@ function AccountDetailChartsSection({
         loading={investmentValueTimelineLoading}
         timeline={investmentValueTimeline}
       />
-    </section>
+    </div>
   );
+}
+
+function shouldShowAccountDetailCharts(input: {
+  accountKind: PortfolioAccountKind;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError: string | null;
+  hasAnyValuationSnapshots: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const visibility = getAccountDetailChartsVisibility(input);
+
+  return (
+    visibility.shouldShowAccountValuationChart ||
+    visibility.shouldShowPositionValuationChart
+  );
+}
+
+function getAccountDetailChartsVisibility({
+  accountKind,
+  accountValuationTimeline,
+  accountValuationTimelineError,
+  hasAnyValuationSnapshots,
+  positions,
+}: {
+  accountKind: PortfolioAccountKind;
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError: string | null;
+  hasAnyValuationSnapshots: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
+  const hasValuationData =
+    hasAnyValuationSnapshots || accountValuationTimeline.length > 0;
+
+  return {
+    shouldShowAccountValuationChart: hasValuationData,
+    shouldShowPositionValuationChart:
+      !singleBalance &&
+      positions.length > 0 &&
+      (hasValuationData || accountValuationTimelineError !== null),
+  };
 }
 
 function AccountInvestmentValueChartSlot({
