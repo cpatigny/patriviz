@@ -20,6 +20,16 @@ const serverEnvSchema = z.object({
     z.string().trim().min(32).optional(),
   ),
   DATABASE_URL: z.url(),
+  REDIS_URL: z.preprocess(
+    emptyStringToUndefined,
+    z
+      .url()
+      .refine(
+        (url) => ['redis:', 'rediss:'].includes(new URL(url).protocol),
+        'Expected a Redis connection URL.',
+      )
+      .optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

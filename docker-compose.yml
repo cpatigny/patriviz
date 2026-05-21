@@ -9,6 +9,13 @@ services:
       POSTGRES_USER: postgres
     volumes:
       - dev-db-data:/var/lib/postgresql/data
+  redis:
+    image: redis:8-alpine
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
   neon-local:
     image: neondatabase/neon_local:latest
     ports:
@@ -27,7 +34,13 @@ services:
       POSTGRES_USER: postgres
     volumes:
       - test-db-data:/var/lib/postgresql/data
+  test-redis:
+    image: redis:8-alpine
+    ports:
+      - '6380:6379'
+    command: redis-server --save "" --appendonly no
 
 volumes:
   dev-db-data:
+  redis-data:
   test-db-data:

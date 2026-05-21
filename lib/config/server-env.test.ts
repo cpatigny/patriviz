@@ -16,6 +16,7 @@ describe('server env validation', () => {
         CRON_SECRET: '',
         DATABASE_URL:
           'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        REDIS_URL: '',
       }),
     ).toEqual({
       ADMIN_EMAIL: undefined,
@@ -26,7 +27,32 @@ describe('server env validation', () => {
       CRON_SECRET: undefined,
       DATABASE_URL:
         'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+      REDIS_URL: undefined,
     });
+  });
+
+  it('accepts Redis and Redis TLS connection URLs', () => {
+    expect(
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        REDIS_URL: 'redis://127.0.0.1:6379',
+      }).REDIS_URL,
+    ).toBe('redis://127.0.0.1:6379');
+
+    expect(
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        REDIS_URL: 'rediss://cache.example.test:6379',
+      }).REDIS_URL,
+    ).toBe('rediss://cache.example.test:6379');
   });
 
   it('reports invalid server env keys without leaking values', () => {
@@ -39,9 +65,10 @@ describe('server env validation', () => {
         AUTH_URL: 'not-a-url',
         CRON_SECRET: 'short',
         DATABASE_URL: 'postgresql://user:password@example.invalid/db',
+        REDIS_URL: 'https://cache.example.invalid',
       }),
     ).toThrow(
-      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET',
+      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, REDIS_URL',
     );
   });
 });

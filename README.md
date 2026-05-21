@@ -21,18 +21,19 @@ cp .env.example .env
 
 ```bash
 DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/patriviz_dev?schema=public
+REDIS_URL=redis://127.0.0.1:6379
 AUTH_SECRET=...
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 CRON_SECRET=...
 ```
 
-Start the local database:
+Start the local database and Redis:
 
 ```bash
-docker compose up -d db
+docker compose up -d db redis
 # or, if your Docker install uses the legacy Compose command:
-docker-compose up -d db
+docker-compose up -d db redis
 ```
 
 Neon Local is still available when you need to test against a persistent Neon
@@ -287,7 +288,7 @@ Database-backed integration tests use the dedicated test database from
 
 ```bash
 cp .env.test.example .env.test
-docker compose up -d test-db
+npm run db:test:up
 npm run db:test:migrate
 npm run test:integration
 ```
@@ -298,7 +299,7 @@ Playwright uses the same `.env.test` database setup:
 
 ```bash
 cp .env.test.example .env.test
-docker compose up -d test-db
+npm run db:test:up
 npm run db:test:migrate
 npm run test:e2e
 ```
