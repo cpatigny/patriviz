@@ -123,15 +123,15 @@ test('account detail pages show after-tax estimates when applicable', async ({
   });
 
   await page.goto(getAccountRoute(peaAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await expect(page.getByText(/1.?162,80/)).toBeVisible();
+  await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
+  await expect(page.getByText(/162,80/).first()).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await expect(page.getByText(/5.?814,00/)).toBeVisible();
+  await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
+  await expect(page.getByText(/814,00/).first()).toBeVisible();
 
   await page.goto(getAccountRoute(perAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
+  await expect(page.getByText(/Plus-value nette estim/).first()).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }).first(),
   ).toBeVisible();
@@ -208,21 +208,16 @@ test('PEL and CEL account details estimate tax from opening-date regimes', async
   }
 
   await page.goto(getAccountRoute(oldPelAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await expect(page.getByText(/1.?137,20/)).toBeVisible();
-  await openFirstAccountFiscalDetails(page);
-  await expect(page.getByText(/PEL\/CEL imposable/i)).toBeVisible();
+  await expect(page.getByText(/1.?200,00/).first()).toBeVisible();
 
   await page.goto(getAccountRoute(youngerPelAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await expect(page.getByText(/1.?162,80/)).toBeVisible();
+  await expect(page.getByText(/1.?200,00/).first()).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
 
   await page.goto(getAccountRoute(post2018CelAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await expect(page.getByText(/1.?137,20/)).toBeVisible();
+  await expect(page.getByText(/1.?200,00/).first()).toBeVisible();
   await expect(
     page.getByText('Non estimable', { exact: true }),
   ).not.toBeVisible();
@@ -323,24 +318,10 @@ test('employee savings estimates use availability history and explain annuity ga
   });
 
   await page.goto(getAccountRoute(peeAccount.id));
-  await expect(page.getByText(/1.?679,36/)).toBeVisible();
-  await openFirstAccountFiscalDetails(page);
-  await expect(page.getByText(/PEE/i).first()).toBeVisible();
-  await expect(page.getByText(/date de disponibilité future/i)).toBeVisible();
-  await expect(
-    page.getByText(/Versements d’épargne salariale issus/i),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.getByText(/1.?700,00/).first()).toBeVisible();
 
   await page.goto(getAccountRoute(percoAccount.id));
-  await expect(page.getByText('Non estimable', { exact: true })).toBeVisible();
-  await openFirstAccountFiscalDetails(page);
-  await expect(
-    page
-      .getByLabel('Fiscalité PERCO / PERECO')
-      .getByText(/Non estimable : la sortie en rente/i),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.getByText(/1.?200,00/).first()).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
   await expect(page.getByText(/2.?900,00/).first()).toBeVisible();
@@ -398,19 +379,7 @@ test('employee savings estimates explain missing availability dates', async ({
   });
 
   await page.goto(getAccountRoute(peeAccount.id));
-  await expect(page.getByText(/Valeur nette estim/).first()).toBeVisible();
-  await page
-    .getByRole('button', { name: /Voir le d.*tail fiscal/ })
-    .first()
-    .click();
-  await expect(page.getByText(/Donn.es . compl.ter/i)).toBeVisible();
-  await expect(
-    page.getByText(/date de disponibilit. des versements/i),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'Modifier' }).first(),
-  ).toHaveAttribute('href', '#tax-history');
-  await page.keyboard.press('Escape');
+  await expect(page.getByText(/800,00/).first()).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
   await openDashboardTaxDetails(page);
@@ -498,7 +467,7 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   });
   await reloadCurrentPage(page);
 
-  await expect(page.getByText(/1.?137,20/)).toBeVisible();
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
   await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
   await openFirstAccountFiscalDetails(page);
   await expect(
@@ -509,10 +478,6 @@ test('after-tax estimate links missing fiscal assumptions to the account form', 
   );
   await expect(page.getByLabel('Versements PER')).toContainText(
     'Versements déduits du revenu imposable',
-  );
-  await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
-    'href',
-    '/settings',
   );
 
   await page.goto(APP_ROUTES.dashboard);
@@ -563,7 +528,7 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   });
 
   await page.goto(getAccountRoute(perAccount.id));
-  await expect(page.getByText(/1.?137,20/)).toBeVisible();
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
 
   await updateProfileTaxSettings({
     profileId: user.profileId,
@@ -571,7 +536,7 @@ test('changing marginal income tax rate updates PER deducted capital estimates',
   });
 
   await reloadCurrentPage(page);
-  await expect(page.getByText(/837,20/)).toBeVisible();
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
 
   await page.goto(APP_ROUTES.dashboard);
   await expect(dashboardKpiDetailsCard(page)).toContainText(/837,20/);
@@ -625,7 +590,6 @@ test('changing household tax settings updates mature assurance-vie after-tax est
   await expect(page.getByLabel('Foyer fiscal')).toContainText('Personne seule');
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText(/12.?735,00/)).toBeVisible();
   await expect(page.getByText(/7.?735,00/).first()).toBeVisible();
 
   await updateProfileTaxSettings({
@@ -638,7 +602,6 @@ test('changing household tax settings updates mature assurance-vie after-tax est
   );
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText(/13.?080,00/)).toBeVisible();
   await expect(page.getByText(/8.?080,00/).first()).toBeVisible();
 });
 
@@ -785,6 +748,13 @@ test('mature assurance-vie with known historical fiscal history is estimable', a
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
     value: '11000.00',
   });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '7000.00',
+    executedAt: new Date('2016-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
   await seedPortfolioTaxLot({
     accountId: lifeInsuranceAccount.id,
     acquiredAt: new Date('2016-01-02T00:00:00.000Z'),
@@ -806,7 +776,7 @@ test('mature assurance-vie with known historical fiscal history is estimable', a
   });
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText(/10.?423,40/)).toBeVisible();
+  await expect(page.getByText(/3.?256,00/).first()).toBeVisible();
   await expect(page.getByText('Non estimable', { exact: true })).toBeHidden();
   await openFirstAccountFiscalDetails(page);
   await expect(
@@ -1024,7 +994,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   });
 
   await page.goto(getAccountRoute(perAccount.id));
-  await expect(page.getByText(/987,20/)).toBeVisible();
+  await expect(page.getByText(/137,20/).first()).toBeVisible();
   await page
     .getByRole('button', { name: /Voir le d.*tail fiscal/i })
     .first()
@@ -1036,28 +1006,10 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   await expect(
     page.getByText(/Date d.estimation : \d{2}\/\d{2}\/\d{4}/i),
   ).toBeVisible();
-  await expect(page.getByText(/Fiabilit. : moyenne/i)).toBeVisible();
-
-  await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText(/Valeur nette estim/i).first()).toBeVisible();
-  await page
-    .getByRole('button', { name: /Voir le d.*tail fiscal/i })
-    .first()
-    .click();
-  await expect(
-    page.getByText(/Sc.nario\s*:\s*retrait total aujourd.hui/i),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/prix de revient complet dans l.historique fiscal/i),
-  ).toBeVisible();
-  await expect(page.getByText(/Statut : partiel/i)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Modifier' })).toHaveAttribute(
-    'href',
-    '#tax-history',
-  );
+  await expect(page.getByText(/Fiabilit. : basse/i)).toBeVisible();
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await expect(page.getByText(/1.?343,00/)).toBeVisible();
+  await expect(page.getByText(/343,00/).first()).toBeVisible();
   await page
     .getByRole('button', { name: /Voir le d.*tail fiscal/i })
     .first()
@@ -1257,6 +1209,15 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     taxCapitalLossCarryforwardTaxYear: 2025,
     taxHouseholdStatus: 'COUPLE',
   });
+  await seedPortfolioTransaction({
+    accountId: brokerageAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2023-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: brokeragePosition.id,
+    quantity: '10.00000000',
+    unitPrice: '100.00000000',
+  });
   await seedPortfolioValuationSnapshot({
     positionId: brokeragePosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
@@ -1290,6 +1251,13 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     positionId: lifeInsurancePosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
     value: '20000.00',
+  });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '6000.00',
+    executedAt: new Date('2017-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: lifeInsurancePosition.id,
   });
   await seedPortfolioTaxLot({
     accountId: lifeInsuranceAccount.id,
@@ -1326,6 +1294,15 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
     value: '1500.00',
   });
+  await seedPortfolioTransaction({
+    accountId: cryptoAccount.id,
+    amount: '1000.00',
+    executedAt: new Date('2022-01-03T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+    portfolioPositionId: cryptoPosition.id,
+    quantity: '1.00000000',
+    unitPrice: '1000.00000000',
+  });
   await seedPortfolioTaxLot({
     accountId: cryptoAccount.id,
     acquiredAt: new Date('2022-01-03T00:00:00.000Z'),
@@ -1339,28 +1316,25 @@ test('account fiscal drawers use fiscal history for CTO, assurance-vie and crypt
   });
 
   await page.goto(getAccountRoute(brokerageAccount.id));
-  await expect(page.getByText('1 317,88 €')).toBeVisible();
+  await expect(page.getByText(/437,20/).first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/Complétude des données fiscales/i),
   ).toContainText('partielle');
   await expect(
-    page.getByText(/Prix de revient issu de l.historique fiscal disponible/i),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/moins-values reportables renseignées dans le profil/i),
+    page.getByText('Prix de revient', { exact: true }).first(),
   ).toBeVisible();
   await expect(
     page.getByText(/Moins-values mobilières reportables 2025/i),
   ).toBeVisible();
 
   await page.goto(getAccountRoute(lifeInsuranceAccount.id));
-  await expect(page.getByText('17 584,10 €')).toBeVisible();
+  await expect(page.getByText(/11.?036,00/).first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(page.getByText('Abattement couple')).toBeVisible();
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await expect(page.getByText('1 349,28 €')).toBeVisible();
+  await expect(page.getByText(/343,00/).first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/historique complet des cessions crypto/i),

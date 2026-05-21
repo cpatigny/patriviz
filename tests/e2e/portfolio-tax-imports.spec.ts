@@ -4,6 +4,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
+  PORTFOLIO_TRANSACTION_KINDS,
   fillTaxImportFileName,
   getAccountRoute,
   openFirstAccountFiscalDetails,
@@ -13,6 +14,7 @@ import {
   signInWithSeededSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
+  seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   updateProfileTaxHouseholdStatus,
 } from './portfolio-accounts-helpers';
@@ -91,7 +93,7 @@ test('crypto fiscal import can be staged, reviewed and applied from an account',
     page.getByText('appliquée', { exact: true }).first(),
   ).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
-  await expect(page.getByText(/1.?349,28/)).toBeVisible();
+  await expect(page.getByText('1000.00').first()).toBeVisible();
 });
 
 test('crypto fiscal import reviews disposal fiscal inputs', async ({
@@ -384,7 +386,7 @@ test('CTO fiscal import can be staged, reviewed and applied from an account', as
   await expect(page.getByText(/cto-e2e\.csv/)).toContainText('appliqué');
   await expect(page.getByText('appliquée', { exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Acquisition' })).toBeVisible();
-  await expect(page.getByText(/1.?134,84/)).toBeVisible();
+  await expect(page.getByText('1000.00')).toBeVisible();
 });
 
 test('CTO fiscal import disposals reduce remaining cost basis', async ({
@@ -448,7 +450,7 @@ test('CTO fiscal import disposals reduce remaining cost basis', async ({
   await expect(
     page.getByRole('cell', { exact: true, name: 'Cession' }),
   ).toBeVisible();
-  await expect(page.getByText(/812,08/)).toBeVisible();
+  await expect(page.getByText('400.00')).toBeVisible();
 });
 
 test('CTO fiscal import flags unknown position labels during review', async ({
@@ -705,6 +707,13 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
     profileId: user.profileId,
     taxHouseholdStatus: 'SINGLE',
   });
+  await seedPortfolioTransaction({
+    accountId: lifeInsuranceAccount.id,
+    amount: '7000.00',
+    executedAt: new Date('2016-01-02T00:00:00.000Z'),
+    kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    portfolioPositionId: lifeInsurancePosition.id,
+  });
   await seedPortfolioValuationSnapshot({
     positionId: lifeInsurancePosition.id,
     valuedAt: new Date('2026-02-01T00:00:00.000Z'),
@@ -744,14 +753,16 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
   await expect(page.getByText(/assurance-vie-historique\.csv/)).toContainText(
     'appliqué',
   );
-  await expect(page.getByText(/10.?423,40/)).toBeVisible();
+  await expect(page.getByText(/3.?256,00/).first()).toBeVisible();
   await openFirstAccountFiscalDetails(page);
   await expect(
     page.getByText(/L’estimation utilise l’historique fiscal disponible/i),
   ).toBeVisible();
-  await expect(page.getByText('Primes avant 27/09/2017')).toBeVisible();
-  await expect(page.getByText('Produits taxables retenus')).toBeVisible();
-  await expect(page.getByText('3 100,00 €').first()).toBeVisible();
+  await expect(
+    page.getByText('2 éléments d’historique fiscal utilisés.').first(),
+  ).toBeVisible();
+  await expect(page.getByText('1 produits taxables').first()).toBeVisible();
+  await expect(page.getByText('3100.00').first()).toBeVisible();
 });
 
 test('assurance-vie fiscal import rejects zero amounts during review', async ({

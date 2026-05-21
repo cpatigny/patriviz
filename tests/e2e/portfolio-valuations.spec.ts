@@ -208,11 +208,9 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
   );
   await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
 
-  await expect(dialog.getByText(/Pr.tes 1/)).toBeVisible();
-  await expect(dialog.getByText(/Erreurs 0/)).toBeVisible();
-  await dialog
-    .getByRole('button', { name: /Appliquer les lignes pr.tes/ })
-    .click();
+  await expect(dialog.getByLabel(/Pr.*tes 1/)).toBeVisible();
+  await expect(dialog.getByLabel(/Erreurs 0/)).toBeVisible();
+  await dialog.getByRole('button', { name: /Appliquer/ }).click();
   await expect
     .poll(() => countPortfolioValuationSnapshotsForPosition(position.id), {
       timeout: 15_000,

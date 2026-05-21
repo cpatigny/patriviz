@@ -104,11 +104,9 @@ test('authenticated users can import positions from a CSV preview', async ({
   await expect(dialog.getByLabel(/Contenu CSV/)).toHaveValue(csvText);
   await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
 
-  await expect(dialog.getByText(/Pr.tes 1/)).toBeVisible();
-  await expect(dialog.getByText(/Erreurs 0/)).toBeVisible();
-  await dialog
-    .getByRole('button', { name: /Appliquer les lignes pr.tes/ })
-    .click();
+  await expect(dialog.getByLabel(/Pr.*tes 1/)).toBeVisible();
+  await expect(dialog.getByLabel(/Erreurs 0/)).toBeVisible();
+  await dialog.getByRole('button', { name: /Appliquer/ }).click();
   await expect
     .poll(() => countPortfolioPositionsForAccount(account.id), {
       timeout: 15_000,
@@ -160,7 +158,7 @@ test('position import preview rejects types incompatible with the account wrappe
   });
   await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
 
-  await expect(dialog.getByText(/Erreurs 1/)).toBeVisible();
+  await expect(dialog.getByLabel(/Erreurs 1/)).toBeVisible();
   await expect(
     dialog.getByText(
       'Ce type de position n’est pas disponible pour ce compte.',
@@ -211,11 +209,9 @@ test('authenticated users can import transactions from a CSV preview', async ({
   await expect(dialog.getByLabel(/Contenu CSV/)).toHaveValue(csvText);
   await dialog.getByRole('button', { name: /Pr.visualiser/ }).click();
 
-  await expect(dialog.getByText(/Pr.tes 1/)).toBeVisible();
-  await expect(dialog.getByText(/Erreurs 0/)).toBeVisible();
-  await dialog
-    .getByRole('button', { name: /Appliquer les lignes pr.tes/ })
-    .click();
+  await expect(dialog.getByLabel(/Pr.*tes 1/)).toBeVisible();
+  await expect(dialog.getByLabel(/Erreurs 0/)).toBeVisible();
+  await dialog.getByRole('button', { name: /Appliquer/ }).click();
   await expect
     .poll(() => countPortfolioTransactionsForAccount(account.id), {
       timeout: 15_000,
