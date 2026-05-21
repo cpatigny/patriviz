@@ -77,6 +77,13 @@ const listPrismaAppliedPortfolioImportRowKeysMock = jest.fn<
     rowHashes: Set<string>;
   }>
 >();
+const listPrismaPortfolioTransactionsByAccountIdForProfileMock =
+  jest.fn<
+    (
+      profileId: string,
+      accountId: string,
+    ) => Promise<PortfolioTransactionSummary[]>
+  >();
 
 jest.mock('server-only', () => ({}));
 jest.mock('../portfolio-account-repository', () => ({
@@ -90,7 +97,8 @@ jest.mock('../portfolio-position-repository', () => ({
 jest.mock('../portfolio-transaction-repository', () => ({
   createPrismaPortfolioTransactionInTransaction:
     createPrismaPortfolioTransactionInTransactionMock,
-  listPrismaPortfolioTransactionsByAccountIdForProfile: jest.fn(async () => []),
+  listPrismaPortfolioTransactionsByAccountIdForProfile:
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock,
   listPrismaPortfolioTransactionsByAccountIdForProfileInTransaction: jest.fn(
     async () => [],
   ),
@@ -127,6 +135,9 @@ describe('portfolio transaction imports', () => {
       externalIds: new Set(),
       rowHashes: new Set(),
     });
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValue(
+      [],
+    );
   });
 
   it('stages supported transactions and marks unknown positions for resolution', async () => {
@@ -278,6 +289,121 @@ describe('portfolio transaction imports', () => {
           expect.objectContaining({
             errorMessage:
               'Cette opération a déjà été importée avec le même identifiant externe.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('rejects a second opening balance for the same position during preview', async () => {
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValueOnce(
+      [
+        {
+          ...createTransaction(),
+          id: 'opening-1',
+          amount: '1000.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        },
+      ],
+    );
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2025-12-31;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage: 'Cette position possède déjà un solde initial.',
+            status: 'ERROR',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('allows an opening balance preview when its date is before existing operations', async () => {
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValueOnce(
+      [
+        {
+          ...createTransaction(),
+          id: 'buy-1',
+          executedAt: new Date('2026-01-02T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+        },
+      ],
+    );
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-01-01;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            normalizedData: expect.objectContaining({
+              kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            }),
+            status: 'READY',
+          }),
+        ],
+      }),
+    );
+  });
+
+  it('rejects an opening balance preview dated after existing operations', async () => {
+    listPrismaPortfolioTransactionsByAccountIdForProfileMock.mockResolvedValueOnce(
+      [
+        {
+          ...createTransaction(),
+          id: 'buy-1',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+          portfolioPositionId: 'position-1',
+        },
+      ],
+    );
+    const { stagePortfolioTransactionsCsv } =
+      await import('./portfolio-transaction-imports');
+
+    await stagePortfolioTransactionsCsv({
+      fileName: 'operations.csv',
+      portfolioAccountId: 'account-1',
+      profileId: 'profile-1',
+      text: [
+        'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',
+        '2026-01-02;SOLDE_INITIAL;ETF World;;CW8;;;1000,00;;EUR;Solde initial;',
+      ].join('\n'),
+    });
+
+    expect(createPrismaPortfolioImportBatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rows: [
+          expect.objectContaining({
+            errorMessage:
+              'Le solde initial doit être daté avant les autres opérations de cette position.',
             status: 'ERROR',
           }),
         ],

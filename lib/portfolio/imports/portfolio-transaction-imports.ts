@@ -16,6 +16,7 @@ import type {
   PortfolioPositionAssetType,
   PortfolioPositionSummary,
   PortfolioTransactionKind,
+  PortfolioTransactionSummary,
 } from '@/lib/types/portfolio';
 
 import { findPrismaPortfolioAccountByIdForProfile } from '../portfolio-account-repository';
@@ -28,6 +29,8 @@ import {
 import {
   createPortfolioTransaction,
   type CreatePortfolioTransactionInput,
+  CREATE_PORTFOLIO_TRANSACTION_ERRORS,
+  validatePersistedPositionOpeningIsFirstAndUnique,
 } from '../portfolio-transactions';
 import {
   normalizePortfolioImportCsvDate,
@@ -197,7 +200,7 @@ function parseTransactionImportRow({
 }: {
   account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
   appliedImportRowKeys: PortfolioAppliedImportRowKeys;
-  existingTransactions: readonly { portfolioPositionId: string | null }[];
+  existingTransactions: readonly PortfolioTransactionSummary[];
   positions: readonly PortfolioPositionSummary[];
   profileId: string;
   record: PortfolioImportCsvRecord;
@@ -274,7 +277,7 @@ function getAppliedTransactionImportDuplicateMessage(
 
 function getTransactionImportNormalizedData(input: {
   account: Pick<PortfolioAccountSummary, 'currency' | 'id' | 'kind'>;
-  existingTransactions: readonly { portfolioPositionId: string | null }[];
+  existingTransactions: readonly PortfolioTransactionSummary[];
   positions: readonly PortfolioPositionSummary[];
   profileId: string;
   record: PortfolioImportCsvRecord;
@@ -311,25 +314,21 @@ function getTransactionImportNormalizedData(input: {
     return positionResolution;
   }
 
-  if (
-    hasBlockedPositionOpeningHistory({
-      existingTransactions: input.existingTransactions,
-      kind,
-      position: positionResolution.position,
-    })
-  ) {
-    return {
-      message:
-        'Solde initial bloqué : cette position possède déjà un historique d’opérations.',
-      ok: false,
-      status: 'ERROR',
-    };
-  }
-
   const values = getTransactionImportValues(input.record, kind);
 
   if (!values.ok) {
     return values;
+  }
+
+  const positionOpeningError = getPositionOpeningImportError({
+    executedAt,
+    existingTransactions: input.existingTransactions,
+    kind,
+    position: positionResolution.position,
+  });
+
+  if (positionOpeningError) {
+    return positionOpeningError;
   }
 
   return {
@@ -349,22 +348,30 @@ function getTransactionImportNormalizedData(input: {
   };
 }
 
-function hasBlockedPositionOpeningHistory(input: {
-  existingTransactions: readonly { portfolioPositionId: string | null }[];
+function getPositionOpeningImportError(input: {
+  executedAt: string;
+  existingTransactions: readonly PortfolioTransactionSummary[];
   kind: PortfolioTransactionKind;
   position: PortfolioPositionSummary | null;
-}) {
-  if (input.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening) {
-    return false;
-  }
-
-  if (!input.position) {
-    return false;
-  }
-
-  return input.existingTransactions.some(
-    (transaction) => transaction.portfolioPositionId === input.position?.id,
+}): { message: string; ok: false; status: 'ERROR' } | null {
+  const check = validatePersistedPositionOpeningIsFirstAndUnique(
+    {
+      executedAt: new Date(`${input.executedAt}T00:00:00.000Z`),
+      kind: input.kind,
+      portfolioPositionId: input.position?.id ?? null,
+    },
+    input.existingTransactions,
   );
+
+  if (check.ok) {
+    return null;
+  }
+
+  return {
+    message: getTransactionImportApplyErrorMessage(check.code),
+    ok: false,
+    status: 'ERROR',
+  };
 }
 
 function getTransactionImportValues(
@@ -679,12 +686,22 @@ function getInvalidTransactionAmountResult() {
 }
 
 function getTransactionImportApplyErrorMessage(code: string) {
-  if (code === 'SELL_EXCEEDS_HOLDING') {
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding) {
     return 'Cette vente rendrait la détention négative.';
   }
 
-  if (code === 'POSITION_NOT_FOUND') {
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound) {
     return 'La position ciblée est introuvable.';
+  }
+
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening) {
+    return 'Cette position possède déjà un solde initial.';
+  }
+
+  if (
+    code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory
+  ) {
+    return 'Le solde initial doit être daté avant les autres opérations de cette position.';
   }
 
   return 'Opération impossible à créer : vérifiez le type, les montants et la position.';

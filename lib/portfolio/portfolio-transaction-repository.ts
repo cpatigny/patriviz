@@ -19,6 +19,7 @@ import {
   type PersistPortfolioArbitrageInput,
   type PersistPortfolioTransactionInput,
   validatePortfolioTransactionLedgerNeverNegative,
+  validatePersistedPositionOpeningIsFirstAndUnique,
   validatePersistedSellDoesNotExceedHolding,
 } from './portfolio-transactions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
@@ -607,6 +608,13 @@ export async function createPrismaPortfolioTransaction(
       transaction,
       input.portfolioAccountId,
     );
+    const positionOpeningCheck =
+      validatePersistedPositionOpeningIsFirstAndUnique(input, transactions);
+
+    if (!positionOpeningCheck.ok) {
+      throw new PortfolioTransactionPersistenceError(positionOpeningCheck.code);
+    }
+
     const holdingCheck = validatePersistedSellDoesNotExceedHolding(
       input,
       account.kind,
@@ -648,6 +656,15 @@ export async function createPrismaPortfolioTransactionInTransaction(
     transaction,
     input.portfolioAccountId,
   );
+  const positionOpeningCheck = validatePersistedPositionOpeningIsFirstAndUnique(
+    input,
+    transactions,
+  );
+
+  if (!positionOpeningCheck.ok) {
+    throw new PortfolioTransactionPersistenceError(positionOpeningCheck.code);
+  }
+
   const holdingCheck = validatePersistedSellDoesNotExceedHolding(
     input,
     account.kind,
@@ -767,6 +784,17 @@ export async function updatePrismaPortfolioTransaction(
       transaction,
       input.portfolioAccountId,
     );
+    const positionOpeningCheck =
+      validatePersistedPositionOpeningIsFirstAndUnique(
+        input,
+        transactions,
+        transactionId,
+      );
+
+    if (!positionOpeningCheck.ok) {
+      throw new PortfolioTransactionPersistenceError(positionOpeningCheck.code);
+    }
+
     const holdingCheck = validatePersistedSellDoesNotExceedHolding(
       input,
       account.kind,

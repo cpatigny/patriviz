@@ -79,6 +79,10 @@ const DELETED_TRANSACTION_MESSAGE_PREFIX = 'Opération supprimée';
 const CREATED_ARBITRAGE_MESSAGE = 'Arbitrage ajouté';
 const LEDGER_INTEGRITY_MESSAGE =
   'Cette modification rendrait une détention négative';
+const DUPLICATE_POSITION_OPENING_MESSAGE =
+  'Cette position possède déjà un solde initial';
+const POSITION_OPENING_AFTER_HISTORY_MESSAGE =
+  'Le solde initial doit être daté avant les autres opérations de cette position';
 
 type SubmitPortfolioTransactionOptions = {
   mode: 'create' | 'update';
@@ -748,6 +752,12 @@ function getPortfolioTransactionServiceErrorState(
     });
   }
 
+  const positionOpeningState = getPositionOpeningServiceErrorState(code);
+
+  if (positionOpeningState) {
+    return positionOpeningState;
+  }
+
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding) {
     return actionErrorState({
       amountError: null,
@@ -777,6 +787,30 @@ function getPortfolioTransactionServiceErrorState(
     focusField: null,
     message: INVALID_TRANSACTION_KIND_MESSAGE,
   });
+}
+
+function getPositionOpeningServiceErrorState(
+  code: (typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS)[keyof typeof CREATE_PORTFOLIO_TRANSACTION_ERRORS],
+) {
+  if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening) {
+    return actionErrorState({
+      amountError: null,
+      focusField: 'executedAt',
+      message: DUPLICATE_POSITION_OPENING_MESSAGE,
+    });
+  }
+
+  if (
+    code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory
+  ) {
+    return actionErrorState({
+      amountError: null,
+      focusField: 'executedAt',
+      message: POSITION_OPENING_AFTER_HISTORY_MESSAGE,
+    });
+  }
+
+  return null;
 }
 
 /**

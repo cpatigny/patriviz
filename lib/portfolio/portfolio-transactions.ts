@@ -50,6 +50,8 @@ export const CREATE_PORTFOLIO_TRANSACTION_ERRORS = {
   invalidPositionId: 'INVALID_POSITION_ID',
   invalidQuantity: 'INVALID_QUANTITY',
   invalidUnitPrice: 'INVALID_UNIT_PRICE',
+  duplicatePositionOpening: 'DUPLICATE_POSITION_OPENING',
+  positionOpeningAfterHistory: 'POSITION_OPENING_AFTER_HISTORY',
   sellExceedsHolding: 'SELL_EXCEEDS_HOLDING',
   positionNotFound: 'POSITION_NOT_FOUND',
   transactionNotFound: 'TRANSACTION_NOT_FOUND',
@@ -633,10 +635,24 @@ async function resolvePortfolioTransactionPersistenceInput(
     normalizedInput,
     linkedPosition,
   );
+  const transactions = await listAccessiblePortfolioTransactions(
+    input.profileId,
+    input.accountId,
+  );
+  const positionOpeningCheck = validatePersistedPositionOpeningIsFirstAndUnique(
+    payload,
+    transactions,
+    getIgnoredTransactionId(input),
+  );
+
+  if (!positionOpeningCheck.ok) {
+    return positionOpeningCheck;
+  }
+
   const sellHoldingCheck = validatePersistedSellDoesNotExceedHolding(
     payload,
     accessibleAccount.kind,
-    await listAccessiblePortfolioTransactions(input.profileId, input.accountId),
+    transactions,
     getIgnoredTransactionId(input),
   );
 
@@ -701,6 +717,64 @@ export function validatePersistedSellDoesNotExceedHolding(
       ignoredTransactionId,
     ),
   );
+}
+
+/**
+ * Validates that an opening balance remains the single first operation of its
+ * linked position.
+ *
+ * @param input Normalized transaction payload being persisted.
+ * @param transactions Current account transaction ledger.
+ * @param ignoredTransactionId Existing edited transaction to replace in the
+ * proposed ledger.
+ * @returns A success marker or the stable opening-balance invariant error.
+ */
+export function validatePersistedPositionOpeningIsFirstAndUnique(
+  input: Pick<
+    PersistPortfolioTransactionInput,
+    'executedAt' | 'kind' | 'portfolioPositionId'
+  >,
+  transactions: readonly PortfolioTransactionSummary[],
+  ignoredTransactionId: string | null = null,
+): { ok: true } | { code: CreatePortfolioTransactionErrorCode; ok: false } {
+  if (
+    input.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
+    !input.portfolioPositionId
+  ) {
+    return { ok: true };
+  }
+
+  const relatedTransactions = transactions.filter(
+    (transaction) =>
+      transaction.id !== ignoredTransactionId &&
+      transaction.portfolioPositionId === input.portfolioPositionId,
+  );
+
+  if (
+    relatedTransactions.some(
+      (transaction) =>
+        transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+    )
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening,
+    };
+  }
+
+  if (
+    relatedTransactions.some(
+      (transaction) =>
+        transaction.executedAt.getTime() <= input.executedAt.getTime(),
+    )
+  ) {
+    return {
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory,
+    };
+  }
+
+  return { ok: true };
 }
 
 function getProposedPortfolioTransactionLedger(

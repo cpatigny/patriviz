@@ -23,6 +23,7 @@ import {
   type PersistUpdatedPortfolioTransaction,
   updatePortfolioTransaction,
   validatePortfolioTransactionLedgerNeverNegative,
+  validatePersistedPositionOpeningIsFirstAndUnique,
   validatePersistedSellDoesNotExceedHolding,
 } from './portfolio-transactions';
 
@@ -839,6 +840,74 @@ describe('portfolio transaction services', () => {
       ok: false,
       code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.sellExceedsHolding,
     });
+  });
+
+  it('rejects a second opening balance for the same position', () => {
+    expect(
+      validatePersistedPositionOpeningIsFirstAndUnique(
+        {
+          executedAt: new Date('2025-01-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        },
+        [
+          createTransactionSummary({
+            id: 'opening-1',
+            executedAt: new Date('2024-12-31T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+            portfolioPositionId: 'position-1',
+          }),
+        ],
+      ),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening,
+    });
+  });
+
+  it('rejects an opening balance dated after existing position history', () => {
+    expect(
+      validatePersistedPositionOpeningIsFirstAndUnique(
+        {
+          executedAt: new Date('2025-02-01T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        },
+        [
+          createTransactionSummary({
+            id: 'buy-1',
+            executedAt: new Date('2025-01-01T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '1.00000000',
+          }),
+        ],
+      ),
+    ).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory,
+    });
+  });
+
+  it('allows adding an opening balance dated before existing position history', () => {
+    expect(
+      validatePersistedPositionOpeningIsFirstAndUnique(
+        {
+          executedAt: new Date('2024-12-31T00:00:00.000Z'),
+          kind: PORTFOLIO_TRANSACTION_KINDS.positionOpening,
+          portfolioPositionId: 'position-1',
+        },
+        [
+          createTransactionSummary({
+            id: 'buy-1',
+            executedAt: new Date('2025-01-01T00:00:00.000Z'),
+            kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+            portfolioPositionId: 'position-1',
+            quantity: '1.00000000',
+          }),
+        ],
+      ),
+    ).toEqual({ ok: true });
   });
 
   it('rejects an arbitrage that is impossible on its submitted date even when current holding is enough', () => {
