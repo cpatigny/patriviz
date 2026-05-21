@@ -210,7 +210,8 @@ export function AccountDetailContent({
   const accountValuationTimeline = chartData?.accountValuationTimeline ?? [];
   const accountValuationTimelineError =
     getAccountValuationTimelineError(chartDataResult);
-  const accountValuationTimelineLoading = chartDataResult === null;
+  const accountValuationTimelineLoading =
+    hasAnyValuationSnapshots && chartDataResult === null;
   const investmentValueTimeline = getInvestmentValueTimeline(
     loadedInvestmentValueDataResult,
   );
@@ -243,11 +244,9 @@ export function AccountDetailContent({
           }
         />
       ) : null}
-      <AnnualPerformanceSection
-        key="annual-performance"
+      <AccountAnnualPerformanceSlot
         currency={currency}
         rows={annualPerformanceRows}
-        scope="account"
       />
       <AccountDetailChartsSection
         accountKind={accountKind}
@@ -347,6 +346,27 @@ export function AccountDetailContent({
   );
 }
 
+function AccountAnnualPerformanceSlot({
+  currency,
+  rows,
+}: {
+  currency: string;
+  rows: readonly AnnualPerformanceSectionRow[];
+}) {
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return (
+    <AnnualPerformanceSection
+      key="annual-performance"
+      currency={currency}
+      rows={rows}
+      scope="account"
+    />
+  );
+}
+
 function getSuccessfulAccountChartData(
   chartDataResult: AccountValuationChartDataActionResult | null,
 ) {
@@ -414,7 +434,11 @@ function AccountDetailChartsSection({
   const shouldShowAccountValuationChart =
     hasAnyValuationSnapshots || accountValuationTimeline.length > 0;
   const shouldShowPositionValuationChart =
-    !singleBalance && positions.length > 0;
+    !singleBalance &&
+    positions.length > 0 &&
+    (hasAnyValuationSnapshots ||
+      accountValuationTimeline.length > 0 ||
+      accountValuationTimelineError !== null);
 
   if (!shouldShowAccountValuationChart && !shouldShowPositionValuationChart) {
     return null;
