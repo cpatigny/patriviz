@@ -6,6 +6,9 @@
  */
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { CACHE_SCOPES } from '@/lib/cache/cache-keys';
+import { CACHE_TTL_SECONDS } from '@/lib/cache/cache-policies';
+import { readCache, writeCache } from '@/lib/cache/cache-runtime';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { findPrismaPortfolioAccountByIdForProfileIncludingArchived } from '@/lib/portfolio/portfolio-account-repository';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
@@ -15,17 +18,32 @@ import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
+import { z } from 'zod';
 
 import {
   buildAccountDetailInvestmentValueTimeline,
   buildAccountDetailPerformanceData,
 } from '../_services/account-detail-performance-data';
 
+type AccountValuationChartCacheData = {
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+};
+type AccountInvestmentValueChartCacheData = {
+  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
+};
+
+const ACCOUNT_CHART_CACHE_NAMES = {
+  investmentValueTimeline: 'investment-value-timeline',
+  valuationTimeline: 'valuation-timeline',
+} as const;
+const accountValuationChartCacheSchema =
+  z.custom<AccountValuationChartCacheData>(isCacheObject);
+const accountInvestmentValueChartCacheSchema =
+  z.custom<AccountInvestmentValueChartCacheData>(isCacheObject);
+
 export type AccountValuationChartDataActionResult =
   | {
-      data: {
-        accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
-      };
+      data: AccountValuationChartCacheData;
       status: 'success';
     }
   | {
@@ -72,6 +90,21 @@ export async function loadAccountValuationChartDataAction(
   }
 
   try {
+    const cacheInput = {
+      name: ACCOUNT_CHART_CACHE_NAMES.valuationTimeline,
+      parts: [currentProfile.profile.id, account.id],
+      schema: accountValuationChartCacheSchema,
+      scope: CACHE_SCOPES.account,
+    };
+    const cachedData = await readCache(cacheInput);
+
+    if (cachedData.hit) {
+      return {
+        data: cachedData.value,
+        status: 'success',
+      };
+    }
+
     const [positions, transactions, valuationSnapshots] = await Promise.all([
       listPrismaPortfolioPositionsByAccountIdForProfile(
         currentProfile.profile.id,
@@ -92,11 +125,18 @@ export async function loadAccountValuationChartDataAction(
       transactions,
       valuationSnapshots,
     });
+    const data = {
+      accountValuationTimeline: performanceData.accountValuationTimeline,
+    };
+
+    await writeCache({
+      ...cacheInput,
+      ttlSeconds: CACHE_TTL_SECONDS.accountAggregate,
+      value: data,
+    });
 
     return {
-      data: {
-        accountValuationTimeline: performanceData.accountValuationTimeline,
-      },
+      data,
       status: 'success',
     };
   } catch (error) {
@@ -116,9 +156,7 @@ export async function loadAccountValuationChartDataAction(
 
 export type AccountInvestmentValueChartDataActionResult =
   | {
-      data: {
-        investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
-      };
+      data: AccountInvestmentValueChartCacheData;
       status: 'success';
     }
   | {
@@ -165,6 +203,21 @@ export async function loadAccountInvestmentValueChartDataAction(
   }
 
   try {
+    const cacheInput = {
+      name: ACCOUNT_CHART_CACHE_NAMES.investmentValueTimeline,
+      parts: [currentProfile.profile.id, account.id],
+      schema: accountInvestmentValueChartCacheSchema,
+      scope: CACHE_SCOPES.account,
+    };
+    const cachedData = await readCache(cacheInput);
+
+    if (cachedData.hit) {
+      return {
+        data: cachedData.value,
+        status: 'success',
+      };
+    }
+
     const [positions, transactions, valuationSnapshots] = await Promise.all([
       listPrismaPortfolioPositionsByAccountIdForProfile(
         currentProfile.profile.id,
@@ -179,16 +232,23 @@ export async function loadAccountInvestmentValueChartDataAction(
         account.id,
       ),
     ]);
+    const data = {
+      investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
+        accountKind: account.kind,
+        positions,
+        transactions,
+        valuationSnapshots,
+      }),
+    };
+
+    await writeCache({
+      ...cacheInput,
+      ttlSeconds: CACHE_TTL_SECONDS.accountAggregate,
+      value: data,
+    });
 
     return {
-      data: {
-        investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
-          accountKind: account.kind,
-          positions,
-          transactions,
-          valuationSnapshots,
-        }),
-      },
+      data,
       status: 'success',
     };
   } catch (error) {
@@ -204,4 +264,8 @@ export async function loadAccountInvestmentValueChartDataAction(
       status: 'error',
     };
   }
+}
+
+function isCacheObject(value: unknown) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

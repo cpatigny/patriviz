@@ -37,9 +37,21 @@ const buildAccountDetailPerformanceDataMock = jest.fn() as jest.MockedFunction<
 >;
 const buildAccountDetailInvestmentValueTimelineMock =
   jest.fn() as jest.MockedFunction<(input: unknown) => unknown[]>;
+const readCacheMock =
+  jest.fn<
+    (
+      input: unknown,
+    ) => Promise<{ hit: false; value: null } | { hit: true; value: unknown }>
+  >();
+const writeCacheMock = jest.fn<(input: unknown) => Promise<boolean>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/cache/cache-runtime', () => ({
+  readCache: readCacheMock,
+  writeCache: writeCacheMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -76,6 +88,8 @@ describe('account chart actions', () => {
       profile: { displayName: 'Owner', id: 'profile-1' },
       userId: 'user-1',
     });
+    readCacheMock.mockResolvedValue({ hit: false, value: null });
+    writeCacheMock.mockResolvedValue(true);
     findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock.mockResolvedValue(
       {
         id: 'account-1',
@@ -120,6 +134,16 @@ describe('account chart actions', () => {
       transactions: [{ id: 'transaction-1' }],
       valuationSnapshots: [{ id: 'valuation-1' }],
     });
+    expect(writeCacheMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'valuation-timeline',
+        scope: 'account',
+        ttlSeconds: 60,
+        value: {
+          accountValuationTimeline: [{ valuedAt: new Date('2026-01-01') }],
+        },
+      }),
+    );
   });
 
   it('loads deferred investment-value chart data for an owned account', async () => {
@@ -140,6 +164,44 @@ describe('account chart actions', () => {
       transactions: [{ id: 'transaction-1' }],
       valuationSnapshots: [{ id: 'valuation-1' }],
     });
+    expect(writeCacheMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'investment-value-timeline',
+        scope: 'account',
+        ttlSeconds: 60,
+        value: {
+          investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
+        },
+      }),
+    );
+  });
+
+  it('returns cached valuation chart data after the account access check', async () => {
+    readCacheMock.mockResolvedValueOnce({
+      hit: true,
+      value: {
+        accountValuationTimeline: [{ valuedAt: new Date('2026-02-01') }],
+      },
+    });
+    const { loadAccountValuationChartDataAction } =
+      await import('./account-chart-actions');
+
+    await expect(
+      loadAccountValuationChartDataAction('account-1'),
+    ).resolves.toEqual({
+      data: {
+        accountValuationTimeline: [{ valuedAt: new Date('2026-02-01') }],
+      },
+      status: 'success',
+    });
+    expect(
+      findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock,
+    ).toHaveBeenCalledWith('profile-1', 'account-1');
+    expect(
+      listPrismaPortfolioPositionsByAccountIdForProfileMock,
+    ).not.toHaveBeenCalled();
+    expect(buildAccountDetailPerformanceDataMock).not.toHaveBeenCalled();
+    expect(writeCacheMock).not.toHaveBeenCalled();
   });
 
   it('does not load chart rows for an inaccessible account', async () => {
