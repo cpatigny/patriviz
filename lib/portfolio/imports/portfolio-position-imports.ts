@@ -433,6 +433,10 @@ async function findPortfolioImportAccountInTransaction(
 }
 
 function getPositionImportApplyErrorMessage(code: string) {
+  if (code === 'DUPLICATE_ISIN') {
+    return 'Cet ISIN est déjà utilisé par une autre position de ce compte.';
+  }
+
   if (code === 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT') {
     return 'Ce type de position n’est pas disponible pour ce compte.';
   }

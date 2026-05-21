@@ -19,8 +19,10 @@ import {
   canCreateManualPortfolioPosition,
   isSingleBalancePortfolioAccountKind,
 } from './portfolio-account-behavior';
+import { isPortfolioPositionIsinUniqueConstraintError } from './portfolio-position-repository-errors';
 
 import {
+  CREATE_PORTFOLIO_POSITION_ERRORS,
   type PersistPortfolioPositionMutationScope,
   type PersistPortfolioPositionInput,
   PortfolioPositionPersistenceError,
@@ -381,10 +383,10 @@ export async function createPrismaPortfolioPosition(
       return null;
     }
 
-    const position = await transaction.portfolioPosition.create({
-      data: getPortfolioPositionPersistenceData(input),
-      select: portfolioPositionSelect,
-    });
+    const position = await createPortfolioPositionRecordInTransaction(
+      transaction,
+      input,
+    );
 
     return mapPortfolioPositionRecord(position);
   });
@@ -416,10 +418,10 @@ export async function createPrismaPortfolioPositionInTransaction(
     return null;
   }
 
-  const position = await transaction.portfolioPosition.create({
-    data: getPortfolioPositionPersistenceData(input),
-    select: portfolioPositionSelect,
-  });
+  const position = await createPortfolioPositionRecordInTransaction(
+    transaction,
+    input,
+  );
 
   return mapPortfolioPositionRecord(position);
 }
@@ -534,12 +536,22 @@ export async function updatePrismaPortfolioPosition(
       }
     }
 
-    await transaction.portfolioPosition.update({
-      where: {
-        id: position.id,
-      },
-      data: getPortfolioPositionPersistenceData(input),
-    });
+    try {
+      await transaction.portfolioPosition.update({
+        where: {
+          id: position.id,
+        },
+        data: getPortfolioPositionPersistenceData(input),
+      });
+    } catch (error) {
+      if (isPortfolioPositionIsinUniqueConstraintError(error)) {
+        throw new PortfolioPositionPersistenceError(
+          UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+        );
+      }
+
+      throw error;
+    }
 
     return findPrismaPortfolioPositionByIdForProfileAndAccountIncludingArchivedInTransaction(
       transaction,
@@ -709,6 +721,26 @@ async function countPortfolioPositionLinkedDataInTransaction(
   ]);
 
   return transactionsCount + valuationSnapshotsCount;
+}
+
+async function createPortfolioPositionRecordInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistPortfolioPositionInput,
+) {
+  try {
+    return await transaction.portfolioPosition.create({
+      data: getPortfolioPositionPersistenceData(input),
+      select: portfolioPositionSelect,
+    });
+  } catch (error) {
+    if (isPortfolioPositionIsinUniqueConstraintError(error)) {
+      throw new PortfolioPositionPersistenceError(
+        CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+      );
+    }
+
+    throw error;
+  }
 }
 
 function getPortfolioPositionPersistenceData(

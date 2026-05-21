@@ -459,6 +459,10 @@ function getInvalidMetadataMessage(formData?: FormData) {
 function getCreatePortfolioPositionServiceErrorState(
   code: (typeof CREATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof CREATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
+  if (code === CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin) {
+    return getDuplicateIsinErrorState();
+  }
+
   if (code === CREATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
     return actionErrorState({
       focusField: null,
@@ -508,6 +512,10 @@ function getCreatePortfolioPositionServiceErrorState(
 function getUpdatePortfolioPositionServiceErrorState(
   code: (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS],
 ): PortfolioPositionFormState {
+  if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin) {
+    return getDuplicateIsinErrorState();
+  }
+
   if (code === UPDATE_PORTFOLIO_POSITION_ERRORS.invalidMetadata) {
     return actionErrorState({
       focusField: null,
@@ -546,6 +554,14 @@ function getUpdatePortfolioPositionServiceErrorState(
     focusField: 'label',
     labelError: 'Le nom de la position est requis',
     message: 'Le nom de la position est requis',
+  });
+}
+
+function getDuplicateIsinErrorState(): PortfolioPositionFormState {
+  return actionErrorState({
+    focusField: 'isin',
+    labelError: null,
+    message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
   });
 }
 

@@ -12,8 +12,10 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
 import {
+  CREATE_PORTFOLIO_POSITION_ERRORS,
   createPortfolioPosition,
   deletePortfolioPosition,
+  UPDATE_PORTFOLIO_POSITION_ERRORS,
   updatePortfolioPosition,
 } from '@/lib/portfolio/portfolio-positions';
 
@@ -71,6 +73,74 @@ describe('portfolio position integration', () => {
         isin: 'FR0000120073',
       },
     });
+  });
+
+  it('rejects duplicate ISIN values inside one account but allows the same ISIN in another account', async () => {
+    const user = await seedUser({
+      email: 'duplicate-isin@example.com',
+      name: 'Duplicate ISIN',
+    });
+    const firstAccount = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+    });
+    const secondAccount = await seedPortfolioAccount({
+      profileId: user.profileId,
+      name: 'CTO principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      institution: 'Trade Republic',
+    });
+    const positionDb = createPortfolioPositionDb();
+
+    await expect(
+      createPortfolioPosition(
+        positionDb.findAccessiblePortfolioAccount,
+        positionDb.createPortfolioPositionRecord,
+        {
+          profileId: user.profileId,
+          accountId: firstAccount.id,
+          label: 'Amundi World',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          symbol: 'CW8',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toMatchObject({ ok: true });
+
+    await expect(
+      createPortfolioPosition(
+        positionDb.findAccessiblePortfolioAccount,
+        positionDb.createPortfolioPositionRecord,
+        {
+          profileId: user.profileId,
+          accountId: firstAccount.id,
+          label: 'Amundi World doublon',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          symbol: 'CW8',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+    });
+
+    await expect(
+      createPortfolioPosition(
+        positionDb.findAccessiblePortfolioAccount,
+        positionDb.createPortfolioPositionRecord,
+        {
+          profileId: user.profileId,
+          accountId: secondAccount.id,
+          label: 'Amundi World CTO',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          symbol: 'CW8',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toMatchObject({ ok: true });
   });
 
   it('updates one position shell in a profile-owned account', async () => {
@@ -167,6 +237,53 @@ describe('portfolio position integration', () => {
     ).resolves.toEqual({
       ok: false,
       code: 'ASSET_TYPE_LOCKED',
+    });
+  });
+
+  it('rejects updating a position to another position ISIN in the same account', async () => {
+    const owner = await seedUser({
+      email: 'duplicate-isin-update@example.com',
+      name: 'Duplicate ISIN Update',
+    });
+    const account = await seedPortfolioAccount({
+      profileId: owner.profileId,
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+    await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Amundi World',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      symbol: 'CW8',
+      isin: 'LU1681043599',
+    });
+    const targetPosition = await seedPortfolioPosition({
+      accountId: account.id,
+      label: 'Air Liquide',
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+      symbol: 'AI',
+      isin: 'FR0000120073',
+    });
+
+    await expect(
+      updatePortfolioPosition(
+        createPortfolioPositionDb().findAccessiblePortfolioPosition,
+        createPortfolioPositionDb().countLinkedPortfolioTransactions,
+        createPortfolioPositionDb().countLinkedPortfolioValuationSnapshots,
+        createPortfolioPositionDb().updatePortfolioPositionRecord,
+        {
+          profileId: owner.profileId,
+          accountId: account.id,
+          positionId: targetPosition.id,
+          label: 'Air Liquide',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
+          symbol: 'AI',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
     });
   });
 

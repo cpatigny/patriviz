@@ -33,6 +33,11 @@ import {
 } from '../../lib/portfolio/portfolio-transactions';
 import { countDeletableAccountBlockingPositions } from '../../lib/portfolio/portfolio-accounts';
 import {
+  CREATE_PORTFOLIO_POSITION_ERRORS,
+  PortfolioPositionPersistenceError,
+  UPDATE_PORTFOLIO_POSITION_ERRORS,
+} from '../../lib/portfolio/portfolio-positions';
+import {
   parseBrokerageTaxImportCsv,
   parseCryptoTaxImportCsv,
   parseEmployeeSavingsTaxImportCsv,
@@ -71,6 +76,32 @@ let testDbDisconnected = false;
 
 export const testBaseUrl = 'http://127.0.0.1:3001';
 export const sessionCookieName = 'authjs.session-token';
+
+async function runPortfolioPositionMutation<T>(
+  mutate: () => Promise<T>,
+  duplicateIsinCode:
+    | typeof CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin
+    | typeof UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+) {
+  try {
+    return await mutate();
+  } catch (error) {
+    if (isPostgresUniqueConstraintError(error)) {
+      throw new PortfolioPositionPersistenceError(duplicateIsinCode);
+    }
+
+    throw error;
+  }
+}
+
+function isPostgresUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === '23505'
+  );
+}
 
 /**
  * Closes the shared test database pool after integration and Playwright runs
@@ -296,18 +327,22 @@ export function createPortfolioPositionDb() {
       portfolioAccountId: string;
       symbol: string | null;
     }) {
-      const result = await pool.query(
-        `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
-         RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
-        [
-          randomUUID(),
-          input.portfolioAccountId,
-          input.label,
-          input.symbol,
-          input.isin,
-          input.assetType,
-        ],
+      const result = await runPortfolioPositionMutation(
+        () =>
+          pool.query(
+            `INSERT INTO "PortfolioPosition" ("id", "portfolioAccountId", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt")
+             VALUES ($1, $2, $3, $4, $5, $6, FALSE, NOW(), NOW())
+             RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
+            [
+              randomUUID(),
+              input.portfolioAccountId,
+              input.label,
+              input.symbol,
+              input.isin,
+              input.assetType,
+            ],
+          ),
+        CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
       );
 
       return result.rows[0] as PortfolioPositionSummary;
@@ -381,24 +416,28 @@ export function createPortfolioPositionDb() {
       profileId: string;
       symbol: string | null;
     }) {
-      const result = await pool.query(
-        `UPDATE "PortfolioPosition"
-         SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "updatedAt" = NOW()
-         WHERE "id" = $1
-           AND "portfolioAccountId" = $6
-           AND "portfolioAccountId" IN (
-             SELECT "id" FROM "PortfolioAccount" WHERE "profileId" = $7 AND "isArchived" = false
-           )
-         RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
-        [
-          input.positionId,
-          input.label,
-          input.symbol,
-          input.isin,
-          input.assetType,
-          input.portfolioAccountId,
-          input.profileId,
-        ],
+      const result = await runPortfolioPositionMutation(
+        () =>
+          pool.query(
+            `UPDATE "PortfolioPosition"
+             SET "label" = $2, "symbol" = $3, "isin" = $4, "assetType" = $5, "updatedAt" = NOW()
+             WHERE "id" = $1
+               AND "portfolioAccountId" = $6
+               AND "portfolioAccountId" IN (
+                 SELECT "id" FROM "PortfolioAccount" WHERE "profileId" = $7 AND "isArchived" = false
+               )
+             RETURNING "id", "label", "symbol", "isin", "assetType", "isArchived", "createdAt", "updatedAt"`,
+            [
+              input.positionId,
+              input.label,
+              input.symbol,
+              input.isin,
+              input.assetType,
+              input.portfolioAccountId,
+              input.profileId,
+            ],
+          ),
+        UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
       );
 
       return (result.rows[0] as PortfolioPositionSummary | undefined) ?? null;

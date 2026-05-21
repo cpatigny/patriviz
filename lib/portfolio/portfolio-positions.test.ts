@@ -222,6 +222,40 @@ describe('portfolio position services', () => {
     });
   });
 
+  it('maps a persistence-level duplicate ISIN on creation', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<PersistPortfolioPosition>;
+
+    findAccessiblePortfolioAccount.mockResolvedValue({
+      id: 'account-id',
+      kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    });
+    persistPortfolioPosition.mockRejectedValue(
+      new PortfolioPositionPersistenceError(
+        CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+      ),
+    );
+
+    await expect(
+      createPortfolioPosition(
+        findAccessiblePortfolioAccount,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+    });
+  });
+
   it('rejects creating an asset type that is not available for the account kind', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -658,6 +692,51 @@ describe('portfolio position services', () => {
     ).resolves.toEqual({
       ok: false,
       code: UPDATE_PORTFOLIO_POSITION_ERRORS.assetTypeLocked,
+    });
+  });
+
+  it('maps a persistence-level duplicate ISIN on update', async () => {
+    const findAccessiblePortfolioPosition =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioPosition>;
+    const countLinkedPortfolioTransactions =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioTransactions>;
+    const countLinkedPortfolioValuationSnapshots =
+      jest.fn() as jest.MockedFunction<CountLinkedPortfolioValuationSnapshots>;
+    const persistPortfolioPosition =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioPosition>;
+
+    findAccessiblePortfolioPosition.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      id: 'position-id',
+      portfolioAccountId: 'account-id',
+    });
+    countLinkedPortfolioTransactions.mockResolvedValue(0);
+    countLinkedPortfolioValuationSnapshots.mockResolvedValue(0);
+    persistPortfolioPosition.mockRejectedValue(
+      new PortfolioPositionPersistenceError(
+        UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+      ),
+    );
+
+    await expect(
+      updatePortfolioPosition(
+        findAccessiblePortfolioPosition,
+        countLinkedPortfolioTransactions,
+        countLinkedPortfolioValuationSnapshots,
+        persistPortfolioPosition,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          positionId: 'position-id',
+          assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+          label: 'Amundi World',
+          isin: 'LU1681043599',
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
     });
   });
 

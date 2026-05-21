@@ -20,6 +20,7 @@ import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 export const CREATE_PORTFOLIO_POSITION_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   assetTypeNotAllowedForAccount: 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT',
+  duplicateIsin: 'DUPLICATE_ISIN',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
@@ -29,6 +30,7 @@ export const CREATE_PORTFOLIO_POSITION_ERRORS = {
 export const UPDATE_PORTFOLIO_POSITION_ERRORS = {
   assetTypeLocked: 'ASSET_TYPE_LOCKED',
   assetTypeNotAllowedForAccount: 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT',
+  duplicateIsin: 'DUPLICATE_ISIN',
   invalidAssetType: 'INVALID_ASSET_TYPE',
   invalidMetadata: 'INVALID_METADATA',
   missingLabel: 'MISSING_LABEL',
@@ -51,6 +53,10 @@ export type CreatePortfolioPositionErrorCode =
 
 export type UpdatePortfolioPositionErrorCode =
   (typeof UPDATE_PORTFOLIO_POSITION_ERRORS)[keyof typeof UPDATE_PORTFOLIO_POSITION_ERRORS];
+
+export type PortfolioPositionPersistenceErrorCode =
+  | CreatePortfolioPositionErrorCode
+  | UpdatePortfolioPositionErrorCode;
 
 export type DeletePortfolioPositionErrorCode =
   (typeof DELETE_PORTFOLIO_POSITION_ERRORS)[keyof typeof DELETE_PORTFOLIO_POSITION_ERRORS];
@@ -174,9 +180,9 @@ export type UpdatePortfolioPositionResult =
  * write was waiting for a database lock.
  */
 export class PortfolioPositionPersistenceError extends Error {
-  code: UpdatePortfolioPositionErrorCode;
+  code: PortfolioPositionPersistenceErrorCode;
 
-  constructor(code: UpdatePortfolioPositionErrorCode) {
+  constructor(code: PortfolioPositionPersistenceErrorCode) {
     super(code);
     this.name = 'PortfolioPositionPersistenceError';
     this.code = code;
@@ -240,15 +246,31 @@ export async function createPortfolioPosition(
     };
   }
 
-  const position = await persistPortfolioPosition({
-    portfolioAccountId: accessibleAccount.id,
-    profileId: input.profileId,
-    assetType: validatedInput.assetType,
-    ...normalizePositionMetadata(input),
-    isin: normalizeOptionalIsin(input.isin),
-    label: validatedInput.normalizedLabel,
-    symbol: normalizeOptionalText(input.symbol),
-  });
+  let position: PortfolioPositionSummary | null = null;
+
+  try {
+    position = await persistPortfolioPosition({
+      portfolioAccountId: accessibleAccount.id,
+      profileId: input.profileId,
+      assetType: validatedInput.assetType,
+      ...normalizePositionMetadata(input),
+      isin: normalizeOptionalIsin(input.isin),
+      label: validatedInput.normalizedLabel,
+      symbol: normalizeOptionalText(input.symbol),
+    });
+  } catch (error) {
+    if (
+      error instanceof PortfolioPositionPersistenceError &&
+      isCreatePortfolioPositionErrorCode(error.code)
+    ) {
+      return {
+        ok: false,
+        code: error.code,
+      };
+    }
+
+    throw error;
+  }
 
   if (!position) {
     return {
@@ -335,7 +357,10 @@ export async function updatePortfolioPosition(
       symbol: normalizeOptionalText(input.symbol),
     });
   } catch (error) {
-    if (error instanceof PortfolioPositionPersistenceError) {
+    if (
+      error instanceof PortfolioPositionPersistenceError &&
+      isUpdatePortfolioPositionErrorCode(error.code)
+    ) {
       return {
         ok: false,
         code: error.code,
@@ -356,6 +381,22 @@ export async function updatePortfolioPosition(
     ok: true,
     position,
   };
+}
+
+function isCreatePortfolioPositionErrorCode(
+  code: PortfolioPositionPersistenceErrorCode,
+): code is CreatePortfolioPositionErrorCode {
+  return Object.values(CREATE_PORTFOLIO_POSITION_ERRORS).includes(
+    code as CreatePortfolioPositionErrorCode,
+  );
+}
+
+function isUpdatePortfolioPositionErrorCode(
+  code: PortfolioPositionPersistenceErrorCode,
+): code is UpdatePortfolioPositionErrorCode {
+  return Object.values(UPDATE_PORTFOLIO_POSITION_ERRORS).includes(
+    code as UpdatePortfolioPositionErrorCode,
+  );
 }
 
 async function isChangingLockedPositionAssetType(

@@ -13,6 +13,11 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionSummary,
 } from '@/lib/types/portfolio';
+import {
+  CREATE_PORTFOLIO_POSITION_ERRORS,
+  PortfolioPositionPersistenceError,
+  UPDATE_PORTFOLIO_POSITION_ERRORS,
+} from '@/lib/portfolio/portfolio-positions';
 
 import type {
   DeletePortfolioPositionState,
@@ -203,6 +208,45 @@ describe('portfolio position actions', () => {
       focusField: 'isin',
       labelError: null,
       message: 'L’ISIN doit contenir 12 caractères au format valide',
+      status: 'error',
+    });
+  });
+
+  it('returns an ISIN-focused error when a create hits an existing account ISIN', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      institution: 'Boursobank',
+      openedAt: new Date('2021-04-12T00:00:00.000Z'),
+      currency: 'EUR',
+      isArchived: false,
+      perContributionDeductibility: null,
+      taxExitMode: null,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    createPrismaPortfolioPositionMock.mockRejectedValue(
+      new PortfolioPositionPersistenceError(
+        CREATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+      ),
+    );
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+    formData.set('isin', 'LU1681043599');
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'isin',
+      labelError: null,
+      message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
       status: 'error',
     });
   });
@@ -518,6 +562,41 @@ describe('portfolio position actions', () => {
     });
 
     expect(updatePrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an ISIN-focused error when an update hits an existing account ISIN', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
+      accountKind: PORTFOLIO_ACCOUNT_KINDS.pea,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      id: 'position-1',
+      portfolioAccountId: 'account-1',
+    });
+    countPrismaPortfolioTransactionsForPositionMock.mockResolvedValue(0);
+    countPrismaPortfolioValuationSnapshotsForPositionMock.mockResolvedValue(0);
+    updatePrismaPortfolioPositionMock.mockRejectedValue(
+      new PortfolioPositionPersistenceError(
+        UPDATE_PORTFOLIO_POSITION_ERRORS.duplicateIsin,
+      ),
+    );
+
+    const { updatePortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+    formData.set('positionId', 'position-1');
+    formData.set('isin', 'LU1681043599');
+
+    await expect(
+      updatePortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'isin',
+      labelError: null,
+      message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
+      status: 'error',
+    });
   });
 
   it('returns an error when the edited position is not accessible', async () => {

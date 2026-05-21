@@ -238,6 +238,7 @@ model User {
   sessions            Session[]
 
   @@index([deletedAt])
+  @@index([status])
 }
 
 model Account {
@@ -324,6 +325,7 @@ model PortfolioPosition {
   valuationSnapshots  PortfolioValuationSnapshot[]
   taxLots             PortfolioTaxLot[]
 
+  @@unique([portfolioAccountId, isin])
   @@index([portfolioAccountId, isArchived, createdAt])
 }
 
