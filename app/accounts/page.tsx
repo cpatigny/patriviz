@@ -307,7 +307,7 @@ function PortfolioAccountCard({
   showsArchivedAccounts: boolean;
 }) {
   return (
-    <Card className="px-6 py-6">
+    <Card className="px-6 py-6 transition-colors duration-200 ease-out hover:border-app-border-hover">
       <div className="space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2">
