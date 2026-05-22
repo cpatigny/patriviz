@@ -15,44 +15,65 @@ export const metadata: Metadata = {
 const privacySections = [
   {
     body: [
-      'Patriviz est une application privée destinée à visualiser des patrimoines financiers consolidés. L’accès est réservé aux utilisateurs autorisés.',
-      'Les données sont utilisées pour fournir le service, sécuriser les accès, assurer la maintenance et diagnostiquer les incidents de production.',
+      'Le responsable du traitement est l’exploitant du service Patriviz.',
+      'Pour toute demande relative aux données personnelles, les utilisateurs peuvent contacter : hello@patriviz.com.',
     ],
+    label: 'Gouvernance',
+    title: 'Responsable et contact',
+  },
+  {
+    body: [
+      'Patriviz est une application de suivi et de visualisation de patrimoines financiers consolidés. Les pages publiques du site sont accessibles librement. Les fonctionnalités de gestion patrimoniale nécessitent un compte utilisateur ou une autorisation d’accès.',
+      'Les données sont utilisées pour fournir le service, sécuriser les accès, assurer la maintenance et diagnostiquer les incidents de production.',
+      'Les bases légales principales sont l’exécution du service demandé par l’utilisateur disposant d’un compte et l’intérêt légitime de l’exploitant pour la sécurité, la prévention des abus, la maintenance et le diagnostic des incidents.',
+    ],
+    label: 'Usage',
     title: 'Finalité du traitement',
   },
   {
     body: [
-      'L’application peut traiter des comptes utilisateurs, sessions, profils, paramètres fiscaux, comptes de portefeuille, positions, opérations, valorisations, imports fiscaux et lots fiscaux.',
+      'L’application peut traiter des comptes utilisateurs, sessions, profils, paramètres fiscaux, comptes de portefeuille, positions, opérations, valorisations, imports fiscaux et éléments d’historique fiscal nécessaires aux calculs patrimoniaux et fiscaux estimés.',
       'Patriviz ne doit pas être utilisé pour stocker des documents d’identité, identifiants bancaires, mots de passe externes ou données personnelles sans rapport avec le suivi patrimonial.',
     ],
+    label: 'Périmètre',
     title: 'Données traitées',
   },
   {
     body: [
-      'Les journaux serveur sont limités à des informations techniques nécessaires au diagnostic: nom d’événement, route, opération, type d’erreur et empreinte courte du message d’erreur.',
+      'Les journaux serveur sont limités à des informations techniques nécessaires au diagnostic : nom d’événement, route, opération, type d’erreur et empreinte courte du message d’erreur.',
       'Ils ne doivent pas contenir d’e-mails, noms, libellés de compte, descriptions d’opérations, montants exacts, contenus CSV importés, jetons OAuth ou jetons de session.',
     ],
+    label: 'Exploitation',
     title: 'Journaux opérationnels',
   },
   {
     body: [
       'Patriviz n’utilise pas d’analytics, de traceurs publicitaires, de heatmaps ou de session replay.',
-      'Si de tels outils sont ajoutés plus tard, une revue confidentialité et, si nécessaire, un mécanisme de consentement devront être mis en place avant activation.',
+      'Les seuls cookies ou mécanismes équivalents utilisés sont strictement nécessaires au fonctionnement du service : authentification, sécurité des sessions, protection contre les abus, vérification ponctuelle des actions sensibles et préférences techniques indispensables.',
+      'Ces traceurs ne sont pas utilisés à des fins publicitaires, de mesure d’audience ou de suivi comportemental. Dans cette configuration, ils ne nécessitent pas de consentement préalable, mais sont décrits dans la présente politique. Patriviz n’affiche donc pas de bandeau cookies.',
+      'Les limites de débit, caches applicatifs et marqueurs temporaires de vérification sensible peuvent s’appuyer sur Redis côté serveur. Ces traitements servent uniquement à sécuriser et fournir le service.',
+      'Si des traceurs non essentiels sont ajoutés ultérieurement, ils feront l’objet d’une revue préalable et, lorsque requis, d’un mécanisme de consentement avant activation.',
     ],
+    label: 'Traceurs',
     title: 'Analytics et cookies',
   },
   {
     body: [
       'L’accès aux données de production, sauvegardes et journaux doit être limité aux opérateurs qui en ont besoin.',
-      'Les journaux doivent être conservés uniquement pendant la durée nécessaire à l’exploitation, à la sécurité et au diagnostic des incidents.',
+      'Les données de portefeuille sont conservées pendant la durée d’utilisation du compte, puis supprimées ou anonymisées lors de la suppression du compte lorsque la réglementation applicable le permet.',
+      'Les journaux opérationnels sont conservés pendant une durée courte et proportionnée aux besoins d’exploitation, de sécurité et de diagnostic des incidents, dans la limite des durées configurées chez l’hébergeur et les outils d’exploitation utilisés.',
+      'Les sauvegardes peuvent conserver temporairement des données supprimées jusqu’à expiration de leur durée de rétention technique.',
     ],
+    label: 'Protection',
     title: 'Sécurité et conservation',
   },
   {
     body: [
-      'Les utilisateurs concernés peuvent demander l’accès, l’export, la rectification ou la suppression de leurs données lorsque la réglementation applicable le prévoit.',
-      'Les sauvegardes peuvent conserver temporairement des données supprimées jusqu’à expiration de leur durée de rétention.',
+      'Les utilisateurs concernés peuvent demander l’accès, la rectification, la suppression, l’opposition, la limitation du traitement et la portabilité de leurs données lorsque ces droits sont applicables.',
+      'Les utilisateurs peuvent aussi demander l’export de leurs données depuis l’espace applicatif lorsque cette fonctionnalité est disponible.',
+      'Les demandes d’exercice de droits reçoivent une réponse dans un délai d’un mois à compter de leur réception, sauf prolongation permise par la réglementation applicable.',
     ],
+    label: 'Recours',
     title: 'Droits des utilisateurs',
   },
 ] as const;
@@ -71,20 +92,21 @@ export default function PrivacyPolicyPage() {
           >
             <PatrivizLogo />
           </Link>
+          <CardLabel className="mt-6">Confidentialité</CardLabel>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Politique de confidentialité
           </h1>
           <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
-            Cette page décrit les données traitées par Patriviz, les limites de
-            l’observabilité en production et la position actuelle sans analytics
-            ni session replay.
+            Cette page décrit les données traitées par Patriviz, les mesures de
+            confidentialité appliquées au service et l’usage actuel des cookies
+            et traceurs.
           </p>
         </header>
 
         <div className="mt-8 grid gap-4">
-          {privacySections.map(({ body, title }) => (
+          {privacySections.map(({ body, label, title }) => (
             <Card key={title} className="px-6 py-6">
-              <CardLabel>Confidentialité</CardLabel>
+              <CardLabel>{label}</CardLabel>
               <CardTitle className="mt-3" size="lg">
                 {title}
               </CardTitle>

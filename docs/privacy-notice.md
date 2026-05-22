@@ -1,8 +1,24 @@
 # Privacy Notice
 
-Patriviz is a private financial dashboard for a small, controlled set of
-authorized users. It processes financial portfolio data, authentication data,
-and operational diagnostics needed to keep the service secure and reliable.
+Patriviz is a financial dashboard for tracking and visualizing consolidated
+portfolio data. Public pages may be accessible freely, while portfolio
+management features require a user account or access authorization. Patriviz
+processes financial portfolio data, authentication data, and operational
+diagnostics needed to keep the service secure and reliable.
+
+The data controller is the operator of the Patriviz service. Privacy requests
+can be sent to `hello@patriviz.com`.
+
+## Legal Bases
+
+The main legal bases are:
+
+- performance of the service requested by users with an account for portfolio
+  dashboard features;
+- legitimate interest for authentication security, abuse prevention, rate
+  limiting, operational diagnostics, and incident investigation;
+- legal obligation only where a specific applicable rule requires retaining or
+  producing information.
 
 ## Data Processed
 
@@ -11,7 +27,8 @@ Patriviz stores the data required to provide the dashboard:
 - authentication user records, sessions, allowlist entries, and profile
   settings;
 - portfolio accounts, positions, transactions, valuation snapshots, fiscal
-  import batches, fiscal lots, and related tax settings;
+  import batches, fiscal history elements needed for estimated wealth and tax
+  calculations, and related tax settings;
 - operational diagnostics such as server error events, health check results,
   deployment logs, and security-relevant failures.
 
@@ -36,17 +53,28 @@ Health endpoints expose only service readiness:
 Health responses must not expose secrets, connection strings, user data, row
 counts, portfolio values, or database error details.
 
-## Analytics And Session Replay
+## Cookies, Analytics, And Session Replay
 
 Patriviz does not use analytics, advertising trackers, heatmaps, or session
 replay. Do not add those tools without a separate privacy review, cookie
 classification, consent assessment, and documentation update.
 
-Because current observability is limited to necessary server-side operations
-and security diagnostics, the app does not require a cookie consent banner for
-analytics or marketing tracking. If future tooling stores non-essential
-cookies, records user behavior, or shares data with analytics processors,
-consent management may become required.
+The only cookies or equivalent client-side mechanisms currently used are
+strictly necessary for the service: authentication, session security, abuse
+protection, one-off sensitive-action verification, and essential technical
+preferences.
+
+Redis-backed rate limits, application read caches, and temporary sensitive
+verification markers are server-side operational mechanisms. They are used only
+to provide and secure the service, not for advertising, cross-site tracking, or
+audience measurement.
+
+Because current storage and observability are limited to necessary service
+operation and security diagnostics, the app does not require a cookie consent
+banner in its current configuration. These mechanisms are still documented in
+the public privacy policy. If future tooling stores non-essential cookies,
+records user behavior, measures audience, or shares data with analytics
+processors, consent management may become required before activation.
 
 ## Retention And Access
 
@@ -54,6 +82,13 @@ Production logs should be retained only for the shortest operational period
 needed to investigate incidents, abuse, deployment regressions, and security
 events. Access to production logs, backups, and databases must be restricted to
 operators who need it.
+
+Portfolio data should be retained for the lifetime of the user account, then
+deleted or anonymized when the account is deleted unless a legal obligation or
+backup retention constraint applies. Operational logs should use a short
+retention period proportionate to security and incident diagnosis needs, within
+the retention limits configured in the hosting and operational tools used for
+production.
 
 If a third-party logging or error-tracking provider is introduced later, review
 its data processing agreement, hosting region, retention settings, redaction
@@ -66,6 +101,10 @@ Before broader production use, define an operator workflow for:
 - exporting the data associated with one profile when legally required;
 - deleting or anonymizing one profile and its dependent portfolio records;
 - restoring data from backups without exposing it to unnecessary environments.
+
+Privacy rights requests may cover access, rectification, deletion, objection,
+restriction, and portability when those rights apply. They should be answered
+within one month from receipt, unless applicable regulations allow an extension.
 
 Backups may retain deleted data until backup retention expires. This limitation
 should be documented in the operational procedure.
