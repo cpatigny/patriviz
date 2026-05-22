@@ -1,0 +1,309 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { notFound } from 'next/navigation';
+import {
+  ArrowLeft,
+  Database,
+  KeyRound,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
+
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
+import { AdminTableCard } from '@/components/admin/admin-table-card';
+import { AppPage } from '@/components/app/app-page';
+import { AppShell } from '@/components/app/app-shell';
+import { ActionLink } from '@/components/ui/action';
+import { Badge } from '@/components/ui/badge';
+import { CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
+import {
+  findAdminAccountDetailById,
+  type AdminAccountDetail,
+} from '@/lib/auth/accounts-admin-repository';
+import {
+  USER_ROLE_LABELS,
+  USER_STATUS_LABELS,
+  USER_STATUSES,
+} from '@/lib/constants/auth';
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+type AdminAccountDetailPageProps = {
+  params: Promise<{
+    userId: string;
+  }>;
+};
+
+export const metadata: Metadata = {
+  title: 'Détail utilisateur',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
+/**
+ * Admin read-only user detail page for support and privacy operations.
+ */
+export default async function AdminAccountDetailPage({
+  params,
+}: AdminAccountDetailPageProps) {
+  const [{ userId }, adminUser] = await Promise.all([
+    params,
+    requireAuthenticatedAdminAppUser(),
+  ]);
+  const account = await findAdminAccountDetailById(userId);
+
+  if (!account) {
+    notFound();
+  }
+
+  return (
+    <AppShell user={adminUser}>
+      <AppPage>
+        <ActionLink
+          href={APP_ROUTES.adminAccounts}
+          variant="subtle"
+          size="compact"
+          className="self-start"
+          iconStart={
+            <ArrowLeft
+              aria-hidden="true"
+              className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
+            />
+          }
+        >
+          Retour aux utilisateurs
+        </ActionLink>
+
+        <AdminPageHeader
+          eyebrow="Administration"
+          title={account.email ?? 'Utilisateur sans e-mail'}
+          description="Consultez les informations opérationnelles utiles pour le support, la sécurité et les demandes RGPD sans exposer le détail financier du portefeuille."
+        />
+
+        <div className="grid gap-8">
+          <AdminAccountIdentitySection account={account} />
+          <AdminAccountSecuritySection account={account} />
+          <AdminAccountDataSummarySection account={account} />
+          <AdminAccountPrivacySection />
+        </div>
+      </AppPage>
+    </AppShell>
+  );
+}
+
+function AdminAccountIdentitySection({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
+  return (
+    <AdminTableCard
+      eyebrow="Identité"
+      title="Compte utilisateur"
+      description="Informations de compte nécessaires pour identifier la personne et le profil applicatif lié."
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <AdminRoleBadge role={account.role} />
+          <AdminStatusBadge status={account.status} />
+        </div>
+      }
+    >
+      <DetailGrid>
+        <DetailItem label="E-mail" value={account.email ?? 'Non renseigné'} />
+        <DetailItem label="Nom" value={account.name ?? 'Non renseigné'} />
+        <DetailItem
+          label="Profil"
+          value={account.profile.displayName ?? 'Profil sans nom'}
+        />
+        <DetailItem label="ID profil" value={account.profile.id} />
+        <DetailItem
+          label="Profil créé le"
+          value={formatDateTime(account.profileCreatedAt)}
+        />
+      </DetailGrid>
+    </AdminTableCard>
+  );
+}
+
+function AdminAccountSecuritySection({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
+  const providerLabel =
+    account.authProviders.length > 0
+      ? account.authProviders
+          .map((provider) => `${provider.provider} (${provider.type})`)
+          .join(', ')
+      : 'Aucun provider lié';
+
+  return (
+    <AdminTableCard
+      eyebrow="Sécurité"
+      title="Accès et sessions"
+      description="Vue limitée aux métadonnées nécessaires pour vérifier l’accès, sans exposer de jetons OAuth ou de sessions."
+      actions={
+        <Badge variant="surface">
+          <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+          {account.counts.sessions} session
+          {account.counts.sessions > 1 ? 's' : ''}
+        </Badge>
+      }
+    >
+      <DetailGrid>
+        <DetailItem label="Providers OAuth" value={providerLabel} />
+        <DetailItem
+          label="Sessions actives"
+          value={formatCount(account.counts.sessions)}
+        />
+        <DetailItem
+          label="Dernière expiration de session"
+          value={formatOptionalDateTime(account.latestSessionExpiresAt)}
+        />
+        <DetailItem
+          label="Statut de connexion"
+          value={USER_STATUS_LABELS[account.status]}
+        />
+      </DetailGrid>
+    </AdminTableCard>
+  );
+}
+
+function AdminAccountDataSummarySection({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
+  return (
+    <AdminTableCard
+      eyebrow="Données"
+      title="Résumé patrimonial"
+      description="Volumes de données liées au profil. Cette page ne montre pas les montants, libellés de comptes, opérations ou contenus importés."
+      actions={
+        <Badge variant="surface">
+          <Database aria-hidden="true" className="h-3.5 w-3.5" />
+          {formatCount(account.counts.portfolioAccounts)} compte
+          {account.counts.portfolioAccounts > 1 ? 's' : ''}
+        </Badge>
+      }
+    >
+      <DetailGrid>
+        <DetailItem
+          label="Comptes portefeuille"
+          value={formatCount(account.counts.portfolioAccounts)}
+        />
+        <DetailItem
+          label="Positions"
+          value={formatCount(account.counts.portfolioPositions)}
+        />
+        <DetailItem
+          label="Opérations"
+          value={formatCount(account.counts.portfolioTransactions)}
+        />
+        <DetailItem
+          label="Valorisations"
+          value={formatCount(account.counts.portfolioValuations)}
+        />
+        <DetailItem
+          label="Imports portefeuille"
+          value={formatCount(account.counts.portfolioImportBatches)}
+        />
+        <DetailItem
+          label="Imports fiscaux"
+          value={formatCount(account.counts.portfolioTaxImportBatches)}
+        />
+        <DetailItem
+          label="Historique fiscal"
+          value={formatCount(account.counts.portfolioTaxLots)}
+        />
+        <DetailItem
+          label="Dernière activité patrimoniale"
+          value={formatOptionalDateTime(account.latestPortfolioActivityAt)}
+        />
+      </DetailGrid>
+    </AdminTableCard>
+  );
+}
+
+function AdminAccountPrivacySection() {
+  return (
+    <AdminTableCard
+      eyebrow="RGPD"
+      title="Opérations de confidentialité"
+      description="Utilisez ces informations uniquement après vérification de l’identité du demandeur et conservez une trace minimale de la demande traitée."
+    >
+      <div className="rounded-[1.5rem] border border-border bg-card px-6 py-5">
+        <CardTitle size="default">Actions à venir</CardTitle>
+        <CardDescription className="mt-2 max-w-2xl">
+          L’export admin et la suppression admin seront ajoutés ici avec
+          authentification renforcée, confirmation forte et limites de débit
+          dédiées.
+        </CardDescription>
+      </div>
+    </AdminTableCard>
+  );
+}
+
+function DetailGrid({ children }: { children: ReactNode }) {
+  return (
+    <dl className="overflow-hidden rounded-[1.5rem] border border-border bg-card">
+      {children}
+    </dl>
+  );
+}
+
+function DetailItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-1 border-b border-border px-5 py-3.5 last:border-b-0 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] sm:items-center sm:gap-6">
+      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="break-words text-sm font-medium leading-6 text-white">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function AdminRoleBadge({ role }: { role: AdminAccountDetail['role'] }) {
+  return (
+    <Badge variant="surface">
+      <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+      {USER_ROLE_LABELS[role]}
+    </Badge>
+  );
+}
+
+function AdminStatusBadge({
+  status,
+}: {
+  status: AdminAccountDetail['status'];
+}) {
+  return (
+    <Badge
+      variant={status === USER_STATUSES.banned ? 'danger' : 'surface'}
+      className="w-fit"
+    >
+      <UserRound aria-hidden="true" className="h-3.5 w-3.5" />
+      {USER_STATUS_LABELS[status]}
+    </Badge>
+  );
+}
+
+function formatCount(value: number) {
+  return new Intl.NumberFormat('fr-FR').format(value);
+}
+
+function formatOptionalDateTime(value: Date | null) {
+  return value ? formatDateTime(value) : 'Aucune donnée';
+}
+
+function formatDateTime(value: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(value);
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ShieldCheck, UsersRound } from 'lucide-react';
+import { Eye, ShieldCheck, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
@@ -20,7 +20,10 @@ import {
   PaginationEllipsis,
   PaginationItem,
 } from '@/components/ui/pagination';
-import { RowActionsMenu } from '@/components/ui/row-actions';
+import {
+  RowActionsMenu,
+  RowActionsMenuItem,
+} from '@/components/ui/row-actions';
 import {
   Table,
   TableBody,
@@ -42,7 +45,7 @@ import {
   USER_STATUSES,
   USER_STATUS_LABELS,
 } from '@/lib/constants/auth';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import { APP_ROUTES, getAdminAccountRoute } from '@/lib/constants/routes';
 import {
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserRoleSensitiveAction,
@@ -474,14 +477,6 @@ function AdminAccountManagementActions({
     currentUserRole,
   });
 
-  if (!hasAdminAccountManagementCapability(capabilities)) {
-    return (
-      <p className="text-xs leading-5 text-muted-foreground">
-        Seul le propriétaire peut modifier les rôles administrateurs.
-      </p>
-    );
-  }
-
   return (
     <div className={`flex ${className ?? ''}`}>
       <AdminAccountManagementMenu
@@ -525,9 +520,18 @@ function AdminAccountManagementMenu({
   const forceSignOutSensitiveAction = getAdminUserForceSignOutSensitiveAction(
     account.id,
   );
+  const hasManagementCapability =
+    hasAdminAccountManagementCapability(capabilities);
 
   return (
     <RowActionsMenu label={`Gérer ${account.email ?? account.id}`}>
+      <RowActionsMenuItem
+        icon={<Eye aria-hidden="true" />}
+        render={<Link href={getAdminAccountRoute(account.id)} />}
+      >
+        Voir le détail
+      </RowActionsMenuItem>
+      {hasManagementCapability ? <DropdownMenuSeparator /> : null}
       {capabilities.showsRoleAction ? (
         <AdminUserRoleForm
           adminCount={adminCount}

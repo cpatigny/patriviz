@@ -6,7 +6,36 @@ const userCountMock = jest.fn<(input?: unknown) => Promise<number>>();
 const userFindManyMock = jest.fn<(input: unknown) => Promise<unknown[]>>();
 const userFindFirstMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const userUpdateMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const sessionCountMock = jest.fn<(input: unknown) => Promise<number>>();
+const sessionAggregateMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const sessionDeleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioAccountCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioAccountAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioPositionCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioPositionAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioTransactionCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioTransactionAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioValuationSnapshotCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioValuationSnapshotAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioImportBatchCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioImportBatchAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioTaxImportBatchCountMock =
+  jest.fn<(input: unknown) => Promise<number>>();
+const portfolioTaxImportBatchAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioTaxLotCountMock = jest.fn<(input: unknown) => Promise<number>>();
+const portfolioTaxLotAggregateMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 const transactionMock = jest.fn<
   (
     callback: (transaction: {
@@ -30,6 +59,38 @@ jest.mock('@/lib/prisma', () => ({
       findFirst: userFindFirstMock,
       findMany: userFindManyMock,
       update: userUpdateMock,
+    },
+    session: {
+      aggregate: sessionAggregateMock,
+      count: sessionCountMock,
+    },
+    portfolioAccount: {
+      aggregate: portfolioAccountAggregateMock,
+      count: portfolioAccountCountMock,
+    },
+    portfolioPosition: {
+      aggregate: portfolioPositionAggregateMock,
+      count: portfolioPositionCountMock,
+    },
+    portfolioTransaction: {
+      aggregate: portfolioTransactionAggregateMock,
+      count: portfolioTransactionCountMock,
+    },
+    portfolioValuationSnapshot: {
+      aggregate: portfolioValuationSnapshotAggregateMock,
+      count: portfolioValuationSnapshotCountMock,
+    },
+    portfolioImportBatch: {
+      aggregate: portfolioImportBatchAggregateMock,
+      count: portfolioImportBatchCountMock,
+    },
+    portfolioTaxImportBatch: {
+      aggregate: portfolioTaxImportBatchAggregateMock,
+      count: portfolioTaxImportBatchCountMock,
+    },
+    portfolioTaxLot: {
+      aggregate: portfolioTaxLotAggregateMock,
+      count: portfolioTaxLotCountMock,
     },
   },
 }));
@@ -127,6 +188,103 @@ describe('listAdminAccountPage', () => {
         take: 20,
       }),
     );
+  });
+});
+
+describe('findAdminAccountDetailById', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    userFindFirstMock.mockResolvedValue({
+      ...createUserRecord('user-1', 'owner@example.com'),
+      accounts: [{ provider: 'google', type: 'oauth' }],
+      profile: {
+        ...createUserRecord('user-1', 'owner@example.com').profile,
+        createdAt: new Date('2026-01-02T03:04:05.000Z'),
+      },
+    });
+    sessionCountMock.mockResolvedValue(2);
+    portfolioAccountCountMock.mockResolvedValue(3);
+    portfolioPositionCountMock.mockResolvedValue(4);
+    portfolioTransactionCountMock.mockResolvedValue(5);
+    portfolioValuationSnapshotCountMock.mockResolvedValue(6);
+    portfolioImportBatchCountMock.mockResolvedValue(7);
+    portfolioTaxImportBatchCountMock.mockResolvedValue(8);
+    portfolioTaxLotCountMock.mockResolvedValue(9);
+    sessionAggregateMock.mockResolvedValue({
+      _max: { expires: new Date('2026-01-05T00:00:00.000Z') },
+    });
+    portfolioAccountAggregateMock.mockResolvedValue({
+      _max: { updatedAt: new Date('2026-01-03T00:00:00.000Z') },
+    });
+    portfolioPositionAggregateMock.mockResolvedValue({
+      _max: { updatedAt: null },
+    });
+    portfolioTransactionAggregateMock.mockResolvedValue({
+      _max: { updatedAt: new Date('2026-01-04T00:00:00.000Z') },
+    });
+    portfolioValuationSnapshotAggregateMock.mockResolvedValue({
+      _max: { updatedAt: null },
+    });
+    portfolioImportBatchAggregateMock.mockResolvedValue({
+      _max: { updatedAt: null },
+    });
+    portfolioTaxImportBatchAggregateMock.mockResolvedValue({
+      _max: { updatedAt: null },
+    });
+    portfolioTaxLotAggregateMock.mockResolvedValue({
+      _max: { updatedAt: null },
+    });
+  });
+
+  it('loads one active user with non-financial admin detail counts', async () => {
+    const { findAdminAccountDetailById } =
+      await import('./accounts-admin-repository');
+
+    const result = await findAdminAccountDetailById('user-1');
+
+    expect(userFindFirstMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          deletedAt: null,
+          id: 'user-1',
+        },
+      }),
+    );
+    expect(portfolioTransactionCountMock).toHaveBeenCalledWith({
+      where: {
+        portfolioAccount: {
+          profileId: 'user-1-profile',
+        },
+      },
+    });
+    expect(result).toMatchObject({
+      authProviders: [{ provider: 'google', type: 'oauth' }],
+      counts: {
+        portfolioAccounts: 3,
+        portfolioImportBatches: 7,
+        portfolioPositions: 4,
+        portfolioTaxImportBatches: 8,
+        portfolioTaxLots: 9,
+        portfolioTransactions: 5,
+        portfolioValuations: 6,
+        sessions: 2,
+      },
+      email: 'owner@example.com',
+      latestPortfolioActivityAt: new Date('2026-01-04T00:00:00.000Z'),
+      latestSessionExpiresAt: new Date('2026-01-05T00:00:00.000Z'),
+      profileCreatedAt: new Date('2026-01-02T03:04:05.000Z'),
+    });
+  });
+
+  it('returns null when the user is deleted or missing', async () => {
+    userFindFirstMock.mockResolvedValue(null);
+    const { findAdminAccountDetailById } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      findAdminAccountDetailById('missing-user'),
+    ).resolves.toBeNull();
+    expect(sessionCountMock).not.toHaveBeenCalled();
   });
 });
 

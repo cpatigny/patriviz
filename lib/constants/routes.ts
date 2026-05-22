@@ -30,6 +30,16 @@ export function getAccountRoute(accountId: string) {
   return `${APP_ROUTES.accounts}/${accountId}`;
 }
 
+/**
+ * Builds the protected admin user-detail route for one persisted user id.
+ *
+ * @param userId Persisted authentication user identifier.
+ * @returns The canonical URL for that admin account detail page.
+ */
+export function getAdminAccountRoute(userId: string) {
+  return `${APP_ROUTES.adminAccounts}/${userId}`;
+}
+
 export const AUTH_QUERY_PARAMS = {
   error: 'error',
 } as const;

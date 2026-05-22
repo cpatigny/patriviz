@@ -64,6 +64,26 @@ export type AdminAccountEntry = {
   status: UserStatus;
 };
 
+export type AdminAccountDetail = AdminAccountEntry & {
+  authProviders: Array<{
+    provider: string;
+    type: string;
+  }>;
+  counts: {
+    portfolioAccounts: number;
+    portfolioImportBatches: number;
+    portfolioPositions: number;
+    portfolioTaxImportBatches: number;
+    portfolioTaxLots: number;
+    portfolioTransactions: number;
+    portfolioValuations: number;
+    sessions: number;
+  };
+  latestPortfolioActivityAt: Date | null;
+  latestSessionExpiresAt: Date | null;
+  profileCreatedAt: Date;
+};
+
 export type AdminAccountPage = {
   adminCount: number;
   currentPage: number;
@@ -206,6 +226,81 @@ export async function listAdminAccounts(): Promise<AdminAccountEntry[]> {
   });
 
   return users.map(mapAdminAccountEntry);
+}
+
+/**
+ * Loads a single active user for the admin detail page with non-financial
+ * operational counts only.
+ *
+ * @param userId Persisted authentication user identifier.
+ * @returns Admin-facing user detail, or null when the user no longer exists.
+ */
+export async function findAdminAccountDetailById(
+  userId: string,
+): Promise<AdminAccountDetail | null> {
+  const user = await prisma.user.findFirst({
+    select: {
+      accounts: {
+        orderBy: [{ provider: 'asc' }, { type: 'asc' }],
+        select: {
+          provider: true,
+          type: true,
+        },
+      },
+      email: true,
+      id: true,
+      name: true,
+      profile: {
+        select: {
+          createdAt: true,
+          id: true,
+          displayName: true,
+          taxCapitalLossCarryforwards: {
+            orderBy: { taxYear: 'asc' },
+            select: {
+              amount: true,
+              notes: true,
+              taxYear: true,
+            },
+          },
+          taxCapitalLossCarryforwardAmount: true,
+          taxCapitalLossCarryforwardTaxYear: true,
+          taxHouseholdStatus: true,
+          taxMarginalIncomeRate: true,
+        },
+      },
+      role: true,
+      status: true,
+    },
+    where: {
+      deletedAt: null,
+      id: userId,
+    },
+  });
+
+  if (!user) {
+    return null;
+  }
+
+  const [counts, latestPortfolioActivityAt, latestSessionExpiresAt] =
+    await Promise.all([
+      getAdminAccountDetailCounts({
+        profileId: user.profile.id,
+        userId: user.id,
+      }),
+      findLatestPortfolioActivityAt(user.profile.id),
+      findLatestSessionExpiresAt(user.id),
+    ]);
+  const entry = mapAdminAccountEntry(user);
+
+  return {
+    ...entry,
+    authProviders: user.accounts,
+    counts,
+    latestPortfolioActivityAt,
+    latestSessionExpiresAt,
+    profileCreatedAt: user.profile.createdAt,
+  };
 }
 
 /**
@@ -586,4 +681,146 @@ function mapAdminAccountEntry(user: AdminAccountRecord): AdminAccountEntry {
     role: user.role,
     status: user.status,
   };
+}
+
+async function getAdminAccountDetailCounts(input: {
+  profileId: string;
+  userId: string;
+}): Promise<AdminAccountDetail['counts']> {
+  const [
+    sessions,
+    portfolioAccounts,
+    portfolioPositions,
+    portfolioTransactions,
+    portfolioValuations,
+    portfolioImportBatches,
+    portfolioTaxImportBatches,
+    portfolioTaxLots,
+  ] = await Promise.all([
+    prisma.session.count({
+      where: { userId: input.userId },
+    }),
+    prisma.portfolioAccount.count({
+      where: { profileId: input.profileId },
+    }),
+    prisma.portfolioPosition.count({
+      where: {
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    }),
+    prisma.portfolioTransaction.count({
+      where: {
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    }),
+    prisma.portfolioValuationSnapshot.count({
+      where: {
+        portfolioPosition: {
+          portfolioAccount: {
+            profileId: input.profileId,
+          },
+        },
+      },
+    }),
+    prisma.portfolioImportBatch.count({
+      where: { profileId: input.profileId },
+    }),
+    prisma.portfolioTaxImportBatch.count({
+      where: { profileId: input.profileId },
+    }),
+    prisma.portfolioTaxLot.count({
+      where: {
+        portfolioAccount: {
+          profileId: input.profileId,
+        },
+      },
+    }),
+  ]);
+
+  return {
+    portfolioAccounts,
+    portfolioImportBatches,
+    portfolioPositions,
+    portfolioTaxImportBatches,
+    portfolioTaxLots,
+    portfolioTransactions,
+    portfolioValuations,
+    sessions,
+  };
+}
+
+async function findLatestPortfolioActivityAt(profileId: string) {
+  const [
+    accounts,
+    positions,
+    transactions,
+    valuations,
+    imports,
+    taxImports,
+    taxLots,
+  ] = await Promise.all([
+    prisma.portfolioAccount.aggregate({
+      _max: { updatedAt: true },
+      where: { profileId },
+    }),
+    prisma.portfolioPosition.aggregate({
+      _max: { updatedAt: true },
+      where: { portfolioAccount: { profileId } },
+    }),
+    prisma.portfolioTransaction.aggregate({
+      _max: { updatedAt: true },
+      where: { portfolioAccount: { profileId } },
+    }),
+    prisma.portfolioValuationSnapshot.aggregate({
+      _max: { updatedAt: true },
+      where: { portfolioPosition: { portfolioAccount: { profileId } } },
+    }),
+    prisma.portfolioImportBatch.aggregate({
+      _max: { updatedAt: true },
+      where: { profileId },
+    }),
+    prisma.portfolioTaxImportBatch.aggregate({
+      _max: { updatedAt: true },
+      where: { profileId },
+    }),
+    prisma.portfolioTaxLot.aggregate({
+      _max: { updatedAt: true },
+      where: { portfolioAccount: { profileId } },
+    }),
+  ]);
+
+  return getLatestDate([
+    accounts._max.updatedAt,
+    positions._max.updatedAt,
+    transactions._max.updatedAt,
+    valuations._max.updatedAt,
+    imports._max.updatedAt,
+    taxImports._max.updatedAt,
+    taxLots._max.updatedAt,
+  ]);
+}
+
+async function findLatestSessionExpiresAt(userId: string) {
+  const sessions = await prisma.session.aggregate({
+    _max: { expires: true },
+    where: { userId },
+  });
+
+  return sessions._max.expires ?? null;
+}
+
+function getLatestDate(dates: Array<Date | null>) {
+  const timestamps = dates
+    .filter((date): date is Date => Boolean(date))
+    .map((date) => date.getTime());
+
+  if (timestamps.length === 0) {
+    return null;
+  }
+
+  return new Date(Math.max(...timestamps));
 }
