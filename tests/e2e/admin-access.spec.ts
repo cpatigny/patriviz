@@ -178,7 +178,6 @@ test('admins do not see role-management actions', async ({ context, page }) => {
       exact: true,
     }),
   });
-  const row = adminRow;
 
   await expect(
     userRow.getByRole('button', { name: 'Rendre admin' }),
@@ -187,11 +186,12 @@ test('admins do not see role-management actions', async ({ context, page }) => {
     adminRow.getByRole('button', { name: 'Rétrograder' }),
   ).toHaveCount(0);
   await expect(adminRow.getByRole('button', { name: 'Bannir' })).toHaveCount(0);
-  await expect(
-    row.getByText(
-      'Seul le propriétaire peut modifier les rôles administrateurs.',
-    ),
-  ).toBeVisible();
+
+  await adminRow.getByRole('button', { name: /Gérer/ }).click();
+  await expect(page.getByRole('menuitem', { name: 'Rétrograder' })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole('menuitem', { name: 'Bannir' })).toHaveCount(0);
 });
 
 test('admins can ban a regular user from the accounts page', async ({

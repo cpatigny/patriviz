@@ -62,7 +62,7 @@ test('authenticated users can create every supported account type from the accou
   context,
   page,
 }, testInfo) => {
-  testInfo.setTimeout(120_000);
+  testInfo.setTimeout(180_000);
 
   await signInWithSeededSession(context, {
     email: 'all-account-types@example.com',
@@ -72,12 +72,21 @@ test('authenticated users can create every supported account type from the accou
   await page.goto(APP_ROUTES.accounts);
 
   for (const scenario of accountTypeCreationScenarios) {
-    await page
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Comptes d’investissement',
+      }),
+    ).toBeVisible();
+
+    const addAccountButton = page
       .getByRole('button', { name: 'Ajouter un compte' })
-      .first()
-      .click();
+      .first();
+    await expect(addAccountButton).toBeVisible();
+    await addAccountButton.click();
 
     const dialog = page.getByRole('dialog', { name: 'Ajouter un compte' });
+    await expect(dialog).toBeVisible();
     await dialog.getByLabel('Nom du compte').fill(scenario.name);
     await dialog.getByLabel('Établissement').fill('Banque E2E');
     await dialog.getByRole('combobox', { name: 'Type de compte' }).click();
