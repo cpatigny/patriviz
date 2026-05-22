@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Activity, Database, ExternalLink, ServerCog } from 'lucide-react';
+import { Activity, Database, ExternalLink, ServerCog, Zap } from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AppPage } from '@/components/app/app-page';
@@ -152,14 +152,12 @@ function HealthEndpointCard() {
 }
 
 function HealthCheckCard({ check }: { check: HealthCheckResult }) {
-  const Icon = check.name === 'database' ? Database : ServerCog;
-
   return (
     <Card className="px-6 py-6">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
-            <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+            {renderHealthCheckIcon(check.name)}
           </span>
           <div className="min-w-0 space-y-2">
             <CardLabel>{getHealthCheckLabel(check.name)}</CardLabel>
@@ -190,7 +188,15 @@ function HealthStatusBadge({ status }: { status: HealthCheckStatus }) {
 }
 
 function getHealthCheckLabel(name: HealthCheckResult['name']) {
-  return name === 'database' ? 'Base de données' : 'Configuration';
+  if (name === 'database') {
+    return 'Base de données';
+  }
+
+  if (name === 'redis') {
+    return 'Redis';
+  }
+
+  return 'Configuration';
 }
 
 function getHealthCheckTitle(check: HealthCheckResult) {
@@ -198,6 +204,10 @@ function getHealthCheckTitle(check: HealthCheckResult) {
     return check.status === 'ok'
       ? 'Connexion disponible'
       : 'Connexion indisponible';
+  }
+
+  if (check.name === 'redis') {
+    return check.status === 'ok' ? 'Cache disponible' : 'Cache indisponible';
   }
 
   return check.status === 'ok'
@@ -212,9 +222,27 @@ function getHealthCheckDescription(check: HealthCheckResult) {
       : 'La base ne répond pas ou la configuration empêche la connexion.';
   }
 
+  if (check.name === 'redis') {
+    return check.status === 'ok'
+      ? 'Redis répond au ping de readiness.'
+      : 'Redis ne répond pas ou REDIS_URL empêche la connexion.';
+  }
+
   return check.status === 'ok'
     ? 'Les variables requises au runtime sont présentes et valides.'
     : 'Une variable serveur requise est manquante ou invalide.';
+}
+
+function renderHealthCheckIcon(name: HealthCheckResult['name']) {
+  if (name === 'database') {
+    return <Database aria-hidden="true" className="h-4.5 w-4.5" />;
+  }
+
+  if (name === 'redis') {
+    return <Zap aria-hidden="true" className="h-4.5 w-4.5" />;
+  }
+
+  return <ServerCog aria-hidden="true" className="h-4.5 w-4.5" />;
 }
 
 function formatHealthTimestamp(timestamp: string) {

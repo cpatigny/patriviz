@@ -48,6 +48,7 @@ describe('AdminOpsPage', () => {
       checks: [
         { name: 'server_env', status: 'ok' },
         { name: 'database', status: 'ok' },
+        { name: 'redis', status: 'ok' },
       ],
       status: 'ok',
       timestamp: '2026-05-18T10:30:00.000Z',
@@ -65,6 +66,10 @@ describe('AdminOpsPage', () => {
     expect(screen.getByText('Patriviz est prêt')).toBeVisible();
     expect(screen.getByText('Variables serveur valides')).toBeVisible();
     expect(screen.getByText('Connexion disponible')).toBeVisible();
+    expect(screen.getByText('Cache disponible')).toBeVisible();
+    expect(
+      screen.getByText('Redis répond au ping de readiness.'),
+    ).toBeVisible();
 
     const links = screen.getAllByRole('link', { name: 'Ouvrir' });
     expect(links[0]).toHaveAttribute('href', '/api/health/live');
