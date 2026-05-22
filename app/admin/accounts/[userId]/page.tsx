@@ -22,16 +22,32 @@ import {
   findAdminAccountDetailById,
   type AdminAccountDetail,
 } from '@/lib/auth/accounts-admin-repository';
+import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import { findSensitiveAuthReadinessByUserId } from '@/lib/auth/sensitive-auth-store';
 import {
+  USER_ROLES,
   USER_ROLE_LABELS,
   USER_STATUS_LABELS,
   USER_STATUSES,
 } from '@/lib/constants/auth';
 import { APP_ROUTES, getAdminAccountExportRoute } from '@/lib/constants/routes';
+import {
+  getAdminUserForceSignOutSensitiveAction,
+  getAdminUserRoleSensitiveAction,
+  getAdminUserStatusSensitiveAction,
+  normalizeSensitiveActionReturnValue,
+} from '@/lib/constants/sensitive-actions';
+
+import { AdminUserForceSignOutForm } from '../admin-user-force-sign-out-form';
+import { AdminUserRoleForm } from '../admin-user-role-form';
+import { AdminUserStatusForm } from '../admin-user-status-form';
 
 type AdminAccountDetailPageProps = {
   params: Promise<{
     userId: string;
+  }>;
+  searchParams?: Promise<{
+    sensitiveAction?: string | string[];
   }>;
 };
 
@@ -48,12 +64,23 @@ export const metadata: Metadata = {
  */
 export default async function AdminAccountDetailPage({
   params,
+  searchParams = Promise.resolve({}),
 }: AdminAccountDetailPageProps) {
-  const [{ userId }, adminUser] = await Promise.all([
-    params,
-    requireAuthenticatedAdminAppUser(),
+  const [{ userId }, { sensitiveAction }, adminUser, currentProfile] =
+    await Promise.all([
+      params,
+      searchParams,
+      requireAuthenticatedAdminAppUser(),
+      requireCurrentProfile(),
+    ]);
+  const [account, sensitiveAuthReadiness] = await Promise.all([
+    findAdminAccountDetailById(userId),
+    findSensitiveAuthReadinessByUserId(currentProfile.userId),
   ]);
-  const account = await findAdminAccountDetailById(userId);
+  const requestedSensitiveAction = normalizeSensitiveActionReturnValue(
+    normalizeSearchParamValue(sensitiveAction),
+  );
+  const sensitiveAuthExpiresAt = sensitiveAuthReadiness?.expiresAt ?? null;
 
   if (!account) {
     notFound();
@@ -85,7 +112,18 @@ export default async function AdminAccountDetailPage({
 
         <div className="grid gap-8">
           <AdminAccountIdentitySection account={account} />
-          <AdminAccountSecuritySection account={account} />
+          <AdminAccountSecuritySection
+            account={account}
+            currentUserId={currentProfile.userId}
+            currentUserRole={adminUser.role}
+            requestedSensitiveAction={requestedSensitiveAction}
+            sensitiveAuthExpiresAt={
+              sensitiveAuthReadiness && sensitiveAuthExpiresAt
+                ? sensitiveAuthExpiresAt.toISOString()
+                : null
+            }
+            sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
+          />
           <AdminAccountDataSummarySection account={account} />
           <AdminAccountPrivacySection account={account} />
         </div>
@@ -130,8 +168,18 @@ function AdminAccountIdentitySection({
 
 function AdminAccountSecuritySection({
   account,
+  currentUserId,
+  currentUserRole,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
 }: {
   account: AdminAccountDetail;
+  currentUserId: string;
+  currentUserRole: AdminAccountDetail['role'];
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
 }) {
   const providerLabel =
     account.authProviders.length > 0
@@ -146,11 +194,14 @@ function AdminAccountSecuritySection({
       title="Accès et sessions"
       description="Vue limitée aux métadonnées nécessaires pour vérifier l’accès, sans exposer de jetons OAuth ou de sessions."
       actions={
-        <Badge variant="surface">
-          <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
-          {account.counts.sessions} session
-          {account.counts.sessions > 1 ? 's' : ''}
-        </Badge>
+        <AdminAccountDetailActions
+          account={account}
+          currentUserId={currentUserId}
+          currentUserRole={currentUserRole}
+          requestedSensitiveAction={requestedSensitiveAction}
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+        />
       }
     >
       <DetailGrid>
@@ -169,6 +220,128 @@ function AdminAccountSecuritySection({
         />
       </DetailGrid>
     </AdminTableCard>
+  );
+}
+
+function AdminAccountDetailActions({
+  account,
+  currentUserId,
+  currentUserRole,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+}: {
+  account: AdminAccountDetail;
+  currentUserId: string;
+  currentUserRole: AdminAccountDetail['role'];
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
+}) {
+  const capabilities = getAdminAccountManagementCapabilities({
+    account,
+    currentUserId,
+    currentUserRole,
+  });
+  const roleSensitiveAction = getAdminUserRoleSensitiveAction(account.id);
+  const statusSensitiveAction = getAdminUserStatusSensitiveAction(account.id);
+  const forceSignOutSensitiveAction = getAdminUserForceSignOutSensitiveAction(
+    account.id,
+  );
+
+  if (!hasAdminAccountManagementCapability(capabilities)) {
+    return (
+      <Badge variant="surface">
+        <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
+        {account.counts.sessions} session
+        {account.counts.sessions > 1 ? 's' : ''}
+      </Badge>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {capabilities.showsRoleAction ? (
+        <AdminUserRoleForm
+          adminCount={account.adminCount}
+          currentRole={account.role}
+          currentUserId={currentUserId}
+          currentUserRole={currentUserRole}
+          sensitiveActionReturnValue={roleSensitiveAction}
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+          shouldAutoOpen={requestedSensitiveAction === roleSensitiveAction}
+          triggerMode="button"
+          userEmail={account.email}
+          userId={account.id}
+        />
+      ) : null}
+      {capabilities.canManageStatus ? (
+        <AdminUserStatusForm
+          currentRole={account.role}
+          currentStatus={account.status}
+          currentUserId={currentUserId}
+          sensitiveActionReturnValue={statusSensitiveAction}
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+          shouldAutoOpen={requestedSensitiveAction === statusSensitiveAction}
+          triggerMode="button"
+          userEmail={account.email}
+          userId={account.id}
+        />
+      ) : null}
+      {capabilities.canForceSignOut ? (
+        <AdminUserForceSignOutForm
+          sensitiveActionReturnValue={forceSignOutSensitiveAction}
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+          shouldAutoOpen={
+            requestedSensitiveAction === forceSignOutSensitiveAction
+          }
+          triggerMode="button"
+          userEmail={account.email}
+          userId={account.id}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+type AdminAccountManagementCapabilities = {
+  canForceSignOut: boolean;
+  canManageStatus: boolean;
+  showsRoleAction: boolean;
+};
+
+function getAdminAccountManagementCapabilities({
+  account,
+  currentUserId,
+  currentUserRole,
+}: {
+  account: AdminAccountDetail;
+  currentUserId: string;
+  currentUserRole: AdminAccountDetail['role'];
+}): AdminAccountManagementCapabilities {
+  const isCurrentUser = account.id === currentUserId;
+  const isOwnerTarget = account.role === USER_ROLES.owner;
+  const isOwnerViewer = currentUserRole === USER_ROLES.owner;
+  const canManageStatus = account.role === USER_ROLES.user;
+
+  return {
+    canForceSignOut:
+      !isCurrentUser && !isOwnerTarget && (canManageStatus || isOwnerViewer),
+    canManageStatus,
+    showsRoleAction: isOwnerViewer && !isOwnerTarget && !isCurrentUser,
+  };
+}
+
+function hasAdminAccountManagementCapability(
+  capabilities: AdminAccountManagementCapabilities,
+) {
+  return (
+    capabilities.showsRoleAction ||
+    capabilities.canForceSignOut ||
+    capabilities.canManageStatus
   );
 }
 
@@ -320,4 +493,8 @@ function formatDateTime(value: Date) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(value);
+}
+
+function normalizeSearchParamValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
 }

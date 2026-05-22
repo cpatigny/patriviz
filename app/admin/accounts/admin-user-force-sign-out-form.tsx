@@ -10,6 +10,7 @@ import {
   useSensitiveConfirmationText,
 } from '@/components/security/sensitive-confirmation';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
+import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialogCancelButton,
   AlertDialogDescription,
@@ -35,10 +36,12 @@ const INITIAL_FORCE_SIGN_OUT_ADMIN_USER_STATE: ForceSignOutAdminUserState = {
 };
 
 type AdminUserForceSignOutFormProps = {
+  className?: string | undefined;
   sensitiveAuthExpiresAt?: string | null | undefined;
   sensitiveAuthReady: boolean;
   sensitiveActionReturnValue?: string | undefined;
   shouldAutoOpen?: boolean | undefined;
+  triggerMode?: 'button' | 'menu-item' | undefined;
   userEmail: string | null;
   userId: string;
 };
@@ -50,10 +53,12 @@ type AdminUserForceSignOutFormProps = {
  * @returns Menu item trigger plus guarded confirmation dialog.
  */
 export function AdminUserForceSignOutForm({
+  className,
   sensitiveAuthExpiresAt = null,
   sensitiveAuthReady,
   sensitiveActionReturnValue,
   shouldAutoOpen = false,
+  triggerMode = 'menu-item',
   userEmail,
   userId,
 }: AdminUserForceSignOutFormProps) {
@@ -109,15 +114,11 @@ export function AdminUserForceSignOutForm({
           .
         </>
       }
-      trigger={
-        <RowActionsMenuItem
-          className="w-full"
-          onClick={() => setRequestedOpen(true)}
-          icon={<LogOut aria-hidden="true" className="h-4 w-4" />}
-        >
-          Déconnecter
-        </RowActionsMenuItem>
-      }
+      trigger={renderForceSignOutTrigger({
+        className,
+        onOpen: () => setRequestedOpen(true),
+        triggerMode,
+      })}
     >
       <AlertDialogHeader>
         <AlertDialogTitle className="text-lg font-semibold text-white">
@@ -163,5 +164,38 @@ export function AdminUserForceSignOutForm({
         </AlertDialogFooter>
       </form>
     </SensitiveActionDialog>
+  );
+}
+
+function renderForceSignOutTrigger({
+  className,
+  onOpen,
+  triggerMode,
+}: {
+  className?: string | undefined;
+  onOpen: () => void;
+  triggerMode: 'button' | 'menu-item';
+}) {
+  const icon = <LogOut aria-hidden="true" className="h-4 w-4" />;
+
+  if (triggerMode === 'button') {
+    return (
+      <ActionButton
+        className={className}
+        onClick={onOpen}
+        type="button"
+        variant="surface"
+        size="compact"
+        iconStart={icon}
+      >
+        Déconnecter
+      </ActionButton>
+    );
+  }
+
+  return (
+    <RowActionsMenuItem className="w-full" onClick={onOpen} icon={icon}>
+      Déconnecter
+    </RowActionsMenuItem>
   );
 }

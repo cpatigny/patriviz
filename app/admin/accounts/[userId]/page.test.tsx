@@ -3,8 +3,11 @@ import { render, screen } from '@testing-library/react';
 import type React from 'react';
 
 const requireAuthenticatedAdminAppUserMock = jest.fn<() => Promise<unknown>>();
+const requireCurrentProfileMock = jest.fn<() => Promise<unknown>>();
 const findAdminAccountDetailByIdMock =
   jest.fn<(userId: string) => Promise<unknown>>();
+const findSensitiveAuthReadinessByUserIdMock =
+  jest.fn<() => Promise<{ expiresAt: Date; verifiedAt: Date } | null>>();
 const notFoundMock = jest.fn<() => never>();
 
 jest.mock('next/navigation', () => ({
@@ -64,8 +67,34 @@ jest.mock('@/lib/auth/app-shell-runtime', () => ({
   requireAuthenticatedAdminAppUser: requireAuthenticatedAdminAppUserMock,
 }));
 
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+}));
+
 jest.mock('@/lib/auth/accounts-admin-repository', () => ({
   findAdminAccountDetailById: findAdminAccountDetailByIdMock,
+}));
+
+jest.mock('../admin-user-role-form', () => ({
+  AdminUserRoleForm: ({ userId }: { userId: string }) => (
+    <button type="button">Modifier le rôle {userId}</button>
+  ),
+}));
+
+jest.mock('../admin-user-status-form', () => ({
+  AdminUserStatusForm: ({ userId }: { userId: string }) => (
+    <button type="button">Modifier le statut {userId}</button>
+  ),
+}));
+
+jest.mock('../admin-user-force-sign-out-form', () => ({
+  AdminUserForceSignOutForm: ({ userId }: { userId: string }) => (
+    <button type="button">Déconnecter {userId}</button>
+  ),
 }));
 
 describe('AdminAccountDetailPage', () => {
@@ -76,8 +105,18 @@ describe('AdminAccountDetailPage', () => {
     });
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'admin@example.com',
+      role: 'OWNER',
+    });
+    requireCurrentProfileMock.mockResolvedValue({
+      profile: { id: 'admin-profile' },
+      userId: 'admin-user',
+    });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
     });
     findAdminAccountDetailByIdMock.mockResolvedValue({
+      adminCount: 1,
       authProviders: [{ provider: 'google', type: 'oauth' }],
       counts: {
         portfolioAccounts: 2,
@@ -132,6 +171,15 @@ describe('AdminAccountDetailPage', () => {
     expect(
       screen.getByRole('link', { name: /Exporter les données/u }),
     ).toHaveAttribute('href', '/admin/accounts/user-1/export');
+    expect(
+      screen.getByRole('button', { name: 'Modifier le rôle user-1' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Modifier le statut user-1' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Déconnecter user-1' }),
+    ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Retour aux utilisateurs/u }),
     ).toHaveAttribute('href', '/admin/accounts');

@@ -202,6 +202,7 @@ describe('findAdminAccountDetailById', () => {
         createdAt: new Date('2026-01-02T03:04:05.000Z'),
       },
     });
+    userCountMock.mockResolvedValue(1);
     sessionCountMock.mockResolvedValue(2);
     portfolioAccountCountMock.mockResolvedValue(3);
     portfolioPositionCountMock.mockResolvedValue(4);
@@ -258,6 +259,7 @@ describe('findAdminAccountDetailById', () => {
       },
     });
     expect(result).toMatchObject({
+      adminCount: 1,
       authProviders: [{ provider: 'google', type: 'oauth' }],
       counts: {
         portfolioAccounts: 3,

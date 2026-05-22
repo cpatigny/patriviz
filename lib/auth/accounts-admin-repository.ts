@@ -65,6 +65,7 @@ export type AdminAccountEntry = {
 };
 
 export type AdminAccountDetail = AdminAccountEntry & {
+  adminCount: number;
   authProviders: Array<{
     provider: string;
     type: string;
@@ -282,25 +283,40 @@ export async function findAdminAccountDetailById(
     return null;
   }
 
-  const [counts, latestPortfolioActivityAt, latestSessionExpiresAt] =
-    await Promise.all([
-      getAdminAccountDetailCounts({
-        profileId: user.profile.id,
-        userId: user.id,
-      }),
-      findLatestPortfolioActivityAt(user.profile.id),
-      findLatestSessionExpiresAt(user.id),
-    ]);
+  const [
+    adminCount,
+    counts,
+    latestPortfolioActivityAt,
+    latestSessionExpiresAt,
+  ] = await Promise.all([
+    getActiveAdminCount(),
+    getAdminAccountDetailCounts({
+      profileId: user.profile.id,
+      userId: user.id,
+    }),
+    findLatestPortfolioActivityAt(user.profile.id),
+    findLatestSessionExpiresAt(user.id),
+  ]);
   const entry = mapAdminAccountEntry(user);
 
   return {
     ...entry,
+    adminCount,
     authProviders: user.accounts,
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
     profileCreatedAt: user.profile.createdAt,
   };
+}
+
+function getActiveAdminCount() {
+  return prisma.user.count({
+    where: {
+      deletedAt: null,
+      role: { in: [USER_ROLES.admin, USER_ROLES.owner] },
+    },
+  });
 }
 
 /**
