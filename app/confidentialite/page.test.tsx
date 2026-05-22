@@ -10,6 +10,9 @@ describe('PrivacyPolicyPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Politique de confidentialité' }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Retour à l’accueil' }),
+    ).toHaveAttribute('href', '/');
     expect(screen.getByText('Responsable et contact')).toBeVisible();
     expect(screen.getByText(/hello@patriviz\.com/u)).toBeVisible();
     expect(screen.getByText('Analytics et cookies')).toBeVisible();

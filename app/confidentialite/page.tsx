@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { ActionLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -86,12 +87,24 @@ export default function PrivacyPolicyPage() {
     <main className="min-h-screen bg-background text-white">
       <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
         <header className="border-b border-border pb-8">
-          <Link
+          <ActionLink
             href={APP_ROUTES.home}
-            className="transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+            variant="subtle"
+            size="compact"
+            iconStart={
+              <ArrowLeft
+                aria-hidden="true"
+                className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
+              />
+            }
           >
+            Retour à l’accueil
+          </ActionLink>
+
+          <div className="mt-6">
             <PatrivizLogo />
-          </Link>
+          </div>
+
           <CardLabel className="mt-6">Confidentialité</CardLabel>
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Politique de confidentialité
