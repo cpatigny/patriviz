@@ -54,6 +54,7 @@ type AdminUserStatusFormProps = {
   helperDisplay?: 'inline' | 'tooltip';
   sensitiveAuthExpiresAt?: string | null | undefined;
   sensitiveAuthReady: boolean;
+  sensitiveActionReturnPath?: string | undefined;
   sensitiveActionReturnValue?: string | undefined;
   shouldAutoOpen?: boolean | undefined;
   triggerMode?: 'button' | 'menu-item' | undefined;
@@ -75,6 +76,7 @@ export function AdminUserStatusForm({
   helperDisplay = 'inline',
   sensitiveAuthExpiresAt = null,
   sensitiveAuthReady,
+  sensitiveActionReturnPath,
   sensitiveActionReturnValue,
   shouldAutoOpen = false,
   triggerMode = 'button',
@@ -140,6 +142,7 @@ export function AdminUserStatusForm({
           verifiedExpiresAt={sensitiveAuthExpiresAt}
           onVerificationExpired={handleVerificationExpired}
           reauthAction={requestAdminUserManagementReauthAction}
+          reauthReturnPath={sensitiveActionReturnPath}
           reauthReturnValue={reauthReturnValue}
           reauthDescription={
             <>

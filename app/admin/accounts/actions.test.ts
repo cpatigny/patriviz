@@ -16,6 +16,10 @@ const forceSignOutAdminAccountMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
   >();
+const deleteAdminAccountMock =
+  jest.fn<
+    (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
+  >();
 const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
     (userId: string) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
@@ -23,7 +27,21 @@ const findSensitiveAuthReadinessByUserIdMock =
 const consumeSensitiveAuthByUserIdMock =
   jest.fn<(userId: string) => Promise<boolean>>();
 const revalidatePathMock = jest.fn<(path: string) => void>();
-const signInMock = jest.fn<() => Promise<never>>();
+const redirectMock = jest.fn((path: string): never => {
+  throw new Error(`NEXT_REDIRECT:${path}`);
+});
+const cookieSetMock = jest.fn();
+const cookiesMock = jest.fn(async () => ({
+  set: cookieSetMock,
+}));
+const signInMock =
+  jest.fn<
+    (
+      provider: string,
+      options: Record<string, unknown>,
+      authorizationParams: Record<string, string>,
+    ) => Promise<never>
+  >();
 const getServerEnvMock = jest.fn(() => ({
   ADMIN_EMAIL: 'owner@example.com',
   AUTH_SECRET: 'test-secret',
@@ -31,6 +49,14 @@ const getServerEnvMock = jest.fn(() => ({
 
 jest.mock('next/cache', () => ({
   revalidatePath: revalidatePathMock,
+}));
+
+jest.mock('next/navigation', () => ({
+  redirect: redirectMock,
+}));
+
+jest.mock('next/headers', () => ({
+  cookies: cookiesMock,
 }));
 
 jest.mock('@/auth', () => ({
@@ -46,6 +72,13 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 }));
 
 jest.mock('@/lib/auth/accounts-admin-repository', () => ({
+  DELETE_ADMIN_ACCOUNT_ERRORS: {
+    confirmationMismatch: 'CONFIRMATION_MISMATCH',
+    forbidden: 'FORBIDDEN',
+    notFound: 'NOT_FOUND',
+    protectedUser: 'PROTECTED_USER',
+    selfDeletion: 'SELF_DELETION',
+  },
   FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS: {
     confirmationMismatch: 'CONFIRMATION_MISMATCH',
     forbidden: 'FORBIDDEN',
@@ -66,6 +99,7 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
     protectedUser: 'PROTECTED_USER',
     selfBan: 'SELF_BAN',
   },
+  deleteAdminAccount: deleteAdminAccountMock,
   forceSignOutAdminAccount: forceSignOutAdminAccountMock,
   updateAdminAccountRole: updateAdminAccountRoleMock,
   updateAdminAccountStatus: updateAdminAccountStatusMock,
@@ -91,6 +125,7 @@ describe('updateAdminUserRoleAction', () => {
     updateAdminAccountRoleMock.mockResolvedValue({ ok: true });
     updateAdminAccountStatusMock.mockResolvedValue({ ok: true });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
+    deleteAdminAccountMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
       verifiedAt: new Date(),
@@ -261,6 +296,7 @@ describe('updateAdminUserStatusAction', () => {
     requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
     updateAdminAccountStatusMock.mockResolvedValue({ ok: true });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
+    deleteAdminAccountMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
       verifiedAt: new Date(),
@@ -337,6 +373,7 @@ describe('forceSignOutAdminUserAction', () => {
     });
     requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
+    deleteAdminAccountMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
       verifiedAt: new Date(),
@@ -383,5 +420,158 @@ describe('forceSignOutAdminUserAction', () => {
     });
     expect(forceSignOutAdminAccountMock).not.toHaveBeenCalled();
     expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteAdminUserAction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+      role: USER_ROLES.owner,
+    });
+    requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
+    deleteAdminAccountMock.mockResolvedValue({ ok: true });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
+    });
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('deletes a target user after checking admin access and sensitive auth', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    formData.set('userId', 'target-user');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).rejects.toThrow('NEXT_REDIRECT:/admin/accounts');
+
+    expect(deleteAdminAccountMock).toHaveBeenCalledWith({
+      confirmation: 'SUPPRIMER',
+      currentUserId: 'current-user',
+      currentUserRole: USER_ROLES.owner,
+      ownerEmail: 'owner@example.com',
+      userId: 'target-user',
+    });
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith(
+      'current-user',
+    );
+    expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
+  });
+
+  it('keeps the requested admin detail return path through reauthentication', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+      role: USER_ROLES.owner,
+    });
+    signInMock.mockImplementation(async () => undefined as never);
+    const formData = new FormData();
+    formData.set('sensitiveAction', 'admin-user-delete:target-user');
+    formData.set('returnTo', '/admin/accounts/target-user');
+    const { requestAdminUserManagementReauthAction } =
+      await import('./actions');
+
+    await requestAdminUserManagementReauthAction(formData);
+
+    const redirectTo = signInMock.mock.calls[0]?.[1]?.redirectTo;
+    const callbackUrl = new URL(`http://localhost${redirectTo}`);
+
+    expect(callbackUrl.searchParams.get('sensitiveAction')).toBe(
+      'admin-user-delete:target-user',
+    );
+    expect(callbackUrl.searchParams.get('returnTo')).toBe(
+      '/admin/accounts/target-user',
+    );
+  });
+
+  it('requires recent sensitive auth before deleting a user', async () => {
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    formData.set('userId', 'target-user');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Confirmez d’abord votre identité avec Google avant cette action.',
+      status: 'error',
+    });
+    expect(deleteAdminAccountMock).not.toHaveBeenCalled();
+    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid deletion payloads before writing', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'La demande de suppression est invalide.',
+      status: 'error',
+    });
+    expect(deleteAdminAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a dedicated error for protected users', async () => {
+    deleteAdminAccountMock.mockResolvedValue({
+      code: 'PROTECTED_USER',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    formData.set('userId', 'target-admin');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Ce compte administrateur doit être rétrogradé avant de pouvoir être supprimé.',
+      status: 'error',
+    });
+  });
+
+  it('returns a dedicated error when a non-owner admin deletes a user', async () => {
+    deleteAdminAccountMock.mockResolvedValue({
+      code: 'FORBIDDEN',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    formData.set('userId', 'target-user');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Seul le propriétaire peut supprimer un compte utilisateur.',
+      status: 'error',
+    });
+  });
+
+  it('returns a dedicated error when deleting yourself', async () => {
+    deleteAdminAccountMock.mockResolvedValue({
+      code: 'SELF_DELETION',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+    formData.set('userId', 'current-user');
+    const { deleteAdminUserAction } = await import('./actions');
+
+    await expect(
+      deleteAdminUserAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'Vous ne pouvez pas supprimer votre propre compte depuis l’administration.',
+      status: 'error',
+    });
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   getAdminUserForceSignOutSensitiveAction,
+  getAdminUserDeletionSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
   normalizeSensitiveActionReturnValue,
@@ -19,6 +20,9 @@ describe('sensitive action return constants', () => {
     expect(getAdminUserForceSignOutSensitiveAction('user-1')).toBe(
       'admin-user-sign-out:user-1',
     );
+    expect(getAdminUserDeletionSensitiveAction('user-1')).toBe(
+      'admin-user-delete:user-1',
+    );
     expect(SETTINGS_ACCOUNT_DELETION_SENSITIVE_ACTION).toBe(
       'settings:delete-account',
     );
@@ -34,5 +38,8 @@ describe('sensitive action return constants', () => {
     expect(
       normalizeSensitiveActionReturnValue('admin-user-sign-out:user-1'),
     ).toBe('admin-user-sign-out:user-1');
+    expect(
+      normalizeSensitiveActionReturnValue('admin-user-delete:user-1'),
+    ).toBe('admin-user-delete:user-1');
   });
 });

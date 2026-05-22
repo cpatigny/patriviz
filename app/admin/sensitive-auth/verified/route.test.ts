@@ -76,6 +76,62 @@ describe('admin sensitive-auth callback route', () => {
     );
   });
 
+  it('redirects back to the requested admin detail page after valid reauthentication', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({});
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      userId: 'user-1',
+    });
+    markSensitiveAuthCompletedByUserIdMock.mockResolvedValue(true);
+    const { GET } = await import('./route');
+    const challenge = createAdminSensitiveReauthChallenge({
+      secret: 'test-secret',
+      token: 'challenge-token',
+      userId: 'user-1',
+    });
+
+    const response = await GET(
+      createRequest({
+        cookieChallenge: challenge,
+        queryToken: 'challenge-token',
+        returnTo: '/admin/accounts/user-2',
+        sensitiveAction: 'admin-user-delete:user-2',
+      }),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost/admin/accounts/user-2?sensitiveAction=admin-user-delete%3Auser-2',
+    );
+  });
+
+  it('ignores unsafe return paths', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({});
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      userId: 'user-1',
+    });
+    markSensitiveAuthCompletedByUserIdMock.mockResolvedValue(true);
+    const { GET } = await import('./route');
+    const challenge = createAdminSensitiveReauthChallenge({
+      secret: 'test-secret',
+      token: 'challenge-token',
+      userId: 'user-1',
+    });
+
+    const response = await GET(
+      createRequest({
+        cookieChallenge: challenge,
+        queryToken: 'challenge-token',
+        returnTo: 'https://evil.test/admin/accounts/user-2',
+        sensitiveAction: 'admin-user-delete:user-2',
+      }),
+    );
+
+    expect(response.headers.get('location')).toBe(
+      'http://localhost/admin/accounts?sensitiveAction=admin-user-delete%3Auser-2',
+    );
+  });
+
   it('does not preserve the dialog marker when the challenge is invalid', async () => {
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({});
     requireCurrentProfileMock.mockResolvedValue({
@@ -102,6 +158,7 @@ describe('admin sensitive-auth callback route', () => {
 function createRequest(input: {
   cookieChallenge: string | null;
   queryToken: string | null;
+  returnTo?: string | null | undefined;
   sensitiveAction?: string | null | undefined;
 }) {
   const url = new URL('http://localhost/admin/sensitive-auth/verified');
@@ -112,6 +169,10 @@ function createRequest(input: {
 
   if (input.sensitiveAction) {
     url.searchParams.set('sensitiveAction', input.sensitiveAction);
+  }
+
+  if (input.returnTo) {
+    url.searchParams.set('returnTo', input.returnTo);
   }
 
   return {

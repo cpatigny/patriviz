@@ -18,6 +18,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
+  SENSITIVE_ACTION_RETURN_TO_PARAM,
 } from '@/lib/constants/sensitive-actions';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
@@ -32,12 +33,18 @@ import { createRateLimitResponse } from '@/lib/rate-limit/responses';
  * cleared.
  */
 export async function GET(request: NextRequest) {
-  const redirectUrl = new URL(APP_ROUTES.adminAccounts, request.url);
   const token = request.nextUrl.searchParams.get(
     ADMIN_SENSITIVE_REAUTH_TOKEN_PARAM,
   );
   const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
     request.nextUrl.searchParams.get(SENSITIVE_ACTION_QUERY_PARAM),
+  );
+  const sensitiveActionReturnPath = normalizeAdminSensitiveActionReturnPath(
+    request.nextUrl.searchParams.get(SENSITIVE_ACTION_RETURN_TO_PARAM),
+  );
+  const redirectUrl = new URL(
+    sensitiveActionReturnPath ?? APP_ROUTES.adminAccounts,
+    request.url,
   );
   const challenge = request.cookies.get(
     ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE,
@@ -84,4 +91,23 @@ export async function GET(request: NextRequest) {
   });
 
   return response;
+}
+
+function normalizeAdminSensitiveActionReturnPath(value: string | null) {
+  if (!value) {
+    return null;
+  }
+
+  const trimmedValue = value.trim();
+
+  if (
+    !trimmedValue ||
+    !trimmedValue.startsWith(`${APP_ROUTES.adminAccounts}/`) ||
+    trimmedValue.startsWith('//') ||
+    trimmedValue.includes('://')
+  ) {
+    return null;
+  }
+
+  return trimmedValue;
 }

@@ -6,6 +6,11 @@
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
+import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
+import {
+  ACCOUNT_DELETION_CONFIRMATION_TEXT,
+  isAccountDeletionConfirmationValid,
+} from '@/lib/auth/account-deletion-policy';
 import {
   ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
   USER_ROLES,
@@ -34,6 +39,14 @@ export const FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS = {
   forbidden: 'FORBIDDEN',
   notFound: 'NOT_FOUND',
   selfSignOut: 'SELF_SIGN_OUT',
+} as const;
+
+export const DELETE_ADMIN_ACCOUNT_ERRORS = {
+  confirmationMismatch: 'CONFIRMATION_MISMATCH',
+  forbidden: 'FORBIDDEN',
+  notFound: 'NOT_FOUND',
+  protectedUser: 'PROTECTED_USER',
+  selfDeletion: 'SELF_DELETION',
 } as const;
 
 type AdminAccountRecord = {
@@ -120,6 +133,14 @@ export type ForceSignOutAdminAccountInput = {
   confirmation: string;
   currentUserId: string;
   currentUserRole: UserRole;
+  userId: string;
+};
+
+export type DeleteAdminAccountInput = {
+  confirmation: string;
+  currentUserId: string;
+  currentUserRole: UserRole;
+  ownerEmail?: string | null;
   userId: string;
 };
 
@@ -571,6 +592,98 @@ export async function forceSignOutAdminAccount(
 
     return { ok: true };
   });
+}
+
+/**
+ * Deletes a regular user's account from the admin detail surface while keeping
+ * privileged accounts protected from accidental destructive operations.
+ *
+ * @param input Current admin id, target user id, and destructive confirmation.
+ * @returns Success or a stable rejection code for user-facing actions.
+ */
+export async function deleteAdminAccount(
+  input: DeleteAdminAccountInput,
+): Promise<
+  | { ok: true }
+  | {
+      code:
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.forbidden
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.notFound
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion;
+      ok: false;
+    }
+> {
+  if (input.currentUserRole !== USER_ROLES.owner) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.forbidden,
+      ok: false,
+    };
+  }
+
+  const targetUser = await prisma.user.findFirst({
+    where: {
+      deletedAt: null,
+      id: input.userId,
+    },
+    select: {
+      email: true,
+      id: true,
+      profileId: true,
+      role: true,
+    },
+  });
+
+  if (!targetUser) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
+      ok: false,
+    };
+  }
+
+  if (
+    input.confirmation !== ACCOUNT_DELETION_CONFIRMATION_TEXT ||
+    !isAccountDeletionConfirmationValid(input.confirmation)
+  ) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch,
+      ok: false,
+    };
+  }
+
+  if (targetUser.id === input.currentUserId) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
+      ok: false,
+    };
+  }
+
+  if (
+    targetUser.role === USER_ROLES.admin ||
+    targetUser.role === USER_ROLES.owner ||
+    isOwnerEmail(targetUser.email, input.ownerEmail)
+  ) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
+      ok: false,
+    };
+  }
+
+  const deletionResult = await deleteUserAccount({
+    email: targetUser.email ?? '',
+    profileId: targetUser.profileId,
+    userId: targetUser.id,
+  });
+
+  if (!deletionResult.ok) {
+    return {
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
+      ok: false,
+    };
+  }
+
+  return { ok: true };
 }
 
 function getAdminStatusPolicyRejection({

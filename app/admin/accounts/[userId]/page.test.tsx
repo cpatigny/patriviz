@@ -97,6 +97,12 @@ jest.mock('../admin-user-force-sign-out-form', () => ({
   ),
 }));
 
+jest.mock('../admin-user-delete-form', () => ({
+  AdminUserDeleteForm: ({ userId }: { userId: string }) => (
+    <button type="button">Supprimer le compte {userId}</button>
+  ),
+}));
+
 describe('AdminAccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -179,6 +185,9 @@ describe('AdminAccountDetailPage', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Déconnecter user-1' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Supprimer le compte user-1' }),
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Retour aux utilisateurs/u }),

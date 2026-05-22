@@ -9,6 +9,14 @@ const userUpdateMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const sessionCountMock = jest.fn<(input: unknown) => Promise<number>>();
 const sessionAggregateMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const sessionDeleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const deleteUserAccountMock =
+  jest.fn<
+    (input: {
+      email: string;
+      profileId: string;
+      userId: string;
+    }) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>
+  >();
 const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioAccountAggregateMock =
@@ -93,6 +101,10 @@ jest.mock('@/lib/prisma', () => ({
       count: portfolioTaxLotCountMock,
     },
   },
+}));
+
+jest.mock('@/lib/auth/account-deletion-repository', () => ({
+  deleteUserAccount: deleteUserAccountMock,
 }));
 
 describe('listAdminAccountPage', () => {
@@ -705,6 +717,155 @@ describe('forceSignOutAdminAccount', () => {
       ok: false,
     });
     expect(sessionDeleteManyMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteAdminAccount', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    deleteUserAccountMock.mockResolvedValue({ ok: true });
+  });
+
+  it('deletes a regular user through the shared account deletion repository', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      profileId: 'profile-2',
+      role: USER_ROLES.user,
+    });
+    const { deleteAdminAccount } = await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'SUPPRIMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.owner,
+        ownerEmail: 'owner@example.com',
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(deleteUserAccountMock).toHaveBeenCalledWith({
+      email: 'viewer@example.com',
+      profileId: 'profile-2',
+      userId: 'user-2',
+    });
+  });
+
+  it('rejects deletion from non-owner admins before loading the target user', async () => {
+    const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'SUPPRIMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.admin,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.forbidden,
+      ok: false,
+    });
+    expect(userFindFirstMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects deleting the current admin account', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'admin@example.com',
+      id: 'admin-user',
+      profileId: 'profile-admin',
+      role: USER_ROLES.admin,
+    });
+    const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'SUPPRIMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.owner,
+        userId: 'admin-user',
+      }),
+    ).resolves.toEqual({
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
+      ok: false,
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects deleting privileged accounts before demotion', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'other-admin@example.com',
+      id: 'other-admin',
+      profileId: 'profile-admin',
+      role: USER_ROLES.admin,
+    });
+    const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'SUPPRIMER',
+        currentUserId: 'owner-user',
+        currentUserRole: USER_ROLES.owner,
+        userId: 'other-admin',
+      }),
+    ).resolves.toEqual({
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
+      ok: false,
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects deleting the configured owner account even if its role is stale', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'owner-user',
+      profileId: 'profile-owner',
+      role: USER_ROLES.user,
+    });
+    const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'SUPPRIMER',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.owner,
+        ownerEmail: 'OWNER@example.com',
+        userId: 'owner-user',
+      }),
+    ).resolves.toEqual({
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
+      ok: false,
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects deletion when confirmation is not exact', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      profileId: 'profile-2',
+      role: USER_ROLES.user,
+    });
+    const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      deleteAdminAccount({
+        confirmation: 'supprimer',
+        currentUserId: 'admin-user',
+        currentUserRole: USER_ROLES.owner,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch,
+      ok: false,
+    });
+    expect(deleteUserAccountMock).not.toHaveBeenCalled();
   });
 });
 

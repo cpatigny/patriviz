@@ -20,7 +20,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { SENSITIVE_ACTION_QUERY_PARAM } from '@/lib/constants/sensitive-actions';
+import {
+  SENSITIVE_ACTION_QUERY_PARAM,
+  SENSITIVE_ACTION_RETURN_TO_PARAM,
+} from '@/lib/constants/sensitive-actions';
 
 type SensitiveActionDialogProps = {
   children: ReactNode;
@@ -30,6 +33,7 @@ type SensitiveActionDialogProps = {
   reauthAction: (formData: FormData) => Promise<void>;
   reauthButtonLabel?: string | undefined;
   reauthDescription: ReactNode;
+  reauthReturnPath?: string | undefined;
   reauthReturnValue?: string | undefined;
   reauthTitle?: string | undefined;
   onVerificationExpired?: (() => void) | undefined;
@@ -52,6 +56,7 @@ export function SensitiveActionDialog({
   reauthAction,
   reauthButtonLabel = 'Vérifier avec Google',
   reauthDescription,
+  reauthReturnPath,
   reauthReturnValue,
   reauthTitle = 'Vérification requise',
   onVerificationExpired,
@@ -140,6 +145,13 @@ export function SensitiveActionDialog({
                   type="hidden"
                   name={SENSITIVE_ACTION_QUERY_PARAM}
                   value={reauthReturnValue}
+                />
+              ) : null}
+              {reauthReturnPath ? (
+                <input
+                  type="hidden"
+                  name={SENSITIVE_ACTION_RETURN_TO_PARAM}
+                  value={reauthReturnPath}
                 />
               ) : null}
 

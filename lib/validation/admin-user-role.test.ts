@@ -3,7 +3,9 @@ import { describe, expect, it } from '@jest/globals';
 import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
 import {
+  DELETE_ADMIN_USER_ERRORS,
   FORCE_SIGN_OUT_ADMIN_USER_ERRORS,
+  parseDeleteAdminUserFormData,
   parseForceSignOutAdminUserFormData,
   parseUpdateAdminUserRoleFormData,
   parseUpdateAdminUserStatusFormData,
@@ -106,6 +108,42 @@ describe('parseForceSignOutAdminUserFormData', () => {
 
     expect(parseForceSignOutAdminUserFormData(formData)).toEqual({
       code: FORCE_SIGN_OUT_ADMIN_USER_ERRORS.invalidConfirmation,
+      ok: false,
+    });
+  });
+});
+
+describe('parseDeleteAdminUserFormData', () => {
+  it('returns a normalized account deletion payload', () => {
+    const formData = new FormData();
+    formData.set('confirmation', ' SUPPRIMER ');
+    formData.set('userId', ' user-1 ');
+
+    expect(parseDeleteAdminUserFormData(formData)).toEqual({
+      data: {
+        confirmation: 'SUPPRIMER',
+        userId: 'user-1',
+      },
+      ok: true,
+    });
+  });
+
+  it('rejects missing target users', () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'SUPPRIMER');
+
+    expect(parseDeleteAdminUserFormData(formData)).toEqual({
+      code: DELETE_ADMIN_USER_ERRORS.invalidUserId,
+      ok: false,
+    });
+  });
+
+  it('rejects missing confirmation text', () => {
+    const formData = new FormData();
+    formData.set('userId', 'user-1');
+
+    expect(parseDeleteAdminUserFormData(formData)).toEqual({
+      code: DELETE_ADMIN_USER_ERRORS.invalidConfirmation,
       ok: false,
     });
   });

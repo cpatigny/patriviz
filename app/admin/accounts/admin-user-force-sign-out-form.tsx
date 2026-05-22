@@ -39,6 +39,7 @@ type AdminUserForceSignOutFormProps = {
   className?: string | undefined;
   sensitiveAuthExpiresAt?: string | null | undefined;
   sensitiveAuthReady: boolean;
+  sensitiveActionReturnPath?: string | undefined;
   sensitiveActionReturnValue?: string | undefined;
   shouldAutoOpen?: boolean | undefined;
   triggerMode?: 'button' | 'menu-item' | undefined;
@@ -56,6 +57,7 @@ export function AdminUserForceSignOutForm({
   className,
   sensitiveAuthExpiresAt = null,
   sensitiveAuthReady,
+  sensitiveActionReturnPath,
   sensitiveActionReturnValue,
   shouldAutoOpen = false,
   triggerMode = 'menu-item',
@@ -106,6 +108,7 @@ export function AdminUserForceSignOutForm({
       verifiedExpiresAt={sensitiveAuthExpiresAt}
       onVerificationExpired={handleVerificationExpired}
       reauthAction={requestAdminUserManagementReauthAction}
+      reauthReturnPath={sensitiveActionReturnPath}
       reauthReturnValue={reauthReturnValue}
       reauthDescription={
         <>

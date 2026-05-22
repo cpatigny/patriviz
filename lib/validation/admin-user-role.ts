@@ -22,6 +22,11 @@ export const FORCE_SIGN_OUT_ADMIN_USER_ERRORS = {
   invalidUserId: 'INVALID_USER_ID',
 } as const;
 
+export const DELETE_ADMIN_USER_ERRORS = {
+  invalidConfirmation: 'INVALID_CONFIRMATION',
+  invalidUserId: 'INVALID_USER_ID',
+} as const;
+
 export type UpdateAdminUserRolePayload = {
   confirmation: string;
   role: UserRole;
@@ -38,6 +43,8 @@ export type ForceSignOutAdminUserPayload = {
   confirmation: string;
   userId: string;
 };
+
+export type DeleteAdminUserPayload = ForceSignOutAdminUserPayload;
 
 /**
  * Parses the role-management form submitted from the admin accounts page.
@@ -166,6 +173,46 @@ export function parseForceSignOutAdminUserFormData(formData: FormData):
   if (!confirmation) {
     return {
       code: FORCE_SIGN_OUT_ADMIN_USER_ERRORS.invalidConfirmation,
+      ok: false,
+    };
+  }
+
+  return {
+    data: {
+      confirmation,
+      userId,
+    },
+    ok: true,
+  };
+}
+
+/**
+ * Parses the admin account-deletion form submitted from the user detail page.
+ *
+ * @param formData Raw browser form payload.
+ * @returns Validated target user id and confirmation, or a stable error code.
+ */
+export function parseDeleteAdminUserFormData(formData: FormData):
+  | { data: DeleteAdminUserPayload; ok: true }
+  | {
+      code:
+        | typeof DELETE_ADMIN_USER_ERRORS.invalidConfirmation
+        | typeof DELETE_ADMIN_USER_ERRORS.invalidUserId;
+      ok: false;
+    } {
+  const userId = parseRequiredFormString(formData.get('userId'));
+  const confirmation = parseRequiredFormString(formData.get('confirmation'));
+
+  if (!userId) {
+    return {
+      code: DELETE_ADMIN_USER_ERRORS.invalidUserId,
+      ok: false,
+    };
+  }
+
+  if (!confirmation) {
+    return {
+      code: DELETE_ADMIN_USER_ERRORS.invalidConfirmation,
       ok: false,
     };
   }

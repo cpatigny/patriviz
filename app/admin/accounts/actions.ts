@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { randomUUID } from 'node:crypto';
 
 import { signIn } from '@/auth';
@@ -12,9 +13,11 @@ import {
   createAdminSensitiveReauthChallenge,
 } from '@/lib/auth/admin-sensitive-reauth-challenge';
 import {
+  DELETE_ADMIN_ACCOUNT_ERRORS,
   FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS,
   UPDATE_ADMIN_ACCOUNT_ROLE_ERRORS,
   UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS,
+  deleteAdminAccount,
   forceSignOutAdminAccount,
   updateAdminAccountStatus,
   updateAdminAccountRole,
@@ -31,10 +34,12 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
+  SENSITIVE_ACTION_RETURN_TO_PARAM,
 } from '@/lib/constants/sensitive-actions';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import {
+  parseDeleteAdminUserFormData,
   parseForceSignOutAdminUserFormData,
   parseUpdateAdminUserRoleFormData,
   parseUpdateAdminUserStatusFormData,
@@ -47,6 +52,7 @@ export type UpdateAdminUserRoleState = {
 
 export type UpdateAdminUserStatusState = UpdateAdminUserRoleState;
 export type ForceSignOutAdminUserState = UpdateAdminUserRoleState;
+export type DeleteAdminUserState = UpdateAdminUserRoleState;
 
 /**
  * Starts a fresh Google authentication flow before sensitive admin actions.
@@ -72,6 +78,9 @@ export async function requestAdminUserManagementReauthAction(
   const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
     formData.get(SENSITIVE_ACTION_QUERY_PARAM),
   );
+  const sensitiveActionReturnPath = normalizeAdminSensitiveActionReturnPath(
+    formData.get(SENSITIVE_ACTION_RETURN_TO_PARAM),
+  );
   const challenge = createAdminSensitiveReauthChallenge({
     secret: getServerEnv().AUTH_SECRET,
     token,
@@ -92,6 +101,13 @@ export async function requestAdminUserManagementReauthAction(
     );
   }
 
+  if (sensitiveActionReturnPath) {
+    callbackUrl.searchParams.set(
+      SENSITIVE_ACTION_RETURN_TO_PARAM,
+      sensitiveActionReturnPath,
+    );
+  }
+
   cookieStore.set(ADMIN_SENSITIVE_REAUTH_CHALLENGE_COOKIE, challenge, {
     httpOnly: true,
     maxAge: Math.floor(ACCOUNT_DELETION_REAUTH_WINDOW_MS / 1000),
@@ -108,6 +124,27 @@ export async function requestAdminUserManagementReauthAction(
       prompt: 'login',
     },
   );
+}
+
+function normalizeAdminSensitiveActionReturnPath(
+  value: FormDataEntryValue | null,
+) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const trimmedValue = value.trim();
+
+  if (
+    !trimmedValue ||
+    !trimmedValue.startsWith(`${APP_ROUTES.adminAccounts}/`) ||
+    trimmedValue.startsWith('//') ||
+    trimmedValue.includes('://')
+  ) {
+    return null;
+  }
+
+  return trimmedValue;
 }
 
 /**
@@ -313,6 +350,69 @@ export async function forceSignOutAdminUserAction(
   };
 }
 
+/**
+ * Permanently deletes a regular user account from the admin user-detail page.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns Error form state when deletion cannot proceed.
+ */
+export async function deleteAdminUserAction(
+  _previousState: DeleteAdminUserState,
+  formData: FormData,
+): Promise<DeleteAdminUserState> {
+  const user = await requireAuthenticatedAdminAppUser();
+  const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'deleteAdminUserAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
+  const parsedFormData = parseDeleteAdminUserFormData(formData);
+
+  if (!parsedFormData.ok) {
+    return {
+      message: 'La demande de suppression est invalide.',
+      status: 'error',
+    };
+  }
+
+  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
+    currentProfile.userId,
+  );
+
+  if (!sensitiveAuthResult.ok) {
+    return sensitiveAuthResult.state;
+  }
+
+  const result = await deleteAdminAccount({
+    confirmation: parsedFormData.data.confirmation,
+    currentUserId: currentProfile.userId,
+    currentUserRole: user.role,
+    ownerEmail: getServerEnv().ADMIN_EMAIL ?? null,
+    userId: parsedFormData.data.userId,
+  });
+
+  if (!result.ok) {
+    return {
+      message: getDeleteAdminUserErrorMessage(result.code),
+      status: 'error',
+    };
+  }
+
+  revalidatePath(APP_ROUTES.adminAccounts);
+  redirect(APP_ROUTES.adminAccounts);
+}
+
 async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
   | { ok: true }
   | {
@@ -398,6 +498,33 @@ function getUpdateAdminUserStatusErrorMessage(
 
   if (code === UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.protectedUser) {
     return 'Ce compte administrateur doit être rétrogradé avant de pouvoir être banni.';
+  }
+
+  return 'Utilisateur introuvable ou déjà supprimé.';
+}
+
+function getDeleteAdminUserErrorMessage(
+  code:
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.forbidden
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.notFound
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
+) {
+  if (code === DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch) {
+    return 'Saisissez SUPPRIMER pour confirmer la suppression.';
+  }
+
+  if (code === DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion) {
+    return 'Vous ne pouvez pas supprimer votre propre compte depuis l’administration.';
+  }
+
+  if (code === DELETE_ADMIN_ACCOUNT_ERRORS.forbidden) {
+    return 'Seul le propriétaire peut supprimer un compte utilisateur.';
+  }
+
+  if (code === DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser) {
+    return 'Ce compte administrateur doit être rétrogradé avant de pouvoir être supprimé.';
   }
 
   return 'Utilisateur introuvable ou déjà supprimé.';

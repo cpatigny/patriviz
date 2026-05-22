@@ -3,6 +3,7 @@
  */
 
 export const SENSITIVE_ACTION_QUERY_PARAM = 'sensitiveAction';
+export const SENSITIVE_ACTION_RETURN_TO_PARAM = 'returnTo';
 
 export const SETTINGS_ACCOUNT_DELETION_SENSITIVE_ACTION =
   'settings:delete-account';
@@ -38,6 +39,16 @@ export function getAdminUserStatusSensitiveAction(userId: string) {
  */
 export function getAdminUserForceSignOutSensitiveAction(userId: string) {
   return `admin-user-sign-out:${userId}`;
+}
+
+/**
+ * Builds the UI return marker for one admin account-deletion dialog.
+ *
+ * @param userId Persisted user id targeted by the deletion action.
+ * @returns Stable query value used only to reopen the matching dialog.
+ */
+export function getAdminUserDeletionSensitiveAction(userId: string) {
+  return `admin-user-delete:${userId}`;
 }
 
 /**

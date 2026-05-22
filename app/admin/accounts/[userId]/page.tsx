@@ -30,14 +30,20 @@ import {
   USER_STATUS_LABELS,
   USER_STATUSES,
 } from '@/lib/constants/auth';
-import { APP_ROUTES, getAdminAccountExportRoute } from '@/lib/constants/routes';
 import {
+  APP_ROUTES,
+  getAdminAccountExportRoute,
+  getAdminAccountRoute,
+} from '@/lib/constants/routes';
+import {
+  getAdminUserDeletionSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
   normalizeSensitiveActionReturnValue,
 } from '@/lib/constants/sensitive-actions';
 
+import { AdminUserDeleteForm } from '../admin-user-delete-form';
 import { AdminUserForceSignOutForm } from '../admin-user-force-sign-out-form';
 import { AdminUserRoleForm } from '../admin-user-role-form';
 import { AdminUserStatusForm } from '../admin-user-status-form';
@@ -137,7 +143,18 @@ export default async function AdminAccountDetailPage({
             sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
           />
           <AdminAccountDataSummarySection account={account} />
-          <AdminAccountPrivacySection account={account} />
+          <AdminAccountPrivacySection
+            account={account}
+            currentUserId={currentProfile.userId}
+            currentUserRole={adminUser.role}
+            requestedSensitiveAction={requestedSensitiveAction}
+            sensitiveAuthExpiresAt={
+              sensitiveAuthReadiness && sensitiveAuthExpiresAt
+                ? sensitiveAuthExpiresAt.toISOString()
+                : null
+            }
+            sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
+          />
         </div>
       </AppPage>
     </AppShell>
@@ -257,6 +274,7 @@ function AdminAccountPermissionsSection({
     currentUserRole,
   });
   const roleSensitiveAction = getAdminUserRoleSensitiveAction(account.id);
+  const adminAccountRoute = getAdminAccountRoute(account.id);
 
   return (
     <AdminTableCard
@@ -271,6 +289,7 @@ function AdminAccountPermissionsSection({
             currentUserId={currentUserId}
             currentUserRole={currentUserRole}
             sensitiveActionReturnValue={roleSensitiveAction}
+            sensitiveActionReturnPath={adminAccountRoute}
             sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
             sensitiveAuthReady={sensitiveAuthReady}
             shouldAutoOpen={requestedSensitiveAction === roleSensitiveAction}
@@ -323,6 +342,7 @@ function AdminAccountAccessActions({
   const forceSignOutSensitiveAction = getAdminUserForceSignOutSensitiveAction(
     account.id,
   );
+  const adminAccountRoute = getAdminAccountRoute(account.id);
 
   if (!capabilities.canManageStatus && !capabilities.canForceSignOut) {
     return (
@@ -342,6 +362,7 @@ function AdminAccountAccessActions({
           currentStatus={account.status}
           currentUserId={currentUserId}
           sensitiveActionReturnValue={statusSensitiveAction}
+          sensitiveActionReturnPath={adminAccountRoute}
           sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
           sensitiveAuthReady={sensitiveAuthReady}
           shouldAutoOpen={requestedSensitiveAction === statusSensitiveAction}
@@ -353,6 +374,7 @@ function AdminAccountAccessActions({
       {capabilities.canForceSignOut ? (
         <AdminUserForceSignOutForm
           sensitiveActionReturnValue={forceSignOutSensitiveAction}
+          sensitiveActionReturnPath={adminAccountRoute}
           sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
           sensitiveAuthReady={sensitiveAuthReady}
           shouldAutoOpen={
@@ -368,6 +390,7 @@ function AdminAccountAccessActions({
 }
 
 type AdminAccountManagementCapabilities = {
+  canDeleteAccount: boolean;
   canForceSignOut: boolean;
   canManageStatus: boolean;
   showsRoleAction: boolean;
@@ -388,6 +411,7 @@ function getAdminAccountManagementCapabilities({
   const canManageStatus = account.role === USER_ROLES.user;
 
   return {
+    canDeleteAccount: account.role === USER_ROLES.user && !isCurrentUser,
     canForceSignOut:
       !isCurrentUser && !isOwnerTarget && (canManageStatus || isOwnerViewer),
     canManageStatus,
@@ -453,31 +477,67 @@ function AdminAccountDataSummarySection({
 
 function AdminAccountPrivacySection({
   account,
+  currentUserId,
+  currentUserRole,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
 }: {
   account: AdminAccountDetail;
+  currentUserId: string;
+  currentUserRole: AdminAccountDetail['role'];
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
 }) {
+  const capabilities = getAdminAccountManagementCapabilities({
+    account,
+    currentUserId,
+    currentUserRole,
+  });
+  const deletionSensitiveAction = getAdminUserDeletionSensitiveAction(
+    account.id,
+  );
+  const adminAccountRoute = getAdminAccountRoute(account.id);
+
   return (
     <AdminTableCard
       eyebrow="RGPD"
       title="Opérations de confidentialité"
       description="Utilisez ces informations uniquement après vérification de l’identité du demandeur et conservez une trace minimale de la demande traitée."
       actions={
-        <ActionLink
-          href={getAdminAccountExportRoute(account.id)}
-          download
-          variant="surface"
-          size="compact"
-          iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-        >
-          Exporter les données
-        </ActionLink>
+        <div className="flex flex-wrap items-center gap-2">
+          <ActionLink
+            href={getAdminAccountExportRoute(account.id)}
+            download
+            variant="surface"
+            size="compact"
+            iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
+          >
+            Exporter les données
+          </ActionLink>
+          {capabilities.canDeleteAccount ? (
+            <AdminUserDeleteForm
+              sensitiveActionReturnValue={deletionSensitiveAction}
+              sensitiveActionReturnPath={adminAccountRoute}
+              sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+              sensitiveAuthReady={sensitiveAuthReady}
+              shouldAutoOpen={
+                requestedSensitiveAction === deletionSensitiveAction
+              }
+              userEmail={account.email}
+              userId={account.id}
+            />
+          ) : null}
+        </div>
       }
     >
       <div className="rounded-[1.5rem] border border-border bg-card px-6 py-5">
-        <CardTitle size="default">Suppression à venir</CardTitle>
+        <CardTitle size="default">Suppression de compte</CardTitle>
         <CardDescription className="mt-2 max-w-2xl">
-          La suppression admin sera ajoutée ici avec authentification renforcée,
-          confirmation forte et limites de débit dédiées.
+          {capabilities.canDeleteAccount
+            ? 'La suppression admin retire les données patrimoniales, les imports, les sessions et les comptes OAuth, puis anonymise le compte et le profil.'
+            : 'La suppression admin est disponible uniquement pour les comptes utilisateur non administrateurs et ne peut pas cibler votre propre compte.'}
         </CardDescription>
       </div>
     </AdminTableCard>
