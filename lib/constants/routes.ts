@@ -40,6 +40,16 @@ export function getAdminAccountRoute(userId: string) {
   return `${APP_ROUTES.adminAccounts}/${userId}`;
 }
 
+/**
+ * Builds the protected admin data-export route for one persisted user id.
+ *
+ * @param userId Persisted authentication user identifier.
+ * @returns The canonical URL for that admin account export endpoint.
+ */
+export function getAdminAccountExportRoute(userId: string) {
+  return `${getAdminAccountRoute(userId)}/export`;
+}
+
 export const AUTH_QUERY_PARAMS = {
   error: 'error',
 } as const;

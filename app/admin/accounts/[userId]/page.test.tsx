@@ -130,6 +130,9 @@ describe('AdminAccountDetailPage', () => {
       screen.getByText(/Cette page ne montre pas les montants/u),
     ).toBeVisible();
     expect(
+      screen.getByRole('link', { name: /Exporter les données/u }),
+    ).toHaveAttribute('href', '/admin/accounts/user-1/export');
+    expect(
       screen.getByRole('link', { name: /Retour aux utilisateurs/u }),
     ).toHaveAttribute('href', '/admin/accounts');
   });

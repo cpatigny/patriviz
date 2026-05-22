@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
   Database,
+  Download,
   KeyRound,
   ShieldCheck,
   UserRound,
@@ -16,7 +17,6 @@ import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
-import { CardLabel } from '@/components/ui/card-label';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import {
   findAdminAccountDetailById,
@@ -27,7 +27,7 @@ import {
   USER_STATUS_LABELS,
   USER_STATUSES,
 } from '@/lib/constants/auth';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import { APP_ROUTES, getAdminAccountExportRoute } from '@/lib/constants/routes';
 
 type AdminAccountDetailPageProps = {
   params: Promise<{
@@ -87,7 +87,7 @@ export default async function AdminAccountDetailPage({
           <AdminAccountIdentitySection account={account} />
           <AdminAccountSecuritySection account={account} />
           <AdminAccountDataSummarySection account={account} />
-          <AdminAccountPrivacySection />
+          <AdminAccountPrivacySection account={account} />
         </div>
       </AppPage>
     </AppShell>
@@ -228,19 +228,33 @@ function AdminAccountDataSummarySection({
   );
 }
 
-function AdminAccountPrivacySection() {
+function AdminAccountPrivacySection({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
   return (
     <AdminTableCard
       eyebrow="RGPD"
       title="Opérations de confidentialité"
       description="Utilisez ces informations uniquement après vérification de l’identité du demandeur et conservez une trace minimale de la demande traitée."
+      actions={
+        <ActionLink
+          href={getAdminAccountExportRoute(account.id)}
+          download
+          variant="surface"
+          size="compact"
+          iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
+        >
+          Exporter les données
+        </ActionLink>
+      }
     >
       <div className="rounded-[1.5rem] border border-border bg-card px-6 py-5">
-        <CardTitle size="default">Actions à venir</CardTitle>
+        <CardTitle size="default">Suppression à venir</CardTitle>
         <CardDescription className="mt-2 max-w-2xl">
-          L’export admin et la suppression admin seront ajoutés ici avec
-          authentification renforcée, confirmation forte et limites de débit
-          dédiées.
+          La suppression admin sera ajoutée ici avec authentification renforcée,
+          confirmation forte et limites de débit dédiées.
         </CardDescription>
       </div>
     </AdminTableCard>
