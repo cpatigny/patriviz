@@ -20,6 +20,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Framework or tooling configuration that legitimately loads environment files at runtime (for example Next.js, Prisma, or Playwright test setup) is allowed, but do not add ad hoc secret-reading code in application modules or scripts unless explicitly required.
 - Never print, request, or expose API keys, tokens, passwords, or secret values.
 - When adding or changing environment variables, update the relevant setup documentation and any CI workflow that needs those variables for build, test, or E2E execution.
+- Every new route handler or endpoint must apply an explicit rate-limit policy unless it is intentionally exempted. Exemptions must be rare, documented in code, and limited to cases such as liveness/readiness health checks.
 
 ## Data and Migrations
 
