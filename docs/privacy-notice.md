@@ -44,11 +44,11 @@ include raw portfolio payloads, account labels, transaction descriptions,
 emails, names, imported CSV contents, OAuth tokens, session tokens, or exact
 financial values.
 
-Health endpoints expose only service readiness:
+Health endpoints expose only service status:
 
 - `/api/health/live` confirms that the application process can serve requests.
-- `/api/health/ready` checks server runtime configuration and database
-  reachability.
+- `/api/health/ready` checks server runtime configuration, database
+  reachability, and Redis reachability.
 
 Health responses must not expose secrets, connection strings, user data, row
 counts, portfolio values, or database error details.
@@ -80,8 +80,8 @@ processors, consent management may become required before activation.
 
 Production logs should be retained only for the shortest operational period
 needed to investigate incidents, abuse, deployment regressions, and security
-events. Access to production logs, backups, and databases must be restricted to
-operators who need it.
+events. Access to production logs, Redis, backups, and databases must be
+restricted to operators who need it.
 
 Portfolio data should be retained for the lifetime of the user account, then
 deleted or anonymized when the account is deleted unless a legal obligation or
@@ -89,6 +89,11 @@ backup retention constraint applies. Operational logs should use a short
 retention period proportionate to security and incident diagnosis needs, within
 the retention limits configured in the hosting and operational tools used for
 production.
+
+Operator-only diagnostics scripts may display email addresses or stable profile
+and account identifiers when they are deliberately run against a selected test
+profile. Their output should be treated as operational data and redacted before
+being shared outside controlled operator environments.
 
 If a third-party logging or error-tracking provider is introduced later, review
 its data processing agreement, hosting region, retention settings, redaction
@@ -100,6 +105,8 @@ Before broader production use, define an operator workflow for:
 
 - exporting the data associated with one profile when legally required;
 - deleting or anonymizing one profile and its dependent portfolio records;
+- documenting the date, request type, status, and response date of privacy
+  requests without storing unnecessary personal details;
 - restoring data from backups without exposing it to unnecessary environments.
 
 Privacy rights requests may cover access, rectification, deletion, objection,

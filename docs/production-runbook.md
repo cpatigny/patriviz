@@ -1,8 +1,9 @@
 # Production Runbook
 
-Patriviz is a private financial dashboard. Treat production data as sensitive:
-limit access, keep backups tested, and avoid ad hoc data changes outside
-reviewed migrations or repository/service code.
+Patriviz is a financial dashboard with public entry pages and authenticated
+portfolio-management features. Treat production data as sensitive: limit
+access, keep backups tested, and avoid ad hoc data changes outside reviewed
+migrations or repository/service code.
 
 ## Required Environment
 
@@ -12,11 +13,15 @@ Server runtime validation requires these variables:
 - `AUTH_SECRET`: Auth.js secret generated with strong randomness.
 - `AUTH_GOOGLE_ID`: Google OAuth client id.
 - `AUTH_GOOGLE_SECRET`: Google OAuth client secret.
+- `REDIS_URL`: production Redis connection string used for rate limiting,
+  caching, and temporary sensitive-action verification.
 
 Optional server variables:
 
 - `AUTH_URL`: canonical production app URL when the deployment platform does
   not infer it correctly.
+- `CRON_SECRET`: bearer token required by the scheduled cleanup endpoint. Treat
+  it as required when the Vercel Cron job is enabled.
 - `ADMIN_EMAIL`: one-time bootstrap admin email. Leave unset after the first
   owner has signed in and been persisted unless a deliberate bootstrap path is
   still needed.
@@ -27,6 +32,8 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 ## Deployment Prerequisites
 
 - Use a production Postgres database separate from local, test, and preview
+  databases.
+- Use a production Redis instance separate from local, test, and preview Redis
   databases.
 - Configure Google OAuth redirect URIs for the exact production origin,
   including `/api/auth/callback/google`.
@@ -74,7 +81,8 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 Run these checks after deployment:
 
 - Confirm `/api/health/live` returns `200` and `/api/health/ready` returns
-  `200` after migrations and environment configuration are complete.
+  `200` after migrations, Redis configuration, and environment configuration
+  are complete.
 - Open `/` signed out and confirm Google sign-in is available.
 - Sign in with an allowlisted Google account.
 - Confirm `/dashboard`, `/accounts`, and `/settings` render without server
@@ -101,8 +109,8 @@ Health probes are available for deployment platforms and external monitors:
 - `/api/health/live`: process liveness only. It should stay cheap and should
   not touch the database or external services.
 - `/api/health/ready`: readiness for traffic. It validates server runtime
-  configuration and confirms the database responds to a minimal query. A failed
-  check returns `503`.
+  configuration, confirms the database responds to a minimal query, and checks
+  Redis connectivity. A failed check returns `503`.
 
 Configure the deployment platform or uptime monitor to alert on:
 
@@ -110,6 +118,8 @@ Configure the deployment platform or uptime monitor to alert on:
 - repeated structured `error` logs for dashboard, account, auth, import, or
   health events;
 - elevated 5xx rates, failed migrations, or database connection failures;
+- Redis connection failures, because production rate limiting fails closed for
+  protected traffic when Redis is unavailable;
 - unusual bursts of denied sign-in attempts.
 
 No analytics, advertising trackers, heatmaps, or session replay are enabled.
@@ -126,3 +136,11 @@ replay, email, or notification provider.
 Before broader production use, define the operator process for data export,
 profile deletion or anonymization, backup retention, and third-party processor
 review.
+
+## Production Diagnostics Scripts
+
+Performance smoke and EXPLAIN scripts can print email addresses and stable
+profile or account identifiers because they target one operator-selected test
+profile. Use them only from controlled operator environments, preferably with a
+dedicated production test account or preview data. Do not paste their raw output
+into public issues, support threads, or shared logs without redaction.

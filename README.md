@@ -211,6 +211,11 @@ pages, then prints status, median/min/max response time, and HTML size. Use
 `--runs=5`, `--accounts=5`, `--warn-ms=3000`, or `--warn-kib=300` to tune the
 check locally or on a Vercel preview deployment.
 
+These performance scripts are operator diagnostics. They can print the selected
+email address and stable profile/account identifiers, so run them only from
+controlled environments and redact raw output before sharing it outside the
+project operators.
+
 For staging or CI-style gates, use the strict wrapper so performance warnings
 fail the command:
 
