@@ -7,7 +7,7 @@ processes financial portfolio data, authentication data, and operational
 diagnostics needed to keep the service secure and reliable.
 
 The data controller is the operator of the Patriviz service. Privacy requests
-can be sent to `hello@patriviz.com`.
+can be sent to `support@patriviz.com`.
 
 ## Legal Bases
 

@@ -1,0 +1,33 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import SupportPage from './page';
+
+jest.mock('./support-email-copy-button', () => ({
+  SupportEmailCopyButton: ({ email }: { email: string }) => (
+    <button type="button">Copier {email}</button>
+  ),
+}));
+
+describe('SupportPage', () => {
+  it('renders the support contact and safe email guidance', () => {
+    render(<SupportPage />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Contacter Patriviz' }),
+    ).toBeVisible();
+    expect(screen.getByText('support@patriviz.com')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Copier support@patriviz.com' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Écrire au support' }),
+    ).toHaveAttribute(
+      'href',
+      'mailto:support@patriviz.com?subject=Demande%20support%20Patriviz',
+    );
+    expect(screen.getByText('Confidentialité et RGPD')).toBeVisible();
+    expect(screen.getByText(/N’envoyez pas de mots de passe/u)).toBeVisible();
+    expect(screen.getByText(/codes de connexion/u)).toBeVisible();
+  });
+});

@@ -6,7 +6,7 @@ import { USER_ROLES } from '@/lib/constants/auth';
 import { AppUserMenu } from './app-user-menu';
 
 describe('AppUserMenu', () => {
-  it('shows the owner role label for owner users', async () => {
+  it('shows the owner role label and support link for owner users', async () => {
     render(
       <AppUserMenu
         isAdmin
@@ -23,5 +23,9 @@ describe('AppUserMenu', () => {
 
     expect(screen.getByText('Propriétaire')).toBeInTheDocument();
     expect(screen.queryByText('Administrateur')).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Support' })).toHaveAttribute(
+      'href',
+      '/support',
+    );
   });
 });

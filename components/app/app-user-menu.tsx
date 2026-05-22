@@ -1,7 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ChevronDown, Settings, ShieldCheck, UserRound } from 'lucide-react';
+import {
+  ChevronDown,
+  MessageCircleQuestionMark,
+  Settings,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +86,10 @@ export function AppUserMenu({
           <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
             <Settings aria-hidden="true" className="h-4 w-4" />
             <span>{APP_SHELL_COPY.settings}</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href={APP_ROUTES.support} />}>
+            <MessageCircleQuestionMark aria-hidden="true" className="h-4 w-4" />
+            <span>Support</span>
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />

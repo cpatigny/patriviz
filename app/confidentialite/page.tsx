@@ -17,7 +17,7 @@ const privacySections = [
   {
     body: [
       'Le responsable du traitement est l’exploitant du service Patriviz.',
-      'Pour toute demande relative aux données personnelles, les utilisateurs peuvent contacter : hello@patriviz.com.',
+      'Pour toute demande relative aux données personnelles, les utilisateurs peuvent contacter : support@patriviz.com.',
     ],
     label: 'Gouvernance',
     title: 'Responsable et contact',
