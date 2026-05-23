@@ -42,6 +42,10 @@ describe('HomePage', () => {
         /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,
       ),
     ).toBeVisible();
+    expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Patrimoine suivi')).toBeNull();
+    expect(screen.queryByText('Comptes actifs')).toBeNull();
     expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
       'href',
       '/suivi-patrimoine-manuel',

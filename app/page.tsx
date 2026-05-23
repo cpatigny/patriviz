@@ -72,9 +72,9 @@ const previewAccounts = [
 ] as const;
 
 const previewMetrics = [
-  { label: 'Patrimoine suivi', value: '1,84 M€' },
+  { label: 'Valeur totale', value: '1,84 M€' },
   { label: 'Plus-value latente', value: '+186 k€' },
-  { label: 'Comptes actifs', value: '8' },
+  { label: 'Liquidités', value: '74 k€' },
 ] as const;
 
 const workflowSteps = [
@@ -341,7 +341,7 @@ function PreviewMetricCards({ compact = false }: { compact?: boolean }) {
           key={metric.label}
           className={
             compact
-              ? `${metric.label === 'Comptes actifs' ? 'hidden min-[31.25rem]:block' : ''} min-w-0 rounded-2xl border border-border bg-background/55 px-3 py-3`
+              ? `${metric.label === 'Liquidités' ? 'hidden min-[31.25rem]:block' : ''} min-w-0 rounded-2xl border border-border bg-background/55 px-3 py-3`
               : 'rounded-2xl border border-border bg-background/55 px-4 py-4'
           }
         >
