@@ -23,11 +23,11 @@ export const metadata: Metadata = {
     canonical: '/',
   },
   description:
-    'Suivez votre patrimoine, vos comptes, vos valorisations et vos indicateurs dans un tableau de bord clair, sans connexion bancaire.',
+    'Suivez votre patrimoine manuellement avec un tableau de bord clair, sans connexion bancaire ni agrégation automatique.',
   openGraph: {
     title: 'Patriviz',
     description:
-      'Le tableau de bord patrimonial pour suivre vos comptes sans tableur ni connexion bancaire.',
+      'Le tableau de bord patrimonial manuel pour suivre vos comptes sans connexion bancaire ni agrégation automatique.',
     url: '/',
     siteName: 'Patriviz',
     locale: 'fr_FR',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Patriviz',
     description:
-      'Le tableau de bord patrimonial pour suivre vos comptes sans tableur ni connexion bancaire.',
+      'Le tableau de bord patrimonial manuel pour suivre vos comptes sans connexion bancaire ni agrégation automatique.',
   },
   robots: {
     index: true,

@@ -30,19 +30,19 @@ type HomePageProps = {
 const productPillars = [
   {
     description:
-      'Ajoutez vos comptes, positions et valorisations, puis retrouvez une vue consolidée sans donner accès à votre banque.',
+      'Ajoutez vos comptes, placements et valorisations renseignées, puis retrouvez une vue consolidée sans connecter vos comptes financiers.',
     icon: WalletCards,
     title: 'Vos données réunies proprement',
   },
   {
     description:
-      'Patriviz transforme vos saisies en répartition, performance, historique et indicateurs utiles pour suivre vos décisions.',
+      'Patriviz transforme vos saisies en répartition, performance, historique et chiffres clés pour suivre vos décisions.',
     icon: ChartNoAxesCombined,
     title: 'Les calculs faits pour vous',
   },
   {
     description:
-      'Gardez la main sur ce que vous renseignez, corrigez vos données quand vous voulez et visualisez immédiatement l’impact.',
+      'Gardez la main sur ce que vous renseignez, sans connexion bancaire, récupération automatique ni accès externe à vos comptes.',
     icon: ShieldCheck,
     title: 'Un suivi que vous contrôlez',
   },
@@ -79,14 +79,45 @@ const previewMetrics = [
 
 const workflowSteps = [
   'Créez vos enveloppes: PEA, CTO, assurance-vie ou crypto.',
-  'Ajoutez les valorisations et opérations que vous voulez suivre.',
-  'Visualisez allocation, performance et fiscalité dans un tableau de bord unique.',
+  'Ajoutez les valeurs et mouvements que vous voulez suivre.',
+  'Visualisez répartition, performance et fiscalité dans un tableau de bord unique.',
 ] as const;
 
 const offerHighlights = [
   'Commencez sans carte bancaire',
-  'Aucune connexion à votre banque ou courtier',
+  'Aucune connexion à votre banque, courtier ou assurance-vie',
   'Une offre payante seulement pour les usages avancés',
+] as const;
+
+const useCaseLinks = [
+  {
+    description:
+      'Comprendre comment Patriviz rassemble comptes, placements et valorisations dans une vue patrimoniale consolidée.',
+    href: APP_ROUTES.wealthTracking,
+    label: 'Vue d’ensemble',
+    title: 'Suivi de patrimoine',
+  },
+  {
+    description:
+      'Découvrir une approche basée sur la saisie contrôlée, les imports CSV et aucune récupération automatique.',
+    href: APP_ROUTES.manualWealthTracking,
+    label: 'Méthode',
+    title: 'Suivi de patrimoine manuel',
+  },
+  {
+    description:
+      'Voir pourquoi Patriviz ne connecte pas vos banques, courtiers ou assurances-vie.',
+    href: APP_ROUTES.noBankConnectionWealthTracking,
+    label: 'Confidentialité',
+    title: 'Sans connexion bancaire',
+  },
+  {
+    description:
+      'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
+    href: APP_ROUTES.excelAlternativeWealthTracking,
+    label: 'Organisation',
+    title: 'Alternative à Excel',
+  },
 ] as const;
 
 /**
@@ -101,6 +132,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     <main className="min-h-screen overflow-x-hidden bg-background text-white">
       <HeroSection showAccessDenied={showAccessDenied} />
       <ProductPillarsSection />
+      <UseCasesSection />
       <WorkflowSection />
       <OfferSection />
     </main>
@@ -139,6 +171,14 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
                   Offre
                 </a>
               </li>
+              <li>
+                <Link
+                  href={APP_ROUTES.manualWealthTracking}
+                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                >
+                  Suivi manuel
+                </Link>
+              </li>
             </ul>
           </nav>
         </header>
@@ -150,7 +190,7 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
               size="pill"
               className="max-w-full justify-center border-white/12 px-3 text-center text-[0.68rem] leading-5 tracking-[0.08em] sm:justify-start sm:px-4 sm:text-xs sm:tracking-[0.14em]"
             >
-              Suivi patrimonial sans connexion bancaire
+              Suivi patrimonial manuel
             </Badge>
             <h1
               id="landing-title"
@@ -159,12 +199,12 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
               Patriviz
             </h1>
             <p className="mt-5 text-pretty text-xl font-medium leading-8 text-white sm:text-3xl sm:leading-9">
-              Le tableau de bord patrimonial pour suivre vos comptes sans
-              tableur ni connexion bancaire.
+              Suivez votre patrimoine en toute confidentialité, sans connecter
+              vos comptes.
             </p>
             <p className="mt-4 text-pretty text-lg leading-8 text-zinc-300">
-              Rassemblez vos valorisations, allocations et indicateurs fiscaux
-              dans une vue privée, claire et maîtrisée.
+              Rassemblez vos valeurs, répartitions et estimations fiscales dans
+              une vue privée, claire et maîtrisée, sans agrégation automatique.
             </p>
 
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
@@ -187,7 +227,8 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
             ) : null}
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-              {LOGIN_COPY.consent} Aucune connexion bancaire n’est requise.
+              {LOGIN_COPY.consent} Patriviz ne connecte pas vos comptes
+              bancaires, courtiers ou assurances-vie.
             </p>
           </div>
 
@@ -429,6 +470,49 @@ function ProductPillarsSection() {
   );
 }
 
+function UseCasesSection() {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
+        <div className="max-w-2xl">
+          <CardLabel>Cas d’usage</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+            Explorez les principaux usages de Patriviz
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
+            Découvrez comment Patriviz vous aide à suivre votre patrimoine
+            manuellement, sans connexion bancaire, avec une approche plus
+            structurée qu’un tableur.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {useCaseLinks.map(({ description, href, label, title }) => (
+            <Link
+              key={href}
+              href={href}
+              className="group rounded-[1.5rem] border border-border bg-card px-6 py-6 transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+            >
+              <CardLabel>{label}</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                {title}
+              </CardTitle>
+              <CardDescription className="mt-3">{description}</CardDescription>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white">
+                Lire la page
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+                />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function WorkflowSection() {
   return (
     <section className="border-b border-border">
@@ -439,8 +523,8 @@ function WorkflowSection() {
             Un tableau de bord pensé pour vos mises à jour régulières.
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Ajoutez vos nouvelles valorisations quand vous le souhaitez et
-            suivez l’évolution de votre patrimoine dans le temps.
+            Ajoutez vos nouvelles valeurs quand vous le souhaitez et suivez
+            l’évolution de votre patrimoine dans le temps.
           </p>
         </div>
         <div className="grid gap-3">
@@ -473,9 +557,9 @@ function OfferSection() {
               exigeant.
             </CardTitle>
             <CardDescription size="lg">
-              Patriviz est pensé pour démarrer simplement, puis accompagner des
-              besoins plus avancés: historique plus profond, imports, fiscalité
-              et analyses détaillées.
+              Patriviz est pensé pour un suivi manuel précis, puis accompagne
+              des besoins plus avancés: historique plus profond, import de
+              fichiers CSV, fiscalité et analyses détaillées.
             </CardDescription>
           </CardHeader>
           <ul className="mt-6 grid gap-3">
@@ -498,7 +582,7 @@ function OfferSection() {
           </CardTitle>
           <CardDescription className="mt-3">
             Continuez avec Google pour retrouver votre espace Patriviz, puis
-            ajoutez vos comptes, positions et valorisations à votre rythme.
+            ajoutez vos comptes, placements et valorisations à votre rythme.
           </CardDescription>
           <div className="mt-6">
             <SignInButton />

@@ -25,7 +25,41 @@ describe('HomePage', () => {
       0,
     );
     expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
+    expect(screen.getByText('Cas d’usage')).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Explorez les principaux usages de Patriviz',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Découvrez comment Patriviz vous aide à suivre votre patrimoine manuellement, sans connexion bancaire, avec une approche plus structurée qu’un tableur.',
+      ),
+    ).toBeVisible();
     expect(screen.getAllByText('Offre').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
+      'href',
+      '/suivi-patrimoine-manuel',
+    );
+    expect(
+      screen.getByRole('link', { name: /Suivi de patrimoine manuel/u }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
+    expect(
+      screen.getByRole('link', { name: /Sans connexion bancaire/u }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-sans-connexion-bancaire');
+    expect(
+      screen.getByRole('link', { name: /Alternative à Excel/u }),
+    ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
+    expect(
+      screen.getByText(
+        'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
+      ),
+    ).toBeVisible();
   });
 
   it('shows the access error when Google sign-in is denied', async () => {

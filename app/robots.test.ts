@@ -21,6 +21,7 @@ describe('robots', () => {
         disallow: [...ROBOTS_PRIVATE_PATHS],
         userAgent: '*',
       },
+      sitemap: 'https://patriviz.com/sitemap.xml',
     });
   });
 });

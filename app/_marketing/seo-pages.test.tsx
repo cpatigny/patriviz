@@ -1,0 +1,108 @@
+import { describe, expect, it } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { buildSeoPageMetadata, SEO_PAGES, SeoLandingPage } from './seo-pages';
+
+describe('SeoLandingPage', () => {
+  it('renders distinct visual layouts for the four SEO pages', () => {
+    const pageKeys = [
+      'wealthTracking',
+      'manualWealthTracking',
+      'noBankConnectionWealthTracking',
+      'excelAlternativeWealthTracking',
+    ] as const;
+
+    for (const pageKey of pageKeys) {
+      const { container, unmount } = render(
+        <SeoLandingPage pageKey={pageKey} />,
+      );
+
+      expect(
+        container.querySelector(
+          `[data-seo-layout="${SEO_PAGES[pageKey].layout}"]`,
+        ),
+      ).not.toBeNull();
+
+      unmount();
+    }
+  });
+
+  it('renders the no-bank-connection positioning without optional-bank wording', () => {
+    render(<SeoLandingPage pageKey="noBankConnectionWealthTracking" />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Suivez votre patrimoine sans connecter vos comptes.',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('Pas de connexion bancaire')).toBeVisible();
+    expect(screen.getByText('Pas de récupération automatique')).toBeVisible();
+    expect(
+      screen.getByText(/Patriviz ne demande pas d’identifiants bancaires/u),
+    ).toBeVisible();
+    expect(screen.getByText('Continuer la lecture')).toBeVisible();
+    expect(
+      screen.queryByRole('link', {
+        name: /Sans connexion bancaire/u,
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('link', { name: /Suivi de patrimoine manuel/u }),
+    ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
+    expect(
+      screen.getByRole('link', { name: /Alternative à Excel/u }),
+    ).toHaveAttribute('href', '/alternative-excel-suivi-patrimoine');
+    expect(screen.queryByText(/connexion bancaire obligatoire/u)).toBeNull();
+    expect(screen.queryByText(/connexion bancaire optionnelle/u)).toBeNull();
+  });
+
+  it('builds canonical metadata for SEO pages', () => {
+    expect(buildSeoPageMetadata(SEO_PAGES.manualWealthTracking)).toMatchObject({
+      alternates: {
+        canonical: '/suivi-patrimoine-manuel',
+      },
+      description:
+        'Patriviz aide à suivre son patrimoine manuellement, avec saisie contrôlée, imports CSV, correction des données et mise à jour à son rythme.',
+      title: 'Suivi patrimoine manuel',
+    });
+  });
+
+  it('keeps page angles editorially distinct', () => {
+    render(<SeoLandingPage pageKey="wealthTracking" />);
+
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Un suivi de patrimoine clair, consolidé et maîtrisé.',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getAllByText(/PEA, CTO, assurance-vie, crypto, épargne salariale/u)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Répartition, performance et fiscalité estimée/u),
+    ).toBeVisible();
+  });
+
+  it('uses specific bottom-link descriptions instead of repeated generic copy', () => {
+    render(<SeoLandingPage pageKey="excelAlternativeWealthTracking" />);
+
+    expect(
+      screen.getByText(
+        'Voir comment regrouper PEA, CTO, assurance-vie, crypto et épargne salariale dans une vue consolidée.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Comprendre la saisie contrôlée, les imports CSV et les corrections possibles.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(
+        'Explorer cette façon de suivre votre patrimoine avec Patriviz.',
+      ),
+    ).toBeNull();
+  });
+});

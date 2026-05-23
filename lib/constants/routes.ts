@@ -19,6 +19,10 @@ export const APP_ROUTES = {
   adminOps: '/admin/ops',
   privacy: '/confidentialite',
   support: '/support',
+  wealthTracking: '/suivi-patrimoine',
+  manualWealthTracking: '/suivi-patrimoine-manuel',
+  noBankConnectionWealthTracking: '/suivi-patrimoine-sans-connexion-bancaire',
+  excelAlternativeWealthTracking: '/alternative-excel-suivi-patrimoine',
 } as const;
 
 /**

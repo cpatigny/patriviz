@@ -18,5 +18,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [...ROBOTS_PRIVATE_PATHS],
     },
+    sitemap: 'https://patriviz.com/sitemap.xml',
   };
 }
