@@ -49,6 +49,34 @@ export const getAuthenticatedAppUser = cache(async () => {
 });
 
 /**
+ * Resolves the authenticated shell user when a public server-rendered surface is
+ * visited by an already signed-in user.
+ *
+ * @returns The authenticated shell user, or `null` when no session is present.
+ */
+export const getOptionalAuthenticatedAppUser = cache(async () => {
+  const session = await auth();
+  const email = session?.user?.email?.trim();
+  const name = session?.user?.name ?? null;
+
+  if (!email) {
+    return null;
+  }
+
+  const [displayName, role] = await Promise.all([
+    getPersistedUserDisplayName(email),
+    getPersistedUserRole(email),
+  ]);
+
+  return {
+    email,
+    isAdmin: isAdminRole(role),
+    name: displayName ?? name,
+    role,
+  } satisfies AuthenticatedAppUser;
+});
+
+/**
  * Ensures the current authenticated user can access admin-only surfaces.
  *
  * @returns The authenticated shell user after the admin access check passes.

@@ -3,16 +3,28 @@ import { render, screen } from '@testing-library/react';
 
 import PrivacyPolicyPage from './page';
 
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => {
+    const Link = jest.requireActual('next/link').default;
+
+    return <Link href="/">Patriviz</Link>;
+  },
+}));
+
 describe('PrivacyPolicyPage', () => {
-  it('renders the public privacy policy content', () => {
-    render(<PrivacyPolicyPage />);
+  it('renders the public privacy policy content', async () => {
+    render(await PrivacyPolicyPage());
 
     expect(
       screen.getByRole('heading', { name: 'Politique de confidentialité' }),
     ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
+      'href',
+      '/',
+    );
     expect(
-      screen.getByRole('link', { name: 'Retour à l’accueil' }),
-    ).toHaveAttribute('href', '/');
+      screen.queryByRole('link', { name: 'Retour à l’accueil' }),
+    ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
     expect(screen.getByText(/support@patriviz\.com/u)).toBeVisible();
     expect(screen.getByText('Analytics et cookies')).toBeVisible();

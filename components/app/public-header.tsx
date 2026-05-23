@@ -1,0 +1,101 @@
+import type { ReactNode } from 'react';
+import { MessageCircleQuestionMark } from 'lucide-react';
+import Link from 'next/link';
+
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+import { PublicHeaderDesktopNavigation } from './public-header-desktop-navigation';
+import { getPublicHeaderLinks } from './public-header-links';
+import { PublicHeaderMobileMenu } from './public-header-mobile-menu';
+import { PatrivizLogo } from './patriviz-logo';
+
+type PublicHeaderProps = {
+  authenticatedMenu?: ReactNode;
+  authCta?: ReactNode;
+  homeHref?: string;
+  mobileAuthCta?: ReactNode;
+  showLandingLinks?: boolean;
+};
+
+/**
+ * Public navigation header used before authentication on marketing, support,
+ * legal, and status pages.
+ *
+ * @param authenticatedMenu Optional authenticated navigation injected by the
+ * server wrapper when a public page is visited with an active session.
+ * @param authCta Optional desktop sign-in control injected by server pages.
+ * @param homeHref Destination used by the Patriviz logo link.
+ * @param mobileAuthCta Optional mobile sign-in control injected by server
+ * pages.
+ * @param showLandingLinks Whether landing-page section anchors are shown.
+ */
+export function PublicHeader({
+  authenticatedMenu,
+  authCta,
+  homeHref = APP_ROUTES.home,
+  mobileAuthCta,
+  showLandingLinks = false,
+}: PublicHeaderProps) {
+  const publicNavigationLinks = getPublicHeaderLinks(showLandingLinks);
+  const supportLink = publicNavigationLinks.find(
+    (link) => link.kind === 'support',
+  );
+
+  return (
+    <header className="border-b border-border bg-background text-white">
+      <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4 lg:px-10">
+        {authenticatedMenu ? null : (
+          <div className="flex items-center justify-start md:hidden">
+            <PublicHeaderMobileMenu
+              authCta={mobileAuthCta}
+              links={publicNavigationLinks}
+            />
+          </div>
+        )}
+        <Link
+          href={homeHref}
+          className="inline-flex min-h-11 items-center justify-center justify-self-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:min-h-0 md:shrink-0 md:justify-self-auto"
+        >
+          <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
+        </Link>
+
+        {authenticatedMenu ?? (
+          <>
+            <div className="hidden justify-self-center md:block">
+              <PublicHeaderDesktopNavigation links={publicNavigationLinks} />
+            </div>
+            <nav
+              aria-label="Navigation publique secondaire"
+              className="hidden items-center justify-end gap-4 text-sm text-zinc-300 md:flex sm:gap-6"
+            >
+              {supportLink ? (
+                <div>
+                  <Link
+                    href={supportLink.href}
+                    className="inline-flex items-center gap-2 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                  >
+                    <MessageCircleQuestionMark
+                      aria-hidden="true"
+                      className="h-4 w-4 opacity-80"
+                    />
+                    {supportLink.label}
+                  </Link>
+                </div>
+              ) : null}
+              <div>
+                {authCta ?? (
+                  <Link
+                    href={`${APP_ROUTES.home}#connexion`}
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-background/70 px-4 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                  >
+                    Connexion
+                  </Link>
+                )}
+              </div>
+            </nav>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}

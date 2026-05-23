@@ -1,11 +1,8 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
 
-import { PatrivizLogo } from '@/components/app/patriviz-logo';
-import { ActionLink } from '@/components/ui/action';
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { APP_ROUTES } from '@/lib/constants/routes';
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité',
@@ -86,58 +83,43 @@ const privacySections = [
 /**
  * Public privacy policy page for Patriviz users.
  */
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
-        <header className="border-b border-border pb-8">
-          <ActionLink
-            href={APP_ROUTES.home}
-            variant="subtle"
-            size="compact"
-            iconStart={
-              <ArrowLeft
-                aria-hidden="true"
-                className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-              />
-            }
-          >
-            Retour à l’accueil
-          </ActionLink>
+    <>
+      <PublicHeaderServer />
+      <main className="min-h-screen bg-background text-white">
+        <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
+          <header className="border-b border-border pb-8">
+            <CardLabel>Confidentialité</CardLabel>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Politique de confidentialité
+            </h1>
+            <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
+              Cette page décrit les données traitées par Patriviz, les mesures
+              de confidentialité appliquées au service et l’usage actuel des
+              cookies et traceurs.
+            </p>
+          </header>
 
-          <div className="mt-6">
-            <PatrivizLogo />
+          <div className="mt-8 grid gap-4">
+            {privacySections.map(({ body, label, title }) => (
+              <Card key={title} className="px-6 py-6">
+                <CardLabel>{label}</CardLabel>
+                <CardTitle className="mt-3" size="lg">
+                  {title}
+                </CardTitle>
+                <div className="mt-4 space-y-3">
+                  {body.map((paragraph) => (
+                    <CardDescription key={paragraph} size="lg">
+                      {paragraph}
+                    </CardDescription>
+                  ))}
+                </div>
+              </Card>
+            ))}
           </div>
-
-          <CardLabel className="mt-6">Confidentialité</CardLabel>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Politique de confidentialité
-          </h1>
-          <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
-            Cette page décrit les données traitées par Patriviz, les mesures de
-            confidentialité appliquées au service et l’usage actuel des cookies
-            et traceurs.
-          </p>
-        </header>
-
-        <div className="mt-8 grid gap-4">
-          {privacySections.map(({ body, label, title }) => (
-            <Card key={title} className="px-6 py-6">
-              <CardLabel>{label}</CardLabel>
-              <CardTitle className="mt-3" size="lg">
-                {title}
-              </CardTitle>
-              <div className="mt-4 space-y-3">
-                {body.map((paragraph) => (
-                  <CardDescription key={paragraph} size="lg">
-                    {paragraph}
-                  </CardDescription>
-                ))}
-              </div>
-            </Card>
-          ))}
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

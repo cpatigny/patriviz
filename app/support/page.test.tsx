@@ -9,13 +9,25 @@ jest.mock('./support-email-copy-button', () => ({
   ),
 }));
 
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => {
+    const Link = jest.requireActual('next/link').default;
+
+    return <Link href="/">Patriviz</Link>;
+  },
+}));
+
 describe('SupportPage', () => {
-  it('renders the support contact and safe email guidance', () => {
-    render(<SupportPage />);
+  it('renders the support contact and safe email guidance', async () => {
+    render(await SupportPage());
 
     expect(
       screen.getByRole('heading', { name: 'Contacter Patriviz' }),
     ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
+      'href',
+      '/',
+    );
     expect(screen.getByText('support@patriviz.com')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Copier support@patriviz.com' }),

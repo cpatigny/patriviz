@@ -3,8 +3,12 @@ import { render, screen } from '@testing-library/react';
 
 import { buildSeoPageMetadata, SEO_PAGES, SeoLandingPage } from './seo-pages';
 
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => <div data-testid="public-header" />,
+}));
+
 describe('SeoLandingPage', () => {
-  it('renders distinct visual layouts for the four SEO pages', () => {
+  it('renders distinct visual layouts for the four SEO pages', async () => {
     const pageKeys = [
       'wealthTracking',
       'manualWealthTracking',
@@ -13,9 +17,7 @@ describe('SeoLandingPage', () => {
     ] as const;
 
     for (const pageKey of pageKeys) {
-      const { container, unmount } = render(
-        <SeoLandingPage pageKey={pageKey} />,
-      );
+      const { container, unmount } = render(await SeoLandingPage({ pageKey }));
 
       expect(
         container.querySelector(
@@ -27,8 +29,8 @@ describe('SeoLandingPage', () => {
     }
   });
 
-  it('renders the no-bank-connection positioning without optional-bank wording', () => {
-    render(<SeoLandingPage pageKey="noBankConnectionWealthTracking" />);
+  it('renders the no-bank-connection positioning without optional-bank wording', async () => {
+    render(await SeoLandingPage({ pageKey: 'noBankConnectionWealthTracking' }));
 
     expect(
       screen.getByRole('heading', {
@@ -68,8 +70,8 @@ describe('SeoLandingPage', () => {
     });
   });
 
-  it('keeps page angles editorially distinct', () => {
-    render(<SeoLandingPage pageKey="wealthTracking" />);
+  it('keeps page angles editorially distinct', async () => {
+    render(await SeoLandingPage({ pageKey: 'wealthTracking' }));
 
     expect(
       screen.getByRole('heading', {
@@ -86,8 +88,8 @@ describe('SeoLandingPage', () => {
     ).toBeVisible();
   });
 
-  it('uses specific bottom-link descriptions instead of repeated generic copy', () => {
-    render(<SeoLandingPage pageKey="excelAlternativeWealthTracking" />);
+  it('uses specific bottom-link descriptions instead of repeated generic copy', async () => {
+    render(await SeoLandingPage({ pageKey: 'excelAlternativeWealthTracking' }));
 
     expect(
       screen.getByText(

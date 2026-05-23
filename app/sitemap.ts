@@ -4,7 +4,6 @@
 
 import type { MetadataRoute } from 'next';
 
-import { SEO_PAGES } from '@/app/_marketing/seo-pages';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 const SITE_URL = 'https://patriviz.com';
@@ -17,22 +16,22 @@ const indexableRoutes = [
   },
   {
     changeFrequency: 'monthly',
-    path: SEO_PAGES.wealthTracking.canonicalPath,
+    path: APP_ROUTES.wealthTracking,
     priority: 0.9,
   },
   {
     changeFrequency: 'monthly',
-    path: SEO_PAGES.manualWealthTracking.canonicalPath,
+    path: APP_ROUTES.manualWealthTracking,
     priority: 0.85,
   },
   {
     changeFrequency: 'monthly',
-    path: SEO_PAGES.noBankConnectionWealthTracking.canonicalPath,
+    path: APP_ROUTES.noBankConnectionWealthTracking,
     priority: 0.85,
   },
   {
     changeFrequency: 'monthly',
-    path: SEO_PAGES.excelAlternativeWealthTracking.canonicalPath,
+    path: APP_ROUTES.excelAlternativeWealthTracking,
     priority: 0.75,
   },
 ] as const satisfies ReadonlyArray<{

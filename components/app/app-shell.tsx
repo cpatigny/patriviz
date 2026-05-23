@@ -27,8 +27,8 @@ export function AppShell({ children, user }: AppShellProps) {
   return (
     <div className="min-h-screen bg-background text-white">
       <header className="border-b border-border bg-background/85 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-3 md:hidden">
+        <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 md:flex md:gap-4 md:py-4 lg:px-10">
+          <div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
             <AppShellNav
               isAdmin={user.isAdmin}
               mode="mobile"
@@ -45,15 +45,15 @@ export function AppShell({ children, user }: AppShellProps) {
             />
             <Link
               href={APP_ROUTES.dashboard}
-              className="shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              className="absolute left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center justify-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:static md:min-h-0 md:translate-x-0"
             >
-              <PatrivizLogo />
+              <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
             </Link>
           </div>
 
           <Link
             href={APP_ROUTES.dashboard}
-            className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:block"
+            className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:inline-flex md:items-center"
           >
             <PatrivizLogo />
           </Link>

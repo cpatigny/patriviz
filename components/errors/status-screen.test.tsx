@@ -14,6 +14,14 @@ describe('StatusScreen', () => {
 
     const homeLink = screen.getByRole('link', { name: 'Retour à l’accueil' });
 
+    expect(screen.getByRole('link', { name: 'Patriviz' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
+      'href',
+      '/#connexion',
+    );
     expect(
       screen.getByRole('heading', {
         level: 1,

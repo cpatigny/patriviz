@@ -8,7 +8,7 @@ import {
   WalletCards,
 } from 'lucide-react';
 
-import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { SignInButton } from '@/components/auth/sign-in-button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -129,13 +129,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-background text-white">
-      <HeroSection showAccessDenied={showAccessDenied} />
-      <ProductPillarsSection />
-      <UseCasesSection />
-      <WorkflowSection />
-      <OfferSection />
-    </main>
+    <>
+      <PublicHeaderServer showLandingLinks />
+      <main className="min-h-screen overflow-x-hidden bg-background text-white">
+        <HeroSection showAccessDenied={showAccessDenied} />
+        <ProductPillarsSection />
+        <UseCasesSection />
+        <WorkflowSection />
+        <OfferSection />
+      </main>
+    </>
   );
 }
 
@@ -145,45 +148,8 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
       aria-labelledby="landing-title"
       className="min-h-[calc(100svh-5rem)] overflow-hidden border-b border-border bg-background"
     >
-      <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl flex-col px-6 py-6 lg:px-10">
-        <header className="flex items-center justify-between gap-4 py-2">
-          <Link
-            href={APP_ROUTES.home}
-            className="transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-          >
-            <PatrivizLogo />
-          </Link>
-          <nav aria-label="Navigation principale" className="hidden md:block">
-            <ul className="flex items-center gap-6 text-sm text-zinc-300">
-              <li>
-                <a
-                  href="#fonctionnalites"
-                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-                >
-                  Fonctionnalités
-                </a>
-              </li>
-              <li>
-                <a
-                  href="#offre"
-                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-                >
-                  Offre
-                </a>
-              </li>
-              <li>
-                <Link
-                  href={APP_ROUTES.manualWealthTracking}
-                  className="transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
-                >
-                  Suivi manuel
-                </Link>
-              </li>
-            </ul>
-          </nav>
-        </header>
-
-        <div className="grid flex-1 items-center gap-10 py-12 lg:py-16 min-[75rem]:grid-cols-[minmax(0,33rem)_minmax(0,1fr)] min-[75rem]:gap-12">
+      <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-7xl flex-col px-6 pt-4 pb-6 lg:px-10">
+        <div className="grid flex-1 items-center gap-10 pt-4 pb-8 sm:pt-8 lg:py-14 min-[75rem]:grid-cols-[minmax(0,33rem)_minmax(0,1fr)] min-[75rem]:gap-12">
           <div className="max-w-3xl min-[75rem]:max-w-none">
             <Badge
               variant="surface"
@@ -439,12 +405,9 @@ function PreviewAllocationRows({ compact = false }: { compact?: boolean }) {
 
 function ProductPillarsSection() {
   return (
-    <section
-      id="fonctionnalites"
-      className="scroll-mt-24 border-b border-border"
-    >
+    <section className="border-b border-border">
       <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div className="max-w-2xl">
+        <div id="fonctionnalites" className="scroll-mt-16 max-w-2xl">
           <CardLabel>Pourquoi Patriviz</CardLabel>
           <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
             Transformez vos données patrimoniales en suivi clair, exploitable et
@@ -474,8 +437,8 @@ function UseCasesSection() {
   return (
     <section className="border-b border-border">
       <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
-        <div className="max-w-2xl">
-          <CardLabel>Cas d’usage</CardLabel>
+        <div id="usages" className="scroll-mt-16 max-w-2xl">
+          <CardLabel>Usages</CardLabel>
           <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
             Explorez les principaux usages de Patriviz
           </h2>
@@ -547,7 +510,7 @@ function WorkflowSection() {
 
 function OfferSection() {
   return (
-    <section id="offre" className="scroll-mt-24">
+    <section>
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:px-10 lg:py-20">
         <Card className="px-6 py-6">
           <CardHeader className="space-y-3">
@@ -575,7 +538,7 @@ function OfferSection() {
           </ul>
         </Card>
 
-        <Card className="px-6 py-6">
+        <Card id="connexion" className="scroll-mt-16 px-6 py-6">
           <LockKeyhole aria-hidden="true" className="h-5 w-5 text-accent" />
           <CardTitle className="mt-5" size="lg">
             Connexion sécurisée

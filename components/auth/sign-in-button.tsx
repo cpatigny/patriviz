@@ -2,14 +2,18 @@ import { signIn } from '@/auth';
 import { AUTH_PROVIDER_IDS } from '@/lib/constants/auth';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { cn } from '@/lib/utils';
 
 import { Button } from '../ui/button';
 
 type SignInButtonProps = {
+  buttonClassName?: string | undefined;
   className?: string | undefined;
+  label?: string | undefined;
+  variant?: 'default' | 'compact' | 'header' | 'menu';
 };
 
-function GoogleIcon() {
+export function GoogleIcon() {
   return (
     <svg
       aria-hidden="true"
@@ -40,8 +44,22 @@ function GoogleIcon() {
 /**
  * Starts the Google sign-in flow and returns users to the protected dashboard
  * after Auth.js creates or resumes their session.
+ *
+ * @param buttonClassName Optional classes applied to the submit button.
+ * @param className Optional classes applied to the form wrapper.
+ * @param label Optional button label.
+ * @param variant Visual sizing variant.
  */
-export function SignInButton({ className }: SignInButtonProps) {
+export function SignInButton({
+  buttonClassName,
+  className,
+  label = LOGIN_COPY.signInButton,
+  variant = 'default',
+}: SignInButtonProps) {
+  const isCompact = variant === 'compact';
+  const isHeader = variant === 'header';
+  const isMenu = variant === 'menu';
+
   return (
     <form
       action={async () => {
@@ -50,17 +68,28 @@ export function SignInButton({ className }: SignInButtonProps) {
           redirectTo: APP_ROUTES.dashboard,
         });
       }}
-      className="w-full"
+      className={cn('w-full', isCompact ? 'md:w-auto' : null, className)}
     >
       <Button
         type="submit"
         variant="outline"
-        className={`h-12 w-full justify-center rounded-xl border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:ring-zinc-400 active:bg-app-action-primary-hover dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-app-action-primary-hover dark:hover:text-zinc-950 ${className ?? ''}`}
+        className={cn(
+          'w-full justify-center rounded-xl border-zinc-200 bg-white text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:ring-zinc-400 active:bg-app-action-primary-hover dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-app-action-primary-hover dark:hover:text-zinc-950',
+          isCompact || isHeader ? 'h-10 px-4 md:w-auto' : 'h-12 px-4',
+          isHeader ? 'border-0 dark:border-0' : null,
+          isMenu ? 'min-h-12 justify-start px-4' : null,
+          buttonClassName,
+        )}
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-transparent">
+        <span
+          className={cn(
+            'flex shrink-0 items-center justify-center rounded-full bg-transparent',
+            isCompact || isHeader ? 'h-5 w-5' : 'h-8 w-8',
+          )}
+        >
           <GoogleIcon />
         </span>
-        <span>{LOGIN_COPY.signInButton}</span>
+        <span>{label}</span>
       </Button>
     </form>
   );

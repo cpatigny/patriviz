@@ -3,9 +3,17 @@ import { render, screen } from '@testing-library/react';
 
 import NotFoundPage from './not-found';
 
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => {
+    const Link = jest.requireActual('next/link').default;
+
+    return <Link href="/">Patriviz</Link>;
+  },
+}));
+
 describe('app not-found page', () => {
-  it('renders the shared 404 state', () => {
-    render(<NotFoundPage />);
+  it('renders the shared 404 state', async () => {
+    render(await NotFoundPage());
 
     expect(screen.getByText('404')).toBeInTheDocument();
     expect(

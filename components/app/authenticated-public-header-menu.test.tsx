@@ -1,0 +1,45 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+import { USER_ROLES } from '@/lib/constants/auth';
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/',
+}));
+
+jest.mock('next-auth/react', () => ({
+  signOut: jest.fn(),
+}));
+
+describe('AuthenticatedPublicHeaderMenu', () => {
+  it('shows protected navigation and the account menu for signed-in users', async () => {
+    const { AuthenticatedPublicHeaderMenu } =
+      await import('./authenticated-public-header-menu');
+
+    render(
+      <AuthenticatedPublicHeaderMenu
+        user={{
+          email: 'user@example.com',
+          isAdmin: false,
+          name: 'Clément',
+          role: USER_ROLES.user,
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Tableau de bord' }),
+    ).toHaveAttribute('href', '/dashboard');
+    expect(screen.getByRole('link', { name: 'Comptes' })).toHaveAttribute(
+      'href',
+      '/accounts',
+    );
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir le menu' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir le menu utilisateur' }),
+    ).toBeVisible();
+  });
+});

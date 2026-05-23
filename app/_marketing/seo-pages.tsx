@@ -6,9 +6,9 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
-import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -353,18 +353,21 @@ export function buildSeoPageMetadata(config: SeoPageConfig): Metadata {
  * @param props Page content selected by the route file.
  * @returns A static public landing page optimized for one search intent.
  */
-export function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
+export async function SeoLandingPage({ pageKey }: { pageKey: SeoPageKey }) {
   const config = SEO_PAGES[pageKey];
   const jsonLd = buildSeoPageJsonLd(config);
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <SeoPageLayout config={config} />
-    </main>
+    <>
+      <PublicHeaderServer />
+      <main className="min-h-screen bg-background text-white">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <SeoPageLayout config={config} />
+      </main>
+    </>
   );
 }
 
@@ -384,29 +387,13 @@ function SeoPageLayout({ config }: { config: SeoPageConfig }) {
 
 function PageShell({
   children,
-  className = 'py-10 lg:py-14',
+  className = 'pt-6 pb-10 lg:py-14',
 }: {
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={`mx-auto w-full max-w-7xl px-6 lg:px-10 ${className}`}>
-      <ActionLink
-        href={APP_ROUTES.home}
-        variant="subtle"
-        size="compact"
-        iconStart={
-          <ArrowLeft
-            aria-hidden="true"
-            className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-          />
-        }
-      >
-        Retour à l’accueil
-      </ActionLink>
-      <div className="mt-8">
-        <PatrivizLogo />
-      </div>
       {children}
     </div>
   );
@@ -560,7 +547,7 @@ function PillarSeoPage({ config }: { config: SeoPageConfig }) {
     <>
       <section className="border-b border-border" data-seo-layout="pillar">
         <PageShell>
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(20rem,0.48fr)] lg:items-end">
+          <div className="mt-4 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(20rem,0.48fr)] lg:items-end">
             <div>
               <HeroCopy config={config} />
               <HeroActions />
@@ -595,7 +582,7 @@ function ManualSeoPage({ config }: { config: SeoPageConfig }) {
     <>
       <section className="border-b border-border" data-seo-layout="manual">
         <PageShell>
-          <div className="mt-8">
+          <div className="mt-4 sm:mt-8">
             <Badge
               variant="surface"
               size="pill"
@@ -665,8 +652,8 @@ function PrivacySeoPage({ config }: { config: SeoPageConfig }) {
   return (
     <>
       <section className="border-b border-border" data-seo-layout="privacy">
-        <PageShell className="py-10 lg:py-16">
-          <div className="mt-8 mx-auto max-w-4xl text-center">
+        <PageShell className="pt-6 pb-10 lg:py-16">
+          <div className="mx-auto mt-4 max-w-4xl text-center sm:mt-8">
             <HeroCopy config={config} />
             <div className="mx-auto mt-8 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
               <HeroActions />
@@ -719,7 +706,7 @@ function SpreadsheetSeoPage({ config }: { config: SeoPageConfig }) {
     <>
       <section className="border-b border-border" data-seo-layout="spreadsheet">
         <PageShell>
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(20rem,0.58fr)] lg:items-center">
+          <div className="mt-4 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,0.82fr)_minmax(20rem,0.58fr)] lg:items-center">
             <div>
               <HeroCopy config={config} />
               <HeroActions />

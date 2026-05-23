@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { ArrowLeft, Mail, ShieldAlert } from 'lucide-react';
+import { Mail, ShieldAlert } from 'lucide-react';
 
-import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { ActionLink } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { SupportEmailCopyButton } from './support-email-copy-button';
 
@@ -42,100 +41,85 @@ export const metadata: Metadata = {
 /**
  * Public support contact page for Patriviz users.
  */
-export default function SupportPage() {
+export default async function SupportPage() {
   const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
     'Demande support Patriviz',
   )}`;
 
   return (
-    <main className="min-h-screen bg-background text-white">
-      <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
-        <header className="border-b border-border pb-8">
-          <ActionLink
-            href={APP_ROUTES.home}
-            variant="subtle"
-            size="compact"
-            iconStart={
-              <ArrowLeft
-                aria-hidden="true"
-                className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-              />
-            }
-          >
-            Retour à l’accueil
-          </ActionLink>
+    <>
+      <PublicHeaderServer />
+      <main className="min-h-screen bg-background text-white">
+        <div className="mx-auto w-full max-w-4xl px-6 py-12 lg:px-10 lg:py-16">
+          <header className="border-b border-border pb-8">
+            <CardLabel>Support</CardLabel>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Contacter Patriviz
+            </h1>
+            <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
+              Pour une question produit, un problème de compte, une demande RGPD
+              ou un signalement de sécurité, contactez le support par e-mail.
+            </p>
 
-          <div className="mt-6">
-            <PatrivizLogo />
-          </div>
-
-          <CardLabel className="mt-6">Support</CardLabel>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Contacter Patriviz
-          </h1>
-          <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
-            Pour une question produit, un problème de compte, une demande RGPD
-            ou un signalement de sécurité, contactez le support par e-mail.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <ActionLink
-              href={mailtoHref}
-              variant="primary"
-              iconStart={<Mail aria-hidden="true" className="h-4 w-4" />}
-            >
-              Écrire au support
-            </ActionLink>
-          </div>
-        </header>
-
-        <div className="mt-8 grid gap-4">
-          <Card className="px-6 py-6">
-            <CardLabel>Contact</CardLabel>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <CardTitle size="lg">{SUPPORT_EMAIL}</CardTitle>
-              <SupportEmailCopyButton email={SUPPORT_EMAIL} />
+            <div className="mt-6 flex flex-wrap gap-3">
+              <ActionLink
+                href={mailtoHref}
+                variant="primary"
+                iconStart={<Mail aria-hidden="true" className="h-4 w-4" />}
+              >
+                Écrire au support
+              </ActionLink>
             </div>
-            <CardDescription className="mt-4" size="lg">
-              Les demandes sont traitées par e-mail. Une réponse est apportée
-              dans les meilleurs délais, généralement sous quelques jours ouvrés
-              selon la nature de la demande.
-            </CardDescription>
-          </Card>
+          </header>
 
-          <div className="grid gap-4 md:grid-cols-3">
-            {supportTopics.map(({ body, label, title }) => (
-              <Card key={title} className="px-6 py-6">
-                <CardLabel>{label}</CardLabel>
-                <CardTitle className="mt-3" size="lg">
-                  {title}
-                </CardTitle>
-                <CardDescription className="mt-4">{body}</CardDescription>
-              </Card>
-            ))}
-          </div>
-
-          <Card className="border-red-500/25 bg-red-500/[0.06] px-6 py-6">
-            <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-500/25 bg-red-500/10 text-red-200">
-                <ShieldAlert aria-hidden="true" className="h-4.5 w-4.5" />
-              </span>
-              <div>
-                <CardTitle className="text-red-100" size="lg">
-                  Ne transmettez pas de données sensibles inutiles
-                </CardTitle>
-                <CardDescription className="mt-3 text-red-100/75" size="lg">
-                  N’envoyez pas de mots de passe, codes de connexion, documents
-                  d’identité, exports CSV complets, captures contenant des
-                  montants détaillés ou données financières sensibles si ce
-                  n’est pas strictement nécessaire au traitement de votre
-                  demande.
-                </CardDescription>
+          <div className="mt-8 grid gap-4">
+            <Card className="px-6 py-6">
+              <CardLabel>Contact</CardLabel>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <CardTitle size="lg">{SUPPORT_EMAIL}</CardTitle>
+                <SupportEmailCopyButton email={SUPPORT_EMAIL} />
               </div>
+              <CardDescription className="mt-4" size="lg">
+                Les demandes sont traitées par e-mail. Une réponse est apportée
+                dans les meilleurs délais, généralement sous quelques jours
+                ouvrés selon la nature de la demande.
+              </CardDescription>
+            </Card>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {supportTopics.map(({ body, label, title }) => (
+                <Card key={title} className="px-6 py-6">
+                  <CardLabel>{label}</CardLabel>
+                  <CardTitle className="mt-3" size="lg">
+                    {title}
+                  </CardTitle>
+                  <CardDescription className="mt-4">{body}</CardDescription>
+                </Card>
+              ))}
             </div>
-          </Card>
+
+            <Card className="border-red-500/25 bg-red-500/[0.06] px-6 py-6">
+              <div className="flex items-start gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-500/25 bg-red-500/10 text-red-200">
+                  <ShieldAlert aria-hidden="true" className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <CardTitle className="text-red-100" size="lg">
+                    Ne transmettez pas de données sensibles inutiles
+                  </CardTitle>
+                  <CardDescription className="mt-3 text-red-100/75" size="lg">
+                    N’envoyez pas de mots de passe, codes de connexion,
+                    documents d’identité, exports CSV complets, captures
+                    contenant des montants détaillés ou données financières
+                    sensibles si ce n’est pas strictement nécessaire au
+                    traitement de votre demande.
+                  </CardDescription>
+                </div>
+              </div>
+            </Card>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

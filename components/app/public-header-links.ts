@@ -1,0 +1,38 @@
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+export type PublicHeaderLink = {
+  href: string;
+  label: string;
+  kind?: 'support';
+};
+
+const landingNavigationLinks: readonly PublicHeaderLink[] = [
+  {
+    href: `${APP_ROUTES.home}#fonctionnalites`,
+    label: 'Fonctionnalités',
+  },
+  {
+    href: `${APP_ROUTES.home}#usages`,
+    label: 'Usages',
+  },
+] as const;
+
+const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [
+  {
+    href: APP_ROUTES.support,
+    label: 'Support',
+    kind: 'support',
+  },
+] as const;
+
+/**
+ * Builds public header links for landing and non-landing public pages.
+ *
+ * @param showLandingLinks Whether landing-page anchor links should be included.
+ * @returns Crawlable public navigation links.
+ */
+export function getPublicHeaderLinks(showLandingLinks: boolean) {
+  return showLandingLinks
+    ? [...landingNavigationLinks, ...sharedPublicNavigationLinks]
+    : [...sharedPublicNavigationLinks];
+}

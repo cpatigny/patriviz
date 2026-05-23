@@ -14,6 +14,28 @@ jest.mock('@/components/auth/sign-in-button', () => ({
   ),
 }));
 
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: ({
+    showLandingLinks,
+  }: {
+    showLandingLinks?: boolean;
+  }) => {
+    const Link = jest.requireActual('next/link').default;
+
+    return (
+      <nav>
+        {showLandingLinks ? (
+          <>
+            <Link href="/#fonctionnalites">Fonctionnalités</Link>
+            <Link href="/#usages">Usages</Link>
+          </>
+        ) : null}
+        <Link href="/#connexion">Connexion</Link>
+      </nav>
+    );
+  },
+}));
+
 describe('HomePage', () => {
   it('renders the public landing page and primary sign-in CTA', async () => {
     render(await HomePage({ searchParams: Promise.resolve({}) }));
@@ -25,7 +47,7 @@ describe('HomePage', () => {
       0,
     );
     expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
-    expect(screen.getByText('Cas d’usage')).toBeVisible();
+    expect(screen.getAllByText('Usages').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('heading', {
         name: 'Explorez les principaux usages de Patriviz',
@@ -46,9 +68,16 @@ describe('HomePage', () => {
     expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
     expect(screen.queryByText('Patrimoine suivi')).toBeNull();
     expect(screen.queryByText('Comptes actifs')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Suivi manuel' })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: 'Fonctionnalités' }),
+    ).toHaveAttribute('href', '/#fonctionnalites');
+    expect(screen.getByRole('link', { name: 'Usages' })).toHaveAttribute(
       'href',
-      '/suivi-patrimoine-manuel',
+      '/#usages',
+    );
+    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
+      'href',
+      '/#connexion',
     );
     expect(
       screen.getByRole('link', { name: /Suivi de patrimoine manuel/u }),

@@ -1,3 +1,4 @@
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { StatusScreen } from '@/components/errors/status-screen';
 import {
   AUTH_ERROR_CODES,
@@ -28,6 +29,10 @@ export default async function AuthErrorPage({
   const content = resolveAuthErrorContent(errorCode);
 
   return (
-    <StatusScreen title={content.title} description={content.description} />
+    <StatusScreen
+      title={content.title}
+      description={content.description}
+      header={<PublicHeaderServer />}
+    />
   );
 }

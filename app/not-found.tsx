@@ -1,3 +1,4 @@
+import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { StatusScreen } from '@/components/errors/status-screen';
 
 const NOT_FOUND_CONTENT = {
@@ -7,12 +8,13 @@ const NOT_FOUND_CONTENT = {
   title: 'Page non trouvée',
 } as const;
 
-export default function NotFound() {
+export default async function NotFound() {
   return (
     <StatusScreen
       code={NOT_FOUND_CONTENT.code}
       title={NOT_FOUND_CONTENT.title}
       description={NOT_FOUND_CONTENT.description}
+      header={<PublicHeaderServer />}
     />
   );
 }

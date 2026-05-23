@@ -1,0 +1,79 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+
+import { PublicHeader } from './public-header';
+
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/',
+}));
+
+describe('PublicHeader', () => {
+  it('renders public navigation without landing-only links by default', () => {
+    render(<PublicHeader />);
+
+    expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    expect(screen.getByRole('link', { name: 'Accueil' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.queryByRole('link', { name: 'Fonctionnalités' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Usages' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
+      'href',
+      '/support',
+    );
+    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
+      'href',
+      '/#connexion',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Ouvrir le menu public' }),
+    ).toBeVisible();
+  });
+
+  it('marks the home link active in the mobile menu on the landing page', () => {
+    render(<PublicHeader />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ouvrir le menu public' }),
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(
+      within(dialog).getByRole('link', { name: 'Accueil' }),
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('renders landing navigation links when requested', () => {
+    render(<PublicHeader showLandingLinks />);
+
+    expect(
+      screen.getByRole('link', { name: 'Fonctionnalités' }),
+    ).toHaveAttribute('href', '/#fonctionnalites');
+    expect(screen.getByRole('link', { name: 'Usages' })).toHaveAttribute(
+      'href',
+      '/#usages',
+    );
+  });
+
+  it('renders injected authenticated navigation instead of public links', () => {
+    render(
+      <PublicHeader
+        homeHref="/dashboard"
+        authenticatedMenu={<a href="/dashboard">Tableau de bord</a>}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Tableau de bord' }),
+    ).toHaveAttribute('href', '/dashboard');
+    expect(screen.queryByRole('link', { name: 'Connexion' })).toBeNull();
+  });
+});
