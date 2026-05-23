@@ -171,7 +171,7 @@ export function ChartSeriesSelector({
 
       <div
         className={cn(
-          'flex flex-wrap justify-start gap-2',
+          'flex w-full min-w-0 flex-wrap justify-start gap-2',
           align === 'end' && 'sm:justify-end',
         )}
       >
@@ -179,19 +179,19 @@ export function ChartSeriesSelector({
           <Badge
             key={series.id}
             variant="surface"
-            className="max-w-full gap-1.5"
+            className="min-w-0 max-w-full gap-1.5"
           >
             <span
               aria-hidden="true"
               className="size-2 shrink-0 rounded-full"
               style={{ backgroundColor: series.color }}
             />
-            <span className="truncate">{series.label}</span>
+            <span className="min-w-0 truncate">{series.label}</span>
             {selectedSeriesIds.length > 1 ? (
               <button
                 type="button"
                 aria-label={`Masquer ${series.label}`}
-                className="rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 onClick={() =>
                   onSelectedSeriesIdsChange((currentSeriesIds) =>
                     currentSeriesIds.filter(
