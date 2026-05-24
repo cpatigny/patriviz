@@ -92,6 +92,11 @@ describe('admin account data export route', () => {
     expect(response.headers.get('content-disposition')).toMatch(
       /^attachment; filename="patriviz-admin-export-target-user-\d{4}-\d{2}-\d{2}\.json"$/,
     );
+    expect(response.headers.get('cache-control')).toBe(
+      'private, no-store, max-age=0',
+    );
+    expect(response.headers.get('expires')).toBe('0');
+    expect(response.headers.get('pragma')).toBe('no-cache');
     await expect(response.json()).resolves.toEqual({
       profile: { id: 'target-profile' },
       schemaVersion: 1,

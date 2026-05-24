@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 
+import { getPrivateDataExportCacheHeaders } from '@/lib/auth/data-export-headers';
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
@@ -42,6 +43,7 @@ export async function GET(): Promise<NextResponse> {
 
   return new NextResponse(JSON.stringify(exportData, null, 2), {
     headers: {
+      ...getPrivateDataExportCacheHeaders(),
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Type': 'application/json; charset=utf-8',
     },

@@ -60,6 +60,11 @@ describe('settings data export route', () => {
     expect(response.headers.get('content-disposition')).toMatch(
       /^attachment; filename="patriviz-export-\d{4}-\d{2}-\d{2}\.json"$/,
     );
+    expect(response.headers.get('cache-control')).toBe(
+      'private, no-store, max-age=0',
+    );
+    expect(response.headers.get('expires')).toBe('0');
+    expect(response.headers.get('pragma')).toBe('no-cache');
     await expect(response.json()).resolves.toEqual({
       profile: { id: 'profile-1' },
       schemaVersion: 1,
