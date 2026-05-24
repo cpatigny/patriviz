@@ -58,10 +58,7 @@ import {
 } from './account-detail-section-primitives';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
-import {
-  getAccountDetailSubjectCopy,
-  getTransactionsEmptyDescription,
-} from './account-detail-copy';
+import { getTransactionsEmptyDescription } from './account-detail-copy';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import {
@@ -76,7 +73,6 @@ import {
   groupTransactionsByMonth,
   isLinkedToArchivedPosition,
   isPositionValuationTransaction,
-  type TransactionMetadataItem,
 } from './transaction-display-helpers';
 
 type TransactionsSectionProps = {
