@@ -6,13 +6,6 @@ import { Download } from 'lucide-react';
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton, ActionLink } from '@/components/ui/action';
-import {
-  AlertDialogCancelButton,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 
 import { requestAdminUserManagementReauthAction } from './actions';
 
@@ -102,26 +95,7 @@ export function AdminUserExportButton({
         </ActionButton>
       }
     >
-      <AlertDialogHeader>
-        <AlertDialogTitle className="text-lg font-semibold text-white">
-          Export pr&ecirc;t
-        </AlertDialogTitle>
-        <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-          Votre v&eacute;rification est active. Lancez le
-          t&eacute;l&eacute;chargement depuis cette session.
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter className="mt-5">
-        <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-        <ActionLink
-          href={exportHref}
-          variant="surface"
-          size="compact"
-          iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-        >
-          T&eacute;l&eacute;charger l&rsquo;export
-        </ActionLink>
-      </AlertDialogFooter>
+      {null}
     </SensitiveActionDialog>
   );
 }
