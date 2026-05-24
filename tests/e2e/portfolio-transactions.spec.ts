@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
@@ -6,55 +6,21 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import { getAccountRoute } from '../../lib/constants/routes';
-import type { UserRole } from '../../lib/types/auth';
+import {
+  expectActiveAccountDetailTab,
+  openAccountDetailTab,
+} from './account-detail-helpers';
+import { signInWithSeededSession } from './auth-helpers';
 import {
   resetTestAuthState,
-  seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
-  sessionCookieName,
-  testBaseUrl,
 } from '../support/test-auth-db';
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
-
-async function signInWithSeededSession(
-  context: BrowserContext,
-  input: { email: string; name?: string; role?: UserRole },
-) {
-  const seededSession = await seedAuthenticatedSession(input);
-
-  await context.addCookies([
-    {
-      name: sessionCookieName,
-      value: seededSession.sessionToken,
-      url: testBaseUrl,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-
-  return seededSession;
-}
-
-async function openAccountDetailTab(
-  page: Page,
-  tabName: 'Opérations' | 'Positions' | 'Valorisations',
-) {
-  await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
-}
-
-async function expectActiveAccountDetailTab(
-  page: Page,
-  tabName: 'Opérations' | 'Positions' | 'Valorisations',
-) {
-  await expect(
-    page.getByRole('tab', { name: new RegExp(`^${tabName}`) }),
-  ).toHaveAttribute('aria-selected', 'true');
-}
 
 async function selectFilterDateRange(
   page: Page,

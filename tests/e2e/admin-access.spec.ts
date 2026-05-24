@@ -1,22 +1,13 @@
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type Locator,
-  type Page,
-} from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { USER_ROLES, USER_STATUSES } from '../../lib/constants/auth';
 import { APP_ROUTES } from '../../lib/constants/routes';
-import type { UserRole } from '../../lib/types/auth';
+import { signInWithSeededSession } from './auth-helpers';
 import {
   getUserRoleByEmail,
   getUserStatusByEmail,
   resetTestAuthState,
-  seedAuthenticatedSession,
   seedUser,
-  sessionCookieName,
-  testBaseUrl,
 } from '../support/test-auth-db';
 
 const bootstrapAdminEmail = process.env.ADMIN_EMAIL ?? 'owner@example.com';
@@ -24,30 +15,6 @@ const bootstrapAdminEmail = process.env.ADMIN_EMAIL ?? 'owner@example.com';
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
-
-async function signInWithSeededSession(
-  context: BrowserContext,
-  input: {
-    email: string;
-    name?: string;
-    role?: UserRole;
-    sensitiveAuthVerifiedAt?: Date | null;
-  },
-) {
-  const seededSession = await seedAuthenticatedSession(input);
-
-  await context.addCookies([
-    {
-      name: sessionCookieName,
-      value: seededSession.sessionToken,
-      url: testBaseUrl,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-
-  return seededSession;
-}
 
 async function openAdminRowAction(
   page: Page,

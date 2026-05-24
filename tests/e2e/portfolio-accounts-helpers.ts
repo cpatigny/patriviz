@@ -1,11 +1,12 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
 } from '../../lib/constants/portfolio';
-import type { UserRole } from '../../lib/types/auth';
 import type { PortfolioAccountKind } from '../../lib/types/portfolio';
+export { openAccountDetailTab } from './account-detail-helpers';
+export { signInWithSeededSession } from './auth-helpers';
 
 export {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -33,10 +34,7 @@ export {
 import {
   applyPortfolioTaxImportBatchFixture,
   resetTestAuthState,
-  seedAuthenticatedSession,
   stagePortfolioTaxImportCsvFixture,
-  sessionCookieName,
-  testBaseUrl,
 } from '../support/test-auth-db';
 
 let pendingTaxImportFileName = '';
@@ -47,37 +45,6 @@ test.beforeEach(async () => {
   pendingTaxImportFileName = '';
   await resetTestAuthState();
 });
-
-export async function signInWithSeededSession(
-  context: BrowserContext,
-  input: { email: string; name?: string; role?: UserRole },
-) {
-  const seededSession = await seedAuthenticatedSession(input);
-
-  await context.addCookies([
-    {
-      name: sessionCookieName,
-      value: seededSession.sessionToken,
-      url: testBaseUrl,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-
-  return seededSession;
-}
-
-export async function openAccountDetailTab(
-  page: Page,
-  tabName: 'Opérations' | 'Positions' | 'Valorisations',
-) {
-  if (tabName === 'Positions') {
-    await page.locator('[data-account-detail-tab="positions"]').click();
-    return;
-  }
-
-  await page.getByRole('tab', { name: new RegExp(`^${tabName}`) }).click();
-}
 
 export function dashboardKpiDetailsCard(page: Page) {
   return page.locator('[data-slot="card"]').filter({

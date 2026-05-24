@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { USER_ROLES, USER_ROLE_LABELS } from '../../lib/constants/auth';
 import { LOGIN_COPY } from '../../lib/constants/login';
@@ -12,16 +12,13 @@ import {
   PORTFOLIO_TRANSACTION_KINDS,
 } from '../../lib/constants/portfolio';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '../../lib/constants/routes';
-import type { UserRole } from '../../lib/types/auth';
+import { signInWithSeededSession } from './auth-helpers';
 import {
   resetTestAuthState,
-  seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
-  sessionCookieName,
-  testBaseUrl,
 } from '../support/test-auth-db';
 
 function visiblePublicHero(page: Page) {
@@ -49,24 +46,6 @@ test.beforeEach(async () => {
   await resetTestAuthState();
 });
 
-async function signInWithSeededSession(
-  context: BrowserContext,
-  input: { email: string; name?: string; role?: UserRole },
-) {
-  const seededSession = await seedAuthenticatedSession(input);
-
-  await context.addCookies([
-    {
-      name: sessionCookieName,
-      value: seededSession.sessionToken,
-      url: testBaseUrl,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-
-  return seededSession;
-}
 test('public entry page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 

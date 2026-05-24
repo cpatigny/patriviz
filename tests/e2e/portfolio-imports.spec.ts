@@ -1,72 +1,26 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '../../lib/constants/portfolio';
 import { getAccountRoute } from '../../lib/constants/routes';
-import type { UserRole } from '../../lib/types/auth';
+import {
+  expectActiveAccountDetailTab,
+  openAccountDetailTab,
+} from './account-detail-helpers';
+import { signInWithSeededSession } from './auth-helpers';
 import {
   countPortfolioPositionsForAccount,
   countPortfolioTransactionsForAccount,
   resetTestAuthState,
-  seedAuthenticatedSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
-  sessionCookieName,
-  testBaseUrl,
 } from '../support/test-auth-db';
 
 test.beforeEach(async () => {
   await resetTestAuthState();
 });
-
-async function signInWithSeededSession(
-  context: BrowserContext,
-  input: { email: string; name?: string; role?: UserRole },
-) {
-  const seededSession = await seedAuthenticatedSession(input);
-
-  await context.addCookies([
-    {
-      name: sessionCookieName,
-      value: seededSession.sessionToken,
-      url: testBaseUrl,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-
-  return seededSession;
-}
-
-async function openAccountDetailTab(
-  page: Page,
-  tabName: 'Opérations' | 'Positions',
-) {
-  const tabValues = {
-    Opérations: 'transactions',
-    Positions: 'positions',
-  } as const;
-
-  await page
-    .locator(`[data-account-detail-tab="${tabValues[tabName]}"]`)
-    .click();
-}
-
-async function expectActiveAccountDetailTab(
-  page: Page,
-  tabName: 'Opérations' | 'Positions',
-) {
-  const tabValues = {
-    Opérations: 'transactions',
-    Positions: 'positions',
-  } as const;
-
-  await expect(
-    page.locator(`[data-account-detail-tab="${tabValues[tabName]}"]`),
-  ).toHaveAttribute('aria-selected', 'true');
-}
 
 test('authenticated users can import positions from a CSV preview', async ({
   context,
