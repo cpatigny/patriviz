@@ -91,6 +91,49 @@ describe('cache runtime', () => {
     );
   });
 
+  it('loads and writes through on cache misses', async () => {
+    redisMock.get.mockResolvedValue(null);
+    redisMock.set.mockResolvedValue('OK');
+    const load = jest.fn(async () => ({ total: 42 }));
+    const { readThroughCache } = await import('./cache-runtime');
+
+    await expect(
+      readThroughCache({
+        load,
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+        ttlSeconds: 60,
+      }),
+    ).resolves.toEqual({ total: 42 });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(redisMock.set).toHaveBeenCalledWith(
+      expect.stringMatching(/^patriviz:test:cache:v1:dashboard:summary:/),
+      JSON.stringify({ total: 42 }),
+      { EX: 60 },
+    );
+  });
+
+  it('returns read-through cache hits without calling the loader', async () => {
+    redisMock.get.mockResolvedValue(JSON.stringify({ total: 42 }));
+    const load = jest.fn(async () => ({ total: 0 }));
+    const { readThroughCache } = await import('./cache-runtime');
+
+    await expect(
+      readThroughCache({
+        load,
+        name: 'summary',
+        parts: ['profile-1'],
+        schema,
+        scope: CACHE_SCOPES.dashboard,
+        ttlSeconds: 60,
+      }),
+    ).resolves.toEqual({ total: 42 });
+    expect(load).not.toHaveBeenCalled();
+    expect(redisMock.set).not.toHaveBeenCalled();
+  });
+
   it('round-trips Date values without turning them into strings', async () => {
     redisMock.set.mockResolvedValue('OK');
     redisMock.get.mockImplementation(async () => {

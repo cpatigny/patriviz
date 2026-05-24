@@ -31,6 +31,12 @@ export type CacheSetInput<TSchema extends z.ZodType> =
     value: z.output<TSchema>;
   };
 
+export type CacheReadThroughInput<TSchema extends z.ZodType> =
+  CacheEntryInput<TSchema> & {
+    load: () => Promise<z.output<TSchema>>;
+    ttlSeconds: number;
+  };
+
 export type CacheInvalidateInput = {
   name: string;
   parts?: readonly string[] | undefined;
@@ -123,6 +129,35 @@ export async function writeCache<TSchema extends z.ZodType>(
     logCacheError('write', input, error);
     return false;
   }
+}
+
+/**
+ * Reads one cache entry and populates it from the supplied loader on a miss.
+ *
+ * @param input Cache key parts, schema, TTL, and miss loader.
+ * @returns Cached or freshly loaded value.
+ */
+export async function readThroughCache<TSchema extends z.ZodType>(
+  input: CacheReadThroughInput<TSchema>,
+): Promise<z.output<TSchema>> {
+  const cachedValue = await readCache(input);
+
+  if (cachedValue.hit) {
+    return cachedValue.value;
+  }
+
+  const value = await input.load();
+
+  await writeCache({
+    name: input.name,
+    parts: input.parts,
+    schema: input.schema,
+    scope: input.scope,
+    ttlSeconds: input.ttlSeconds,
+    value,
+  });
+
+  return value;
 }
 
 /**

@@ -9,7 +9,7 @@ import { z } from 'zod';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { CACHE_SCOPES } from '@/lib/cache/cache-keys';
 import { CACHE_TTL_SECONDS } from '@/lib/cache/cache-policies';
-import { readCache, writeCache } from '@/lib/cache/cache-runtime';
+import { readThroughCache } from '@/lib/cache/cache-runtime';
 import {
   DASHBOARD_CACHE_NAMES,
   createDashboardKpiCacheParts,
@@ -168,27 +168,14 @@ export async function loadDashboardServerData(profile: ProfileSummary) {
  * @returns Current wealth, tax, cash, and unrealized gain KPI props.
  */
 export async function loadDashboardKpiServerData(profile: ProfileSummary) {
-  const cacheInput = {
+  return readThroughCache({
+    load: () => loadUncachedDashboardKpiServerData(profile),
     name: DASHBOARD_CACHE_NAMES.kpi,
     parts: createDashboardKpiCacheParts(profile),
     schema: dashboardKpiCacheSchema,
     scope: CACHE_SCOPES.dashboard,
-  };
-  const cachedData = await readCache(cacheInput);
-
-  if (cachedData.hit) {
-    return cachedData.value;
-  }
-
-  const data = await loadUncachedDashboardKpiServerData(profile);
-
-  await writeCache({
-    ...cacheInput,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
-    value: data,
   });
-
-  return data;
 }
 
 async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
@@ -236,27 +223,14 @@ async function loadUncachedDashboardKpiServerData(profile: ProfileSummary) {
  * @returns Income, fees, and net cash-contribution card props.
  */
 export async function loadDashboardActivityServerData(profile: ProfileSummary) {
-  const cacheInput = {
+  return readThroughCache({
+    load: () => loadUncachedDashboardActivityServerData(profile),
     name: DASHBOARD_CACHE_NAMES.activity,
     parts: createDashboardProfileCacheParts(profile.id),
     schema: dashboardActivityCacheSchema,
     scope: CACHE_SCOPES.dashboard,
-  };
-  const cachedData = await readCache(cacheInput);
-
-  if (cachedData.hit) {
-    return cachedData.value;
-  }
-
-  const data = await loadUncachedDashboardActivityServerData(profile);
-
-  await writeCache({
-    ...cacheInput,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
-    value: data,
   });
-
-  return data;
 }
 
 async function loadUncachedDashboardActivityServerData(
@@ -283,27 +257,14 @@ async function loadUncachedDashboardActivityServerData(
  * @returns Display-ready allocation rows and totals.
  */
 export async function loadDashboardAllocationServerData(profileId: string) {
-  const cacheInput = {
+  return readThroughCache({
+    load: () => loadUncachedDashboardAllocationServerData(profileId),
     name: DASHBOARD_CACHE_NAMES.allocation,
     parts: createDashboardProfileCacheParts(profileId),
     schema: dashboardAllocationCacheSchema,
     scope: CACHE_SCOPES.dashboard,
-  };
-  const cachedData = await readCache(cacheInput);
-
-  if (cachedData.hit) {
-    return cachedData.value;
-  }
-
-  const data = await loadUncachedDashboardAllocationServerData(profileId);
-
-  await writeCache({
-    ...cacheInput,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
-    value: data,
   });
-
-  return data;
 }
 
 async function loadUncachedDashboardAllocationServerData(profileId: string) {
@@ -355,27 +316,14 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
 export async function loadDashboardSecondaryServerData(
   profile: ProfileSummary,
 ) {
-  const cacheInput = {
+  return readThroughCache({
+    load: () => loadUncachedDashboardSecondaryServerData(profile),
     name: DASHBOARD_CACHE_NAMES.secondary,
     parts: createDashboardProfileCacheParts(profile.id),
     schema: dashboardSecondaryCacheSchema,
     scope: CACHE_SCOPES.dashboard,
-  };
-  const cachedData = await readCache(cacheInput);
-
-  if (cachedData.hit) {
-    return cachedData.value;
-  }
-
-  const data = await loadUncachedDashboardSecondaryServerData(profile);
-
-  await writeCache({
-    ...cacheInput,
     ttlSeconds: CACHE_TTL_SECONDS.dashboardAggregate,
-    value: data,
   });
-
-  return data;
 }
 
 async function loadUncachedDashboardSecondaryServerData(

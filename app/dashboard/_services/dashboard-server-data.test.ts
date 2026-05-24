@@ -15,9 +15,39 @@ const readCacheMock =
     ) => Promise<{ hit: false; value: null } | { hit: true; value: unknown }>
   >();
 const writeCacheMock = jest.fn<(input: unknown) => Promise<boolean>>();
+const readThroughCacheMock = jest.fn(
+  async (input: {
+    load: () => Promise<unknown>;
+    name: string;
+    parts: readonly string[];
+    schema: unknown;
+    scope: string;
+    ttlSeconds: number;
+  }) => {
+    const cachedData = await readCacheMock(input);
+
+    if (cachedData.hit) {
+      return cachedData.value;
+    }
+
+    const value = await input.load();
+
+    await writeCacheMock({
+      name: input.name,
+      parts: input.parts,
+      schema: input.schema,
+      scope: input.scope,
+      ttlSeconds: input.ttlSeconds,
+      value,
+    });
+
+    return value;
+  },
+);
 
 jest.mock('@/lib/cache/cache-runtime', () => ({
   readCache: readCacheMock,
+  readThroughCache: readThroughCacheMock,
   writeCache: writeCacheMock,
 }));
 
