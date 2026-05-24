@@ -236,6 +236,7 @@ function createRateLimitKeyActor(input: EnforceRateLimitInput) {
   return [
     `actor:${input.actor}`,
     input.action ? `action:${input.action}` : null,
+    input.route ? `route:${input.route}` : null,
     input.scope ? `scope:${input.scope}` : null,
   ]
     .filter(Boolean)

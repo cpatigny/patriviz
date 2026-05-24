@@ -122,6 +122,30 @@ describe('enforceRateLimit', () => {
     });
   });
 
+  it('scopes route keys by route when a route is provided', async () => {
+    mockEval.mockResolvedValue([1, 119, 1_700_000_300_000, 0] as never);
+
+    await enforceRateLimit({
+      actor: '203.0.113.10',
+      actorType: 'ip',
+      now: new Date(1_700_000_000_000),
+      policyName: RATE_LIMIT_POLICY_NAMES.readExpensive,
+      route: '/accounts/[accountId]',
+    });
+
+    const keyActor = 'actor:203.0.113.10|route:/accounts/[accountId]';
+
+    expect(mockEval).toHaveBeenCalledWith(expect.any(String), {
+      arguments: [
+        '120',
+        '300000',
+        '1700000000000',
+        expect.stringMatching(/^1700000000000:/),
+      ],
+      keys: [expect.stringContaining(hashRateLimitActor(keyActor))],
+    });
+  });
+
   it('fails open outside production when Redis is unavailable', async () => {
     mockEval.mockRejectedValue(new Error('redis down') as never);
     setNodeEnv('development');
