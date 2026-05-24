@@ -58,19 +58,21 @@ import { ArchivePortfolioPositionButton } from './archive-portfolio-position-but
 import { MobileDataRow } from './mobile-data-row';
 import { PositionAnnualPerformanceDialogTrigger } from './position-annual-performance-dialog-trigger';
 import {
-  createPositionMetadataItem,
   formatPositionAverageCost,
   formatPositionFollowedValue,
   formatPositionInternalRateOfReturn,
   formatPositionOneYearInternalRateOfReturn,
   formatPositionReturn,
   formatPositionWeight,
-  getPositionTypeMetadataItems,
   getSignedAmountClassName,
-  isPositionMetadataItem,
   isSoldOrClearedPosition,
-  type PositionMetadataItem,
 } from './position-display-helpers';
+import {
+  DesktopPositionInformation,
+  PositionPrimaryMetadata,
+  PositionTypeMetadata,
+  PositionTypeMetadataRows,
+} from './position-metadata-display';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
@@ -1520,121 +1522,4 @@ function getPositionValuedHelp(subject: string) {
 
 function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function PositionPrimaryMetadata({
-  currency,
-  position,
-}: {
-  currency: string;
-  position: PortfolioPositionHoldingSummary;
-}) {
-  const metadataItems = [
-    createPositionMetadataItem(
-      'Type',
-      PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType],
-    ),
-    createPositionMetadataItem('Symbole', position.symbol),
-    createPositionMetadataItem('ISIN', position.isin),
-    createPositionMetadataItem(
-      'Détention',
-      formatPositionFollowedValue(position, currency),
-    ),
-  ].filter(isPositionMetadataItem);
-
-  return (
-    <PositionMetadataInlineList
-      className="flex flex-wrap gap-x-3 gap-y-1"
-      items={metadataItems}
-    />
-  );
-}
-
-function DesktopPositionInformation({
-  currency,
-  position,
-}: {
-  currency: string;
-  position: PortfolioPositionHoldingSummary;
-}) {
-  const metadataItems = getPositionTypeMetadataItems(position, currency);
-
-  if (metadataItems.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Aucune information complémentaire.
-      </p>
-    );
-  }
-
-  return (
-    <PositionMetadataInlineList
-      className="flex flex-col"
-      items={metadataItems}
-    />
-  );
-}
-
-function PositionTypeMetadata({
-  currency,
-  position,
-}: {
-  currency: string;
-  position: PortfolioPositionHoldingSummary;
-}) {
-  const metadataItems = getPositionTypeMetadataItems(position, currency);
-
-  if (metadataItems.length === 0) {
-    return null;
-  }
-
-  return (
-    <PositionMetadataInlineList
-      className="flex flex-wrap gap-x-3 gap-y-1"
-      items={metadataItems}
-    />
-  );
-}
-
-function PositionMetadataInlineList({
-  className,
-  items,
-}: {
-  className?: string;
-  items: PositionMetadataItem[];
-}) {
-  return (
-    <dl className={cn('space-y-1 text-xs text-muted-foreground', className)}>
-      {items.map((item) => (
-        <div key={item.label} className="inline-flex min-w-0 gap-1">
-          <dt className="whitespace-nowrap">{item.label}</dt>
-          <dd className="min-w-0 text-zinc-300">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function PositionTypeMetadataRows({
-  currency,
-  position,
-}: {
-  currency: string;
-  position: PortfolioPositionHoldingSummary;
-}) {
-  const metadataItems = getPositionTypeMetadataItems(position, currency);
-
-  if (metadataItems.length === 0) {
-    return null;
-  }
-
-  return metadataItems.map((item) => (
-    <MobileDataRow
-      key={item.label}
-      label={item.label}
-      value={
-        <span className="text-sm text-muted-foreground">{item.value}</span>
-      }
-    />
-  ));
 }
