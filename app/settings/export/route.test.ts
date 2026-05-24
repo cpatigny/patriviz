@@ -87,6 +87,12 @@ describe('settings data export route', () => {
     const response = await GET();
 
     expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe(
+      'text/html; charset=utf-8',
+    );
+    await expect(response.text()).resolves.toContain(
+      'Donn\u00e9es introuvables',
+    );
   });
 
   it('returns a rate-limit response before building the export', async () => {
@@ -109,10 +115,11 @@ describe('settings data export route', () => {
     const response = await GET();
 
     expect(response.status).toBe(429);
+    expect(response.headers.get('content-type')).toBe(
+      'text/html; charset=utf-8',
+    );
     expect(response.headers.get('retry-after')).toBe('3600');
-    await expect(response.json()).resolves.toEqual({
-      message: 'Trop de tentatives. Réessayez dans environ 1 heure.',
-    });
+    await expect(response.text()).resolves.toContain('Trop de tentatives');
     expect(findProfileDataExportMock).not.toHaveBeenCalled();
   });
 });

@@ -26,7 +26,7 @@ import {
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
-import { createRateLimitResponse } from '@/lib/rate-limit/responses';
+import { createRateLimitPageResponse } from '@/lib/rate-limit/responses';
 
 /**
  * Consumes the one-time browser challenge and records recent sensitive auth.
@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (!rateLimit.ok) {
-    return createRateLimitResponse(rateLimit);
+    return createRateLimitPageResponse(rateLimit);
   }
 
   const validChallenge = verifyAdminSensitiveReauthChallenge({

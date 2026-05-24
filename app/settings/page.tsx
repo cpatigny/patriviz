@@ -271,7 +271,6 @@ export default async function SettingsPage({
               <ActionLink
                 href={APP_ROUTES.settingsDataExport}
                 iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-                download
               >
                 Télécharger mes données
               </ActionLink>
