@@ -9,6 +9,7 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
 } from '@/lib/types/portfolio';
+import { getDuplicateElementIds } from '@/tests/support/dom';
 
 import {
   AddPortfolioPositionForm,
@@ -371,11 +372,3 @@ describe('AddPortfolioPositionForm', () => {
     expect(screen.queryByText('ETF')).not.toBeInTheDocument();
   });
 });
-
-function getDuplicateElementIds(container: HTMLElement) {
-  const ids = Array.from(container.querySelectorAll<HTMLElement>('[id]')).map(
-    (element) => element.id,
-  );
-
-  return ids.filter((id, index) => ids.indexOf(id) !== index);
-}

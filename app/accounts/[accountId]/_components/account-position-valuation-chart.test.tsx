@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountValuationTimelinePoint } from '@/lib/types/portfolio';
+import { mockResizeObserver } from '@/tests/support/dom';
 
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
 
@@ -176,16 +177,6 @@ describe('AccountPositionValuationChart', () => {
     ).toBeInTheDocument();
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}
 
 const accountTimelineFixture: PortfolioAccountValuationTimelinePoint[] = [
   {

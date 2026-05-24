@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioWealthValuationTimelinePoint } from '@/lib/types/portfolio';
+import { mockResizeObserver } from '@/tests/support/dom';
 
 import { WealthEvolutionChart } from './wealth-evolution-chart';
 
@@ -40,16 +41,6 @@ describe('WealthEvolutionChart', () => {
     expect(screen.getAllByText('Compte 6').length).toBeGreaterThan(0);
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}
 
 const largeWealthTimelineFixture: PortfolioWealthValuationTimelinePoint[] = [
   {

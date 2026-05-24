@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { mockResizeObserver } from '@/tests/support/dom';
+
 import { UnrealizedGainEvolutionChart } from './unrealized-gain-evolution-chart';
 
 describe('UnrealizedGainEvolutionChart', () => {
@@ -58,13 +60,3 @@ describe('UnrealizedGainEvolutionChart', () => {
     expect(screen.getByText('Plus-values indisponibles')).toBeInTheDocument();
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}

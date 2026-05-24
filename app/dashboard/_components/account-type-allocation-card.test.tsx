@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen, within } from '@testing-library/react';
 
+import { mockResizeObserver } from '@/tests/support/dom';
+
 import { AccountTypeAllocationCard } from './account-type-allocation-card';
 
 describe('AccountTypeAllocationCard', () => {
@@ -79,13 +81,3 @@ describe('AccountTypeAllocationCard', () => {
     expect(screen.getByText('Répartition indisponible')).toBeInTheDocument();
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}

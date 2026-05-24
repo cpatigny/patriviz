@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
+import { mockResizeObserver } from '@/tests/support/dom';
 
 import { InvestmentValueChart } from './investment-value-chart';
 
@@ -33,16 +34,6 @@ describe('InvestmentValueChart', () => {
     expect(screen.getAllByText('Capital investi').length).toBeGreaterThan(0);
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}
 
 const investmentTimeline: PortfolioInvestmentValueTimelinePoint[] = [
   {

@@ -11,6 +11,7 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import { mockResizeObserver } from '@/tests/support/dom';
 
 import { PositionsSection } from './positions-section';
 import {
@@ -986,16 +987,6 @@ describe('PositionsSection', () => {
     ).not.toBeInTheDocument();
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}
 
 function normalizeRenderedText(value: string) {
   return value.replace(/[\u00a0\u202f]/g, ' ');

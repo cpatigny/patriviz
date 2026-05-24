@@ -2,6 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 import { Line } from 'recharts';
 
+import { mockResizeObserver } from '@/tests/support/dom';
+
 import {
   filterMoneyChartTimelineByRange,
   MoneyLineChartFrame,
@@ -158,16 +160,6 @@ describe('MoneyLineChartFrame', () => {
     expect(container.querySelector('[data-slot="chart"]')).toBeInTheDocument();
   });
 });
-
-function mockResizeObserver() {
-  class TestResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  global.ResizeObserver = TestResizeObserver;
-}
 
 const timelineFixture = [
   {

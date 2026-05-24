@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { getDuplicateElementIds } from '@/tests/support/dom';
+
 import {
   AddPortfolioTransactionForm,
   type PortfolioTransactionFormValues,
@@ -767,11 +769,3 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
 });
-
-function getDuplicateElementIds(container: HTMLElement) {
-  const ids = Array.from(container.querySelectorAll<HTMLElement>('[id]')).map(
-    (element) => element.id,
-  );
-
-  return ids.filter((id, index) => ids.indexOf(id) !== index);
-}
