@@ -60,7 +60,7 @@ describe('health checks', () => {
   });
 
   it('returns ready when env, database, and Redis checks pass', async () => {
-    const { runReadinessCheck } = await import('./health-checks');
+    const { runReadinessCheck } = await import('./health-readiness-runtime');
 
     await expect(runReadinessCheck()).resolves.toMatchObject({
       checks: [
@@ -74,7 +74,7 @@ describe('health checks', () => {
   });
 
   it('returns an error and captures a server event when the database fails', async () => {
-    const { runReadinessCheck } = await import('./health-checks');
+    const { runReadinessCheck } = await import('./health-readiness-runtime');
     const error = new Error('connection refused');
     checkDatabaseReadinessMock.mockRejectedValueOnce(error);
 
@@ -93,8 +93,8 @@ describe('health checks', () => {
     });
   });
 
-  it('does not import the database probe when env validation fails', async () => {
-    const { runReadinessCheck } = await import('./health-checks');
+  it('does not run dependency probes when env validation fails', async () => {
+    const { runReadinessCheck } = await import('./health-readiness-runtime');
     const error = new Error('Invalid server environment configuration');
     getServerEnvMock.mockImplementationOnce(() => {
       throw error;
@@ -117,7 +117,7 @@ describe('health checks', () => {
   });
 
   it('returns an error and captures a server event when Redis fails', async () => {
-    const { runReadinessCheck } = await import('./health-checks');
+    const { runReadinessCheck } = await import('./health-readiness-runtime');
     const error = new Error('redis unavailable');
     getRedisClientMock.mockRejectedValueOnce(error);
 

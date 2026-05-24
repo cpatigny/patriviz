@@ -4,7 +4,7 @@
 
 import { NextResponse } from 'next/server';
 
-import { runReadinessCheck } from '@/lib/health/health-checks';
+import { runReadinessCheck } from '@/lib/health/health-readiness-runtime';
 
 /**
  * Handles readiness probes by checking required runtime dependencies.

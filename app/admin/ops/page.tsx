@@ -15,11 +15,11 @@ import {
 import { CardLabel } from '@/components/ui/card-label';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import {
-  runReadinessCheck,
   type HealthCheckResult,
   type HealthCheckStatus,
   type HealthResponseBody,
 } from '@/lib/health/health-checks';
+import { runReadinessCheck } from '@/lib/health/health-readiness-runtime';
 
 export const metadata: Metadata = {
   title: 'Santé opérationnelle',

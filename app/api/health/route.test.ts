@@ -15,6 +15,9 @@ const runReadinessCheckMock = jest.fn() as jest.MockedFunction<
 
 jest.mock('@/lib/health/health-checks', () => ({
   runLivenessCheck: runLivenessCheckMock,
+}));
+
+jest.mock('@/lib/health/health-readiness-runtime', () => ({
   runReadinessCheck: runReadinessCheckMock,
 }));
 
