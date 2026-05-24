@@ -12,6 +12,7 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 
 export const RATE_LIMIT_POLICY_NAMES = {
+  adminDataExport: 'ADMIN_DATA_EXPORT',
   authCallback: 'AUTH_CALLBACK',
   authRead: 'AUTH_READ',
   authSignin: 'AUTH_SIGNIN',
@@ -29,6 +30,10 @@ export type RateLimitPolicyName =
   (typeof RATE_LIMIT_POLICY_NAMES)[keyof typeof RATE_LIMIT_POLICY_NAMES];
 
 export const RATE_LIMIT_POLICIES = {
+  [RATE_LIMIT_POLICY_NAMES.adminDataExport]: {
+    limit: 20,
+    windowMs: HOUR_MS,
+  },
   [RATE_LIMIT_POLICY_NAMES.authCallback]: {
     limit: 10,
     windowMs: 10 * MINUTE_MS,

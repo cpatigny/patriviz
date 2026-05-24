@@ -96,7 +96,7 @@ describe('admin account data export route', () => {
       action: 'adminAccountDataExport',
       actor: 'admin-user:admin-profile',
       actorType: 'profile',
-      policyName: 'DATA_EXPORT',
+      policyName: 'ADMIN_DATA_EXPORT',
       route: '/admin/accounts/[userId]/export',
       scope: 'target-user',
     });
@@ -148,10 +148,12 @@ describe('admin account data export route', () => {
     });
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({
-      message:
-        'Confirmez votre identit\u00e9 avec Google avant d\u2019exporter les donn\u00e9es utilisateur.',
-    });
+    expect(response.headers.get('content-type')).toBe(
+      'text/html; charset=utf-8',
+    );
+    await expect(response.text()).resolves.toContain(
+      'V\u00e9rification requise',
+    );
     expect(findAdminAccountDetailByIdMock).not.toHaveBeenCalled();
     expect(findProfileDataExportMock).not.toHaveBeenCalled();
   });
@@ -174,6 +176,9 @@ describe('admin account data export route', () => {
     });
 
     expect(response.status).toBe(429);
+    expect(response.headers.get('content-type')).toBe(
+      'text/html; charset=utf-8',
+    );
     expect(response.headers.get('retry-after')).toBe('3600');
     expect(findSensitiveAuthReadinessByUserIdMock).not.toHaveBeenCalled();
     expect(findAdminAccountDetailByIdMock).not.toHaveBeenCalled();

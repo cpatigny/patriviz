@@ -12,7 +12,7 @@ import {
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
-import { createRateLimitResponse } from '@/lib/rate-limit/responses';
+import { createRateLimitPageResponse } from '@/lib/rate-limit/responses';
 
 type AdminAccountExportRouteContext = {
   params: Promise<{
@@ -41,13 +41,13 @@ export async function GET(
     action: 'adminAccountDataExport',
     actor: getCurrentProfileRateLimitActor(adminProfile),
     actorType: 'profile',
-    policyName: RATE_LIMIT_POLICY_NAMES.dataExport,
+    policyName: RATE_LIMIT_POLICY_NAMES.adminDataExport,
     route: '/admin/accounts/[userId]/export',
     scope: userId,
   });
 
   if (!rateLimit.ok) {
-    return createRateLimitResponse(rateLimit);
+    return createRateLimitPageResponse(rateLimit);
   }
 
   const sensitiveAuthReadiness = await findSensitiveAuthReadinessByUserId({
@@ -56,21 +56,20 @@ export async function GET(
   });
 
   if (!sensitiveAuthReadiness) {
-    return NextResponse.json(
-      {
-        message:
-          'Confirmez votre identit\u00e9 avec Google avant d\u2019exporter les donn\u00e9es utilisateur.',
-      },
-      { status: 403 },
+    return createAdminExportErrorPageResponse(
+      'V\u00e9rification requise',
+      'Confirmez votre identit\u00e9 avec Google depuis la page utilisateur avant d\u2019exporter les donn\u00e9es.',
+      403,
     );
   }
 
   const account = await findAdminAccountDetailById(userId);
 
   if (!account) {
-    return NextResponse.json(
-      { message: 'Utilisateur introuvable.' },
-      { status: 404 },
+    return createAdminExportErrorPageResponse(
+      'Utilisateur introuvable',
+      'Le compte demand\u00e9 n\u2019existe plus ou n\u2019est pas disponible.',
+      404,
     );
   }
 
@@ -80,9 +79,10 @@ export async function GET(
   });
 
   if (!exportData) {
-    return NextResponse.json(
-      { message: 'Données introuvables.' },
-      { status: 404 },
+    return createAdminExportErrorPageResponse(
+      'Donn\u00e9es introuvables',
+      'Les donn\u00e9es exportables de ce compte ne sont pas disponibles.',
+      404,
     );
   }
 
@@ -100,4 +100,91 @@ export async function GET(
 
 function sanitizeExportFilenamePart(value: string) {
   return value.trim().replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function createAdminExportErrorPageResponse(
+  title: string,
+  message: string,
+  status: 403 | 404,
+) {
+  return new NextResponse(
+    `<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(title)} | Patriviz</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #070707;
+        color: #ffffff;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: #070707;
+        padding: 1rem;
+        box-sizing: border-box;
+      }
+      main {
+        width: min(100%, 34rem);
+        border: 1px solid rgb(205 223 255 / 0.08);
+        border-radius: 1rem;
+        background: #101318;
+        padding: 1.5rem;
+        box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 0.34);
+        box-sizing: border-box;
+      }
+      .eyebrow {
+        margin: 0 0 0.75rem;
+        color: #35d7a4;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        color: #ffffff;
+        font-size: clamp(1.75rem, 5vw, 2.5rem);
+        line-height: 1.12;
+        letter-spacing: 0;
+      }
+      .message {
+        margin: 1.25rem 0 0;
+        color: #9aa2ae;
+        font-size: 1rem;
+        line-height: 1.7;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">Export administrateur</p>
+      <h1>${escapeHtml(title)}</h1>
+      <p class="message">${escapeHtml(message)}</p>
+    </main>
+  </body>
+</html>`,
+    {
+      headers: {
+        ...getPrivateDataExportCacheHeaders(),
+        'Content-Type': 'text/html; charset=utf-8',
+      },
+      status,
+    },
+  );
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }

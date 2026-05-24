@@ -65,7 +65,6 @@ export function AdminUserExportButton({
     return (
       <ActionLink
         href={exportHref}
-        download
         variant="surface"
         size="compact"
         iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
@@ -116,7 +115,6 @@ export function AdminUserExportButton({
         <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
         <ActionLink
           href={exportHref}
-          download
           variant="surface"
           size="compact"
           iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
