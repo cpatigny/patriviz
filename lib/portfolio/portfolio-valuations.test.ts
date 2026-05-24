@@ -18,6 +18,11 @@ import type {
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
+import {
+  createPortfolioPositionSummary as createPosition,
+  createPortfolioTransactionSummary as createTransaction,
+  createPortfolioValuationSnapshotSummary as createSnapshot,
+} from '@/tests/support/portfolio-builders';
 
 describe('portfolio valuations', () => {
   it('creates several valuation snapshots for one shared valuation date', async () => {
@@ -1223,76 +1228,6 @@ describe('portfolio valuations', () => {
     expect(calculateCurrentPortfolioWealthValue([])).toBeNull();
   });
 });
-
-function createTransaction(
-  overrides: Partial<PortfolioTransactionSummary> &
-    Pick<PortfolioTransactionSummary, 'amount' | 'executedAt' | 'id' | 'kind'>,
-): PortfolioTransactionSummary {
-  const transactionDefaults: Omit<
-    PortfolioTransactionSummary,
-    'amount' | 'executedAt' | 'id' | 'kind'
-  > = {
-    assetIsin: null,
-    assetLabel: null,
-    assetSymbol: null,
-    assetType: null,
-    createdAt: overrides.executedAt,
-    currency: 'EUR',
-    description: null,
-    feeAmount: null,
-    portfolioPositionId: null,
-    quantity: null,
-    unitPrice: null,
-    updatedAt: overrides.executedAt,
-  };
-
-  return {
-    ...transactionDefaults,
-    ...overrides,
-    id: overrides.id,
-    amount: overrides.amount,
-    executedAt: overrides.executedAt,
-    kind: overrides.kind,
-  };
-}
-
-function createSnapshot(
-  overrides: Partial<PortfolioValuationSnapshotSummary> &
-    Pick<
-      PortfolioValuationSnapshotSummary,
-      'id' | 'portfolioPositionId' | 'positionLabel' | 'valuedAt' | 'value'
-    >,
-): PortfolioValuationSnapshotSummary {
-  return {
-    id: overrides.id,
-    portfolioPositionId: overrides.portfolioPositionId,
-    positionAssetType: overrides.positionAssetType ?? 'ETF',
-    positionLabel: overrides.positionLabel,
-    positionSymbol: overrides.positionSymbol ?? null,
-    source: overrides.source ?? 'MANUAL',
-    value: overrides.value,
-    valuedAt: overrides.valuedAt,
-    createdAt: overrides.createdAt ?? overrides.valuedAt,
-    updatedAt: overrides.updatedAt ?? overrides.valuedAt,
-  };
-}
-
-function createPosition(
-  overrides: Partial<PortfolioPositionSummary> &
-    Pick<PortfolioPositionSummary, 'id' | 'label'>,
-): PortfolioPositionSummary {
-  const now = new Date('2026-04-10T10:00:00.000Z');
-
-  return {
-    assetType: overrides.assetType ?? 'ETF',
-    createdAt: overrides.createdAt ?? now,
-    id: overrides.id,
-    isin: overrides.isin ?? null,
-    label: overrides.label,
-    symbol: overrides.symbol ?? null,
-    updatedAt: overrides.updatedAt ?? now,
-  };
-}
 
 function createAccountTimelinePoint(overrides: {
   totalValue: string;

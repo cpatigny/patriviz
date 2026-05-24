@@ -5,10 +5,10 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TRANSACTION_KINDS,
 } from '@/lib/constants/portfolio';
-import type {
-  PortfolioPositionSummary,
-  PortfolioTransactionSummary,
-} from '@/lib/types/portfolio';
+import {
+  createPortfolioPositionSummary as createPosition,
+  createPortfolioTransactionSummary as createTransaction,
+} from '@/tests/support/portfolio-builders';
 
 import {
   calculatePortfolioAccountPositionCostBasis,
@@ -228,62 +228,3 @@ describe('portfolio cost basis', () => {
     ).toBe(true);
   });
 });
-
-function createPosition(
-  input: Partial<PortfolioPositionSummary> & { id: string },
-): PortfolioPositionSummary {
-  const { id, ...overrides } = input;
-
-  return {
-    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-    bondCouponRate: null,
-    bondIssuer: null,
-    bondMaturityDate: null,
-    bondNominalValue: null,
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    cryptoCustody: null,
-    cryptoNetwork: null,
-    fundProvider: null,
-    fundShareClass: null,
-    id,
-    isin: null,
-    isArchived: false,
-    label: 'Position',
-    scpiSharePrice: null,
-    scpiWithdrawalPrice: null,
-    symbol: null,
-    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    ...overrides,
-  };
-}
-
-function createTransaction(
-  input: Partial<PortfolioTransactionSummary> & {
-    id: string;
-    kind: PortfolioTransactionSummary['kind'];
-    portfolioPositionId: string;
-  },
-): PortfolioTransactionSummary {
-  const { id, kind, portfolioPositionId, ...overrides } = input;
-
-  return {
-    amount: '0.00',
-    assetIsin: null,
-    assetLabel: null,
-    assetSymbol: null,
-    assetType: null,
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    currency: 'EUR',
-    description: null,
-    executedAt: new Date('2026-01-01T00:00:00.000Z'),
-    feeAmount: null,
-    id,
-    kind,
-    portfolioPositionId,
-    quantity: null,
-    transactionGroupId: null,
-    unitPrice: null,
-    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    ...overrides,
-  };
-}

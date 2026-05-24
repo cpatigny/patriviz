@@ -7,14 +7,13 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_VALUATION_SOURCES,
 } from '@/lib/constants/portfolio';
-import type {
-  PortfolioPositionSummary,
-  PortfolioTaxLotSummary,
-  PortfolioTransactionSummary,
-  PortfolioValuationSnapshotSummary,
-} from '@/lib/types/portfolio';
+import {
+  createPortfolioPositionSummary as createPosition,
+  createPortfolioTaxLotSummary as createTaxLot,
+  createPortfolioTransactionSummary as createTransaction,
+  createPortfolioValuationSnapshotSummary as createSnapshot,
+} from '@/tests/support/portfolio-builders';
 
 import {
   calculatePortfolioAccountTaxEstimate,
@@ -3691,93 +3690,6 @@ describe('portfolio tax estimates', () => {
     });
   });
 });
-
-function createPosition(
-  overrides: Partial<PortfolioPositionSummary> = {},
-): PortfolioPositionSummary {
-  return {
-    assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    id: 'position-1',
-    isin: null,
-    label: 'Position',
-    symbol: null,
-    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    ...overrides,
-  };
-}
-
-function createTransaction(
-  overrides: Partial<PortfolioTransactionSummary>,
-): PortfolioTransactionSummary {
-  return {
-    amount: '0.00',
-    assetIsin: null,
-    assetLabel: null,
-    assetSymbol: null,
-    assetType: null,
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    currency: 'EUR',
-    description: null,
-    executedAt: new Date('2026-01-01T00:00:00.000Z'),
-    feeAmount: null,
-    id: 'transaction-1',
-    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
-    portfolioPositionId: null,
-    quantity: null,
-    unitPrice: null,
-    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    ...overrides,
-  };
-}
-
-function createSnapshot(
-  overrides: Partial<PortfolioValuationSnapshotSummary>,
-): PortfolioValuationSnapshotSummary {
-  return {
-    createdAt: new Date('2026-05-10T00:00:00.000Z'),
-    id: 'snapshot-1',
-    portfolioPositionId: 'position-1',
-    positionAssetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
-    positionLabel: 'Position',
-    positionSymbol: null,
-    source: PORTFOLIO_VALUATION_SOURCES.manual,
-    updatedAt: new Date('2026-05-10T00:00:00.000Z'),
-    valuedAt: new Date('2026-05-10T00:00:00.000Z'),
-    value: '0.00',
-    ...overrides,
-  };
-}
-
-function createTaxLot(
-  overrides: Partial<PortfolioTaxLotSummary> = {},
-): PortfolioTaxLotSummary {
-  return {
-    acquiredAt: new Date('2026-01-01T00:00:00.000Z'),
-    amount: null,
-    availableAt: null,
-    costBasisAmount: null,
-    createdAt: new Date('2026-01-01T00:00:00.000Z'),
-    currency: 'EUR',
-    disposedAt: null,
-    feeAmount: null,
-    id: 'tax-lot-1',
-    kind: 'SECURITY_ACQUISITION',
-    notes: null,
-    portfolioAccountId: 'account-1',
-    portfolioPositionId: 'position-1',
-    productType: 'SECURITY',
-    quantity: null,
-    socialContributionsPaidAmount: null,
-    sourceImportRowId: null,
-    sourceTransactionId: null,
-    taxableProductAmount: null,
-    taxRegime: 'CAPITAL_GAINS',
-    unitPrice: null,
-    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    ...overrides,
-  };
-}
 
 function createUnrealizedGainLoss(
   overrides: Partial<{
