@@ -1,6 +1,6 @@
 # Patriviz
 
-Patriviz is a private French wealth dashboard for tracking investment accounts
+Patriviz is a public French wealth dashboard for tracking investment accounts
 such as PEA, CTO, assurance-vie, and crypto portfolios.
 
 ## Local setup
@@ -37,7 +37,7 @@ docker-compose up -d db redis
 ```
 
 Redis backs production rate limiting, short-lived step-up authentication
-readiness for sensitive actions, and short-lived private portfolio read caches
+readiness for sensitive actions, and short-lived authenticated portfolio read caches
 for dashboard aggregates and account chart data. In production, protected app
 traffic fails closed when `REDIS_URL` is missing or Redis is unavailable. In
 development and test, the limiter fails open when Redis is absent so local UI

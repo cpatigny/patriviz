@@ -10,7 +10,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 ## Product Context
 
-- Patriviz is a private French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts.
+- Patriviz is a public French wealth dashboard used to visualize consolidated portfolios across PEA, assurance-vie, CTO, and potentially crypto accounts.
 - UI, copy, and workflows should reflect a serious financial product rather than a generic consumer app.
 
 ## Security and Configuration

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Shared Redis cache identifiers for private portfolio reads.
+ * @fileoverview Shared Redis cache identifiers for authenticated portfolio reads.
  */
 
 import type { ProfileSummary } from '@/lib/auth/profile';
@@ -54,7 +54,7 @@ export function createDashboardProfileCacheParts(profileId: string) {
 }
 
 /**
- * Builds the cache-key material for account-scoped private reads.
+ * Builds the cache-key material for account-scoped authenticated reads.
  *
  * @param input Profile and account identifiers.
  * @returns Stable key parts used before hashing.

@@ -170,7 +170,8 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
             </p>
             <p className="mt-4 text-pretty text-lg leading-8 text-zinc-300">
               Rassemblez vos valeurs, répartitions et estimations fiscales dans
-              une vue privée, claire et maîtrisée, sans agrégation automatique.
+              une vue personnelle, claire et maîtrisée, sans agrégation
+              automatique.
             </p>
 
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">

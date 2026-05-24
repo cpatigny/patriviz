@@ -3,7 +3,7 @@
  */
 
 /**
- * Returns cache-control headers for JSON exports containing private financial
+ * Returns cache-control headers for JSON exports containing sensitive financial
  * data.
  *
  * @returns Headers that prevent browser, proxy, and intermediary caching.

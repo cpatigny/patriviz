@@ -5,7 +5,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 
 /**
  * Global website footer with legal and support links available on public and
- * private Patriviz pages.
+ * authenticated Patriviz pages.
  */
 export function SiteFooter() {
   const currentYear = new Date().getFullYear();

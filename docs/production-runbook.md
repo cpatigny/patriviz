@@ -62,7 +62,7 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 ## Backup And Restore
 
 - Keep automated database backups enabled with retention appropriate for a
-  private financial product.
+  public financial product handling sensitive account data.
 - Test restore into a non-production database before relying on backups for a
   launch.
 - Document the restore target, operator, timestamp, and validation checks after

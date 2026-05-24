@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @fileoverview Consolidated wealth evolution chart for the private dashboard.
+ * @fileoverview Consolidated wealth evolution chart for the authenticated dashboard.
  */
 
 import { useMemo, useState } from 'react';

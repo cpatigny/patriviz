@@ -58,7 +58,7 @@ const cardDescriptionVariants = cva('text-muted-foreground', {
 });
 
 /**
- * Shared dark card surface used across the public entry page and private app
+ * Shared dark card surface used across the public entry page and authenticated app
  * screens.
  */
 export function Card({ className, variant, ...props }: CardProps) {
