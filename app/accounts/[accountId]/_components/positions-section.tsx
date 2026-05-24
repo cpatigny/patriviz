@@ -45,7 +45,6 @@ import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import {
   formatCurrency,
   formatDate,
-  formatQuantity,
   formatSignedCurrency,
 } from './account-detail-formatters';
 import {
@@ -58,6 +57,20 @@ import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PositionAnnualPerformanceDialogTrigger } from './position-annual-performance-dialog-trigger';
+import {
+  createPositionMetadataItem,
+  formatPositionAverageCost,
+  formatPositionFollowedValue,
+  formatPositionInternalRateOfReturn,
+  formatPositionOneYearInternalRateOfReturn,
+  formatPositionReturn,
+  formatPositionWeight,
+  getPositionTypeMetadataItems,
+  getSignedAmountClassName,
+  isPositionMetadataItem,
+  isSoldOrClearedPosition,
+  type PositionMetadataItem,
+} from './position-display-helpers';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
@@ -79,17 +92,6 @@ const POSITION_IRR_HELP =
   'Taux de rendement interne annualisé. Il tient compte du calendrier des achats, ventes, revenus et de la dernière valorisation. Non affiché sous un an d’historique.';
 const POSITION_UNREALIZED_GAIN_HELP =
   'Gain ou perte potentiel si cette ligne était vendue aujourd’hui. La valeur nette est une estimation fiscale, hors frais futurs.';
-const POSITION_WEIGHT_FORMATTER = new Intl.NumberFormat('fr-FR', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 0,
-  style: 'percent',
-});
-const POSITION_RETURN_FORMATTER = new Intl.NumberFormat('fr-FR', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 0,
-  signDisplay: 'exceptZero',
-  style: 'percent',
-});
 const EMPTY_POSITION_METRICS = new Map<
   string,
   PortfolioPositionMetricsSummary
@@ -1635,212 +1637,4 @@ function PositionTypeMetadataRows({
       }
     />
   ));
-}
-
-type PositionMetadataItem = {
-  label: string;
-  value: string;
-};
-
-function getPositionTypeMetadataItems(
-  position: PortfolioPositionHoldingSummary,
-  currency: string,
-) {
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return getScpiPositionMetadataItems(position, currency);
-  }
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return getBondPositionMetadataItems(position, currency);
-  }
-
-  return position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto
-    ? getCryptoPositionMetadataItems(position)
-    : getFundPositionMetadataItems(position);
-}
-
-function getScpiPositionMetadataItems(
-  position: PortfolioPositionHoldingSummary,
-  currency: string,
-) {
-  return [
-    createPositionMetadataItem(
-      'Souscription',
-      position.scpiSharePrice
-        ? formatCurrency(position.scpiSharePrice, currency)
-        : null,
-    ),
-    createPositionMetadataItem(
-      'Retrait',
-      position.scpiWithdrawalPrice
-        ? formatCurrency(position.scpiWithdrawalPrice, currency)
-        : null,
-    ),
-  ].filter(isPositionMetadataItem);
-}
-
-function getBondPositionMetadataItems(
-  position: PortfolioPositionHoldingSummary,
-  currency: string,
-) {
-  return [
-    createPositionMetadataItem('Émetteur', position.bondIssuer),
-    createPositionMetadataItem(
-      'Nominal',
-      position.bondNominalValue
-        ? formatCurrency(position.bondNominalValue, currency)
-        : null,
-    ),
-    createPositionMetadataItem(
-      'Coupon',
-      position.bondCouponRate ? formatRate(position.bondCouponRate) : null,
-    ),
-    createPositionMetadataItem(
-      'Échéance',
-      position.bondMaturityDate ? formatDate(position.bondMaturityDate) : null,
-    ),
-  ].filter(isPositionMetadataItem);
-}
-
-function getCryptoPositionMetadataItems(
-  position: PortfolioPositionHoldingSummary,
-) {
-  return [
-    createPositionMetadataItem('Réseau', position.cryptoNetwork),
-    createPositionMetadataItem('Plateforme', position.cryptoCustody),
-  ].filter(isPositionMetadataItem);
-}
-
-function getFundPositionMetadataItems(
-  position: PortfolioPositionHoldingSummary,
-) {
-  return [
-    createPositionMetadataItem('Société de gestion', position.fundProvider),
-    createPositionMetadataItem('Classe / support', position.fundShareClass),
-  ].filter(isPositionMetadataItem);
-}
-
-function createPositionMetadataItem(
-  label: string,
-  value: string | null | undefined,
-): PositionMetadataItem | null {
-  return value ? { label, value } : null;
-}
-
-function isPositionMetadataItem(
-  item: PositionMetadataItem | null,
-): item is PositionMetadataItem {
-  return item !== null;
-}
-
-function formatRate(value: string) {
-  return `${Number(value).toLocaleString('fr-FR', {
-    maximumFractionDigits: 4,
-    minimumFractionDigits: 0,
-  })} %`;
-}
-
-function formatPositionFollowedValue(
-  position: PortfolioPositionHoldingSummary,
-  currency: string,
-) {
-  if (position.holdingMetric === 'AMOUNT') {
-    const formattedAmount = formatCurrency(position.holdingValue, currency);
-
-    return isInvestedAmountPosition(position)
-      ? `${formattedAmount} investis`
-      : formattedAmount;
-  }
-
-  const formattedQuantity = formatQuantity(position.holdingValue);
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.stock) {
-    return `${formattedQuantity} titres`;
-  }
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.etf) {
-    return `${formattedQuantity} parts`;
-  }
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return `${formattedQuantity} parts`;
-  }
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return `${formattedQuantity} obligations`;
-  }
-
-  if (position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return position.symbol
-      ? `${formattedQuantity} ${position.symbol}`
-      : formattedQuantity;
-  }
-
-  return formattedQuantity;
-}
-
-function formatPositionWeight(metrics: PortfolioPositionMetricsSummary | null) {
-  return metrics?.weight === null || metrics?.weight === undefined
-    ? '—'
-    : POSITION_WEIGHT_FORMATTER.format(metrics.weight);
-}
-
-function formatPositionAverageCost(
-  metrics: PortfolioPositionMetricsSummary | null,
-  currency: string,
-) {
-  return metrics?.averageCost === null || metrics?.averageCost === undefined
-    ? '—'
-    : formatCurrency(metrics.averageCost.toFixed(4), currency);
-}
-
-function formatPositionReturn(value: number | null | undefined) {
-  return value === null || value === undefined
-    ? '—'
-    : POSITION_RETURN_FORMATTER.format(value);
-}
-
-function getSignedAmountClassName(value: number | null) {
-  if (value === null || value === 0) {
-    return 'text-white';
-  }
-
-  return value > 0 ? 'text-emerald-300' : 'text-red-300';
-}
-
-function formatPositionInternalRateOfReturn(
-  metrics: PortfolioPositionMetricsSummary | null | undefined,
-) {
-  if (!metrics || metrics.internalRateOfReturn === null) {
-    return '—';
-  }
-
-  return POSITION_RETURN_FORMATTER.format(metrics.internalRateOfReturn);
-}
-
-function formatPositionOneYearInternalRateOfReturn(
-  metrics: PortfolioPositionMetricsSummary | null | undefined,
-) {
-  if (!metrics || metrics.internalRateOfReturnOneYear === null) {
-    return '—';
-  }
-
-  return POSITION_RETURN_FORMATTER.format(metrics.internalRateOfReturnOneYear);
-}
-
-function isInvestedAmountPosition(position: PortfolioPositionHoldingSummary) {
-  return (
-    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.fund ||
-    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.opcvm ||
-    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.sicav ||
-    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.fcp ||
-    position.assetType === PORTFOLIO_POSITION_ASSET_TYPES.euroFund
-  );
-}
-
-function isSoldOrClearedPosition(position: PortfolioPositionHoldingSummary) {
-  return (
-    (position.hasLinkedHistory || position.hasHoldingHistory === true) &&
-    Number(position.holdingValue) === 0
-  );
 }
