@@ -59,9 +59,7 @@ describe('ThemeModeSelector', () => {
     expect(localStorage.getItem('theme')).toBe('light');
   });
 
-  it('does not activate Tailwind dark variants for the dark theme', () => {
-    document.documentElement.classList.add('dark');
-
+  it('activates Tailwind dark variants for the dark theme', () => {
     render(
       <ThemeProvider>
         <ThemeModeSelector />
@@ -73,7 +71,6 @@ describe('ThemeModeSelector', () => {
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sombre' }));
 
-    expect(document.documentElement).not.toHaveClass('dark');
     expect(document.documentElement).toHaveClass(THEME_CLASS_VALUES.dark);
   });
 });
