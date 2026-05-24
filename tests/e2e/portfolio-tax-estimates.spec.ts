@@ -14,6 +14,7 @@ import {
   openDashboardTaxDetails,
   openFirstAccountFiscalDetails,
   reloadCurrentPage,
+  resetPortfolioAccountsE2EState,
   signInWithSeededSession,
   testBaseUrl,
   seedPortfolioAccount,
@@ -25,6 +26,10 @@ import {
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
 } from './portfolio-accounts-helpers';
+
+test.beforeEach(async () => {
+  await resetPortfolioAccountsE2EState();
+});
 
 test('account detail pages show after-tax estimates when applicable', async ({
   context,

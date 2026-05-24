@@ -8,9 +8,10 @@ import {
   fillTaxImportFileName,
   getAccountRoute,
   openFirstAccountFiscalDetails,
-  reloadAndOpenTaxImportPanel,
-  prepareTaxImport,
   applyPendingTaxImport,
+  prepareTaxImport,
+  reloadAndOpenTaxImportPanel,
+  resetPortfolioAccountsE2EState,
   signInWithSeededSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
@@ -18,6 +19,10 @@ import {
   seedPortfolioValuationSnapshot,
   updateProfileTaxHouseholdStatus,
 } from './portfolio-accounts-helpers';
+
+test.beforeEach(async () => {
+  await resetPortfolioAccountsE2EState();
+});
 
 test('crypto fiscal import can be staged, reviewed and applied from an account', async ({
   context,

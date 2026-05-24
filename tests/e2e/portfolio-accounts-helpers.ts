@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -40,11 +40,15 @@ import {
 let pendingTaxImportFileName = '';
 let pendingTaxImportBatchId = '';
 
-test.beforeEach(async () => {
+/**
+ * Resets database state and route-local pending import helpers for portfolio
+ * E2E specs.
+ */
+export async function resetPortfolioAccountsE2EState() {
   pendingTaxImportBatchId = '';
   pendingTaxImportFileName = '';
   await resetTestAuthState();
-});
+}
 
 export function dashboardKpiDetailsCard(page: Page) {
   return page.locator('[data-slot="card"]').filter({

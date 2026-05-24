@@ -10,6 +10,7 @@ import {
   getAccountRoute,
   getPositionCreationCopyForAccountKind,
   openAccountDetailTab,
+  resetPortfolioAccountsE2EState,
   selectAccountOpeningDate,
   signInWithSeededSession,
   singleBalanceAccountScenarios,
@@ -19,6 +20,10 @@ import {
   seedPortfolioValuationSnapshot,
   seedUser,
 } from './portfolio-accounts-helpers';
+
+test.beforeEach(async () => {
+  await resetPortfolioAccountsE2EState();
+});
 
 test('authenticated users can create a portfolio account from the accounts page', async ({
   context,
