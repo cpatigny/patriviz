@@ -21,6 +21,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Never print, request, or expose API keys, tokens, passwords, or secret values.
 - When adding or changing environment variables, update the relevant setup documentation and any CI workflow that needs those variables for build, test, or E2E execution.
 - Every new route handler or endpoint must apply an explicit rate-limit policy unless it is intentionally exempted. Exemptions must be rare, documented in code, and limited to cases such as liveness/readiness health checks.
+- Do not use GET routes for state-changing operations. Any custom non-Auth route handler that mutates data with POST, PUT, PATCH, or DELETE must include explicit CSRF protection such as same-origin Origin/Host validation or a CSRF token, in addition to authentication, authorization, validation, and rate limiting.
 
 ## Data and Migrations
 
