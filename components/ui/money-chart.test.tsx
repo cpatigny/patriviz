@@ -121,7 +121,7 @@ describe('MoneyChartTimeRangeSelector', () => {
       screen.getByRole('group', { name: 'Période du graphique' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '1M' })).toHaveClass(
-      'hover:!bg-muted',
+      'hover:!bg-[var(--app-chart-control-hover)]',
     );
     expect(
       screen.getByRole('button', {

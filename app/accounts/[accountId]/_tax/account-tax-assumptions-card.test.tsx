@@ -46,7 +46,7 @@ describe('AccountTaxAssumptionsCard', () => {
       screen.getByText('Versements déduits du revenu imposable'),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveClass(
-      'bg-white',
+      'bg-[var(--app-action-primary-surface)]',
     );
     expect(
       screen.getByRole('button', { name: 'Enregistrer' }).querySelector('svg'),

@@ -48,6 +48,8 @@ export const APP_SHELL_COPY = {
   navigationTitle: 'Navigation',
   openMenu: 'Ouvrir le menu',
   openUserMenu: 'Ouvrir le menu utilisateur',
+  themeButtonLabel: "Changer l'apparence",
+  themeLabel: 'Apparence',
   settings: 'Paramètres',
   signOut: 'Se déconnecter',
 } as const;

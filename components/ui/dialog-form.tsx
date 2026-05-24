@@ -66,7 +66,7 @@ export function PrimaryDialogTrigger({
     <DialogTrigger
       className={cn(
         buttonVariants({ size: 'lg' }),
-        'rounded-xl bg-white py-[0.6875rem] text-zinc-950 hover:bg-app-action-primary-hover focus-visible:ring-white/20',
+        'rounded-xl border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] py-[0.6875rem] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]',
         className,
       )}
       {...props}

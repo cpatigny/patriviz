@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import { USER_ROLES } from '@/lib/constants/auth';
+import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -41,5 +42,10 @@ describe('AuthenticatedPublicHeaderMenu', () => {
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu utilisateur' }),
     ).toBeVisible();
+    expect(
+      screen.getAllByRole('button', {
+        name: APP_SHELL_COPY.themeButtonLabel,
+      }).length,
+    ).toBeGreaterThan(0);
   });
 });

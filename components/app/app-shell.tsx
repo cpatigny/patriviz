@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { AppUserMenu } from '@/components/app/app-user-menu';
 import { AppShellNav } from '@/components/app/app-shell-nav';
+import { ThemeModeSelector } from '@/components/app/theme-mode-selector';
 import { SignOutButton } from '@/components/auth/sign-out-button';
 import { SignOutMenuItem } from '@/components/auth/sign-out-menu-item';
 import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
@@ -51,6 +52,10 @@ export function AppShell({ children, user }: AppShellProps) {
             </Link>
           </div>
 
+          <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+            <ThemeModeSelector />
+          </div>
+
           <Link
             href={APP_ROUTES.dashboard}
             className="hidden shrink-0 transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:inline-flex md:items-center"
@@ -76,6 +81,7 @@ export function AppShell({ children, user }: AppShellProps) {
           </div>
 
           <div className="ml-auto hidden items-center justify-end gap-3 md:flex">
+            <ThemeModeSelector />
             <AppUserMenu
               isAdmin={user.isAdmin}
               role={user.role}

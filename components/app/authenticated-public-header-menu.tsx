@@ -1,5 +1,6 @@
 import { AppShellNav } from '@/components/app/app-shell-nav';
 import { AppUserMenu } from '@/components/app/app-user-menu';
+import { ThemeModeSelector } from '@/components/app/theme-mode-selector';
 import { SignOutClientButton } from '@/components/auth/sign-out-client-button';
 import { SignOutMenuItem } from '@/components/auth/sign-out-menu-item';
 import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
@@ -50,7 +51,11 @@ export function AuthenticatedPublicHeaderMenu({
           userName={user.name}
         />
       </div>
+      <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+        <ThemeModeSelector />
+      </div>
       <div className="hidden items-center justify-end gap-3 md:ml-auto md:flex">
+        <ThemeModeSelector />
         <div className="hidden md:flex">
           <AppUserMenu
             isAdmin={user.isAdmin}

@@ -32,7 +32,9 @@ describe('StatusScreen', () => {
       screen.getByText('Un problème inattendu s’est produit.'),
     ).toBeInTheDocument();
     expect(homeLink).toHaveAttribute('href', '/');
-    expect(homeLink.className).toContain('bg-white');
+    expect(homeLink.className).toContain(
+      'bg-[var(--app-action-primary-surface)]',
+    );
   });
 
   it('renders the numeric not-found visual when a code is provided', () => {

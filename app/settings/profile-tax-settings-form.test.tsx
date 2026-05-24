@@ -46,7 +46,7 @@ describe('ProfileTaxSettingsForm', () => {
       screen.getByRole('button', { name: 'Ajouter une année' }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveClass(
-      'bg-white',
+      'bg-[var(--app-action-primary-surface)]',
     );
   });
 

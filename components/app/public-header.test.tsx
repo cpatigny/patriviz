@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
+import { APP_SHELL_COPY } from '@/lib/constants/navigation';
+
 import { PublicHeader } from './public-header';
 
 jest.mock('next/navigation', () => ({
@@ -32,6 +34,11 @@ describe('PublicHeader', () => {
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu public' }),
     ).toBeVisible();
+    expect(
+      screen.getAllByRole('button', {
+        name: APP_SHELL_COPY.themeButtonLabel,
+      }).length,
+    ).toBeGreaterThan(0);
   });
 
   it('marks the home link active in the mobile menu on the landing page', () => {

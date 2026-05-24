@@ -415,11 +415,11 @@ function PortfolioAccountFormView({
           type="submit"
           size="lg"
           disabled={pending}
-          className="h-11 rounded-xl bg-white text-zinc-950 hover:bg-app-action-primary-hover focus-visible:ring-white/20"
+          className="h-11 rounded-xl border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]"
         >
           {pending ? (
             <>
-              <LoadingSpinner className="text-zinc-700" />
+              <LoadingSpinner className="text-current" />
               <span>{pendingLabel}</span>
             </>
           ) : (

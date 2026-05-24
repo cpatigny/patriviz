@@ -45,7 +45,9 @@ describe('Calendar', () => {
       name: /21 janvier 2026/i,
     });
 
-    expect(rangeMiddleDay.parentElement?.className).toContain('bg-white/15');
+    expect(rangeMiddleDay.parentElement?.className).toContain(
+      'bg-[var(--app-calendar-range-surface)]',
+    );
     expect(rangeMiddleDay.parentElement?.className).toContain(
       '[&_button]:!bg-transparent',
     );

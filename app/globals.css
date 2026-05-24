@@ -71,7 +71,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light dark;
 }
 
 body {
@@ -126,6 +126,10 @@ body {
   --app-fill-hover: rgb(217 232 255 / 0.08);
   --app-text-subtle: #818792;
   --app-action-primary-hover: #e3e7ec;
+  --app-action-primary-surface: #ffffff;
+  --app-action-primary-text: #0a0a0a;
+  --app-action-primary-border: transparent;
+  --app-action-primary-ring: rgb(255 255 255 / 0.2);
   --app-danger-surface: #391517;
   --app-danger-surface-hover: #4a191c;
   --app-danger-icon-surface: #241315;
@@ -138,6 +142,27 @@ body {
   --app-warning-text-muted: #c0ae89;
   --app-warning-text-hover: #ffd27a;
   --app-required: #ff6b5c;
+  --app-menu-item-hover: rgb(255 255 255 / 0.1);
+  --app-menu-item-hover-text: #ffffff;
+  --app-chart-control-text: #d4d4d8;
+  --app-chart-control-hover: rgb(217 232 255 / 0.025);
+  --app-chart-control-hover-text: #ffffff;
+  --app-calendar-range-surface: rgb(255 255 255 / 0.15);
+  --app-calendar-range-selected-surface: #ffffff;
+  --app-calendar-range-selected-text: #0a0a0a;
+  --app-calendar-range-middle-text: #ffffff;
+  --app-reliability-high-surface: rgb(53 215 164 / 0.1);
+  --app-reliability-high-text: #35d7a4;
+  --app-reliability-high-label-text: #35d7a4;
+  --app-reliability-high-border: rgb(53 215 164 / 0.24);
+  --app-reliability-medium-surface: rgb(56 189 248 / 0.1);
+  --app-reliability-medium-text: #38bdf8;
+  --app-reliability-medium-label-text: #bae6fd;
+  --app-reliability-medium-border: rgb(125 211 252 / 0.25);
+  --app-reliability-low-surface: rgb(251 191 36 / 0.1);
+  --app-reliability-low-text: #fbbf24;
+  --app-reliability-low-label-text: #fde68a;
+  --app-reliability-low-border: rgb(252 211 77 / 0.25);
   --surface-hover-subtle: #13161b;
 }
 
@@ -175,6 +200,160 @@ body {
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+@layer utilities {
+  .light [data-slot='card-label'] {
+    color: var(--app-accent-label) !important;
+  }
+
+  .light .bg-app-danger-surface.text-app-danger-text {
+    background-color: color-mix(
+      in oklab,
+      var(--destructive) 10%,
+      transparent
+    ) !important;
+    color: var(--destructive) !important;
+  }
+
+  .light .hover\:bg-app-danger-surface-hover:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--destructive) 15%,
+      transparent
+    ) !important;
+  }
+
+  .light .hover\:text-app-danger-text-hover:hover {
+    color: var(--destructive) !important;
+  }
+
+  .light .bg-app-fill {
+    background-color: var(--app-fill);
+  }
+
+  .light .border-app-border {
+    border-color: var(--app-border);
+  }
+
+  .light .border-app-accent,
+  .light .border-app-accent\/30,
+  .light .border-app-accent\/35,
+  .light .border-app-accent\/40,
+  .light .border-app-accent\/45,
+  .light .border-app-accent\/50,
+  .light .border-app-accent\/55,
+  .light .border-app-accent\/70 {
+    border-color: rgb(8 127 104 / 0.42);
+  }
+
+  .light .ring-app-accent\/40,
+  .light .focus-visible\:ring-app-accent\/40:focus-visible {
+    --tw-ring-color: rgb(8 127 104 / 0.4);
+  }
+
+  .light .text-white,
+  .light .\!text-white,
+  .light .text-zinc-100,
+  .light .text-zinc-200,
+  .light .data-active\:text-white[data-active='true'],
+  .light .data-\[active\=true\]\:text-white[data-active='true'],
+  .light .data-\[popup-open\]\:text-white[data-popup-open],
+  .light .hover\:text-white:hover,
+  .light .hover\:\!text-white:hover,
+  .light .hover\:text-zinc-200:hover,
+  .light .group:hover .group-hover\:text-white,
+  .light .group\/button:hover .group-hover\/button\:text-white,
+  .light .aria-expanded\:text-white[aria-expanded='true'],
+  .light .aria-expanded\:\!text-white[aria-expanded='true'] {
+    color: var(--foreground);
+  }
+
+  .light .text-zinc-300,
+  .light .text-zinc-400,
+  .light .text-zinc-500,
+  .light .text-zinc-600 {
+    color: var(--muted-foreground);
+  }
+
+  .light .text-emerald-50,
+  .light .text-emerald-100,
+  .light .text-emerald-200,
+  .light .text-emerald-300,
+  .light .text-green-200,
+  .light .text-green-300 {
+    color: var(--app-positive-text);
+  }
+
+  .light .text-red-100,
+  .light .text-red-200,
+  .light .text-red-300,
+  .light .text-red-400,
+  .light .text-rose-200,
+  .light .text-rose-300 {
+    color: var(--app-negative-text);
+  }
+
+  .light .bg-emerald-950\/20,
+  .light .bg-emerald-950\/30,
+  .light .bg-emerald-500\/12,
+  .light .bg-emerald-500\/20 {
+    background-color: var(--app-positive-surface);
+  }
+
+  .light .bg-red-950\/30,
+  .light .bg-red-500\/\[0\.06\],
+  .light .bg-red-500\/10,
+  .light .bg-red-500\/20 {
+    background-color: var(--app-negative-surface);
+  }
+
+  .light .border-emerald-500\/20,
+  .light .border-emerald-500\/25,
+  .light .border-emerald-500\/30 {
+    border-color: var(--app-positive-border);
+  }
+
+  .light .border-red-500\/25,
+  .light .border-red-500\/30,
+  .light .border-red-700\/50,
+  .light .border-red-700\/60 {
+    border-color: var(--app-negative-border);
+  }
+
+  .light .border-white,
+  .light .border-white\/10,
+  .light .border-white\/12,
+  .light .border-white\/15,
+  .light .data-\[active\=true\]\:border-white\/10[data-active='true'] {
+    border-color: var(--border);
+  }
+
+  .light .hover\:border-white:hover,
+  .light .hover\:border-white\/10:hover,
+  .light .hover\:border-white\/12:hover,
+  .light .hover\:border-white\/15:hover {
+    border-color: var(--app-border-hover);
+  }
+
+  .light .bg-white\/8,
+  .light .bg-white\/10,
+  .light .bg-white\/12,
+  .light .bg-white\/15,
+  .light .hover\:bg-white\/8:hover,
+  .light .hover\:bg-white\/10:hover,
+  .light .hover\:bg-white\/12:hover,
+  .light .hover\:bg-white\/15:hover,
+  .light .focus\:bg-white\/10:focus,
+  .light .aria-expanded\:bg-card\/80[aria-expanded='true'] {
+    background-color: var(--muted);
+  }
+
+  .light .focus-visible\:ring-white\/20:focus-visible,
+  .light .focus-visible\:ring-white\/30:focus-visible,
+  .light .focus-visible\:ring-ring\/60:focus-visible {
+    --tw-ring-color: rgb(15 23 42 / 0.18);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -197,6 +376,10 @@ body {
   background-color: rgb(217 232 255 / 0.055);
 }
 
+.light .skeleton-shimmer {
+  background-color: rgb(15 23 42 / 0.06);
+}
+
 .skeleton-shimmer::after {
   content: '';
   position: absolute;
@@ -209,6 +392,15 @@ body {
     transparent
   );
   animation: skeleton-shimmer 1.65s ease-in-out infinite;
+}
+
+.light .skeleton-shimmer::after {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.7),
+    transparent
+  );
 }
 
 @keyframes skeleton-shimmer {
@@ -247,9 +439,165 @@ body {
   background-color: rgb(205 223 255 / 0.22);
 }
 
+.light .dialog-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgb(15 23 42 / 0.16);
+}
+
+.light .dialog-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(15 23 42 / 0.24);
+}
+
 @-moz-document url-prefix() {
   .dialog-scrollbar {
     scrollbar-width: thin;
     scrollbar-color: rgb(205 223 255 / 0.16) transparent;
   }
+
+  .light .dialog-scrollbar {
+    scrollbar-color: rgb(15 23 42 / 0.16) transparent;
+  }
+}
+
+html.light {
+  color-scheme: light;
+  --background: #f5f7fa;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #111827;
+  --primary-foreground: #ffffff;
+  --secondary: #edf2f6;
+  --secondary-foreground: #1f2937;
+  --muted: #eef3f7;
+  --muted-foreground: #536273;
+  --accent: #087f68;
+  --accent-foreground: #ffffff;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgb(15 23 42 / 0.12);
+  --input: rgb(15 23 42 / 0.16);
+  --ring: #64748b;
+  --chart-1: #087f68;
+  --chart-2: #2563eb;
+  --chart-3: #7c3aed;
+  --chart-4: #b7791f;
+  --chart-5: #475569;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #111827;
+  --sidebar-primary: #087f68;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #edf2f7;
+  --sidebar-accent-foreground: #111827;
+  --sidebar-border: rgb(15 23 42 / 0.12);
+  --sidebar-ring: #64748b;
+  --app-accent-soft: #087f68;
+  --app-accent-muted: rgb(8 127 104 / 0.12);
+  --app-divider-accent-strong: rgb(8 127 104 / 0.82);
+  --app-divider-accent-soft: rgb(8 127 104 / 0.22);
+  --app-border: rgb(15 23 42 / 0.14);
+  --app-border-hover: rgb(15 23 42 / 0.24);
+  --app-surface-raised: #fbfcfe;
+  --app-surface-active: #e7eef4;
+  --app-fill: rgb(15 23 42 / 0.055);
+  --app-fill-strong: rgb(15 23 42 / 0.075);
+  --app-fill-hover: rgb(15 23 42 / 0.1);
+  --app-text-subtle: #5f6f7f;
+  --app-action-primary-hover: #066b59;
+  --app-action-primary-surface: #087f68;
+  --app-action-primary-text: #ffffff;
+  --app-action-primary-border: transparent;
+  --app-action-primary-ring: rgb(8 127 104 / 0.25);
+  --app-danger-surface: #fef2f2;
+  --app-danger-surface-hover: #fee2e2;
+  --app-danger-icon-surface: #fee2e2;
+  --app-danger-text: #b42318;
+  --app-danger-text-hover: #8f1b13;
+  --app-warning-border: #f1c96b;
+  --app-warning-surface: #fffbeb;
+  --app-warning-surface-hover: #fef3c7;
+  --app-warning-text: #a16207;
+  --app-warning-text-muted: #81612a;
+  --app-warning-text-hover: #854d0e;
+  --app-required: #c2410c;
+  --app-menu-item-hover: #e7eef4;
+  --app-menu-item-hover-text: #111827;
+  --app-chart-control-text: #475569;
+  --app-chart-control-hover: #e7eef4;
+  --app-chart-control-hover-text: #111827;
+  --app-calendar-range-surface: rgb(8 127 104 / 0.16);
+  --app-calendar-range-selected-surface: #087f68;
+  --app-calendar-range-selected-text: #ffffff;
+  --app-calendar-range-middle-text: #0f766e;
+  --app-reliability-high-surface: rgb(8 127 104 / 0.12);
+  --app-reliability-high-text: #087f68;
+  --app-reliability-high-label-text: #087f68;
+  --app-reliability-high-border: rgb(8 127 104 / 0.28);
+  --app-reliability-medium-surface: #e0f2fe;
+  --app-reliability-medium-text: #0369a1;
+  --app-reliability-medium-label-text: #0369a1;
+  --app-reliability-medium-border: rgb(2 132 199 / 0.32);
+  --app-reliability-low-surface: #ffedd5;
+  --app-reliability-low-text: #b94a00;
+  --app-reliability-low-label-text: #b94a00;
+  --app-reliability-low-border: rgb(185 74 0 / 0.38);
+  --app-positive-text: #047857;
+  --app-positive-text-muted: #065f46;
+  --app-positive-surface: #ecfdf5;
+  --app-positive-border: rgb(4 120 87 / 0.28);
+  --app-negative-text: #b42318;
+  --app-negative-text-muted: #8f1b13;
+  --app-negative-surface: #fef2f2;
+  --app-negative-border: rgb(180 35 24 / 0.28);
+  --surface-hover-subtle: #edf2f7;
+  --app-accent: 168 88% 26%;
+  --app-accent-label: #0c9d84;
+}
+
+[data-slot='dropdown-menu-item']:not([data-variant='destructive']):is(
+    :hover,
+    :focus
+  ) {
+  background-color: var(--app-menu-item-hover);
+  color: var(--app-menu-item-hover-text);
+}
+
+[data-slot='dropdown-menu-item']:not([data-variant='destructive']):is(
+    :hover,
+    :focus
+  )
+  * {
+  color: var(--app-menu-item-hover-text);
+}
+
+[data-slot='dropdown-menu-item'][data-variant='destructive']:is(
+    :hover,
+    :focus
+  ) {
+  background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+
+html.light
+  [data-variant='accent']
+  :is([data-slot='tabs-trigger'], [data-slot='tabs-link']):not(
+    [data-active]
+  ) {
+  color: #475569;
+}
+
+html.light
+  [data-variant='accent']
+  :is([data-slot='tabs-trigger'], [data-slot='tabs-link']):not(
+    [data-active]
+  ):hover {
+  background-color: #e7eef4;
+  color: #111827;
+}
+
+html.light
+  [data-variant='accent']
+  :is([data-slot='tabs-trigger'], [data-slot='tabs-link'])[data-active]:hover {
+  background-color: rgb(8 127 104 / 0.18);
+  color: var(--app-accent-soft);
 }

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { Manrope } from 'next/font/google';
+import { headers } from 'next/headers';
 
 import './globals.css';
 import { SiteFooter } from '@/components/app/site-footer';
+import { ThemeProvider } from '@/components/app/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -49,20 +51,25 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
+
   return (
     <html
       lang="fr"
       className={cn('h-full', 'antialiased', manrope.variable, 'font-sans')}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        <TooltipProvider>{children}</TooltipProvider>
-        <SiteFooter />
-        <Toaster />
+        <ThemeProvider nonce={nonce}>
+          <TooltipProvider>{children}</TooltipProvider>
+          <SiteFooter />
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -59,9 +59,9 @@ describe('Action components', () => {
 
     link = screen.getByRole('link', { name: 'Retour à l’accueil' });
     expect(link).toHaveAttribute('href', '/');
-    expect(link.className).toContain('bg-white');
+    expect(link.className).toContain('bg-[var(--app-action-primary-surface)]');
     expect(link.className).toContain('hover:bg-app-action-primary-hover');
-    expect(link.className).toContain('text-zinc-950');
+    expect(link.className).toContain('text-[var(--app-action-primary-text)]');
 
     rerender(
       <ActionLink href="/dashboard" variant="subtle" size="compact">

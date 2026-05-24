@@ -13,7 +13,7 @@ const actionVariants = cva(
     variants: {
       variant: {
         primary:
-          'border-white bg-white text-zinc-950 shadow-none hover:border-white hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:ring-white/20',
+          'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] shadow-none hover:border-[var(--app-action-primary-border)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]',
         surface:
           'border-input bg-secondary text-white shadow-none hover:border-app-border-hover hover:bg-app-fill-hover hover:text-white focus-visible:ring-white/30',
         subtle:

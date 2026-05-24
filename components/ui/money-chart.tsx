@@ -204,7 +204,7 @@ export function MoneyChartTimeRangeSelector({
           key={option.value}
           aria-pressed={range === option.value}
           className={cn(
-            'border border-border bg-card/70 px-2.5 py-1 text-xs text-zinc-300 hover:!border-transparent hover:!bg-muted hover:!text-white min-[30rem]:border-0 min-[30rem]:bg-transparent min-[30rem]:text-zinc-200',
+            'border border-border bg-card/70 px-2.5 py-1 text-xs text-[var(--app-chart-control-text)] hover:!border-transparent hover:!bg-[var(--app-chart-control-hover)] hover:!text-[var(--app-chart-control-hover-text)] min-[30rem]:border-0 min-[30rem]:bg-transparent',
             range === option.value &&
               '!border-app-divider-accent-soft !bg-app-accent-muted !text-accent hover:!border-app-divider-accent-soft hover:!bg-app-accent-muted hover:!text-accent min-[30rem]:!border-transparent',
           )}
@@ -221,7 +221,7 @@ export function MoneyChartTimeRangeSelector({
           align="end"
           ariaLabel={`${label} personnalisée`}
           buttonClassName={cn(
-            'max-w-full rounded-[min(var(--radius-md),0.75rem)] border border-border bg-card/70 px-2.5 py-1 text-xs leading-5 text-zinc-300 hover:!border-transparent hover:!bg-muted hover:!text-white min-[30rem]:border-0 min-[30rem]:bg-transparent min-[30rem]:text-zinc-200',
+            'max-w-full rounded-[min(var(--radius-md),0.75rem)] border border-border bg-card/70 px-2.5 py-1 text-xs leading-5 text-[var(--app-chart-control-text)] hover:!border-transparent hover:!bg-[var(--app-chart-control-hover)] hover:!text-[var(--app-chart-control-hover-text)] min-[30rem]:border-0 min-[30rem]:bg-transparent',
             range === 'CUSTOM' &&
               '!border-app-divider-accent-soft !bg-app-accent-muted !text-accent hover:!border-app-divider-accent-soft hover:!bg-app-accent-muted hover:!text-accent min-[30rem]:!border-transparent',
           )}

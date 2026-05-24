@@ -196,7 +196,7 @@ function UnrealizedGainEvolutionModeSelector({
           key={option.value}
           aria-pressed={mode === option.value}
           className={cn(
-            'border-0 bg-transparent px-3 py-1 text-xs text-zinc-200 hover:!border-transparent hover:!bg-muted hover:!text-white',
+            'border-0 bg-transparent px-3 py-1 text-xs text-[var(--app-chart-control-text)] hover:!border-transparent hover:!bg-[var(--app-chart-control-hover)] hover:!text-[var(--app-chart-control-hover-text)]',
             mode === option.value &&
               '!bg-app-accent-muted !text-accent hover:!bg-app-accent-muted hover:!text-accent',
           )}

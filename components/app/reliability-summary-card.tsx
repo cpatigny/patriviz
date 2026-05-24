@@ -78,25 +78,25 @@ function getReliabilityTone(reliability: ReliabilitySummaryLevel) {
   if (reliability === 'high') {
     return {
       badgeVariant: 'reliabilityHigh' as const,
-      border: 'border-app-divider-accent-soft',
-      separator: 'border-app-divider-accent-soft',
-      text: 'text-accent',
+      border: 'border-[var(--app-reliability-high-border)]',
+      separator: 'border-[var(--app-reliability-high-border)]',
+      text: 'text-[var(--app-reliability-high-label-text)]',
     };
   }
 
   if (reliability === 'medium') {
     return {
       badgeVariant: 'reliabilityMedium' as const,
-      border: 'border-sky-300/25',
-      separator: 'border-sky-300/25',
-      text: 'text-sky-200',
+      border: 'border-[var(--app-reliability-medium-border)]',
+      separator: 'border-[var(--app-reliability-medium-border)]',
+      text: 'text-[var(--app-reliability-medium-label-text)]',
     };
   }
 
   return {
     badgeVariant: 'reliabilityLow' as const,
-    border: 'border-amber-300/25',
-    separator: 'border-amber-300/25',
-    text: 'text-amber-200',
+    border: 'border-[var(--app-reliability-low-border)]',
+    separator: 'border-[var(--app-reliability-low-border)]',
+    text: 'text-[var(--app-reliability-low-label-text)]',
   };
 }

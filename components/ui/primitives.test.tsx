@@ -79,6 +79,7 @@ describe('shared UI primitives', () => {
     const header = title.parentElement;
 
     expect(label).toHaveAttribute('data-slot', 'card-label');
+    expect(label.className).toContain('text-accent');
     expect(label.className).toContain('text-sm');
     expect(label.className).toContain('tracking-[0.18em]');
 
@@ -132,9 +133,16 @@ describe('shared UI primitives', () => {
 
     const amountLabel = screen.getByText('Plus-value nette estimée');
     const amountBlock = amountLabel.parentElement;
+    const summary = amountLabel.closest('section');
 
     expect(screen.getByText('Fiabilité basse').className).toContain(
-      'bg-amber-400/10',
+      'bg-[var(--app-reliability-low-surface)]',
+    );
+    expect(amountLabel.className).toContain(
+      'text-[var(--app-reliability-low-label-text)]',
+    );
+    expect(summary?.className).toContain(
+      'border-[var(--app-reliability-low-border)]',
     );
     expect(amountBlock?.className).not.toContain('border-t');
   });
@@ -158,8 +166,14 @@ describe('shared UI primitives', () => {
       screen.getByText('Le calcul donne un ordre de grandeur exploitable.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Fiabilité moyenne').className).toContain(
-      'bg-sky-400/10',
+      'bg-[var(--app-reliability-medium-surface)]',
+    );
+    expect(amountLabel.className).toContain(
+      'text-[var(--app-reliability-medium-label-text)]',
     );
     expect(amountBlock?.className).toContain('border-t');
+    expect(amountBlock?.className).toContain(
+      'border-[var(--app-reliability-medium-border)]',
+    );
   });
 });

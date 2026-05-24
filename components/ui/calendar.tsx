@@ -50,11 +50,11 @@ export function Calendar({
         selected:
           'has-[[data-range-single=true]]:bg-transparent [&_button[data-range-single=true]]:!mx-auto [&_button[data-range-single=true]]:!size-[calc(var(--cell-size)-0.125rem)] [&_button[data-range-single=true]]:!rounded-md',
         range_start:
-          'rounded-l-md bg-white/15 first:rounded-l-md last:rounded-r-md has-[[data-range-single=true]]:rounded-md has-[[data-range-single=true]]:bg-transparent [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-md [&_button]:!rounded-r-none [&_button]:!bg-white [&_button]:!text-zinc-950 [&_button[data-range-single=true]]:!mx-auto [&_button[data-range-single=true]]:!size-[calc(var(--cell-size)-0.125rem)] [&_button[data-range-single=true]]:!rounded-md',
+          'rounded-l-md bg-[var(--app-calendar-range-surface)] first:rounded-l-md last:rounded-r-md has-[[data-range-single=true]]:rounded-md has-[[data-range-single=true]]:bg-transparent [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-md [&_button]:!rounded-r-none [&_button]:!bg-[var(--app-calendar-range-selected-surface)] [&_button]:!text-[var(--app-calendar-range-selected-text)] [&_button[data-range-single=true]]:!mx-auto [&_button[data-range-single=true]]:!size-[calc(var(--cell-size)-0.125rem)] [&_button[data-range-single=true]]:!rounded-md',
         range_middle:
-          'bg-white/15 first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-none [&_button]:!bg-transparent [&_button]:!text-white',
+          'bg-[var(--app-calendar-range-surface)] first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-none [&_button]:!bg-transparent [&_button]:!text-[var(--app-calendar-range-middle-text)]',
         range_end:
-          'rounded-r-md bg-white/15 first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-none [&_button]:!rounded-r-md [&_button]:!bg-white [&_button]:!text-zinc-950',
+          'rounded-r-md bg-[var(--app-calendar-range-surface)] first:rounded-l-md last:rounded-r-md [&_button]:!mx-0 [&_button]:!size-(--cell-size) [&_button]:!rounded-l-none [&_button]:!rounded-r-md [&_button]:!bg-[var(--app-calendar-range-selected-surface)] [&_button]:!text-[var(--app-calendar-range-selected-text)]',
         ...classNames,
       }}
       components={{
@@ -251,7 +251,7 @@ function CalendarDayButton({
         'mx-auto size-[calc(var(--cell-size)-0.125rem)] rounded-md border border-transparent p-0 font-normal text-white',
         'group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-app-border-hover group-data-[focused=true]/day:ring-3 group-data-[focused=true]/day:ring-ring/50',
         'data-[today=true]:border-transparent data-[today=true]:bg-white/10 data-[today=true]:text-white',
-        'data-[selected-single=true]:!border-transparent data-[selected-single=true]:!bg-white data-[selected-single=true]:!text-zinc-950 data-[selected-single=true]:hover:!bg-app-action-primary-hover data-[selected-single=true]:hover:!text-zinc-950',
+        'data-[selected-single=true]:!border-transparent data-[selected-single=true]:!bg-[var(--app-calendar-range-selected-surface)] data-[selected-single=true]:!text-[var(--app-calendar-range-selected-text)] data-[selected-single=true]:hover:!bg-app-action-primary-hover data-[selected-single=true]:hover:!text-[var(--app-calendar-range-selected-text)]',
         className,
         isPartialRangeSelection &&
           '!mx-auto !size-[calc(var(--cell-size)-0.125rem)] [[data-range-single=true]&&]:!rounded-md',

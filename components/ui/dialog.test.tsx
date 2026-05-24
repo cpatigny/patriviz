@@ -114,8 +114,12 @@ describe('dialog primitives', () => {
     });
 
     expect(trigger).not.toBeNull();
-    expect(trigger?.className).toContain('bg-white');
-    expect(trigger?.className).toContain('text-zinc-950');
+    expect(trigger?.className).toContain(
+      'bg-[var(--app-action-primary-surface)]',
+    );
+    expect(trigger?.className).toContain(
+      'text-[var(--app-action-primary-text)]',
+    );
     expect(screen.getByText('Ajout')).toHaveAttribute(
       'data-slot',
       'card-label',

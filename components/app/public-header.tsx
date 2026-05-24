@@ -8,6 +8,7 @@ import { PublicHeaderDesktopNavigation } from './public-header-desktop-navigatio
 import { getPublicHeaderLinks } from './public-header-links';
 import { PublicHeaderMobileMenu } from './public-header-mobile-menu';
 import { PatrivizLogo } from './patriviz-logo';
+import { ThemeModeSelector } from './theme-mode-selector';
 
 type PublicHeaderProps = {
   authenticatedMenu?: ReactNode;
@@ -54,10 +55,16 @@ export function PublicHeader({
         )}
         <Link
           href={homeHref}
-          className="inline-flex min-h-11 items-center justify-center justify-self-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:min-h-0 md:shrink-0 md:justify-self-auto"
+          className="col-start-2 row-start-1 inline-flex min-h-11 items-center justify-center justify-self-center transition-colors hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20 md:col-auto md:row-auto md:min-h-0 md:shrink-0 md:justify-self-auto"
         >
           <PatrivizLogo size="sm" wordmarkClassName="leading-none" />
         </Link>
+
+        {authenticatedMenu ? null : (
+          <div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
+            <ThemeModeSelector />
+          </div>
+        )}
 
         {authenticatedMenu ?? (
           <>
@@ -82,6 +89,7 @@ export function PublicHeader({
                   </Link>
                 </div>
               ) : null}
+              <ThemeModeSelector />
               <div>
                 {authCta ?? (
                   <Link
