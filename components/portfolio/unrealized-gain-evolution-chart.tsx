@@ -5,7 +5,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
 import {
   CartesianGrid,
   Line,
@@ -24,8 +23,6 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import {
-  DEFAULT_MONEY_CHART_TIME_RANGE,
-  filterMoneyChartTimelineByRange,
   formatMoneyChartCompactCurrency,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
@@ -39,7 +36,7 @@ import {
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   MoneyLineChartXAxis,
-  type MoneyChartTimeRange,
+  useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 import { cn } from '@/lib/utils';
@@ -89,21 +86,14 @@ export function UnrealizedGainEvolutionChart({
   scope,
   timeline,
 }: UnrealizedGainEvolutionChartProps) {
-  const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
-  const [customTimeRange, setCustomTimeRange] = useState<
-    DateRange | undefined
-  >();
   const [mode, setMode] = useState<UnrealizedGainEvolutionChartMode>('amount');
-  const filteredTimeline = useMemo(
-    () =>
-      filterMoneyChartTimelineByRange(
-        timeline,
-        selectedTimeRange,
-        customTimeRange,
-      ),
-    [customTimeRange, selectedTimeRange, timeline],
-  );
+  const {
+    customTimeRange,
+    filteredTimeline,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  } = useMoneyChartRange(timeline);
   const chartData = useMemo(
     () => getUnrealizedGainEvolutionChartData(filteredTimeline),
     [filteredTimeline],

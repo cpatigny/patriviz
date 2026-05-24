@@ -5,7 +5,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
 import {
   Line,
   type TooltipContentProps,
@@ -23,8 +22,6 @@ import {
   type ChartSelectableSeries,
 } from '@/components/ui/chart-series-selector';
 import {
-  DEFAULT_MONEY_CHART_TIME_RANGE,
-  filterMoneyChartTimelineByRange,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartNoDataInSelectedRange,
@@ -35,8 +32,8 @@ import {
   MoneyLineChartFrame,
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MAX_SELECTABLE_MONEY_CHART_SERIES,
-  type MoneyChartTimeRange,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
+  useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import { useChartLineHover } from '@/components/ui/use-chart-line-hover';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -101,11 +98,13 @@ export function WealthEvolutionChart({
   const [selectedAccountIds, setSelectedAccountIds] = useState(
     () => defaultSelectedAccountIds,
   );
-  const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
-  const [customTimeRange, setCustomTimeRange] = useState<
-    DateRange | undefined
-  >();
+  const {
+    customTimeRange,
+    filteredTimeline,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  } = useMoneyChartRange(timeline);
   const { getLineHoverProps } = useChartLineHover();
   const effectiveSelectedAccountIds = useMemo(
     () =>
@@ -123,15 +122,6 @@ export function WealthEvolutionChart({
   );
   const accountSeries = allAccountSeries.filter((series) =>
     selectedAccountIdSet.has(series.id),
-  );
-  const filteredTimeline = useMemo(
-    () =>
-      filterMoneyChartTimelineByRange(
-        timeline,
-        selectedTimeRange,
-        customTimeRange,
-      ),
-    [customTimeRange, selectedTimeRange, timeline],
   );
   const chartData = useMemo(
     () => getWealthEvolutionChartData(filteredTimeline, accountSeries),

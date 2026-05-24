@@ -4,7 +4,7 @@
  * @fileoverview Shared presentation helpers for money-based charts.
  */
 
-import type { ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { CartesianGrid, LineChart, XAxis, YAxis } from 'recharts';
 
@@ -151,6 +151,41 @@ export function filterMoneyChartTimelineByRange<
   return timeline.filter(
     (point) => point.valuedAt.getTime() >= cutoff.getTime(),
   );
+}
+
+/**
+ * Stores a money chart range selection and returns the filtered timeline.
+ *
+ * @param timeline Timeline points with a valuation date.
+ * @param initialRange Initial range selection.
+ * @returns Range state, custom date state, and filtered timeline.
+ */
+export function useMoneyChartRange<T extends MoneyChartTimelinePoint>(
+  timeline: readonly T[],
+  initialRange: MoneyChartTimeRange = DEFAULT_MONEY_CHART_TIME_RANGE,
+) {
+  const [selectedTimeRange, setSelectedTimeRange] =
+    useState<MoneyChartTimeRange>(initialRange);
+  const [customTimeRange, setCustomTimeRange] = useState<
+    DateRange | undefined
+  >();
+  const filteredTimeline = useMemo(
+    () =>
+      filterMoneyChartTimelineByRange(
+        timeline,
+        selectedTimeRange,
+        customTimeRange,
+      ),
+    [customTimeRange, selectedTimeRange, timeline],
+  );
+
+  return {
+    customTimeRange,
+    filteredTimeline,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  };
 }
 
 function filterMoneyChartTimelineByCustomRange<

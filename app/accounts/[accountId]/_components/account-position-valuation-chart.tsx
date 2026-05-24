@@ -5,7 +5,6 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
 import {
   Line,
   type TooltipContentProps,
@@ -23,8 +22,6 @@ import {
   type ChartSelectableSeries,
 } from '@/components/ui/chart-series-selector';
 import {
-  filterMoneyChartTimelineByRange,
-  DEFAULT_MONEY_CHART_TIME_RANGE,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartLegend,
@@ -35,8 +32,8 @@ import {
   MAX_SELECTABLE_MONEY_CHART_SERIES,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
-  type MoneyChartTimeRange,
   SELECTABLE_MONEY_CHART_SERIES_COLORS,
+  useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import { StatusAlert } from '@/components/ui/status-alert';
 import type {
@@ -110,11 +107,13 @@ export function AccountPositionValuationChart({
   const [selectedPositionIds, setSelectedPositionIds] = useState(
     () => defaultSelectedPositionIds,
   );
-  const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
-  const [customTimeRange, setCustomTimeRange] = useState<
-    DateRange | undefined
-  >();
+  const {
+    customTimeRange,
+    filteredTimeline,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  } = useMoneyChartRange(timeline);
   const effectiveSelectedPositionIds = useMemo(
     () =>
       reconcileChartSeriesSelection({
@@ -132,15 +131,6 @@ export function AccountPositionValuationChart({
   );
   const positionSeries = allPositionSeries.filter((series) =>
     selectedPositionIdSet.has(series.id),
-  );
-  const filteredTimeline = useMemo(
-    () =>
-      filterMoneyChartTimelineByRange(
-        timeline,
-        selectedTimeRange,
-        customTimeRange,
-      ),
-    [customTimeRange, selectedTimeRange, timeline],
   );
   const chartData = useMemo(
     () => getPositionValuationChartData(filteredTimeline, positionSeries),

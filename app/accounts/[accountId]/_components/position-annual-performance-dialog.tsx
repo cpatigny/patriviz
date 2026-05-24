@@ -37,11 +37,10 @@ import {
 } from '@/components/ui/chart';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import {
-  DEFAULT_MONEY_CHART_TIME_RANGE,
-  filterMoneyChartTimelineByRange,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
   type MoneyChartTimeRange,
+  useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import {
   Tooltip,
@@ -131,11 +130,13 @@ export function PositionAnnualPerformanceDialog({
         : [],
     [analysis],
   );
-  const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
-  const [customTimeRange, setCustomTimeRange] = useState<
-    DateRange | undefined
-  >();
+  const {
+    customTimeRange,
+    filteredTimeline: filteredValueChartData,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  } = useMoneyChartRange(valueChartData);
   const loadAnalysis = useCallback(() => {
     if (analysis || isPending) {
       return;
@@ -148,15 +149,6 @@ export function PositionAnnualPerformanceDialog({
       }).then(setAnalysis);
     });
   }, [accountId, analysis, isPending, positionId]);
-  const filteredValueChartData = useMemo(
-    () =>
-      filterMoneyChartTimelineByRange(
-        valueChartData,
-        selectedTimeRange,
-        customTimeRange,
-      ),
-    [customTimeRange, selectedTimeRange, valueChartData],
-  );
   const rangeSelectorProps = {
     customRange: customTimeRange,
     onCustomRangeChange: setCustomTimeRange,

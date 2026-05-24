@@ -4,8 +4,7 @@
  * @fileoverview Dashboard chart comparing invested capital and valued investments.
  */
 
-import { useMemo, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
+import { useMemo } from 'react';
 import {
   Line,
   type TooltipContentProps,
@@ -16,8 +15,6 @@ import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { ChartTooltip, type ChartConfig } from '@/components/ui/chart';
 import {
-  filterMoneyChartTimelineByRange,
-  DEFAULT_MONEY_CHART_TIME_RANGE,
   formatMoneyChartCurrency,
   formatMoneyChartFullDate,
   MoneyChartLegend,
@@ -27,7 +24,7 @@ import {
   MONEY_LINE_CHART_TOOLTIP_CURSOR,
   MoneyChartNoDataInSelectedRange,
   MoneyChartTimeRangeSelector,
-  type MoneyChartTimeRange,
+  useMoneyChartRange,
 } from '@/components/ui/money-chart';
 import type { PortfolioInvestmentValueTimelinePoint } from '@/lib/portfolio/portfolio-performance';
 
@@ -68,20 +65,13 @@ export function InvestmentValueChart({
   currency,
   timeline,
 }: InvestmentValueChartProps) {
-  const [selectedTimeRange, setSelectedTimeRange] =
-    useState<MoneyChartTimeRange>(DEFAULT_MONEY_CHART_TIME_RANGE);
-  const [customTimeRange, setCustomTimeRange] = useState<
-    DateRange | undefined
-  >();
-  const filteredTimeline = useMemo(
-    () =>
-      filterMoneyChartTimelineByRange(
-        timeline,
-        selectedTimeRange,
-        customTimeRange,
-      ),
-    [customTimeRange, selectedTimeRange, timeline],
-  );
+  const {
+    customTimeRange,
+    filteredTimeline,
+    selectedTimeRange,
+    setCustomTimeRange,
+    setSelectedTimeRange,
+  } = useMoneyChartRange(timeline);
   const chartData = useMemo(
     () => getInvestmentValueChartData(filteredTimeline),
     [filteredTimeline],
