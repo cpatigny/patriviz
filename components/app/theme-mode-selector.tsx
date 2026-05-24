@@ -11,7 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Skeleton } from '@/components/ui/skeleton';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { cn } from '@/lib/utils';
 
@@ -59,18 +58,6 @@ export function ThemeModeSelector({
   );
   const isDarkTheme = mounted && resolvedTheme === 'dark';
 
-  if (!mounted) {
-    return (
-      <Skeleton
-        aria-hidden="true"
-        className={cn(
-          'size-9 rounded-lg border border-border bg-background/70',
-          className,
-        )}
-      />
-    );
-  }
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -82,23 +69,30 @@ export function ThemeModeSelector({
             aria-label={APP_SHELL_COPY.themeButtonLabel}
             className={cn(
               'relative border border-border bg-background/70 text-foreground hover:bg-muted hover:text-foreground',
+              !mounted ? 'pointer-events-none' : undefined,
               className,
             )}
           >
-            <Sun
-              aria-hidden="true"
-              className={cn(
-                'h-[1.2rem] w-[1.2rem] transition-all',
-                isDarkTheme ? '-rotate-90 scale-0' : 'rotate-0 scale-100',
-              )}
-            />
-            <Moon
-              aria-hidden="true"
-              className={cn(
-                'absolute h-[1.2rem] w-[1.2rem] transition-all',
-                isDarkTheme ? 'rotate-0 scale-100' : 'rotate-90 scale-0',
-              )}
-            />
+            {mounted ? (
+              <>
+                <Sun
+                  aria-hidden="true"
+                  className={cn(
+                    'h-[1.2rem] w-[1.2rem] transition-all',
+                    isDarkTheme ? '-rotate-90 scale-0' : 'rotate-0 scale-100',
+                  )}
+                />
+                <Moon
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute h-[1.2rem] w-[1.2rem] transition-all',
+                    isDarkTheme ? 'rotate-0 scale-100' : 'rotate-90 scale-0',
+                  )}
+                />
+              </>
+            ) : (
+              <span aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />
+            )}
             <span className="sr-only">{APP_SHELL_COPY.themeButtonLabel}</span>
           </Button>
         }
