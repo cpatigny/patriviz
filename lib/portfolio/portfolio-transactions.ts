@@ -31,9 +31,9 @@ import {
   roundScaledBigInt,
 } from './money';
 import {
-  getDefaultPortfolioAccountTradeInputMode,
-  getPortfolioPositionCapabilities,
-} from './portfolio-position-capabilities';
+  buildPersistPortfolioTransactionInput,
+  getPortfolioPositionTradeInputMode,
+} from './portfolio-transaction-persistence-input';
 import { isPortfolioPositionTransactionKindAllowedForAssetType } from './portfolio-position-transaction-rules';
 import {
   isPortfolioArbitrageAllowedForAccountKind,
@@ -626,15 +626,15 @@ async function resolvePortfolioTransactionPersistenceInput(
     };
   }
 
-  const payload = buildPersistPortfolioTransactionInput(
-    accessibleAccount.id,
-    input.profileId,
-    accessibleAccount.kind,
-    normalizedInput.kind,
-    input.description,
-    normalizedInput,
+  const payload = buildPersistPortfolioTransactionInput({
+    accountKind: accessibleAccount.kind,
+    description: normalizeOptionalText(input.description),
+    kind: normalizedInput.kind,
     linkedPosition,
-  );
+    normalizedInput,
+    portfolioAccountId: accessibleAccount.id,
+    profileId: input.profileId,
+  });
   const transactions = await listAccessiblePortfolioTransactions(
     input.profileId,
     input.accountId,
@@ -1004,77 +1004,6 @@ async function resolveLinkedPortfolioPosition(
 }
 
 /**
- * Converts one normalized transaction payload into the persistence contract
- * expected by the repository layer.
- */
-function buildPersistPortfolioTransactionInput(
-  portfolioAccountId: string,
-  profileId: string,
-  accountKind: PortfolioAccountKind,
-  kind: PortfolioTransactionKind,
-  description: string | null | undefined,
-  normalizedInput: NormalizedTransactionPayload & {
-    executedAt: Date;
-  },
-  linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
-): PersistPortfolioTransactionInput {
-  const positionMetadata = getPersistPositionMetadata(linkedPosition);
-  const tradeFields = getPersistTradeFields(
-    accountKind,
-    positionMetadata.assetType,
-    normalizedInput,
-  );
-
-  return {
-    portfolioAccountId,
-    portfolioPositionId: positionMetadata.id,
-    kind,
-    amount: normalizedInput.amount,
-    currency: DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
-    description: normalizeOptionalText(description),
-    executedAt: normalizedInput.executedAt,
-    assetType: positionMetadata.assetType,
-    assetLabel: positionMetadata.label,
-    assetSymbol: positionMetadata.symbol,
-    assetIsin: positionMetadata.isin,
-    profileId,
-    quantity: tradeFields.quantity,
-    unitPrice: tradeFields.unitPrice,
-    feeAmount: normalizedInput.feeAmount,
-  };
-}
-
-function getPersistPositionMetadata(
-  linkedPosition: Awaited<ReturnType<FindAccessiblePortfolioPosition>>,
-) {
-  return {
-    assetType: linkedPosition?.assetType ?? null,
-    id: linkedPosition?.id ?? null,
-    isin: linkedPosition?.isin ?? null,
-    label: linkedPosition?.label ?? null,
-    symbol: linkedPosition?.symbol ?? null,
-  };
-}
-
-/**
- * Drops quantity and unit price for amount-only account kinds such as
- * assurance-vie.
- */
-function getPersistTradeFields(
-  accountKind: PortfolioAccountKind,
-  assetType: PortfolioPositionAssetType | null,
-  normalizedInput: NormalizedTransactionPayload,
-) {
-  return getPortfolioPositionTradeInputMode(accountKind, assetType) ===
-    PORTFOLIO_ACCOUNT_TRADE_INPUT_MODES.amountOnly
-    ? { quantity: null, unitPrice: null }
-    : {
-        quantity: normalizedInput.quantity,
-        unitPrice: normalizedInput.unitPrice,
-      };
-}
-
-/**
  * Narrows one raw string to a supported transaction kind constant.
  */
 function isPortfolioTransactionKind(
@@ -1433,18 +1362,6 @@ function normalizeQuantityTradeTransactionPayload(
     quantity: normalizedQuantity,
     unitPrice: normalizedUnitPrice,
   };
-}
-
-/**
- * Resolves the trade input mode associated with one account kind.
- */
-function getPortfolioPositionTradeInputMode(
-  accountKind: PortfolioAccountKind,
-  assetType: PortfolioPositionAssetType | null,
-): PortfolioAccountTradeInputMode {
-  return assetType
-    ? getPortfolioPositionCapabilities(accountKind, assetType).tradeInputMode
-    : getDefaultPortfolioAccountTradeInputMode(accountKind);
 }
 
 /**
