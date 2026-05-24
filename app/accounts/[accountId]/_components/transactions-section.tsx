@@ -18,13 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  PORTFOLIO_IMPORT_KINDS,
-  PORTFOLIO_POSITION_ASSET_TYPES,
-  PORTFOLIO_TRANSACTION_KINDS,
-  PORTFOLIO_TRANSACTION_KIND_DIRECTIONS,
-} from '@/lib/constants/portfolio';
-import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
+import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -32,12 +26,9 @@ import type {
 } from '@/lib/types/portfolio';
 
 import {
-  formatCurrency,
   formatDate,
   formatMonthYear,
-  formatQuantity,
   formatSignedCurrency,
-  getMonthKey,
 } from './account-detail-formatters';
 import {
   AccountHistoryFiltersBar,
@@ -64,7 +55,6 @@ import {
   AccountHistoryGroupCard,
   AccountHistoryGroupHeader,
   AccountTabEmptyState,
-  groupAccountDetailItems,
 } from './account-detail-section-primitives';
 import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
 import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
@@ -74,6 +64,20 @@ import {
 } from './account-detail-copy';
 import { PortfolioTransactionRowActions } from './portfolio-transaction-row-actions';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
+import {
+  formatSignedTransactionAmount,
+  getArchivedLinkedTransactionLabel,
+  getTransactionAmountTone,
+  getTransactionDetailMetadataItems,
+  getTransactionGroupTotal,
+  getTransactionKindLabel,
+  getTransactionMobileSummaryHeading,
+  getTransactionMobileSummaryLabel,
+  groupTransactionsByMonth,
+  isLinkedToArchivedPosition,
+  isPositionValuationTransaction,
+  type TransactionMetadataItem,
+} from './transaction-display-helpers';
 
 type TransactionsSectionProps = {
   accountId: string;
@@ -816,234 +820,4 @@ function ArchivedPositionStatus({
       {getArchivedLinkedTransactionLabel(accountKind)}
     </p>
   );
-}
-
-function groupTransactionsByMonth(
-  transactions: readonly PortfolioTransactionSummary[],
-) {
-  return groupAccountDetailItems(transactions, (transaction) =>
-    getMonthKey(transaction.executedAt),
-  );
-}
-
-function getTransactionGroupTotal(
-  transactions: readonly PortfolioTransactionSummary[],
-) {
-  return transactions.reduce(
-    (total, transaction) => total + getTransactionSignedAmount(transaction),
-    0,
-  );
-}
-
-function getTransactionSignedAmount(transaction: PortfolioTransactionSummary) {
-  const amount = Number(transaction.amount);
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
-
-  if (direction === 'credit') {
-    return amount;
-  }
-
-  if (direction === 'debit') {
-    return -amount;
-  }
-
-  return 0;
-}
-
-function formatSignedTransactionAmount(
-  transaction: PortfolioTransactionSummary,
-) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
-
-  if (direction === 'neutral') {
-    return transaction.amount === '0.00'
-      ? '—'
-      : formatCurrency(transaction.amount, transaction.currency);
-  }
-
-  const sign = direction === 'credit' ? '+' : '-';
-
-  return `${sign}${formatCurrency(transaction.amount, transaction.currency)}`;
-}
-
-function getTransactionAmountTone(transaction: PortfolioTransactionSummary) {
-  const direction = PORTFOLIO_TRANSACTION_KIND_DIRECTIONS[transaction.kind];
-
-  if (direction === 'neutral') {
-    return 'text-white';
-  }
-
-  return direction === 'credit' ? 'text-accent' : 'text-red-300';
-}
-
-type TransactionMetadataItem = {
-  label: string;
-  value: string;
-};
-
-function getTransactionDetailMetadataItems(
-  transaction: PortfolioTransactionSummary,
-  { includeNote = true }: { includeNote?: boolean } = {},
-) {
-  return [
-    includeNote
-      ? createTransactionMetadataItem('Note', transaction.description?.trim())
-      : null,
-    createTransactionMetadataItem('Symbole', transaction.assetSymbol),
-    getPositionOpeningQuantityMetadataItem(transaction),
-    ...getTransactionQuantityAndPriceMetadataItems(transaction),
-    getTransactionFeeMetadataItem(transaction),
-  ].filter(isTransactionMetadataItem);
-}
-
-function getPositionOpeningQuantityMetadataItem(
-  transaction: PortfolioTransactionSummary,
-) {
-  if (
-    transaction.kind !== PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    !transaction.quantity
-  ) {
-    return null;
-  }
-
-  return createTransactionMetadataItem(
-    getTransactionQuantityLabel(transaction),
-    formatQuantity(transaction.quantity),
-  );
-}
-
-function getTransactionQuantityAndPriceMetadataItems(
-  transaction: PortfolioTransactionSummary,
-) {
-  if (!transaction.quantity || !transaction.unitPrice) {
-    return [];
-  }
-
-  return [
-    createTransactionMetadataItem(
-      getTransactionQuantityLabel(transaction),
-      formatQuantity(transaction.quantity),
-    ),
-    createTransactionMetadataItem(
-      getTransactionUnitPriceLabel(transaction),
-      formatCurrency(transaction.unitPrice, transaction.currency),
-    ),
-  ];
-}
-
-function getTransactionFeeMetadataItem(
-  transaction: PortfolioTransactionSummary,
-) {
-  return createTransactionMetadataItem(
-    'Frais',
-    transaction.feeAmount
-      ? formatCurrency(transaction.feeAmount, transaction.currency)
-      : null,
-  );
-}
-
-function getTransactionQuantityLabel(transaction: PortfolioTransactionSummary) {
-  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Parts';
-  }
-
-  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return 'Obligations';
-  }
-
-  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.crypto) {
-    return 'Quantité crypto';
-  }
-
-  return 'Quantité';
-}
-
-function getTransactionUnitPriceLabel(
-  transaction: PortfolioTransactionSummary,
-) {
-  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.scpi) {
-    return 'Prix par part';
-  }
-
-  if (transaction.assetType === PORTFOLIO_POSITION_ASSET_TYPES.bond) {
-    return 'Prix par obligation';
-  }
-
-  return 'Prix unitaire';
-}
-
-function createTransactionMetadataItem(
-  label: string,
-  value: string | null | undefined,
-): TransactionMetadataItem | null {
-  return value ? { label, value } : null;
-}
-
-function isTransactionMetadataItem(
-  item: TransactionMetadataItem | null,
-): item is TransactionMetadataItem {
-  return item !== null;
-}
-
-function getTransactionMobileSummaryLabel(
-  transaction: PortfolioTransactionSummary,
-) {
-  if (transaction.assetLabel) {
-    return transaction.assetLabel;
-  }
-
-  if (!isPositionValuationTransaction(transaction)) {
-    return transaction.description ?? null;
-  }
-
-  return null;
-}
-
-function getTransactionMobileSummaryHeading(
-  accountKind: PortfolioAccountKind,
-  transaction: PortfolioTransactionSummary,
-) {
-  const typeLabel = getTransactionKindLabel(accountKind, transaction);
-
-  if (!transaction.assetLabel) {
-    return typeLabel;
-  }
-
-  return `${typeLabel} · ${transaction.assetLabel}`;
-}
-
-function getTransactionKindLabel(
-  accountKind: PortfolioAccountKind,
-  transaction: PortfolioTransactionSummary,
-) {
-  return getPortfolioTransactionKindDisplayLabel(
-    transaction.kind,
-    transaction.assetType,
-    accountKind,
-  );
-}
-
-function getArchivedLinkedTransactionLabel(accountKind: PortfolioAccountKind) {
-  return getAccountDetailSubjectCopy(accountKind).archivedLabel;
-}
-
-function isPositionValuationTransaction(
-  transaction: PortfolioTransactionSummary,
-) {
-  return (
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.positionOpening ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageIn ||
-    transaction.kind === PORTFOLIO_TRANSACTION_KINDS.arbitrageOut
-  );
-}
-
-function isLinkedToArchivedPosition(
-  transaction: PortfolioTransactionSummary,
-  activePositionIds: ReadonlySet<string>,
-) {
-  const positionId = transaction.portfolioPositionId;
-
-  return Boolean(positionId && !activePositionIds.has(positionId));
 }
