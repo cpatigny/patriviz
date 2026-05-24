@@ -225,87 +225,83 @@ function TaxDetailsDrawer({
       <DrawerTrigger className="shrink-0 text-xs font-medium text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60">
         Voir le détail fiscal
       </DrawerTrigger>
-      {open ? (
-        <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
-          <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-3">
-                <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-                  {formatAccountTaxDrawerEyebrow(calculationMethod.status)}
-                </p>
-                <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
-                  {title}
-                </DrawerTitle>
-                <DrawerDescription className="leading-6 text-muted-foreground">
-                  Détail de l’estimation fiscale affichée sur ce compte.
-                </DrawerDescription>
-              </div>
-              <DrawerClose
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                aria-label="Fermer le détail fiscal"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </DrawerClose>
+      <DrawerContent className="w-full max-w-[min(100vw,42rem)] overflow-hidden border-border bg-card text-card-foreground sm:max-w-[42rem]">
+        <DrawerHeader className="border-b border-border/70 px-5 py-5 text-left">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-3">
+              <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
+                {formatAccountTaxDrawerEyebrow(calculationMethod.status)}
+              </p>
+              <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
+                {title}
+              </DrawerTitle>
+              <DrawerDescription className="leading-6 text-muted-foreground">
+                Détail de l’estimation fiscale affichée sur ce compte.
+              </DrawerDescription>
             </div>
-          </DrawerHeader>
-          <ScrollArea
-            className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
-            contentClassName="min-w-0 space-y-5 px-5 py-5 text-sm leading-6 text-muted-foreground"
-            viewportClassName="pr-5"
-          >
-            <AccountTaxSummaryPanel
-              amountLabel={amountLabel}
-              calculationMethod={calculationMethod}
-              currency={currency}
-              description={description}
-            />
-            <TaxCalculationMethodSection
-              afterTaxAmountLabel={amountLabel}
-              calculationMethod={calculationMethod}
-              currency={currency}
-              estimatedAt={estimatedAt}
-              taxHistoryDeferred={taxHistoryDeferred}
-              taxLots={taxLots}
-            />
-            {warnings.length > 0 ? (
-              <section className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-4 py-3">
-                <span className={sectionTitleClassName}>
-                  Points d’attention
-                </span>
-                <p className="mt-2">{warnings.join(' ')}</p>
-              </section>
-            ) : null}
-            {calculationMethod.ruleSourceNotes.length > 0 ? (
-              <section className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3">
-                <span className="text-sm font-semibold text-zinc-100">
-                  Sources consultées
-                </span>
-                <div className="space-y-2">
-                  {calculationMethod.ruleSourceNotes.map((sourceNote) => (
-                    <div
-                      key={`${sourceNote.label}-${sourceNote.url}`}
-                      className="flex items-center justify-between gap-3 border-t border-border/60 py-2 first:mt-2 first:border-t-0"
+            <DrawerClose
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-app-fill text-muted-foreground transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              aria-label="Fermer le détail fiscal"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </DrawerClose>
+          </div>
+        </DrawerHeader>
+        <ScrollArea
+          className="min-h-0 flex-1 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-8 after:bg-gradient-to-t after:from-card after:to-transparent after:opacity-0 data-[overflow-y-end]:after:opacity-100"
+          contentClassName="min-w-0 space-y-5 px-5 py-5 text-sm leading-6 text-muted-foreground"
+          viewportClassName="pr-5"
+        >
+          <AccountTaxSummaryPanel
+            amountLabel={amountLabel}
+            calculationMethod={calculationMethod}
+            currency={currency}
+            description={description}
+          />
+          <TaxCalculationMethodSection
+            afterTaxAmountLabel={amountLabel}
+            calculationMethod={calculationMethod}
+            currency={currency}
+            estimatedAt={estimatedAt}
+            taxHistoryDeferred={taxHistoryDeferred}
+            taxLots={taxLots}
+          />
+          {warnings.length > 0 ? (
+            <section className="rounded-lg border border-amber-300/30 bg-amber-300/5 px-4 py-3">
+              <span className={sectionTitleClassName}>Points d’attention</span>
+              <p className="mt-2">{warnings.join(' ')}</p>
+            </section>
+          ) : null}
+          {calculationMethod.ruleSourceNotes.length > 0 ? (
+            <section className="rounded-lg border border-border/80 bg-app-surface-raised/80 px-4 py-3">
+              <span className="text-sm font-semibold text-zinc-100">
+                Sources consultées
+              </span>
+              <div className="space-y-2">
+                {calculationMethod.ruleSourceNotes.map((sourceNote) => (
+                  <div
+                    key={`${sourceNote.label}-${sourceNote.url}`}
+                    className="flex items-center justify-between gap-3 border-t border-border/60 py-2 first:mt-2 first:border-t-0"
+                  >
+                    <a
+                      className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                      href={sourceNote.url}
+                      rel="noreferrer"
+                      target="_blank"
                     >
-                      <a
-                        className="block text-white underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-                        href={sourceNote.url}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        {sourceNote.label}
-                      </a>
-                      <span className="shrink-0 text-xs text-app-text-subtle">
-                        {formatSourceAccessDate(sourceNote)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-            <ScrollBar />
-          </ScrollArea>
-        </DrawerContent>
-      ) : null}
+                      {sourceNote.label}
+                    </a>
+                    <span className="shrink-0 text-xs text-app-text-subtle">
+                      {formatSourceAccessDate(sourceNote)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+          <ScrollBar />
+        </ScrollArea>
+      </DrawerContent>
     </Drawer>
   );
 }

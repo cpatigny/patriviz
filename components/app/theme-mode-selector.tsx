@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useSyncExternalStore } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -10,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { cn } from '@/lib/utils';
 
@@ -27,6 +29,10 @@ const THEME_MODES = [
     value: 'system',
   },
 ] as const;
+
+const subscribeToHydration = () => () => undefined;
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
 type ThemeModeSelectorProps = {
   align?: 'start' | 'center' | 'end';
@@ -46,7 +52,24 @@ export function ThemeModeSelector({
   className,
 }: ThemeModeSelectorProps) {
   const { resolvedTheme, setTheme } = useTheme();
-  const isDarkTheme = resolvedTheme === 'dark';
+  const mounted = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
+  const isDarkTheme = mounted && resolvedTheme === 'dark';
+
+  if (!mounted) {
+    return (
+      <Skeleton
+        aria-hidden="true"
+        className={cn(
+          'size-9 rounded-lg border border-border bg-background/70',
+          className,
+        )}
+      />
+    );
+  }
 
   return (
     <DropdownMenu>
