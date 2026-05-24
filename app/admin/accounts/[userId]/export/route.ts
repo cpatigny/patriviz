@@ -9,6 +9,7 @@ import {
   findSensitiveAuthReadinessByUserId,
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
+import { createHtmlStatusPageResponse } from '@/lib/http/html-status-page';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -107,84 +108,11 @@ function createAdminExportErrorPageResponse(
   message: string,
   status: 403 | 404,
 ) {
-  return new NextResponse(
-    `<!doctype html>
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(title)} | Patriviz</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        font-family: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #070707;
-        color: #ffffff;
-      }
-      body {
-        min-height: 100vh;
-        margin: 0;
-        display: grid;
-        place-items: center;
-        background: #070707;
-        padding: 1rem;
-        box-sizing: border-box;
-      }
-      main {
-        width: min(100%, 34rem);
-        border: 1px solid rgb(205 223 255 / 0.08);
-        border-radius: 1rem;
-        background: #101318;
-        padding: 1.5rem;
-        box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 0.34);
-        box-sizing: border-box;
-      }
-      .eyebrow {
-        margin: 0 0 0.75rem;
-        color: #35d7a4;
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-      }
-      h1 {
-        margin: 0;
-        color: #ffffff;
-        font-size: clamp(1.75rem, 5vw, 2.5rem);
-        line-height: 1.12;
-        letter-spacing: 0;
-      }
-      .message {
-        margin: 1.25rem 0 0;
-        color: #9aa2ae;
-        font-size: 1rem;
-        line-height: 1.7;
-      }
-    </style>
-  </head>
-  <body>
-    <main>
-      <p class="eyebrow">Export administrateur</p>
-      <h1>${escapeHtml(title)}</h1>
-      <p class="message">${escapeHtml(message)}</p>
-    </main>
-  </body>
-</html>`,
-    {
-      headers: {
-        ...getPrivateDataExportCacheHeaders(),
-        'Content-Type': 'text/html; charset=utf-8',
-      },
-      status,
-    },
-  );
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return createHtmlStatusPageResponse({
+    eyebrow: 'Export administrateur',
+    headers: getPrivateDataExportCacheHeaders(),
+    message,
+    status,
+    title,
+  });
 }
