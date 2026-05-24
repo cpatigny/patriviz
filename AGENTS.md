@@ -69,6 +69,8 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - For form dialogs where the expected next action is immediate data entry, add explicit `autoFocus` to the first meaningful editable field. Do not add autofocus when users should read or confirm context first, such as destructive actions, sensitive flows, review screens, or dialogs where focusing a field would trigger an unwanted keyboard or scroll jump.
 - Use semantic landmarks and roles where they improve navigation or announce dynamic states correctly.
 - Prefer the shared theme tokens in `app/globals.css` for reusable colors, surfaces, borders, and interactive states.
+- When editing UI styles, always account for both themes. Use light styles as the default Tailwind classes and `dark:` variants for dark-specific differences. Verify that the edited component remains readable and visually consistent in both light and dark themes before finishing.
+- Do not change the dark theme unintentionally when improving light theme styles. If a change touches shared tokens, primitives, or theme-sensitive classes, explicitly check that the dark rendering remains unchanged unless the task asks for a dark-theme update.
 - When the design language evolves, update the global CSS variables instead of scattering new hardcoded values across components.
 - Use one-off color values only for intentionally local experiments or page-specific exceptions.
 - If a color or surface treatment starts repeating, promote it into the shared theme tokens.
