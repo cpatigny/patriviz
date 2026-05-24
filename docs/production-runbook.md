@@ -37,6 +37,11 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   databases.
 - Configure Google OAuth redirect URIs for the exact production origin,
   including `/api/auth/callback/google`.
+- Ensure the deployment platform or reverse proxy only accepts the expected
+  production hostnames and normalizes forwarded host headers before requests
+  reach Next.js. Auth.js v5 infers its host from request headers unless
+  `AUTH_URL` is set, so self-hosted deployments must enforce host allowlisting
+  at the edge.
 - Store secrets in the deployment platform secret manager, not in committed
   files or shell history.
 - Run the same Node, package manager, and lockfile versions used in CI.
