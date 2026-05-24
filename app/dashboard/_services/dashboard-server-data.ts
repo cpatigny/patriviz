@@ -18,7 +18,6 @@ import {
 import {
   DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
-  PORTFOLIO_ACCOUNT_KINDS,
 } from '@/lib/constants/portfolio';
 import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import { downsamplePortfolioChartTimeline } from '@/lib/portfolio/portfolio-chart-timelines';
@@ -54,20 +53,7 @@ import type {
   PortfolioTaxLotSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
-import {
-  calculatePortfolioAccountTaxEstimate,
-  calculatePortfolioTaxEstimate,
-  calculatePortfolioUnrealizedGainTaxEstimate,
-  calculatePortfolioUnrealizedGainTaxEstimateSummary,
-  createPortfolioTaxProfile,
-  type PortfolioTaxProfile,
-} from '@/lib/portfolio/tax/estimates/portfolio-tax-estimates';
 import { listPrismaPortfolioTaxLotsByProfileId } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
-import {
-  allocateCapitalLossCarryforwards,
-  getUsableCapitalLossCarryforwardBuckets,
-  type CapitalLossCarryforwardBucket,
-} from '@/lib/portfolio/tax/shared/portfolio-tax-carryforwards';
 import {
   centsToMoneyAmount,
   moneyAmountToCents,
@@ -84,8 +70,8 @@ import {
   createDashboardAccountTypeAllocationData,
   createDashboardAssetTypeAllocationData,
 } from '../_components/dashboard-allocation-model';
-import type { DashboardUnrealizedGainLossBreakdownRow } from '../_components/unrealized-gain-loss-account-breakdown';
 import type { DashboardWealthEvolutionTimelinePoint } from '../_components/wealth-evolution-chart';
+import { createDashboardTaxSummary } from './dashboard-tax-summary';
 
 type AccountScopedDashboardRow =
   | PortfolioPositionSummaryWithAccountId
@@ -779,246 +765,6 @@ function createDashboardActivitySummary(input: {
 }
 
 /**
- * Builds dashboard tax estimates and after-tax unrealized-gain breakdowns.
- *
- * @param input Profile tax settings, account analytics, and wealth timeline.
- * @returns Tax estimate summaries and account-level taxable gain rows.
- */
-function createDashboardTaxSummary(input: {
-  accountAnalytics: readonly DashboardAccountAnalytics[];
-  profile: ProfileSummary;
-  wealthTimeline: ReturnType<typeof createDashboardWealthTimeline>;
-}) {
-  const { accountAnalytics, profile, wealthTimeline } = input;
-  const latestWealthPoint = wealthTimeline.at(0);
-  const latestWealthAccountsById = new Map(
-    latestWealthPoint?.accounts.map((account) => [
-      account.accountId,
-      account,
-    ]) ?? [],
-  );
-  const taxProfile = createPortfolioTaxProfile({
-    taxCapitalLossCarryforwardAmount: profile.taxCapitalLossCarryforwardAmount,
-    taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards,
-    taxCapitalLossCarryforwardTaxYear:
-      profile.taxCapitalLossCarryforwardTaxYear,
-    taxHouseholdStatus: profile.taxHouseholdStatus,
-    taxMarginalIncomeRate: profile.taxMarginalIncomeRate,
-  });
-  const estimatedAt = new Date();
-  const usableCapitalLossCarryforwardBuckets =
-    getUsableCapitalLossCarryforwardBuckets(
-      taxProfile.capitalLossCarryforwardBuckets,
-      estimatedAt,
-    );
-  const createAccountTaxEstimateWithCarryforward = (
-    account: (typeof accountAnalytics)[number],
-    latestAccountValue: NonNullable<
-      typeof latestWealthPoint
-    >['accounts'][number],
-    remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[],
-  ) => {
-    const accountTaxInput = {
-      accountKind: account.accountKind,
-      accountId: account.accountId,
-      accountName: account.accountName,
-      estimatedAt,
-      grossValue: latestAccountValue.totalValue,
-      openedAt: account.openedAt,
-      perAnnuityStartAge: account.perAnnuityStartAge,
-      perAnnuityType: account.perAnnuityType,
-      perContributionDeductibility: account.perContributionDeductibility,
-      perDeductedContributionShareBps: account.perDeductedContributionShareBps,
-      positions: account.positions,
-      taxExitMode: account.taxExitMode,
-      taxLots: account.taxLots,
-      transactions: account.transactions,
-      valuationSnapshots: account.latestValuationSnapshots,
-    };
-    const baselineAccountTaxEstimate =
-      account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
-      remainingCapitalLossCarryforwardBuckets.length > 0
-        ? calculatePortfolioAccountTaxEstimate({
-            ...accountTaxInput,
-            taxProfile: {
-              ...taxProfile,
-              capitalLossCarryforwardBuckets: [],
-              capitalLossCarryforwardCents: 0,
-            },
-          })
-        : null;
-    const capitalLossCarryforwardAllocation =
-      baselineAccountTaxEstimate?.taxableGainCents !== null &&
-      baselineAccountTaxEstimate?.taxableGainCents !== undefined
-        ? allocateCapitalLossCarryforwards({
-            buckets: remainingCapitalLossCarryforwardBuckets,
-            taxableGainCents: baselineAccountTaxEstimate.taxableGainCents,
-          })
-        : null;
-    return {
-      estimate: calculatePortfolioAccountTaxEstimate({
-        ...accountTaxInput,
-        taxProfile: createTaxProfileWithCarryforwardAllocation(
-          taxProfile,
-          capitalLossCarryforwardAllocation,
-        ),
-      }),
-      remainingCapitalLossCarryforwardBuckets:
-        capitalLossCarryforwardAllocation?.remainingBuckets ??
-        remainingCapitalLossCarryforwardBuckets,
-    };
-  };
-  const taxEstimateSummary =
-    latestWealthPoint && latestWealthPoint.accounts.length > 0
-      ? calculatePortfolioTaxEstimate(
-          accountAnalytics.reduce<{
-            estimates: ReturnType<
-              typeof calculatePortfolioAccountTaxEstimate
-            >[];
-            remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
-          }>(
-            (accumulator, account) => {
-              const latestAccountValue = latestWealthAccountsById.get(
-                account.accountId,
-              );
-
-              if (!latestAccountValue) {
-                return accumulator;
-              }
-
-              const accountTaxEstimate =
-                createAccountTaxEstimateWithCarryforward(
-                  account,
-                  latestAccountValue,
-                  accumulator.remainingCapitalLossCarryforwardBuckets,
-                );
-
-              accumulator.remainingCapitalLossCarryforwardBuckets =
-                accountTaxEstimate.remainingCapitalLossCarryforwardBuckets;
-              accumulator.estimates.push(accountTaxEstimate.estimate);
-
-              return accumulator;
-            },
-            {
-              estimates: [],
-              remainingCapitalLossCarryforwardBuckets:
-                usableCapitalLossCarryforwardBuckets,
-            },
-          ).estimates,
-        )
-      : null;
-  const accountUnrealizedGainTaxEstimates = accountAnalytics.reduce<{
-    estimates: {
-      accountId: string;
-      accountKind: PortfolioAccountKind;
-      accountName: string;
-      estimate: ReturnType<typeof calculatePortfolioUnrealizedGainTaxEstimate>;
-      unrealizedGainLoss: ReturnType<
-        typeof calculatePortfolioUnrealizedGainLoss
-      >;
-    }[];
-    remainingCapitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
-  }>(
-    (accumulator, account) => {
-      const accountUnrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
-        {
-          accountName: account.accountName,
-          accountKind: account.accountKind,
-          positions: account.positions,
-          transactions: account.transactions,
-          valuationSnapshots: account.latestValuationSnapshots,
-        },
-      ]);
-
-      const capitalLossCarryforwardAllocation =
-        account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage
-          ? allocateCapitalLossCarryforwards({
-              buckets: accumulator.remainingCapitalLossCarryforwardBuckets,
-              taxableGainCents: moneyAmountToCents(
-                accountUnrealizedGainLoss?.amount ?? '0.00',
-              ),
-            })
-          : null;
-      const capitalLossCarryforwardCents =
-        capitalLossCarryforwardAllocation?.allocatedCents ?? 0;
-      const taxProfileWithCarryforwardAllocation =
-        createTaxProfileWithCarryforwardAllocation(
-          taxProfile,
-          capitalLossCarryforwardAllocation,
-        );
-      const estimate = calculatePortfolioUnrealizedGainTaxEstimate({
-        accountId: account.accountId,
-        accountKind: account.accountKind,
-        accountName: account.accountName,
-        estimatedAt,
-        openedAt: account.openedAt,
-        perAnnuityStartAge: account.perAnnuityStartAge,
-        perAnnuityType: account.perAnnuityType,
-        perContributionDeductibility: account.perContributionDeductibility,
-        perDeductedContributionShareBps:
-          account.perDeductedContributionShareBps,
-        taxExitMode: account.taxExitMode,
-        taxLots: account.taxLots,
-        taxProfile: taxProfileWithCarryforwardAllocation,
-        unrealizedGainLoss: accountUnrealizedGainLoss,
-      });
-
-      if (
-        account.accountKind === PORTFOLIO_ACCOUNT_KINDS.brokerage &&
-        capitalLossCarryforwardCents > 0
-      ) {
-        accumulator.remainingCapitalLossCarryforwardBuckets =
-          capitalLossCarryforwardAllocation?.remainingBuckets ?? [];
-      }
-
-      accumulator.estimates.push({
-        accountId: account.accountId,
-        accountKind: account.accountKind,
-        accountName: account.accountName,
-        estimate,
-        unrealizedGainLoss: accountUnrealizedGainLoss,
-      });
-
-      return accumulator;
-    },
-    {
-      estimates: [],
-      remainingCapitalLossCarryforwardBuckets:
-        usableCapitalLossCarryforwardBuckets,
-    },
-  ).estimates;
-  const unrealizedGainTaxEstimateSummary =
-    calculatePortfolioUnrealizedGainTaxEstimateSummary(
-      accountUnrealizedGainTaxEstimates.map((account) => account.estimate),
-    );
-  const unrealizedGainLossBreakdown = accountAnalytics
-    .map((account) => {
-      const accountUnrealizedGainTaxEstimate =
-        accountUnrealizedGainTaxEstimates.find(
-          (estimate) => estimate.accountId === account.accountId,
-        );
-
-      return createDashboardUnrealizedGainLossBreakdownRow(
-        account.accountId,
-        account.accountKind,
-        account.accountName,
-        accountUnrealizedGainTaxEstimate?.unrealizedGainLoss?.amount ?? '0.00',
-        accountUnrealizedGainTaxEstimate?.estimate.afterTaxGainCents ?? null,
-        accountUnrealizedGainTaxEstimate?.estimate.status ?? 'not_estimable',
-      );
-    })
-    .filter(isNonZeroDashboardUnrealizedGainLossBreakdownRow)
-    .sort(compareDashboardUnrealizedGainLossBreakdownRowsByAbsoluteValue);
-
-  return {
-    estimatedAt,
-    taxEstimateSummary,
-    unrealizedGainLossBreakdown,
-    unrealizedGainTaxEstimateSummary,
-  };
-}
-
-/**
  * Builds current dashboard performance data from latest valuations only.
  *
  * @param accountAnalytics Active account analytics for the dashboard.
@@ -1260,31 +1006,6 @@ function filterPortfolioValuationSnapshotsByPositionIds(
 }
 
 /**
- * Builds the account-scoped tax profile used after dashboard-level allocation
- * of carryforwards, preserving the tax years retained in method details.
- *
- * @param taxProfile Base profile loaded from the user's tax settings.
- * @param carryforwardAllocation Allocation consumed by the current account.
- * @returns Tax profile scoped to the current account estimate.
- */
-function createTaxProfileWithCarryforwardAllocation(
-  taxProfile: PortfolioTaxProfile,
-  carryforwardAllocation: ReturnType<
-    typeof allocateCapitalLossCarryforwards
-  > | null,
-): PortfolioTaxProfile {
-  return {
-    ...taxProfile,
-    capitalLossCarryforwardBuckets:
-      carryforwardAllocation?.allocations.map((allocation) => ({
-        amountCents: allocation.allocatedCents,
-        taxYear: allocation.taxYear,
-      })) ?? [],
-    capitalLossCarryforwardCents: carryforwardAllocation?.allocatedCents ?? 0,
-  };
-}
-
-/**
  * Builds one dashboard metric row with consistent account-type wording.
  *
  * @param accountId Stable account identifier used as the row key.
@@ -1305,61 +1026,6 @@ function createDashboardAccountMetricBreakdownRow(
     secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
     value,
   };
-}
-
-/**
- * Builds one unrealized gain/loss row with gross and after-tax account values.
- *
- * @param accountId Stable account identifier used as the row key.
- * @param accountKind Account type used for the secondary label.
- * @param accountName User-facing account name.
- * @param grossValue Account-level unrealized gain/loss before tax.
- * @param afterTaxGainCents Account-level after-tax gain/loss, when estimable.
- * @param status Reliability status of the after-tax estimate.
- * @returns A compact row consumed by unrealized gain/loss detail dialogs.
- */
-function createDashboardUnrealizedGainLossBreakdownRow(
-  accountId: string,
-  accountKind: PortfolioAccountKind,
-  accountName: string,
-  grossValue: string,
-  afterTaxGainCents: number | null,
-  status: DashboardUnrealizedGainLossBreakdownRow['status'],
-): DashboardUnrealizedGainLossBreakdownRow {
-  return {
-    accountId,
-    accountName,
-    afterTaxGainCents,
-    grossValue,
-    secondaryLabel: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind],
-    status,
-  };
-}
-
-/**
- * Keeps zero-value accounts out of unrealized gain/loss breakdowns.
- *
- * @param row Account row derived for unrealized gain/loss.
- * @returns True when the row contributes a non-zero gross amount.
- */
-function isNonZeroDashboardUnrealizedGainLossBreakdownRow(
-  row: DashboardUnrealizedGainLossBreakdownRow,
-) {
-  return Number(row.grossValue) !== 0;
-}
-
-/**
- * Orders unrealized gain/loss contributors by the largest gross impact.
- *
- * @param left First account metric row.
- * @param right Second account metric row.
- * @returns Sort order for descending absolute gross contribution.
- */
-function compareDashboardUnrealizedGainLossBreakdownRowsByAbsoluteValue(
-  left: DashboardUnrealizedGainLossBreakdownRow,
-  right: DashboardUnrealizedGainLossBreakdownRow,
-) {
-  return Math.abs(Number(right.grossValue)) - Math.abs(Number(left.grossValue));
 }
 
 /**
