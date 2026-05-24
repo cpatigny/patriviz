@@ -6,6 +6,7 @@ import {
   PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES,
   PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS,
 } from './portfolio-tax-import-limits';
+import { createTaxImportCsvWithDataRows } from '@/tests/support/csv';
 
 describe('portfolio tax import limits', () => {
   it('counts non-empty data rows without the CSV header', () => {
@@ -19,7 +20,7 @@ describe('portfolio tax import limits', () => {
   it('rejects CSV text over the row limit', () => {
     expect(
       getPortfolioTaxImportCsvLimitError(
-        createCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
+        createTaxImportCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
       ),
     ).toBe(PORTFOLIO_TAX_IMPORT_LIMIT_ERROR_MESSAGE);
   });
@@ -35,14 +36,3 @@ describe('portfolio tax import limits', () => {
     );
   });
 });
-
-function createCsvWithDataRows(rowCount: number) {
-  return [
-    'date;type;montant',
-    ...Array.from(
-      { length: rowCount },
-      (_, index) =>
-        `2026-01-${String((index % 28) + 1).padStart(2, '0')};achat;100`,
-    ),
-  ].join('\n');
-}

@@ -15,6 +15,7 @@ import {
   PORTFOLIO_IMPORT_MAX_CSV_BYTES,
   PORTFOLIO_IMPORT_MAX_DATA_ROWS,
 } from '@/lib/portfolio/imports/portfolio-import-limits';
+import { createValuationImportCsvWithDataRows } from '@/tests/support/csv';
 
 import type { PortfolioImportActionState } from '../_actions/portfolio-import-actions';
 
@@ -220,7 +221,9 @@ describe('PortfolioImportDialog', () => {
       within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
       {
         target: {
-          value: createCsvWithDataRows(PORTFOLIO_IMPORT_MAX_DATA_ROWS + 1),
+          value: createValuationImportCsvWithDataRows(
+            PORTFOLIO_IMPORT_MAX_DATA_ROWS + 1,
+          ),
         },
       },
     );
@@ -471,17 +474,6 @@ describe('PortfolioImportDialog', () => {
     ).toBeVisible();
   });
 });
-
-function createCsvWithDataRows(rowCount: number) {
-  return [
-    'date;position_label;isin;symbol;value;currency',
-    ...Array.from(
-      { length: rowCount },
-      (_, index) =>
-        `2026-05-${String((index % 28) + 1).padStart(2, '0')};ETF World;FR0014003IY1;CW8;12345,67;EUR`,
-    ),
-  ].join('\n');
-}
 
 function createBatchPreview({
   kind = PORTFOLIO_IMPORT_KINDS.valuationsCsv,

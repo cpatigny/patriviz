@@ -18,6 +18,7 @@ import {
   PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-limits';
 import type { PortfolioTaxImportBatchSummary } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+import { createTaxImportCsvWithDataRows } from '@/tests/support/csv';
 
 import type { PortfolioTaxImportFormState } from './tax-import-actions';
 
@@ -276,7 +277,7 @@ describe('portfolio tax import actions', () => {
     formData.set('accountId', 'account-1');
     formData.set(
       'csvText',
-      createCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
+      createTaxImportCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
     );
 
     const { stageCryptoTaxImportCsvAction } =
@@ -529,15 +530,4 @@ function createImportBatch(): PortfolioTaxImportBatchSummary {
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
   };
-}
-
-function createCsvWithDataRows(rowCount: number) {
-  return [
-    'date;type;montant',
-    ...Array.from(
-      { length: rowCount },
-      (_, index) =>
-        `2026-01-${String((index % 28) + 1).padStart(2, '0')};achat;100`,
-    ),
-  ].join('\n');
 }

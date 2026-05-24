@@ -8,6 +8,7 @@ import {
   PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS,
 } from '@/lib/portfolio/tax/imports/portfolio-tax-import-limits';
 import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
+import { createTaxImportCsvWithDataRows } from '@/tests/support/csv';
 import { AccountTaxImportCard } from './account-tax-import-card';
 
 jest.mock('../_actions/tax-import-actions', () => ({
@@ -122,7 +123,9 @@ describe('AccountTaxImportCard', () => {
 
     fireEvent.change(csvTextarea, {
       target: {
-        value: createCsvWithDataRows(PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1),
+        value: createTaxImportCsvWithDataRows(
+          PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS + 1,
+        ),
       },
     });
 
@@ -397,17 +400,6 @@ function createImportBatch(): PortfolioTaxImportBatchWithRows {
     status: 'STAGED',
     updatedAt: new Date('2026-05-12T00:00:00.000Z'),
   };
-}
-
-function createCsvWithDataRows(rowCount: number) {
-  return [
-    'date;type;montant',
-    ...Array.from(
-      { length: rowCount },
-      (_, index) =>
-        `2026-01-${String((index % 28) + 1).padStart(2, '0')};achat;100`,
-    ),
-  ].join('\n');
 }
 
 function createImportBatchWithRowError(): PortfolioTaxImportBatchWithRows {
