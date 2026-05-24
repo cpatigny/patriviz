@@ -16,14 +16,16 @@ const UNKNOWN_ENVIRONMENT = 'unknown';
  */
 export function createSensitiveAuthRedisKey(input: {
   environment?: string | undefined;
+  purpose: string;
   userId: string;
 }) {
   const environment = sanitizeSensitiveAuthKeySegment(
     input.environment ?? getSensitiveAuthEnvironment(),
   );
+  const purpose = sanitizeSensitiveAuthKeySegment(input.purpose);
   const userHash = createHash('sha256').update(input.userId).digest('hex');
 
-  return `${SENSITIVE_AUTH_KEY_NAMESPACE}:${environment}:sensitive-auth:${SENSITIVE_AUTH_KEY_VERSION}:${userHash}`;
+  return `${SENSITIVE_AUTH_KEY_NAMESPACE}:${environment}:sensitive-auth:${SENSITIVE_AUTH_KEY_VERSION}:${purpose}:${userHash}`;
 }
 
 function getSensitiveAuthEnvironment() {

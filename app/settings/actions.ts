@@ -22,6 +22,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   consumeSensitiveAuthByUserId,
   findSensitiveAuthReadinessByUserId,
+  SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { invalidateDashboardCachesForProfile } from '@/lib/cache/portfolio-cache-invalidation';
 import {
@@ -300,9 +301,10 @@ export async function deleteCurrentAccountAction(
     });
   }
 
-  const readiness = await findSensitiveAuthReadinessByUserId(
-    currentProfile.userId,
-  );
+  const readiness = await findSensitiveAuthReadinessByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+    userId: currentProfile.userId,
+  });
 
   if (!readiness) {
     return actionErrorState({
@@ -312,9 +314,10 @@ export async function deleteCurrentAccountAction(
     });
   }
 
-  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId(
-    currentProfile.userId,
-  );
+  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+    userId: currentProfile.userId,
+  });
 
   if (!sensitiveAuthConsumed) {
     return actionErrorState({

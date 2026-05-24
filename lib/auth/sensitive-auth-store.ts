@@ -20,16 +20,31 @@ export type SensitiveAuthReadiness = {
   verifiedAt: Date;
 };
 
+export const SENSITIVE_AUTH_PURPOSES = {
+  accountDeletion: 'account-deletion',
+  adminUserManagement: 'admin-user-management',
+} as const;
+
+export type SensitiveAuthPurpose =
+  (typeof SENSITIVE_AUTH_PURPOSES)[keyof typeof SENSITIVE_AUTH_PURPOSES];
+
+type SensitiveAuthStoreInput = {
+  purpose: SensitiveAuthPurpose;
+  userId: string;
+};
+
 /**
  * Stores a recent step-up verification for the current active user.
  *
- * @param userId Authenticated user identifier.
+ * @param input Authenticated user identifier and sensitive action purpose.
  * @returns True when Redis accepted the verification marker.
  */
-export async function markSensitiveAuthCompletedByUserId(userId: string) {
+export async function markSensitiveAuthCompletedByUserId(
+  input: SensitiveAuthStoreInput,
+) {
   try {
     const redis = await getRedisClient();
-    const key = createSensitiveAuthRedisKey({ userId });
+    const key = createSensitiveAuthRedisKey(input);
     const verifiedAt = new Date();
     const result = await redis.set(key, verifiedAt.toISOString(), {
       PX: ACCOUNT_DELETION_REAUTH_WINDOW_MS,
@@ -45,13 +60,15 @@ export async function markSensitiveAuthCompletedByUserId(userId: string) {
 /**
  * Reads the recent step-up verification marker for a user without consuming it.
  *
- * @param userId Authenticated user identifier.
+ * @param input Authenticated user identifier and sensitive action purpose.
  * @returns Readiness timestamps, or null when no unexpired marker exists.
  */
-export async function findSensitiveAuthReadinessByUserId(userId: string) {
+export async function findSensitiveAuthReadinessByUserId(
+  input: SensitiveAuthStoreInput,
+) {
   try {
     const redis = await getRedisClient();
-    const key = createSensitiveAuthRedisKey({ userId });
+    const key = createSensitiveAuthRedisKey(input);
     const [rawVerifiedAt, ttlMs] = await Promise.all([
       redis.get(key),
       redis.pTTL(key),
@@ -81,14 +98,16 @@ export async function findSensitiveAuthReadinessByUserId(userId: string) {
 /**
  * Atomically consumes a recent step-up verification marker.
  *
- * @param userId Authenticated user identifier.
+ * @param input Authenticated user identifier and sensitive action purpose.
  * @returns True when a live marker existed and has been consumed.
  */
-export async function consumeSensitiveAuthByUserId(userId: string) {
+export async function consumeSensitiveAuthByUserId(
+  input: SensitiveAuthStoreInput,
+) {
   try {
     const redis = await getRedisClient();
     const consumedValue = await redis.getDel(
-      createSensitiveAuthRedisKey({ userId }),
+      createSensitiveAuthRedisKey(input),
     );
 
     return Boolean(consumedValue);

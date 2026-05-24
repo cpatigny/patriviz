@@ -8,7 +8,10 @@ const listAdminAccountPageMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
-    (userId: string) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
+    (input: {
+      purpose: string;
+      userId: string;
+    }) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
   >();
 
 jest.mock('@/components/app/app-page', () => ({
@@ -98,6 +101,10 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
 
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('./admin-user-role-form', () => ({

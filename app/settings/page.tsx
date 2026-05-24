@@ -21,7 +21,10 @@ import { CardLabel } from '@/components/ui/card-label';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { findSensitiveAuthReadinessByUserId } from '@/lib/auth/sensitive-auth-store';
+import {
+  findSensitiveAuthReadinessByUserId,
+  SENSITIVE_AUTH_PURPOSES,
+} from '@/lib/auth/sensitive-auth-store';
 import { USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { normalizeSensitiveActionReturnValue } from '@/lib/constants/sensitive-actions';
@@ -67,9 +70,10 @@ export default async function SettingsPage({
       ? (sensitiveAction[0] ?? null)
       : (sensitiveAction ?? null),
   );
-  const accountDeletionReadiness = await findSensitiveAuthReadinessByUserId(
-    currentProfile.userId,
-  );
+  const accountDeletionReadiness = await findSensitiveAuthReadinessByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+    userId: currentProfile.userId,
+  });
   const accountDeletionReauthExpiresAt =
     accountDeletionReadiness?.expiresAt ?? null;
   const displayName = currentProfile.profile.displayName ?? user.name;

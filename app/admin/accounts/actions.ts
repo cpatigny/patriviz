@@ -27,6 +27,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   consumeSensitiveAuthByUserId,
   findSensitiveAuthReadinessByUserId,
+  SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
 import { AUTH_PROVIDER_IDS, USER_STATUSES } from '@/lib/constants/auth';
@@ -420,7 +421,10 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
       state: UpdateAdminUserRoleState;
     }
 > {
-  const readiness = await findSensitiveAuthReadinessByUserId(userId);
+  const readiness = await findSensitiveAuthReadinessByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId,
+  });
 
   if (!readiness) {
     return {
@@ -433,7 +437,10 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
     };
   }
 
-  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId(userId);
+  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId,
+  });
 
   if (!sensitiveAuthConsumed) {
     return {

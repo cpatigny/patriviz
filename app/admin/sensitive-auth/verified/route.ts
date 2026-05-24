@@ -12,7 +12,10 @@ import {
 } from '@/lib/auth/admin-sensitive-reauth-challenge';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { markSensitiveAuthCompletedByUserId } from '@/lib/auth/sensitive-auth-store';
+import {
+  markSensitiveAuthCompletedByUserId,
+  SENSITIVE_AUTH_PURPOSES,
+} from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
@@ -71,9 +74,10 @@ export async function GET(request: NextRequest) {
   });
 
   if (validChallenge) {
-    const sensitiveAuthStored = await markSensitiveAuthCompletedByUserId(
-      currentProfile.userId,
-    );
+    const sensitiveAuthStored = await markSensitiveAuthCompletedByUserId({
+      purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+      userId: currentProfile.userId,
+    });
 
     if (sensitiveAuthStored && sensitiveActionReturnValue) {
       redirectUrl.searchParams.set(

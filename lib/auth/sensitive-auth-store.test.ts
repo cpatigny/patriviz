@@ -28,25 +28,31 @@ describe('sensitive auth store', () => {
       await import('./sensitive-auth-store');
     const key = createSensitiveAuthRedisKey({
       environment: 'Preview/Branch',
+      purpose: 'Account Deletion',
       userId: 'user-1',
     });
 
     expect(key).toMatch(
-      /^patriviz:preview-branch:sensitive-auth:v1:[a-f0-9]{64}$/,
+      /^patriviz:preview-branch:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
     );
     expect(key).not.toContain('user-1');
   });
 
   it('stores a step-up marker with the configured reauth TTL', async () => {
     redisMock.set.mockResolvedValue('OK');
-    const { markSensitiveAuthCompletedByUserId } =
+    const { markSensitiveAuthCompletedByUserId, SENSITIVE_AUTH_PURPOSES } =
       await import('./sensitive-auth-store');
 
-    await expect(markSensitiveAuthCompletedByUserId('user-1')).resolves.toBe(
-      true,
-    );
+    await expect(
+      markSensitiveAuthCompletedByUserId({
+        purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+        userId: 'user-1',
+      }),
+    ).resolves.toBe(true);
     expect(redisMock.set).toHaveBeenCalledWith(
-      expect.stringMatching(/^patriviz:test:sensitive-auth:v1:[a-f0-9]{64}$/),
+      expect.stringMatching(
+        /^patriviz:test:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
+      ),
       expect.any(String),
       { PX: 300_000 },
     );
@@ -56,15 +62,18 @@ describe('sensitive auth store', () => {
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000);
     redisMock.get.mockResolvedValue('2026-05-21T10:00:00.000Z');
     redisMock.pTTL.mockResolvedValue(12_000);
-    const { findSensitiveAuthReadinessByUserId } =
+    const { findSensitiveAuthReadinessByUserId, SENSITIVE_AUTH_PURPOSES } =
       await import('./sensitive-auth-store');
 
-    await expect(findSensitiveAuthReadinessByUserId('user-1')).resolves.toEqual(
-      {
-        expiresAt: new Date(13_000),
-        verifiedAt: new Date('2026-05-21T10:00:00.000Z'),
-      },
-    );
+    await expect(
+      findSensitiveAuthReadinessByUserId({
+        purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      expiresAt: new Date(13_000),
+      verifiedAt: new Date('2026-05-21T10:00:00.000Z'),
+    });
     nowSpy.mockRestore();
   });
 
@@ -72,23 +81,33 @@ describe('sensitive auth store', () => {
     redisMock.get.mockResolvedValue('not-a-date');
     redisMock.pTTL.mockResolvedValue(12_000);
     redisMock.del.mockResolvedValue(1);
-    const { findSensitiveAuthReadinessByUserId } =
+    const { findSensitiveAuthReadinessByUserId, SENSITIVE_AUTH_PURPOSES } =
       await import('./sensitive-auth-store');
 
     await expect(
-      findSensitiveAuthReadinessByUserId('user-1'),
+      findSensitiveAuthReadinessByUserId({
+        purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+        userId: 'user-1',
+      }),
     ).resolves.toBeNull();
     expect(redisMock.del).toHaveBeenCalledWith(expect.any(String));
   });
 
   it('consumes readiness atomically with Redis GETDEL', async () => {
     redisMock.getDel.mockResolvedValue('2026-05-21T10:00:00.000Z');
-    const { consumeSensitiveAuthByUserId } =
+    const { consumeSensitiveAuthByUserId, SENSITIVE_AUTH_PURPOSES } =
       await import('./sensitive-auth-store');
 
-    await expect(consumeSensitiveAuthByUserId('user-1')).resolves.toBe(true);
+    await expect(
+      consumeSensitiveAuthByUserId({
+        purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+        userId: 'user-1',
+      }),
+    ).resolves.toBe(true);
     expect(redisMock.getDel).toHaveBeenCalledWith(
-      expect.stringMatching(/^patriviz:test:sensitive-auth:v1:[a-f0-9]{64}$/),
+      expect.stringMatching(
+        /^patriviz:test:sensitive-auth:v1:account-deletion:[a-f0-9]{64}$/,
+      ),
     );
   });
 });

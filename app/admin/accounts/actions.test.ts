@@ -22,10 +22,13 @@ const deleteAdminAccountMock =
   >();
 const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
-    (userId: string) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
+    (input: {
+      purpose: string;
+      userId: string;
+    }) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
   >();
 const consumeSensitiveAuthByUserIdMock =
-  jest.fn<(userId: string) => Promise<boolean>>();
+  jest.fn<(input: { purpose: string; userId: string }) => Promise<boolean>>();
 const revalidatePathMock = jest.fn<(path: string) => void>();
 const redirectMock = jest.fn((path: string): never => {
   throw new Error(`NEXT_REDIRECT:${path}`);
@@ -108,6 +111,10 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   consumeSensitiveAuthByUserId: consumeSensitiveAuthByUserIdMock,
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -156,9 +163,10 @@ describe('updateAdminUserRoleAction', () => {
       role: USER_ROLES.admin,
       userId: 'target-user',
     });
-    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith(
-      'current-user',
-    );
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
     expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
   });
 
@@ -324,9 +332,10 @@ describe('updateAdminUserStatusAction', () => {
       status: USER_STATUSES.banned,
       userId: 'target-user',
     });
-    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith(
-      'current-user',
-    );
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
     expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
   });
 
@@ -400,9 +409,10 @@ describe('forceSignOutAdminUserAction', () => {
       currentUserRole: USER_ROLES.owner,
       userId: 'target-user',
     });
-    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith(
-      'current-user',
-    );
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
     expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
   });
 
@@ -456,9 +466,10 @@ describe('deleteAdminUserAction', () => {
       ownerEmail: 'owner@example.com',
       userId: 'target-user',
     });
-    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith(
-      'current-user',
-    );
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
     expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
   });
 

@@ -23,7 +23,10 @@ import {
   type AdminAccountDetail,
 } from '@/lib/auth/accounts-admin-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { findSensitiveAuthReadinessByUserId } from '@/lib/auth/sensitive-auth-store';
+import {
+  findSensitiveAuthReadinessByUserId,
+  SENSITIVE_AUTH_PURPOSES,
+} from '@/lib/auth/sensitive-auth-store';
 import {
   USER_ROLES,
   USER_ROLE_LABELS,
@@ -81,7 +84,10 @@ export default async function AdminAccountDetailPage({
     ]);
   const [account, sensitiveAuthReadiness] = await Promise.all([
     findAdminAccountDetailById(userId),
-    findSensitiveAuthReadinessByUserId(currentProfile.userId),
+    findSensitiveAuthReadinessByUserId({
+      purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+      userId: currentProfile.userId,
+    }),
   ]);
   const requestedSensitiveAction = normalizeSensitiveActionReturnValue(
     normalizeSearchParamValue(sensitiveAction),

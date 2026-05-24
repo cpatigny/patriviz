@@ -63,6 +63,11 @@ import type {
   PortfolioValuationSource,
 } from '../../lib/types/portfolio';
 
+const TEST_SENSITIVE_AUTH_PURPOSES = [
+  'account-deletion',
+  'admin-user-management',
+] as const;
+
 const DEFAULT_PORTFOLIO_ACCOUNT_OPENED_AT = new Date(
   '2021-04-12T00:00:00.000Z',
 );
@@ -178,6 +183,7 @@ export async function resetTestPortfolioCacheState() {
  * Seeds a live step-up marker for E2E users that skip the OAuth flow.
  */
 export async function seedSensitiveAuthReadiness(input: {
+  purpose?: (typeof TEST_SENSITIVE_AUTH_PURPOSES)[number] | undefined;
   userId: string;
   verifiedAt?: Date | undefined;
 }) {
@@ -188,15 +194,22 @@ export async function seedSensitiveAuthReadiness(input: {
     5 * 60 * 1000 - (Date.now() - verifiedAt.getTime()),
   );
 
+  const purposes = input.purpose
+    ? [input.purpose]
+    : TEST_SENSITIVE_AUTH_PURPOSES;
+
   await Promise.all(
-    getTestSensitiveAuthEnvironments().map((environment) =>
-      redis.set(
-        createSensitiveAuthRedisKey({
-          environment,
-          userId: input.userId,
-        }),
-        verifiedAt.toISOString(),
-        { PX: ttlMs },
+    getTestSensitiveAuthEnvironments().flatMap((environment) =>
+      purposes.map((purpose) =>
+        redis.set(
+          createSensitiveAuthRedisKey({
+            environment,
+            purpose,
+            userId: input.userId,
+          }),
+          verifiedAt.toISOString(),
+          { PX: ttlMs },
+        ),
       ),
     ),
   );

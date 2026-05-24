@@ -7,7 +7,12 @@ const requireCurrentProfileMock = jest.fn<() => Promise<unknown>>();
 const findAdminAccountDetailByIdMock =
   jest.fn<(userId: string) => Promise<unknown>>();
 const findSensitiveAuthReadinessByUserIdMock =
-  jest.fn<() => Promise<{ expiresAt: Date; verifiedAt: Date } | null>>();
+  jest.fn<
+    (input: {
+      purpose: string;
+      userId: string;
+    }) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
+  >();
 const notFoundMock = jest.fn<() => never>();
 
 jest.mock('next/navigation', () => ({
@@ -73,6 +78,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/auth/accounts-admin-repository', () => ({

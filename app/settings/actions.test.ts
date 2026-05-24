@@ -43,15 +43,19 @@ type UpdateProfileDisplayNameMock = (input: {
   displayName: string | null;
   profileId: string;
 }) => Promise<unknown>;
-type FindSensitiveAuthReadinessMock = (
-  userId: string,
-) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>;
+type FindSensitiveAuthReadinessMock = (input: {
+  purpose: string;
+  userId: string;
+}) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>;
 type DeleteUserAccountMock = (input: {
   email: string;
   profileId: string;
   userId: string;
 }) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>;
-type ConsumeSensitiveAuthMock = (userId: string) => Promise<boolean>;
+type ConsumeSensitiveAuthMock = (input: {
+  purpose: string;
+  userId: string;
+}) => Promise<boolean>;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
@@ -103,6 +107,10 @@ jest.mock('@/lib/auth/account-deletion-repository', () => ({
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   consumeSensitiveAuthByUserId: consumeSensitiveAuthMock,
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -432,7 +440,10 @@ describe('deleteCurrentAccountAction', () => {
     await expect(
       deleteCurrentAccountAction(initialState, formData),
     ).rejects.toThrow();
-    expect(consumeSensitiveAuthMock).toHaveBeenCalledWith('user-1');
+    expect(consumeSensitiveAuthMock).toHaveBeenCalledWith({
+      purpose: 'account-deletion',
+      userId: 'user-1',
+    });
     expect(deleteUserAccountMock).toHaveBeenCalledWith({
       email: 'owner@example.com',
       profileId: 'profile-1',

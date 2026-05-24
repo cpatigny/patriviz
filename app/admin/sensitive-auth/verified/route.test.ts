@@ -8,7 +8,7 @@ import type { NextRequest } from 'next/server';
 import { createAdminSensitiveReauthChallenge } from '@/lib/auth/admin-sensitive-reauth-challenge';
 
 const markSensitiveAuthCompletedByUserIdMock = jest.fn() as jest.MockedFunction<
-  (userId: string) => Promise<boolean>
+  (input: { purpose: string; userId: string }) => Promise<boolean>
 >;
 const requireAuthenticatedAdminAppUserMock = jest.fn() as jest.MockedFunction<
   () => Promise<unknown>
@@ -19,6 +19,10 @@ const requireCurrentProfileMock = jest.fn() as jest.MockedFunction<
 
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   markSensitiveAuthCompletedByUserId: markSensitiveAuthCompletedByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
@@ -71,9 +75,10 @@ describe('admin sensitive-auth callback route', () => {
     expect(response.headers.get('set-cookie')).toContain(
       'patriviz.admin-sensitive-reauth=',
     );
-    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith(
-      'user-1',
-    );
+    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'user-1',
+    });
   });
 
   it('redirects back to the requested admin detail page after valid reauthentication', async () => {

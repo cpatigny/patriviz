@@ -8,7 +8,7 @@ import type { NextRequest } from 'next/server';
 import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
 
 const markSensitiveAuthCompletedByUserIdMock = jest.fn() as jest.MockedFunction<
-  (userId: string) => Promise<boolean>
+  (input: { purpose: string; userId: string }) => Promise<boolean>
 >;
 const requireCurrentProfileMock = jest.fn() as jest.MockedFunction<
   () => Promise<{ email: string; userId: string }>
@@ -16,6 +16,10 @@ const requireCurrentProfileMock = jest.fn() as jest.MockedFunction<
 
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   markSensitiveAuthCompletedByUserId: markSensitiveAuthCompletedByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -61,9 +65,10 @@ describe('account deletion reauth callback route', () => {
     expect(response.headers.get('set-cookie')).toContain(
       'patriviz.account-deletion-reauth=',
     );
-    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith(
-      'user-1',
-    );
+    expect(markSensitiveAuthCompletedByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'account-deletion',
+      userId: 'user-1',
+    });
   });
 
   it('preserves a valid sensitive-action return marker after a valid callback', async () => {
