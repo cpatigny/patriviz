@@ -83,6 +83,92 @@ const INITIAL_DELETE_TAX_HISTORY_STATE: DeletePortfolioTaxHistoryState = {
   status: 'idle',
 };
 
+type TaxHistoryFormFieldValues = {
+  acquiredAt: string;
+  amount: string;
+  availableAt: string;
+  feeAmount: string;
+  globalAcquisitionCostAmount: string;
+  globalPortfolioValueBeforeDisposalAmount: string;
+  kind: string;
+  notes: string;
+  portfolioPositionId: string;
+  productType: string;
+  quantity: string;
+};
+
+/**
+ * Keeps the repeated create/edit tax-history form fields in one state model.
+ *
+ * @param initialValues Initial values for the form mode.
+ * @returns Current field values, setters, and shared reset helpers.
+ */
+function useTaxHistoryFormFields(initialValues: TaxHistoryFormFieldValues) {
+  const [kind, setKind] = useState(initialValues.kind);
+  const [portfolioPositionId, setPortfolioPositionId] = useState(
+    initialValues.portfolioPositionId,
+  );
+  const [productType, setProductType] = useState(initialValues.productType);
+  const [acquiredAt, setAcquiredAt] = useState(initialValues.acquiredAt);
+  const [availableAt, setAvailableAt] = useState(initialValues.availableAt);
+  const [amount, setAmount] = useState(initialValues.amount);
+  const [feeAmount, setFeeAmount] = useState(initialValues.feeAmount);
+  const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
+    useState(initialValues.globalAcquisitionCostAmount);
+  const [
+    globalPortfolioValueBeforeDisposalAmount,
+    setGlobalPortfolioValueBeforeDisposalAmount,
+  ] = useState(initialValues.globalPortfolioValueBeforeDisposalAmount);
+  const [quantity, setQuantity] = useState(initialValues.quantity);
+  const [notes, setNotes] = useState(initialValues.notes);
+
+  const resetVariableFields = () => {
+    setAmount('');
+    setAvailableAt('');
+    setFeeAmount('');
+    setGlobalAcquisitionCostAmount('');
+    setGlobalPortfolioValueBeforeDisposalAmount('');
+    setQuantity('');
+  };
+
+  return {
+    changeKind: (nextKind: PortfolioTaxLotKind) => {
+      setKind(nextKind);
+      setProductType(getDefaultProductType(nextKind));
+      resetVariableFields();
+    },
+    resetAfterCreateSuccess: () => {
+      resetVariableFields();
+      setNotes('');
+    },
+    setters: {
+      setAcquiredAt,
+      setAmount,
+      setAvailableAt,
+      setFeeAmount,
+      setGlobalAcquisitionCostAmount,
+      setGlobalPortfolioValueBeforeDisposalAmount,
+      setNotes,
+      setPortfolioPositionId,
+      setProductType,
+      setQuantity,
+    },
+    values: {
+      acquiredAt,
+      amount,
+      availableAt,
+      feeAmount,
+      globalAcquisitionCostAmount,
+      globalPortfolioValueBeforeDisposalAmount,
+      kind,
+      notes,
+      portfolioPositionId,
+      productType,
+      quantity,
+    },
+  };
+}
+
 type TaxHistoryKindOption = {
   help: string;
   kind: PortfolioTaxLotKind;
@@ -383,43 +469,33 @@ function AccountTaxHistoryForm({
   const globalPortfolioValueBeforeDisposalId = useId();
   const quantityId = useId();
   const notesId = useId();
-  const [selectedKind, setSelectedKind] = useState(kindOptions[0]?.kind ?? '');
-  const [selectedPositionId, setSelectedPositionId] = useState('');
-  const [selectedProductType, setSelectedProductType] = useState(() =>
-    getDefaultProductType(kindOptions[0]?.kind ?? ''),
-  );
-  const [acquiredAt, setAcquiredAt] = useState(() => getTodayDateInputValue());
-  const [availableAt, setAvailableAt] = useState('');
-  const [amount, setAmount] = useState('');
-  const [feeAmount, setFeeAmount] = useState('');
-  const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
-    useState('');
-  const [
-    globalPortfolioValueBeforeDisposalAmount,
-    setGlobalPortfolioValueBeforeDisposalAmount,
-  ] = useState('');
-  const [quantity, setQuantity] = useState('');
-  const [notes, setNotes] = useState('');
+  const formFields = useTaxHistoryFormFields({
+    acquiredAt: getTodayDateInputValue(),
+    amount: '',
+    availableAt: '',
+    feeAmount: '',
+    globalAcquisitionCostAmount: '',
+    globalPortfolioValueBeforeDisposalAmount: '',
+    kind: kindOptions[0]?.kind ?? '',
+    notes: '',
+    portfolioPositionId: '',
+    productType: getDefaultProductType(kindOptions[0]?.kind ?? ''),
+    quantity: '',
+  });
   const [state, formAction, pending] = useActionState(
     createPortfolioTaxHistoryAction,
     INITIAL_TAX_HISTORY_FORM_STATE,
   );
   const selectedOption = kindOptions.find(
-    (option) => option.kind === selectedKind,
+    (option) => option.kind === formFields.values.kind,
   );
-  const amountFieldName = getAmountFieldName(selectedKind);
+  const amountFieldName = getAmountFieldName(formFields.values.kind);
   const disabled = pending;
 
   useActionStateFeedback(state, {
     onSuccess: () => {
       queueMicrotask(() => {
-        setAmount('');
-        setAvailableAt('');
-        setFeeAmount('');
-        setGlobalAcquisitionCostAmount('');
-        setGlobalPortfolioValueBeforeDisposalAmount('');
-        setQuantity('');
-        setNotes('');
+        formFields.resetAfterCreateSuccess();
       });
     },
   });
@@ -427,47 +503,50 @@ function AccountTaxHistoryForm({
   return (
     <form action={formAction} className="grid gap-4 lg:grid-cols-2">
       <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="kind" value={selectedKind} />
-      <input type="hidden" name={amountFieldName} value={amount} />
-      <input type="hidden" name="feeAmount" value={feeAmount} />
+      <input type="hidden" name="kind" value={formFields.values.kind} />
+      <input
+        type="hidden"
+        name={amountFieldName}
+        value={formFields.values.amount}
+      />
+      <input
+        type="hidden"
+        name="feeAmount"
+        value={formFields.values.feeAmount}
+      />
       <input
         type="hidden"
         name="globalAcquisitionCostAmount"
-        value={globalAcquisitionCostAmount}
+        value={formFields.values.globalAcquisitionCostAmount}
       />
       <input
         type="hidden"
         name="globalPortfolioValueBeforeDisposalAmount"
-        value={globalPortfolioValueBeforeDisposalAmount}
+        value={formFields.values.globalPortfolioValueBeforeDisposalAmount}
       />
-      <input type="hidden" name="quantity" value={quantity} />
+      <input type="hidden" name="quantity" value={formFields.values.quantity} />
       <input
         type="hidden"
         name="portfolioPositionId"
-        value={selectedPositionId}
+        value={formFields.values.portfolioPositionId}
       />
-      <input type="hidden" name="productType" value={selectedProductType} />
+      <input
+        type="hidden"
+        name="productType"
+        value={formFields.values.productType}
+      />
       <input
         type="hidden"
         name="taxRegime"
-        value={getTaxRegime(selectedKind)}
+        value={getTaxRegime(formFields.values.kind)}
       />
 
       <TaxHistoryKindField
         disabled={disabled}
         id={kindId}
         kindOptions={kindOptions}
-        onValueChange={(nextKind) => {
-          setSelectedKind(nextKind);
-          setSelectedProductType(getDefaultProductType(nextKind));
-          setAmount('');
-          setAvailableAt('');
-          setFeeAmount('');
-          setGlobalAcquisitionCostAmount('');
-          setGlobalPortfolioValueBeforeDisposalAmount('');
-          setQuantity('');
-        }}
-        value={selectedKind}
+        onValueChange={formFields.changeKind}
+        value={formFields.values.kind}
       />
 
       <PortfolioDateField
@@ -477,8 +556,8 @@ function AccountTaxHistoryForm({
         hiddenInputName="acquiredAt"
         invalid={Boolean(state.dateError)}
         label="Date"
-        value={acquiredAt}
-        onChange={setAcquiredAt}
+        value={formFields.values.acquiredAt}
+        onChange={formFields.setters.setAcquiredAt}
       />
       {state.dateError ? (
         <p
@@ -492,27 +571,27 @@ function AccountTaxHistoryForm({
       <AvailabilityDateField
         dateError={state.dateError}
         disabled={disabled}
-        kind={selectedKind}
-        onValueChange={setAvailableAt}
-        value={availableAt}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setAvailableAt}
+        value={formFields.values.availableAt}
       />
 
-      {requiresPosition(selectedKind) ? (
+      {requiresPosition(formFields.values.kind) ? (
         <PositionField
           disabled={disabled}
           id={positionId}
-          onValueChange={setSelectedPositionId}
+          onValueChange={formFields.setters.setPortfolioPositionId}
           positions={positions}
-          value={selectedPositionId}
+          value={formFields.values.portfolioPositionId}
         />
       ) : null}
 
       <ProductTypeField
         disabled={disabled}
         id={productTypeId}
-        kind={selectedKind}
-        onValueChange={setSelectedProductType}
-        value={selectedProductType}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setProductType}
+        value={formFields.values.productType}
       />
 
       <AmountField
@@ -520,43 +599,47 @@ function AccountTaxHistoryForm({
         error={state.amountError}
         help={selectedOption?.help ?? ''}
         id={amountId}
-        label={getAmountLabel(selectedKind)}
-        onValueChange={setAmount}
-        value={amount}
+        label={getAmountLabel(formFields.values.kind)}
+        onValueChange={formFields.setters.setAmount}
+        value={formFields.values.amount}
       />
 
       <FeeAmountField
         disabled={disabled}
         id={feeId}
-        kind={selectedKind}
-        onValueChange={setFeeAmount}
-        value={feeAmount}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setFeeAmount}
+        value={formFields.values.feeAmount}
       />
 
       <CryptoDisposalFormulaFields
         disabled={disabled}
-        globalAcquisitionCostAmount={globalAcquisitionCostAmount}
+        globalAcquisitionCostAmount={
+          formFields.values.globalAcquisitionCostAmount
+        }
         globalAcquisitionCostId={globalAcquisitionCostId}
         globalPortfolioValueBeforeDisposalAmount={
-          globalPortfolioValueBeforeDisposalAmount
+          formFields.values.globalPortfolioValueBeforeDisposalAmount
         }
         globalPortfolioValueBeforeDisposalId={
           globalPortfolioValueBeforeDisposalId
         }
-        kind={selectedKind}
-        onGlobalAcquisitionCostChange={setGlobalAcquisitionCostAmount}
+        kind={formFields.values.kind}
+        onGlobalAcquisitionCostChange={
+          formFields.setters.setGlobalAcquisitionCostAmount
+        }
         onGlobalPortfolioValueBeforeDisposalChange={
-          setGlobalPortfolioValueBeforeDisposalAmount
+          formFields.setters.setGlobalPortfolioValueBeforeDisposalAmount
         }
       />
 
-      {requiresQuantity(selectedKind) ? (
+      {requiresQuantity(formFields.values.kind) ? (
         <QuantityField
           disabled={disabled}
           error={state.quantityError}
           id={quantityId}
-          onValueChange={setQuantity}
-          value={quantity}
+          onValueChange={formFields.setters.setQuantity}
+          value={formFields.values.quantity}
         />
       ) : null}
 
@@ -569,8 +652,8 @@ function AccountTaxHistoryForm({
           name="notes"
           maxLength={500}
           placeholder="Ex. Donnée reprise du relevé annuel"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
+          value={formFields.values.notes}
+          onChange={(event) => formFields.setters.setNotes(event.target.value)}
           disabled={disabled}
         />
       </div>
@@ -1219,32 +1302,27 @@ function EditTaxHistoryForm({
   const quantityId = useId();
   const productTypeId = useId();
   const notesId = useId();
-  const [acquiredAt, setAcquiredAt] = useState(() =>
-    getDateInputValue(taxLot.acquiredAt),
-  );
-  const [availableAt, setAvailableAt] = useState(() =>
-    taxLot.availableAt ? getDateInputValue(taxLot.availableAt) : '',
-  );
-  const [amount, setAmount] = useState(() => getTaxLotAmountValue(taxLot));
-  const [feeAmount, setFeeAmount] = useState(taxLot.feeAmount ?? '');
-  const [globalAcquisitionCostAmount, setGlobalAcquisitionCostAmount] =
-    useState(() =>
-      getCryptoDisposalMetadataValue(taxLot, 'globalAcquisitionCostAmount'),
-    );
-  const [
-    globalPortfolioValueBeforeDisposalAmount,
-    setGlobalPortfolioValueBeforeDisposalAmount,
-  ] = useState(() =>
-    getCryptoDisposalMetadataValue(
+  const formFields = useTaxHistoryFormFields({
+    acquiredAt: getDateInputValue(taxLot.acquiredAt),
+    amount: getTaxLotAmountValue(taxLot),
+    availableAt: taxLot.availableAt
+      ? getDateInputValue(taxLot.availableAt)
+      : '',
+    feeAmount: taxLot.feeAmount ?? '',
+    globalAcquisitionCostAmount: getCryptoDisposalMetadataValue(
+      taxLot,
+      'globalAcquisitionCostAmount',
+    ),
+    globalPortfolioValueBeforeDisposalAmount: getCryptoDisposalMetadataValue(
       taxLot,
       'globalPortfolioValueBeforeDisposalAmount',
     ),
-  );
-  const [quantity, setQuantity] = useState(taxLot.quantity ?? '');
-  const [selectedProductType, setSelectedProductType] = useState(
-    () => taxLot.productType ?? getDefaultProductType(taxLot.kind),
-  );
-  const [notes, setNotes] = useState(taxLot.notes ?? '');
+    kind: taxLot.kind,
+    notes: taxLot.notes ?? '',
+    portfolioPositionId: taxLot.portfolioPositionId ?? '',
+    productType: taxLot.productType ?? getDefaultProductType(taxLot.kind),
+    quantity: taxLot.quantity ?? '',
+  });
   const [state, formAction, pending] = useActionState(
     updatePortfolioTaxHistoryAction,
     INITIAL_TAX_HISTORY_FORM_STATE,
@@ -1261,25 +1339,37 @@ function EditTaxHistoryForm({
       <input type="hidden" name="accountId" value={accountId} />
       <input type="hidden" name="taxLotId" value={taxLot.id} />
       <input type="hidden" name="kind" value={taxLot.kind} />
-      <input type="hidden" name={amountFieldName} value={amount} />
-      <input type="hidden" name="feeAmount" value={feeAmount} />
+      <input
+        type="hidden"
+        name={amountFieldName}
+        value={formFields.values.amount}
+      />
+      <input
+        type="hidden"
+        name="feeAmount"
+        value={formFields.values.feeAmount}
+      />
       <input
         type="hidden"
         name="globalAcquisitionCostAmount"
-        value={globalAcquisitionCostAmount}
+        value={formFields.values.globalAcquisitionCostAmount}
       />
       <input
         type="hidden"
         name="globalPortfolioValueBeforeDisposalAmount"
-        value={globalPortfolioValueBeforeDisposalAmount}
+        value={formFields.values.globalPortfolioValueBeforeDisposalAmount}
       />
-      <input type="hidden" name="quantity" value={quantity} />
+      <input type="hidden" name="quantity" value={formFields.values.quantity} />
       <input
         type="hidden"
         name="portfolioPositionId"
-        value={taxLot.portfolioPositionId ?? ''}
+        value={formFields.values.portfolioPositionId}
       />
-      <input type="hidden" name="productType" value={selectedProductType} />
+      <input
+        type="hidden"
+        name="productType"
+        value={formFields.values.productType}
+      />
       <input type="hidden" name="taxRegime" value={taxLot.taxRegime} />
 
       <PortfolioDateField
@@ -1289,8 +1379,8 @@ function EditTaxHistoryForm({
         hiddenInputName="acquiredAt"
         invalid={Boolean(state.dateError)}
         label="Date"
-        value={acquiredAt}
-        onChange={setAcquiredAt}
+        value={formFields.values.acquiredAt}
+        onChange={formFields.setters.setAcquiredAt}
       />
       {state.dateError ? (
         <p id={`${dateId}-error`} className="text-sm text-destructive">
@@ -1302,8 +1392,8 @@ function EditTaxHistoryForm({
         dateError={state.dateError}
         disabled={pending}
         kind={taxLot.kind}
-        onValueChange={setAvailableAt}
-        value={availableAt}
+        onValueChange={formFields.setters.setAvailableAt}
+        value={formFields.values.availableAt}
       />
 
       <AmountField
@@ -1312,40 +1402,44 @@ function EditTaxHistoryForm({
         help={getTaxLotKindHelp(taxLot.kind)}
         id={amountId}
         label={getAmountLabel(taxLot.kind)}
-        onValueChange={setAmount}
-        value={amount}
+        onValueChange={formFields.setters.setAmount}
+        value={formFields.values.amount}
       />
 
       <ProductTypeField
         disabled={pending}
         id={productTypeId}
         kind={taxLot.kind}
-        onValueChange={setSelectedProductType}
-        value={selectedProductType}
+        onValueChange={formFields.setters.setProductType}
+        value={formFields.values.productType}
       />
 
       <FeeAmountField
         disabled={pending}
         id={feeId}
         kind={taxLot.kind}
-        onValueChange={setFeeAmount}
-        value={feeAmount}
+        onValueChange={formFields.setters.setFeeAmount}
+        value={formFields.values.feeAmount}
       />
 
       <CryptoDisposalFormulaFields
         disabled={pending}
-        globalAcquisitionCostAmount={globalAcquisitionCostAmount}
+        globalAcquisitionCostAmount={
+          formFields.values.globalAcquisitionCostAmount
+        }
         globalAcquisitionCostId={globalAcquisitionCostId}
         globalPortfolioValueBeforeDisposalAmount={
-          globalPortfolioValueBeforeDisposalAmount
+          formFields.values.globalPortfolioValueBeforeDisposalAmount
         }
         globalPortfolioValueBeforeDisposalId={
           globalPortfolioValueBeforeDisposalId
         }
         kind={taxLot.kind}
-        onGlobalAcquisitionCostChange={setGlobalAcquisitionCostAmount}
+        onGlobalAcquisitionCostChange={
+          formFields.setters.setGlobalAcquisitionCostAmount
+        }
         onGlobalPortfolioValueBeforeDisposalChange={
-          setGlobalPortfolioValueBeforeDisposalAmount
+          formFields.setters.setGlobalPortfolioValueBeforeDisposalAmount
         }
       />
 
@@ -1354,8 +1448,8 @@ function EditTaxHistoryForm({
           disabled={pending}
           error={state.quantityError}
           id={quantityId}
-          onValueChange={setQuantity}
-          value={quantity}
+          onValueChange={formFields.setters.setQuantity}
+          value={formFields.values.quantity}
         />
       ) : null}
 
@@ -1368,8 +1462,8 @@ function EditTaxHistoryForm({
           name="notes"
           maxLength={500}
           placeholder="Ex. Donnée reprise du relevé annuel"
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
+          value={formFields.values.notes}
+          onChange={(event) => formFields.setters.setNotes(event.target.value)}
           disabled={pending}
         />
       </div>
