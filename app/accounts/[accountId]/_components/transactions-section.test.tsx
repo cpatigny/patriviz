@@ -133,6 +133,32 @@ describe('TransactionsSection', () => {
     expect(document.body).toHaveTextContent('Versement mensuel');
   });
 
+  it('keeps desktop operation notes only in the dedicated note column', () => {
+    const { container } = render(
+      <TransactionsSection
+        accountId="account-1"
+        accountKind="PEA"
+        positions={positionsFixture}
+        transactions={[
+          createTransaction({
+            amount: '500.00',
+            description: 'Versement mensuel',
+            id: 'transaction-cash-deposit',
+            kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+          }),
+        ]}
+      />,
+    );
+
+    const desktopRow = container.querySelector('tbody tr');
+    const detailCell = desktopRow?.querySelectorAll('td')[2];
+    const noteCell = desktopRow?.querySelectorAll('td')[3];
+
+    expect(detailCell).toHaveTextContent('—');
+    expect(detailCell).not.toHaveTextContent('Versement mensuel');
+    expect(noteCell).toHaveTextContent('Versement mensuel');
+  });
+
   it('uses asset-family income wording in transaction history', () => {
     render(
       <TransactionsSection

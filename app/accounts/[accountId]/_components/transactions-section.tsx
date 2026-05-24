@@ -365,6 +365,7 @@ function TransactionsSectionView({
                                 <TableCell className="px-4 py-4 whitespace-normal text-muted-foreground">
                                   <TransactionDetailCell
                                     accountKind={accountKind}
+                                    includeNote={false}
                                     isLinkedToArchivedPosition={isLinkedToArchivedPosition(
                                       transaction,
                                       activePositionIds,
@@ -755,11 +756,13 @@ function MobileMetricRow({
 function TransactionDetailCell({
   accountKind,
   hidePrimaryLabel = false,
+  includeNote = true,
   isLinkedToArchivedPosition,
   transaction,
 }: {
   accountKind: PortfolioAccountKind;
   hidePrimaryLabel?: boolean;
+  includeNote?: boolean;
   isLinkedToArchivedPosition: boolean;
   transaction: PortfolioTransactionSummary;
 }) {
@@ -767,7 +770,7 @@ function TransactionDetailCell({
     return (
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">
-          {transaction.description ?? '—'}
+          {includeNote ? (transaction.description ?? '—') : '—'}
         </p>
         {isLinkedToArchivedPosition ? (
           <ArchivedPositionStatus accountKind={accountKind} />
@@ -776,7 +779,9 @@ function TransactionDetailCell({
     );
   }
 
-  const metadataItems = getTransactionDetailMetadataItems(transaction);
+  const metadataItems = getTransactionDetailMetadataItems(transaction, {
+    includeNote,
+  });
 
   return (
     <div className="space-y-1 whitespace-normal">
@@ -879,9 +884,12 @@ type TransactionMetadataItem = {
 
 function getTransactionDetailMetadataItems(
   transaction: PortfolioTransactionSummary,
+  { includeNote = true }: { includeNote?: boolean } = {},
 ) {
   return [
-    createTransactionMetadataItem('Note', transaction.description?.trim()),
+    includeNote
+      ? createTransactionMetadataItem('Note', transaction.description?.trim())
+      : null,
     createTransactionMetadataItem('Symbole', transaction.assetSymbol),
     getPositionOpeningQuantityMetadataItem(transaction),
     ...getTransactionQuantityAndPriceMetadataItems(transaction),
