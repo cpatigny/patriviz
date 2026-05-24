@@ -65,18 +65,10 @@ import {
   type FrenchCryptoDisposalMissingInput,
   type FrenchCryptoDisposalTaxableGainInput,
 } from './crypto-tax-disposal';
-
-const TAX_RATE_FORMATTER = new Intl.NumberFormat('fr-FR', {
-  maximumFractionDigits: 1,
-  minimumFractionDigits: 0,
-  style: 'percent',
-});
-const TAX_ALLOWANCE_FORMATTER = new Intl.NumberFormat('fr-FR', {
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-  minimumFractionDigits: 0,
-  style: 'currency',
-});
+import {
+  formatTaxAllowance,
+  formatTaxRate,
+} from './portfolio-tax-estimate-formatters';
 
 /**
  * User-facing reliability state for one after-tax estimate.
@@ -4730,22 +4722,6 @@ function getAccountTaxExplanation(
       title: PORTFOLIO_ACCOUNT_KIND_LABELS[accountKind] ?? accountKind,
     }
   );
-}
-
-function formatTaxRate(rate: number | undefined) {
-  if (typeof rate !== 'number') {
-    return 'un taux configuré';
-  }
-
-  return TAX_RATE_FORMATTER.format(rate);
-}
-
-function formatTaxAllowance(allowanceCents: number | undefined) {
-  if (typeof allowanceCents !== 'number') {
-    return 'un abattement configuré';
-  }
-
-  return TAX_ALLOWANCE_FORMATTER.format(allowanceCents / 100);
 }
 
 function isAccountAtLeastYears(
