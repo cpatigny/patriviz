@@ -5,13 +5,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
-  fillTaxImportFileName,
   getAccountRoute,
-  openFirstAccountFiscalDetails,
-  applyPendingTaxImport,
-  prepareTaxImport,
-  reloadAndOpenTaxImportPanel,
-  resetPortfolioAccountsE2EState,
   signInWithSeededSession,
   seedPortfolioAccount,
   seedPortfolioPosition,
@@ -19,9 +13,17 @@ import {
   seedPortfolioValuationSnapshot,
   updateProfileTaxHouseholdStatus,
 } from './portfolio-accounts-helpers';
+import {
+  applyPendingTaxImport,
+  fillTaxImportFileName,
+  openFirstAccountFiscalDetails,
+  prepareTaxImport,
+  reloadAndOpenTaxImportPanel,
+  resetPortfolioTaxE2EState,
+} from './portfolio-tax-helpers';
 
 test.beforeEach(async () => {
-  await resetPortfolioAccountsE2EState();
+  await resetPortfolioTaxE2EState();
 });
 
 test('crypto fiscal import can be staged, reviewed and applied from an account', async ({

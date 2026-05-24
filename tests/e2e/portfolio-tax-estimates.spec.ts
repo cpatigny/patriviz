@@ -8,13 +8,7 @@ import {
   PORTFOLIO_POSITION_ASSET_TYPES,
   PORTFOLIO_TAX_EXIT_MODES,
   PORTFOLIO_TRANSACTION_KINDS,
-  dashboardKpiDetailsCard,
   getAccountRoute,
-  openCurrentWealthNonEstimableDetails,
-  openDashboardTaxDetails,
-  openFirstAccountFiscalDetails,
-  reloadCurrentPage,
-  resetPortfolioAccountsE2EState,
   signInWithSeededSession,
   testBaseUrl,
   seedPortfolioAccount,
@@ -26,9 +20,17 @@ import {
   updateProfileTaxHouseholdStatus,
   updateProfileTaxSettings,
 } from './portfolio-accounts-helpers';
+import {
+  dashboardKpiDetailsCard,
+  openCurrentWealthNonEstimableDetails,
+  openDashboardTaxDetails,
+  openFirstAccountFiscalDetails,
+  reloadCurrentPage,
+  resetPortfolioTaxE2EState,
+} from './portfolio-tax-helpers';
 
 test.beforeEach(async () => {
-  await resetPortfolioAccountsE2EState();
+  await resetPortfolioTaxE2EState();
 });
 
 test('account detail pages show after-tax estimates when applicable', async ({
