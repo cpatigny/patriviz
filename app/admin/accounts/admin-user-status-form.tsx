@@ -1,15 +1,13 @@
 'use client';
 
-import { useActionState, useCallback, useState } from 'react';
+import { useActionState } from 'react';
 import { Ban, RotateCcw } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import {
   SensitiveConfirmationField,
   SensitiveConfirmationSubmitButton,
-  useSensitiveConfirmationText,
 } from '@/components/security/sensitive-confirmation';
-import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialogCancelButton,
@@ -31,10 +29,10 @@ import {
   USER_STATUSES,
 } from '@/lib/constants/auth';
 import { getAdminUserStatusSensitiveAction } from '@/lib/constants/sensitive-actions';
-import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import type { UserRole, UserStatus } from '@/lib/types/auth';
 import { cn } from '@/lib/utils';
 
+import { useAdminSensitiveActionDialogState } from './admin-sensitive-action-dialog-state';
 import {
   requestAdminUserManagementReauthAction,
   updateAdminUserStatusAction,
@@ -83,9 +81,6 @@ export function AdminUserStatusForm({
   userEmail,
   userId,
 }: AdminUserStatusFormProps) {
-  const [requestedOpen, setRequestedOpen] = useState(() =>
-    shouldOpenSensitiveActionDialog(sensitiveAuthReady, shouldAutoOpen),
-  );
   const [state, formAction, pending] = useActionState(
     updateAdminUserStatusAction,
     INITIAL_UPDATE_ADMIN_USER_STATUS_STATE,
@@ -98,34 +93,22 @@ export function AdminUserStatusForm({
     userId,
   });
   const confirmationLabel = userEmail ?? userId;
-  const confirmationState = useSensitiveConfirmationText(
-    ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
-  );
+  const {
+    confirmationState,
+    handleOpenChange,
+    handleVerificationExpired,
+    requestedOpen,
+    setRequestedOpen,
+  } = useAdminSensitiveActionDialogState({
+    confirmationText: ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
+    sensitiveAuthReady,
+    shouldAutoOpen,
+    state,
+  });
   const reauthReturnValue = getStatusReauthReturnValue({
     sensitiveActionReturnValue,
     userId,
   });
-
-  useActionStateFeedback(state, {
-    onSuccess: () => {
-      setRequestedOpen(false);
-      confirmationState.resetConfirmation();
-      clearSensitiveActionReturnFromUrl();
-    },
-  });
-
-  const handleOpenChange = (open: boolean) => {
-    setRequestedOpen(open);
-
-    if (!open) {
-      confirmationState.resetConfirmation();
-      clearSensitiveActionReturnFromUrl();
-    }
-  };
-  const handleVerificationExpired = useCallback(() => {
-    confirmationState.resetConfirmation();
-    clearSensitiveActionReturnFromUrl();
-  }, [confirmationState]);
 
   return (
     <div className={cn(triggerMode === 'menu-item' && 'w-full', className)}>
@@ -258,13 +241,6 @@ function ClosedStatusFormAlert({
       description={state.message}
     />
   );
-}
-
-function shouldOpenSensitiveActionDialog(
-  sensitiveAuthReady: boolean,
-  shouldAutoOpen: boolean,
-) {
-  return sensitiveAuthReady && shouldAutoOpen;
 }
 
 function getStatusReauthReturnValue({

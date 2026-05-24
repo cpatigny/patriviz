@@ -1,15 +1,13 @@
 'use client';
 
-import { useActionState, useCallback, useState } from 'react';
+import { useActionState } from 'react';
 import { LogOut } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import {
   SensitiveConfirmationField,
   SensitiveConfirmationSubmitButton,
-  useSensitiveConfirmationText,
 } from '@/components/security/sensitive-confirmation';
-import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialogCancelButton,
@@ -22,8 +20,8 @@ import { RowActionsMenuItem } from '@/components/ui/row-actions';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT } from '@/lib/constants/auth';
 import { getAdminUserForceSignOutSensitiveAction } from '@/lib/constants/sensitive-actions';
-import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
+import { useAdminSensitiveActionDialogState } from './admin-sensitive-action-dialog-state';
 import {
   forceSignOutAdminUserAction,
   requestAdminUserManagementReauthAction,
@@ -64,41 +62,26 @@ export function AdminUserForceSignOutForm({
   userEmail,
   userId,
 }: AdminUserForceSignOutFormProps) {
-  const [requestedOpen, setRequestedOpen] = useState(
-    () => sensitiveAuthReady && shouldAutoOpen,
-  );
   const [state, formAction, pending] = useActionState(
     forceSignOutAdminUserAction,
     INITIAL_FORCE_SIGN_OUT_ADMIN_USER_STATE,
   );
   const confirmationLabel = userEmail ?? userId;
-  const confirmationState = useSensitiveConfirmationText(
-    ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
-  );
+  const {
+    confirmationState,
+    handleOpenChange,
+    handleVerificationExpired,
+    requestedOpen,
+    setRequestedOpen,
+  } = useAdminSensitiveActionDialogState({
+    confirmationText: ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
+    sensitiveAuthReady,
+    shouldAutoOpen,
+    state,
+  });
   const reauthReturnValue =
     sensitiveActionReturnValue ??
     getAdminUserForceSignOutSensitiveAction(userId);
-
-  useActionStateFeedback(state, {
-    onSuccess: () => {
-      setRequestedOpen(false);
-      confirmationState.resetConfirmation();
-      clearSensitiveActionReturnFromUrl();
-    },
-  });
-
-  const handleOpenChange = (open: boolean) => {
-    setRequestedOpen(open);
-
-    if (!open) {
-      confirmationState.resetConfirmation();
-      clearSensitiveActionReturnFromUrl();
-    }
-  };
-  const handleVerificationExpired = useCallback(() => {
-    confirmationState.resetConfirmation();
-    clearSensitiveActionReturnFromUrl();
-  }, [confirmationState]);
 
   return (
     <SensitiveActionDialog

@@ -1,15 +1,13 @@
 'use client';
 
-import { useActionState, useCallback, useState } from 'react';
+import { useActionState } from 'react';
 import { Trash2 } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import {
   SensitiveConfirmationField,
   SensitiveConfirmationSubmitButton,
-  useSensitiveConfirmationText,
 } from '@/components/security/sensitive-confirmation';
-import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton } from '@/components/ui/action';
 import {
   AlertDialogCancelButton,
@@ -19,8 +17,8 @@ import {
 import { StatusAlert } from '@/components/ui/status-alert';
 import { ACCOUNT_DELETION_CONFIRMATION_TEXT } from '@/lib/auth/account-deletion-policy';
 import { getAdminUserDeletionSensitiveAction } from '@/lib/constants/sensitive-actions';
-import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
+import { useAdminSensitiveActionDialogState } from './admin-sensitive-action-dialog-state';
 import {
   deleteAdminUserAction,
   requestAdminUserManagementReauthAction,
@@ -59,34 +57,26 @@ export function AdminUserDeleteForm({
   userEmail,
   userId,
 }: AdminUserDeleteFormProps) {
-  const [requestedOpen, setRequestedOpen] = useState(
-    () => sensitiveAuthReady && shouldAutoOpen,
-  );
   const [state, formAction, pending] = useActionState(
     deleteAdminUserAction,
     INITIAL_DELETE_ADMIN_USER_STATE,
   );
   const confirmationLabel = userEmail ?? userId;
-  const confirmationState = useSensitiveConfirmationText(
-    ACCOUNT_DELETION_CONFIRMATION_TEXT,
-  );
+  const {
+    confirmationState,
+    handleOpenChange,
+    handleVerificationExpired,
+    requestedOpen,
+    setRequestedOpen,
+  } = useAdminSensitiveActionDialogState({
+    closeOnSuccess: false,
+    confirmationText: ACCOUNT_DELETION_CONFIRMATION_TEXT,
+    sensitiveAuthReady,
+    shouldAutoOpen,
+    state,
+  });
   const reauthReturnValue =
     sensitiveActionReturnValue ?? getAdminUserDeletionSensitiveAction(userId);
-
-  useActionStateFeedback(state);
-
-  const handleOpenChange = (open: boolean) => {
-    setRequestedOpen(open);
-
-    if (!open) {
-      confirmationState.resetConfirmation();
-      clearSensitiveActionReturnFromUrl();
-    }
-  };
-  const handleVerificationExpired = useCallback(() => {
-    confirmationState.resetConfirmation();
-    clearSensitiveActionReturnFromUrl();
-  }, [confirmationState]);
 
   return (
     <SensitiveActionDialog
