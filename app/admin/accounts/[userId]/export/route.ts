@@ -5,6 +5,10 @@ import { findAdminAccountDetailById } from '@/lib/auth/accounts-admin-repository
 import { getPrivateDataExportCacheHeaders } from '@/lib/auth/data-export-headers';
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
+import {
+  findSensitiveAuthReadinessByUserId,
+  SENSITIVE_AUTH_PURPOSES,
+} from '@/lib/auth/sensitive-auth-store';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -44,6 +48,21 @@ export async function GET(
 
   if (!rateLimit.ok) {
     return createRateLimitResponse(rateLimit);
+  }
+
+  const sensitiveAuthReadiness = await findSensitiveAuthReadinessByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId: adminProfile.userId,
+  });
+
+  if (!sensitiveAuthReadiness) {
+    return NextResponse.json(
+      {
+        message:
+          'Confirmez votre identit\u00e9 avec Google avant d\u2019exporter les donn\u00e9es utilisateur.',
+      },
+      { status: 403 },
+    );
   }
 
   const account = await findAdminAccountDetailById(userId);

@@ -13,6 +13,13 @@ const findProfileDataExportMock =
   jest.fn<
     (input: { profileId: string; userId: string }) => Promise<unknown | null>
   >();
+const findSensitiveAuthReadinessByUserIdMock =
+  jest.fn<
+    (input: {
+      purpose: string;
+      userId: string;
+    }) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
+  >();
 const enforceRateLimitMock = jest.fn();
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
@@ -29,6 +36,14 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
 
 jest.mock('@/lib/auth/data-export-repository', () => ({
   findProfileDataExport: findProfileDataExportMock,
+}));
+
+jest.mock('@/lib/auth/sensitive-auth-store', () => ({
+  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+  SENSITIVE_AUTH_PURPOSES: {
+    accountDeletion: 'account-deletion',
+    adminUserManagement: 'admin-user-management',
+  },
 }));
 
 jest.mock('@/lib/rate-limit/limiter', () => ({
@@ -53,6 +68,10 @@ describe('admin account data export route', () => {
       remaining: 2,
       resetAt: new Date('2026-01-01T01:00:00.000Z'),
     } as never);
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date('2026-01-01T01:00:00.000Z'),
+      verifiedAt: new Date('2026-01-01T00:55:00.000Z'),
+    });
     findAdminAccountDetailByIdMock.mockResolvedValue({
       id: 'target-user',
       profile: { id: 'target-profile' },
@@ -80,6 +99,10 @@ describe('admin account data export route', () => {
       policyName: 'DATA_EXPORT',
       route: '/admin/accounts/[userId]/export',
       scope: 'target-user',
+    });
+    expect(findSensitiveAuthReadinessByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'admin-user',
     });
     expect(findAdminAccountDetailByIdMock).toHaveBeenCalledWith('target-user');
     expect(findProfileDataExportMock).toHaveBeenCalledWith({
@@ -116,6 +139,23 @@ describe('admin account data export route', () => {
     expect(findProfileDataExportMock).not.toHaveBeenCalled();
   });
 
+  it('requires recent admin step-up auth before loading target data', async () => {
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
+    const { GET } = await import('./route');
+
+    const response = await GET(new Request('http://localhost'), {
+      params: Promise.resolve({ userId: 'target-user' }),
+    });
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({
+      message:
+        'Confirmez votre identit\u00e9 avec Google avant d\u2019exporter les donn\u00e9es utilisateur.',
+    });
+    expect(findAdminAccountDetailByIdMock).not.toHaveBeenCalled();
+    expect(findProfileDataExportMock).not.toHaveBeenCalled();
+  });
+
   it('returns a rate-limit response before loading target data', async () => {
     enforceRateLimitMock.mockResolvedValueOnce({
       actorHash: 'actor-hash',
@@ -135,6 +175,7 @@ describe('admin account data export route', () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get('retry-after')).toBe('3600');
+    expect(findSensitiveAuthReadinessByUserIdMock).not.toHaveBeenCalled();
     expect(findAdminAccountDetailByIdMock).not.toHaveBeenCalled();
   });
 });
