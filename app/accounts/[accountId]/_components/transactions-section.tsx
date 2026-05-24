@@ -211,34 +211,33 @@ function TransactionsSectionView({
     <section className="space-y-4">
       {showsHistory ? (
         <>
+          {!readOnly ? (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <PortfolioImportDialog
+                accountId={accountId}
+                kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+                triggerLabel="Importer des opérations"
+              />
+              <AddPortfolioTransactionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                onTransactionCreated={onTransactionCreated}
+                positions={positions}
+              />
+              <AddPortfolioArbitrageDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                onTransactionsCreated={(createdTransactions) => {
+                  for (const transaction of createdTransactions) {
+                    onTransactionCreated?.(transaction);
+                  }
+                }}
+                positions={positions}
+              />
+            </div>
+          ) : null}
+
           <AccountHistoryFiltersBar
-            action={
-              readOnly ? null : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <PortfolioImportDialog
-                    accountId={accountId}
-                    kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
-                    triggerLabel="Importer des opérations"
-                  />
-                  <AddPortfolioTransactionDialog
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    onTransactionCreated={onTransactionCreated}
-                    positions={positions}
-                  />
-                  <AddPortfolioArbitrageDialog
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    onTransactionsCreated={(createdTransactions) => {
-                      for (const transaction of createdTransactions) {
-                        onTransactionCreated?.(transaction);
-                      }
-                    }}
-                    positions={positions}
-                  />
-                </div>
-              )
-            }
             filters={displayState.filters}
             optionLabel="Opération"
             optionPlaceholder="Toutes les opérations"

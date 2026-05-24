@@ -257,8 +257,11 @@ function ValuationHistorySectionView({
               Historique des valorisations
             </h3>
 
+            {creationAction ? (
+              <div className="flex justify-end">{creationAction}</div>
+            ) : null}
+
             <AccountHistoryFiltersBar
-              action={creationAction}
               filters={displayState.filters}
               optionLabel={subjectCopy.positionColumnLabel}
               optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
