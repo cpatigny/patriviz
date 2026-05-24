@@ -34,7 +34,7 @@ jest.mock('@/lib/auth/app-shell-runtime', () => ({
   requireAuthenticatedAdminAppUser: requireAuthenticatedAdminAppUserMock,
 }));
 
-jest.mock('@/lib/health/health-checks', () => ({
+jest.mock('@/lib/health/health-readiness-runtime', () => ({
   runReadinessCheck: runReadinessCheckMock,
 }));
 
