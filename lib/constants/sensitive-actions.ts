@@ -52,6 +52,16 @@ export function getAdminUserDeletionSensitiveAction(userId: string) {
 }
 
 /**
+ * Builds the UI return marker for one admin account-export download.
+ *
+ * @param userId Persisted user id targeted by the export action.
+ * @returns Stable query value used only to start the matching download.
+ */
+export function getAdminUserExportSensitiveAction(userId: string) {
+  return `admin-user-export:${userId}`;
+}
+
+/**
  * Accepts only short, local sensitive-action markers before reflecting them in
  * same-origin callback redirects.
  *

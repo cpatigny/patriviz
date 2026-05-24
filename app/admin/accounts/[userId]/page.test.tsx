@@ -112,6 +112,12 @@ jest.mock('../admin-user-delete-form', () => ({
   ),
 }));
 
+jest.mock('../admin-user-export-button', () => ({
+  AdminUserExportButton: ({ exportHref }: { exportHref: string }) => (
+    <a href={exportHref}>Exporter les données</a>
+  ),
+}));
+
 describe('AdminAccountDetailPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();

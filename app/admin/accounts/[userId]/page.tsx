@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
   Database,
-  Download,
   KeyRound,
   ShieldCheck,
   UserRound,
@@ -40,6 +39,7 @@ import {
 } from '@/lib/constants/routes';
 import {
   getAdminUserDeletionSensitiveAction,
+  getAdminUserExportSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
@@ -47,6 +47,7 @@ import {
 } from '@/lib/constants/sensitive-actions';
 
 import { AdminUserDeleteForm } from '../admin-user-delete-form';
+import { AdminUserExportButton } from '../admin-user-export-button';
 import { AdminUserForceSignOutForm } from '../admin-user-force-sign-out-form';
 import { AdminUserRoleForm } from '../admin-user-role-form';
 import { AdminUserStatusForm } from '../admin-user-status-form';
@@ -504,6 +505,7 @@ function AdminAccountPrivacySection({
   const deletionSensitiveAction = getAdminUserDeletionSensitiveAction(
     account.id,
   );
+  const exportSensitiveAction = getAdminUserExportSensitiveAction(account.id);
   const adminAccountRoute = getAdminAccountRoute(account.id);
 
   return (
@@ -513,15 +515,16 @@ function AdminAccountPrivacySection({
       description="Utilisez ces informations uniquement après vérification de l’identité du demandeur et conservez une trace minimale de la demande traitée."
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <ActionLink
-            href={getAdminAccountExportRoute(account.id)}
-            download
-            variant="surface"
-            size="compact"
-            iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-          >
-            Exporter les données
-          </ActionLink>
+          <AdminUserExportButton
+            exportHref={getAdminAccountExportRoute(account.id)}
+            sensitiveActionReturnPath={adminAccountRoute}
+            sensitiveActionReturnValue={exportSensitiveAction}
+            sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+            sensitiveAuthReady={sensitiveAuthReady}
+            shouldAutoDownload={
+              requestedSensitiveAction === exportSensitiveAction
+            }
+          />
           {capabilities.canDeleteAccount ? (
             <AdminUserDeleteForm
               sensitiveActionReturnValue={deletionSensitiveAction}
