@@ -2,7 +2,7 @@
  * @fileoverview Valuation tab UI for the account detail route.
  */
 
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
@@ -231,60 +231,22 @@ function ValuationHistorySectionView({
   return (
     <section className="space-y-4">
       {showsValuationHistory ? (
-        <div className="space-y-8">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-white">
-              Historique des valorisations
-            </h3>
-
-            {creationAction ? (
-              <div className="flex justify-end">{creationAction}</div>
-            ) : null}
-
-            <AccountHistoryFiltersBar
-              filters={displayState.filters}
-              optionLabel={subjectCopy.positionColumnLabel}
-              optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
-              options={visibleValuationPositionOptions}
-              searchLabel="Recherche"
-              searchPlaceholder={`${subjectCopy.positionColumnLabel}, symbole, type...`}
-              onFiltersChange={historyHandlers.setFilters}
-              onReset={historyHandlers.resetFilters}
-            />
-
-            {displayState.totalCount > 0 ? (
-              <>
-                <ValuationHistoryGroups
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  activePositionIds={activePositionIds}
-                  currency={currency}
-                  displayHasActiveFilters={displayHasActiveFilters}
-                  groups={displayState.valuationGroups}
-                  onValuationDeleted={onValuationDeleted}
-                  onValuationUpdated={onValuationUpdated}
-                  onValuationsCreated={onValuationsCreated}
-                  readOnly={readOnly}
-                />
-                <AccountHistoryPaginationFooter
-                  currentPage={displayState.currentPage}
-                  itemLabelPlural="valorisations"
-                  itemLabelSingular="valorisation"
-                  pageCount={displayState.pageCount}
-                  totalCount={displayState.totalCount}
-                  onPageChange={historyHandlers.setCurrentPage}
-                />
-              </>
-            ) : (
-              <AccountTabEmptyState
-                label="Valorisations"
-                title="Aucune valorisation ne correspond à votre recherche"
-                description={`Modifiez la recherche, la période ou le filtre ${subjectCopy.singular} pour retrouver des lignes.`}
-                action={null}
-              />
-            )}
-          </div>
-        </div>
+        <ValuationHistoryContent
+          accountId={accountId}
+          accountKind={accountKind}
+          activePositionIds={activePositionIds}
+          creationAction={creationAction}
+          currency={currency}
+          displayHasActiveFilters={displayHasActiveFilters}
+          displayState={displayState}
+          historyHandlers={historyHandlers}
+          onValuationDeleted={onValuationDeleted}
+          onValuationUpdated={onValuationUpdated}
+          onValuationsCreated={onValuationsCreated}
+          readOnly={readOnly}
+          subjectCopy={subjectCopy}
+          visibleValuationPositionOptions={visibleValuationPositionOptions}
+        />
       ) : (
         <AccountTabEmptyState
           label="Valorisations"
@@ -324,6 +286,106 @@ function getValuationDisplayState(input: {
     totalCount: input.filteredCount,
     valuationGroups: input.paginatedValuationGroups,
   };
+}
+
+type ValuationDisplayState = ReturnType<typeof getValuationDisplayState>;
+type ValuationHistoryHandlers = ReturnType<typeof getValuationHistoryHandlers>;
+type AccountDetailSubjectCopy = ReturnType<typeof getAccountDetailSubjectCopy>;
+
+function ValuationHistoryContent({
+  accountId,
+  accountKind,
+  activePositionIds,
+  creationAction,
+  currency,
+  displayHasActiveFilters,
+  displayState,
+  historyHandlers,
+  onValuationDeleted,
+  onValuationUpdated,
+  onValuationsCreated,
+  readOnly,
+  subjectCopy,
+  visibleValuationPositionOptions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  activePositionIds: Set<string>;
+  creationAction: ReactNode;
+  currency: string;
+  displayHasActiveFilters: boolean;
+  displayState: ValuationDisplayState;
+  historyHandlers: ValuationHistoryHandlers;
+  onValuationDeleted?: ((snapshotId: string) => void) | undefined;
+  onValuationUpdated?:
+    | ((
+        snapshot: PortfolioValuationSnapshotSummary,
+        deletedSnapshotIds: string[],
+      ) => void)
+    | undefined;
+  onValuationsCreated?:
+    | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
+    | undefined;
+  readOnly: boolean;
+  subjectCopy: AccountDetailSubjectCopy;
+  visibleValuationPositionOptions: readonly AccountHistoryFilterOption[];
+}) {
+  return (
+    <div className="space-y-8">
+      <div className="space-y-4">
+        <h3 className="text-lg font-semibold text-white">
+          Historique des valorisations
+        </h3>
+
+        {creationAction ? (
+          <div className="flex justify-end">{creationAction}</div>
+        ) : null}
+
+        <AccountHistoryFiltersBar
+          filters={displayState.filters}
+          optionLabel={subjectCopy.positionColumnLabel}
+          optionPlaceholder={`Tous les ${formatSubjectCount(subjectCopy.singular, 2)}`}
+          options={visibleValuationPositionOptions}
+          searchLabel="Recherche"
+          searchPlaceholder={`${subjectCopy.positionColumnLabel}, symbole, type...`}
+          onFiltersChange={historyHandlers.setFilters}
+          onReset={historyHandlers.resetFilters}
+        />
+
+        {displayState.totalCount > 0 ? (
+          <>
+            <ValuationHistoryGroups
+              accountId={accountId}
+              accountKind={accountKind}
+              activePositionIds={activePositionIds}
+              currency={currency}
+              displayHasActiveFilters={displayHasActiveFilters}
+              groups={displayState.valuationGroups}
+              onValuationDeleted={onValuationDeleted}
+              onValuationUpdated={onValuationUpdated}
+              onValuationsCreated={onValuationsCreated}
+              readOnly={readOnly}
+            />
+            <AccountHistoryPaginationFooter
+              currentPage={displayState.currentPage}
+              itemLabelPlural="valorisations"
+              itemLabelSingular="valorisation"
+              pageCount={displayState.pageCount}
+              totalCount={displayState.totalCount}
+              onPageChange={historyHandlers.setCurrentPage}
+            />
+          </>
+        ) : (
+          <AccountTabEmptyState
+            label="Valorisations"
+            title="Aucune valorisation ne correspond à votre recherche"
+            description={`Modifiez la recherche, la période ou le filtre ${subjectCopy.singular} pour retrouver des lignes.`}
+            action={null}
+          />
+        )}
+      </div>
+    </div>
+  );
 }
 
 function getValuationHistoryHandlers(input: {
