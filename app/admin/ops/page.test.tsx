@@ -74,5 +74,6 @@ describe('AdminOpsPage', () => {
     const links = screen.getAllByRole('link', { name: 'Ouvrir' });
     expect(links[0]).toHaveAttribute('href', '/api/health/live');
     expect(links[1]).toHaveAttribute('href', '/api/health/ready');
+    expect(runReadinessCheckMock).toHaveBeenCalledTimes(1);
   });
 });
