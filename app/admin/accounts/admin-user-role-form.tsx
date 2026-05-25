@@ -151,46 +151,19 @@ export function AdminUserRoleForm({
             />
           }
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-semibold text-white">
-              {roleAction.confirmationTitle}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-              Confirmez le compte ciblé avant de modifier ses droits
-              d&apos;accès. Cette action change immédiatement les permissions de{' '}
-              <span className="font-medium text-zinc-200">
-                {confirmationLabel}
-              </span>
-              .
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <AdminUserRoleConfirmationHeader
+            confirmationLabel={confirmationLabel}
+            title={roleAction.confirmationTitle}
+          />
 
-          <form action={formAction} className="mt-5 space-y-5">
-            <input type="hidden" name="userId" value={userId} />
-            <input type="hidden" name="role" value={roleAction.targetRole} />
-
-            <SensitiveConfirmationField
-              confirmationState={confirmationState}
-              inputId={`role-confirmation-${userId}`}
-              label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
-              text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-            />
-
-            <RoleStatusAlert state={state} />
-
-            <AlertDialogFooter>
-              <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-              <SensitiveConfirmationSubmitButton
-                variant={roleAction.variant}
-                className="w-full sm:w-auto"
-                confirmationState={confirmationState}
-                pending={pending}
-                iconStart={roleAction.confirmationIcon}
-              >
-                {pending ? 'Mise à jour...' : roleAction.confirmationLabel}
-              </SensitiveConfirmationSubmitButton>
-            </AlertDialogFooter>
-          </form>
+          <AdminUserRoleConfirmationForm
+            confirmationState={confirmationState}
+            formAction={formAction}
+            pending={pending}
+            roleAction={roleAction}
+            state={state}
+            userId={userId}
+          />
         </SensitiveActionDialog>
 
         <RoleDisabledMessage
@@ -211,6 +184,76 @@ export function AdminUserRoleForm({
 }
 
 type RoleAction = ReturnType<typeof getAdminRoleAction>;
+
+function AdminUserRoleConfirmationHeader({
+  confirmationLabel,
+  title,
+}: {
+  confirmationLabel: string;
+  title: string;
+}) {
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle className="text-lg font-semibold text-white">
+        {title}
+      </AlertDialogTitle>
+      <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
+        Confirmez le compte ciblé avant de modifier ses droits d&apos;accès.
+        Cette action change immédiatement les permissions de{' '}
+        <span className="font-medium text-zinc-200">{confirmationLabel}</span>.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
+type RoleConfirmationState = Parameters<
+  typeof SensitiveConfirmationField
+>[0]['confirmationState'];
+
+function AdminUserRoleConfirmationForm({
+  confirmationState,
+  formAction,
+  pending,
+  roleAction,
+  state,
+  userId,
+}: {
+  confirmationState: RoleConfirmationState;
+  formAction: (payload: FormData) => void;
+  pending: boolean;
+  roleAction: RoleAction;
+  state: UpdateAdminUserRoleState;
+  userId: string;
+}) {
+  return (
+    <form action={formAction} className="mt-5 space-y-5">
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="role" value={roleAction.targetRole} />
+
+      <SensitiveConfirmationField
+        confirmationState={confirmationState}
+        inputId={`role-confirmation-${userId}`}
+        label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
+        text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
+      />
+
+      <RoleStatusAlert state={state} />
+
+      <AlertDialogFooter>
+        <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
+        <SensitiveConfirmationSubmitButton
+          variant={roleAction.variant}
+          className="w-full sm:w-auto"
+          confirmationState={confirmationState}
+          pending={pending}
+          iconStart={roleAction.confirmationIcon}
+        >
+          {pending ? 'Mise à jour...' : roleAction.confirmationLabel}
+        </SensitiveConfirmationSubmitButton>
+      </AlertDialogFooter>
+    </form>
+  );
+}
 
 function getConfirmationLabel(userEmail: string | null, userId: string) {
   return userEmail ?? userId;
