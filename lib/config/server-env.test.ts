@@ -9,6 +9,7 @@ describe('server env validation', () => {
     expect(
       parseServerEnv({
         ADMIN_EMAIL: '',
+        APP_ALLOWED_HOSTS: '',
         AUTH_GOOGLE_ID: 'google-client-id',
         AUTH_GOOGLE_SECRET: 'google-client-secret',
         AUTH_SECRET: 'test-auth-secret',
@@ -22,6 +23,7 @@ describe('server env validation', () => {
       }),
     ).toEqual({
       ADMIN_EMAIL: undefined,
+      APP_ALLOWED_HOSTS: undefined,
       AUTH_GOOGLE_ID: 'google-client-id',
       AUTH_GOOGLE_SECRET: 'google-client-secret',
       AUTH_SECRET: 'test-auth-secret',
@@ -81,6 +83,19 @@ describe('server env validation', () => {
     });
   });
 
+  it('accepts a comma-separated host allowlist', () => {
+    expect(
+      parseServerEnv({
+        APP_ALLOWED_HOSTS: 'patriviz.com,www.patriviz.com',
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+      }).APP_ALLOWED_HOSTS,
+    ).toBe('patriviz.com,www.patriviz.com');
+  });
+
   it('requires Redis in production', () => {
     expect(() =>
       parseServerEnv({
@@ -99,6 +114,7 @@ describe('server env validation', () => {
     expect(() =>
       parseServerEnv({
         ADMIN_EMAIL: 'not-an-email',
+        APP_ALLOWED_HOSTS: 'https://patriviz.com',
         AUTH_GOOGLE_ID: '',
         AUTH_GOOGLE_SECRET: 'google-client-secret',
         AUTH_SECRET: 'test-auth-secret',
@@ -110,7 +126,7 @@ describe('server env validation', () => {
         SENTRY_DSN: 'not-a-url',
       }),
     ).toThrow(
-      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN, REDIS_URL, SENTRY_DSN',
+      'Invalid server environment configuration: ADMIN_EMAIL, APP_ALLOWED_HOSTS, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN, REDIS_URL, SENTRY_DSN',
     );
   });
 });

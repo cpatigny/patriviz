@@ -18,6 +18,9 @@ Server runtime validation requires these variables:
 
 Optional server variables:
 
+- `APP_ALLOWED_HOSTS`: comma-separated hostnames accepted by the app proxy, for
+  example `patriviz.com,www.patriviz.com`. Configure it for production unless
+  equivalent host allowlisting is enforced before requests reach the app.
 - `AUTH_URL`: canonical production app URL when the deployment platform does
   not infer it correctly.
 - `CRON_SECRET`: bearer token required by the scheduled cleanup endpoint. Treat
@@ -44,7 +47,9 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
   production hostnames and normalizes forwarded host headers before requests
   reach Next.js. Auth.js v5 infers its host from request headers unless
   `AUTH_URL` is set, so self-hosted deployments must enforce host allowlisting
-  at the edge.
+  at the edge. On Vercel, set `APP_ALLOWED_HOSTS` to the production custom
+  domains unless the project-level domain configuration already rejects every
+  unexpected host before the request reaches the app.
 - Store secrets in the deployment platform secret manager, not in committed
   files or shell history.
 - Run the same Node, package manager, and lockfile versions used in CI.

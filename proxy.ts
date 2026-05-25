@@ -23,6 +23,8 @@ import {
   createRateLimitResponse,
 } from '@/lib/rate-limit/responses';
 
+const HOST_MISMATCH_STATUS = 421;
+
 function createCspNonce() {
   return Buffer.from(crypto.randomUUID()).toString('base64');
 }
@@ -112,6 +114,12 @@ const authProxy = auth((request) => {
 // - signed-in users should not stay on `/`
 // - anonymous users should not access protected app surfaces
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  const hostResponse = enforceAllowedHost(request);
+
+  if (hostResponse) {
+    return hostResponse;
+  }
+
   const rateLimitResponse = await enforceProxyRateLimits(request);
 
   if (rateLimitResponse) {
@@ -119,6 +127,47 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   return authProxy(request, event as never);
+}
+
+function enforceAllowedHost(request: NextRequest) {
+  const allowedHosts = getConfiguredAllowedHosts(process.env.APP_ALLOWED_HOSTS);
+
+  if (!allowedHosts.size) {
+    return null;
+  }
+
+  const requestHost = getRequestHost(request);
+
+  if (requestHost && allowedHosts.has(requestHost)) {
+    return null;
+  }
+
+  return withContentSecurityPolicy(
+    new NextResponse('Misdirected request.', {
+      status: HOST_MISMATCH_STATUS,
+    }),
+  );
+}
+
+function getConfiguredAllowedHosts(rawHosts?: string) {
+  return new Set(
+    (rawHosts ?? '')
+      .split(',')
+      .map((host) => host.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function getRequestHost(request: NextRequest) {
+  return (
+    getFirstForwardedHeaderValue(request.headers.get('x-forwarded-host')) ??
+    getFirstForwardedHeaderValue(request.headers.get('host')) ??
+    request.nextUrl.host.toLowerCase()
+  );
+}
+
+function getFirstForwardedHeaderValue(value: string | null) {
+  return value?.split(',')[0]?.trim().toLowerCase() || null;
 }
 
 export const config = {

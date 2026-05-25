@@ -42,6 +42,7 @@ async function runProxy(request: ProxyRequest) {
 
 describe('proxy', () => {
   beforeEach(() => {
+    delete process.env.APP_ALLOWED_HOSTS;
     authWrapperMock.mockReset();
     mockEnforceRateLimit.mockReset();
     mockEnforceRateLimit.mockResolvedValue({
@@ -52,6 +53,40 @@ describe('proxy', () => {
       remaining: 2_999,
       resetAt: new Date('2026-01-01T00:05:00.000Z'),
     } as never);
+  });
+
+  it('rejects requests outside the configured host allowlist before auth work', async () => {
+    process.env.APP_ALLOWED_HOSTS = 'patriviz.test,www.patriviz.test';
+
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({
+        host: 'evil.example',
+        'x-forwarded-for': '203.0.113.10',
+      }),
+      nextUrl: new URL('https://evil.example/dashboard'),
+    });
+
+    expect(response.status).toBe(421);
+    expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    expect(authWrapperMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts requests for configured forwarded hosts', async () => {
+    process.env.APP_ALLOWED_HOSTS = 'patriviz.test';
+
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({
+        host: 'internal.vercel.test',
+        'x-forwarded-for': '203.0.113.10',
+        'x-forwarded-host': 'patriviz.test',
+      }),
+      nextUrl: new URL('https://internal.vercel.test/dashboard'),
+    });
+
+    expect(response.status).toBe(307);
+    expect(mockEnforceRateLimit).toHaveBeenCalled();
   });
 
   it('redirects signed-in users away from the public entry page', async () => {
