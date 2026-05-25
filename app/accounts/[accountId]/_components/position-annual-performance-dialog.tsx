@@ -513,7 +513,7 @@ function PositionAnalysisError({ message }: { message: string }) {
 function PositionValueChartLoadingState() {
   return (
     <div className="mt-5 flex min-h-[13.75rem] animate-pulse items-center justify-center rounded-2xl border border-border bg-muted/30 px-6 text-center text-sm text-muted-foreground">
-      Chargement de l&apos;analyse...
+      Chargement de l&apos;analyse…
     </div>
   );
 }

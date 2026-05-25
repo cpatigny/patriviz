@@ -336,7 +336,7 @@ function PortfolioImportStagingForm({
           {stagePending ? (
             <>
               <LoadingSpinner />
-              <span>Analyse...</span>
+              <span>Analyse…</span>
             </>
           ) : (
             'Prévisualiser'
@@ -593,7 +593,7 @@ function ImportBatchReviewSlot({
               {applyPending ? (
                 <>
                   <LoadingSpinner />
-                  <span>Application...</span>
+                  <span>Application…</span>
                 </>
               ) : (
                 'Appliquer l’import'

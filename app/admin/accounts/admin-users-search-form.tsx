@@ -83,7 +83,7 @@ export function AdminUsersSearchForm({
         disabled={pending}
       >
         {pending ? <LoadingSpinner /> : null}
-        {pending ? 'Recherche...' : 'Rechercher'}
+        {pending ? 'Recherche…' : 'Rechercher'}
       </button>
     </form>
   );

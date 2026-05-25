@@ -94,7 +94,7 @@ export function ArchivePortfolioAccountButton({
                 )
               }
             >
-              {pending ? 'Archivage...' : 'Confirmer'}
+              {pending ? 'Archivage…' : 'Confirmer'}
             </ActionButton>
           </form>
         </AlertDialogFooter>

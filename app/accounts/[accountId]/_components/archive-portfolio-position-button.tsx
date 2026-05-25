@@ -135,7 +135,7 @@ export function ArchivePortfolioPositionButton({
                 )
               }
             >
-              {pending ? 'Archivage...' : 'Confirmer'}
+              {pending ? 'Archivage…' : 'Confirmer'}
             </ActionButton>
           </form>
         </AlertDialogFooter>
@@ -172,7 +172,7 @@ function RestorePositionForm({
           )
         }
       >
-        {pending ? 'Restauration...' : 'Restaurer'}
+        {pending ? 'Restauration…' : 'Restaurer'}
       </ActionButton>
     </form>
   );

@@ -244,7 +244,7 @@ function AdminUserStatusConfirmationForm({
           pending={pending}
           iconStart={statusAction.confirmationIcon}
         >
-          {pending ? 'Mise à jour...' : statusAction.confirmationLabel}
+          {pending ? 'Mise à jour…' : statusAction.confirmationLabel}
         </SensitiveConfirmationSubmitButton>
       </AlertDialogFooter>
     </form>
@@ -420,7 +420,7 @@ function getAdminStatusAction({
     disabled: pending || Boolean(disabledMessage),
     disabledMessage,
     icon,
-    label: pending ? 'Mise à jour...' : isBanned ? 'Réactiver' : 'Bannir',
+    label: pending ? 'Mise à jour…' : isBanned ? 'Réactiver' : 'Bannir',
     targetStatus,
     variant: isBanned ? ('surface' as const) : ('destructive' as const),
   };

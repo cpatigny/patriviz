@@ -229,7 +229,7 @@ function AddPortfolioArbitrageForm({
       <AccountDialogFormActions
         onCancel={onCancel}
         pending={pending}
-        pendingLabel="Ajout..."
+        pendingLabel="Ajout…"
         submitLabel="Ajouter"
       />
     </form>

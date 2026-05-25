@@ -145,7 +145,7 @@ export function AdminUserForceSignOutForm({
             pending={pending}
             iconStart={<LogOut aria-hidden="true" className="h-4 w-4" />}
           >
-            {pending ? 'Déconnexion...' : 'Déconnecter'}
+            {pending ? 'Déconnexion…' : 'Déconnecter'}
           </SensitiveConfirmationSubmitButton>
         </AlertDialogFooter>
       </form>

@@ -132,7 +132,7 @@ export function AddPortfolioValuationForm({
       <AccountDialogFormActions
         onCancel={onCancel}
         pending={pending}
-        pendingLabel="Enregistrement..."
+        pendingLabel="Enregistrement…"
         submitLabel="Ajouter les valorisations"
       />
     </form>

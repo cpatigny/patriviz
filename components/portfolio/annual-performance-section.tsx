@@ -196,7 +196,7 @@ function AnnualPerformanceLoadingState() {
   return (
     <div className="mt-5 rounded-xl border border-border bg-muted/30 px-4 py-5">
       <p className="animate-pulse text-sm leading-6 text-muted-foreground">
-        Chargement de la performance annuelle...
+        Chargement de la performance annuelle…
       </p>
     </div>
   );

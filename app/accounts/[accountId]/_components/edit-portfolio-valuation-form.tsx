@@ -158,7 +158,7 @@ export function EditPortfolioValuationForm({
       <AccountDialogFormActions
         onCancel={onCancel}
         pending={pending}
-        pendingLabel="Enregistrement..."
+        pendingLabel="Enregistrement…"
         submitLabel="Enregistrer"
       />
     </form>

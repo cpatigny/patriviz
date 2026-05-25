@@ -114,7 +114,7 @@ export function DeletePortfolioTransactionButton({
                 )
               }
             >
-              {pending ? 'Suppression...' : 'Confirmer'}
+              {pending ? 'Suppression…' : 'Confirmer'}
             </ActionButton>
           </form>
         </AlertDialogFooter>

@@ -178,7 +178,7 @@ export function AccountDeletionSection({
                   )
                 }
               >
-                {pending ? 'Suppression...' : 'Supprimer définitivement'}
+                {pending ? 'Suppression…' : 'Supprimer définitivement'}
               </ActionButton>
             </AlertDialogFooter>
           </form>

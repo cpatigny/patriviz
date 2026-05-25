@@ -248,7 +248,7 @@ function AdminUserRoleConfirmationForm({
           pending={pending}
           iconStart={roleAction.confirmationIcon}
         >
-          {pending ? 'Mise à jour...' : roleAction.confirmationLabel}
+          {pending ? 'Mise à jour…' : roleAction.confirmationLabel}
         </SensitiveConfirmationSubmitButton>
       </AlertDialogFooter>
     </form>
@@ -444,7 +444,7 @@ function getAdminRoleAction({
     disabledMessage,
     icon,
     label: pending
-      ? 'Mise à jour...'
+      ? 'Mise à jour…'
       : isPromotion
         ? 'Rendre admin'
         : 'Rétrograder',

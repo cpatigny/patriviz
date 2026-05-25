@@ -101,7 +101,7 @@ export function AddPortfolioTransactionForm({
   positions,
   onCancel,
   onSuccess,
-  pendingLabel = 'Ajout...',
+  pendingLabel = 'Ajout…',
   submitLabel = 'Ajouter',
   successMode = 'reset',
 }: AddPortfolioTransactionFormProps) {

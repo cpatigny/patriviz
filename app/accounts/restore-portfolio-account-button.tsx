@@ -67,7 +67,7 @@ export function RestorePortfolioAccountButton({
           )
         }
       >
-        {pending ? 'Restauration...' : 'Restaurer'}
+        {pending ? 'Restauration…' : 'Restaurer'}
       </ActionButton>
     </form>
   );

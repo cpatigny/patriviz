@@ -372,7 +372,7 @@ function LazyAccountTaxImportAccordion({
         {isLoadingImportBatches ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <LoadingSpinner className="size-4" />
-            Chargement des imports fiscaux...
+            Chargement des imports fiscaux…
           </div>
         ) : importBatchState?.status === 'error' ? (
           <p className="text-sm text-destructive">{importBatchState.message}</p>
@@ -1429,7 +1429,7 @@ function DeleteTaxHistoryButton({
                 )
               }
             >
-              {pending ? 'Suppression...' : 'Confirmer'}
+              {pending ? 'Suppression…' : 'Confirmer'}
             </ActionButton>
           </form>
         </AlertDialogFooter>

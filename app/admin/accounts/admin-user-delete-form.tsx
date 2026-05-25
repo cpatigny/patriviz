@@ -155,7 +155,7 @@ export function AdminUserDeleteForm({
             pending={pending}
             iconStart={<Trash2 aria-hidden="true" className="h-4 w-4" />}
           >
-            {pending ? 'Suppression...' : 'Supprimer définitivement'}
+            {pending ? 'Suppression…' : 'Supprimer définitivement'}
           </SensitiveConfirmationSubmitButton>
         </AlertDialogFooter>
       </form>

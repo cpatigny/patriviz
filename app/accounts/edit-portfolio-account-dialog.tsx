@@ -89,7 +89,7 @@ export function EditPortfolioAccountDialog({
                 setOpen(false);
                 refresh();
               }}
-              pendingLabel="Enregistrement..."
+              pendingLabel="Enregistrement…"
               submitLabel="Enregistrer"
               successMode="close"
             />

@@ -174,7 +174,7 @@ export function DeletePortfolioAccountButton({
                   )
                 }
               >
-                {finalizing ? 'Suppression...' : 'Supprimer'}
+                {finalizing ? 'Suppression…' : 'Supprimer'}
               </ActionButton>
             </AlertDialogFooter>
           </form>
@@ -214,7 +214,7 @@ function DeleteAccountTrigger({
         )
       }
     >
-      {refreshing ? 'Mise à jour...' : 'Supprimer définitivement'}
+      {refreshing ? 'Mise à jour…' : 'Supprimer définitivement'}
     </ActionButton>
   );
 }

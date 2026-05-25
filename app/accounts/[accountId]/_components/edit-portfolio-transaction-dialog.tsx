@@ -97,7 +97,7 @@ export function EditPortfolioTransactionDialog({
 
               closeAndRefresh();
             }}
-            pendingLabel="Enregistrement..."
+            pendingLabel="Enregistrement…"
             submitLabel="Enregistrer"
             successMode="close"
           />
