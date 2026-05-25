@@ -47,27 +47,7 @@ import { AdminUserRoleForm } from './admin-user-role-form';
 import { AdminUserStatusForm } from './admin-user-status-form';
 import { AdminUsersSearchForm } from './admin-users-search-form';
 
-export function AdminAccountsRoleCard({
-  accounts,
-  adminCount,
-  badgeText,
-  currentUserId,
-  currentUserRole,
-  description,
-  emptyMessage,
-  pageParam,
-  paginationSearchQuery,
-  paginationState,
-  preservedSearchQuery,
-  preservedSearchQueryParam,
-  searchPlaceholder,
-  searchQuery,
-  searchQueryParam,
-  requestedSensitiveAction,
-  sensitiveAuthExpiresAt,
-  sensitiveAuthReady,
-  title,
-}: {
+type AdminAccountsRoleCardProps = {
   accounts: AdminAccountEntry[];
   adminCount: number;
   badgeText: string;
@@ -90,7 +70,29 @@ export function AdminAccountsRoleCard({
   sensitiveAuthExpiresAt: string | null;
   sensitiveAuthReady: boolean;
   title: string;
-}) {
+};
+
+export function AdminAccountsRoleCard({
+  accounts,
+  adminCount,
+  badgeText,
+  currentUserId,
+  currentUserRole,
+  description,
+  emptyMessage,
+  pageParam,
+  paginationSearchQuery,
+  paginationState,
+  preservedSearchQuery,
+  preservedSearchQueryParam,
+  searchPlaceholder,
+  searchQuery,
+  searchQueryParam,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+  title,
+}: AdminAccountsRoleCardProps) {
   return (
     <AdminTableCard
       eyebrow="Gestion des utilisateurs"
@@ -104,99 +106,139 @@ export function AdminAccountsRoleCard({
         </Badge>
       }
     >
-      <div className="space-y-4">
-        <AdminUsersSearchForm
-          key={`${searchQueryParam}:${searchQuery}`}
-          pageParam={pageParam}
-          placeholder={searchPlaceholder}
-          queryParam={searchQueryParam}
-          searchQuery={searchQuery}
-        />
-
-        {accounts.length > 0 ? (
-          <>
-            <AdminResponsiveList hideFromClassName="min-[68.75rem]:hidden">
-              {accounts.map((account) => (
-                <AdminAccountMobileItem
-                  key={account.id}
-                  account={account}
-                  adminCount={adminCount}
-                  currentUserId={currentUserId}
-                  currentUserRole={currentUserRole}
-                  requestedSensitiveAction={requestedSensitiveAction}
-                  sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
-                  sensitiveAuthReady={sensitiveAuthReady}
-                />
-              ))}
-            </AdminResponsiveList>
-
-            <div className="hidden min-[68.75rem]:block">
-              <Table className="divide-y divide-border">
-                <colgroup>
-                  <col className="w-[27%]" />
-                  <col className="w-[24%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[13%]" />
-                  <col className="w-[20%]" />
-                </colgroup>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col" className="px-6">
-                      E-mail
-                    </TableHead>
-                    <TableHead scope="col" className="px-6">
-                      Profil
-                    </TableHead>
-                    <TableHead scope="col" className="px-6">
-                      Rôle
-                    </TableHead>
-                    <TableHead scope="col" className="px-6">
-                      <span className="inline-flex items-center gap-1.5">
-                        Statut
-                        <ResponsiveHelp
-                          label="Statut"
-                          description="Actif signifie que le compte est autorisé à se connecter. Banni signifie que la connexion est bloquée, sans supprimer les données du compte."
-                        />
-                      </span>
-                    </TableHead>
-                    <TableHead scope="col" className="px-6 text-right">
-                      Gestion
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="[&_tr]:border-border bg-transparent">
-                  {accounts.map((account) => (
-                    <AdminAccountTableRow
-                      key={account.id}
-                      account={account}
-                      adminCount={adminCount}
-                      currentUserId={currentUserId}
-                      currentUserRole={currentUserRole}
-                      requestedSensitiveAction={requestedSensitiveAction}
-                      sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
-                      sensitiveAuthReady={sensitiveAuthReady}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <AdminAccountsPagination
-              currentPage={paginationState.currentPage}
-              pageCount={paginationState.pageCount}
-              pageParam={pageParam}
-              searchQuery={paginationSearchQuery}
-              searchQueryParam={searchQueryParam}
-              preservedSearchQuery={preservedSearchQuery}
-              preservedSearchQueryParam={preservedSearchQueryParam}
-            />
-          </>
-        ) : (
-          <div className="rounded-[1.5rem] border border-border bg-card px-6 py-10">
-            <p className="text-sm leading-6 text-zinc-400">{emptyMessage}</p>
-          </div>
-        )}
-      </div>
+      <AdminAccountsRoleCardContent
+        accounts={accounts}
+        adminCount={adminCount}
+        currentUserId={currentUserId}
+        currentUserRole={currentUserRole}
+        emptyMessage={emptyMessage}
+        pageParam={pageParam}
+        paginationSearchQuery={paginationSearchQuery}
+        paginationState={paginationState}
+        preservedSearchQuery={preservedSearchQuery}
+        preservedSearchQueryParam={preservedSearchQueryParam}
+        requestedSensitiveAction={requestedSensitiveAction}
+        searchPlaceholder={searchPlaceholder}
+        searchQuery={searchQuery}
+        searchQueryParam={searchQueryParam}
+        sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+        sensitiveAuthReady={sensitiveAuthReady}
+      />
     </AdminTableCard>
+  );
+}
+
+function AdminAccountsRoleCardContent({
+  accounts,
+  adminCount,
+  currentUserId,
+  currentUserRole,
+  emptyMessage,
+  pageParam,
+  paginationSearchQuery,
+  paginationState,
+  preservedSearchQuery,
+  preservedSearchQueryParam,
+  requestedSensitiveAction,
+  searchPlaceholder,
+  searchQuery,
+  searchQueryParam,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+}: Omit<AdminAccountsRoleCardProps, 'badgeText' | 'description' | 'title'>) {
+  return (
+    <div className="space-y-4">
+      <AdminUsersSearchForm
+        key={`${searchQueryParam}:${searchQuery}`}
+        pageParam={pageParam}
+        placeholder={searchPlaceholder}
+        queryParam={searchQueryParam}
+        searchQuery={searchQuery}
+      />
+
+      {accounts.length > 0 ? (
+        <>
+          <AdminResponsiveList hideFromClassName="min-[68.75rem]:hidden">
+            {accounts.map((account) => (
+              <AdminAccountMobileItem
+                key={account.id}
+                account={account}
+                adminCount={adminCount}
+                currentUserId={currentUserId}
+                currentUserRole={currentUserRole}
+                requestedSensitiveAction={requestedSensitiveAction}
+                sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+                sensitiveAuthReady={sensitiveAuthReady}
+              />
+            ))}
+          </AdminResponsiveList>
+
+          <div className="hidden min-[68.75rem]:block">
+            <Table className="divide-y divide-border">
+              <colgroup>
+                <col className="w-[27%]" />
+                <col className="w-[24%]" />
+                <col className="w-[16%]" />
+                <col className="w-[13%]" />
+                <col className="w-[20%]" />
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col" className="px-6">
+                    E-mail
+                  </TableHead>
+                  <TableHead scope="col" className="px-6">
+                    Profil
+                  </TableHead>
+                  <TableHead scope="col" className="px-6">
+                    Rôle
+                  </TableHead>
+                  <TableHead scope="col" className="px-6">
+                    <span className="inline-flex items-center gap-1.5">
+                      Statut
+                      <ResponsiveHelp
+                        label="Statut"
+                        description="Actif signifie que le compte est autorisé à se connecter. Banni signifie que la connexion est bloquée, sans supprimer les données du compte."
+                      />
+                    </span>
+                  </TableHead>
+                  <TableHead scope="col" className="px-6 text-right">
+                    Gestion
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="[&_tr]:border-border bg-transparent">
+                {accounts.map((account) => (
+                  <AdminAccountTableRow
+                    key={account.id}
+                    account={account}
+                    adminCount={adminCount}
+                    currentUserId={currentUserId}
+                    currentUserRole={currentUserRole}
+                    requestedSensitiveAction={requestedSensitiveAction}
+                    sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+                    sensitiveAuthReady={sensitiveAuthReady}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <AdminAccountsPagination
+            currentPage={paginationState.currentPage}
+            pageCount={paginationState.pageCount}
+            pageParam={pageParam}
+            searchQuery={paginationSearchQuery}
+            searchQueryParam={searchQueryParam}
+            preservedSearchQuery={preservedSearchQuery}
+            preservedSearchQueryParam={preservedSearchQueryParam}
+          />
+        </>
+      ) : (
+        <div className="rounded-[1.5rem] border border-border bg-card px-6 py-10">
+          <p className="text-sm leading-6 text-zinc-400">{emptyMessage}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
