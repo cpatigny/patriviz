@@ -529,89 +529,23 @@ function AccountTaxHistoryForm({
         value={formFields.values.kind}
       />
 
-      <TaxHistoryDateField
+      <AccountTaxHistoryFormFields
+        amountHelp={selectedOption?.help ?? ''}
+        amountId={amountId}
+        dateId={dateId}
         disabled={disabled}
-        error={state.dateError}
-        errorClassName="text-sm text-destructive lg:col-span-2"
-        id={dateId}
-        onValueChange={formFields.setters.setAcquiredAt}
-        value={formFields.values.acquiredAt}
-      />
-
-      <AvailabilityDateField
-        dateError={state.dateError}
-        disabled={disabled}
-        kind={formFields.values.kind}
-        onValueChange={formFields.setters.setAvailableAt}
-        value={formFields.values.availableAt}
-      />
-
-      {requiresPosition(formFields.values.kind) ? (
-        <PositionField
-          disabled={disabled}
-          id={positionId}
-          onValueChange={formFields.setters.setPortfolioPositionId}
-          positions={positions}
-          value={formFields.values.portfolioPositionId}
-        />
-      ) : null}
-
-      <ProductTypeField
-        disabled={disabled}
-        id={productTypeId}
-        kind={formFields.values.kind}
-        onValueChange={formFields.setters.setProductType}
-        value={formFields.values.productType}
-      />
-
-      <AmountField
-        disabled={disabled}
-        error={state.amountError}
-        help={selectedOption?.help ?? ''}
-        id={amountId}
-        label={getAmountLabel(formFields.values.kind)}
-        onValueChange={formFields.setters.setAmount}
-        value={formFields.values.amount}
-      />
-
-      <FeeAmountField
-        disabled={disabled}
-        id={feeId}
-        kind={formFields.values.kind}
-        onValueChange={formFields.setters.setFeeAmount}
-        value={formFields.values.feeAmount}
-      />
-
-      <CryptoDisposalFormulaFields
-        disabled={disabled}
-        globalAcquisitionCostAmount={
-          formFields.values.globalAcquisitionCostAmount
-        }
+        feeId={feeId}
+        formFields={formFields}
         globalAcquisitionCostId={globalAcquisitionCostId}
-        globalPortfolioValueBeforeDisposalAmount={
-          formFields.values.globalPortfolioValueBeforeDisposalAmount
-        }
         globalPortfolioValueBeforeDisposalId={
           globalPortfolioValueBeforeDisposalId
         }
-        kind={formFields.values.kind}
-        onGlobalAcquisitionCostChange={
-          formFields.setters.setGlobalAcquisitionCostAmount
-        }
-        onGlobalPortfolioValueBeforeDisposalChange={
-          formFields.setters.setGlobalPortfolioValueBeforeDisposalAmount
-        }
+        positionId={positionId}
+        positions={positions}
+        productTypeId={productTypeId}
+        quantityId={quantityId}
+        state={state}
       />
-
-      {requiresQuantity(formFields.values.kind) ? (
-        <QuantityField
-          disabled={disabled}
-          error={state.quantityError}
-          id={quantityId}
-          onValueChange={formFields.setters.setQuantity}
-          value={formFields.values.quantity}
-        />
-      ) : null}
 
       <TaxHistoryNotesField
         disabled={disabled}
@@ -668,6 +602,124 @@ function TaxHistoryKindField({
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+function AccountTaxHistoryFormFields({
+  amountHelp,
+  amountId,
+  dateId,
+  disabled,
+  feeId,
+  formFields,
+  globalAcquisitionCostId,
+  globalPortfolioValueBeforeDisposalId,
+  positionId,
+  positions,
+  productTypeId,
+  quantityId,
+  state,
+}: {
+  amountHelp: string;
+  amountId: string;
+  dateId: string;
+  disabled: boolean;
+  feeId: string;
+  formFields: TaxHistoryFormFields;
+  globalAcquisitionCostId: string;
+  globalPortfolioValueBeforeDisposalId: string;
+  positionId: string;
+  positions: readonly PortfolioPositionSummary[];
+  productTypeId: string;
+  quantityId: string;
+  state: PortfolioTaxHistoryFormState;
+}) {
+  return (
+    <>
+      <TaxHistoryDateField
+        disabled={disabled}
+        error={state.dateError}
+        errorClassName="text-sm text-destructive lg:col-span-2"
+        id={dateId}
+        onValueChange={formFields.setters.setAcquiredAt}
+        value={formFields.values.acquiredAt}
+      />
+
+      <AvailabilityDateField
+        dateError={state.dateError}
+        disabled={disabled}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setAvailableAt}
+        value={formFields.values.availableAt}
+      />
+
+      {requiresPosition(formFields.values.kind) ? (
+        <PositionField
+          disabled={disabled}
+          id={positionId}
+          onValueChange={formFields.setters.setPortfolioPositionId}
+          positions={positions}
+          value={formFields.values.portfolioPositionId}
+        />
+      ) : null}
+
+      <ProductTypeField
+        disabled={disabled}
+        id={productTypeId}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setProductType}
+        value={formFields.values.productType}
+      />
+
+      <AmountField
+        disabled={disabled}
+        error={state.amountError}
+        help={amountHelp}
+        id={amountId}
+        label={getAmountLabel(formFields.values.kind)}
+        onValueChange={formFields.setters.setAmount}
+        value={formFields.values.amount}
+      />
+
+      <FeeAmountField
+        disabled={disabled}
+        id={feeId}
+        kind={formFields.values.kind}
+        onValueChange={formFields.setters.setFeeAmount}
+        value={formFields.values.feeAmount}
+      />
+
+      <CryptoDisposalFormulaFields
+        disabled={disabled}
+        globalAcquisitionCostAmount={
+          formFields.values.globalAcquisitionCostAmount
+        }
+        globalAcquisitionCostId={globalAcquisitionCostId}
+        globalPortfolioValueBeforeDisposalAmount={
+          formFields.values.globalPortfolioValueBeforeDisposalAmount
+        }
+        globalPortfolioValueBeforeDisposalId={
+          globalPortfolioValueBeforeDisposalId
+        }
+        kind={formFields.values.kind}
+        onGlobalAcquisitionCostChange={
+          formFields.setters.setGlobalAcquisitionCostAmount
+        }
+        onGlobalPortfolioValueBeforeDisposalChange={
+          formFields.setters.setGlobalPortfolioValueBeforeDisposalAmount
+        }
+      />
+
+      {requiresQuantity(formFields.values.kind) ? (
+        <QuantityField
+          disabled={disabled}
+          error={state.quantityError}
+          id={quantityId}
+          onValueChange={formFields.setters.setQuantity}
+          value={formFields.values.quantity}
+        />
+      ) : null}
+    </>
   );
 }
 
