@@ -15,7 +15,6 @@ import {
 import {
   calculatePortfolioEstimatedGainLoss,
   calculatePortfolioInvestmentValueTimeline,
-  calculatePortfolioUnrealizedGainLoss,
 } from './portfolio-performance';
 
 describe('portfolio performance', () => {
