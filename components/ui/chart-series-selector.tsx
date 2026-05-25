@@ -123,43 +123,17 @@ export function ChartSeriesSelector({
           />
           <div className="max-h-[16rem] space-y-1 overflow-y-auto pr-1">
             {filteredSeries.length > 0 ? (
-              filteredSeries.map((series) => {
-                const isSelected = selectedSeriesIdSet.has(series.id);
-                const isDisabled =
-                  (!isSelected && hasReachedLimit) ||
-                  (isSelected && selectedSeriesIds.length === 1);
-
-                return (
-                  <label
-                    key={series.id}
-                    className={cn(
-                      'flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-white transition-colors hover:bg-muted/70',
-                      isDisabled && 'cursor-not-allowed opacity-60',
-                    )}
-                  >
-                    <Checkbox
-                      checked={isSelected}
-                      disabled={isDisabled}
-                      onCheckedChange={(checked) =>
-                        onSelectedSeriesIdsChange((currentSeriesIds) =>
-                          toggleSelectedChartSeriesId({
-                            checked,
-                            currentSeriesIds,
-                            maxSelected,
-                            seriesId: series.id,
-                          }),
-                        )
-                      }
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: series.color }}
-                    />
-                    <span className="min-w-0 truncate">{series.label}</span>
-                  </label>
-                );
-              })
+              filteredSeries.map((series) => (
+                <ChartSeriesSelectorOption
+                  key={series.id}
+                  hasReachedLimit={hasReachedLimit}
+                  maxSelected={maxSelected}
+                  onSelectedSeriesIdsChange={onSelectedSeriesIdsChange}
+                  selectedSeriesIdSet={selectedSeriesIdSet}
+                  selectedSeriesIds={selectedSeriesIds}
+                  series={series}
+                />
+              ))
             ) : (
               <p className="px-2 py-3 text-sm text-muted-foreground">
                 {emptyMessage}
@@ -176,37 +150,101 @@ export function ChartSeriesSelector({
         )}
       >
         {selectedSeries.map((series) => (
-          <Badge
+          <ChartSelectedSeriesBadge
             key={series.id}
-            variant="surface"
-            className="min-w-0 max-w-full gap-1.5"
-          >
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: series.color }}
-            />
-            <span className="min-w-0 truncate">{series.label}</span>
-            {selectedSeriesIds.length > 1 ? (
-              <button
-                type="button"
-                aria-label={`Masquer ${series.label}`}
-                className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                onClick={() =>
-                  onSelectedSeriesIdsChange((currentSeriesIds) =>
-                    currentSeriesIds.filter(
-                      (seriesId) => seriesId !== series.id,
-                    ),
-                  )
-                }
-              >
-                <X className="size-3" />
-              </button>
-            ) : null}
-          </Badge>
+            canRemove={selectedSeriesIds.length > 1}
+            onSelectedSeriesIdsChange={onSelectedSeriesIdsChange}
+            series={series}
+          />
         ))}
       </div>
     </div>
+  );
+}
+
+function ChartSeriesSelectorOption({
+  hasReachedLimit,
+  maxSelected,
+  onSelectedSeriesIdsChange,
+  selectedSeriesIdSet,
+  selectedSeriesIds,
+  series,
+}: {
+  hasReachedLimit: boolean;
+  maxSelected: number;
+  onSelectedSeriesIdsChange: Dispatch<SetStateAction<string[]>>;
+  selectedSeriesIdSet: ReadonlySet<string>;
+  selectedSeriesIds: readonly string[];
+  series: ChartSelectableSeries;
+}) {
+  const isSelected = selectedSeriesIdSet.has(series.id);
+  const isDisabled =
+    (!isSelected && hasReachedLimit) ||
+    (isSelected && selectedSeriesIds.length === 1);
+
+  return (
+    <label
+      className={cn(
+        'flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm text-white transition-colors hover:bg-muted/70',
+        isDisabled && 'cursor-not-allowed opacity-60',
+      )}
+    >
+      <Checkbox
+        checked={isSelected}
+        disabled={isDisabled}
+        onCheckedChange={(checked) =>
+          onSelectedSeriesIdsChange((currentSeriesIds) =>
+            toggleSelectedChartSeriesId({
+              checked,
+              currentSeriesIds,
+              maxSelected,
+              seriesId: series.id,
+            }),
+          )
+        }
+      />
+      <span
+        aria-hidden="true"
+        className="size-2.5 shrink-0 rounded-full"
+        style={{ backgroundColor: series.color }}
+      />
+      <span className="min-w-0 truncate">{series.label}</span>
+    </label>
+  );
+}
+
+function ChartSelectedSeriesBadge({
+  canRemove,
+  onSelectedSeriesIdsChange,
+  series,
+}: {
+  canRemove: boolean;
+  onSelectedSeriesIdsChange: Dispatch<SetStateAction<string[]>>;
+  series: ChartSelectableSeries;
+}) {
+  return (
+    <Badge variant="surface" className="min-w-0 max-w-full gap-1.5">
+      <span
+        aria-hidden="true"
+        className="size-2 shrink-0 rounded-full"
+        style={{ backgroundColor: series.color }}
+      />
+      <span className="min-w-0 truncate">{series.label}</span>
+      {canRemove ? (
+        <button
+          type="button"
+          aria-label={`Masquer ${series.label}`}
+          className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-white focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={() =>
+            onSelectedSeriesIdsChange((currentSeriesIds) =>
+              currentSeriesIds.filter((seriesId) => seriesId !== series.id),
+            )
+          }
+        >
+          <X className="size-3" />
+        </button>
+      ) : null}
+    </Badge>
   );
 }
 
