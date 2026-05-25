@@ -13,13 +13,8 @@ const findProfileDataExportMock =
   jest.fn<
     (input: { profileId: string; userId: string }) => Promise<unknown | null>
   >();
-const findSensitiveAuthReadinessByUserIdMock =
-  jest.fn<
-    (input: {
-      purpose: string;
-      userId: string;
-    }) => Promise<{ expiresAt: Date; verifiedAt: Date } | null>
-  >();
+const consumeSensitiveAuthByUserIdMock =
+  jest.fn<(input: { purpose: string; userId: string }) => Promise<boolean>>();
 const enforceRateLimitMock = jest.fn();
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
@@ -39,7 +34,7 @@ jest.mock('@/lib/auth/data-export-repository', () => ({
 }));
 
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
-  findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
+  consumeSensitiveAuthByUserId: consumeSensitiveAuthByUserIdMock,
   SENSITIVE_AUTH_PURPOSES: {
     accountDeletion: 'account-deletion',
     adminUserManagement: 'admin-user-management',
@@ -68,10 +63,7 @@ describe('admin account data export route', () => {
       remaining: 2,
       resetAt: new Date('2026-01-01T01:00:00.000Z'),
     } as never);
-    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
-      expiresAt: new Date('2026-01-01T01:00:00.000Z'),
-      verifiedAt: new Date('2026-01-01T00:55:00.000Z'),
-    });
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
     findAdminAccountDetailByIdMock.mockResolvedValue({
       id: 'target-user',
       profile: { id: 'target-profile' },
@@ -100,7 +92,7 @@ describe('admin account data export route', () => {
       route: '/admin/accounts/[userId]/export',
       scope: 'target-user',
     });
-    expect(findSensitiveAuthReadinessByUserIdMock).toHaveBeenCalledWith({
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
       purpose: 'admin-user-management',
       userId: 'admin-user',
     });
@@ -140,7 +132,7 @@ describe('admin account data export route', () => {
   });
 
   it('requires recent admin step-up auth before loading target data', async () => {
-    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(false);
     const { GET } = await import('./route');
 
     const response = await GET(new Request('http://localhost'), {
@@ -180,7 +172,7 @@ describe('admin account data export route', () => {
       'text/html; charset=utf-8',
     );
     expect(response.headers.get('retry-after')).toBe('3600');
-    expect(findSensitiveAuthReadinessByUserIdMock).not.toHaveBeenCalled();
+    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
     expect(findAdminAccountDetailByIdMock).not.toHaveBeenCalled();
   });
 });

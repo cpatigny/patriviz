@@ -6,7 +6,7 @@ import { getPrivateDataExportCacheHeaders } from '@/lib/auth/data-export-headers
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
-  findSensitiveAuthReadinessByUserId,
+  consumeSensitiveAuthByUserId,
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { createHtmlStatusPageResponse } from '@/lib/http/html-status-page';
@@ -51,12 +51,12 @@ export async function GET(
     return createRateLimitPageResponse(rateLimit);
   }
 
-  const sensitiveAuthReadiness = await findSensitiveAuthReadinessByUserId({
+  const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId({
     purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
     userId: adminProfile.userId,
   });
 
-  if (!sensitiveAuthReadiness) {
+  if (!sensitiveAuthConsumed) {
     return createAdminExportErrorPageResponse(
       'V\u00e9rification requise',
       'Confirmez votre identit\u00e9 avec Google depuis la page utilisateur avant d\u2019exporter les donn\u00e9es.',
