@@ -24,7 +24,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { tabsListVariants, tabsTriggerVariants } from '@/components/ui/tabs';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
@@ -75,6 +74,10 @@ import {
 } from './position-metadata-display';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
+import {
+  PositionStatusTabs,
+  type PositionStatus,
+} from './position-status-tabs';
 import {
   PositionIndicatorResponsiveHelp,
   PositionIndicatorsHelpDrawer,
@@ -138,9 +141,8 @@ export function PositionsSection({
   positions,
   readOnly = false,
 }: PositionsSectionProps) {
-  const [positionStatus, setPositionStatus] = useState<'active' | 'archived'>(
-    'active',
-  );
+  const [positionStatus, setPositionStatus] =
+    useState<PositionStatus>('active');
   const singleBalance = isSingleBalancePortfolioAccountKind(accountKind);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
   const copy = getPositionsSectionCopy(subjectCopy.singular);
@@ -151,48 +153,13 @@ export function PositionsSection({
     <section className="space-y-4">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <div
-            role="tablist"
-            aria-label="Statut des positions"
-            className={tabsListVariants({ variant: 'compact' })}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={positionStatus === 'active'}
-              data-active={positionStatus === 'active' ? '' : undefined}
-              className={cn(
-                tabsTriggerVariants({
-                  element: 'trigger',
-                  variant: 'compact',
-                }),
-              )}
-              onClick={() => setPositionStatus('active')}
-            >
-              {copy.activeTabLabel}
-              <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
-                {activePositions.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={positionStatus === 'archived'}
-              data-active={positionStatus === 'archived' ? '' : undefined}
-              className={cn(
-                tabsTriggerVariants({
-                  element: 'trigger',
-                  variant: 'compact',
-                }),
-              )}
-              onClick={() => setPositionStatus('archived')}
-            >
-              Archivées
-              <span className="rounded-full bg-background/40 px-1.5 py-0.5 text-[0.68rem] leading-none text-zinc-300">
-                {archivedPositions.length}
-              </span>
-            </button>
-          </div>
+          <PositionStatusTabs
+            activeCount={activePositions.length}
+            activeLabel={copy.activeTabLabel}
+            archivedCount={archivedPositions.length}
+            value={positionStatus}
+            onValueChange={setPositionStatus}
+          />
         </div>
 
         {positionStatus === 'active' ? (
