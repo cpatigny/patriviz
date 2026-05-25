@@ -3,10 +3,6 @@
  */
 
 import {
-  getTaxMarginalIncomeRateValue,
-  type TaxMarginalIncomeRate,
-} from '@/lib/auth/profile-tax-settings';
-import {
   PORTFOLIO_ACCOUNT_KIND_LABELS,
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_PER_ANNUITY_TYPES,
@@ -70,6 +66,16 @@ import {
   formatTaxRate,
 } from './portfolio-tax-estimate-formatters';
 import { getAccountTaxExplanation } from './portfolio-tax-estimate-explanations';
+import {
+  DEFAULT_PORTFOLIO_TAX_PROFILE,
+  type PortfolioTaxProfile,
+} from './portfolio-tax-profile';
+export {
+  DEFAULT_PORTFOLIO_TAX_PROFILE,
+  createPortfolioTaxProfile,
+  type PortfolioTaxProfile,
+  type TaxHouseholdStatus,
+} from './portfolio-tax-profile';
 
 /**
  * User-facing reliability state for one after-tax estimate.
@@ -94,25 +100,6 @@ export type TaxDataCompleteness = 'complete' | 'partial' | 'insufficient';
  * Explicit tax scenario modeled by current informational estimates.
  */
 export type TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
-
-/**
- * Minimal tax household status used by estimates that depend on family
- * allowance thresholds.
- */
-export type TaxHouseholdStatus = 'single' | 'couple';
-
-/**
- * Minimal user tax profile available to the pure tax engine.
- */
-export type PortfolioTaxProfile = {
-  capitalIncomeTaxRegime: 'flat_tax';
-  capitalLossCarryforwardBuckets: CapitalLossCarryforwardBucket[];
-  capitalLossCarryforwardCents: number;
-  capitalLossCarryforwardTaxYear: number | null;
-  frenchTaxResident: true;
-  householdStatus: TaxHouseholdStatus | null;
-  marginalIncomeTaxRate: number | null;
-};
 
 /**
  * Canonical missing inputs explaining which user or account data limits an
@@ -342,108 +329,6 @@ export type PortfolioAccountTaxEstimateInput = {
 };
 
 const TAX_ESTIMATE_SCENARIO: TaxEstimateScenario = 'FULL_LIQUIDATION_TODAY';
-
-export const DEFAULT_PORTFOLIO_TAX_PROFILE = {
-  capitalIncomeTaxRegime: 'flat_tax',
-  capitalLossCarryforwardBuckets: [],
-  capitalLossCarryforwardCents: 0,
-  capitalLossCarryforwardTaxYear: null,
-  frenchTaxResident: true,
-  householdStatus: null,
-  marginalIncomeTaxRate: null,
-} as const satisfies PortfolioTaxProfile;
-
-/**
- * Builds the pure tax-engine profile from persisted profile settings.
- *
- * @param input Persisted tax settings for a profile, when available.
- * @returns Minimal tax profile used by portfolio tax estimates.
- */
-export function createPortfolioTaxProfile(input?: {
-  taxCapitalLossCarryforwardAmount?: string | null | undefined;
-  taxCapitalLossCarryforwards?:
-    | readonly {
-        amount: string;
-        taxYear: number | null;
-      }[]
-    | null
-    | undefined;
-  taxCapitalLossCarryforwardTaxYear?: number | null | undefined;
-  taxHouseholdStatus?: 'COUPLE' | 'SINGLE' | null | undefined;
-  taxMarginalIncomeRate?: TaxMarginalIncomeRate | null | undefined;
-}): PortfolioTaxProfile {
-  const marginalIncomeTaxRate = input?.taxMarginalIncomeRate
-    ? getTaxMarginalIncomeRateValue(input.taxMarginalIncomeRate)
-    : null;
-  const capitalLossCarryforwardCents = input?.taxCapitalLossCarryforwardAmount
-    ? clampNonNegativeCents(
-        moneyAmountToCents(input.taxCapitalLossCarryforwardAmount),
-      )
-    : 0;
-
-  return {
-    ...DEFAULT_PORTFOLIO_TAX_PROFILE,
-    capitalLossCarryforwardBuckets: createCapitalLossCarryforwardBuckets({
-      capitalLossCarryforwardCents,
-      taxCapitalLossCarryforwards: input?.taxCapitalLossCarryforwards,
-      taxCapitalLossCarryforwardTaxYear:
-        input?.taxCapitalLossCarryforwardTaxYear,
-    }),
-    capitalLossCarryforwardCents,
-    capitalLossCarryforwardTaxYear:
-      input?.taxCapitalLossCarryforwardTaxYear ?? null,
-    householdStatus: getPortfolioTaxProfileHouseholdStatus(
-      input?.taxHouseholdStatus,
-    ),
-    marginalIncomeTaxRate,
-  };
-}
-
-function createCapitalLossCarryforwardBuckets(input: {
-  capitalLossCarryforwardCents: number;
-  taxCapitalLossCarryforwards?:
-    | readonly {
-        amount: string;
-        taxYear: number | null;
-      }[]
-    | null
-    | undefined;
-  taxCapitalLossCarryforwardTaxYear?: number | null | undefined;
-}): CapitalLossCarryforwardBucket[] {
-  if (input.taxCapitalLossCarryforwards) {
-    return input.taxCapitalLossCarryforwards.map((carryforward) => ({
-      amountCents: clampNonNegativeCents(
-        moneyAmountToCents(carryforward.amount),
-      ),
-      taxYear: carryforward.taxYear,
-    }));
-  }
-
-  if (input.capitalLossCarryforwardCents <= 0) {
-    return [];
-  }
-
-  return [
-    {
-      amountCents: input.capitalLossCarryforwardCents,
-      taxYear: input.taxCapitalLossCarryforwardTaxYear ?? null,
-    },
-  ];
-}
-
-function getPortfolioTaxProfileHouseholdStatus(
-  taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null | undefined,
-): TaxHouseholdStatus | null {
-  if (taxHouseholdStatus === 'COUPLE') {
-    return 'couple';
-  }
-
-  if (taxHouseholdStatus === 'SINGLE') {
-    return 'single';
-  }
-
-  return null;
-}
 
 export const TAX_ESTIMATE_HELP_TEXT =
   'Simulation indicative en cas de retrait total aujourd’hui.';
