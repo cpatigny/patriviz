@@ -101,14 +101,14 @@ export function SensitiveActionDialog({
 
     const expiresInMs = expiresAtMs - Date.now();
 
-    const timeoutId = window.setTimeout(
+    const timeoutId = setTimeout(
       () => {
         expireVerification();
       },
       Math.max(expiresInMs, 0),
     );
 
-    return () => window.clearTimeout(timeoutId);
+    return () => clearTimeout(timeoutId);
   }, [expireVerification, isVerified, verifiedExpiresAt]);
 
   const handleVerifiedSubmitCapture = (event: FormEvent<HTMLDivElement>) => {

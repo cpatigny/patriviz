@@ -5,6 +5,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 import { AppPage } from './app-page';
 
+const APP_LOADING_CARD_KEYS = [
+  'primary-card',
+  'secondary-card',
+  'tertiary-card',
+  'quaternary-card',
+] as const;
+
 type AppLoadingShellProps = {
   children: ReactNode;
   pageClassName?: string | undefined;
@@ -101,7 +108,10 @@ export function AppLoadingCardGrid({
   return (
     <div className={`grid gap-4 ${columnsClassName}`}>
       {Array.from({ length: count }, (_, index) => (
-        <Card key={index} className="px-6 py-6">
+        <Card
+          key={APP_LOADING_CARD_KEYS[index] ?? `loading-card-${index + 1}`}
+          className="px-6 py-6"
+        >
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-3">
@@ -150,7 +160,7 @@ export function AppLoadingTable({ rows = 4 }: { rows?: number }) {
         <div className="divide-y divide-border">
           {Array.from({ length: rows }, (_, index) => (
             <div
-              key={index}
+              key={`loading-table-row-${index + 1}`}
               className="grid gap-3 px-6 py-4 min-[47.5rem]:grid-cols-4 min-[47.5rem]:items-center"
             >
               <Skeleton className="h-5 w-44 max-w-full rounded-full" />

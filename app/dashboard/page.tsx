@@ -33,6 +33,18 @@ export const metadata: Metadata = {
   },
 };
 
+const DASHBOARD_KPI_SECTION_SKELETON_KEYS = [
+  'total-value',
+  'net-contributions',
+  'performance',
+  'accounts',
+] as const;
+const DASHBOARD_KPI_PANEL_SKELETON_KEYS = [
+  'portfolio',
+  'flows',
+  'performance',
+] as const;
+
 /**
  * Renders the dashboard shell immediately, then streams dashboard sections in
  * top-to-bottom priority order.
@@ -134,7 +146,10 @@ function DashboardKpiSectionSkeleton() {
     <>
       <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="min-w-0 px-5 py-4">
+          <div
+            key={DASHBOARD_KPI_SECTION_SKELETON_KEYS[index]}
+            className="min-w-0 px-5 py-4"
+          >
             <div className="space-y-3">
               <Skeleton className="h-4 w-36 rounded-full" />
               <Skeleton className="h-7 w-44 rounded-full" />
@@ -146,8 +161,8 @@ function DashboardKpiSectionSkeleton() {
         <div className="space-y-5">
           <Skeleton className="h-4 w-44 rounded-full" />
           <div className="grid gap-5 lg:grid-cols-3">
-            {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="space-y-3">
+            {DASHBOARD_KPI_PANEL_SKELETON_KEYS.map((key) => (
+              <div key={key} className="space-y-3">
                 <Skeleton className="h-6 w-36 rounded-full" />
                 <Skeleton className="h-4 w-full rounded-full" />
                 <Skeleton className="h-4 w-4/5 rounded-full" />

@@ -2,6 +2,19 @@
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const ACCOUNT_DETAIL_SUMMARY_CARD_KEYS = [
+  'valuation',
+  'flows',
+  'performance',
+  'allocation',
+] as const;
+const ACCOUNT_DETAIL_RECORD_ROW_KEYS = [
+  'first-record',
+  'second-record',
+  'third-record',
+  'fourth-record',
+] as const;
+
 /**
  * Loading state for an account detail page while account, positions,
  * operations, and valuations are read from persistence.
@@ -37,7 +50,10 @@ export default function AccountDetailLoading() {
 
       <section className="grid items-stretch gap-4 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <Card key={index} className="px-6 py-6">
+          <Card
+            key={ACCOUNT_DETAIL_SUMMARY_CARD_KEYS[index]}
+            className="px-6 py-6"
+          >
             {index === 0 ? (
               <div className="space-y-4">
                 <Skeleton className="h-4 w-36 rounded-full" />
@@ -106,9 +122,9 @@ export default function AccountDetailLoading() {
 
           <Card className="px-6 py-6">
             <div className="space-y-3">
-              {Array.from({ length: 4 }, (_, index) => (
+              {ACCOUNT_DETAIL_RECORD_ROW_KEYS.map((key) => (
                 <div
-                  key={index}
+                  key={key}
                   className="grid gap-3 rounded-xl border border-border px-4 py-4 md:grid-cols-[minmax(0,1fr)_7rem_7rem_5rem]"
                 >
                   <Skeleton className="h-5 w-48 max-w-full rounded-full" />

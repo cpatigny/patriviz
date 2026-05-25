@@ -46,6 +46,12 @@ export const metadata = {
   },
 };
 
+const ACCOUNT_SUMMARY_SKELETON_KEYS = [
+  'valuation',
+  'flows',
+  'performance',
+] as const;
+
 /**
  * Renders the account detail page with its summary, historical valuation data,
  * and tabbed account records for the authenticated profile.
@@ -192,8 +198,8 @@ function AccountHeaderActionsSkeleton() {
 function AccountSummarySectionSkeleton() {
   return (
     <section className="grid items-stretch gap-4 lg:grid-cols-3">
-      {Array.from({ length: 3 }, (_, index) => (
-        <Card key={index} className="px-6 py-6">
+      {ACCOUNT_SUMMARY_SKELETON_KEYS.map((key) => (
+        <Card key={key} className="px-6 py-6">
           <div className="space-y-4">
             <Skeleton className="h-4 w-36 rounded-full" />
             <Skeleton className="h-8 w-44 rounded-full" />

@@ -6,26 +6,28 @@
  */
 
 import { SENSITIVE_ACTION_QUERY_PARAM } from '@/lib/constants/sensitive-actions';
+import {
+  getBrowserLocation,
+  replaceBrowserHistoryState,
+} from '@/lib/browser/browser-apis';
 
 /**
  * Removes the sensitive-action query parameter from the current URL without a
  * navigation round-trip.
  */
 export function clearSensitiveActionReturnFromUrl() {
-  if (typeof window === 'undefined') {
+  const location = getBrowserLocation();
+
+  if (!location) {
     return;
   }
 
-  const url = new URL(window.location.href);
+  const url = new URL(location.href);
 
   if (!url.searchParams.has(SENSITIVE_ACTION_QUERY_PARAM)) {
     return;
   }
 
   url.searchParams.delete(SENSITIVE_ACTION_QUERY_PARAM);
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${url.pathname}${url.search}${url.hash}`,
-  );
+  replaceBrowserHistoryState(`${url.pathname}${url.search}${url.hash}`);
 }

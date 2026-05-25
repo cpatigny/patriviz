@@ -5,6 +5,12 @@ import {
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const ACCOUNT_CARD_SKELETON_KEYS = [
+  'primary',
+  'secondary',
+  'tertiary',
+] as const;
+
 /**
  * Loading state for the portfolio accounts list while profile and account data
  * are read from persistence.
@@ -49,8 +55,8 @@ function AccountTabSkeleton({ active = false }: { active?: boolean }) {
 function AccountsCardGridSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {Array.from({ length: 3 }, (_, index) => (
-        <Card key={index} className="px-6 py-6">
+      {ACCOUNT_CARD_SKELETON_KEYS.map((key) => (
+        <Card key={key} className="px-6 py-6">
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-2">

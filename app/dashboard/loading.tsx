@@ -5,6 +5,24 @@ import {
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const DASHBOARD_KPI_SKELETON_KEYS = [
+  'total-value',
+  'net-contributions',
+  'performance',
+  'accounts',
+] as const;
+const DASHBOARD_GRID_LINE_KEYS = [
+  'top',
+  'upper-middle',
+  'lower-middle',
+  'bottom',
+] as const;
+const DASHBOARD_ALLOCATION_ROW_KEYS = [
+  'leading',
+  'middle',
+  'trailing',
+] as const;
+
 /**
  * Loading state for the authenticated dashboard while session-backed data is
  * being resolved.
@@ -35,7 +53,10 @@ function DashboardKpiStripSkeleton() {
   return (
     <section className="grid overflow-hidden rounded-[1.5rem] border border-border bg-card md:grid-cols-2 xl:grid-cols-4 [&>*]:border-border/70 [&>*:nth-child(n+2)]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(2n)]:border-l xl:[&>*:nth-child(n+2)]:border-t-0 xl:[&>*:nth-child(n+2)]:border-l">
       {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="min-w-0 px-5 py-4">
+        <div
+          key={DASHBOARD_KPI_SKELETON_KEYS[index]}
+          className="min-w-0 px-5 py-4"
+        >
           <div className="space-y-3">
             <Skeleton className="h-4 w-36 rounded-full" />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
@@ -105,7 +126,7 @@ function DashboardKpiDetailPanelSkeleton({ actions }: { actions: number }) {
       <div className="space-y-0 border-t border-border/70 pt-3">
         {Array.from({ length: actions }, (_, index) => (
           <div
-            key={index}
+            key={`kpi-action-${index + 1}`}
             className={index === 0 ? 'pb-3' : 'border-t border-border/70 pt-3'}
           >
             <div className="flex items-center justify-between gap-4 py-2">
@@ -163,8 +184,8 @@ function DashboardChartSkeleton() {
           </div>
           <div className="relative min-w-0 flex-1">
             <div className="absolute inset-0 flex flex-col justify-between py-2">
-              {Array.from({ length: 4 }, (_, index) => (
-                <Skeleton key={index} className="h-px w-full rounded-full" />
+              {DASHBOARD_GRID_LINE_KEYS.map((key) => (
+                <Skeleton key={key} className="h-px w-full rounded-full" />
               ))}
             </div>
             <div className="absolute inset-x-0 top-[22%] h-[42%]">
@@ -202,8 +223,8 @@ function DashboardAllocationCardSkeleton() {
           <Skeleton className="h-7 w-32 rounded-full" />
         </div>
         <div className="space-y-4">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="space-y-2">
+          {DASHBOARD_ALLOCATION_ROW_KEYS.map((key) => (
+            <div key={key} className="space-y-2">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2">
                   <Skeleton className="h-4 w-36 rounded-full" />

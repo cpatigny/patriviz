@@ -2,6 +2,14 @@ import { AppLoadingShell } from '@/components/app/app-loading-skeleton';
 import { Card, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const SETTINGS_IDENTITY_ROW_KEYS = ['email', 'provider', 'created-at'] as const;
+const SETTINGS_FORM_FIELD_KEYS = [
+  'first-name',
+  'last-name',
+  'birth-date',
+  'residence',
+] as const;
+
 /**
  * Loading state for the settings route while session-backed data is resolved.
  */
@@ -48,9 +56,9 @@ function SettingsIdentityCardLoading() {
       </CardHeader>
 
       <div className="grid gap-0 divide-y divide-border">
-        {Array.from({ length: 3 }, (_, index) => (
+        {SETTINGS_IDENTITY_ROW_KEYS.map((key) => (
           <article
-            key={index}
+            key={key}
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-5"
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -83,8 +91,8 @@ function SettingsFormCardLoading() {
       </CardHeader>
 
       <div className="grid gap-4 px-6 py-6 sm:grid-cols-2">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="space-y-2">
+        {SETTINGS_FORM_FIELD_KEYS.map((key) => (
+          <div key={key} className="space-y-2">
             <Skeleton className="h-4 w-40 rounded-full" />
             <Skeleton className="h-11 w-full rounded-xl" />
           </div>

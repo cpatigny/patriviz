@@ -6,6 +6,7 @@ import { Download } from 'lucide-react';
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
 import { ActionButton, ActionLink } from '@/components/ui/action';
+import { assignBrowserLocation } from '@/lib/browser/browser-apis';
 
 import { requestAdminUserManagementReauthAction } from './actions';
 
@@ -40,7 +41,7 @@ export function AdminUserExportButton({
     }
 
     clearSensitiveActionReturnFromUrl();
-    window.location.assign(exportHref);
+    assignBrowserLocation(exportHref);
   }, [exportHref, sensitiveAuthReady, shouldAutoDownload]);
 
   const handleOpenChange = (open: boolean) => {

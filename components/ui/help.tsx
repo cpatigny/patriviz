@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { cn } from '@/lib/utils';
+import { getBrowserMediaQuery } from '@/lib/browser/browser-apis';
 
 import {
   Popover,
@@ -182,11 +183,14 @@ function useResponsiveHelpMode() {
   const [mode, setMode] = useState<'popover' | 'tooltip'>('tooltip');
 
   useEffect(() => {
-    if (!window.matchMedia) {
+    const mediaQuery = getBrowserMediaQuery(
+      '(hover: hover) and (pointer: fine)',
+    );
+
+    if (!mediaQuery) {
       return;
     }
 
-    const mediaQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
     const updateMode = () => {
       setMode(mediaQuery.matches ? 'tooltip' : 'popover');
     };

@@ -33,12 +33,9 @@ export function SupportEmailCopyButton({ email }: SupportEmailCopyButtonProps) {
       return;
     }
 
-    const timeoutId = window.setTimeout(
-      () => setCopied(false),
-      COPIED_FEEDBACK_MS,
-    );
+    const timeoutId = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
 
-    return () => window.clearTimeout(timeoutId);
+    return () => clearTimeout(timeoutId);
   }, [copied]);
 
   const copyEmail = async () => {

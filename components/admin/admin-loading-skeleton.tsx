@@ -7,6 +7,8 @@ import { CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const ADMIN_TABLE_HEADER_ACTION_KEYS = ['primary', 'secondary', 'tertiary'];
+
 type AdminTableLoadingSkeletonProps = {
   actionWidths?: string[];
   columnWidths: string[];
@@ -53,7 +55,10 @@ export function AdminTableLoadingSkeleton({
 
         <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
           {actionWidths.map((width, index) => (
-            <Skeleton key={index} className={`h-10 ${width} rounded-xl`} />
+            <Skeleton
+              key={ADMIN_TABLE_HEADER_ACTION_KEYS[index] ?? `action-${width}`}
+              className={`h-10 ${width} rounded-xl`}
+            />
           ))}
         </div>
       </div>
@@ -83,7 +88,7 @@ function AdminResponsiveListLoadingSkeleton({
       className={`overflow-hidden rounded-[1.5rem] border border-border bg-card divide-y divide-border ${hideFromClassName}`}
     >
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index}>
+        <div key={`admin-mobile-row-${index + 1}`}>
           <div className="flex items-start gap-4 px-5 py-4">
             <div className="min-w-0 flex-1 space-y-3">
               <Skeleton className="h-5 w-64 max-w-full rounded-full" />
@@ -118,20 +123,23 @@ function AdminDesktopTableLoadingSkeleton({
         style={{ gridTemplateColumns: columnWidths.join(' ') }}
       >
         {columnWidths.map((_, index) => (
-          <Skeleton key={index} className="h-4 w-20 rounded-full" />
+          <Skeleton
+            key={`admin-table-heading-${index + 1}`}
+            className="h-4 w-20 rounded-full"
+          />
         ))}
       </div>
 
       <div className="divide-y divide-border">
         {Array.from({ length: rows }, (_, rowIndex) => (
           <div
-            key={rowIndex}
+            key={`admin-desktop-row-${rowIndex + 1}`}
             className="grid items-center px-6 py-4"
             style={{ gridTemplateColumns: columnWidths.join(' ') }}
           >
             {columnWidths.map((_, columnIndex) => (
               <Skeleton
-                key={columnIndex}
+                key={`admin-desktop-row-${rowIndex + 1}-cell-${columnIndex + 1}`}
                 className={getTableCellSkeletonClassName(columnIndex)}
               />
             ))}

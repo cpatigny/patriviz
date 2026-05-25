@@ -10,6 +10,7 @@ import {
   replaceAccountDetailTabHash,
   resolveBrowserAccountDetailTab,
 } from '../_components/account-detail-tab-persistence';
+import { getBrowserWindow } from '@/lib/browser/browser-apis';
 
 /**
  * Synchronizes the account-detail tab with the URL hash and refresh
@@ -24,15 +25,21 @@ export function useAccountDetailTab() {
   );
 
   useEffect(() => {
+    const browserWindow = getBrowserWindow();
+
+    if (!browserWindow) {
+      return;
+    }
+
     function syncTabWithHash() {
       setActiveTab(resolveBrowserAccountDetailTab());
     }
 
     syncTabWithHash();
-    window.addEventListener('hashchange', syncTabWithHash);
+    browserWindow.addEventListener('hashchange', syncTabWithHash);
 
     return () => {
-      window.removeEventListener('hashchange', syncTabWithHash);
+      browserWindow.removeEventListener('hashchange', syncTabWithHash);
     };
   }, []);
 
