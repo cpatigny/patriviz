@@ -183,81 +183,34 @@ function AddPortfolioArbitrageForm({
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="accountId" value={accountId} />
+      <ArbitrageFormErrorAlert alertId={alertId} state={state} />
 
-      {state.status === 'error' && state.message ? (
-        <StatusAlert
-          id={alertId}
-          className="rounded-xl !px-4 !py-4"
-          variant="error"
-          description={state.message}
-        />
-      ) : null}
-
-      <PortfolioPositionComboboxField
-        ref={sourcePositionInputRef}
+      <ArbitragePositionFields
         alertId={alertId}
-        ariaLabel="Support source"
-        id="portfolio-arbitrage-source-position"
         disabled={pending}
-        label="Support source"
-        name="sourcePositionId"
         positions={positions}
-        required
-        selectedPositionId={sourcePositionId}
+        sourcePositionId={sourcePositionId}
+        sourcePositionInputRef={sourcePositionInputRef}
+        targetPositionId={targetPositionId}
+        targetPositionInputRef={targetPositionInputRef}
         showAlertDescription={Boolean(state.message)}
-        onValueChange={setSourcePositionId}
+        onSourcePositionChange={setSourcePositionId}
+        onTargetPositionChange={setTargetPositionId}
       />
 
-      <PortfolioPositionComboboxField
-        ref={targetPositionInputRef}
+      <ArbitragePrimaryFields
         alertId={alertId}
-        ariaLabel="Support cible"
-        id="portfolio-arbitrage-target-position"
+        amount={amount}
+        amountInputRef={amountInputRef}
+        amountInvalid={Boolean(state.amountError)}
+        amountMax={amountMax}
+        dateButtonRef={dateButtonRef}
         disabled={pending}
-        label="Support cible"
-        name="targetPositionId"
-        positions={positions.filter(
-          (position) => position.id !== sourcePositionId,
-        )}
-        required
-        selectedPositionId={targetPositionId}
+        executedAt={executedAt}
         showAlertDescription={Boolean(state.message)}
-        onValueChange={setTargetPositionId}
+        onAmountChange={setAmount}
+        onExecutedAtChange={setExecutedAt}
       />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <PortfolioDateField
-          ariaLabel="Date de l’opération (requis)"
-          buttonRef={dateButtonRef}
-          describedBy={state.message ? alertId : undefined}
-          disabled={pending}
-          hiddenInputName="executedAt"
-          label="Date de l’opération"
-          value={executedAt}
-          onChange={setExecutedAt}
-        />
-
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-arbitrage-amount" required>
-            Montant arbitré
-          </FormFieldLabel>
-          <CurrencyInput
-            ref={amountInputRef}
-            id="portfolio-arbitrage-amount"
-            name="amount"
-            min="0.01"
-            max={amountMax}
-            step="0.01"
-            required
-            disabled={pending}
-            placeholder="1000"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            aria-describedby={state.message ? alertId : undefined}
-            aria-invalid={state.amountError ? 'true' : undefined}
-          />
-        </div>
-      </div>
 
       <SellHoldingWarning
         accountKind={accountKind}
@@ -265,37 +218,13 @@ function AddPortfolioArbitrageForm({
         exceedsDescription={amountWarning}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-arbitrage-fee-amount">
-            Frais
-          </FormFieldLabel>
-          <CurrencyInput
-            ref={feeAmountInputRef}
-            id="portfolio-arbitrage-fee-amount"
-            name="feeAmount"
-            min="0"
-            max={getArbitrageFeeAmountMax(amount)}
-            step="0.01"
-            disabled={pending}
-            placeholder="5"
-            aria-describedby={state.message ? alertId : undefined}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <FormFieldLabel htmlFor="portfolio-arbitrage-description">
-            Note
-          </FormFieldLabel>
-          <Input
-            id="portfolio-arbitrage-description"
-            name="description"
-            maxLength={160}
-            disabled={pending}
-            placeholder="Réallocation vers support actions..."
-          />
-        </div>
-      </div>
+      <ArbitrageSecondaryFields
+        alertId={alertId}
+        amount={amount}
+        disabled={pending}
+        feeAmountInputRef={feeAmountInputRef}
+        showAlertDescription={Boolean(state.message)}
+      />
 
       <AccountDialogFormActions
         onCancel={onCancel}
@@ -304,6 +233,197 @@ function AddPortfolioArbitrageForm({
         submitLabel="Ajouter"
       />
     </form>
+  );
+}
+
+function ArbitrageFormErrorAlert({
+  alertId,
+  state,
+}: {
+  alertId: string;
+  state: PortfolioTransactionFormState;
+}) {
+  if (state.status !== 'error' || !state.message) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      id={alertId}
+      className="rounded-xl !px-4 !py-4"
+      variant="error"
+      description={state.message}
+    />
+  );
+}
+
+function ArbitragePositionFields({
+  alertId,
+  disabled,
+  positions,
+  sourcePositionId,
+  sourcePositionInputRef,
+  targetPositionId,
+  targetPositionInputRef,
+  showAlertDescription,
+  onSourcePositionChange,
+  onTargetPositionChange,
+}: {
+  alertId: string;
+  disabled: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+  sourcePositionId: string;
+  sourcePositionInputRef: React.RefObject<HTMLInputElement | null>;
+  targetPositionId: string;
+  targetPositionInputRef: React.RefObject<HTMLInputElement | null>;
+  showAlertDescription: boolean;
+  onSourcePositionChange: (value: string) => void;
+  onTargetPositionChange: (value: string) => void;
+}) {
+  return (
+    <>
+      <PortfolioPositionComboboxField
+        ref={sourcePositionInputRef}
+        alertId={alertId}
+        ariaLabel="Support source"
+        id="portfolio-arbitrage-source-position"
+        disabled={disabled}
+        label="Support source"
+        name="sourcePositionId"
+        positions={positions}
+        required
+        selectedPositionId={sourcePositionId}
+        showAlertDescription={showAlertDescription}
+        onValueChange={onSourcePositionChange}
+      />
+
+      <PortfolioPositionComboboxField
+        ref={targetPositionInputRef}
+        alertId={alertId}
+        ariaLabel="Support cible"
+        id="portfolio-arbitrage-target-position"
+        disabled={disabled}
+        label="Support cible"
+        name="targetPositionId"
+        positions={positions.filter(
+          (position) => position.id !== sourcePositionId,
+        )}
+        required
+        selectedPositionId={targetPositionId}
+        showAlertDescription={showAlertDescription}
+        onValueChange={onTargetPositionChange}
+      />
+    </>
+  );
+}
+
+function ArbitragePrimaryFields({
+  alertId,
+  amount,
+  amountInputRef,
+  amountInvalid,
+  amountMax,
+  dateButtonRef,
+  disabled,
+  executedAt,
+  showAlertDescription,
+  onAmountChange,
+  onExecutedAtChange,
+}: {
+  alertId: string;
+  amount: string;
+  amountInputRef: React.RefObject<HTMLInputElement | null>;
+  amountInvalid: boolean;
+  amountMax: string | undefined;
+  dateButtonRef: React.RefObject<HTMLButtonElement | null>;
+  disabled: boolean;
+  executedAt: string;
+  showAlertDescription: boolean;
+  onAmountChange: (value: string) => void;
+  onExecutedAtChange: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <PortfolioDateField
+        ariaLabel="Date de l’opération (requis)"
+        buttonRef={dateButtonRef}
+        describedBy={showAlertDescription ? alertId : undefined}
+        disabled={disabled}
+        hiddenInputName="executedAt"
+        label="Date de l’opération"
+        value={executedAt}
+        onChange={onExecutedAtChange}
+      />
+
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="portfolio-arbitrage-amount" required>
+          Montant arbitré
+        </FormFieldLabel>
+        <CurrencyInput
+          ref={amountInputRef}
+          id="portfolio-arbitrage-amount"
+          name="amount"
+          min="0.01"
+          max={amountMax}
+          step="0.01"
+          required
+          disabled={disabled}
+          placeholder="1000"
+          value={amount}
+          onChange={(event) => onAmountChange(event.target.value)}
+          aria-describedby={showAlertDescription ? alertId : undefined}
+          aria-invalid={amountInvalid ? 'true' : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ArbitrageSecondaryFields({
+  alertId,
+  amount,
+  disabled,
+  feeAmountInputRef,
+  showAlertDescription,
+}: {
+  alertId: string;
+  amount: string;
+  disabled: boolean;
+  feeAmountInputRef: React.RefObject<HTMLInputElement | null>;
+  showAlertDescription: boolean;
+}) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="portfolio-arbitrage-fee-amount">
+          Frais
+        </FormFieldLabel>
+        <CurrencyInput
+          ref={feeAmountInputRef}
+          id="portfolio-arbitrage-fee-amount"
+          name="feeAmount"
+          min="0"
+          max={getArbitrageFeeAmountMax(amount)}
+          step="0.01"
+          disabled={disabled}
+          placeholder="5"
+          aria-describedby={showAlertDescription ? alertId : undefined}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <FormFieldLabel htmlFor="portfolio-arbitrage-description">
+          Note
+        </FormFieldLabel>
+        <Input
+          id="portfolio-arbitrage-description"
+          name="description"
+          maxLength={160}
+          disabled={disabled}
+          placeholder="Réallocation vers support actions..."
+        />
+      </div>
+    </div>
   );
 }
 
