@@ -184,6 +184,8 @@ function useTaxHistoryFormFields(initialValues: TaxHistoryFormFieldValues) {
   };
 }
 
+type TaxHistoryFormFields = ReturnType<typeof useTaxHistoryFormFields>;
+
 type AccountTaxHistoryCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
   embedded?: boolean;
@@ -511,43 +513,12 @@ function AccountTaxHistoryForm({
 
   return (
     <form action={formAction} className="grid gap-4 lg:grid-cols-2">
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="kind" value={formFields.values.kind} />
-      <input
-        type="hidden"
-        name={amountFieldName}
-        value={formFields.values.amount}
-      />
-      <input
-        type="hidden"
-        name="feeAmount"
-        value={formFields.values.feeAmount}
-      />
-      <input
-        type="hidden"
-        name="globalAcquisitionCostAmount"
-        value={formFields.values.globalAcquisitionCostAmount}
-      />
-      <input
-        type="hidden"
-        name="globalPortfolioValueBeforeDisposalAmount"
-        value={formFields.values.globalPortfolioValueBeforeDisposalAmount}
-      />
-      <input type="hidden" name="quantity" value={formFields.values.quantity} />
-      <input
-        type="hidden"
-        name="portfolioPositionId"
-        value={formFields.values.portfolioPositionId}
-      />
-      <input
-        type="hidden"
-        name="productType"
-        value={formFields.values.productType}
-      />
-      <input
-        type="hidden"
-        name="taxRegime"
-        value={getTaxRegime(formFields.values.kind)}
+      <TaxHistoryHiddenFields
+        accountId={accountId}
+        amountFieldName={amountFieldName}
+        fields={formFields}
+        kind={formFields.values.kind}
+        taxRegime={getTaxRegime(formFields.values.kind)}
       />
 
       <TaxHistoryKindField
@@ -558,24 +529,14 @@ function AccountTaxHistoryForm({
         value={formFields.values.kind}
       />
 
-      <PortfolioDateField
-        ariaLabel="Date de la donnée fiscale"
-        describedBy={state.dateError ? `${dateId}-error` : undefined}
+      <TaxHistoryDateField
         disabled={disabled}
-        hiddenInputName="acquiredAt"
-        invalid={Boolean(state.dateError)}
-        label="Date"
+        error={state.dateError}
+        errorClassName="text-sm text-destructive lg:col-span-2"
+        id={dateId}
+        onValueChange={formFields.setters.setAcquiredAt}
         value={formFields.values.acquiredAt}
-        onChange={formFields.setters.setAcquiredAt}
       />
-      {state.dateError ? (
-        <p
-          id={`${dateId}-error`}
-          className="text-sm text-destructive lg:col-span-2"
-        >
-          {state.dateError}
-        </p>
-      ) : null}
 
       <AvailabilityDateField
         dateError={state.dateError}
@@ -652,37 +613,16 @@ function AccountTaxHistoryForm({
         />
       ) : null}
 
-      <div className="space-y-2 lg:col-span-2">
-        <FormFieldLabel htmlFor={notesId} optional>
-          Note
-        </FormFieldLabel>
-        <Input
-          id={notesId}
-          name="notes"
-          maxLength={500}
-          placeholder="Ex. Donnée reprise du relevé annuel"
-          value={formFields.values.notes}
-          onChange={(event) => formFields.setters.setNotes(event.target.value)}
-          disabled={disabled}
-        />
-      </div>
+      <TaxHistoryNotesField
+        disabled={disabled}
+        id={notesId}
+        onValueChange={formFields.setters.setNotes}
+        value={formFields.values.notes}
+      />
 
-      <div className="flex items-end lg:col-span-2">
-        <ActionButton
-          type="submit"
-          variant="primary"
-          disabled={disabled}
-          iconStart={
-            pending ? (
-              <LoadingSpinner />
-            ) : (
-              <Plus aria-hidden="true" className="h-4 w-4" />
-            )
-          }
-        >
-          Ajouter
-        </ActionButton>
-      </div>
+      <TaxHistorySubmitButton icon="plus" pending={pending}>
+        Ajouter
+      </TaxHistorySubmitButton>
     </form>
   );
 }
@@ -728,6 +668,96 @@ function TaxHistoryKindField({
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+function TaxHistoryHiddenFields({
+  accountId,
+  amountFieldName,
+  fields,
+  kind,
+  taxLotId,
+  taxRegime,
+}: {
+  accountId: string;
+  amountFieldName: string;
+  fields: TaxHistoryFormFields;
+  kind: string;
+  taxLotId?: string;
+  taxRegime: string;
+}) {
+  return (
+    <>
+      <input type="hidden" name="accountId" value={accountId} />
+      {taxLotId ? (
+        <input type="hidden" name="taxLotId" value={taxLotId} />
+      ) : null}
+      <input type="hidden" name="kind" value={kind} />
+      <input
+        type="hidden"
+        name={amountFieldName}
+        value={fields.values.amount}
+      />
+      <input type="hidden" name="feeAmount" value={fields.values.feeAmount} />
+      <input
+        type="hidden"
+        name="globalAcquisitionCostAmount"
+        value={fields.values.globalAcquisitionCostAmount}
+      />
+      <input
+        type="hidden"
+        name="globalPortfolioValueBeforeDisposalAmount"
+        value={fields.values.globalPortfolioValueBeforeDisposalAmount}
+      />
+      <input type="hidden" name="quantity" value={fields.values.quantity} />
+      <input
+        type="hidden"
+        name="portfolioPositionId"
+        value={fields.values.portfolioPositionId}
+      />
+      <input
+        type="hidden"
+        name="productType"
+        value={fields.values.productType}
+      />
+      <input type="hidden" name="taxRegime" value={taxRegime} />
+    </>
+  );
+}
+
+function TaxHistoryDateField({
+  disabled,
+  error,
+  errorClassName,
+  id,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  errorClassName: string;
+  id: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <>
+      <PortfolioDateField
+        ariaLabel="Date de la donnée fiscale"
+        describedBy={error ? `${id}-error` : undefined}
+        disabled={disabled}
+        hiddenInputName="acquiredAt"
+        invalid={Boolean(error)}
+        label="Date"
+        value={value}
+        onChange={onValueChange}
+      />
+      {error ? (
+        <p id={`${id}-error`} className={errorClassName}>
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -1065,6 +1095,66 @@ function AvailabilityDateField({
   );
 }
 
+function TaxHistoryNotesField({
+  disabled,
+  id,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  id: string;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2 lg:col-span-2">
+      <FormFieldLabel htmlFor={id} optional>
+        Note
+      </FormFieldLabel>
+      <Input
+        id={id}
+        name="notes"
+        maxLength={500}
+        placeholder="Ex. Donnée reprise du relevé annuel"
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+function TaxHistorySubmitButton({
+  children,
+  icon,
+  pending,
+}: {
+  children: string;
+  icon: 'plus' | 'save';
+  pending: boolean;
+}) {
+  const Icon = icon === 'plus' ? Plus : Save;
+
+  return (
+    <div className="flex items-end lg:col-span-2">
+      <ActionButton
+        type="submit"
+        variant="primary"
+        disabled={pending}
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <Icon aria-hidden="true" className="h-4 w-4" />
+          )
+        }
+      >
+        {children}
+      </ActionButton>
+    </div>
+  );
+}
+
 function AccountTaxHistoryList({
   accountId,
   readOnly,
@@ -1345,57 +1435,23 @@ function EditTaxHistoryForm({
       action={formAction}
       className="grid gap-4 rounded-xl border border-border/60 bg-muted/30 p-4 lg:grid-cols-2"
     >
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="taxLotId" value={taxLot.id} />
-      <input type="hidden" name="kind" value={taxLot.kind} />
-      <input
-        type="hidden"
-        name={amountFieldName}
-        value={formFields.values.amount}
+      <TaxHistoryHiddenFields
+        accountId={accountId}
+        amountFieldName={amountFieldName}
+        fields={formFields}
+        kind={taxLot.kind}
+        taxLotId={taxLot.id}
+        taxRegime={taxLot.taxRegime}
       />
-      <input
-        type="hidden"
-        name="feeAmount"
-        value={formFields.values.feeAmount}
-      />
-      <input
-        type="hidden"
-        name="globalAcquisitionCostAmount"
-        value={formFields.values.globalAcquisitionCostAmount}
-      />
-      <input
-        type="hidden"
-        name="globalPortfolioValueBeforeDisposalAmount"
-        value={formFields.values.globalPortfolioValueBeforeDisposalAmount}
-      />
-      <input type="hidden" name="quantity" value={formFields.values.quantity} />
-      <input
-        type="hidden"
-        name="portfolioPositionId"
-        value={formFields.values.portfolioPositionId}
-      />
-      <input
-        type="hidden"
-        name="productType"
-        value={formFields.values.productType}
-      />
-      <input type="hidden" name="taxRegime" value={taxLot.taxRegime} />
 
-      <PortfolioDateField
-        ariaLabel="Date de la donnée fiscale"
-        describedBy={state.dateError ? `${dateId}-error` : undefined}
+      <TaxHistoryDateField
         disabled={pending}
-        hiddenInputName="acquiredAt"
-        invalid={Boolean(state.dateError)}
-        label="Date"
+        error={state.dateError}
+        errorClassName="text-sm text-destructive"
+        id={dateId}
+        onValueChange={formFields.setters.setAcquiredAt}
         value={formFields.values.acquiredAt}
-        onChange={formFields.setters.setAcquiredAt}
       />
-      {state.dateError ? (
-        <p id={`${dateId}-error`} className="text-sm text-destructive">
-          {state.dateError}
-        </p>
-      ) : null}
 
       <AvailabilityDateField
         dateError={state.dateError}
@@ -1462,37 +1518,16 @@ function EditTaxHistoryForm({
         />
       ) : null}
 
-      <div className="space-y-2 lg:col-span-2">
-        <FormFieldLabel htmlFor={notesId} optional>
-          Note
-        </FormFieldLabel>
-        <Input
-          id={notesId}
-          name="notes"
-          maxLength={500}
-          placeholder="Ex. Donnée reprise du relevé annuel"
-          value={formFields.values.notes}
-          onChange={(event) => formFields.setters.setNotes(event.target.value)}
-          disabled={pending}
-        />
-      </div>
+      <TaxHistoryNotesField
+        disabled={pending}
+        id={notesId}
+        onValueChange={formFields.setters.setNotes}
+        value={formFields.values.notes}
+      />
 
-      <div className="flex items-end lg:col-span-2">
-        <ActionButton
-          type="submit"
-          variant="primary"
-          disabled={pending}
-          iconStart={
-            pending ? (
-              <LoadingSpinner />
-            ) : (
-              <Save aria-hidden="true" className="h-4 w-4" />
-            )
-          }
-        >
-          Enregistrer
-        </ActionButton>
-      </div>
+      <TaxHistorySubmitButton icon="save" pending={pending}>
+        Enregistrer
+      </TaxHistorySubmitButton>
     </form>
   );
 }
