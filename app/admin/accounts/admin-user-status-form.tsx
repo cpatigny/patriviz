@@ -150,49 +150,20 @@ export function AdminUserStatusForm({
             />
           }
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-semibold text-white">
-              {statusAction.confirmationTitle}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
-              {statusAction.confirmationDescription}{' '}
-              <span className="font-medium text-zinc-200">
-                {confirmationLabel}
-              </span>
-              .
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+          <AdminUserStatusConfirmationHeader
+            confirmationDescription={statusAction.confirmationDescription}
+            confirmationLabel={confirmationLabel}
+            title={statusAction.confirmationTitle}
+          />
 
-          <form action={formAction} className="mt-5 space-y-5">
-            <input type="hidden" name="userId" value={userId} />
-            <input
-              type="hidden"
-              name="status"
-              value={statusAction.targetStatus}
-            />
-
-            <SensitiveConfirmationField
-              confirmationState={confirmationState}
-              inputId={`status-confirmation-${userId}`}
-              label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
-              text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
-            />
-
-            <StatusFormAlert state={state} />
-
-            <AlertDialogFooter>
-              <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
-              <SensitiveConfirmationSubmitButton
-                variant={statusAction.variant}
-                className="w-full sm:w-auto"
-                confirmationState={confirmationState}
-                pending={pending}
-                iconStart={statusAction.confirmationIcon}
-              >
-                {pending ? 'Mise à jour...' : statusAction.confirmationLabel}
-              </SensitiveConfirmationSubmitButton>
-            </AlertDialogFooter>
-          </form>
+          <AdminUserStatusConfirmationForm
+            confirmationState={confirmationState}
+            formAction={formAction}
+            pending={pending}
+            state={state}
+            statusAction={statusAction}
+            userId={userId}
+          />
         </SensitiveActionDialog>
 
         <StatusDisabledMessage
@@ -208,6 +179,77 @@ export function AdminUserStatusForm({
 }
 
 type StatusAction = ReturnType<typeof getAdminStatusAction>;
+
+type StatusConfirmationState = Parameters<
+  typeof SensitiveConfirmationField
+>[0]['confirmationState'];
+
+function AdminUserStatusConfirmationHeader({
+  confirmationDescription,
+  confirmationLabel,
+  title,
+}: {
+  confirmationDescription: string;
+  confirmationLabel: string;
+  title: string;
+}) {
+  return (
+    <AlertDialogHeader>
+      <AlertDialogTitle className="text-lg font-semibold text-white">
+        {title}
+      </AlertDialogTitle>
+      <AlertDialogDescription className="text-sm leading-6 text-zinc-400">
+        {confirmationDescription}{' '}
+        <span className="font-medium text-zinc-200">{confirmationLabel}</span>.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+  );
+}
+
+function AdminUserStatusConfirmationForm({
+  confirmationState,
+  formAction,
+  pending,
+  state,
+  statusAction,
+  userId,
+}: {
+  confirmationState: StatusConfirmationState;
+  formAction: (payload: FormData) => void;
+  pending: boolean;
+  state: UpdateAdminUserStatusState;
+  statusAction: StatusAction;
+  userId: string;
+}) {
+  return (
+    <form action={formAction} className="mt-5 space-y-5">
+      <input type="hidden" name="userId" value={userId} />
+      <input type="hidden" name="status" value={statusAction.targetStatus} />
+
+      <SensitiveConfirmationField
+        confirmationState={confirmationState}
+        inputId={`status-confirmation-${userId}`}
+        label={`Saisissez ${ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}`}
+        text={ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT}
+      />
+
+      <StatusFormAlert state={state} />
+
+      <AlertDialogFooter>
+        <AlertDialogCancelButton>Annuler</AlertDialogCancelButton>
+        <SensitiveConfirmationSubmitButton
+          variant={statusAction.variant}
+          className="w-full sm:w-auto"
+          confirmationState={confirmationState}
+          pending={pending}
+          iconStart={statusAction.confirmationIcon}
+        >
+          {pending ? 'Mise à jour...' : statusAction.confirmationLabel}
+        </SensitiveConfirmationSubmitButton>
+      </AlertDialogFooter>
+    </form>
+  );
+}
 
 function StatusFormAlert({ state }: { state: UpdateAdminUserStatusState }) {
   if (state.status !== 'error' || !state.message) {
