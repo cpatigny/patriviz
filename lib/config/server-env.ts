@@ -30,6 +30,11 @@ const serverEnvSchema = z.object({
       )
       .optional(),
   ),
+  SENTRY_DSN: z.preprocess(emptyStringToUndefined, z.url().optional()),
+  NEXT_PUBLIC_SENTRY_DSN: z.preprocess(
+    emptyStringToUndefined,
+    z.url().optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -48,6 +53,10 @@ export function parseServerEnv(
   const result = serverEnvSchema.safeParse(env);
 
   if (result.success) {
+    if (env.NODE_ENV === 'production' && !result.data.REDIS_URL) {
+      throw new Error('Invalid server environment configuration: REDIS_URL');
+    }
+
     return result.data;
   }
 

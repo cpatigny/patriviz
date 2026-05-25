@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs';
 
 type SecurityHeader = {
   key: string;
@@ -30,6 +31,7 @@ const REQUIRED_CSP_DIRECTIVES = {
 export function createContentSecurityPolicy(
   nodeEnv = process.env.NODE_ENV,
   nonce?: string,
+  sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN,
 ): string {
   const directives: Record<string, string[]> = Object.fromEntries(
     Object.entries(REQUIRED_CSP_DIRECTIVES).map(([key, values]) => [
@@ -54,11 +56,31 @@ export function createContentSecurityPolicy(
     directives['style-src']?.push("'unsafe-inline'");
   }
 
+  const sentryOrigin = getSentryIngestOrigin(sentryDsn);
+
+  if (sentryOrigin) {
+    directives['connect-src']?.push(sentryOrigin);
+  }
+
   return Object.entries(directives)
     .map(([directive, values]) =>
       values.length > 0 ? `${directive} ${values.join(' ')}` : directive,
     )
     .join('; ');
+}
+
+function getSentryIngestOrigin(dsn?: string) {
+  if (!dsn) {
+    return null;
+  }
+
+  try {
+    const url = new URL(dsn);
+
+    return url.protocol === 'https:' ? url.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 export const SECURITY_HEADERS: readonly SecurityHeader[] = [
@@ -106,4 +128,22 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  routeManifestInjection: false,
+  silent: true,
+  sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
+  },
+  suppressOnRouterTransitionStartWarning: true,
+  telemetry: false,
+  webpack: {
+    automaticVercelMonitors: false,
+    reactComponentAnnotation: {
+      enabled: false,
+    },
+    treeshake: {
+      removeDebugLogging: true,
+      removeTracing: true,
+    },
+  },
+});

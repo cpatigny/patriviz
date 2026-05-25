@@ -25,6 +25,9 @@ Optional server variables:
 - `ADMIN_EMAIL`: one-time bootstrap admin email. Leave unset after the first
   owner has signed in and been persisted unless a deliberate bootstrap path is
   still needed.
+- `SENTRY_DSN`: server-side Sentry DSN for essential error monitoring only.
+- `NEXT_PUBLIC_SENTRY_DSN`: browser-visible Sentry DSN for essential client
+  error monitoring only. It is not a secret.
 
 Local-only Neon helper variables from `.env.example` are not production runtime
 requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
@@ -89,7 +92,7 @@ Run these checks after deployment:
   `200` after migrations, Redis configuration, and environment configuration
   are complete.
 - Open `/` signed out and confirm Google sign-in is available.
-- Sign in with an allowlisted Google account.
+- Sign in with a Google account that provides an email address.
 - Confirm `/dashboard`, `/accounts`, and `/settings` render without server
   errors.
 - Create, edit, and archive a disposable portfolio account in a production test
@@ -97,17 +100,20 @@ Run these checks after deployment:
 - Add a valuation and confirm account and dashboard totals update.
 - Stage and apply a small fiscal import in a test account, then confirm fiscal
   history appears once after refresh.
-- Confirm a non-allowlisted account cannot sign in.
+- Confirm a banned account cannot sign in.
 - Confirm response headers include the production CSP and security headers.
 
 ## Observability And Health Checks
 
 Server-side errors are emitted as structured JSON logs through the observability
-helpers in `lib/observability`. The log contract is intentionally privacy-safe:
-event names, route patterns, operation names, error types, and short error
-message hashes are acceptable; raw request bodies, imported CSV rows, emails,
-account labels, transaction descriptions, OAuth/session tokens, and exact
-financial values are not.
+helpers in `lib/observability`. If `SENTRY_DSN` or `NEXT_PUBLIC_SENTRY_DSN` is
+configured, essential server and browser error events are also sent to Sentry
+after application-side scrubbing. The log and Sentry contracts are intentionally
+privacy-safe: event names, route patterns, operation names, error types, and
+short error message hashes are acceptable; raw request bodies, imported CSV
+rows, emails, account labels, transaction descriptions, OAuth/session tokens,
+authorization headers, cookies, query strings, and exact financial values are
+not.
 
 Health probes are available for deployment platforms and external monitors:
 
@@ -129,7 +135,9 @@ Configure the deployment platform or uptime monitor to alert on:
 
 No analytics, advertising trackers, heatmaps, or session replay are enabled.
 Do not add them without updating the privacy notice and reassessing whether
-consent management is required.
+consent management is required. Essential error monitoring is acceptable only
+when it avoids session replay, analytics-like tracing, user profiling, cookies,
+authorization headers, exact financial values, and unnecessary personal data.
 
 ## Privacy Operations
 

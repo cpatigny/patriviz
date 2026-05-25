@@ -82,24 +82,16 @@ Auth.js / NextAuth is configured with Prisma and a Google provider.
 Auth routes are exposed at `/api/auth/*`, the public entry page is `/`, and the
 protected application starts at `/dashboard`.
 
-Only allowlisted email addresses can sign in. Add approved users to the
-`AllowedUser` table with lowercase email addresses, for example through Prisma
-Studio:
+Google sign-in is public for accounts that provide a normalized email address.
+Access can still be blocked by setting a persisted user status to `BANNED`.
 
-```bash
-npx prisma studio
-```
+For the first operator, set `ADMIN_EMAIL` in `.env` before signing in. If that
+email signs in while no owner exists, the corresponding `User` row is promoted
+to `OWNER`; after an owner exists, the same bootstrap email is promoted only to
+`ADMIN`. Ongoing admin access comes from persisted user roles and statuses.
 
-If an account is not in `AllowedUser`, Google sign-in is denied and the user is
-sent back to `/`.
-
-For the very first owner, you can also set `ADMIN_EMAIL` in `.env`. If that
-email signs in, it bypasses `AllowedUser` once and the corresponding `User`
-record is promoted to `ADMIN`. After that bootstrap path, `AllowedUser`
-continues to act only as an allowed-email list.
-
-Administrators can review the current allowlist from `/admin/allowlist`. That
-screen is restricted to persisted `ADMIN` users.
+Administrators can review user access from `/admin/accounts`. That screen is
+restricted to persisted admin or owner users.
 
 ### Run the app
 
@@ -162,7 +154,7 @@ npm run dev:clean-portfolio -- --email=you@example.com
 ```
 
 This deletes only portfolio accounts, positions, operations, and valuation
-snapshots for the selected profile. Auth, profile, and allowlist data are kept.
+snapshots for the selected profile. Auth and profile data are kept.
 
 To reset an existing signed-in user back to the first-run onboarding state, use:
 
@@ -170,9 +162,9 @@ To reset an existing signed-in user back to the first-run onboarding state, use:
 npm run dev:reset-onboarding -- --email=you@example.com
 ```
 
-This preserves auth users, sessions, profile identity, and allowlist entries,
-but clears portfolio data, fiscal import batches, fiscal lots, and profile tax
-settings so the next dashboard visit shows onboarding again.
+This preserves auth users, sessions, and profile identity, but clears portfolio
+data, fiscal import batches, fiscal lots, and profile tax settings so the next
+dashboard visit shows onboarding again.
 
 To seed fake auth users for testing `/admin/accounts` pagination, use:
 
@@ -181,9 +173,8 @@ npm run dev:seed-admin-users -- --count=80 --replace
 ```
 
 This creates deterministic `pagination-user-001@example.test` style users with
-matching profiles and no sessions or portfolio data. Every third fake user is
-allowlisted by default so the admin table shows mixed access states. Use
-`--allowed-every=4` to change that cadence.
+matching profiles and no sessions or portfolio data. The script assigns mixed
+user statuses so the admin table can exercise filtering and pagination states.
 
 To seed a large local profile for production-readiness smoke checks, use:
 

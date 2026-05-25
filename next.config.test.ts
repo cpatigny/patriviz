@@ -52,6 +52,39 @@ describe('next security config', () => {
       ]),
     );
   });
+
+  it('allows the configured Sentry ingest origin without leaking the full DSN', () => {
+    const directives = parseContentSecurityPolicy(
+      createContentSecurityPolicy(
+        'production',
+        undefined,
+        'https://public-key@o123456.ingest.sentry.io/123456',
+      ),
+    );
+
+    expect(directives['connect-src']).toEqual([
+      "'self'",
+      'https://o123456.ingest.sentry.io',
+    ]);
+  });
+
+  it('ignores invalid or non-TLS Sentry DSNs in the CSP', () => {
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy('production', undefined, 'not-a-url'),
+      )['connect-src'],
+    ).toEqual(["'self'"]);
+
+    expect(
+      parseContentSecurityPolicy(
+        createContentSecurityPolicy(
+          'production',
+          undefined,
+          'http://public-key@o123456.ingest.sentry.io/123456',
+        ),
+      )['connect-src'],
+    ).toEqual(["'self'"]);
+  });
 });
 
 function parseContentSecurityPolicy(value: string) {

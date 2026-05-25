@@ -44,17 +44,18 @@ const privacySections = [
     body: [
       'Les journaux serveur sont limités à des informations techniques nécessaires au diagnostic : nom d’événement, route, opération, type d’erreur et empreinte courte du message d’erreur.',
       'Ils ne doivent pas contenir d’e-mails, noms, libellés de compte, descriptions d’opérations, montants exacts, contenus CSV importés, jetons OAuth ou jetons de session.',
+      'Lorsque Sentry est activé, il sert uniquement au suivi essentiel des erreurs, de la sécurité et de la fiabilité. Les événements sont filtrés avant envoi pour retirer contexte utilisateur, cookies, en-têtes d’autorisation, corps de requête, paramètres d’URL et champs pouvant contenir des données personnelles ou financières.',
     ],
     label: 'Exploitation',
     title: 'Journaux opérationnels',
   },
   {
     body: [
-      'Patriviz n’utilise pas d’analytics, de traceurs publicitaires, de heatmaps ou de session replay.',
+      'Patriviz n’utilise pas d’analytics, de traceurs publicitaires, de heatmaps, de profilage, de suivi de parcours produit ou de session replay.',
       'Les seuls cookies ou mécanismes équivalents utilisés sont strictement nécessaires au fonctionnement du service : authentification, sécurité des sessions, protection contre les abus, vérification ponctuelle des actions sensibles et préférences techniques indispensables.',
       'Ces traceurs ne sont pas utilisés à des fins publicitaires, de mesure d’audience ou de suivi comportemental. Dans cette configuration, ils ne nécessitent pas de consentement préalable, mais sont décrits dans la présente politique. Patriviz n’affiche donc pas de bandeau cookies.',
       'Les limites de débit, caches applicatifs et marqueurs temporaires de vérification sensible peuvent s’appuyer sur Redis côté serveur. Ces traitements servent uniquement à sécuriser et fournir le service.',
-      'Si des traceurs non essentiels sont ajoutés ultérieurement, ils feront l’objet d’une revue préalable et, lorsque requis, d’un mécanisme de consentement avant activation.',
+      'Si des traceurs non essentiels sont ajoutés ultérieurement, y compris Session Replay, analytics ou suivi comportemental, ils feront l’objet d’une revue préalable et, lorsque requis, d’un mécanisme de consentement avant activation.',
     ],
     label: 'Traceurs',
     title: 'Analytics et cookies',

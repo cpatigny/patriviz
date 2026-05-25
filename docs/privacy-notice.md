@@ -24,8 +24,7 @@ The main legal bases are:
 
 Patriviz stores the data required to provide the dashboard:
 
-- authentication user records, sessions, allowlist entries, and profile
-  settings;
+- authentication user records, sessions, roles, statuses, and profile settings;
 - portfolio accounts, positions, transactions, valuation snapshots, fiscal
   import batches, fiscal history elements needed for estimated wealth and tax
   calculations, and related tax settings;
@@ -37,12 +36,15 @@ or unrelated personal data in Patriviz.
 
 ## Observability Data
 
-Server-side observability is limited to structured operational logs and health
-checks. Error events use stable technical metadata such as event name, route,
-operation, error type, and a short hash of the error message. Logs must not
-include raw portfolio payloads, account labels, transaction descriptions,
-emails, names, imported CSV contents, OAuth tokens, session tokens, or exact
-financial values.
+Observability is limited to structured operational logs, health checks, and
+essential error monitoring. Error events use stable technical metadata such as
+event name, route, operation, error type, and a short hash of the error message.
+When Sentry is configured, application-side scrubbing removes user context,
+breadcrumbs, cookies, authorization headers, request bodies, query strings, and
+metadata fields that can contain personal or financial values before events are
+sent. Logs and error-monitoring events must not include raw portfolio payloads,
+account labels, transaction descriptions, emails, names, imported CSV contents,
+OAuth tokens, session tokens, or exact financial values.
 
 Health endpoints expose only service status:
 
@@ -55,9 +57,10 @@ counts, portfolio values, or database error details.
 
 ## Cookies, Analytics, And Session Replay
 
-Patriviz does not use analytics, advertising trackers, heatmaps, or session
-replay. Do not add those tools without a separate privacy review, cookie
-classification, consent assessment, and documentation update.
+Patriviz does not use analytics, advertising trackers, heatmaps, session replay,
+product journey tracking, or profiling. Do not add those tools without a
+separate privacy review, cookie classification, consent assessment, and
+documentation update.
 
 The only cookies or equivalent client-side mechanisms currently used are
 strictly necessary for the service: authentication, session security, abuse
@@ -70,10 +73,11 @@ to provide and secure the service, not for advertising, cross-site tracking, or
 audience measurement.
 
 Because current storage and observability are limited to necessary service
-operation and security diagnostics, the app does not require a cookie consent
-banner in its current configuration. These mechanisms are still documented in
-the public privacy policy. If future tooling stores non-essential cookies,
-records user behavior, measures audience, or shares data with analytics
+operation, security diagnostics, and privacy-scrubbed essential error
+monitoring, the app does not require a cookie consent banner in its current
+configuration. These mechanisms are still documented in the public privacy
+policy. If future tooling stores non-essential cookies, records user behavior,
+measures audience, enables Sentry Session Replay, or shares data with analytics
 processors, consent management may become required before activation.
 
 ## Retention And Access
@@ -95,9 +99,11 @@ and account identifiers when they are deliberately run against a selected test
 profile. Their output should be treated as operational data and redacted before
 being shared outside controlled operator environments.
 
-If a third-party logging or error-tracking provider is introduced later, review
-its data processing agreement, hosting region, retention settings, redaction
-features, and access controls before sending production data to it.
+Sentry may be used as an error-tracking provider only for essential service
+monitoring, security, and reliability. Review its data processing agreement,
+hosting region, retention settings, redaction features, and access controls
+before sending production data to it, and keep Session Replay, tracing,
+profiling, analytics-like tracking, and user profiling disabled.
 
 ## User Rights And Data Deletion
 

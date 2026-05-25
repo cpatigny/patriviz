@@ -16,7 +16,9 @@ describe('server env validation', () => {
         CRON_SECRET: '',
         DATABASE_URL:
           'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        NEXT_PUBLIC_SENTRY_DSN: '',
         REDIS_URL: '',
+        SENTRY_DSN: '',
       }),
     ).toEqual({
       ADMIN_EMAIL: undefined,
@@ -27,7 +29,9 @@ describe('server env validation', () => {
       CRON_SECRET: undefined,
       DATABASE_URL:
         'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+      NEXT_PUBLIC_SENTRY_DSN: undefined,
       REDIS_URL: undefined,
+      SENTRY_DSN: undefined,
     });
   });
 
@@ -39,7 +43,10 @@ describe('server env validation', () => {
         AUTH_SECRET: 'test-auth-secret',
         DATABASE_URL:
           'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        NEXT_PUBLIC_SENTRY_DSN:
+          'https://public-key@o123456.ingest.sentry.io/123456',
         REDIS_URL: 'redis://127.0.0.1:6379',
+        SENTRY_DSN: 'https://server-key@o123456.ingest.sentry.io/123456',
       }).REDIS_URL,
     ).toBe('redis://127.0.0.1:6379');
 
@@ -55,6 +62,39 @@ describe('server env validation', () => {
     ).toBe('rediss://cache.example.test:6379');
   });
 
+  it('accepts optional Sentry DSNs', () => {
+    expect(
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        NEXT_PUBLIC_SENTRY_DSN:
+          'https://public-key@o123456.ingest.sentry.io/123456',
+        SENTRY_DSN: 'https://server-key@o123456.ingest.sentry.io/123456',
+      }),
+    ).toMatchObject({
+      NEXT_PUBLIC_SENTRY_DSN:
+        'https://public-key@o123456.ingest.sentry.io/123456',
+      SENTRY_DSN: 'https://server-key@o123456.ingest.sentry.io/123456',
+    });
+  });
+
+  it('requires Redis in production', () => {
+    expect(() =>
+      parseServerEnv({
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        NODE_ENV: 'production',
+        REDIS_URL: '',
+      }),
+    ).toThrow('Invalid server environment configuration: REDIS_URL');
+  });
+
   it('reports invalid server env keys without leaking values', () => {
     expect(() =>
       parseServerEnv({
@@ -65,10 +105,12 @@ describe('server env validation', () => {
         AUTH_URL: 'not-a-url',
         CRON_SECRET: 'short',
         DATABASE_URL: 'postgresql://user:password@example.invalid/db',
+        NEXT_PUBLIC_SENTRY_DSN: 'not-a-url',
         REDIS_URL: 'https://cache.example.invalid',
+        SENTRY_DSN: 'not-a-url',
       }),
     ).toThrow(
-      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, REDIS_URL',
+      'Invalid server environment configuration: ADMIN_EMAIL, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN, REDIS_URL, SENTRY_DSN',
     );
   });
 });

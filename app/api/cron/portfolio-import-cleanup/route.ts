@@ -17,6 +17,11 @@ const PORTFOLIO_IMPORT_CLEANUP_BATCH_LIMIT = 500;
 /**
  * Handles the Vercel Cron trigger for portfolio CSV import retention.
  *
+ * Vercel Cron only invokes GET routes. This is an intentional exception to the
+ * app rule against state-changing GET handlers: the endpoint is not linked from
+ * the UI, requires the cron bearer secret, is rate limited, and runs a bounded
+ * idempotent cleanup.
+ *
  * @param request Incoming Vercel cron request.
  * @returns JSON cleanup summary, or 401/503 for rejected configuration.
  */
