@@ -139,28 +139,14 @@ export function AddPortfolioTransactionForm({
     },
   });
 
-  useEffect(() => {
-    if (state.status === 'success') {
-      return;
-    }
-
-    if (state.focusField === 'amount') {
-      amountInputRef.current?.focus();
-      return;
-    }
-
-    if (state.focusField === 'executedAt') {
-      dateButtonRef.current?.focus();
-      return;
-    }
-
-    focusPortfolioTransactionField(state.focusField, {
-      feeAmount: feeAmountInputRef,
-      positionId: positionInputRef,
-      quantity: quantityInputRef,
-      unitPrice: unitPriceInputRef,
-    });
-  }, [state.focusField, state.status]);
+  usePortfolioTransactionErrorFocus(state, {
+    amount: amountInputRef,
+    executedAt: dateButtonRef,
+    feeAmount: feeAmountInputRef,
+    positionId: positionInputRef,
+    quantity: quantityInputRef,
+    unitPrice: unitPriceInputRef,
+  });
 
   const alertId = `${formId}-portfolio-transaction-form-alert`;
   const linkedResourceCopy = getAccountDetailSubjectCopy(accountKind);
@@ -431,6 +417,53 @@ function PortfolioTransactionTradeFieldsSection({
       onUnitPriceChange={onUnitPriceChange}
     />
   );
+}
+
+function usePortfolioTransactionErrorFocus(
+  state: PortfolioTransactionFormState,
+  refs: {
+    amount: React.RefObject<HTMLInputElement | null>;
+    executedAt: React.RefObject<HTMLButtonElement | null>;
+    feeAmount: React.RefObject<HTMLInputElement | null>;
+    positionId: React.RefObject<HTMLInputElement | null>;
+    quantity: React.RefObject<HTMLInputElement | null>;
+    unitPrice: React.RefObject<HTMLInputElement | null>;
+  },
+) {
+  const { amount, executedAt, feeAmount, positionId, quantity, unitPrice } =
+    refs;
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      return;
+    }
+
+    if (state.focusField === 'amount') {
+      amount.current?.focus();
+      return;
+    }
+
+    if (state.focusField === 'executedAt') {
+      executedAt.current?.focus();
+      return;
+    }
+
+    focusPortfolioTransactionField(state.focusField, {
+      feeAmount,
+      positionId,
+      quantity,
+      unitPrice,
+    });
+  }, [
+    amount,
+    executedAt,
+    feeAmount,
+    positionId,
+    quantity,
+    state.focusField,
+    state.status,
+    unitPrice,
+  ]);
 }
 
 function usePortfolioTransactionFormValues(
