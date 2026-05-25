@@ -20,7 +20,6 @@ import type {
   PortfolioValuationSnapshotSummary,
   PortfolioValuationSource,
 } from '@/lib/types/portfolio';
-import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
 
 import { getPortfolioAccountBehavior } from './portfolio-account-behavior';
 import { calculatePortfolioPositionHoldings } from './portfolio-ledger';
@@ -30,6 +29,10 @@ import {
   moneyAmountToMinorUnits,
   sumMoneyAmounts as sumMoneyAmountsInternal,
 } from './money';
+import {
+  normalizeValuationDate,
+  normalizeValuationValue,
+} from './portfolio-valuation-normalization';
 
 export const CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS = {
   invalidPositionId: 'INVALID_POSITION_ID',
@@ -970,27 +973,6 @@ function isPositionHoldingTransaction(
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.buy ||
       transaction.kind === PORTFOLIO_TRANSACTION_KINDS.sell),
   );
-}
-
-/**
- * Parses a form date into the UTC day used by valuation snapshots.
- */
-function normalizeValuationDate(value?: string | null) {
-  return parseDateOnlyToUtcDate(value);
-}
-
-/**
- * Normalizes a positive user-entered money value to the database decimal
- * string format accepted by portfolio valuation persistence.
- */
-function normalizeValuationValue(value?: string | null) {
-  const normalizedValue = value?.trim().replace(',', '.') ?? '';
-
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalizedValue)) {
-    return null;
-  }
-
-  return Number(normalizedValue) > 0 ? normalizedValue : null;
 }
 
 /**
