@@ -5,16 +5,16 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 
 const authMock = jest.fn<
   () => Promise<{
-    user?: { email?: string | null; name?: string | null };
+    user?: { email?: string | null; id?: string | null; name?: string | null };
   } | null>
 >();
 const redirectMock = jest.fn<(href: string) => never>();
 const getPersistedUserRoleMock =
   jest.fn<
-    (email: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
+    (userId: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
   >();
 const getPersistedUserDisplayNameMock =
-  jest.fn<(email: string) => Promise<string | null>>();
+  jest.fn<(userId: string) => Promise<string | null>>();
 
 jest.mock('@/auth', () => ({
   auth: authMock,
@@ -51,7 +51,11 @@ describe('app shell runtime', () => {
 
   it('resolves the authenticated shell user with admin access', async () => {
     authMock.mockResolvedValue({
-      user: { email: 'admin@example.com', name: 'Admin Owner' },
+      user: {
+        email: 'admin@example.com',
+        id: 'admin-user',
+        name: 'Admin Owner',
+      },
     });
     getPersistedUserDisplayNameMock.mockResolvedValue('Patriviz Admin');
     getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.admin);
@@ -60,15 +64,18 @@ describe('app shell runtime', () => {
 
     await expect(getAuthenticatedAppUser()).resolves.toEqual({
       email: 'admin@example.com',
+      id: 'admin-user',
       isAdmin: true,
       name: 'Patriviz Admin',
       role: USER_ROLES.admin,
     });
+    expect(getPersistedUserDisplayNameMock).toHaveBeenCalledWith('admin-user');
+    expect(getPersistedUserRoleMock).toHaveBeenCalledWith('admin-user');
   });
 
   it('redirects non-admin users from admin-only shell surfaces', async () => {
     authMock.mockResolvedValue({
-      user: { email: 'owner@example.com', name: 'Owner' },
+      user: { email: 'owner@example.com', id: 'user-id', name: 'Owner' },
     });
     getPersistedUserDisplayNameMock.mockResolvedValue(null);
     getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.user);

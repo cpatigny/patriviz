@@ -5,26 +5,24 @@
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { prisma } from '@/lib/prisma';
-import { normalizeEmail } from '@/lib/auth/email';
-
 /**
- * Returns the stored role for a signed-in user email. Missing users fall back
+ * Returns the stored role for a signed-in user id. Missing users fall back
  * to USER so protected pages can render a conservative default.
  *
- * @param email Candidate authenticated email.
+ * @param userId Candidate persisted Auth.js user id.
  * @returns The persisted role or the conservative USER fallback.
  */
-export async function getPersistedUserRole(email?: string | null) {
-  const normalizedEmail = normalizeEmail(email);
+export async function getPersistedUserRole(userId?: string | null) {
+  const normalizedUserId = userId?.trim();
 
-  if (!normalizedEmail) {
+  if (!normalizedUserId) {
     return USER_ROLES.user;
   }
 
   const user = await prisma.user.findFirst({
     where: {
       deletedAt: null,
-      email: normalizedEmail,
+      id: normalizedUserId,
     },
     select: { role: true },
   });
@@ -33,22 +31,22 @@ export async function getPersistedUserRole(email?: string | null) {
 }
 
 /**
- * Returns the profile display name stored for a signed-in user email.
+ * Returns the profile display name stored for a signed-in user id.
  *
- * @param email Candidate authenticated email.
+ * @param userId Candidate persisted Auth.js user id.
  * @returns Persisted profile display name, or `null` when none is configured.
  */
-export async function getPersistedUserDisplayName(email?: string | null) {
-  const normalizedEmail = normalizeEmail(email);
+export async function getPersistedUserDisplayName(userId?: string | null) {
+  const normalizedUserId = userId?.trim();
 
-  if (!normalizedEmail) {
+  if (!normalizedUserId) {
     return null;
   }
 
   const user = await prisma.user.findFirst({
     where: {
       deletedAt: null,
-      email: normalizedEmail,
+      id: normalizedUserId,
       profile: {
         deletedAt: null,
       },

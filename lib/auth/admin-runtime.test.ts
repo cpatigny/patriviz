@@ -6,7 +6,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 const redirectMock = jest.fn<(href: string) => never>();
 const getPersistedUserRoleMock =
   jest.fn<
-    (email: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
+    (userId: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
   >();
 
 jest.mock('next/navigation', () => ({
@@ -28,7 +28,7 @@ describe('requireAdminAccess', () => {
 
     const { requireAdminAccess } = await import('./admin-runtime');
 
-    await expect(requireAdminAccess('admin@example.com')).resolves.toBe(
+    await expect(requireAdminAccess('admin-user')).resolves.toBe(
       USER_ROLES.admin,
     );
     expect(redirectMock).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ describe('requireAdminAccess', () => {
 
     const { requireAdminAccess } = await import('./admin-runtime');
 
-    await expect(requireAdminAccess('owner@example.com')).rejects.toThrow(
+    await expect(requireAdminAccess('regular-user')).rejects.toThrow(
       'REDIRECT',
     );
     expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.dashboard);

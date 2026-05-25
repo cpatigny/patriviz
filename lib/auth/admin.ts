@@ -7,7 +7,7 @@ import { USER_ROLES } from '@/lib/constants/auth';
 /**
  * Minimal role lookup contract used by the admin access helpers.
  */
-export type AdminRoleReader = (email?: string | null) => Promise<string>;
+export type AdminRoleReader = (userId?: string | null) => Promise<string>;
 
 /**
  * Returns whether a resolved role grants access to admin-only surfaces.
@@ -20,19 +20,20 @@ export function isAdminRole(role: string) {
 }
 
 /**
- * Resolves the persisted role for an email and returns whether that role should
+ * Resolves the persisted role for a user id and returns whether that role should
  * be treated as administrative.
  *
  * @param getRole Minimal role-reader contract used to decouple policy from
  * persistence.
- * @param email Optional email extracted from the current authenticated session.
+ * @param userId Optional persisted user id from the current authenticated
+ * session.
  * @returns The persisted role plus the derived admin-access flag.
  */
 export async function resolveAdminAccess(
   getRole: AdminRoleReader,
-  email?: string | null,
+  userId?: string | null,
 ) {
-  const role = await getRole(email);
+  const role = await getRole(userId);
 
   return {
     role,

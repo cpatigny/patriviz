@@ -2,33 +2,33 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import {
   type CurrentProfile,
-  type FindCurrentProfileByEmail,
+  type FindCurrentProfileByUserId,
   resolveCurrentProfile,
 } from './profile';
 
 describe('resolveCurrentProfile', () => {
-  it('returns null when the session email is missing', async () => {
-    const findCurrentProfileByEmail =
-      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
+  it('returns null when the session user id is missing', async () => {
+    const findCurrentProfileByUserId =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByUserId>;
 
     await expect(
-      resolveCurrentProfile(findCurrentProfileByEmail, null),
+      resolveCurrentProfile(findCurrentProfileByUserId, null),
     ).resolves.toBeNull();
-    expect(findCurrentProfileByEmail).not.toHaveBeenCalled();
+    expect(findCurrentProfileByUserId).not.toHaveBeenCalled();
   });
 
   it('returns null when the persisted user is missing', async () => {
-    const findCurrentProfileByEmail =
-      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
-    findCurrentProfileByEmail.mockResolvedValue(null);
+    const findCurrentProfileByUserId =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByUserId>;
+    findCurrentProfileByUserId.mockResolvedValue(null);
 
     await expect(
-      resolveCurrentProfile(findCurrentProfileByEmail, 'owner@example.com'),
+      resolveCurrentProfile(findCurrentProfileByUserId, 'user-id'),
     ).resolves.toBeNull();
-    expect(findCurrentProfileByEmail).toHaveBeenCalledWith('owner@example.com');
+    expect(findCurrentProfileByUserId).toHaveBeenCalledWith('user-id');
   });
 
-  it('returns the linked persisted profile for a valid email', async () => {
+  it('returns the linked persisted profile for a valid user id', async () => {
     const currentProfile: CurrentProfile = {
       email: 'owner@example.com',
       userId: 'user-id',
@@ -42,13 +42,13 @@ describe('resolveCurrentProfile', () => {
         taxMarginalIncomeRate: null,
       },
     };
-    const findCurrentProfileByEmail =
-      jest.fn() as jest.MockedFunction<FindCurrentProfileByEmail>;
-    findCurrentProfileByEmail.mockResolvedValue(currentProfile);
+    const findCurrentProfileByUserId =
+      jest.fn() as jest.MockedFunction<FindCurrentProfileByUserId>;
+    findCurrentProfileByUserId.mockResolvedValue(currentProfile);
 
     await expect(
-      resolveCurrentProfile(findCurrentProfileByEmail, ' Owner@Example.com '),
+      resolveCurrentProfile(findCurrentProfileByUserId, ' user-id '),
     ).resolves.toEqual(currentProfile);
-    expect(findCurrentProfileByEmail).toHaveBeenCalledWith('owner@example.com');
+    expect(findCurrentProfileByUserId).toHaveBeenCalledWith('user-id');
   });
 });

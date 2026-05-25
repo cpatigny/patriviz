@@ -4,19 +4,21 @@ import { render, screen } from '@testing-library/react';
 import { USER_ROLES } from '@/lib/constants/auth';
 
 const mockAuth =
-  jest.fn<() => Promise<{ user: { email: string; name: string } }>>();
+  jest.fn<
+    () => Promise<{ user: { email: string; id: string; name: string } }>
+  >();
 const mockGetPersistedUserDisplayName =
-  jest.fn<(email: string) => Promise<string | null>>();
-const mockGetPersistedUserRole = jest.fn<(email: string) => Promise<string>>();
+  jest.fn<(userId: string) => Promise<string | null>>();
+const mockGetPersistedUserRole = jest.fn<(userId: string) => Promise<string>>();
 
 jest.mock('@/auth', () => ({
   auth: () => mockAuth(),
 }));
 
 jest.mock('@/lib/auth/user-role', () => ({
-  getPersistedUserDisplayName: (email: string) =>
-    mockGetPersistedUserDisplayName(email),
-  getPersistedUserRole: (email: string) => mockGetPersistedUserRole(email),
+  getPersistedUserDisplayName: (userId: string) =>
+    mockGetPersistedUserDisplayName(userId),
+  getPersistedUserRole: (userId: string) => mockGetPersistedUserRole(userId),
 }));
 
 jest.mock('next/navigation', () => ({
@@ -34,6 +36,7 @@ describe('PublicHeaderServer', () => {
     mockAuth.mockResolvedValue({
       user: {
         email: 'user@example.com',
+        id: 'user-id',
         name: 'Clément',
       },
     });

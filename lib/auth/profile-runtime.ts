@@ -9,14 +9,16 @@ import { prisma } from '@/lib/prisma';
 import {
   type CurrentProfile,
   resolveCurrentProfile,
-  type FindCurrentProfileByEmail,
+  type FindCurrentProfileByUserId,
 } from './profile';
 
-const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
+const findCurrentProfileByUserId: FindCurrentProfileByUserId = async (
+  userId,
+) => {
   const user = await prisma.user.findFirst({
     where: {
       deletedAt: null,
-      email,
+      id: userId,
       profile: {
         deletedAt: null,
       },
@@ -75,7 +77,7 @@ const findCurrentProfileByEmail: FindCurrentProfileByEmail = async (email) => {
 export async function getCurrentProfile(): Promise<CurrentProfile | null> {
   const session = await auth();
 
-  return resolveCurrentProfile(findCurrentProfileByEmail, session?.user?.email);
+  return resolveCurrentProfile(findCurrentProfileByUserId, session?.user?.id);
 }
 
 /**

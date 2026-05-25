@@ -15,6 +15,7 @@ import { getPersistedUserDisplayName, getPersistedUserRole } from './user-role';
 
 export type AuthenticatedAppUser = {
   email: string;
+  id: string;
   isAdmin: boolean;
   name: string | null;
   role: UserRole;
@@ -28,24 +29,13 @@ export type AuthenticatedAppUser = {
  */
 export const getAuthenticatedAppUser = cache(async () => {
   const session = await auth();
-  const email = session?.user?.email?.trim();
-  const name = session?.user?.name ?? null;
+  const user = await resolveAuthenticatedAppUser(session?.user);
 
-  if (!email) {
+  if (!user) {
     redirect(APP_ROUTES.home);
   }
 
-  const [displayName, role] = await Promise.all([
-    getPersistedUserDisplayName(email),
-    getPersistedUserRole(email),
-  ]);
-
-  return {
-    email,
-    isAdmin: isAdminRole(role),
-    name: displayName ?? name,
-    role,
-  } satisfies AuthenticatedAppUser;
+  return user;
 });
 
 /**
@@ -56,25 +46,36 @@ export const getAuthenticatedAppUser = cache(async () => {
  */
 export const getOptionalAuthenticatedAppUser = cache(async () => {
   const session = await auth();
-  const email = session?.user?.email?.trim();
-  const name = session?.user?.name ?? null;
 
-  if (!email) {
+  return resolveAuthenticatedAppUser(session?.user);
+});
+
+async function resolveAuthenticatedAppUser(
+  sessionUser:
+    | { email?: string | null; id?: string | null; name?: string | null }
+    | undefined,
+): Promise<AuthenticatedAppUser | null> {
+  const email = sessionUser?.email?.trim();
+  const id = sessionUser?.id?.trim();
+  const name = sessionUser?.name ?? null;
+
+  if (!email || !id) {
     return null;
   }
 
   const [displayName, role] = await Promise.all([
-    getPersistedUserDisplayName(email),
-    getPersistedUserRole(email),
+    getPersistedUserDisplayName(id),
+    getPersistedUserRole(id),
   ]);
 
   return {
     email,
+    id,
     isAdmin: isAdminRole(role),
     name: displayName ?? name,
     role,
   } satisfies AuthenticatedAppUser;
-});
+}
 
 /**
  * Ensures the current authenticated user can access admin-only surfaces.

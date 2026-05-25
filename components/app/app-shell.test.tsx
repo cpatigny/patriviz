@@ -28,6 +28,7 @@ describe('AppShell', () => {
       <AppShell
         user={{
           email: 'user@example.com',
+          id: 'user-id',
           isAdmin: false,
           name: 'Clément',
           role: USER_ROLES.user,

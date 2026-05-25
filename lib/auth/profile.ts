@@ -3,7 +3,6 @@
  * authenticated email.
  */
 
-import { normalizeEmail } from '@/lib/auth/email';
 import type { ProfileSummary } from '@/lib/types/auth';
 
 export type { ProfileSummary } from '@/lib/types/auth';
@@ -14,8 +13,8 @@ export type CurrentProfile = {
   userId: string;
 };
 
-export type FindCurrentProfileByEmail = (
-  email: string,
+export type FindCurrentProfileByUserId = (
+  userId: string,
 ) => Promise<CurrentProfile | null>;
 
 /**
@@ -25,18 +24,18 @@ export type FindCurrentProfileByEmail = (
  *
  * @param findCurrentProfileByEmail Read contract used to resolve one stored
  * profile owner.
- * @param email Candidate authenticated email.
+ * @param userId Candidate persisted Auth.js user id from the current session.
  * @returns The persisted profile owner or `null` when it cannot be resolved.
  */
 export async function resolveCurrentProfile(
-  findCurrentProfileByEmail: FindCurrentProfileByEmail,
-  email?: string | null,
+  findCurrentProfileByUserId: FindCurrentProfileByUserId,
+  userId?: string | null,
 ): Promise<CurrentProfile | null> {
-  const normalizedEmail = normalizeEmail(email);
+  const normalizedUserId = userId?.trim();
 
-  if (!normalizedEmail) {
+  if (!normalizedUserId) {
     return null;
   }
 
-  return findCurrentProfileByEmail(normalizedEmail);
+  return findCurrentProfileByUserId(normalizedUserId);
 }

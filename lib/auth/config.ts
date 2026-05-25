@@ -12,6 +12,7 @@ import {
   type IsUserBannedByEmail,
   type UpdateUserRoleByEmail,
 } from '@/lib/auth/sign-in-policy';
+import type { Session, User } from 'next-auth';
 
 /**
  * Minimal function contracts the auth policy needs. Keeping these narrow makes
@@ -42,6 +43,13 @@ type AuthPolicyOptions = {
  */
 export function createAuthCallbacks(dependencies: AuthPolicyDependencies = {}) {
   return {
+    async session({ session, user }: { session: Session; user?: User | null }) {
+      if (session.user && user?.id) {
+        session.user.id = user.id;
+      }
+
+      return session;
+    },
     async signIn({ user }: { user: { email?: string | null } }) {
       return resolvePublicSignInResult(
         dependencies.isUserBannedByEmail,
