@@ -73,7 +73,7 @@ const privacySections = [
   {
     body: [
       'Les utilisateurs concernés peuvent demander l’accès, la rectification, la suppression, l’opposition, la limitation du traitement et la portabilité de leurs données lorsque ces droits sont applicables.',
-      'Les utilisateurs peuvent aussi demander l’export de leurs données depuis l’espace applicatif lorsque cette fonctionnalité est disponible.',
+      'Les utilisateurs peuvent télécharger l’export JSON de leurs données depuis les paramètres du compte. Un export administrateur existe aussi pour traiter les demandes de droits lorsque l’utilisateur ne peut pas accéder lui-même à son espace.',
       'Les demandes d’exercice de droits reçoivent une réponse dans un délai d’un mois à compter de leur réception, sauf prolongation permise par la réglementation applicable.',
     ],
     label: 'Recours',

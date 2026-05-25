@@ -109,9 +109,11 @@ profiling, analytics-like tracking, and user profiling disabled.
 
 ## User Rights And Data Deletion
 
-Before broader production use, define an operator workflow for:
+Before broader production use, keep the existing self-service settings export
+and admin privacy export covered by an operator workflow for:
 
-- exporting the data associated with one profile when legally required;
+- exporting the data associated with one profile when the self-service export
+  cannot be used or when a legal request must be handled by an operator;
 - deleting or anonymizing one profile and its dependent portfolio records;
 - documenting the date, request type, status, and response date of privacy
   requests without storing unnecessary personal details;
