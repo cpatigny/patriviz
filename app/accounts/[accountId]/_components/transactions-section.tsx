@@ -199,6 +199,23 @@ function TransactionsSectionView({
   const transactionsByMonth = groupTransactionsByMonth(
     displayState.transactions,
   );
+  const historyCreationActions = readOnly ? null : (
+    <TransactionCreationActions
+      accountId={accountId}
+      accountKind={accountKind}
+      onTransactionCreated={onTransactionCreated}
+      positions={positions}
+    />
+  );
+  const emptyStateCreationActions = readOnly ? null : (
+    <TransactionCreationActions
+      accountId={accountId}
+      accountKind={accountKind}
+      align="center"
+      onTransactionCreated={onTransactionCreated}
+      positions={positions}
+    />
+  );
   const visibleTransactionKindOptions =
     transactionKindOptions ??
     getTransactionKindFilterOptions(accountKind, transactions);
@@ -211,31 +228,7 @@ function TransactionsSectionView({
     <section className="space-y-4">
       {showsHistory ? (
         <>
-          {!readOnly ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <PortfolioImportDialog
-                accountId={accountId}
-                kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
-                triggerLabel="Importer des opérations"
-              />
-              <AddPortfolioTransactionDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onTransactionCreated={onTransactionCreated}
-                positions={positions}
-              />
-              <AddPortfolioArbitrageDialog
-                accountId={accountId}
-                accountKind={accountKind}
-                onTransactionsCreated={(createdTransactions) => {
-                  for (const transaction of createdTransactions) {
-                    onTransactionCreated?.(transaction);
-                  }
-                }}
-                positions={positions}
-              />
-            </div>
-          ) : null}
+          {historyCreationActions}
 
           <AccountHistoryFiltersBar
             filters={displayState.filters}
@@ -439,33 +432,7 @@ function TransactionsSectionView({
           label="Opérations"
           title="Aucune opération pour le moment"
           description={emptyDescription}
-          action={
-            readOnly ? null : (
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <PortfolioImportDialog
-                  accountId={accountId}
-                  kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
-                  triggerLabel="Importer des opérations"
-                />
-                <AddPortfolioTransactionDialog
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  onTransactionCreated={onTransactionCreated}
-                  positions={positions}
-                />
-                <AddPortfolioArbitrageDialog
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  onTransactionsCreated={(createdTransactions) => {
-                    for (const transaction of createdTransactions) {
-                      onTransactionCreated?.(transaction);
-                    }
-                  }}
-                  positions={positions}
-                />
-              </div>
-            )
-          }
+          action={emptyStateCreationActions}
         />
       )}
     </section>
@@ -521,6 +488,52 @@ function getTransactionsHistoryHandlers(input: {
     setCurrentPage: input.setCurrentPage,
     setFilters: input.setFilters,
   };
+}
+
+function TransactionCreationActions({
+  accountId,
+  accountKind,
+  align = 'end',
+  onTransactionCreated,
+  positions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  align?: 'center' | 'end';
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+}) {
+  return (
+    <div
+      className={`flex flex-wrap items-center gap-2 ${
+        align === 'center' ? 'justify-center' : 'justify-end'
+      }`}
+    >
+      <PortfolioImportDialog
+        accountId={accountId}
+        kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
+        triggerLabel="Importer des opérations"
+      />
+      <AddPortfolioTransactionDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        onTransactionCreated={onTransactionCreated}
+        positions={positions}
+      />
+      <AddPortfolioArbitrageDialog
+        accountId={accountId}
+        accountKind={accountKind}
+        onTransactionsCreated={(createdTransactions) => {
+          for (const transaction of createdTransactions) {
+            onTransactionCreated?.(transaction);
+          }
+        }}
+        positions={positions}
+      />
+    </div>
+  );
 }
 
 function getTransactionSearchText(
