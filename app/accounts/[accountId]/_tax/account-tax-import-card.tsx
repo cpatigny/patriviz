@@ -235,19 +235,68 @@ function TaxImportForm({
 
   return (
     <form action={formAction} className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-lg border border-border/70 bg-app-surface-raised/45 px-4 py-3 lg:col-span-2">
-        <p className="text-sm font-medium text-zinc-100">
-          À quoi sert cet import ?
-        </p>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Il complète l’historique fiscal utilisé pour les estimations :{' '}
-          {config.expectedData}. Ce n’est pas un import de valorisations ou
-          d’opérations de portefeuille. Les lignes sont d’abord préparées pour
-          revue : aucune donnée fiscale n’est appliquée tant que vous ne cliquez
-          pas sur Appliquer.
-        </p>
-      </div>
+      <TaxImportPurposePanel expectedData={config.expectedData} />
       <input type="hidden" name="accountId" value={accountId} />
+      <TaxImportFileFields
+        disabled={pending}
+        fileError={fileError}
+        fileName={fileName}
+        onFileChange={loadTaxCsvFile}
+        onFileNameChange={setFileName}
+      />
+      <TaxImportCsvTextField
+        config={config}
+        csvDataRowCount={csvDataRowCount}
+        csvSizeKilobytes={csvSizeKilobytes}
+        csvText={csvText}
+        disabled={pending}
+        onCsvTextChange={(nextText) => {
+          setFileError(null);
+          setCsvText(nextText);
+        }}
+      />
+      <TaxImportAlerts csvLimitError={csvLimitError} state={state} />
+      <TaxImportSubmitButton
+        csvLimitError={csvLimitError}
+        fileError={fileError}
+        pending={pending}
+      />
+    </form>
+  );
+}
+
+function TaxImportPurposePanel({ expectedData }: { expectedData: string }) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-app-surface-raised/45 px-4 py-3 lg:col-span-2">
+      <p className="text-sm font-medium text-zinc-100">
+        À quoi sert cet import ?
+      </p>
+      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+        Il complète l’historique fiscal utilisé pour les estimations :{' '}
+        {expectedData}. Ce n’est pas un import de valorisations ou d’opérations
+        de portefeuille. Les lignes sont d’abord préparées pour revue : aucune
+        donnée fiscale n’est appliquée tant que vous ne cliquez pas sur
+        Appliquer.
+      </p>
+    </div>
+  );
+}
+
+function TaxImportFileFields({
+  disabled,
+  fileError,
+  fileName,
+  onFileChange,
+  onFileNameChange,
+}: {
+  disabled: boolean;
+  fileError: string | null;
+  fileName: string;
+  onFileChange: (file: File | null) => void | Promise<void>;
+  onFileNameChange: (value: string) => void;
+}) {
+  return (
+    <>
       <div className="space-y-2">
         <FormFieldLabel htmlFor="tax-import-csv-file" optional>
           Fichier CSV
@@ -255,9 +304,9 @@ function TaxImportForm({
         <FileInput
           id="tax-import-csv-file"
           accept=".csv,text/csv"
-          disabled={pending}
+          disabled={disabled}
           fileName={fileName}
-          onFileChange={loadTaxCsvFile}
+          onFileChange={onFileChange}
         />
         <p className="text-xs leading-5 text-muted-foreground">
           Le fichier remplit automatiquement le contenu CSV. Vous pouvez le
@@ -267,6 +316,7 @@ function TaxImportForm({
           <p className="text-xs leading-5 text-destructive">{fileError}</p>
         ) : null}
       </div>
+
       <div className="space-y-2">
         <FormFieldLabel htmlFor="tax-import-file-name" optional>
           Nom du fichier
@@ -275,50 +325,79 @@ function TaxImportForm({
           id="tax-import-file-name"
           name="fileName"
           value={fileName}
-          onChange={(event) => setFileName(event.target.value)}
+          onChange={(event) => onFileNameChange(event.target.value)}
           placeholder="Ex. export-fiscal.csv"
-          disabled={pending}
+          disabled={disabled}
         />
       </div>
-      <div className="space-y-2 lg:col-span-2">
-        <FormFieldLabel htmlFor="tax-import-csv" required>
-          {config.csvLabel}
-        </FormFieldLabel>
-        <Textarea
-          id="tax-import-csv"
-          name="csvText"
-          value={csvText}
-          onChange={(event) => {
-            setFileError(null);
-            setCsvText(event.target.value);
-          }}
-          placeholder={config.placeholder}
-          disabled={pending}
-          maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
-          aria-describedby="tax-import-csv-limit"
-          className="min-h-36 font-mono text-xs"
-        />
-        <p
-          id="tax-import-csv-limit"
-          className="text-xs leading-5 text-muted-foreground"
-        >
-          {PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
-          {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
-          {csvSizeKilobytes > 1 ? 's' : ''}.
+    </>
+  );
+}
+
+function TaxImportCsvTextField({
+  config,
+  csvDataRowCount,
+  csvSizeKilobytes,
+  csvText,
+  disabled,
+  onCsvTextChange,
+}: {
+  config: TaxImportConfig;
+  csvDataRowCount: number;
+  csvSizeKilobytes: number;
+  csvText: string;
+  disabled: boolean;
+  onCsvTextChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2 lg:col-span-2">
+      <FormFieldLabel htmlFor="tax-import-csv" required>
+        {config.csvLabel}
+      </FormFieldLabel>
+      <Textarea
+        id="tax-import-csv"
+        name="csvText"
+        value={csvText}
+        onChange={(event) => onCsvTextChange(event.target.value)}
+        placeholder={config.placeholder}
+        disabled={disabled}
+        maxLength={PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES}
+        aria-describedby="tax-import-csv-limit"
+        className="min-h-36 font-mono text-xs"
+      />
+      <p
+        id="tax-import-csv-limit"
+        className="text-xs leading-5 text-muted-foreground"
+      >
+        {PORTFOLIO_TAX_IMPORT_LIMIT_HELP_TEXT} {csvDataRowCount} ligne
+        {csvDataRowCount > 1 ? 's' : ''}, {csvSizeKilobytes} Ko saisi
+        {csvSizeKilobytes > 1 ? 's' : ''}.
+      </p>
+      <details className="group rounded-lg border border-border/70 bg-app-surface-raised/35 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Format attendu et exemple
+        </summary>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+          Séparateur virgule ou point-virgule accepté. Les dates peuvent être au
+          format ISO ou français.
         </p>
-        <details className="group rounded-lg border border-border/70 bg-app-surface-raised/35 px-3 py-2">
-          <summary className="cursor-pointer text-sm font-medium text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Format attendu et exemple
-          </summary>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            Séparateur virgule ou point-virgule accepté. Les dates peuvent être
-            au format ISO ou français.
-          </p>
-          <pre className="mt-3 overflow-x-auto rounded-md bg-background/80 p-3 font-mono text-xs leading-5 text-zinc-200">
-            {config.exampleCsv}
-          </pre>
-        </details>
-      </div>
+        <pre className="mt-3 overflow-x-auto rounded-md bg-background/80 p-3 font-mono text-xs leading-5 text-zinc-200">
+          {config.exampleCsv}
+        </pre>
+      </details>
+    </div>
+  );
+}
+
+function TaxImportAlerts({
+  csvLimitError,
+  state,
+}: {
+  csvLimitError: string | null;
+  state: PortfolioTaxImportFormState;
+}) {
+  return (
+    <>
       {csvLimitError ? (
         <StatusAlert
           variant="error"
@@ -333,23 +412,36 @@ function TaxImportForm({
           className="lg:col-span-2"
         />
       ) : null}
-      <div className="flex items-end lg:col-span-2">
-        <ActionButton
-          type="submit"
-          variant="primary"
-          disabled={pending || Boolean(csvLimitError || fileError)}
-          iconStart={
-            pending ? (
-              <LoadingSpinner />
-            ) : (
-              <FileUp aria-hidden="true" className="h-4 w-4" />
-            )
-          }
-        >
-          Préparer l’import
-        </ActionButton>
-      </div>
-    </form>
+    </>
+  );
+}
+
+function TaxImportSubmitButton({
+  csvLimitError,
+  fileError,
+  pending,
+}: {
+  csvLimitError: string | null;
+  fileError: string | null;
+  pending: boolean;
+}) {
+  return (
+    <div className="flex items-end lg:col-span-2">
+      <ActionButton
+        type="submit"
+        variant="primary"
+        disabled={pending || Boolean(csvLimitError || fileError)}
+        iconStart={
+          pending ? (
+            <LoadingSpinner />
+          ) : (
+            <FileUp aria-hidden="true" className="h-4 w-4" />
+          )
+        }
+      >
+        Préparer l’import
+      </ActionButton>
+    </div>
   );
 }
 
