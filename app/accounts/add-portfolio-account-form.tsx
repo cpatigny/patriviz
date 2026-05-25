@@ -292,141 +292,269 @@ function PortfolioAccountFormView({
         <input type="hidden" name="accountId" value={accountId} />
       ) : null}
 
-      {state.status === 'error' && state.message ? (
-        <StatusAlert
-          id={nameAlertId}
-          className="rounded-xl !px-4 !py-4"
-          variant="error"
-          description={state.message}
-        />
+      <PortfolioAccountFormErrorAlert alertId={nameAlertId} state={state} />
+
+      <PortfolioAccountNameField
+        describedBy={nameDescribedBy}
+        disabled={pending}
+        helpId={nameHelpId}
+        inputRef={nameInputRef}
+        invalid={Boolean(state.nameError)}
+        value={name}
+        onValueChange={setName}
+      />
+
+      <PortfolioAccountKindField
+        disabled={pending}
+        kindLocked={kindLocked}
+        value={kind}
+        onValueChange={setKind}
+      />
+
+      <PortfolioAccountOpeningDateField
+        buttonRef={openedAtButtonRef}
+        disabled={pending}
+        invalid={Boolean(state.openedAtError)}
+        value={openedAt}
+        onValueChange={setOpenedAt}
+      />
+
+      <PortfolioAccountInstitutionField
+        disabled={pending}
+        value={institution}
+        onValueChange={setInstitution}
+      />
+
+      <PortfolioAccountFormActions
+        onCancel={onCancel}
+        pending={pending}
+        pendingLabel={pendingLabel}
+        submitLabel={submitLabel}
+      />
+    </form>
+  );
+}
+
+function PortfolioAccountFormErrorAlert({
+  alertId,
+  state,
+}: {
+  alertId: string;
+  state: PortfolioAccountFormState;
+}) {
+  if (state.status !== 'error' || !state.message) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      id={alertId}
+      className="rounded-xl !px-4 !py-4"
+      variant="error"
+      description={state.message}
+    />
+  );
+}
+
+function PortfolioAccountNameField({
+  describedBy,
+  disabled,
+  helpId,
+  inputRef,
+  invalid,
+  value,
+  onValueChange,
+}: {
+  describedBy: string;
+  disabled: boolean;
+  helpId: string;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  invalid: boolean;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor="portfolio-account-name" required>
+        Nom du compte
+      </FormFieldLabel>
+      <Input
+        ref={inputRef}
+        id="portfolio-account-name"
+        name="name"
+        autoFocus
+        placeholder="PEA principal"
+        maxLength={MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH}
+        required
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        aria-describedby={describedBy}
+        aria-invalid={invalid ? 'true' : undefined}
+        disabled={disabled}
+      />
+      <p id={helpId} className="text-sm leading-6 text-muted-foreground">
+        Donnez un nom lisible pour distinguer ce compte dans votre patrimoine.
+      </p>
+    </div>
+  );
+}
+
+function PortfolioAccountKindField({
+  disabled,
+  kindLocked,
+  value,
+  onValueChange,
+}: {
+  disabled: boolean;
+  kindLocked: boolean;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel required>Type de compte</FormFieldLabel>
+      <input type="hidden" name="kind" value={value} />
+      <Select
+        value={value}
+        onValueChange={(nextValue) =>
+          onValueChange(nextValue ?? PORTFOLIO_ACCOUNT_KINDS.pea)
+        }
+      >
+        <SelectTrigger
+          aria-label="Type de compte"
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          size="lg"
+          disabled={disabled || kindLocked}
+        >
+          <SelectValue placeholder="Sélectionnez un type">
+            {PORTFOLIO_ACCOUNT_KIND_LABELS[
+              value as keyof typeof PORTFOLIO_ACCOUNT_KIND_LABELS
+            ] ?? 'Sélectionnez un type'}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          {portfolioAccountKindOptions.map((option) => (
+            <SelectItem key={option} value={option} size="lg">
+              {PORTFOLIO_ACCOUNT_KIND_LABELS[option]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-sm leading-6 text-muted-foreground">
+        {kindLocked
+          ? 'Type verrouillé après ajout de positions, opérations ou valorisations.'
+          : 'Choisissez l’enveloppe qui correspond au fonctionnement réel de ce compte.'}
+      </p>
+    </div>
+  );
+}
+
+function PortfolioAccountOpeningDateField({
+  buttonRef,
+  disabled,
+  invalid,
+  value,
+  onValueChange,
+}: {
+  buttonRef: React.RefObject<HTMLButtonElement | null>;
+  disabled: boolean;
+  invalid: boolean;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <PortfolioDateField
+        ariaLabel="Date d'ouverture"
+        buttonRef={buttonRef}
+        disabled={disabled}
+        hiddenInputName="openedAt"
+        invalid={invalid}
+        label="Date d'ouverture"
+        placeholder="Sélectionnez une date"
+        startYearOffset={80}
+        value={value}
+        onChange={onValueChange}
+      />
+      <p className="text-sm leading-6 text-muted-foreground">
+        Utile pour les règles fiscales propres au PEA, à l’assurance-vie et aux
+        enveloppes soumises à une durée de détention.
+      </p>
+    </div>
+  );
+}
+
+function PortfolioAccountInstitutionField({
+  disabled,
+  value,
+  onValueChange,
+}: {
+  disabled: boolean;
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel htmlFor="portfolio-account-institution" optional>
+        Établissement
+      </FormFieldLabel>
+      <Input
+        id="portfolio-account-institution"
+        name="institution"
+        placeholder="Boursobank, Spirica, Ledger..."
+        maxLength={MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        disabled={disabled}
+      />
+      <p className="text-sm leading-6 text-muted-foreground">
+        Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
+      </p>
+    </div>
+  );
+}
+
+function PortfolioAccountFormActions({
+  onCancel,
+  pending,
+  pendingLabel,
+  submitLabel,
+}: {
+  onCancel?: (() => void) | undefined;
+  pending: boolean;
+  pendingLabel: string;
+  submitLabel: string;
+}) {
+  return (
+    <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+      {onCancel ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
+          onClick={onCancel}
+          disabled={pending}
+        >
+          Annuler
+        </Button>
       ) : null}
 
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-account-name" required>
-          Nom du compte
-        </FormFieldLabel>
-        <Input
-          ref={nameInputRef}
-          id="portfolio-account-name"
-          name="name"
-          autoFocus
-          placeholder="PEA principal"
-          maxLength={MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH}
-          required
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-describedby={nameDescribedBy}
-          aria-invalid={state.nameError ? 'true' : undefined}
-          disabled={pending}
-        />
-        <p id={nameHelpId} className="text-sm leading-6 text-muted-foreground">
-          Donnez un nom lisible pour distinguer ce compte dans votre patrimoine.
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel required>Type de compte</FormFieldLabel>
-        <input type="hidden" name="kind" value={kind} />
-        <Select
-          value={kind}
-          onValueChange={(value) =>
-            setKind(value ?? PORTFOLIO_ACCOUNT_KINDS.pea)
-          }
-        >
-          <SelectTrigger
-            aria-label="Type de compte"
-            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
-            size="lg"
-            disabled={pending || kindLocked}
-          >
-            <SelectValue placeholder="Sélectionnez un type">
-              {PORTFOLIO_ACCOUNT_KIND_LABELS[
-                kind as keyof typeof PORTFOLIO_ACCOUNT_KIND_LABELS
-              ] ?? 'Sélectionnez un type'}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-border bg-card text-white">
-            {portfolioAccountKindOptions.map((option) => (
-              <SelectItem key={option} value={option} size="lg">
-                {PORTFOLIO_ACCOUNT_KIND_LABELS[option]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-sm leading-6 text-muted-foreground">
-          {kindLocked
-            ? 'Type verrouillé après ajout de positions, opérations ou valorisations.'
-            : 'Choisissez l’enveloppe qui correspond au fonctionnement réel de ce compte.'}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <PortfolioDateField
-          ariaLabel="Date d'ouverture"
-          buttonRef={openedAtButtonRef}
-          disabled={pending}
-          hiddenInputName="openedAt"
-          invalid={Boolean(state.openedAtError)}
-          label="Date d'ouverture"
-          placeholder="Sélectionnez une date"
-          startYearOffset={80}
-          value={openedAt}
-          onChange={setOpenedAt}
-        />
-        <p className="text-sm leading-6 text-muted-foreground">
-          Utile pour les règles fiscales propres au PEA, à l’assurance-vie et
-          aux enveloppes soumises à une durée de détention.
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <FormFieldLabel htmlFor="portfolio-account-institution" optional>
-          Établissement
-        </FormFieldLabel>
-        <Input
-          id="portfolio-account-institution"
-          name="institution"
-          placeholder="Boursobank, Spirica, Ledger..."
-          maxLength={MAX_PORTFOLIO_ACCOUNT_INSTITUTION_LENGTH}
-          value={institution}
-          onChange={(event) => setInstitution(event.target.value)}
-          disabled={pending}
-        />
-        <p className="text-sm leading-6 text-muted-foreground">
-          Optionnel pour mémoriser la banque, l’assureur ou la plateforme.
-        </p>
-      </div>
-
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-        {onCancel ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="h-11 rounded-xl border-border bg-transparent px-4 text-zinc-200 hover:border-app-border-hover hover:bg-muted hover:text-white"
-            onClick={onCancel}
-            disabled={pending}
-          >
-            Annuler
-          </Button>
-        ) : null}
-
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          className="h-11 rounded-xl border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]"
-        >
-          {pending ? (
-            <>
-              <LoadingSpinner className="text-current" />
-              <span>{pendingLabel}</span>
-            </>
-          ) : (
-            submitLabel
-          )}
-        </Button>
-      </div>
-    </form>
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending}
+        className="h-11 rounded-xl border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]"
+      >
+        {pending ? (
+          <>
+            <LoadingSpinner className="text-current" />
+            <span>{pendingLabel}</span>
+          </>
+        ) : (
+          submitLabel
+        )}
+      </Button>
+    </div>
   );
 }
