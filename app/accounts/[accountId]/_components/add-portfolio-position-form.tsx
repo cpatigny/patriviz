@@ -345,156 +345,67 @@ function PortfolioPositionFormView({
   const portfolioPositionTypeOptions =
     getPortfolioAccountAllowedPositionAssetTypes(accountKind);
   const copy = getPortfolioPositionFormCopy(accountKind);
-  const labelFieldId = `${formId}-portfolio-position-label`;
-  const symbolFieldId = `${formId}-portfolio-position-symbol`;
-  const isinFieldId = `${formId}-portfolio-position-isin`;
   const metadataFieldDefinitions =
     getPortfolioPositionMetadataFieldDefinitions(assetType);
 
   return (
     <form action={formAction} className="space-y-4">
-      <input type="hidden" name="accountId" value={accountId} />
-      {positionId ? (
-        <input type="hidden" name="positionId" value={positionId} />
-      ) : null}
+      <PositionFormHiddenInputs accountId={accountId} positionId={positionId} />
+      <PositionFormErrorAlert alertId={alertId} state={state} />
 
-      {state.status === 'error' && state.message ? (
-        <StatusAlert
-          id={alertId}
-          className="rounded-xl !px-4 !py-4"
-          variant="error"
-          description={state.message}
-        />
-      ) : null}
+      <PositionIdentificationSection
+        alertId={alertId}
+        assetType={assetType}
+        copy={copy}
+        disabled={pending}
+        formId={formId}
+        isin={isin}
+        isinInputRef={isinInputRef}
+        label={label}
+        labelInputRef={labelInputRef}
+        state={state}
+        symbol={symbol}
+        setIsin={setIsin}
+        setLabel={setLabel}
+        setSymbol={setSymbol}
+      />
 
-      <PositionFormSection
-        title="Identification"
-        description={copy.identificationDescription}
-      >
-        <AccountFormField id={labelFieldId} label={copy.labelField} required>
-          <Input
-            ref={labelInputRef}
-            id={labelFieldId}
-            name="label"
-            autoFocus
-            placeholder={copy.labelPlaceholder}
-            maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
-            required
-            value={label}
-            onChange={(event) => setLabel(event.target.value)}
-            aria-describedby={state.message ? alertId : undefined}
-            aria-invalid={state.labelError ? 'true' : undefined}
-            disabled={pending}
-          />
-        </AccountFormField>
+      <PositionTrackingSection
+        assetType={assetType}
+        assetTypeHelp={selectedAssetTypeHelp}
+        assetTypeLocked={assetTypeLocked}
+        copy={copy}
+        disabled={pending}
+        options={portfolioPositionTypeOptions}
+        setAssetType={setAssetType}
+      />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <AccountFormField id={symbolFieldId} label="Symbole" optional>
-            <Input
-              id={symbolFieldId}
-              name="symbol"
-              placeholder={getPortfolioPositionSymbolPlaceholder(assetType)}
-              maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
-              value={symbol}
-              onChange={(event) => setSymbol(event.target.value)}
-              disabled={pending}
-            />
-          </AccountFormField>
-
-          <AccountFormField id={isinFieldId} label="ISIN" optional>
-            <Input
-              ref={isinInputRef}
-              id={isinFieldId}
-              name="isin"
-              placeholder={getPortfolioPositionIsinPlaceholder(assetType)}
-              maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
-              value={isin}
-              onChange={(event) => setIsin(event.target.value.toUpperCase())}
-              aria-describedby={state.message ? alertId : undefined}
-              disabled={pending}
-            />
-          </AccountFormField>
-        </div>
-      </PositionFormSection>
-
-      <PositionFormSection title="Suivi" description={copy.trackingDescription}>
-        <div className="space-y-2">
-          <FormFieldLabel required>{copy.typeField}</FormFieldLabel>
-          <input type="hidden" name="assetType" value={assetType} />
-          <Select
-            value={assetType}
-            onValueChange={(value) =>
-              setAssetType(
-                value ??
-                  defaultPortfolioPositionTypeOption(
-                    portfolioPositionTypeOptions,
-                  ),
-              )
-            }
-          >
-            <SelectTrigger
-              aria-label={copy.typeField}
-              className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
-              size="lg"
-              disabled={pending || assetTypeLocked}
-            >
-              <SelectValue placeholder="Sélectionnez un type">
-                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
-                  assetType as keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS
-                ] ?? 'Sélectionnez un type'}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border-border bg-card text-white">
-              {portfolioPositionTypeOptions.map((option) => (
-                <SelectItem key={option} value={option} size="lg">
-                  {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[option]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className="text-sm leading-5 text-muted-foreground">
-            {assetTypeLocked
-              ? 'Type verrouillé après ajout d’un historique pour préserver la cohérence des opérations et valorisations.'
-              : selectedAssetTypeHelp}
-          </p>
-        </div>
-      </PositionFormSection>
-
-      {metadataFieldDefinitions.length > 0 ? (
-        <PositionFormSection
-          title="Spécificités"
-          description={getPortfolioPositionSpecificSectionDescription(
-            assetType,
-          )}
-        >
-          <PositionTypeSpecificFields
-            assetType={assetType}
-            bondCouponRate={bondCouponRate}
-            bondIssuer={bondIssuer}
-            bondMaturityDate={bondMaturityDate}
-            bondNominalValue={bondNominalValue}
-            cryptoCustody={cryptoCustody}
-            cryptoNetwork={cryptoNetwork}
-            disabled={pending}
-            fieldDefinitions={metadataFieldDefinitions}
-            formId={formId}
-            fundProvider={fundProvider}
-            fundShareClass={fundShareClass}
-            scpiSharePrice={scpiSharePrice}
-            scpiWithdrawalPrice={scpiWithdrawalPrice}
-            setBondCouponRate={setBondCouponRate}
-            setBondIssuer={setBondIssuer}
-            setBondMaturityDate={setBondMaturityDate}
-            setBondNominalValue={setBondNominalValue}
-            setCryptoCustody={setCryptoCustody}
-            setCryptoNetwork={setCryptoNetwork}
-            setFundProvider={setFundProvider}
-            setFundShareClass={setFundShareClass}
-            setScpiSharePrice={setScpiSharePrice}
-            setScpiWithdrawalPrice={setScpiWithdrawalPrice}
-          />
-        </PositionFormSection>
-      ) : null}
+      <PositionMetadataSection
+        assetType={assetType}
+        bondCouponRate={bondCouponRate}
+        bondIssuer={bondIssuer}
+        bondMaturityDate={bondMaturityDate}
+        bondNominalValue={bondNominalValue}
+        cryptoCustody={cryptoCustody}
+        cryptoNetwork={cryptoNetwork}
+        disabled={pending}
+        fieldDefinitions={metadataFieldDefinitions}
+        formId={formId}
+        fundProvider={fundProvider}
+        fundShareClass={fundShareClass}
+        scpiSharePrice={scpiSharePrice}
+        scpiWithdrawalPrice={scpiWithdrawalPrice}
+        setBondCouponRate={setBondCouponRate}
+        setBondIssuer={setBondIssuer}
+        setBondMaturityDate={setBondMaturityDate}
+        setBondNominalValue={setBondNominalValue}
+        setCryptoCustody={setCryptoCustody}
+        setCryptoNetwork={setCryptoNetwork}
+        setFundProvider={setFundProvider}
+        setFundShareClass={setFundShareClass}
+        setScpiSharePrice={setScpiSharePrice}
+        setScpiWithdrawalPrice={setScpiWithdrawalPrice}
+      />
 
       <AccountDialogFormActions
         onCancel={onCancel}
@@ -510,6 +421,219 @@ function defaultPortfolioPositionTypeOption(
   options: readonly string[],
 ): string {
   return options[0] ?? '';
+}
+
+type PortfolioPositionFormCopy = ReturnType<
+  typeof getPortfolioPositionFormCopy
+>;
+type PortfolioPositionAssetTypeOption =
+  keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS;
+
+function PositionFormHiddenInputs({
+  accountId,
+  positionId,
+}: {
+  accountId: string;
+  positionId?: string | undefined;
+}) {
+  return (
+    <>
+      <input type="hidden" name="accountId" value={accountId} />
+      {positionId ? (
+        <input type="hidden" name="positionId" value={positionId} />
+      ) : null}
+    </>
+  );
+}
+
+function PositionFormErrorAlert({
+  alertId,
+  state,
+}: {
+  alertId: string;
+  state: PortfolioPositionFormState;
+}) {
+  if (state.status !== 'error' || !state.message) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      id={alertId}
+      className="rounded-xl !px-4 !py-4"
+      variant="error"
+      description={state.message}
+    />
+  );
+}
+
+function PositionIdentificationSection({
+  alertId,
+  assetType,
+  copy,
+  disabled,
+  formId,
+  isin,
+  isinInputRef,
+  label,
+  labelInputRef,
+  state,
+  symbol,
+  setIsin,
+  setLabel,
+  setSymbol,
+}: {
+  alertId: string;
+  assetType: string;
+  copy: PortfolioPositionFormCopy;
+  disabled: boolean;
+  formId: string;
+  isin: string;
+  isinInputRef: React.RefObject<HTMLInputElement | null>;
+  label: string;
+  labelInputRef: React.RefObject<HTMLInputElement | null>;
+  state: PortfolioPositionFormState;
+  symbol: string;
+  setIsin: React.Dispatch<React.SetStateAction<string>>;
+  setLabel: React.Dispatch<React.SetStateAction<string>>;
+  setSymbol: React.Dispatch<React.SetStateAction<string>>;
+}) {
+  const labelFieldId = `${formId}-portfolio-position-label`;
+  const symbolFieldId = `${formId}-portfolio-position-symbol`;
+  const isinFieldId = `${formId}-portfolio-position-isin`;
+
+  return (
+    <PositionFormSection
+      title="Identification"
+      description={copy.identificationDescription}
+    >
+      <AccountFormField id={labelFieldId} label={copy.labelField} required>
+        <Input
+          ref={labelInputRef}
+          id={labelFieldId}
+          name="label"
+          autoFocus
+          placeholder={copy.labelPlaceholder}
+          maxLength={MAX_PORTFOLIO_POSITION_LABEL_LENGTH}
+          required
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
+          aria-describedby={state.message ? alertId : undefined}
+          aria-invalid={state.labelError ? 'true' : undefined}
+          disabled={disabled}
+        />
+      </AccountFormField>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AccountFormField id={symbolFieldId} label="Symbole" optional>
+          <Input
+            id={symbolFieldId}
+            name="symbol"
+            placeholder={getPortfolioPositionSymbolPlaceholder(assetType)}
+            maxLength={MAX_PORTFOLIO_POSITION_SYMBOL_LENGTH}
+            value={symbol}
+            onChange={(event) => setSymbol(event.target.value)}
+            disabled={disabled}
+          />
+        </AccountFormField>
+
+        <AccountFormField id={isinFieldId} label="ISIN" optional>
+          <Input
+            ref={isinInputRef}
+            id={isinFieldId}
+            name="isin"
+            placeholder={getPortfolioPositionIsinPlaceholder(assetType)}
+            maxLength={PORTFOLIO_POSITION_ISIN_LENGTH}
+            value={isin}
+            onChange={(event) => setIsin(event.target.value.toUpperCase())}
+            aria-describedby={state.message ? alertId : undefined}
+            disabled={disabled}
+          />
+        </AccountFormField>
+      </div>
+    </PositionFormSection>
+  );
+}
+
+function PositionTrackingSection({
+  assetType,
+  assetTypeHelp,
+  assetTypeLocked,
+  copy,
+  disabled,
+  options,
+  setAssetType,
+}: {
+  assetType: string;
+  assetTypeHelp: string;
+  assetTypeLocked: boolean;
+  copy: PortfolioPositionFormCopy;
+  disabled: boolean;
+  options: readonly PortfolioPositionAssetTypeOption[];
+  setAssetType: React.Dispatch<React.SetStateAction<string>>;
+}) {
+  return (
+    <PositionFormSection title="Suivi" description={copy.trackingDescription}>
+      <div className="space-y-2">
+        <FormFieldLabel required>{copy.typeField}</FormFieldLabel>
+        <input type="hidden" name="assetType" value={assetType} />
+        <Select
+          value={assetType}
+          onValueChange={(value) =>
+            setAssetType(value ?? defaultPortfolioPositionTypeOption(options))
+          }
+        >
+          <SelectTrigger
+            aria-label={copy.typeField}
+            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+            size="lg"
+            disabled={disabled || assetTypeLocked}
+          >
+            <SelectValue placeholder="Sélectionnez un type">
+              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[
+                assetType as keyof typeof PORTFOLIO_POSITION_ASSET_TYPE_LABELS
+              ] ?? 'Sélectionnez un type'}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl border-border bg-card text-white">
+            {options.map((option) => (
+              <SelectItem key={option} value={option} size="lg">
+                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[option]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-sm leading-5 text-muted-foreground">
+          {assetTypeLocked
+            ? 'Type verrouillé après ajout d’un historique pour préserver la cohérence des opérations et valorisations.'
+            : assetTypeHelp}
+        </p>
+      </div>
+    </PositionFormSection>
+  );
+}
+
+function PositionMetadataSection({
+  assetType,
+  fieldDefinitions,
+  ...fieldProps
+}: Parameters<typeof PositionTypeSpecificFields>[0]) {
+  if (fieldDefinitions.length === 0) {
+    return null;
+  }
+
+  return (
+    <PositionFormSection
+      title="Spécificités"
+      description={getPortfolioPositionSpecificSectionDescription(assetType)}
+    >
+      <PositionTypeSpecificFields
+        assetType={assetType}
+        fieldDefinitions={fieldDefinitions}
+        {...fieldProps}
+      />
+    </PositionFormSection>
+  );
 }
 
 function PositionTypeSpecificFields({
