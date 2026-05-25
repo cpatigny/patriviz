@@ -4,7 +4,7 @@
  * @fileoverview Position-level valuation chart for the account Positions tab.
  */
 
-import { useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useMemo, useState } from 'react';
 import {
   Line,
   type TooltipContentProps,
@@ -73,6 +73,7 @@ type PositionValuationSeries = {
 type PositionValuationSeriesValue = PositionValuationSeries & {
   value: number | null;
 };
+type AccountDetailSubjectCopy = ReturnType<typeof getAccountDetailSubjectCopy>;
 
 /**
  * Renders tracked positions as separate valuation lines.
@@ -168,95 +169,35 @@ export function AccountPositionValuationChart({
 
   return (
     <Card className="px-5 py-5 sm:px-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <CardLabel size="md">
-            Valorisation par {subjectCopy.singular}
-          </CardLabel>
-          <CardTitle size="xl">
-            {formatFollowedSubjectsTitle(subjectCopy)}
-          </CardTitle>
-          <CardDescription>
-            Évolution individuelle des{' '}
-            {formatValuedPlural(subjectCopy.singular, subjectCopy.plural)} sur
-            ce compte.
-          </CardDescription>
-        </div>
-        <MoneyChartTimeRangeSelector
-          customRange={customTimeRange}
-          label={`Période du graphique par ${subjectCopy.singular}`}
-          onCustomRangeChange={setCustomTimeRange}
-          onRangeChange={setSelectedTimeRange}
-          range={selectedTimeRange}
-        />
-      </div>
+      <PositionValuationChartHeader
+        customTimeRange={customTimeRange}
+        selectedTimeRange={selectedTimeRange}
+        subjectCopy={subjectCopy}
+        onCustomTimeRangeChange={setCustomTimeRange}
+        onTimeRangeChange={setSelectedTimeRange}
+      />
 
-      {allPositionSeries.length > MAX_VISIBLE_POSITION_SERIES ? (
-        <ChartSeriesSelector
-          align="start"
-          availableSeries={allPositionSeries}
-          className="mt-4"
-          description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
-          emptyMessage={formatNoSubjectFound(subjectCopy.singular)}
-          maxSelected={MAX_VISIBLE_POSITION_SERIES}
-          onSelectedSeriesIdsChange={setSelectedPositionIds}
-          searchLabel={`Rechercher ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`}
-          searchPlaceholder={`Rechercher ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`}
-          selectedSeries={positionSeries}
-          selectedSeriesIds={effectiveSelectedPositionIds}
-          title={`Choisir les ${subjectCopy.plural}`}
-          triggerLabel={formatDisplayedSubjectsTrigger(subjectCopy)}
-        />
-      ) : null}
+      <PositionValuationSeriesSelector
+        allPositionSeries={allPositionSeries}
+        effectiveSelectedPositionIds={effectiveSelectedPositionIds}
+        positionSeries={positionSeries}
+        subjectCopy={subjectCopy}
+        onSelectedPositionIdsChange={setSelectedPositionIds}
+      />
 
-      {hasSelectedPositionGaps ? (
-        <StatusAlert
-          className="mt-4 rounded-xl"
-          variant="warning"
-          title="Données incomplètes"
-          description={`${formatSomeSelectedSubjects(subjectCopy.singular, subjectCopy.plural)} n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible.`}
-        />
-      ) : null}
+      <PositionValuationGapAlert
+        hasSelectedPositionGaps={hasSelectedPositionGaps}
+        subjectCopy={subjectCopy}
+      />
 
-      {chartData.length > 0 ? (
-        <MoneyLineChartFrame
-          config={chartConfig}
-          currency={currency}
-          data={chartData}
-        >
-          <ChartTooltip
-            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
-            content={(props) => (
-              <PositionValuationTooltip {...props} currency={currency} />
-            )}
-          />
-          {positionSeries.map((series) => (
-            <Line
-              key={series.dataKey}
-              activeDot={{ r: 5 }}
-              dataKey={series.dataKey}
-              dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
-              isAnimationActive={false}
-              name={series.label}
-              stroke={`var(--color-${series.dataKey})`}
-              strokeWidth={1.5}
-              type={MONEY_LINE_CHART_LINE_TYPE}
-            />
-          ))}
-        </MoneyLineChartFrame>
-      ) : (
-        <MoneyChartNoDataInSelectedRange />
-      )}
+      <PositionValuationChartBody
+        chartConfig={chartConfig}
+        chartData={chartData}
+        currency={currency}
+        positionSeries={positionSeries}
+      />
 
-      <MoneyChartLegend>
-        {positionSeries.map((series) => (
-          <MoneyChartLegendItem
-            key={series.dataKey}
-            color={series.color}
-            label={series.label}
-          />
-        ))}
-      </MoneyChartLegend>
+      <PositionValuationLegend positionSeries={positionSeries} />
     </Card>
   );
 }
@@ -279,6 +220,170 @@ function PositionValuationChartLoadingState({
         <Skeleton className="h-[17.5rem] w-full rounded-xl" />
       </div>
     </Card>
+  );
+}
+
+function PositionValuationChartHeader({
+  customTimeRange,
+  selectedTimeRange,
+  subjectCopy,
+  onCustomTimeRangeChange,
+  onTimeRangeChange,
+}: {
+  customTimeRange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['customRange'];
+  selectedTimeRange: Parameters<typeof MoneyChartTimeRangeSelector>[0]['range'];
+  subjectCopy: AccountDetailSubjectCopy;
+  onCustomTimeRangeChange: NonNullable<
+    Parameters<typeof MoneyChartTimeRangeSelector>[0]['onCustomRangeChange']
+  >;
+  onTimeRangeChange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['onRangeChange'];
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-2">
+        <CardLabel size="md">Valorisation par {subjectCopy.singular}</CardLabel>
+        <CardTitle size="xl">
+          {formatFollowedSubjectsTitle(subjectCopy)}
+        </CardTitle>
+        <CardDescription>
+          Évolution individuelle des{' '}
+          {formatValuedPlural(subjectCopy.singular, subjectCopy.plural)} sur ce
+          compte.
+        </CardDescription>
+      </div>
+      <MoneyChartTimeRangeSelector
+        customRange={customTimeRange}
+        label={`Période du graphique par ${subjectCopy.singular}`}
+        onCustomRangeChange={onCustomTimeRangeChange}
+        onRangeChange={onTimeRangeChange}
+        range={selectedTimeRange}
+      />
+    </div>
+  );
+}
+
+function PositionValuationSeriesSelector({
+  allPositionSeries,
+  effectiveSelectedPositionIds,
+  positionSeries,
+  subjectCopy,
+  onSelectedPositionIdsChange,
+}: {
+  allPositionSeries: PositionValuationSeries[];
+  effectiveSelectedPositionIds: string[];
+  positionSeries: PositionValuationSeries[];
+  subjectCopy: AccountDetailSubjectCopy;
+  onSelectedPositionIdsChange: Dispatch<SetStateAction<string[]>>;
+}) {
+  if (allPositionSeries.length <= MAX_VISIBLE_POSITION_SERIES) {
+    return null;
+  }
+
+  const indefiniteArticle = subjectCopy.singular === 'position' ? 'une' : 'un';
+
+  return (
+    <ChartSeriesSelector
+      align="start"
+      availableSeries={allPositionSeries}
+      className="mt-4"
+      description={`Jusqu’à ${MAX_VISIBLE_POSITION_SERIES} lignes pour garder le graphique lisible.`}
+      emptyMessage={formatNoSubjectFound(subjectCopy.singular)}
+      maxSelected={MAX_VISIBLE_POSITION_SERIES}
+      onSelectedSeriesIdsChange={onSelectedPositionIdsChange}
+      searchLabel={`Rechercher ${indefiniteArticle} ${subjectCopy.singular}`}
+      searchPlaceholder={`Rechercher ${indefiniteArticle} ${subjectCopy.singular}`}
+      selectedSeries={positionSeries}
+      selectedSeriesIds={effectiveSelectedPositionIds}
+      title={`Choisir les ${subjectCopy.plural}`}
+      triggerLabel={formatDisplayedSubjectsTrigger(subjectCopy)}
+    />
+  );
+}
+
+function PositionValuationGapAlert({
+  hasSelectedPositionGaps,
+  subjectCopy,
+}: {
+  hasSelectedPositionGaps: boolean;
+  subjectCopy: AccountDetailSubjectCopy;
+}) {
+  if (!hasSelectedPositionGaps) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="mt-4 rounded-xl"
+      variant="warning"
+      title="Données incomplètes"
+      description={`${formatSomeSelectedSubjects(subjectCopy.singular, subjectCopy.plural)} n’ont pas de valeur sur tous les points. Leur ligne s’interrompt aux dates où aucune valorisation n’est disponible.`}
+    />
+  );
+}
+
+function PositionValuationChartBody({
+  chartConfig,
+  chartData,
+  currency,
+  positionSeries,
+}: {
+  chartConfig: ChartConfig;
+  chartData: PositionValuationChartPoint[];
+  currency: string;
+  positionSeries: PositionValuationSeries[];
+}) {
+  if (chartData.length === 0) {
+    return <MoneyChartNoDataInSelectedRange />;
+  }
+
+  return (
+    <MoneyLineChartFrame
+      config={chartConfig}
+      currency={currency}
+      data={chartData}
+    >
+      <ChartTooltip
+        cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+        content={(props) => (
+          <PositionValuationTooltip {...props} currency={currency} />
+        )}
+      />
+      {positionSeries.map((series) => (
+        <Line
+          key={series.dataKey}
+          activeDot={{ r: 5 }}
+          dataKey={series.dataKey}
+          dot={{ fill: `var(--color-${series.dataKey})`, r: 2.5 }}
+          isAnimationActive={false}
+          name={series.label}
+          stroke={`var(--color-${series.dataKey})`}
+          strokeWidth={1.5}
+          type={MONEY_LINE_CHART_LINE_TYPE}
+        />
+      ))}
+    </MoneyLineChartFrame>
+  );
+}
+
+function PositionValuationLegend({
+  positionSeries,
+}: {
+  positionSeries: PositionValuationSeries[];
+}) {
+  return (
+    <MoneyChartLegend>
+      {positionSeries.map((series) => (
+        <MoneyChartLegendItem
+          key={series.dataKey}
+          color={series.color}
+          label={series.label}
+        />
+      ))}
+    </MoneyChartLegend>
   );
 }
 
