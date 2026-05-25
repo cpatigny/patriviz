@@ -52,6 +52,8 @@ describe('portfolio crypto tax estimates', () => {
   });
 
   it('uses complete crypto acquisition history without a missing-disposal input', () => {
+    // 1700 gross value minus 1020 fee-inclusive acquisition basis leaves a
+    // 480 taxable gain after applying the crypto liquidation formula.
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       estimatedAt: estimateDate,
@@ -160,6 +162,8 @@ describe('portfolio crypto tax estimates', () => {
   });
 
   it('reduces crypto acquisition basis after complete disposals', () => {
+    // A 300 disposal from a 1500 portfolio allocates 200 of the original 1000
+    // basis to the disposal, leaving 800 as the liquidation basis.
     const estimate = calculatePortfolioAccountTaxEstimate({
       accountKind: PORTFOLIO_ACCOUNT_KINDS.crypto,
       estimatedAt: estimateDate,
@@ -317,6 +321,8 @@ describe('portfolio crypto tax estimates', () => {
   });
 
   it('calculates a French crypto disposal taxable gain from global portfolio inputs', () => {
+    // French crypto disposals tax proceeds minus their proportional share of
+    // global acquisition cost: 499000 - (499000 / 1000000 * 600000).
     expect(
       calculateFrenchCryptoDisposalTaxableGain({
         disposalFeeCents: 1000,
