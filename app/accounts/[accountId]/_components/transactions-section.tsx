@@ -2,6 +2,8 @@
  * @fileoverview Transaction tab UI for the account detail route.
  */
 
+import type { ReactNode } from 'react';
+
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -182,56 +184,24 @@ function TransactionsSectionView({
     transactionKindOptions ??
     getTransactionKindFilterOptions(accountKind, transactions);
   const showsHistory = hasAnyTransactions ?? transactions.length > 0;
-  const activePositionIds = new Set(positions.map((position) => position.id));
   const emptyDescription = getTransactionsEmptyDescription(accountKind);
 
   return (
     <section className="space-y-4">
       {showsHistory ? (
-        <>
-          {historyCreationActions}
-
-          <AccountHistoryFiltersBar
-            filters={displayState.filters}
-            optionLabel="Opération"
-            optionPlaceholder="Toutes les opérations"
-            options={visibleTransactionKindOptions}
-            searchLabel="Recherche"
-            searchPlaceholder="Position, symbole, note..."
-            onFiltersChange={historyHandlers.setFilters}
-            onReset={historyHandlers.resetFilters}
-          />
-
-          {displayState.totalCount > 0 ? (
-            <>
-              <TransactionHistoryGroups
-                accountId={accountId}
-                accountKind={accountKind}
-                activePositionIds={activePositionIds}
-                groups={transactionsByMonth}
-                onTransactionDeleted={onTransactionDeleted}
-                onTransactionUpdated={onTransactionUpdated}
-                positions={positions}
-                readOnly={readOnly}
-              />
-              <AccountHistoryPaginationFooter
-                currentPage={displayState.currentPage}
-                itemLabelPlural="opérations"
-                itemLabelSingular="opération"
-                pageCount={displayState.pageCount}
-                totalCount={displayState.totalCount}
-                onPageChange={historyHandlers.setCurrentPage}
-              />
-            </>
-          ) : (
-            <AccountTabEmptyState
-              label="Opérations"
-              title="Aucune opération ne correspond à votre recherche"
-              description="Modifiez la recherche, la période ou le type d’opération pour retrouver des lignes."
-              action={null}
-            />
-          )}
-        </>
+        <TransactionHistoryContent
+          accountId={accountId}
+          accountKind={accountKind}
+          creationActions={historyCreationActions}
+          displayState={displayState}
+          historyHandlers={historyHandlers}
+          onTransactionDeleted={onTransactionDeleted}
+          onTransactionUpdated={onTransactionUpdated}
+          positions={positions}
+          readOnly={readOnly}
+          transactionsByMonth={transactionsByMonth}
+          transactionKindOptions={visibleTransactionKindOptions}
+        />
       ) : (
         <AccountTabEmptyState
           label="Opérations"
@@ -241,6 +211,88 @@ function TransactionsSectionView({
         />
       )}
     </section>
+  );
+}
+
+type TransactionsDisplayState = ReturnType<typeof getTransactionsDisplayState>;
+type TransactionsHistoryHandlers = ReturnType<
+  typeof getTransactionsHistoryHandlers
+>;
+
+function TransactionHistoryContent({
+  accountId,
+  accountKind,
+  creationActions,
+  displayState,
+  historyHandlers,
+  onTransactionDeleted,
+  onTransactionUpdated,
+  positions,
+  readOnly,
+  transactionsByMonth,
+  transactionKindOptions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  creationActions: ReactNode;
+  displayState: TransactionsDisplayState;
+  historyHandlers: TransactionsHistoryHandlers;
+  onTransactionDeleted?: ((transactionId: string) => void) | undefined;
+  onTransactionUpdated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  transactionsByMonth: ReturnType<typeof groupTransactionsByMonth>;
+  transactionKindOptions: readonly AccountHistoryFilterOption[];
+}) {
+  const activePositionIds = new Set(positions.map((position) => position.id));
+
+  return (
+    <>
+      {creationActions}
+
+      <AccountHistoryFiltersBar
+        filters={displayState.filters}
+        optionLabel="Opération"
+        optionPlaceholder="Toutes les opérations"
+        options={transactionKindOptions}
+        searchLabel="Recherche"
+        searchPlaceholder="Position, symbole, note..."
+        onFiltersChange={historyHandlers.setFilters}
+        onReset={historyHandlers.resetFilters}
+      />
+
+      {displayState.totalCount > 0 ? (
+        <>
+          <TransactionHistoryGroups
+            accountId={accountId}
+            accountKind={accountKind}
+            activePositionIds={activePositionIds}
+            groups={transactionsByMonth}
+            onTransactionDeleted={onTransactionDeleted}
+            onTransactionUpdated={onTransactionUpdated}
+            positions={positions}
+            readOnly={readOnly}
+          />
+          <AccountHistoryPaginationFooter
+            currentPage={displayState.currentPage}
+            itemLabelPlural="opérations"
+            itemLabelSingular="opération"
+            pageCount={displayState.pageCount}
+            totalCount={displayState.totalCount}
+            onPageChange={historyHandlers.setCurrentPage}
+          />
+        </>
+      ) : (
+        <AccountTabEmptyState
+          label="Opérations"
+          title="Aucune opération ne correspond à votre recherche"
+          description="Modifiez la recherche, la période ou le type d’opération pour retrouver des lignes."
+          action={null}
+        />
+      )}
+    </>
   );
 }
 
