@@ -4,7 +4,7 @@
  * @fileoverview Consolidated wealth evolution chart for the authenticated dashboard.
  */
 
-import { useMemo, useState } from 'react';
+import { type Dispatch, type SetStateAction, useMemo, useState } from 'react';
 import {
   Line,
   type TooltipContentProps,
@@ -143,98 +143,181 @@ export function WealthEvolutionChart({
 
   return (
     <Card className="px-5 py-5 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <CardLabel size="md" className="whitespace-nowrap">
-            Évolution du patrimoine
-          </CardLabel>
-          <CardTitle size="xl" className="font-mono tabular-nums">
-            {formatMoneyChartCurrency(
-              latestPoint.totalValue.toFixed(2),
-              currency,
-            )}
-          </CardTitle>
-          <CardDescription>
-            Dernier point : {latestPoint.dateLabel}
-          </CardDescription>
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <MoneyChartTimeRangeSelector
-            customRange={customTimeRange}
-            label="Période du graphique patrimoine"
-            onCustomRangeChange={setCustomTimeRange}
-            onRangeChange={setSelectedTimeRange}
-            range={selectedTimeRange}
-          />
-          <span className="inline-flex w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
-            {latestPoint.accounts.length} compte
-            {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
-            {latestPoint.accounts.length > 1 ? 's' : ''}
-          </span>
-        </div>
-      </div>
+      <WealthEvolutionChartHeader
+        currency={currency}
+        customTimeRange={customTimeRange}
+        latestPoint={latestPoint}
+        selectedTimeRange={selectedTimeRange}
+        onCustomTimeRangeChange={setCustomTimeRange}
+        onTimeRangeChange={setSelectedTimeRange}
+      />
 
-      {allAccountSeries.length > MAX_VISIBLE_ACCOUNT_SERIES ? (
-        <ChartSeriesSelector
-          align="start"
-          availableSeries={allAccountSeries}
-          className="mt-4"
-          description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
-          emptyMessage="Aucun compte trouvé."
-          maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
-          onSelectedSeriesIdsChange={setSelectedAccountIds}
-          searchLabel="Rechercher un compte"
-          searchPlaceholder="Rechercher un compte"
-          selectedSeries={accountSeries}
-          selectedSeriesIds={effectiveSelectedAccountIds}
-          title="Choisir les comptes"
-          triggerLabel="Comptes affichés"
-        />
-      ) : null}
+      <WealthEvolutionSeriesSelector
+        accountSeries={accountSeries}
+        allAccountSeries={allAccountSeries}
+        effectiveSelectedAccountIds={effectiveSelectedAccountIds}
+        onSelectedAccountIdsChange={setSelectedAccountIds}
+      />
 
-      {visibleLatestPoint ? (
-        <MoneyLineChartFrame
-          config={chartConfig}
-          currency={currency}
-          data={chartData}
-          className="mt-5 h-[17.5rem] w-full"
-        >
-          <ChartTooltip
-            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
-            content={(props) => (
-              <WealthEvolutionTooltip {...props} currency={currency} />
-            )}
-          />
-          <Line
-            activeDot={{ r: 6 }}
-            dataKey="totalValue"
-            dot={{ fill: 'var(--color-totalValue)' }}
-            isAnimationActive={false}
-            name="Patrimoine total"
-            stroke="var(--color-totalValue)"
-            strokeWidth={2}
-            type={MONEY_LINE_CHART_LINE_TYPE}
-          />
-          {accountSeries.map((series) => (
-            <Line
-              key={series.dataKey}
-              activeDot={{ r: 5 }}
-              dataKey={series.dataKey}
-              dot={false}
-              {...getLineHoverProps(series.dataKey)}
-              isAnimationActive={false}
-              name={series.label}
-              stroke={`var(--color-${series.dataKey})`}
-              strokeDasharray="4 6"
-              type={MONEY_LINE_CHART_LINE_TYPE}
-            />
-          ))}
-        </MoneyLineChartFrame>
-      ) : (
-        <MoneyChartNoDataInSelectedRange className="min-h-[17.5rem]" />
-      )}
+      <WealthEvolutionChartBody
+        accountSeries={accountSeries}
+        chartConfig={chartConfig}
+        chartData={chartData}
+        currency={currency}
+        getLineHoverProps={getLineHoverProps}
+        visibleLatestPoint={visibleLatestPoint}
+      />
       <WealthEvolutionChartLegend accountSeries={accountSeries} />
     </Card>
+  );
+}
+
+function WealthEvolutionChartHeader({
+  currency,
+  customTimeRange,
+  latestPoint,
+  selectedTimeRange,
+  onCustomTimeRangeChange,
+  onTimeRangeChange,
+}: {
+  currency: string;
+  customTimeRange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['customRange'];
+  latestPoint: WealthEvolutionChartPoint;
+  selectedTimeRange: Parameters<typeof MoneyChartTimeRangeSelector>[0]['range'];
+  onCustomTimeRangeChange: NonNullable<
+    Parameters<typeof MoneyChartTimeRangeSelector>[0]['onCustomRangeChange']
+  >;
+  onTimeRangeChange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['onRangeChange'];
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-2">
+        <CardLabel size="md" className="whitespace-nowrap">
+          Évolution du patrimoine
+        </CardLabel>
+        <CardTitle size="xl" className="font-mono tabular-nums">
+          {formatMoneyChartCurrency(
+            latestPoint.totalValue.toFixed(2),
+            currency,
+          )}
+        </CardTitle>
+        <CardDescription>
+          Dernier point : {latestPoint.dateLabel}
+        </CardDescription>
+      </div>
+      <div className="flex flex-col items-start gap-3 sm:items-end">
+        <MoneyChartTimeRangeSelector
+          customRange={customTimeRange}
+          label="Période du graphique patrimoine"
+          onCustomRangeChange={onCustomTimeRangeChange}
+          onRangeChange={onTimeRangeChange}
+          range={selectedTimeRange}
+        />
+        <span className="inline-flex w-fit rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+          {latestPoint.accounts.length} compte
+          {latestPoint.accounts.length > 1 ? 's' : ''} valorisé
+          {latestPoint.accounts.length > 1 ? 's' : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function WealthEvolutionSeriesSelector({
+  accountSeries,
+  allAccountSeries,
+  effectiveSelectedAccountIds,
+  onSelectedAccountIdsChange,
+}: {
+  accountSeries: WealthEvolutionAccountSeries[];
+  allAccountSeries: WealthEvolutionAccountSeries[];
+  effectiveSelectedAccountIds: string[];
+  onSelectedAccountIdsChange: Dispatch<SetStateAction<string[]>>;
+}) {
+  if (allAccountSeries.length <= MAX_VISIBLE_ACCOUNT_SERIES) {
+    return null;
+  }
+
+  return (
+    <ChartSeriesSelector
+      align="start"
+      availableSeries={allAccountSeries}
+      className="mt-4"
+      description={`Jusqu’à ${MAX_VISIBLE_ACCOUNT_SERIES} comptes pour garder le graphique lisible.`}
+      emptyMessage="Aucun compte trouvé."
+      maxSelected={MAX_VISIBLE_ACCOUNT_SERIES}
+      onSelectedSeriesIdsChange={onSelectedAccountIdsChange}
+      searchLabel="Rechercher un compte"
+      searchPlaceholder="Rechercher un compte"
+      selectedSeries={accountSeries}
+      selectedSeriesIds={effectiveSelectedAccountIds}
+      title="Choisir les comptes"
+      triggerLabel="Comptes affichés"
+    />
+  );
+}
+
+function WealthEvolutionChartBody({
+  accountSeries,
+  chartConfig,
+  chartData,
+  currency,
+  getLineHoverProps,
+  visibleLatestPoint,
+}: {
+  accountSeries: WealthEvolutionAccountSeries[];
+  chartConfig: ChartConfig;
+  chartData: WealthEvolutionChartPoint[];
+  currency: string;
+  getLineHoverProps: ReturnType<typeof useChartLineHover>['getLineHoverProps'];
+  visibleLatestPoint: WealthEvolutionChartPoint | undefined;
+}) {
+  if (!visibleLatestPoint) {
+    return <MoneyChartNoDataInSelectedRange className="min-h-[17.5rem]" />;
+  }
+
+  return (
+    <MoneyLineChartFrame
+      config={chartConfig}
+      currency={currency}
+      data={chartData}
+      className="mt-5 h-[17.5rem] w-full"
+    >
+      <ChartTooltip
+        cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+        content={(props) => (
+          <WealthEvolutionTooltip {...props} currency={currency} />
+        )}
+      />
+      <Line
+        activeDot={{ r: 6 }}
+        dataKey="totalValue"
+        dot={{ fill: 'var(--color-totalValue)' }}
+        isAnimationActive={false}
+        name="Patrimoine total"
+        stroke="var(--color-totalValue)"
+        strokeWidth={2}
+        type={MONEY_LINE_CHART_LINE_TYPE}
+      />
+      {accountSeries.map((series) => (
+        <Line
+          key={series.dataKey}
+          activeDot={{ r: 5 }}
+          dataKey={series.dataKey}
+          dot={false}
+          {...getLineHoverProps(series.dataKey)}
+          isAnimationActive={false}
+          name={series.label}
+          stroke={`var(--color-${series.dataKey})`}
+          strokeDasharray="4 6"
+          type={MONEY_LINE_CHART_LINE_TYPE}
+        />
+      ))}
+    </MoneyLineChartFrame>
   );
 }
 
