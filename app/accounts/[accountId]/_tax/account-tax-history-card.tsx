@@ -1504,11 +1504,60 @@ function EditTaxHistoryForm({
         onValueChange={formFields.setters.setAcquiredAt}
         value={formFields.values.acquiredAt}
       />
+      <EditTaxHistoryFormFields
+        amountId={amountId}
+        feeId={feeId}
+        formFields={formFields}
+        globalAcquisitionCostId={globalAcquisitionCostId}
+        globalPortfolioValueBeforeDisposalId={
+          globalPortfolioValueBeforeDisposalId
+        }
+        notesId={notesId}
+        pending={pending}
+        productTypeId={productTypeId}
+        quantityId={quantityId}
+        state={state}
+        taxLotKind={taxLot.kind}
+      />
 
+      <TaxHistorySubmitButton icon="save" pending={pending}>
+        Enregistrer
+      </TaxHistorySubmitButton>
+    </form>
+  );
+}
+
+function EditTaxHistoryFormFields({
+  amountId,
+  feeId,
+  formFields,
+  globalAcquisitionCostId,
+  globalPortfolioValueBeforeDisposalId,
+  notesId,
+  pending,
+  productTypeId,
+  quantityId,
+  state,
+  taxLotKind,
+}: {
+  amountId: string;
+  feeId: string;
+  formFields: TaxHistoryFormFields;
+  globalAcquisitionCostId: string;
+  globalPortfolioValueBeforeDisposalId: string;
+  notesId: string;
+  pending: boolean;
+  productTypeId: string;
+  quantityId: string;
+  state: PortfolioTaxHistoryFormState;
+  taxLotKind: PortfolioTaxLotKind;
+}) {
+  return (
+    <>
       <AvailabilityDateField
         dateError={state.dateError}
         disabled={pending}
-        kind={taxLot.kind}
+        kind={taxLotKind}
         onValueChange={formFields.setters.setAvailableAt}
         value={formFields.values.availableAt}
       />
@@ -1516,9 +1565,9 @@ function EditTaxHistoryForm({
       <AmountField
         disabled={pending}
         error={state.amountError}
-        help={getTaxLotKindHelp(taxLot.kind)}
+        help={getTaxLotKindHelp(taxLotKind)}
         id={amountId}
-        label={getAmountLabel(taxLot.kind)}
+        label={getAmountLabel(taxLotKind)}
         onValueChange={formFields.setters.setAmount}
         value={formFields.values.amount}
       />
@@ -1526,7 +1575,7 @@ function EditTaxHistoryForm({
       <ProductTypeField
         disabled={pending}
         id={productTypeId}
-        kind={taxLot.kind}
+        kind={taxLotKind}
         onValueChange={formFields.setters.setProductType}
         value={formFields.values.productType}
       />
@@ -1534,7 +1583,7 @@ function EditTaxHistoryForm({
       <FeeAmountField
         disabled={pending}
         id={feeId}
-        kind={taxLot.kind}
+        kind={taxLotKind}
         onValueChange={formFields.setters.setFeeAmount}
         value={formFields.values.feeAmount}
       />
@@ -1551,7 +1600,7 @@ function EditTaxHistoryForm({
         globalPortfolioValueBeforeDisposalId={
           globalPortfolioValueBeforeDisposalId
         }
-        kind={taxLot.kind}
+        kind={taxLotKind}
         onGlobalAcquisitionCostChange={
           formFields.setters.setGlobalAcquisitionCostAmount
         }
@@ -1560,7 +1609,7 @@ function EditTaxHistoryForm({
         }
       />
 
-      {requiresQuantity(taxLot.kind) ? (
+      {requiresQuantity(taxLotKind) ? (
         <QuantityField
           disabled={pending}
           error={state.quantityError}
@@ -1576,10 +1625,6 @@ function EditTaxHistoryForm({
         onValueChange={formFields.setters.setNotes}
         value={formFields.values.notes}
       />
-
-      <TaxHistorySubmitButton icon="save" pending={pending}>
-        Enregistrer
-      </TaxHistorySubmitButton>
-    </form>
+    </>
   );
 }
