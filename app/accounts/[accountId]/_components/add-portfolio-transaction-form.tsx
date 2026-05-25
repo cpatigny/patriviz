@@ -49,6 +49,11 @@ const INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE: PortfolioTransactionFormState =
     status: 'idle',
   };
 
+type PortfolioTransactionDerivedState = ReturnType<
+  typeof usePortfolioTransactionDerivedState
+>;
+type AccountDetailSubjectCopy = ReturnType<typeof getAccountDetailSubjectCopy>;
+
 /**
  * Controlled form values used to create or edit one portfolio transaction.
  */
@@ -104,44 +109,27 @@ export function AddPortfolioTransactionForm({
   const positionInputRef = useRef<HTMLInputElement>(null);
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
-  const [kind, setKind] = useState<PortfolioTransactionKind>(
-    initialValues.kind,
-  );
-  const [executedAt, setExecutedAt] = useState(initialValues.executedAt);
-  const [amount, setAmount] = useState(initialValues.amount);
-  const [description, setDescription] = useState(initialValues.description);
-  const [feeAmount, setFeeAmount] = useState(initialValues.feeAmount);
-  const [quantity, setQuantity] = useState(initialValues.quantity);
-  const [selectedPositionId, setSelectedPositionId] = useState(
-    initialValues.positionId,
-  );
-  const [unitPrice, setUnitPrice] = useState(initialValues.unitPrice);
+  const formFields = usePortfolioTransactionFormValues(initialValues);
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE,
   );
   const transactionFormState = usePortfolioTransactionDerivedState({
     accountKind,
-    amount,
+    amount: formFields.values.amount,
     initialValues,
-    kind,
+    kind: formFields.values.kind,
     positions,
-    quantity,
-    selectedPositionId,
-    unitPrice,
+    quantity: formFields.values.quantity,
+    selectedPositionId: formFields.values.selectedPositionId,
+    unitPrice: formFields.values.unitPrice,
   });
 
   useActionStateFeedback(state, {
     onSuccess: () => {
       if (successMode === 'reset') {
         queueMicrotask(() => {
-          setKind(DEFAULT_PORTFOLIO_TRANSACTION_KIND);
-          setAmount('');
-          setDescription('');
-          setFeeAmount('');
-          setQuantity('');
-          setSelectedPositionId('');
-          setUnitPrice('');
+          formFields.resetAfterSuccess();
         });
 
         amountInputRef.current?.focus();
@@ -180,9 +168,9 @@ export function AddPortfolioTransactionForm({
 
   return (
     <form action={formAction} className="space-y-4">
-      <input type="hidden" name="accountId" value={initialValues.accountId} />
-      <input type="hidden" name="kind" value={kind} />
-      <PortfolioTransactionIdHiddenInput
+      <PortfolioTransactionHiddenInputs
+        accountId={initialValues.accountId}
+        kind={formFields.values.kind}
         transactionId={initialValues.transactionId}
       />
 
@@ -194,39 +182,34 @@ export function AddPortfolioTransactionForm({
         state={state}
       />
 
-      <div className="space-y-2">
-        <FormFieldLabel required>Type d’opération</FormFieldLabel>
-        <OperationKindField
-          accountKind={accountKind}
-          disabled={pending}
-          positionAssetType={transactionFormState.selectedPositionAssetType}
-          value={kind}
-          onValueChange={(nextValue) =>
-            setKind(nextValue ?? DEFAULT_PORTFOLIO_TRANSACTION_KIND)
-          }
-        />
-      </div>
+      <PortfolioTransactionKindField
+        accountKind={accountKind}
+        disabled={pending}
+        positionAssetType={transactionFormState.selectedPositionAssetType}
+        value={formFields.values.kind}
+        onValueChange={formFields.setters.setKind}
+      />
 
       <PortfolioTransactionPrimaryFields
         accountKind={accountKind}
         alertId={alertId}
-        amount={amount}
+        amount={formFields.values.amount}
         amountInputRef={amountInputRef}
         amountInvalid={Boolean(state.amountError)}
         buttonRef={dateButtonRef}
         disabled={pending}
-        executedAt={executedAt}
-        kind={kind}
+        executedAt={formFields.values.executedAt}
+        kind={formFields.values.kind}
         positionCapabilities={transactionFormState.selectedPositionCapabilities}
-        quantity={quantity}
+        quantity={formFields.values.quantity}
         quantityInputRef={quantityInputRef}
         selectedPosition={transactionFormState.selectedPosition}
         showAlertDescription={Boolean(state.message)}
         showsAmountInput={transactionFormState.uiState.showsAmountInput}
         idPrefix={formId}
-        onAmountChange={setAmount}
-        onExecutedAtChange={setExecutedAt}
-        onQuantityChange={setQuantity}
+        onAmountChange={formFields.setters.setAmount}
+        onExecutedAtChange={formFields.setters.setExecutedAt}
+        onQuantityChange={formFields.setters.setQuantity}
       />
 
       <SellHoldingWarning
@@ -235,61 +218,47 @@ export function AddPortfolioTransactionForm({
         exceedsDescription={transactionFormState.sellExceedsHoldingWarning}
       />
 
-      {transactionFormState.uiState.isPositionLinkedOperation && (
-        <PortfolioPositionComboboxField
-          ref={positionInputRef}
-          alertId={alertId}
-          ariaLabel={linkedResourceCopy.fieldLabel}
-          id={positionFieldId}
-          disabled={pending}
-          label={linkedResourceCopy.fieldLabel}
-          positions={positions}
-          required
-          selectedPositionId={selectedPositionId}
-          showAlertDescription={Boolean(state.message)}
-          onValueChange={setSelectedPositionId}
-        />
-      )}
+      <PortfolioTransactionPositionField
+        alertId={alertId}
+        disabled={pending}
+        fieldCopy={linkedResourceCopy}
+        id={positionFieldId}
+        inputRef={positionInputRef}
+        isVisible={transactionFormState.uiState.isPositionLinkedOperation}
+        positions={positions}
+        selectedPositionId={formFields.values.selectedPositionId}
+        showAlertDescription={Boolean(state.message)}
+        onValueChange={formFields.setters.setSelectedPositionId}
+      />
 
-      {transactionFormState.uiState.showsMissingPositionNotice ? (
-        <StatusAlert
-          variant="warning"
-          title={linkedResourceCopy.emptyTitle}
-          description={getMissingTransactionSubjectDescription(accountKind)}
-          className="rounded-xl"
-        />
-      ) : null}
+      <MissingTransactionPositionNotice
+        accountKind={accountKind}
+        fieldCopy={linkedResourceCopy}
+        isVisible={transactionFormState.uiState.showsMissingPositionNotice}
+      />
 
-      {transactionFormState.uiState.isTradeOperation ? (
-        <PortfolioTransactionTradeFields
-          accountKind={accountKind}
-          alertId={alertId}
-          disabled={pending}
-          feeAmount={feeAmount}
-          feeAmountMax={transactionFormState.feeAmountMax}
-          feeAmountInputRef={feeAmountInputRef}
-          showsUnitPriceInput={
-            !transactionFormState.uiState.showsTradeAmountInput
-          }
-          positionCapabilities={
-            transactionFormState.selectedPositionCapabilities
-          }
-          unitPrice={unitPrice}
-          unitPriceInputRef={unitPriceInputRef}
-          idPrefix={formId}
-          onFeeAmountChange={setFeeAmount}
-          onUnitPriceChange={setUnitPrice}
-        />
-      ) : null}
+      <PortfolioTransactionTradeFieldsSection
+        accountKind={accountKind}
+        alertId={alertId}
+        disabled={pending}
+        feeAmount={formFields.values.feeAmount}
+        feeAmountInputRef={feeAmountInputRef}
+        formState={transactionFormState}
+        idPrefix={formId}
+        unitPrice={formFields.values.unitPrice}
+        unitPriceInputRef={unitPriceInputRef}
+        onFeeAmountChange={formFields.setters.setFeeAmount}
+        onUnitPriceChange={formFields.setters.setUnitPrice}
+      />
 
       <PortfolioTransactionDescriptionField
         accountKind={accountKind}
-        description={description}
+        description={formFields.values.description}
         disabled={pending}
         id={`${formId}-portfolio-transaction-description`}
-        kind={kind}
+        kind={formFields.values.kind}
         positionAssetType={transactionFormState.selectedPositionAssetType}
-        onDescriptionChange={setDescription}
+        onDescriptionChange={formFields.setters.setDescription}
       />
 
       <AccountDialogFormActions
@@ -300,6 +269,217 @@ export function AddPortfolioTransactionForm({
       />
     </form>
   );
+}
+
+function PortfolioTransactionHiddenInputs({
+  accountId,
+  kind,
+  transactionId,
+}: {
+  accountId: string;
+  kind: PortfolioTransactionKind;
+  transactionId: string | undefined;
+}) {
+  return (
+    <>
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="kind" value={kind} />
+      <PortfolioTransactionIdHiddenInput transactionId={transactionId} />
+    </>
+  );
+}
+
+function PortfolioTransactionKindField({
+  accountKind,
+  disabled,
+  positionAssetType,
+  onValueChange,
+  value,
+}: {
+  accountKind: PortfolioAccountKind;
+  disabled: boolean;
+  positionAssetType: PortfolioPositionAssetType | null;
+  onValueChange: (value: PortfolioTransactionKind) => void;
+  value: PortfolioTransactionKind;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel required>Type d’opération</FormFieldLabel>
+      <OperationKindField
+        accountKind={accountKind}
+        disabled={disabled}
+        positionAssetType={positionAssetType}
+        value={value}
+        onValueChange={(nextValue) =>
+          onValueChange(nextValue ?? DEFAULT_PORTFOLIO_TRANSACTION_KIND)
+        }
+      />
+    </div>
+  );
+}
+
+function PortfolioTransactionPositionField({
+  alertId,
+  disabled,
+  fieldCopy,
+  id,
+  inputRef,
+  isVisible,
+  positions,
+  selectedPositionId,
+  showAlertDescription,
+  onValueChange,
+}: {
+  alertId: string;
+  disabled: boolean;
+  fieldCopy: AccountDetailSubjectCopy;
+  id: string;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  isVisible: boolean;
+  positions: PortfolioPositionHoldingSummary[];
+  selectedPositionId: string;
+  showAlertDescription: boolean;
+  onValueChange: (value: string) => void;
+}) {
+  if (!isVisible) {
+    return null;
+  }
+
+  return (
+    <PortfolioPositionComboboxField
+      ref={inputRef}
+      alertId={alertId}
+      ariaLabel={fieldCopy.fieldLabel}
+      id={id}
+      disabled={disabled}
+      label={fieldCopy.fieldLabel}
+      positions={positions}
+      required
+      selectedPositionId={selectedPositionId}
+      showAlertDescription={showAlertDescription}
+      onValueChange={onValueChange}
+    />
+  );
+}
+
+function MissingTransactionPositionNotice({
+  accountKind,
+  fieldCopy,
+  isVisible,
+}: {
+  accountKind: PortfolioAccountKind;
+  fieldCopy: AccountDetailSubjectCopy;
+  isVisible: boolean;
+}) {
+  if (!isVisible) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      variant="warning"
+      title={fieldCopy.emptyTitle}
+      description={getMissingTransactionSubjectDescription(accountKind)}
+      className="rounded-xl"
+    />
+  );
+}
+
+function PortfolioTransactionTradeFieldsSection({
+  accountKind,
+  alertId,
+  disabled,
+  feeAmount,
+  feeAmountInputRef,
+  formState,
+  idPrefix,
+  unitPrice,
+  unitPriceInputRef,
+  onFeeAmountChange,
+  onUnitPriceChange,
+}: {
+  accountKind: PortfolioAccountKind;
+  alertId: string;
+  disabled: boolean;
+  feeAmount: string;
+  feeAmountInputRef: React.RefObject<HTMLInputElement | null>;
+  formState: PortfolioTransactionDerivedState;
+  idPrefix: string;
+  unitPrice: string;
+  unitPriceInputRef: React.RefObject<HTMLInputElement | null>;
+  onFeeAmountChange: (value: string) => void;
+  onUnitPriceChange: (value: string) => void;
+}) {
+  if (!formState.uiState.isTradeOperation) {
+    return null;
+  }
+
+  return (
+    <PortfolioTransactionTradeFields
+      accountKind={accountKind}
+      alertId={alertId}
+      disabled={disabled}
+      feeAmount={feeAmount}
+      feeAmountMax={formState.feeAmountMax}
+      feeAmountInputRef={feeAmountInputRef}
+      showsUnitPriceInput={!formState.uiState.showsTradeAmountInput}
+      positionCapabilities={formState.selectedPositionCapabilities}
+      unitPrice={unitPrice}
+      unitPriceInputRef={unitPriceInputRef}
+      idPrefix={idPrefix}
+      onFeeAmountChange={onFeeAmountChange}
+      onUnitPriceChange={onUnitPriceChange}
+    />
+  );
+}
+
+function usePortfolioTransactionFormValues(
+  initialValues: PortfolioTransactionFormValues,
+) {
+  const [kind, setKind] = useState<PortfolioTransactionKind>(
+    initialValues.kind,
+  );
+  const [executedAt, setExecutedAt] = useState(initialValues.executedAt);
+  const [amount, setAmount] = useState(initialValues.amount);
+  const [description, setDescription] = useState(initialValues.description);
+  const [feeAmount, setFeeAmount] = useState(initialValues.feeAmount);
+  const [quantity, setQuantity] = useState(initialValues.quantity);
+  const [selectedPositionId, setSelectedPositionId] = useState(
+    initialValues.positionId,
+  );
+  const [unitPrice, setUnitPrice] = useState(initialValues.unitPrice);
+
+  return {
+    resetAfterSuccess: () => {
+      setKind(DEFAULT_PORTFOLIO_TRANSACTION_KIND);
+      setAmount('');
+      setDescription('');
+      setFeeAmount('');
+      setQuantity('');
+      setSelectedPositionId('');
+      setUnitPrice('');
+    },
+    setters: {
+      setAmount,
+      setDescription,
+      setExecutedAt,
+      setFeeAmount,
+      setKind,
+      setQuantity,
+      setSelectedPositionId,
+      setUnitPrice,
+    },
+    values: {
+      amount,
+      description,
+      executedAt,
+      feeAmount,
+      kind,
+      quantity,
+      selectedPositionId,
+      unitPrice,
+    },
+  };
 }
 
 function usePortfolioTransactionDerivedState({
