@@ -429,202 +429,387 @@ function PositionGroupEntries({
 
   return (
     <>
-      <div className="min-[70rem]:hidden">
-        <Accordion multiple className="gap-3">
+      <PositionMobileEntries
+        accountId={accountId}
+        accountKind={accountKind}
+        archived={archived}
+        currency={currency}
+        latestPositionValuations={latestPositionValuations}
+        onPositionDeleted={onPositionDeleted}
+        onPositionUpdated={onPositionUpdated}
+        onTransactionCreated={onTransactionCreated}
+        positionMetrics={positionMetrics}
+        positions={positions}
+        readOnly={readOnly}
+        referencePositions={referencePositions}
+        singleBalance={singleBalance}
+        subjectCopy={subjectCopy}
+      />
+
+      <PositionDesktopEntries
+        accountId={accountId}
+        accountKind={accountKind}
+        archived={archived}
+        currency={currency}
+        expandedPositionIds={expandedDesktopPositionIds}
+        latestPositionValuations={latestPositionValuations}
+        onPositionDeleted={onPositionDeleted}
+        onPositionUpdated={onPositionUpdated}
+        onPositionToggled={toggleDesktopPositionDetails}
+        onTransactionCreated={onTransactionCreated}
+        positionMetrics={positionMetrics}
+        positions={positions}
+        readOnly={readOnly}
+        referencePositions={referencePositions}
+        singleBalance={singleBalance}
+        subjectCopy={subjectCopy}
+        subjectColumnLabel={subjectColumnLabel}
+      />
+    </>
+  );
+}
+
+function PositionMobileEntries({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  latestPositionValuations,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  positionMetrics,
+  positions,
+  readOnly,
+  referencePositions,
+  singleBalance,
+  subjectCopy,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived: boolean;
+  currency: string;
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  referencePositions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  return (
+    <div className="min-[70rem]:hidden">
+      <Accordion multiple className="gap-3">
+        {positions.map((position) => (
+          <PositionMobileAccordionItem
+            key={position.id}
+            accountId={accountId}
+            accountKind={accountKind}
+            archived={archived}
+            currency={currency}
+            latestValuation={latestPositionValuations.get(position.id) ?? null}
+            metrics={positionMetrics.get(position.id) ?? null}
+            position={position}
+            positions={referencePositions}
+            readOnly={readOnly}
+            singleBalance={singleBalance}
+            subjectCopy={subjectCopy}
+            onPositionDeleted={onPositionDeleted}
+            onPositionUpdated={onPositionUpdated}
+            onTransactionCreated={onTransactionCreated}
+          />
+        ))}
+      </Accordion>
+    </div>
+  );
+}
+
+function PositionDesktopEntries({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  expandedPositionIds,
+  latestPositionValuations,
+  onPositionDeleted,
+  onPositionUpdated,
+  onPositionToggled,
+  onTransactionCreated,
+  positionMetrics,
+  positions,
+  readOnly,
+  referencePositions,
+  singleBalance,
+  subjectCopy,
+  subjectColumnLabel,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived: boolean;
+  currency: string;
+  expandedPositionIds: readonly string[];
+  latestPositionValuations: ReadonlyMap<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionToggled: (positionId: string) => void;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  referencePositions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+  subjectColumnLabel: string;
+}) {
+  return (
+    <div className="hidden min-[70rem]:block">
+      <Table className="table-fixed">
+        <PositionDesktopTableHeader
+          readOnly={readOnly}
+          singleBalance={singleBalance}
+          subjectColumnLabel={subjectColumnLabel}
+          subjectCopy={subjectCopy}
+        />
+        <TableBody>
           {positions.map((position) => (
-            <PositionMobileAccordionItem
+            <PositionDesktopRow
               key={position.id}
               accountId={accountId}
               accountKind={accountKind}
               archived={archived}
               currency={currency}
+              expanded={expandedPositionIds.includes(position.id)}
               latestValuation={
                 latestPositionValuations.get(position.id) ?? null
               }
               metrics={positionMetrics.get(position.id) ?? null}
-              position={position}
-              positions={referencePositions}
-              readOnly={readOnly}
-              singleBalance={singleBalance}
-              subjectCopy={subjectCopy}
               onPositionDeleted={onPositionDeleted}
+              onPositionToggled={onPositionToggled}
               onPositionUpdated={onPositionUpdated}
               onTransactionCreated={onTransactionCreated}
+              position={position}
+              readOnly={readOnly}
+              referencePositions={referencePositions}
+              singleBalance={singleBalance}
+              subjectCopy={subjectCopy}
             />
           ))}
-        </Accordion>
-      </div>
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
-      <div className="hidden min-[70rem]:block">
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow className="border-border hover:bg-transparent">
-              <TableHead
-                className={`w-[27%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}
-              >
-                {subjectColumnLabel}
-              </TableHead>
-              <TableHead
-                className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
-              >
-                <div className="flex justify-end">
-                  <PositionColumnHelp
-                    label={singleBalance ? 'Solde valorisé' : 'Valorisation'}
-                    description={
-                      singleBalance
-                        ? 'Dernier solde saisi manuellement pour ce compte.'
-                        : `${getPositionValuedHelp(subjectCopy.singular)} Le poids indique sa part dans la valorisation totale du compte.`
-                    }
+function PositionDesktopTableHeader({
+  readOnly,
+  singleBalance,
+  subjectColumnLabel,
+  subjectCopy,
+}: {
+  readOnly: boolean;
+  singleBalance: boolean;
+  subjectColumnLabel: string;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  return (
+    <TableHeader>
+      <TableRow className="border-border hover:bg-transparent">
+        <TableHead className={`w-[27%] ${ACCOUNT_TABLE_LEADING_HEAD_CLASS}`}>
+          {subjectColumnLabel}
+        </TableHead>
+        <TableHead
+          className={`w-[17%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6 text-right`}
+        >
+          <div className="flex justify-end">
+            <PositionColumnHelp
+              label={singleBalance ? 'Solde valorisé' : 'Valorisation'}
+              description={
+                singleBalance
+                  ? 'Dernier solde saisi manuellement pour ce compte.'
+                  : `${getPositionValuedHelp(subjectCopy.singular)} Le poids indique sa part dans la valorisation totale du compte.`
+              }
+            />
+          </div>
+        </TableHead>
+        <TableHead className={`w-[25%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+          <PositionColumnHelp
+            label="Plus-value latente"
+            description={POSITION_UNREALIZED_GAIN_HELP}
+          />
+        </TableHead>
+        <TableHead className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
+          <PositionColumnHelp
+            label="Performance"
+            description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
+          />
+        </TableHead>
+        {readOnly ? null : (
+          <TableHead
+            className={`w-[8rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
+          >
+            Actions
+          </TableHead>
+        )}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function PositionDesktopRow({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  expanded,
+  latestValuation,
+  metrics,
+  onPositionDeleted,
+  onPositionToggled,
+  onPositionUpdated,
+  onTransactionCreated,
+  position,
+  readOnly,
+  referencePositions,
+  singleBalance,
+  subjectCopy,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived: boolean;
+  currency: string;
+  expanded: boolean;
+  latestValuation: PortfolioPositionLatestValuationSummary | null;
+  metrics: PortfolioPositionMetricsSummary | null;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionToggled: (positionId: string) => void;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  position: PortfolioPositionHoldingSummary;
+  readOnly: boolean;
+  referencePositions: PortfolioPositionHoldingSummary[];
+  singleBalance: boolean;
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  const detailsRowId = `position-details-${position.id}`;
+  const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
+
+  return (
+    <Fragment>
+      <TableRow className="border-border">
+        <TableCell className="px-6 py-4 whitespace-normal">
+          <div className="space-y-1">
+            <p className="font-medium text-white">{position.label}</p>
+            <PositionPrimaryMetadata position={position} currency={currency} />
+            <PositionArchiveHint
+              archived={archived}
+              position={position}
+              readOnly={readOnly}
+              subjectCopy={subjectCopy}
+            />
+            <Button
+              aria-controls={detailsRowId}
+              aria-expanded={expanded}
+              className={cn(
+                'mt-2 border border-app-accent/30 bg-app-accent-muted/35 px-3 py-1 text-xs font-semibold text-app-accent-soft hover:border-app-accent/50 hover:bg-app-accent-muted/65 hover:text-white',
+                expanded &&
+                  'border-app-accent/55 bg-app-accent-muted/75 text-white',
+              )}
+              onClick={() => onPositionToggled(position.id)}
+              size="sm"
+              type="button"
+              variant="surfaceGhost"
+            >
+              Détails
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  'h-3.5 w-3.5 transition-transform duration-200',
+                  expanded && 'rotate-180',
+                )}
+              />
+            </Button>
+          </div>
+        </TableCell>
+        <TableCell className="px-6 py-4 text-right">
+          <DesktopValuationMetric
+            currency={currency}
+            latestValuation={latestValuation}
+          />
+        </TableCell>
+        <TableCell className="px-6 py-4">
+          <DesktopUnrealizedGainMetric currency={currency} metrics={metrics} />
+        </TableCell>
+        <TableCell className="px-6 py-4">
+          <DesktopPerformanceSummary metrics={metrics} />
+        </TableCell>
+        {readOnly || singleBalance ? null : (
+          <TableCell
+            className={cn(ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS, 'px-6')}
+          >
+            <div className="flex min-w-[6.5rem] justify-end">
+              {archived ? (
+                <ArchivePortfolioPositionButton
+                  accountId={accountId}
+                  archived
+                  onPositionUpdated={onPositionUpdated}
+                  positionId={position.id}
+                  positionLabel={position.label}
+                />
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <PositionAnnualPerformanceDialogTrigger
+                    accountId={accountId}
+                    currency={currency}
+                    positionId={position.id}
+                    positionLabel={position.label}
+                  />
+                  <PortfolioPositionRowActions
+                    accountId={accountId}
+                    accountKind={accountKind}
+                    onPositionDeleted={onPositionDeleted}
+                    onPositionUpdated={onPositionUpdated}
+                    onTransactionCreated={onTransactionCreated}
+                    position={position}
+                    positions={referencePositions}
                   />
                 </div>
-              </TableHead>
-              <TableHead className={`w-[25%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
-                <PositionColumnHelp
-                  label="Plus-value latente"
-                  description={POSITION_UNREALIZED_GAIN_HELP}
-                />
-              </TableHead>
-              <TableHead className={`w-[18%] ${ACCOUNT_TABLE_HEAD_CLASS} px-6`}>
-                <PositionColumnHelp
-                  label="Performance"
-                  description="TWR et TRI calculés lorsque les flux et valorisations disponibles sont suffisants."
-                />
-              </TableHead>
-              {readOnly ? null : (
-                <TableHead
-                  className={`w-[8rem] ${ACCOUNT_TABLE_HEAD_CLASS} text-right`}
-                >
-                  Actions
-                </TableHead>
               )}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {positions.map((position) => {
-              const latestValuation =
-                latestPositionValuations.get(position.id) ?? null;
-              const metrics = positionMetrics.get(position.id) ?? null;
-              const isDesktopExpanded = expandedDesktopPositionIds.includes(
-                position.id,
-              );
-              const desktopColumnSpan = readOnly || singleBalance ? 4 : 5;
-              const detailsRowId = `position-details-${position.id}`;
-
-              return (
-                <Fragment key={position.id}>
-                  <TableRow className="border-border">
-                    <TableCell className="px-6 py-4 whitespace-normal">
-                      <div className="space-y-1">
-                        <p className="font-medium text-white">
-                          {position.label}
-                        </p>
-                        <PositionPrimaryMetadata
-                          position={position}
-                          currency={currency}
-                        />
-                        <PositionArchiveHint
-                          archived={archived}
-                          position={position}
-                          readOnly={readOnly}
-                          subjectCopy={subjectCopy}
-                        />
-                        <Button
-                          aria-controls={detailsRowId}
-                          aria-expanded={isDesktopExpanded}
-                          className={cn(
-                            'mt-2 border border-app-accent/30 bg-app-accent-muted/35 px-3 py-1 text-xs font-semibold text-app-accent-soft hover:border-app-accent/50 hover:bg-app-accent-muted/65 hover:text-white',
-                            isDesktopExpanded &&
-                              'border-app-accent/55 bg-app-accent-muted/75 text-white',
-                          )}
-                          onClick={() =>
-                            toggleDesktopPositionDetails(position.id)
-                          }
-                          size="sm"
-                          type="button"
-                          variant="surfaceGhost"
-                        >
-                          Détails
-                          <ChevronDown
-                            aria-hidden="true"
-                            className={cn(
-                              'h-3.5 w-3.5 transition-transform duration-200',
-                              isDesktopExpanded && 'rotate-180',
-                            )}
-                          />
-                        </Button>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right">
-                      <DesktopValuationMetric
-                        currency={currency}
-                        latestValuation={latestValuation}
-                      />
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <DesktopUnrealizedGainMetric
-                        currency={currency}
-                        metrics={metrics}
-                      />
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <DesktopPerformanceSummary metrics={metrics} />
-                    </TableCell>
-                    {readOnly || singleBalance ? null : (
-                      <TableCell
-                        className={cn(
-                          ACCOUNT_TABLE_COMPACT_ACTION_CELL_CLASS,
-                          'px-6',
-                        )}
-                      >
-                        <div className="flex min-w-[6.5rem] justify-end">
-                          {archived ? (
-                            <ArchivePortfolioPositionButton
-                              accountId={accountId}
-                              archived
-                              onPositionUpdated={onPositionUpdated}
-                              positionId={position.id}
-                              positionLabel={position.label}
-                            />
-                          ) : (
-                            <div className="flex items-center gap-1.5">
-                              <PositionAnnualPerformanceDialogTrigger
-                                accountId={accountId}
-                                currency={currency}
-                                positionId={position.id}
-                                positionLabel={position.label}
-                              />
-                              <PortfolioPositionRowActions
-                                accountId={accountId}
-                                accountKind={accountKind}
-                                onPositionDeleted={onPositionDeleted}
-                                onPositionUpdated={onPositionUpdated}
-                                onTransactionCreated={onTransactionCreated}
-                                position={position}
-                                positions={referencePositions}
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                  <DesktopPositionDetailsRow
-                    accountId={accountId}
-                    colSpan={desktopColumnSpan}
-                    currency={currency}
-                    expanded={isDesktopExpanded}
-                    id={detailsRowId}
-                    metrics={metrics}
-                    position={position}
-                    singleBalance={singleBalance}
-                  />
-                </Fragment>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-    </>
+            </div>
+          </TableCell>
+        )}
+      </TableRow>
+      <DesktopPositionDetailsRow
+        accountId={accountId}
+        colSpan={desktopColumnSpan}
+        currency={currency}
+        expanded={expanded}
+        id={detailsRowId}
+        metrics={metrics}
+        position={position}
+        singleBalance={singleBalance}
+      />
+    </Fragment>
   );
 }
 
