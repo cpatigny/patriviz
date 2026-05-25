@@ -40,11 +40,13 @@ Observability is limited to structured operational logs, health checks, and
 essential error monitoring. Error events use stable technical metadata such as
 event name, route, operation, error type, and a short hash of the error message.
 When Sentry is configured, application-side scrubbing removes user context,
-breadcrumbs, cookies, authorization headers, request bodies, query strings, and
-metadata fields that can contain personal or financial values before events are
-sent. Logs and error-monitoring events must not include raw portfolio payloads,
-account labels, transaction descriptions, emails, names, imported CSV contents,
-OAuth tokens, session tokens, or exact financial values.
+breadcrumbs, request metadata, cookies, authorization headers, request bodies,
+query strings, raw error messages, and metadata fields that can contain personal
+or financial values before events are sent. Logs and error-monitoring events
+must not include raw portfolio payloads, account labels, transaction
+descriptions, emails, names, imported CSV contents, OAuth tokens, session
+tokens, or exact financial values. The Sentry project must also be configured
+to prevent IP address storage.
 
 Health endpoints expose only service status:
 

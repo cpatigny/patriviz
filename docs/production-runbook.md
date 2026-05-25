@@ -120,6 +120,13 @@ rows, emails, account labels, transaction descriptions, OAuth/session tokens,
 authorization headers, cookies, query strings, and exact financial values are
 not.
 
+Sentry events are scrubbed more aggressively than structured logs: request
+metadata, user context, breadcrumbs, tags, contexts, extras, transaction names,
+fingerprints, server names, and raw exception messages are removed before send.
+Keep Sentry project settings aligned with this posture by enabling IP address
+storage prevention and disabling Session Replay, profiling, product analytics,
+and user feedback collection unless a separate privacy review approves them.
+
 Health probes are available for deployment platforms and external monitors:
 
 - `/api/health/live`: process liveness only. It should stay cheap and should

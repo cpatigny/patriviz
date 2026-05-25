@@ -10,6 +10,8 @@ describe('sentry event scrubbing', () => {
   it('removes request, user, and breadcrumb data that can identify users', () => {
     const event = scrubSentryEvent({
       breadcrumbs: [{ category: 'console', message: 'user@example.test' }],
+      fingerprint: ['user@example.test'],
+      message: 'Failed for user@example.test',
       request: {
         cookies: { session: 'secret-session' },
         data: { amount: 123 },
@@ -20,17 +22,21 @@ describe('sentry event scrubbing', () => {
         query_string: 'token=secret',
         url: 'https://patriviz.com/dashboard',
       },
+      server_name: 'user-device',
+      transaction: '/admin/accounts/user-id/export',
       user: { email: 'user@example.test', id: 'user-id' },
     } satisfies Event);
 
     expect(event.user).toBeUndefined();
     expect(event.breadcrumbs).toBeUndefined();
-    expect(event.request).toEqual({
-      url: 'https://patriviz.com/dashboard',
-    });
+    expect(event.fingerprint).toBeUndefined();
+    expect(event.message).toBeUndefined();
+    expect(event.request).toBeUndefined();
+    expect(event.server_name).toBeUndefined();
+    expect(event.transaction).toBeUndefined();
   });
 
-  it('redacts financial and personal fields in metadata', () => {
+  it('removes financial and personal metadata buckets', () => {
     const event = scrubSentryEvent({
       contexts: {
         portfolio: {
@@ -51,18 +57,26 @@ describe('sentry event scrubbing', () => {
       },
     } satisfies Event);
 
-    expect(event.contexts).toEqual({
-      portfolio: '[Redacted]',
-    });
-    expect(event.extra).toEqual({
-      nested: {
-        transactionDescription: '[Redacted]',
-        unrelatedCount: 3,
+    expect(event.contexts).toBeUndefined();
+    expect(event.extra).toBeUndefined();
+    expect(event.tags).toBeUndefined();
+  });
+
+  it('replaces raw exception messages before sending', () => {
+    const event = scrubSentryEvent({
+      exception: {
+        values: [
+          {
+            type: 'Error',
+            value: 'Failed to value PEA account for user@example.test',
+          },
+        ],
       },
-    });
-    expect(event.tags).toEqual({
-      route: '/dashboard',
-      userEmail: '[Redacted]',
+    } satisfies Event);
+
+    expect(event.exception?.values?.[0]).toEqual({
+      type: 'Error',
+      value: 'Application error',
     });
   });
 

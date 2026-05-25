@@ -44,7 +44,7 @@ const privacySections = [
     body: [
       'Les journaux serveur sont limités à des informations techniques nécessaires au diagnostic : nom d’événement, route, opération, type d’erreur et empreinte courte du message d’erreur.',
       'Ils ne doivent pas contenir d’e-mails, noms, libellés de compte, descriptions d’opérations, montants exacts, contenus CSV importés, jetons OAuth ou jetons de session.',
-      'Lorsque Sentry est activé, il sert uniquement au suivi essentiel des erreurs, de la sécurité et de la fiabilité. Les événements sont filtrés avant envoi pour retirer contexte utilisateur, cookies, en-têtes d’autorisation, corps de requête, paramètres d’URL et champs pouvant contenir des données personnelles ou financières.',
+      'Lorsque Sentry est activé, il sert uniquement au suivi essentiel des erreurs, de la sécurité et de la fiabilité. Les événements sont filtrés avant envoi pour retirer contexte utilisateur, cookies, en-têtes d’autorisation, métadonnées de requête, corps de requête, paramètres d’URL, messages d’erreur bruts et champs pouvant contenir des données personnelles ou financières. Le projet Sentry doit aussi empêcher le stockage des adresses IP.',
     ],
     label: 'Exploitation',
     title: 'Journaux opérationnels',
