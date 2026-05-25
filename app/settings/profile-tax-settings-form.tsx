@@ -81,108 +81,19 @@ export function ProfileTaxSettingsForm({
 
   return (
     <form action={formAction} className="space-y-4">
-      <div className="space-y-2">
-        <FormFieldLabel>Foyer fiscal</FormFieldLabel>
-        <input
-          type="hidden"
-          name="taxHouseholdStatus"
-          value={selectedTaxHouseholdStatus}
-        />
-        <Select
-          value={selectedTaxHouseholdStatus}
-          onValueChange={(value) => setSelectedTaxHouseholdStatus(value ?? '')}
-        >
-          <SelectTrigger
-            aria-label="Foyer fiscal"
-            aria-describedby="taxHouseholdStatus-help taxHouseholdStatus-error"
-            aria-invalid={Boolean(state.taxHouseholdStatusError)}
-            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
-            size="lg"
-            disabled={pending}
-          >
-            <SelectValue placeholder="Non renseigné">
-              {getTaxHouseholdStatusLabel(selectedTaxHouseholdStatus)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-border bg-card text-white">
-            <SelectItem value="" size="lg">
-              Non renseigné
-            </SelectItem>
-            <SelectItem value={TAX_HOUSEHOLD_STATUSES.single} size="lg">
-              {TAX_HOUSEHOLD_STATUS_LABELS.SINGLE}
-            </SelectItem>
-            <SelectItem value={TAX_HOUSEHOLD_STATUSES.couple} size="lg">
-              {TAX_HOUSEHOLD_STATUS_LABELS.COUPLE}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        <p
-          id="taxHouseholdStatus-help"
-          className="text-sm text-muted-foreground"
-        >
-          Utilisé pour choisir l’abattement assurance-vie après 8 ans : 4 600 €
-          pour une personne seule, 9 200 € pour un couple.
-        </p>
-        {state.taxHouseholdStatusError ? (
-          <p id="taxHouseholdStatus-error" className="text-sm text-destructive">
-            {state.taxHouseholdStatusError}
-          </p>
-        ) : null}
-      </div>
+      <TaxHouseholdStatusField
+        disabled={pending}
+        error={state.taxHouseholdStatusError}
+        onValueChange={setSelectedTaxHouseholdStatus}
+        value={selectedTaxHouseholdStatus}
+      />
 
-      <div className="space-y-2">
-        <FormFieldLabel>Taux marginal d’imposition</FormFieldLabel>
-        <input
-          type="hidden"
-          name="taxMarginalIncomeRate"
-          value={selectedTaxMarginalIncomeRate}
-        />
-        <Select
-          value={selectedTaxMarginalIncomeRate}
-          onValueChange={(value) =>
-            setSelectedTaxMarginalIncomeRate(value ?? '')
-          }
-        >
-          <SelectTrigger
-            aria-label="Taux marginal d’imposition"
-            aria-describedby="taxMarginalIncomeRate-help taxMarginalIncomeRate-error"
-            aria-invalid={Boolean(state.taxMarginalIncomeRateError)}
-            className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
-            size="lg"
-            disabled={pending}
-          >
-            <SelectValue placeholder="Non renseigné">
-              {getTaxMarginalIncomeRateLabel(selectedTaxMarginalIncomeRate)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent className="rounded-xl border-border bg-card text-white">
-            <SelectItem value="" size="lg">
-              Non renseigné
-            </SelectItem>
-            {TAX_MARGINAL_INCOME_RATE_BRACKETS.map((bracket) => (
-              <SelectItem key={bracket.value} value={bracket.value} size="lg">
-                {bracket.label} - {bracket.incomeRangeLabel}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p
-          id="taxMarginalIncomeRate-help"
-          className="text-sm text-muted-foreground"
-        >
-          Aide indicative basée sur le barème progressif par part. Utilisé pour
-          estimer la part des versements déduits dans une sortie en capital de
-          PER.
-        </p>
-        {state.taxMarginalIncomeRateError ? (
-          <p
-            id="taxMarginalIncomeRate-error"
-            className="text-sm text-destructive"
-          >
-            {state.taxMarginalIncomeRateError}
-          </p>
-        ) : null}
-      </div>
+      <TaxMarginalIncomeRateField
+        disabled={pending}
+        error={state.taxMarginalIncomeRateError}
+        onValueChange={setSelectedTaxMarginalIncomeRate}
+        value={selectedTaxMarginalIncomeRate}
+      />
 
       <ProfileTaxCapitalLossCarryforwardFields
         amountError={state.taxCapitalLossCarryforwardAmountError}
@@ -208,6 +119,124 @@ export function ProfileTaxSettingsForm({
         Enregistrer
       </ActionButton>
     </form>
+  );
+}
+
+function TaxHouseholdStatusField({
+  disabled,
+  error,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel>Foyer fiscal</FormFieldLabel>
+      <input type="hidden" name="taxHouseholdStatus" value={value} />
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+      >
+        <SelectTrigger
+          aria-label="Foyer fiscal"
+          aria-describedby="taxHouseholdStatus-help taxHouseholdStatus-error"
+          aria-invalid={Boolean(error)}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          size="lg"
+          disabled={disabled}
+        >
+          <SelectValue placeholder="Non renseigné">
+            {getTaxHouseholdStatusLabel(value)}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          <SelectItem value="" size="lg">
+            Non renseigné
+          </SelectItem>
+          <SelectItem value={TAX_HOUSEHOLD_STATUSES.single} size="lg">
+            {TAX_HOUSEHOLD_STATUS_LABELS.SINGLE}
+          </SelectItem>
+          <SelectItem value={TAX_HOUSEHOLD_STATUSES.couple} size="lg">
+            {TAX_HOUSEHOLD_STATUS_LABELS.COUPLE}
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      <p id="taxHouseholdStatus-help" className="text-sm text-muted-foreground">
+        Utilisé pour choisir l’abattement assurance-vie après 8 ans : 4 600 €
+        pour une personne seule, 9 200 € pour un couple.
+      </p>
+      {error ? (
+        <p id="taxHouseholdStatus-error" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function TaxMarginalIncomeRateField({
+  disabled,
+  error,
+  onValueChange,
+  value,
+}: {
+  disabled: boolean;
+  error: string | null;
+  onValueChange: (value: string) => void;
+  value: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <FormFieldLabel>Taux marginal d’imposition</FormFieldLabel>
+      <input type="hidden" name="taxMarginalIncomeRate" value={value} />
+      <Select
+        value={value}
+        onValueChange={(nextValue) => onValueChange(nextValue ?? '')}
+      >
+        <SelectTrigger
+          aria-label="Taux marginal d’imposition"
+          aria-describedby="taxMarginalIncomeRate-help taxMarginalIncomeRate-error"
+          aria-invalid={Boolean(error)}
+          className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+          size="lg"
+          disabled={disabled}
+        >
+          <SelectValue placeholder="Non renseigné">
+            {getTaxMarginalIncomeRateLabel(value)}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent className="rounded-xl border-border bg-card text-white">
+          <SelectItem value="" size="lg">
+            Non renseigné
+          </SelectItem>
+          {TAX_MARGINAL_INCOME_RATE_BRACKETS.map((bracket) => (
+            <SelectItem key={bracket.value} value={bracket.value} size="lg">
+              {bracket.label} - {bracket.incomeRangeLabel}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p
+        id="taxMarginalIncomeRate-help"
+        className="text-sm text-muted-foreground"
+      >
+        Aide indicative basée sur le barème progressif par part. Utilisé pour
+        estimer la part des versements déduits dans une sortie en capital de
+        PER.
+      </p>
+      {error ? (
+        <p
+          id="taxMarginalIncomeRate-error"
+          className="text-sm text-destructive"
+        >
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
