@@ -74,6 +74,9 @@ type AccountValuationChartPoint = {
   valuedAt: number;
   valuationCoverage: PortfolioAccountValuationTimelinePoint['valuationCoverage'];
 };
+type AccountValuationChartCopy = ReturnType<
+  typeof getAccountValuationChartCopy
+>;
 
 /**
  * Renders the historical account value derived from dated valuations and cash
@@ -132,112 +135,31 @@ export function AccountValuationChart({
 
   return (
     <Card className="px-5 py-5 sm:px-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <CardLabel size="md">{chartCopy.title}</CardLabel>
-          <CardTitle size="xl" className="font-mono tabular-nums">
-            {formatMoneyChartCurrency(
-              headerPoint.totalValue.toFixed(2),
-              currency,
-            )}
-          </CardTitle>
-          <CardDescription>
-            Dernier point : {headerPoint.dateLabel}
-          </CardDescription>
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <MoneyChartTimeRangeSelector
-            customRange={customTimeRange}
-            label="Période du graphique de valorisation"
-            onCustomRangeChange={setCustomTimeRange}
-            onRangeChange={setSelectedTimeRange}
-            range={selectedTimeRange}
-          />
-          {chartCopy.showsBreakdown ? (
-            <ValuationCoverageBadge
-              accountKind={accountKind}
-              coverage={headerPoint.valuationCoverage}
-            />
-          ) : null}
-        </div>
-      </div>
+      <AccountValuationChartHeader
+        accountKind={accountKind}
+        chartCopy={chartCopy}
+        currency={currency}
+        customTimeRange={customTimeRange}
+        headerPoint={headerPoint}
+        selectedTimeRange={selectedTimeRange}
+        onCustomTimeRangeChange={setCustomTimeRange}
+        onTimeRangeChange={setSelectedTimeRange}
+      />
 
-      {hasIncompleteCoverage && chartCopy.showsBreakdown ? (
-        <StatusAlert
-          className="mt-4 rounded-xl"
-          variant="warning"
-          title="Valorisations partielles"
-          description={chartCopy.incompleteCoverageDescription}
-        />
-      ) : null}
+      <AccountValuationCoverageAlert
+        chartCopy={chartCopy}
+        hasIncompleteCoverage={hasIncompleteCoverage}
+      />
 
-      {latestPoint ? (
-        <MoneyLineChartFrame
-          config={chartConfig}
-          currency={currency}
-          data={chartData}
-        >
-          {chartData.length === 1 ? (
-            <ReferenceLine
-              y={latestPoint.totalValue}
-              stroke="var(--color-totalValue)"
-              strokeDasharray="4 6"
-            />
-          ) : null}
-          <ChartTooltip
-            cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
-            content={(props) => (
-              <AccountValuationTooltip
-                {...props}
-                currency={currency}
-                accountKind={accountKind}
-              />
-            )}
-          />
-          {chartCopy.showsBreakdown ? (
-            <>
-              <Line
-                activeDot={{ r: 5 }}
-                dataKey="positionValueTotal"
-                dot={false}
-                {...getLineHoverProps('positionValueTotal')}
-                isAnimationActive={false}
-                name={chartCopy.breakdownLabel}
-                stroke="var(--color-positionValueTotal)"
-                strokeDasharray="4 6"
-                type={MONEY_LINE_CHART_LINE_TYPE}
-              />
-              <Line
-                activeDot={{ r: 5 }}
-                dataKey="cashBalance"
-                dot={false}
-                {...getLineHoverProps('cashBalance')}
-                isAnimationActive={false}
-                name="Liquidités"
-                stroke="var(--color-cashBalance)"
-                strokeDasharray="2 6"
-                type={MONEY_LINE_CHART_LINE_TYPE}
-              />
-            </>
-          ) : null}
-          <Line
-            activeDot={{
-              r: 6,
-            }}
-            dataKey="totalValue"
-            dot={{
-              fill: 'var(--color-totalValue)',
-            }}
-            isAnimationActive={false}
-            name={chartCopy.totalLabel}
-            stroke="var(--color-totalValue)"
-            strokeWidth={2}
-            type={MONEY_LINE_CHART_LINE_TYPE}
-          />
-        </MoneyLineChartFrame>
-      ) : (
-        <MoneyChartNoDataInSelectedRange />
-      )}
+      <AccountValuationChartBody
+        accountKind={accountKind}
+        chartConfig={chartConfig}
+        chartCopy={chartCopy}
+        chartData={chartData}
+        currency={currency}
+        getLineHoverProps={getLineHoverProps}
+        latestPoint={latestPoint}
+      />
       <AccountValuationChartLegend accountKind={accountKind} />
     </Card>
   );
@@ -261,6 +183,173 @@ function AccountValuationLoadingState({
         <Skeleton className="h-[17.5rem] w-full rounded-xl" />
       </div>
     </Card>
+  );
+}
+
+function AccountValuationChartHeader({
+  accountKind,
+  chartCopy,
+  currency,
+  customTimeRange,
+  headerPoint,
+  selectedTimeRange,
+  onCustomTimeRangeChange,
+  onTimeRangeChange,
+}: {
+  accountKind: PortfolioAccountKind;
+  chartCopy: AccountValuationChartCopy;
+  currency: string;
+  customTimeRange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['customRange'];
+  headerPoint: AccountValuationChartPoint;
+  selectedTimeRange: Parameters<typeof MoneyChartTimeRangeSelector>[0]['range'];
+  onCustomTimeRangeChange: NonNullable<
+    Parameters<typeof MoneyChartTimeRangeSelector>[0]['onCustomRangeChange']
+  >;
+  onTimeRangeChange: Parameters<
+    typeof MoneyChartTimeRangeSelector
+  >[0]['onRangeChange'];
+}) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="space-y-2">
+        <CardLabel size="md">{chartCopy.title}</CardLabel>
+        <CardTitle size="xl" className="font-mono tabular-nums">
+          {formatMoneyChartCurrency(
+            headerPoint.totalValue.toFixed(2),
+            currency,
+          )}
+        </CardTitle>
+        <CardDescription>
+          Dernier point : {headerPoint.dateLabel}
+        </CardDescription>
+      </div>
+      <div className="flex flex-col items-start gap-3 sm:items-end">
+        <MoneyChartTimeRangeSelector
+          customRange={customTimeRange}
+          label="Période du graphique de valorisation"
+          onCustomRangeChange={onCustomTimeRangeChange}
+          onRangeChange={onTimeRangeChange}
+          range={selectedTimeRange}
+        />
+        {chartCopy.showsBreakdown ? (
+          <ValuationCoverageBadge
+            accountKind={accountKind}
+            coverage={headerPoint.valuationCoverage}
+          />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function AccountValuationCoverageAlert({
+  chartCopy,
+  hasIncompleteCoverage,
+}: {
+  chartCopy: AccountValuationChartCopy;
+  hasIncompleteCoverage: boolean;
+}) {
+  if (!hasIncompleteCoverage || !chartCopy.showsBreakdown) {
+    return null;
+  }
+
+  return (
+    <StatusAlert
+      className="mt-4 rounded-xl"
+      variant="warning"
+      title="Valorisations partielles"
+      description={chartCopy.incompleteCoverageDescription}
+    />
+  );
+}
+
+function AccountValuationChartBody({
+  accountKind,
+  chartConfig,
+  chartCopy,
+  chartData,
+  currency,
+  getLineHoverProps,
+  latestPoint,
+}: {
+  accountKind: PortfolioAccountKind;
+  chartConfig: ChartConfig;
+  chartCopy: AccountValuationChartCopy;
+  chartData: AccountValuationChartPoint[];
+  currency: string;
+  getLineHoverProps: ReturnType<typeof useChartLineHover>['getLineHoverProps'];
+  latestPoint: AccountValuationChartPoint | undefined;
+}) {
+  if (!latestPoint) {
+    return <MoneyChartNoDataInSelectedRange />;
+  }
+
+  return (
+    <MoneyLineChartFrame
+      config={chartConfig}
+      currency={currency}
+      data={chartData}
+    >
+      {chartData.length === 1 ? (
+        <ReferenceLine
+          y={latestPoint.totalValue}
+          stroke="var(--color-totalValue)"
+          strokeDasharray="4 6"
+        />
+      ) : null}
+      <ChartTooltip
+        cursor={MONEY_LINE_CHART_TOOLTIP_CURSOR}
+        content={(props) => (
+          <AccountValuationTooltip
+            {...props}
+            currency={currency}
+            accountKind={accountKind}
+          />
+        )}
+      />
+      {chartCopy.showsBreakdown ? (
+        <>
+          <Line
+            activeDot={{ r: 5 }}
+            dataKey="positionValueTotal"
+            dot={false}
+            {...getLineHoverProps('positionValueTotal')}
+            isAnimationActive={false}
+            name={chartCopy.breakdownLabel}
+            stroke="var(--color-positionValueTotal)"
+            strokeDasharray="4 6"
+            type={MONEY_LINE_CHART_LINE_TYPE}
+          />
+          <Line
+            activeDot={{ r: 5 }}
+            dataKey="cashBalance"
+            dot={false}
+            {...getLineHoverProps('cashBalance')}
+            isAnimationActive={false}
+            name="Liquidités"
+            stroke="var(--color-cashBalance)"
+            strokeDasharray="2 6"
+            type={MONEY_LINE_CHART_LINE_TYPE}
+          />
+        </>
+      ) : null}
+      <Line
+        activeDot={{
+          r: 6,
+        }}
+        dataKey="totalValue"
+        dot={{
+          fill: 'var(--color-totalValue)',
+        }}
+        isAnimationActive={false}
+        name={chartCopy.totalLabel}
+        stroke="var(--color-totalValue)"
+        strokeWidth={2}
+        type={MONEY_LINE_CHART_LINE_TYPE}
+      />
+    </MoneyLineChartFrame>
   );
 }
 
