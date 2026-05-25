@@ -1,12 +1,13 @@
 import * as Sentry from '@sentry/nextjs';
 
-import { scrubSentryEvent } from '@/lib/observability/sentry-scrubbing';
+import { createSentryClientBeforeSend } from '@/lib/observability/sentry-scrubbing';
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
+const MAX_CLIENT_ERROR_EVENTS_PER_PAGE = 10;
 
 Sentry.init({
   beforeBreadcrumb: () => null,
-  beforeSend: scrubSentryEvent,
+  beforeSend: createSentryClientBeforeSend(MAX_CLIENT_ERROR_EVENTS_PER_PAGE),
   dsn,
   enabled: Boolean(dsn),
   replaysOnErrorSampleRate: 0,

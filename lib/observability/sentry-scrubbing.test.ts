@@ -1,6 +1,10 @@
 import type { Event } from '@sentry/nextjs';
 
-import { scrubSentryEvent } from './sentry-scrubbing';
+import {
+  createSentryClientBeforeSend,
+  isSentryClientAppError,
+  scrubSentryEvent,
+} from './sentry-scrubbing';
 
 describe('sentry event scrubbing', () => {
   it('removes request, user, and breadcrumb data that can identify users', () => {
@@ -61,4 +65,64 @@ describe('sentry event scrubbing', () => {
       userEmail: '[Redacted]',
     });
   });
+
+  it('keeps browser events with application stack frames', () => {
+    expect(
+      isSentryClientAppError(
+        createBrowserExceptionEvent('/_next/static/chunks/app-dashboard.js'),
+      ),
+    ).toBe(true);
+
+    expect(
+      isSentryClientAppError(
+        createBrowserExceptionEvent(
+          'webpack-internal:///(app-pages-browser)/./app/dashboard/page.tsx',
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('drops browser events without application stack frames', () => {
+    expect(isSentryClientAppError(createBrowserExceptionEvent('VM123'))).toBe(
+      false,
+    );
+    expect(
+      isSentryClientAppError(
+        createBrowserExceptionEvent(
+          'chrome-extension://extension-id/content.js',
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  it('limits browser events per page lifetime', () => {
+    const beforeSend = createSentryClientBeforeSend(2);
+    const appEvent = createBrowserExceptionEvent(
+      '/_next/static/chunks/app-dashboard.js',
+    );
+
+    expect(beforeSend({ ...appEvent })).toEqual(expect.any(Object));
+    expect(beforeSend({ ...appEvent })).toEqual(expect.any(Object));
+    expect(beforeSend({ ...appEvent })).toBeNull();
+  });
 });
+
+function createBrowserExceptionEvent(filename: string): Event {
+  return {
+    exception: {
+      values: [
+        {
+          stacktrace: {
+            frames: [
+              {
+                filename,
+              },
+            ],
+          },
+          type: 'Error',
+          value: 'Browser error',
+        },
+      ],
+    },
+  };
+}

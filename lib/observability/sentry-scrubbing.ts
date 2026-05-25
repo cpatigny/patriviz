@@ -8,6 +8,11 @@ const SENSITIVE_FIELD_PATTERN =
   /authorization|balance|cookie|csrf|description|dsn|email|fee|financial|iban|label|name|password|portfolio|price|quantity|secret|session|tax|token|transaction|valuation|value/i;
 
 const REDACTED_VALUE = '[Redacted]';
+const APPLICATION_STACK_FRAME_PATTERNS = [
+  '/_next/static/',
+  'app-pages-browser',
+  'webpack-internal:///',
+] as const;
 
 /**
  * Removes personal, authentication, and financial fields before an error event
@@ -45,6 +50,49 @@ export function scrubSentryEvent<TEvent extends Event>(event: TEvent): TEvent {
   return event;
 }
 
+/**
+ * Returns whether a browser-side error event appears to come from Patriviz app
+ * code rather than DevTools, extensions, or manually generated console errors.
+ *
+ * @param event Sentry event assembled by the browser SDK.
+ * @returns True when at least one exception frame is marked as in-app or points
+ * to a Next.js application bundle.
+ */
+export function isSentryClientAppError(event: Event) {
+  return getSentryExceptionFrames(event).some((frame) => {
+    if (frame.in_app) {
+      return true;
+    }
+
+    const filename = frame.filename ?? '';
+
+    return APPLICATION_STACK_FRAME_PATTERNS.some((pattern) =>
+      filename.includes(pattern),
+    );
+  });
+}
+
+/**
+ * Creates a beforeSend filter for browser-side Sentry events.
+ *
+ * @param maxEventsPerPage Maximum number of browser errors to send from one
+ * page lifetime.
+ * @returns A privacy scrubber that drops non-app and over-quota browser events.
+ */
+export function createSentryClientBeforeSend(maxEventsPerPage: number) {
+  let sentEventCount = 0;
+
+  return function beforeSendClientEvent<TEvent extends Event>(event: TEvent) {
+    if (!isSentryClientAppError(event) || sentEventCount >= maxEventsPerPage) {
+      return null;
+    }
+
+    sentEventCount += 1;
+
+    return scrubSentryEvent(event);
+  };
+}
+
 function scrubUnknown(value: unknown): unknown {
   if (!value || typeof value !== 'object') {
     return value;
@@ -59,5 +107,13 @@ function scrubUnknown(value: unknown): unknown {
       key,
       SENSITIVE_FIELD_PATTERN.test(key) ? REDACTED_VALUE : scrubUnknown(nested),
     ]),
+  );
+}
+
+function getSentryExceptionFrames(event: Event) {
+  return (
+    event.exception?.values?.flatMap(
+      (exception) => exception.stacktrace?.frames ?? [],
+    ) ?? []
   );
 }
