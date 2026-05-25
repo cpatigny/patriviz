@@ -158,30 +158,14 @@ export function PortfolioValuationPositionFields({
         </label>
       ) : null}
 
-      <div className="overflow-hidden rounded-xl border border-border">
-        <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_11rem] sm:bg-muted/40">
-          <div className="px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            {valuationCopy.rowHeaderLabel}
-          </div>
-          <div className="px-4 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-            Valeur à saisir
-          </div>
-        </div>
-
-        <div className="divide-y divide-border">
-          {positionRows.map((position, index) => (
-            <PortfolioValuationPositionRow
-              index={index}
-              key={position.id}
-              onInputRef={onInputRef}
-              onValueChange={onValueChange}
-              position={position}
-              value={valuesByPositionId[position.id] ?? ''}
-              valueError={valueError}
-            />
-          ))}
-        </div>
-      </div>
+      <PortfolioValuationPositionRowsTable
+        onInputRef={onInputRef}
+        onValueChange={onValueChange}
+        positions={positionRows}
+        rowHeaderLabel={valuationCopy.rowHeaderLabel}
+        valueError={valueError}
+        valuesByPositionId={valuesByPositionId}
+      />
 
       {valueError ? (
         <p
@@ -205,6 +189,49 @@ type PortfolioValuationPositionRowData = {
   valuationLabel: string;
   valuationPlaceholder: string;
 };
+
+function PortfolioValuationPositionRowsTable({
+  onInputRef,
+  onValueChange,
+  positions,
+  rowHeaderLabel,
+  valueError,
+  valuesByPositionId,
+}: {
+  onInputRef: (index: number, element: HTMLInputElement | null) => void;
+  onValueChange: (positionId: string, value: string) => void;
+  positions: PortfolioValuationPositionRowData[];
+  rowHeaderLabel: string;
+  valueError: string | null;
+  valuesByPositionId: Record<string, string>;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border">
+      <div className="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_11rem] sm:bg-muted/40">
+        <div className="px-4 py-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          {rowHeaderLabel}
+        </div>
+        <div className="px-4 py-3 text-right text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          Valeur à saisir
+        </div>
+      </div>
+
+      <div className="divide-y divide-border">
+        {positions.map((position, index) => (
+          <PortfolioValuationPositionRow
+            index={index}
+            key={position.id}
+            onInputRef={onInputRef}
+            onValueChange={onValueChange}
+            position={position}
+            value={valuesByPositionId[position.id] ?? ''}
+            valueError={valueError}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function PortfolioValuationPositionRow({
   index,
