@@ -1,0 +1,357 @@
+'use client';
+
+/**
+ * @fileoverview Client-side state machine for account CSV import dialogs.
+ */
+
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
+import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
+import {
+  getPortfolioImportCsvLimitError,
+  PORTFOLIO_IMPORT_MAX_CSV_BYTES,
+} from '@/lib/portfolio/imports/portfolio-import-limits';
+import type { PortfolioImportKind } from '@/lib/types/portfolio';
+
+import {
+  applyPortfolioImportBatchAction,
+  rejectPortfolioImportBatchAction,
+  stagePortfolioImportCsvAction,
+  type PortfolioImportActionState,
+  type PortfolioImportBatchPreview,
+} from '../_actions/portfolio-import-actions';
+import { importKindCopy } from '../_components/portfolio-import-copy';
+
+const INITIAL_IMPORT_STATE: PortfolioImportActionState = {
+  batch: null,
+  focusField: null,
+  message: null,
+  status: 'idle',
+};
+
+type PortfolioImportActionSource = 'apply' | 'reject' | 'stage';
+
+/**
+ * Coordinates import dialog draft state, CSV file loading, Server Actions, and
+ * staged batch visibility.
+ *
+ * @param kind Optional locked import kind supplied by the caller.
+ * @returns State and handlers needed by the import dialog presentation.
+ */
+export function usePortfolioImportWizard({
+  kind,
+}: {
+  kind?: PortfolioImportKind | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const [selectedKind, setSelectedKind] = useState(
+    kind ?? PORTFOLIO_IMPORT_KINDS.valuationsCsv,
+  );
+  const [csvText, setCsvText] = useState('');
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
+  const [formResetKey, setFormResetKey] = useState(0);
+  const [dismissedBatchId, setDismissedBatchId] = useState<string | null>(null);
+  const [lastActionSource, setLastActionSource] =
+    useState<PortfolioImportActionSource>('stage');
+  const csvInputRef = useRef<HTMLTextAreaElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
+
+  const stageAndMarkAction = useCallback(
+    async (
+      previousState: PortfolioImportActionState,
+      formData: FormData,
+    ): Promise<PortfolioImportActionState> => {
+      setLastActionSource('stage');
+      setDismissedBatchId(null);
+
+      return stagePortfolioImportCsvAction(previousState, formData);
+    },
+    [],
+  );
+  const [stageState, stageAction, stagePending] = useActionState(
+    stageAndMarkAction,
+    INITIAL_IMPORT_STATE,
+  );
+
+  const applyAndMarkAction = useCallback(
+    async (
+      previousState: PortfolioImportActionState,
+      formData: FormData,
+    ): Promise<PortfolioImportActionState> => {
+      setLastActionSource('apply');
+      setDismissedBatchId(null);
+
+      return applyPortfolioImportBatchAction(previousState, formData);
+    },
+    [],
+  );
+  const [applyState, applyAction, applyPending] = useActionState(
+    applyAndMarkAction,
+    INITIAL_IMPORT_STATE,
+  );
+
+  const rejectAndResetAction = useCallback(
+    async (
+      previousState: PortfolioImportActionState,
+      formData: FormData,
+    ): Promise<PortfolioImportActionState> => {
+      setLastActionSource('reject');
+      setDismissedBatchId(null);
+      const nextState = await rejectPortfolioImportBatchAction(
+        previousState,
+        formData,
+      );
+
+      if (nextState.status === 'success') {
+        resetImportDraftFields();
+      }
+
+      return nextState;
+    },
+    [],
+  );
+  const [rejectState, rejectAction, rejectPending] = useActionState(
+    rejectAndResetAction,
+    INITIAL_IMPORT_STATE,
+  );
+
+  const copy = importKindCopy[selectedKind];
+  const detectedCsvKind = useMemo(
+    () => detectPortfolioImportKindFromCsvHeader(csvText),
+    [csvText],
+  );
+  const csvKindMismatch =
+    Boolean(detectedCsvKind) && detectedCsvKind !== selectedKind;
+  const currentState = getCurrentImportState({
+    applyState,
+    lastActionSource,
+    rejectState,
+    stageState,
+  });
+  const currentBatch = getVisiblePortfolioImportBatch({
+    batch: currentState.batch,
+    dismissedBatchId,
+    selectedKind,
+  });
+  const isResultBatch = currentBatch?.status === 'APPLIED';
+  const canApply = canApplyPortfolioImportBatch(currentBatch);
+  const canStage = canStagePortfolioImportCsv({
+    csvKindMismatch,
+    csvText,
+    fileError,
+    stagePending,
+  });
+  const isKindLocked = Boolean(kind);
+  const templateDownloadHref = useMemo(
+    () => `data:text/csv;charset=utf-8,${encodeURIComponent(copy.template)}`,
+    [copy.template],
+  );
+  const headerCopy = getPortfolioImportDialogHeaderCopy({
+    copy,
+    isResultBatch,
+  });
+
+  useEffect(() => {
+    if (stageState.status !== 'success' || !currentBatch) {
+      return;
+    }
+
+    const previewElement = previewRef.current;
+
+    if (typeof previewElement?.scrollIntoView !== 'function') {
+      return;
+    }
+
+    previewElement.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  }, [currentBatch, stageState.status]);
+
+  async function copyTemplateToClipboard() {
+    await navigator.clipboard.writeText(copy.template);
+  }
+
+  async function loadCsvFile(file: File | null) {
+    if (!file) {
+      return;
+    }
+
+    if (file.size > PORTFOLIO_IMPORT_MAX_CSV_BYTES) {
+      setFileError('Le fichier CSV dépasse la taille maximale autorisée.');
+      setSelectedFileName(file.name);
+      return;
+    }
+
+    setFileError(null);
+    setSelectedFileName(file.name);
+    applyCsvText(await readCsvFileText(file));
+  }
+
+  function updateSelectedKind(nextKind: PortfolioImportKind) {
+    setSelectedKind(nextKind);
+    resetImportDraftFields();
+    setDismissedBatchId(null);
+  }
+
+  function applyCsvText(nextText: string) {
+    const nextDetectedKind = detectPortfolioImportKindFromCsvHeader(nextText);
+
+    if (!isKindLocked && nextDetectedKind) {
+      setSelectedKind(nextDetectedKind);
+    }
+
+    setFileError(null);
+    setCsvText(nextText);
+  }
+
+  function resetImportDraft(batchId: string) {
+    setDismissedBatchId(batchId);
+    setLastActionSource('stage');
+    resetImportDraftFields();
+  }
+
+  function resetImportDraftFields() {
+    setCsvText('');
+    setFileError(null);
+    setSelectedFileName(null);
+    setFormResetKey((currentKey) => currentKey + 1);
+  }
+
+  return {
+    applyAction,
+    applyCsvText,
+    applyPending,
+    canApply,
+    canStage,
+    copy,
+    copyTemplateToClipboard,
+    csvInputRef,
+    csvText,
+    currentBatch,
+    currentState,
+    detectedCsvKind,
+    dismissedBatchId,
+    fileError,
+    formResetKey,
+    headerCopy,
+    isKindLocked,
+    isResultBatch,
+    loadCsvFile,
+    open,
+    previewRef,
+    rejectAction,
+    rejectPending,
+    resetImportDraft,
+    selectedFileName,
+    selectedKind,
+    setOpen,
+    stageAction,
+    stagePending,
+    templateDownloadHref,
+    updateSelectedKind,
+  };
+}
+
+function canApplyPortfolioImportBatch(
+  batch: PortfolioImportBatchPreview | null,
+) {
+  return Boolean(
+    batch && batch.rowStatusCounts.READY > 0 && batch.status === 'STAGED',
+  );
+}
+
+function canStagePortfolioImportCsv({
+  csvKindMismatch,
+  csvText,
+  fileError,
+  stagePending,
+}: {
+  csvKindMismatch: boolean;
+  csvText: string;
+  fileError: string | null;
+  stagePending: boolean;
+}) {
+  return (
+    !stagePending &&
+    !csvKindMismatch &&
+    !hasPortfolioCsvClientError(csvText, fileError)
+  );
+}
+
+function hasPortfolioCsvClientError(csvText: string, fileError: string | null) {
+  return Boolean(fileError || getPortfolioImportCsvLimitError(csvText));
+}
+
+function getCurrentImportState(input: {
+  applyState: PortfolioImportActionState;
+  lastActionSource: PortfolioImportActionSource;
+  rejectState: PortfolioImportActionState;
+  stageState: PortfolioImportActionState;
+}) {
+  if (input.lastActionSource === 'apply') {
+    return input.applyState;
+  }
+
+  if (input.lastActionSource === 'reject') {
+    return input.rejectState;
+  }
+
+  return input.stageState;
+}
+
+function getVisiblePortfolioImportBatch(input: {
+  batch: PortfolioImportActionState['batch'];
+  dismissedBatchId: string | null;
+  selectedKind: PortfolioImportKind;
+}) {
+  if (!input.batch || input.batch.kind !== input.selectedKind) {
+    return null;
+  }
+
+  if (input.batch.id === input.dismissedBatchId) {
+    return null;
+  }
+
+  return input.batch;
+}
+
+function getPortfolioImportDialogHeaderCopy(input: {
+  copy: (typeof importKindCopy)[PortfolioImportKind];
+  isResultBatch: boolean;
+}) {
+  if (input.isResultBatch) {
+    return {
+      description:
+        'Les lignes prêtes ont été appliquées. Les éventuelles lignes restantes sont listées ci-dessous.',
+      title: 'Import terminé',
+    };
+  }
+
+  return {
+    description: input.copy.description,
+    title: input.copy.title,
+  };
+}
+
+function readCsvFileText(file: File) {
+  if ('text' in file && typeof file.text === 'function') {
+    return file.text();
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('load', () => resolve(String(reader.result ?? '')));
+    reader.addEventListener('error', () => reject(reader.error));
+    reader.readAsText(file);
+  });
+}
