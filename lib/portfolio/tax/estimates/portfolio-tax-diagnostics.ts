@@ -7,7 +7,7 @@ import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import type {
   TaxEstimateMissingInput,
   TaxEstimateNotEstimableReason,
-} from './portfolio-tax-estimates';
+} from './portfolio-tax-estimate-contracts';
 
 const TAX_ASSUMPTIONS_MISSING_INPUTS = new Set<TaxEstimateMissingInput>([
   'missing_exit_mode',

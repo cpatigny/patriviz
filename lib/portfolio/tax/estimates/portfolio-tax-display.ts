@@ -7,7 +7,7 @@ import type {
   TaxEstimateConfidence,
   TaxEstimateScenario,
   TaxEstimateStatus,
-} from './portfolio-tax-estimates';
+} from './portfolio-tax-estimate-contracts';
 
 /**
  * Formats a tax estimate status for French UI surfaces.
