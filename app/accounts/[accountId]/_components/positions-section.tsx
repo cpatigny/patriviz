@@ -1356,53 +1356,20 @@ function PositionMobileAccordionItem({
       className="overflow-hidden rounded-xl border border-border bg-card px-4 py-4 not-last:border-b-border"
     >
       <div className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h3 className="text-base font-medium text-white">
-              {position.label}
-            </h3>
-            <PositionTypeMetadata position={position} currency={currency} />
-            <PositionArchiveHint
-              archived={archived}
-              position={position}
-              readOnly={readOnly}
-              subjectCopy={subjectCopy}
-            />
-          </div>
-          {readOnly || singleBalance ? null : (
-            <div className="shrink-0">
-              {archived ? (
-                <ArchivePortfolioPositionButton
-                  accountId={accountId}
-                  archived
-                  onPositionUpdated={onPositionUpdated}
-                  positionId={position.id}
-                  positionLabel={position.label}
-                />
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <PositionAnnualPerformanceDialogTrigger
-                    accountId={accountId}
-                    currency={currency}
-                    positionId={position.id}
-                    positionLabel={position.label}
-                  />
-                  <PortfolioPositionRowActions
-                    accountId={accountId}
-                    accountKind={accountKind}
-                    onPositionDeleted={onPositionDeleted}
-                    onPositionUpdated={onPositionUpdated}
-                    onTransactionCreated={onTransactionCreated}
-                    position={position}
-                    positions={positions}
-                    showManagementActions={false}
-                    showTransactionShortcuts
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <PositionMobileHeader
+          accountId={accountId}
+          accountKind={accountKind}
+          archived={archived}
+          currency={currency}
+          onPositionDeleted={onPositionDeleted}
+          onPositionUpdated={onPositionUpdated}
+          onTransactionCreated={onTransactionCreated}
+          position={position}
+          positions={positions}
+          readOnly={readOnly}
+          singleBalance={singleBalance}
+          subjectCopy={subjectCopy}
+        />
         <div className="border-t border-border/60 pt-3">
           <MobilePositionMetrics
             currency={currency}
@@ -1421,59 +1388,172 @@ function PositionMobileAccordionItem({
         </AccordionTrigger>
       </div>
 
-      <AccordionContent className="pt-4">
-        <dl className="space-y-3">
+      <PositionMobileDetails
+        accountId={accountId}
+        accountKind={accountKind}
+        archived={archived}
+        currency={currency}
+        onPositionDeleted={onPositionDeleted}
+        onPositionUpdated={onPositionUpdated}
+        onTransactionCreated={onTransactionCreated}
+        position={position}
+        positions={positions}
+        readOnly={readOnly}
+        singleBalance={singleBalance}
+      />
+    </AccordionItem>
+  );
+}
+
+type PositionMobileActionProps = {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archived: boolean;
+  currency: string;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  position: PortfolioPositionHoldingSummary;
+  positions: PortfolioPositionHoldingSummary[];
+  readOnly: boolean;
+  singleBalance: boolean;
+};
+
+function PositionMobileHeader({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  position,
+  positions,
+  readOnly,
+  singleBalance,
+  subjectCopy,
+}: PositionMobileActionProps & {
+  subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <h3 className="text-base font-medium text-white">{position.label}</h3>
+        <PositionTypeMetadata position={position} currency={currency} />
+        <PositionArchiveHint
+          archived={archived}
+          position={position}
+          readOnly={readOnly}
+          subjectCopy={subjectCopy}
+        />
+      </div>
+      {readOnly || singleBalance ? null : (
+        <div className="shrink-0">
+          {archived ? (
+            <ArchivePortfolioPositionButton
+              accountId={accountId}
+              archived
+              onPositionUpdated={onPositionUpdated}
+              positionId={position.id}
+              positionLabel={position.label}
+            />
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <PositionAnnualPerformanceDialogTrigger
+                accountId={accountId}
+                currency={currency}
+                positionId={position.id}
+                positionLabel={position.label}
+              />
+              <PortfolioPositionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                onPositionDeleted={onPositionDeleted}
+                onPositionUpdated={onPositionUpdated}
+                onTransactionCreated={onTransactionCreated}
+                position={position}
+                positions={positions}
+                showManagementActions={false}
+                showTransactionShortcuts
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PositionMobileDetails({
+  accountId,
+  accountKind,
+  archived,
+  currency,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  position,
+  positions,
+  readOnly,
+  singleBalance,
+}: PositionMobileActionProps) {
+  return (
+    <AccordionContent className="pt-4">
+      <dl className="space-y-3">
+        <MobileDataRow
+          label="Type"
+          value={
+            <span className="text-sm text-muted-foreground">
+              {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+            </span>
+          }
+        />
+        {position.symbol ? (
           <MobileDataRow
-            label="Type"
+            label="Symbole"
             value={
               <span className="text-sm text-muted-foreground">
-                {PORTFOLIO_POSITION_ASSET_TYPE_LABELS[position.assetType]}
+                {position.symbol}
               </span>
             }
           />
-          {position.symbol ? (
-            <MobileDataRow
-              label="Symbole"
-              value={
-                <span className="text-sm text-muted-foreground">
-                  {position.symbol}
-                </span>
-              }
-            />
-          ) : null}
-          {position.isin ? (
-            <MobileDataRow
-              label="ISIN"
-              value={
-                <span className="text-sm text-muted-foreground">
-                  {position.isin}
-                </span>
-              }
-            />
-          ) : null}
-          <PositionTypeMetadataRows position={position} currency={currency} />
-          {readOnly || archived || singleBalance ? null : (
-            <MobileDataRow
-              label="Actions"
-              value={
-                <PortfolioPositionRowActions
-                  accountId={accountId}
-                  accountKind={accountKind}
-                  layout="inline"
-                  onPositionDeleted={onPositionDeleted}
-                  onPositionUpdated={onPositionUpdated}
-                  onTransactionCreated={onTransactionCreated}
-                  position={position}
-                  positions={positions}
-                  showManagementActions
-                  showTransactionShortcuts={false}
-                />
-              }
-            />
-          )}
-        </dl>
-      </AccordionContent>
-    </AccordionItem>
+        ) : null}
+        {position.isin ? (
+          <MobileDataRow
+            label="ISIN"
+            value={
+              <span className="text-sm text-muted-foreground">
+                {position.isin}
+              </span>
+            }
+          />
+        ) : null}
+        <PositionTypeMetadataRows position={position} currency={currency} />
+        {readOnly || archived || singleBalance ? null : (
+          <MobileDataRow
+            label="Actions"
+            value={
+              <PortfolioPositionRowActions
+                accountId={accountId}
+                accountKind={accountKind}
+                layout="inline"
+                onPositionDeleted={onPositionDeleted}
+                onPositionUpdated={onPositionUpdated}
+                onTransactionCreated={onTransactionCreated}
+                position={position}
+                positions={positions}
+                showManagementActions
+                showTransactionShortcuts={false}
+              />
+            }
+          />
+        )}
+      </dl>
+    </AccordionContent>
   );
 }
 
