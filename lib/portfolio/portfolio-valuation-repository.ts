@@ -19,6 +19,10 @@ import type {
   UpdatePortfolioValuationSnapshotPersistenceResult,
 } from './portfolio-valuations';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
+import {
+  assertPortfolioCalculationRowsWithinLimit,
+  getPortfolioCalculationRowProbeLimit,
+} from './portfolio-calculation-row-limit';
 
 export type PortfolioValuationSnapshotSummaryWithAccountId =
   PortfolioValuationSnapshotSummary & {
@@ -272,6 +276,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
   profileId: string,
   accountId: string,
 ): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.accountValuationSnapshots;
   const snapshots = await prisma.portfolioValuationSnapshot.findMany({
     where: {
       portfolioPosition: {
@@ -282,7 +287,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountValuationSnapshots,
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       value: true,
@@ -300,7 +305,11 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByAccountI
     },
   });
 
-  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    snapshots,
+    'accountValuationSnapshots',
+    limit,
+  ).map(mapPortfolioCalculationValuationSnapshotRecord);
 }
 
 /**
@@ -343,6 +352,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByPosition
   positionId: string;
   profileId: string;
 }): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.profileValuationSnapshots;
   const snapshots = await prisma.portfolioValuationSnapshot.findMany({
     where: {
       portfolioPositionId: input.positionId,
@@ -354,7 +364,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByPosition
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileValuationSnapshots,
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       value: true,
@@ -372,7 +382,11 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByPosition
     },
   });
 
-  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    snapshots,
+    'positionValuationSnapshots',
+    limit,
+  ).map(mapPortfolioCalculationValuationSnapshotRecord);
 }
 
 /**
@@ -571,6 +585,7 @@ export async function listPrismaPortfolioValuationSnapshotsByProfileId(
 export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileId(
   profileId: string,
 ): Promise<PortfolioCalculationValuationSnapshotSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.profileValuationSnapshots;
   const snapshots = await prisma.portfolioValuationSnapshot.findMany({
     where: {
       portfolioPosition: {
@@ -580,6 +595,7 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileI
       },
     },
     orderBy: [{ valuedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       value: true,
@@ -597,7 +613,11 @@ export async function listPrismaPortfolioCalculationValuationSnapshotsByProfileI
     },
   });
 
-  return snapshots.map(mapPortfolioCalculationValuationSnapshotRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    snapshots,
+    'profileValuationSnapshots',
+    limit,
+  ).map(mapPortfolioCalculationValuationSnapshotRecord);
 }
 
 function mapPortfolioCalculationValuationSnapshotRecord(snapshot: {

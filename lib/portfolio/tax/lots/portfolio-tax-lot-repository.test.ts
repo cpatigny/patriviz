@@ -5,6 +5,7 @@ import {
   PORTFOLIO_TAX_LOT_PRODUCT_TYPES,
   PORTFOLIO_TAX_LOT_REGIMES,
 } from '@/lib/constants/portfolio';
+import { PortfolioCalculationRowLimitExceededError } from '../../portfolio-calculation-row-limit';
 import type * as PortfolioTaxLotRepositoryModule from './portfolio-tax-lot-repository';
 
 jest.mock('server-only', () => ({}));
@@ -32,6 +33,7 @@ const {
   createPrismaPortfolioTaxLotInTransaction,
   findPrismaDuplicatePortfolioTaxLotForProfile,
   listPrismaPortfolioTaxLotsByAccountIdForProfile,
+  listPrismaPortfolioTaxLotsByProfileId,
   updatePrismaPortfolioTaxLot,
 } = jest.requireActual<typeof PortfolioTaxLotRepositoryModule>(
   './portfolio-tax-lot-repository',
@@ -90,6 +92,7 @@ describe('portfolio tax lot repository', () => {
     ]);
     expect(prismaMock.portfolioTaxLot.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        take: 5_001,
         where: expect.objectContaining({
           portfolioAccountId: 'account-1',
           portfolioAccount: expect.objectContaining({
@@ -97,6 +100,44 @@ describe('portfolio tax lot repository', () => {
             profileId: 'profile-1',
           }),
         }),
+      }),
+    );
+  });
+
+  it('rejects account tax lot histories above the calculation limit', async () => {
+    prismaMock.portfolioTaxLot.findMany.mockResolvedValueOnce(
+      Array.from({ length: 5_001 }, () =>
+        createTaxLotRow({
+          amount: createDecimal('1000'),
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        }),
+      ),
+    );
+
+    await expect(
+      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+        accountId: 'account-1',
+        profileId: 'profile-1',
+      }),
+    ).rejects.toThrow(PortfolioCalculationRowLimitExceededError);
+  });
+
+  it('rejects profile tax lot histories above the calculation limit', async () => {
+    prismaMock.portfolioTaxLot.findMany.mockResolvedValueOnce(
+      Array.from({ length: 20_001 }, () =>
+        createTaxLotRow({
+          amount: createDecimal('1000'),
+          kind: PORTFOLIO_TAX_LOT_KINDS.securityAcquisition,
+        }),
+      ),
+    );
+
+    await expect(
+      listPrismaPortfolioTaxLotsByProfileId('profile-1'),
+    ).rejects.toThrow(PortfolioCalculationRowLimitExceededError);
+    expect(prismaMock.portfolioTaxLot.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 20_001,
       }),
     );
   });

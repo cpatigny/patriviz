@@ -16,6 +16,10 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getActivePortfolioAccountOwnershipFilter } from '../../portfolio-account-access-repository';
+import {
+  assertPortfolioCalculationRowsWithinLimit,
+  getPortfolioCalculationRowProbeLimit,
+} from '../../portfolio-calculation-row-limit';
 
 export type PersistPortfolioTaxLotInput = {
   acquiredAt: Date;
@@ -77,10 +81,12 @@ export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
   accountId: string;
   profileId: string;
 }): Promise<PortfolioTaxLotSummary[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.accountTaxLots;
+
   return prisma.portfolioTaxLot
     .findMany({
       orderBy: [{ acquiredAt: 'asc' }, { createdAt: 'asc' }],
-      take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountTaxLots,
+      take: getPortfolioCalculationRowProbeLimit(limit),
       select: portfolioTaxLotSelect,
       where: {
         portfolioAccountId: input.accountId,
@@ -89,7 +95,13 @@ export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
         ),
       },
     })
-    .then((taxLots) => taxLots.map(mapPortfolioTaxLot));
+    .then((taxLots) =>
+      assertPortfolioCalculationRowsWithinLimit(
+        taxLots,
+        'accountTaxLots',
+        limit,
+      ).map(mapPortfolioTaxLot),
+    );
 }
 
 /**
@@ -101,6 +113,8 @@ export async function listPrismaPortfolioTaxLotsByAccountIdForProfile(input: {
 export async function listPrismaPortfolioTaxLotsByProfileId(
   profileId: string,
 ): Promise<PortfolioTaxLotSummary[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.profileTaxLots;
+
   return prisma.portfolioTaxLot
     .findMany({
       orderBy: [
@@ -108,13 +122,19 @@ export async function listPrismaPortfolioTaxLotsByProfileId(
         { acquiredAt: 'asc' },
         { createdAt: 'asc' },
       ],
-      take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileTaxLots,
+      take: getPortfolioCalculationRowProbeLimit(limit),
       select: portfolioTaxLotSelect,
       where: {
         portfolioAccount: getActivePortfolioAccountOwnershipFilter(profileId),
       },
     })
-    .then((taxLots) => taxLots.map(mapPortfolioTaxLot));
+    .then((taxLots) =>
+      assertPortfolioCalculationRowsWithinLimit(
+        taxLots,
+        'profileTaxLots',
+        limit,
+      ).map(mapPortfolioTaxLot),
+    );
 }
 
 /**

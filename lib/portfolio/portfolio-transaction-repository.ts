@@ -23,6 +23,10 @@ import {
   validatePersistedSellDoesNotExceedHolding,
 } from './portfolio-transactions';
 import { getActivePortfolioAccountOwnershipFilter } from './portfolio-account-access-repository';
+import {
+  assertPortfolioCalculationRowsWithinLimit,
+  getPortfolioCalculationRowProbeLimit,
+} from './portfolio-calculation-row-limit';
 
 export type PortfolioTransactionSummaryWithAccountId =
   PortfolioTransactionSummary & {
@@ -163,6 +167,7 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
   profileId: string,
   accountId: string,
 ): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.accountTransactions;
   const transactions = await prisma.portfolioTransaction.findMany({
     where: {
       portfolioAccountId: accountId,
@@ -171,7 +176,7 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
       },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    take: PORTFOLIO_CALCULATION_ROW_LIMITS.accountTransactions,
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       kind: true,
@@ -186,7 +191,11 @@ export async function listPrismaPortfolioCalculationTransactionsByAccountIdForPr
     },
   });
 
-  return transactions.map(mapPortfolioCalculationTransactionRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    transactions,
+    'accountTransactions',
+    limit,
+  ).map(mapPortfolioCalculationTransactionRecord);
 }
 
 /**
@@ -228,6 +237,7 @@ export async function listPrismaPortfolioCalculationTransactionsByPositionIdForP
   positionId: string;
   profileId: string;
 }): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.profileTransactions;
   const transactions = await prisma.portfolioTransaction.findMany({
     where: {
       portfolioAccountId: input.accountId,
@@ -237,7 +247,7 @@ export async function listPrismaPortfolioCalculationTransactionsByPositionIdForP
       },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
-    take: PORTFOLIO_CALCULATION_ROW_LIMITS.profileTransactions,
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       kind: true,
@@ -252,7 +262,11 @@ export async function listPrismaPortfolioCalculationTransactionsByPositionIdForP
     },
   });
 
-  return transactions.map(mapPortfolioCalculationTransactionRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    transactions,
+    'positionTransactions',
+    limit,
+  ).map(mapPortfolioCalculationTransactionRecord);
 }
 
 /**
@@ -498,6 +512,7 @@ export async function listPrismaPortfolioDashboardTransactionAggregatesByProfile
 export async function listPrismaPortfolioCalculationTransactionsByProfileId(
   profileId: string,
 ): Promise<PortfolioCalculationTransactionSummaryWithAccountId[]> {
+  const limit = PORTFOLIO_CALCULATION_ROW_LIMITS.profileTransactions;
   const transactions = await prisma.portfolioTransaction.findMany({
     where: {
       portfolioAccount: {
@@ -505,6 +520,7 @@ export async function listPrismaPortfolioCalculationTransactionsByProfileId(
       },
     },
     orderBy: [{ executedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+    take: getPortfolioCalculationRowProbeLimit(limit),
     select: {
       id: true,
       kind: true,
@@ -519,7 +535,11 @@ export async function listPrismaPortfolioCalculationTransactionsByProfileId(
     },
   });
 
-  return transactions.map(mapPortfolioCalculationTransactionRecord);
+  return assertPortfolioCalculationRowsWithinLimit(
+    transactions,
+    'profileTransactions',
+    limit,
+  ).map(mapPortfolioCalculationTransactionRecord);
 }
 
 /**
