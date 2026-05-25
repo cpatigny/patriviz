@@ -77,78 +77,183 @@ export function PortfolioPositionRowActions({
     <>
       <div className="flex items-center gap-1.5">
         {showTransactionShortcuts ? (
-          <>
-            <InlineRowActionButton
-              label={`Acheter ${position.label}`}
-              tooltip
-              variant="positive"
-              onClick={() =>
-                setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.buy)
-              }
-            >
-              <Plus aria-hidden="true" />
-            </InlineRowActionButton>
-            <InlineRowActionButton
-              label={`Vendre ${position.label}`}
-              tooltip
-              variant="negative"
-              onClick={() =>
-                setTransactionShortcutKind(PORTFOLIO_TRANSACTION_KINDS.sell)
-              }
-            >
-              <Minus aria-hidden="true" />
-            </InlineRowActionButton>
-          </>
+          <PortfolioPositionTransactionShortcuts
+            onTransactionShortcutKindChange={setTransactionShortcutKind}
+            positionLabel={position.label}
+          />
         ) : null}
         {showManagementActions ? (
-          layout === 'menu' ? (
-            <RowActionsMenu label={`Ouvrir les actions pour ${position.label}`}>
-              <RowActionsMenuItem
-                icon={<Pencil aria-hidden="true" />}
-                onClick={() => setEditOpen(true)}
-              >
-                Modifier
-              </RowActionsMenuItem>
-              <RowActionsMenuItem
-                icon={<Archive aria-hidden="true" />}
-                onClick={() => setArchiveOpen(true)}
-              >
-                Archiver
-              </RowActionsMenuItem>
-              <RowActionsMenuItem
-                icon={<Trash2 aria-hidden="true" />}
-                variant="destructive"
-                onClick={() => setDeleteOpen(true)}
-              >
-                Supprimer
-              </RowActionsMenuItem>
-            </RowActionsMenu>
-          ) : (
-            <InlineRowActionGroup>
-              <InlineRowActionButton
-                label={`Modifier ${position.label}`}
-                onClick={() => setEditOpen(true)}
-              >
-                <Pencil aria-hidden="true" />
-              </InlineRowActionButton>
-              <InlineRowActionButton
-                label={`Supprimer ${position.label}`}
-                variant="destructive"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <Trash2 aria-hidden="true" />
-              </InlineRowActionButton>
-              <InlineRowActionButton
-                label={`Archiver ${position.label}`}
-                onClick={() => setArchiveOpen(true)}
-              >
-                <Archive aria-hidden="true" />
-              </InlineRowActionButton>
-            </InlineRowActionGroup>
-          )
+          <PortfolioPositionManagementActions
+            layout={layout}
+            onArchiveOpen={() => setArchiveOpen(true)}
+            onDeleteOpen={() => setDeleteOpen(true)}
+            onEditOpen={() => setEditOpen(true)}
+            positionLabel={position.label}
+          />
         ) : null}
       </div>
 
+      <PortfolioPositionActionDialogs
+        accountId={accountId}
+        accountKind={accountKind}
+        archiveOpen={archiveOpen}
+        deleteOpen={deleteOpen}
+        editOpen={editOpen}
+        onArchiveOpenChange={setArchiveOpen}
+        onDeleteOpenChange={setDeleteOpen}
+        onEditOpenChange={setEditOpen}
+        onPositionUpdated={onPositionUpdated}
+        onPositionDeleted={onPositionDeleted}
+        onTransactionCreated={onTransactionCreated}
+        onTransactionShortcutKindChange={setTransactionShortcutKind}
+        position={position}
+        positions={positions}
+        transactionShortcutKind={transactionShortcutKind}
+      />
+    </>
+  );
+}
+
+function PortfolioPositionTransactionShortcuts({
+  onTransactionShortcutKindChange,
+  positionLabel,
+}: {
+  onTransactionShortcutKindChange: (
+    transactionKind: PortfolioTransactionKind,
+  ) => void;
+  positionLabel: string;
+}) {
+  return (
+    <>
+      <InlineRowActionButton
+        label={`Acheter ${positionLabel}`}
+        tooltip
+        variant="positive"
+        onClick={() =>
+          onTransactionShortcutKindChange(PORTFOLIO_TRANSACTION_KINDS.buy)
+        }
+      >
+        <Plus aria-hidden="true" />
+      </InlineRowActionButton>
+      <InlineRowActionButton
+        label={`Vendre ${positionLabel}`}
+        tooltip
+        variant="negative"
+        onClick={() =>
+          onTransactionShortcutKindChange(PORTFOLIO_TRANSACTION_KINDS.sell)
+        }
+      >
+        <Minus aria-hidden="true" />
+      </InlineRowActionButton>
+    </>
+  );
+}
+
+function PortfolioPositionManagementActions({
+  layout,
+  onArchiveOpen,
+  onDeleteOpen,
+  onEditOpen,
+  positionLabel,
+}: {
+  layout: NonNullable<PortfolioPositionRowActionsProps['layout']>;
+  onArchiveOpen: () => void;
+  onDeleteOpen: () => void;
+  onEditOpen: () => void;
+  positionLabel: string;
+}) {
+  if (layout === 'menu') {
+    return (
+      <RowActionsMenu label={`Ouvrir les actions pour ${positionLabel}`}>
+        <RowActionsMenuItem
+          icon={<Pencil aria-hidden="true" />}
+          onClick={onEditOpen}
+        >
+          Modifier
+        </RowActionsMenuItem>
+        <RowActionsMenuItem
+          icon={<Archive aria-hidden="true" />}
+          onClick={onArchiveOpen}
+        >
+          Archiver
+        </RowActionsMenuItem>
+        <RowActionsMenuItem
+          icon={<Trash2 aria-hidden="true" />}
+          variant="destructive"
+          onClick={onDeleteOpen}
+        >
+          Supprimer
+        </RowActionsMenuItem>
+      </RowActionsMenu>
+    );
+  }
+
+  return (
+    <InlineRowActionGroup>
+      <InlineRowActionButton
+        label={`Modifier ${positionLabel}`}
+        onClick={onEditOpen}
+      >
+        <Pencil aria-hidden="true" />
+      </InlineRowActionButton>
+      <InlineRowActionButton
+        label={`Supprimer ${positionLabel}`}
+        variant="destructive"
+        onClick={onDeleteOpen}
+      >
+        <Trash2 aria-hidden="true" />
+      </InlineRowActionButton>
+      <InlineRowActionButton
+        label={`Archiver ${positionLabel}`}
+        onClick={onArchiveOpen}
+      >
+        <Archive aria-hidden="true" />
+      </InlineRowActionButton>
+    </InlineRowActionGroup>
+  );
+}
+
+function PortfolioPositionActionDialogs({
+  accountId,
+  accountKind,
+  archiveOpen,
+  deleteOpen,
+  editOpen,
+  onArchiveOpenChange,
+  onDeleteOpenChange,
+  onEditOpenChange,
+  onPositionDeleted,
+  onPositionUpdated,
+  onTransactionCreated,
+  onTransactionShortcutKindChange,
+  position,
+  positions,
+  transactionShortcutKind,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  archiveOpen: boolean;
+  deleteOpen: boolean;
+  editOpen: boolean;
+  onArchiveOpenChange: (open: boolean) => void;
+  onDeleteOpenChange: (open: boolean) => void;
+  onEditOpenChange: (open: boolean) => void;
+  onPositionDeleted?: ((positionId: string) => void) | undefined;
+  onPositionUpdated?:
+    | ((position: PortfolioPositionSummary) => void)
+    | undefined;
+  onTransactionCreated?:
+    | ((transaction: PortfolioTransactionSummary) => void)
+    | undefined;
+  onTransactionShortcutKindChange: (
+    transactionKind: PortfolioTransactionKind | null,
+  ) => void;
+  position: PortfolioPositionHoldingSummary;
+  positions: PortfolioPositionHoldingSummary[];
+  transactionShortcutKind: PortfolioTransactionKind | null;
+}) {
+  return (
+    <>
       <AddPortfolioTransactionDialog
         accountId={accountId}
         accountKind={accountKind}
@@ -157,7 +262,7 @@ export function PortfolioPositionRowActions({
         initialPositionId={position.id}
         onOpenChange={(open) => {
           if (!open) {
-            setTransactionShortcutKind(null);
+            onTransactionShortcutKindChange(null);
           }
         }}
         onTransactionCreated={onTransactionCreated}
@@ -169,7 +274,7 @@ export function PortfolioPositionRowActions({
         accountId={accountId}
         accountKind={accountKind}
         hideTrigger
-        onOpenChange={setEditOpen}
+        onOpenChange={onEditOpenChange}
         onPositionUpdated={onPositionUpdated}
         open={editOpen}
         position={position}
@@ -177,7 +282,7 @@ export function PortfolioPositionRowActions({
       <ArchivePortfolioPositionButton
         accountId={accountId}
         hideTrigger
-        onOpenChange={setArchiveOpen}
+        onOpenChange={onArchiveOpenChange}
         onPositionUpdated={onPositionUpdated}
         open={archiveOpen}
         positionId={position.id}
@@ -187,7 +292,7 @@ export function PortfolioPositionRowActions({
         accountId={accountId}
         hasLinkedHistory={position.hasLinkedHistory}
         hideTrigger
-        onOpenChange={setDeleteOpen}
+        onOpenChange={onDeleteOpenChange}
         onPositionDeleted={onPositionDeleted}
         open={deleteOpen}
         positionId={position.id}
