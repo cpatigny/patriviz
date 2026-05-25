@@ -174,69 +174,27 @@ export function PortfolioImportDialog({
                 onCopyTemplate={copyTemplateToClipboard}
               />
 
-              <form action={stageAction} className="space-y-3">
-                <input type="hidden" name="accountId" value={accountId} />
-                <input type="hidden" name="kind" value={selectedKind} />
-                <input
-                  type="hidden"
-                  name="fileName"
-                  value={selectedFileName ?? copy.fileName}
-                />
-
-                {!isKindLocked ? (
-                  <ImportKindField
-                    selectedKind={selectedKind}
-                    onSelectedKindChange={updateSelectedKind}
-                  />
-                ) : null}
-
-                <PortfolioImportCsvInputFields
-                  key={formResetKey}
-                  csvInputRef={csvInputRef}
-                  csvText={csvText}
-                  fileError={fileError}
-                  fileName={selectedFileName}
-                  focusField={currentState.focusField}
-                  formStatus={currentState.status}
-                  placeholder={copy.template}
-                  onCsvTextChange={(nextText) => {
-                    applyCsvText(nextText);
-                  }}
-                  onFileChange={loadCsvFile}
-                />
-
-                <ImportFeedback
-                  dismissedBatchId={dismissedBatchId}
-                  state={currentState}
-                />
-                <PortfolioImportKindMismatchAlert
-                  detectedKind={detectedCsvKind}
-                  selectedKind={selectedKind}
-                />
-                <PortfolioImportCsvLimitAlert csvText={csvText} />
-
-                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className={ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS}
-                    onClick={() => setOpen(false)}
-                  >
-                    Fermer
-                  </Button>
-                  <Button type="submit" size="lg" disabled={!canStage}>
-                    {stagePending ? (
-                      <>
-                        <LoadingSpinner />
-                        <span>Analyse...</span>
-                      </>
-                    ) : (
-                      'Prévisualiser'
-                    )}
-                  </Button>
-                </div>
-              </form>
+              <PortfolioImportStagingForm
+                accountId={accountId}
+                canStage={canStage}
+                copy={copy}
+                csvInputRef={csvInputRef}
+                csvText={csvText}
+                currentState={currentState}
+                detectedCsvKind={detectedCsvKind}
+                dismissedBatchId={dismissedBatchId}
+                fileError={fileError}
+                formResetKey={formResetKey}
+                isKindLocked={isKindLocked}
+                selectedFileName={selectedFileName}
+                selectedKind={selectedKind}
+                stageAction={stageAction}
+                stagePending={stagePending}
+                onClose={() => setOpen(false)}
+                onCsvTextChange={applyCsvText}
+                onFileChange={loadCsvFile}
+                onSelectedKindChange={updateSelectedKind}
+              />
 
               <ImportBatchReviewSlot
                 accountId={accountId}
@@ -280,6 +238,112 @@ function PortfolioImportKindMismatchAlert({
       description={`Ce fichier ressemble à un CSV de ${getPortfolioImportKindLabel(detectedKind)}. Sélectionnez le type d’import ${getPortfolioImportKindLabel(detectedKind)} avant de prévisualiser.`}
       variant="error"
     />
+  );
+}
+
+function PortfolioImportStagingForm({
+  accountId,
+  canStage,
+  copy,
+  csvInputRef,
+  csvText,
+  currentState,
+  detectedCsvKind,
+  dismissedBatchId,
+  fileError,
+  formResetKey,
+  isKindLocked,
+  selectedFileName,
+  selectedKind,
+  stageAction,
+  stagePending,
+  onClose,
+  onCsvTextChange,
+  onFileChange,
+  onSelectedKindChange,
+}: {
+  accountId: string;
+  canStage: boolean;
+  copy: (typeof importKindCopy)[PortfolioImportKind];
+  csvInputRef: RefObject<HTMLTextAreaElement | null>;
+  csvText: string;
+  currentState: PortfolioImportActionState;
+  detectedCsvKind: PortfolioImportKind | null;
+  dismissedBatchId: string | null;
+  fileError: string | null;
+  formResetKey: number;
+  isKindLocked: boolean;
+  selectedFileName: string | null;
+  selectedKind: PortfolioImportKind;
+  stageAction: (payload: FormData) => void;
+  stagePending: boolean;
+  onClose: () => void;
+  onCsvTextChange: (value: string) => void;
+  onFileChange: (file: File | null) => void | Promise<void>;
+  onSelectedKindChange: (kind: PortfolioImportKind) => void;
+}) {
+  return (
+    <form action={stageAction} className="space-y-3">
+      <input type="hidden" name="accountId" value={accountId} />
+      <input type="hidden" name="kind" value={selectedKind} />
+      <input
+        type="hidden"
+        name="fileName"
+        value={selectedFileName ?? copy.fileName}
+      />
+
+      {!isKindLocked ? (
+        <ImportKindField
+          selectedKind={selectedKind}
+          onSelectedKindChange={onSelectedKindChange}
+        />
+      ) : null}
+
+      <PortfolioImportCsvInputFields
+        key={formResetKey}
+        csvInputRef={csvInputRef}
+        csvText={csvText}
+        fileError={fileError}
+        fileName={selectedFileName}
+        focusField={currentState.focusField}
+        formStatus={currentState.status}
+        placeholder={copy.template}
+        onCsvTextChange={onCsvTextChange}
+        onFileChange={onFileChange}
+      />
+
+      <ImportFeedback
+        dismissedBatchId={dismissedBatchId}
+        state={currentState}
+      />
+      <PortfolioImportKindMismatchAlert
+        detectedKind={detectedCsvKind}
+        selectedKind={selectedKind}
+      />
+      <PortfolioImportCsvLimitAlert csvText={csvText} />
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className={ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS}
+          onClick={onClose}
+        >
+          Fermer
+        </Button>
+        <Button type="submit" size="lg" disabled={!canStage}>
+          {stagePending ? (
+            <>
+              <LoadingSpinner />
+              <span>Analyse...</span>
+            </>
+          ) : (
+            'Prévisualiser'
+          )}
+        </Button>
+      </div>
+    </form>
   );
 }
 
