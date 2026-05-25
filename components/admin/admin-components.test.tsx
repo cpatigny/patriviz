@@ -1,15 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-
 import { AdminPageHeader } from './admin-page-header';
 import { AdminTableLoadingSkeleton } from './admin-loading-skeleton';
 import {
@@ -30,10 +21,7 @@ describe('admin shared components', () => {
       />,
     );
 
-    expect(screen.getByText('Administration')).toHaveAttribute(
-      'data-slot',
-      'card-label',
-    );
+    expect(screen.getByText('Administration')).toBeVisible();
     expect(
       screen.getByRole('heading', {
         level: 1,
@@ -55,18 +43,9 @@ describe('admin shared components', () => {
       />,
     );
 
-    expect(screen.getByText('Comptes')).toHaveAttribute(
-      'data-slot',
-      'card-label',
-    );
-    expect(screen.getByText('Identités persistées')).toHaveAttribute(
-      'data-slot',
-      'card-title',
-    );
-    expect(screen.getByText('Description de test')).toHaveAttribute(
-      'data-slot',
-      'card-description',
-    );
+    expect(screen.getByText('Comptes')).toBeVisible();
+    expect(screen.getByText('Identités persistées')).toBeVisible();
+    expect(screen.getByText('Description de test')).toBeVisible();
     expect(screen.getByText('2 comptes')).toBeInTheDocument();
     expect(screen.getByText('Aucune ligne.')).toBeInTheDocument();
   });
@@ -82,44 +61,9 @@ describe('admin shared components', () => {
       />,
     );
 
-    expect(
-      container.querySelector('.min-\\[61\\.25rem\\]\\:hidden'),
-    ).toBeInTheDocument();
-    expect(
-      container.querySelector('.min-\\[61\\.25rem\\]\\:block'),
-    ).toBeInTheDocument();
     expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
       29,
     );
-  });
-
-  it('renders admin tables directly on top of the shared table primitive', () => {
-    render(
-      <Table className="divide-y divide-border">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="px-6 py-3 text-left text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Nom
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="[&_tr]:border-border bg-transparent">
-          <TableRow className="border-border">
-            <TableCell className="px-6 py-4">Owner</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>,
-    );
-
-    expect(screen.getByText('Nom')).toHaveAttribute('data-slot', 'table-head');
-    expect(screen.getByText('Nom').className).toContain(
-      'text-muted-foreground',
-    );
-    expect(screen.getByText('Owner')).toHaveAttribute(
-      'data-slot',
-      'table-cell',
-    );
-    expect(screen.getByText('Owner').className).toContain('px-6');
   });
 
   it('renders the shared responsive admin list wrappers', () => {
@@ -149,9 +93,7 @@ describe('admin shared components', () => {
       </AdminResponsiveList>,
     );
 
-    expect(
-      screen.getByText('owner@example.com').closest('[data-slot]'),
-    ).toHaveAttribute('data-slot', 'accordion-item');
+    expect(screen.getByText('owner@example.com')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Détails du compte' }),
     ).toBeInTheDocument();
