@@ -1,0 +1,161 @@
+'use client';
+
+/**
+ * @fileoverview Protected app mobile drawer loaded outside the critical shell.
+ */
+
+import {
+  BriefcaseBusiness,
+  LayoutDashboard,
+  Menu,
+  ShieldCheck,
+} from 'lucide-react';
+import Link from 'next/link';
+import { signOut } from 'next-auth/react';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
+import {
+  APP_SHELL_COPY,
+  isAppNavigationItemActive,
+  type AppNavigationItem,
+} from '@/lib/constants/navigation';
+import { APP_ROUTES } from '@/lib/constants/routes';
+import type { UserRole } from '@/lib/types/auth';
+import { cn } from '@/lib/utils';
+
+const navItemIcons = {
+  [APP_ROUTES.dashboard]: LayoutDashboard,
+  [APP_ROUTES.accounts]: BriefcaseBusiness,
+  [APP_ROUTES.admin]: ShieldCheck,
+} as const;
+
+type AppShellMobileMenuClientProps = {
+  isAdmin: boolean;
+  items: readonly AppNavigationItem[];
+  role: UserRole;
+  userEmail: string;
+  userName: string | null;
+};
+
+/**
+ * Renders the protected app mobile menu drawer.
+ *
+ * @param props Current user and navigation data.
+ * @returns Mobile menu trigger and drawer content.
+ */
+export function AppShellMobileMenuClient({
+  isAdmin,
+  items,
+  role,
+  userEmail,
+  userName,
+}: AppShellMobileMenuClientProps) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const adminRoleLabel =
+    role === USER_ROLES.owner
+      ? USER_ROLE_LABELS[USER_ROLES.owner]
+      : USER_ROLE_LABELS[USER_ROLES.admin];
+
+  return (
+    <div className="md:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label={APP_SHELL_COPY.openMenu}
+              className="text-zinc-200 hover:bg-white/8 hover:text-white"
+            >
+              <Menu aria-hidden="true" />
+            </Button>
+          }
+        />
+        <SheetContent side="left">
+          <SheetHeader>
+            <PatrivizLogo size="sm" />
+            <SheetTitle className="text-2xl font-semibold tracking-tight text-white">
+              {APP_SHELL_COPY.navigationTitle}
+            </SheetTitle>
+            <SheetDescription className="text-sm leading-7 text-muted-foreground">
+              {APP_SHELL_COPY.mobileMenuDescription}
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="mt-8 space-y-6">
+            <nav className="space-y-2" aria-label="Navigation mobile">
+              {items.map((item) => {
+                const isActive = isAppNavigationItemActive(pathname, item);
+                const Icon =
+                  navItemIcons[item.href as keyof typeof navItemIcons];
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      'flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20',
+                      isActive
+                        ? 'bg-muted/90 text-accent'
+                        : 'text-zinc-300 hover:bg-white/8 hover:text-white',
+                    )}
+                  >
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="space-y-4 border-t border-border pt-6">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-white">
+                  {userName ?? 'Session active'}
+                </p>
+                <p className="text-sm text-muted-foreground">{userEmail}</p>
+                {isAdmin ? (
+                  <div className="pt-3">
+                    <Badge variant="surface">
+                      <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+                      {adminRoleLabel}
+                    </Badge>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="border-t border-border pt-4">
+                <div className="rounded-xl">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="min-h-12 w-full justify-start rounded-xl px-4 text-zinc-300 hover:bg-white/8 hover:text-white"
+                    onClick={() => {
+                      void signOut({ redirectTo: APP_ROUTES.home });
+                    }}
+                  >
+                    <span>{APP_SHELL_COPY.signOut}</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
