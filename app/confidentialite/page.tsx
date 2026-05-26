@@ -145,7 +145,7 @@ export default async function PrivacyPolicyPage() {
 
           <div className="mt-8 grid gap-4">
             {privacySections.map((section) => (
-              <Card key={section.title} className="px-6 py-6">
+              <Card key={section.title} className="min-w-0 px-6 py-6">
                 <CardLabel>{section.label}</CardLabel>
                 <CardTitle className="mt-3" size="lg">
                   {section.title}
@@ -159,7 +159,7 @@ export default async function PrivacyPolicyPage() {
                 </div>
                 {'processors' in section ? (
                   <>
-                    <div className="mt-5 overflow-x-auto">
+                    <div className="mt-5 w-full max-w-full min-w-0 overflow-x-auto">
                       <table className="min-w-[42rem] border-collapse text-left text-sm">
                         <thead>
                           <tr className="border-b border-border text-muted-foreground">
