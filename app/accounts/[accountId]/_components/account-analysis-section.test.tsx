@@ -11,6 +11,7 @@ const mockAccountPositionValuationChart = jest.fn((props: unknown) => {
 const mockAnnualPerformanceSection = jest.fn(() => (
   <section>Performance annuelle</section>
 ));
+const mockUseAccountDetailChartData = jest.fn();
 
 jest.mock('@/components/portfolio/annual-performance-section', () => ({
   AnnualPerformanceSection: () => mockAnnualPerformanceSection(),
@@ -29,6 +30,9 @@ jest.mock('./account-valuation-chart', () => ({
     <section data-testid="account-valuation-chart" />
   ),
 }));
+jest.mock('../_hooks/use-account-detail-chart-data', () => ({
+  useAccountDetailChartData: () => mockUseAccountDetailChartData(),
+}));
 
 describe('AccountAnalysisSection', () => {
   beforeEach(() => {
@@ -38,31 +42,45 @@ describe('AccountAnalysisSection', () => {
   it('renders account charts and annual performance below the tabs section', async () => {
     const { AccountAnalysisSection } =
       await import('./account-analysis-section');
+    mockUseAccountDetailChartData.mockReturnValue({
+      accountValuationTimeline: [
+        {
+          cashBalance: '0.00',
+          positionValueTotal: '500.00',
+          positions: [
+            {
+              portfolioPositionId: 'position-1',
+              positionLabel: 'Amundi MSCI World',
+              positionSymbol: 'CW8',
+              value: '500.00',
+            },
+          ],
+          totalValue: '500.00',
+          valuationCoverage: {
+            isComplete: true,
+            totalPositionsCount: 1,
+            valuedPositionsCount: 1,
+          },
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        },
+      ],
+      accountValuationTimelineError: null,
+      accountValuationTimelineLoading: false,
+      investmentValueTimeline: [
+        {
+          investedValue: '400.00',
+          totalValue: '500.00',
+          valuedAt: new Date('2026-05-02T00:00:00.000Z'),
+        },
+      ],
+      investmentValueTimelineError: null,
+      investmentValueTimelineLoading: false,
+    });
 
     render(
       <AccountAnalysisSection
+        accountId="account-1"
         accountKind="PEA"
-        accountValuationTimeline={[
-          {
-            cashBalance: '0.00',
-            positionValueTotal: '500.00',
-            positions: [
-              {
-                portfolioPositionId: 'position-1',
-                positionLabel: 'Amundi MSCI World',
-                positionSymbol: 'CW8',
-                value: '500.00',
-              },
-            ],
-            totalValue: '500.00',
-            valuationCoverage: {
-              isComplete: true,
-              totalPositionsCount: 1,
-              valuedPositionsCount: 1,
-            },
-            valuedAt: new Date('2026-05-02T00:00:00.000Z'),
-          },
-        ]}
         annualPerformanceRows={[
           {
             endValue: '500.00',
@@ -81,13 +99,6 @@ describe('AccountAnalysisSection', () => {
         ]}
         currency="EUR"
         hasAnyValuationSnapshots
-        investmentValueTimeline={[
-          {
-            investedValue: '400.00',
-            totalValue: '500.00',
-            valuedAt: new Date('2026-05-02T00:00:00.000Z'),
-          },
-        ]}
         positions={[
           {
             assetType: 'ETF',
@@ -120,15 +131,22 @@ describe('AccountAnalysisSection', () => {
   it('hides analysis cards when the account has no valuation or performance data', async () => {
     const { AccountAnalysisSection } =
       await import('./account-analysis-section');
+    mockUseAccountDetailChartData.mockReturnValue({
+      accountValuationTimeline: [],
+      accountValuationTimelineError: null,
+      accountValuationTimelineLoading: false,
+      investmentValueTimeline: [],
+      investmentValueTimelineError: null,
+      investmentValueTimelineLoading: false,
+    });
 
     const { container } = render(
       <AccountAnalysisSection
+        accountId="account-empty"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
-        accountValuationTimeline={[]}
         annualPerformanceRows={[]}
         currency="EUR"
         hasAnyValuationSnapshots={false}
-        investmentValueTimeline={[]}
         positions={[
           {
             assetType: 'ETF',

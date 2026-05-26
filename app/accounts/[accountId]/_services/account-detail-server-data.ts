@@ -7,7 +7,6 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import {
   calculatePortfolioUnrealizedGainLoss,
-  type PortfolioInvestmentValueTimelinePoint,
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
@@ -59,10 +58,7 @@ import {
   VALUATION_GROUPS_PAGE_SIZE,
   type AccountHistoryQueryState,
 } from '../_components/account-history-query';
-import {
-  buildAccountDetailInvestmentValueTimeline,
-  buildAccountDetailPerformanceData,
-} from './account-detail-performance-data';
+import { buildAccountDetailPerformanceData } from './account-detail-performance-data';
 
 export type AccountDetailServerData = {
   accountCashBalance: string;
@@ -158,10 +154,8 @@ export type AccountFiscalServerData = Pick<
 >;
 
 export type AccountAnalysisServerData = {
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   hasAnyValuationSnapshots: boolean;
-  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
   positions: PortfolioPositionHoldingSummary[];
 };
 
@@ -418,15 +412,8 @@ export async function loadAccountAnalysisServerData({
   });
 
   return {
-    accountValuationTimeline: performanceData.accountValuationTimeline,
     annualPerformanceRows: performanceData.annualPerformanceRows,
     hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
-    investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
-      accountKind: account.kind,
-      positions: positionShells,
-      transactions,
-      valuationSnapshots,
-    }),
     positions: calculatePortfolioPositionHoldings(
       account.kind,
       positionShells,

@@ -21,14 +21,14 @@ import type {
 
 import { AccountPositionValuationChart } from './account-position-valuation-chart';
 import { AccountValuationChart } from './account-valuation-chart';
+import { useAccountDetailChartData } from '../_hooks/use-account-detail-chart-data';
 
 export type AccountAnalysisSectionProps = {
+  accountId: string;
   accountKind: PortfolioAccountKind;
-  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
   annualPerformanceRows: AnnualPerformanceSectionRow[];
   currency: string;
   hasAnyValuationSnapshots: boolean;
-  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
   positions: PortfolioPositionHoldingSummary[];
 };
 
@@ -39,14 +39,25 @@ export type AccountAnalysisSectionProps = {
  * @returns Account analysis charts and annual performance table.
  */
 export function AccountAnalysisSection({
+  accountId,
   accountKind,
-  accountValuationTimeline,
   annualPerformanceRows,
   currency,
   hasAnyValuationSnapshots,
-  investmentValueTimeline,
   positions,
 }: AccountAnalysisSectionProps) {
+  const {
+    accountValuationTimeline,
+    accountValuationTimelineError,
+    accountValuationTimelineLoading,
+    investmentValueTimeline,
+    investmentValueTimelineError,
+    investmentValueTimelineLoading,
+  } = useAccountDetailChartData({
+    accountId,
+    hasAnyValuationSnapshots,
+    initialAccountValuationTimeline: [],
+  });
   const shouldShowAnalysis =
     annualPerformanceRows.length > 0 ||
     shouldShowAccountDetailCharts({
@@ -79,8 +90,12 @@ export function AccountAnalysisSection({
       <AccountDetailChartsSection
         accountKind={accountKind}
         accountValuationTimeline={accountValuationTimeline}
+        accountValuationTimelineError={accountValuationTimelineError}
+        accountValuationTimelineLoading={accountValuationTimelineLoading}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        investmentValueTimelineError={investmentValueTimelineError}
+        investmentValueTimelineLoading={investmentValueTimelineLoading}
         investmentValueTimeline={investmentValueTimeline}
         positions={positions}
       />
@@ -112,15 +127,23 @@ function AccountAnnualPerformanceSlot({
 function AccountDetailChartsSection({
   accountKind,
   accountValuationTimeline,
+  accountValuationTimelineError,
+  accountValuationTimelineLoading,
   currency,
   hasAnyValuationSnapshots,
+  investmentValueTimelineError,
+  investmentValueTimelineLoading,
   investmentValueTimeline,
   positions,
 }: {
   accountKind: PortfolioAccountKind;
   accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  accountValuationTimelineError: string | null;
+  accountValuationTimelineLoading: boolean;
   currency: string;
   hasAnyValuationSnapshots: boolean;
+  investmentValueTimelineError: string | null;
+  investmentValueTimelineLoading: boolean;
   investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
   positions: PortfolioPositionHoldingSummary[];
 }) {
@@ -147,8 +170,8 @@ function AccountDetailChartsSection({
           accountKind={accountKind}
           currency={currency}
           timeline={accountValuationTimeline}
-          timelineError={null}
-          timelineLoading={false}
+          timelineError={accountValuationTimelineError}
+          timelineLoading={accountValuationTimelineLoading}
         />
       ) : null}
       {shouldShowPositionValuationChart ? (
@@ -157,12 +180,14 @@ function AccountDetailChartsSection({
           currency={currency}
           positionIds={positions.map((position) => position.id)}
           timeline={accountValuationTimeline}
-          timelineError={null}
-          timelineLoading={false}
+          timelineError={accountValuationTimelineError}
+          timelineLoading={accountValuationTimelineLoading}
         />
       ) : null}
       <AccountInvestmentValueChartSlot
         currency={currency}
+        timelineError={investmentValueTimelineError}
+        timelineLoading={investmentValueTimelineLoading}
         timeline={investmentValueTimeline}
       />
     </div>
@@ -207,12 +232,16 @@ function getAccountDetailChartsVisibility({
 
 function AccountInvestmentValueChartSlot({
   currency,
+  timelineError,
+  timelineLoading,
   timeline,
 }: {
   currency: string;
+  timelineError: string | null;
+  timelineLoading: boolean;
   timeline: PortfolioInvestmentValueTimelinePoint[];
 }) {
-  if (timeline.length === 0) {
+  if (timeline.length === 0 && !timelineLoading && !timelineError) {
     return null;
   }
 
@@ -221,6 +250,8 @@ function AccountInvestmentValueChartSlot({
       currency={currency}
       scope="account"
       timeline={timeline}
+      timelineError={timelineError}
+      timelineLoading={timelineLoading}
     />
   );
 }

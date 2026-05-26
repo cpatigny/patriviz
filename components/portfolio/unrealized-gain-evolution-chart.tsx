@@ -17,6 +17,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusAlert } from '@/components/ui/status-alert';
 import {
   ChartContainer,
   ChartTooltip,
@@ -61,6 +63,8 @@ type UnrealizedGainEvolutionChartProps = {
   currency: string;
   scope: 'account' | 'portfolio';
   timeline: PortfolioInvestmentValueTimelinePoint[];
+  timelineError?: string | null | undefined;
+  timelineLoading?: boolean | undefined;
 };
 
 type UnrealizedGainEvolutionChartPoint = {
@@ -85,6 +89,8 @@ export function UnrealizedGainEvolutionChart({
   currency,
   scope,
   timeline,
+  timelineError,
+  timelineLoading = false,
 }: UnrealizedGainEvolutionChartProps) {
   const [mode, setMode] = useState<UnrealizedGainEvolutionChartMode>('amount');
   const {
@@ -101,6 +107,19 @@ export function UnrealizedGainEvolutionChart({
   const visibleLatestPoint = chartData.at(-1);
   const latestUnfilteredPoint = timeline.at(0);
   const copy = getUnrealizedGainEvolutionChartCopy(scope);
+
+  if (timelineLoading) {
+    return <UnrealizedGainEvolutionLoadingState scope={scope} />;
+  }
+
+  if (timelineError) {
+    return (
+      <UnrealizedGainEvolutionErrorState
+        message={timelineError}
+        scope={scope}
+      />
+    );
+  }
 
   if (!latestUnfilteredPoint) {
     return <UnrealizedGainEvolutionEmptyState scope={scope} />;
@@ -351,6 +370,51 @@ function UnrealizedGainEvolutionEmptyState({
           Ajoutez des achats et des valorisations sur vos supports pour suivre
           l’évolution des plus-values latentes.
         </CardDescription>
+      </div>
+    </Card>
+  );
+}
+
+function UnrealizedGainEvolutionLoadingState({
+  scope,
+}: {
+  scope: 'account' | 'portfolio';
+}) {
+  const copy = getUnrealizedGainEvolutionChartCopy(scope);
+
+  return (
+    <Card className="px-5 py-5 sm:px-6">
+      <div className="space-y-5">
+        <div className="space-y-3">
+          <CardLabel size="md">{copy.label}</CardLabel>
+          <Skeleton className="h-8 w-44 rounded-full" />
+          <Skeleton className="h-4 w-full max-w-md rounded-full" />
+        </div>
+        <Skeleton className="h-[17.5rem] w-full rounded-xl" />
+      </div>
+    </Card>
+  );
+}
+
+function UnrealizedGainEvolutionErrorState({
+  message,
+  scope,
+}: {
+  message: string;
+  scope: 'account' | 'portfolio';
+}) {
+  const copy = getUnrealizedGainEvolutionChartCopy(scope);
+
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-3">
+        <CardLabel size="md">{copy.label}</CardLabel>
+        <CardTitle size="lg">Graphique indisponible</CardTitle>
+        <StatusAlert
+          className="rounded-xl"
+          description={message}
+          variant="error"
+        />
       </div>
     </Card>
   );

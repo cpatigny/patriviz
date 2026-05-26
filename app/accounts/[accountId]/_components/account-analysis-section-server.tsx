@@ -25,12 +25,11 @@ export async function AccountAnalysisSectionServer({
 
   return (
     <AccountAnalysisSectionDeferred
+      accountId={account.id}
       accountKind={account.kind}
-      accountValuationTimeline={accountAnalysisData.accountValuationTimeline}
       annualPerformanceRows={accountAnalysisData.annualPerformanceRows}
       currency={account.currency}
       hasAnyValuationSnapshots={accountAnalysisData.hasAnyValuationSnapshots}
-      investmentValueTimeline={accountAnalysisData.investmentValueTimeline}
       positions={accountAnalysisData.positions}
     />
   );
