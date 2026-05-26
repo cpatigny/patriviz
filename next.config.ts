@@ -114,18 +114,31 @@ export const SECURITY_HEADERS: readonly SecurityHeader[] = [
   },
 ] as const;
 
+export const STATIC_ASSET_CACHE_HEADERS: readonly SecurityHeader[] = [
+  {
+    key: 'Cache-Control',
+    value: 'public, max-age=31536000, immutable',
+  },
+] as const;
+
 /**
  * Shared Next.js configuration with baseline response hardening headers.
  */
 const nextConfig: NextConfig = {
+  compress: true,
   async headers() {
     return [
       {
         source: '/:path*',
         headers: [...SECURITY_HEADERS],
       },
+      {
+        source: '/_next/static/:path*',
+        headers: [...STATIC_ASSET_CACHE_HEADERS],
+      },
     ];
   },
+  poweredByHeader: false,
 };
 
 export default withSentryConfig(nextConfig, {
