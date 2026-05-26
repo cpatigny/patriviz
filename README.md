@@ -103,14 +103,21 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Vercel cron maintenance
 
-Vercel Cron calls `GET /api/cron/portfolio-import-cleanup` once per day from
-`vercel.json`. The endpoint removes expired staged CSV import batches in a
-bounded run:
+Vercel Cron calls maintenance endpoints once per day from `vercel.json`.
+Endpoints require `Authorization: Bearer <CRON_SECRET>`, are rate limited, and
+are intentionally implemented as `GET` routes because Vercel Cron only invokes
+GET handlers.
+
+`GET /api/cron/portfolio-import-cleanup` removes expired staged CSV import
+batches in a bounded run:
 
 - `STAGED` older than 24 hours
 - `REJECTED` older than 7 days
 - `FAILED` older than 30 days
 - `APPLIED` older than 30 days
+
+`GET /api/cron/session-cleanup` removes only Auth.js database sessions whose
+`expires` timestamp is strictly earlier than the cleanup clock.
 
 Set `CRON_SECRET` in Vercel production environment variables. Generate one with:
 
@@ -119,10 +126,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
 Vercel sends that secret as `Authorization: Bearer <CRON_SECRET>`. To test the
-endpoint manually against a deployment:
+endpoints manually against a deployment:
 
 ```bash
 curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/portfolio-import-cleanup
+curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/session-cleanup
 ```
 
 ### Demo portfolio data

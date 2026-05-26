@@ -105,17 +105,21 @@ processors, consent management may become required before activation.
 
 ## Retention And Access
 
-Production logs should be retained only for the shortest operational period
-needed to investigate incidents, abuse, deployment regressions, and security
-events. Access to production logs, Redis, backups, and databases must be
-restricted to operators who need it.
+Access to production logs, Redis, backups, and databases must be restricted to
+operators who need it.
 
-Portfolio data should be retained for the lifetime of the user account, then
-deleted or anonymized when the account is deleted unless a legal obligation or
-backup retention constraint applies. Operational logs should use a short
-retention period proportionate to security and incident diagnosis needs, within
-the retention limits configured in the hosting and operational tools used for
-production.
+The main retention periods and criteria are:
+
+| Data category                              | Retention period or criterion                                                                                                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account, profile, and portfolio data       | Kept for the lifetime of the user account. On account deletion, financial data, imports, sessions, and OAuth accounts are deleted; the User/Profile shell is retained only as an anonymized tombstone with no email, name, or financial settings.      |
+| Authentication sessions                    | Sessions expire after 30 days of inactivity. They may be deleted on sign-out, account deletion, administrator revocation, or during technical cleanup of expired sessions.                                                                             |
+| Sensitive-action step-up marker            | 5 minutes maximum. The marker can be removed earlier when consumed by a protected action.                                                                                                                                                              |
+| Rate-limit and abuse-prevention Redis keys | Kept for the active policy window: 5, 10, or 15 minutes depending on the action, and up to 1 hour for exports, cron, or administrative operations.                                                                                                     |
+| Redis application caches                   | 60 seconds maximum for dashboard and account aggregate caches.                                                                                                                                                                                         |
+| Temporary portfolio CSV imports            | 24 hours for staged imports, 7 days for rejected imports, and 30 days for failed or applied imports before scheduled cleanup.                                                                                                                          |
+| Production logs and Sentry events          | Kept only for operational diagnosis, security, and incident response. Provider retention should be configured to the minimum useful period, with a target maximum of 30 days unless a legal obligation or security incident requires longer retention. |
+| Technical backups                          | Kept until the database hosting backup-retention period expires. This period must stay limited to restoration needs and be documented in the operations procedure.                                                                                     |
 
 Operator-only diagnostics scripts may display email addresses or stable profile
 and account identifiers when they are deliberately run against a selected test

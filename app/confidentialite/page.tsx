@@ -42,6 +42,49 @@ const technicalProcessors = [
   },
 ] as const;
 
+const retentionPeriods = [
+  {
+    category: 'Compte, profil et données de portefeuille',
+    retention:
+      'Pendant la durée d’utilisation du compte. En cas de suppression du compte, les données financières, imports, sessions et comptes OAuth sont supprimés ; le compte et le profil sont conservés uniquement sous forme de trace anonymisée sans email, nom ni paramètres financiers.',
+  },
+  {
+    category: 'Sessions de connexion',
+    retention:
+      'Les sessions de connexion expirent après 30 jours d’inactivité. Elles peuvent être supprimées lors de la déconnexion, de la suppression du compte, d’une révocation administrateur ou dans le cadre d’opérations de nettoyage technique des sessions expirées.',
+  },
+  {
+    category: 'Vérification renforcée pour action sensible',
+    retention:
+      '5 minutes maximum. Le marqueur est supprimé plus tôt lorsqu’il est consommé pour une action protégée.',
+  },
+  {
+    category: 'Limites de débit et protection contre les abus',
+    retention:
+      'Durée de la fenêtre de contrôle : 5, 10 ou 15 minutes selon l’action, et jusqu’à 1 heure pour les exports, tâches planifiées ou opérations administratives.',
+  },
+  {
+    category: 'Caches applicatifs Redis',
+    retention:
+      '60 secondes maximum pour les agrégats de tableau de bord et de compte.',
+  },
+  {
+    category: 'Imports CSV temporaires de portefeuille',
+    retention:
+      '24 heures pour un import préparé non appliqué, 7 jours pour un import rejeté, 30 jours pour un import échoué ou appliqué.',
+  },
+  {
+    category: 'Journaux opérationnels et événements Sentry',
+    retention:
+      'Durée courte limitée au diagnostic, à la sécurité et aux incidents de production. La rétention des outils d’exploitation doit être configurée au minimum nécessaire, avec une cible maximale de 30 jours hors obligation légale ou incident de sécurité nécessitant une conservation plus longue.',
+  },
+  {
+    category: 'Sauvegardes techniques',
+    retention:
+      'Jusqu’à expiration de la durée de rétention configurée chez l’hébergeur de base de données. Cette durée doit rester limitée au besoin de restauration et être documentée dans les procédures d’exploitation.',
+  },
+] as const;
+
 const privacySections = [
   {
     body: [
@@ -103,11 +146,10 @@ const privacySections = [
   {
     body: [
       'L’accès aux données de production, sauvegardes et journaux doit être limité aux opérateurs qui en ont besoin.',
-      'Les données de portefeuille sont conservées pendant la durée d’utilisation du compte, puis supprimées ou anonymisées lors de la suppression du compte lorsque la réglementation applicable le permet.',
-      'Les journaux opérationnels sont conservés pendant une durée courte et proportionnée aux besoins d’exploitation, de sécurité et de diagnostic des incidents, dans la limite des durées configurées chez l’hébergeur et les outils d’exploitation utilisés.',
-      'Les sauvegardes peuvent conserver temporairement des données supprimées jusqu’à expiration de leur durée de rétention technique.',
+      'Les principales durées de conservation appliquées ou à configurer en production sont les suivantes :',
     ],
     label: 'Protection',
+    retentionRows: retentionPeriods,
     title: 'Sécurité et conservation',
   },
   {
@@ -200,6 +242,37 @@ export default async function PrivacyPolicyPage() {
                       ))}
                     </div>
                   </>
+                ) : null}
+                {'retentionRows' in section ? (
+                  <div className="mt-5 w-full max-w-full min-w-0 overflow-x-auto">
+                    <table className="min-w-[44rem] border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-border text-muted-foreground">
+                          <th className="py-3 pr-4 font-medium">
+                            Données concernées
+                          </th>
+                          <th className="py-3 pl-4 font-medium">
+                            Durée ou critère de conservation
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {section.retentionRows.map((row) => (
+                          <tr
+                            key={row.category}
+                            className="border-b border-border/70"
+                          >
+                            <td className="py-3 pr-4 align-top font-medium text-white">
+                              {row.category}
+                            </td>
+                            <td className="py-3 pl-4 align-top text-muted-foreground">
+                              {row.retention}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : null}
               </Card>
             ))}

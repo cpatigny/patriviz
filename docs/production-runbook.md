@@ -71,6 +71,9 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 
 - Keep automated database backups enabled with retention appropriate for a
   public financial product handling sensitive account data.
+- Document the production backup retention period before launch. Keep it limited
+  to restoration needs, and align the public privacy policy if the configured
+  period changes.
 - Test restore into a non-production database before relying on backups for a
   launch.
 - Document the restore target, operator, timestamp, and validation checks after
@@ -145,11 +148,26 @@ Configure the deployment platform or uptime monitor to alert on:
   protected traffic when Redis is unavailable;
 - unusual bursts of denied sign-in attempts.
 
+Configure production log and Sentry retention to the minimum useful period for
+incident diagnosis, with a target maximum of 30 days unless a legal obligation
+or active security incident requires longer retention.
+
 No analytics, advertising trackers, heatmaps, or session replay are enabled.
 Do not add them without updating the privacy notice and reassessing whether
 consent management is required. Essential error monitoring is acceptable only
 when it avoids session replay, analytics-like tracing, user profiling, cookies,
 authorization headers, exact financial values, and unnecessary personal data.
+
+## Scheduled Maintenance
+
+Vercel Cron invokes the maintenance routes declared in `vercel.json`. Each route
+must require `Authorization: Bearer <CRON_SECRET>` and remain rate limited. The
+current scheduled jobs are:
+
+- `/api/cron/portfolio-import-cleanup`: removes expired staged CSV import
+  batches according to import status retention windows.
+- `/api/cron/session-cleanup`: removes only Auth.js `Session` rows whose
+  `expires` timestamp is strictly earlier than the cleanup clock.
 
 ## Privacy Operations
 

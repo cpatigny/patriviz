@@ -1,0 +1,85 @@
+/**
+ * @fileoverview Vercel Cron endpoint for expired Auth.js session cleanup.
+ */
+
+import { NextResponse, type NextRequest } from 'next/server';
+
+import { cleanupExpiredAuthSessions } from '@/lib/auth/session-cleanup-repository';
+import { getServerEnv } from '@/lib/config/server-env';
+import { writeServerLog } from '@/lib/observability/server-logger';
+import { getClientIp } from '@/lib/rate-limit/client-ip';
+import { enforceRateLimit } from '@/lib/rate-limit/limiter';
+import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
+import { createRateLimitResponse } from '@/lib/rate-limit/responses';
+
+/**
+ * Handles the Vercel Cron trigger for expired Auth.js session retention.
+ *
+ * Vercel Cron only invokes GET routes. This is an intentional exception to the
+ * app rule against state-changing GET handlers: the endpoint is not linked from
+ * the UI, requires the cron bearer secret, is rate limited, and only deletes
+ * sessions whose `expires` timestamp is strictly earlier than the cleanup
+ * clock.
+ *
+ * @param request Incoming Vercel cron request.
+ * @returns JSON cleanup summary, or 401/503 for rejected configuration.
+ */
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const rateLimit = await enforceRateLimit({
+    actor: getClientIp(request),
+    actorType: 'ip',
+    policyName: RATE_LIMIT_POLICY_NAMES.cronEndpoint,
+    route: '/api/cron/session-cleanup',
+  });
+
+  if (!rateLimit.ok) {
+    return createRateLimitResponse(rateLimit);
+  }
+
+  const cronSecret = getServerEnv().CRON_SECRET;
+
+  if (!cronSecret) {
+    writeServerLog({
+      event: 'auth_session.cleanup_unconfigured',
+      fields: {},
+      level: 'error',
+    });
+
+    return NextResponse.json(
+      { error: 'Cron endpoint is not configured.' },
+      { status: 503 },
+    );
+  }
+
+  if (request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+    writeServerLog({
+      event: 'auth_session.cleanup_unauthorized',
+      fields: {},
+      level: 'warn',
+    });
+
+    return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
+  }
+
+  const result = await cleanupExpiredAuthSessions({ now: new Date() });
+
+  writeServerLog({
+    event: 'auth_session.cleanup_completed',
+    fields: {
+      deletedSessions: result.deletedSessions,
+    },
+    level: 'info',
+  });
+
+  return NextResponse.json(
+    {
+      deletedSessions: result.deletedSessions,
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+      status: 200,
+    },
+  );
+}
