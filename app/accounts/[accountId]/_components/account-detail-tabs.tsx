@@ -2,6 +2,8 @@
 
 import { type ReactNode } from 'react';
 
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
@@ -13,32 +15,27 @@ import {
 import { useAccountDetailTab } from '../_hooks/use-account-detail-tab';
 
 type AccountDetailTabsProps = {
+  activePanel: ReactNode;
   accountKind: PortfolioAccountKind;
   initialTab: AccountDetailTabValue;
-  positions: ReactNode;
-  transactions: ReactNode;
-  valuations: ReactNode;
 };
 
 /**
  * Client-side tab shell for the account detail page content areas.
  *
+ * @param activePanel Server-rendered panel for the selected account tab.
  * @param accountKind Account kind used to adapt position/support labels.
  * @param initialTab Server-rendered tab selected from the account URL.
- * @param positions Full positions table/list panel.
- * @param transactions Full transaction table/list panel.
- * @param valuations Full valuation history panel.
  * @returns Accessible account detail tabs with server-rendered panel content.
  */
 export function AccountDetailTabs({
+  activePanel,
   accountKind,
   initialTab,
-  positions,
-  transactions,
-  valuations,
 }: AccountDetailTabsProps) {
-  const { activeTab, selectTab } = useAccountDetailTab(initialTab);
+  const { activeTab, pending, selectTab } = useAccountDetailTab(initialTab);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const showPendingPanel = pending || activeTab !== initialTab;
 
   return (
     <Tabs
@@ -71,15 +68,26 @@ export function AccountDetailTabs({
         </TabsList>
       </div>
 
-      <TabsContent keepMounted value={ACCOUNT_DETAIL_TAB_VALUES.positions}>
-        {positions}
-      </TabsContent>
-      <TabsContent keepMounted value={ACCOUNT_DETAIL_TAB_VALUES.transactions}>
-        {transactions}
-      </TabsContent>
-      <TabsContent keepMounted value={ACCOUNT_DETAIL_TAB_VALUES.valuations}>
-        {valuations}
+      <TabsContent value={activeTab}>
+        {showPendingPanel ? <AccountDetailTabPanelSkeleton /> : activePanel}
       </TabsContent>
     </Tabs>
+  );
+}
+
+function AccountDetailTabPanelSkeleton() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <Skeleton className="h-4 w-24 rounded-full" />
+        <Skeleton className="h-7 w-64 rounded-full" />
+        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+        <div className="space-y-2 pt-3">
+          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-10 w-full rounded-xl" />
+          <Skeleton className="h-10 w-full rounded-xl" />
+        </div>
+      </div>
+    </Card>
   );
 }

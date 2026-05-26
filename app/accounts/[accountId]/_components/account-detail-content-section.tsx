@@ -28,6 +28,7 @@ export async function AccountDetailContentSection({
   const accountDetailData = await loadAccountDetailContentServerData({
     account,
     dataPromises: accountDetailDataPromises,
+    initialTab,
     profile,
   });
 
@@ -42,11 +43,13 @@ export async function AccountDetailContentSection({
       latestPositionValuations={accountDetailData.latestPositionValuations}
       positionMetrics={accountDetailData.positionMetrics}
       positions={accountDetailData.positions}
-      transactionKindOptions={accountDetailData.transactionKindOptions}
+      transactionKindOptions={accountDetailData.transactionKindOptions ?? []}
       transactionHistory={accountDetailData.transactionHistory}
       valuationCoverageByDate={accountDetailData.valuationCoverageByDate}
       valuationHistory={accountDetailData.valuationHistory}
-      valuationPositionOptions={accountDetailData.valuationPositionOptions}
+      valuationPositionOptions={
+        accountDetailData.valuationPositionOptions ?? []
+      }
       readOnly={account.isArchived}
       showOnboarding={false}
     />

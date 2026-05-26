@@ -1,18 +1,27 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { AccountDetailTabs } from './account-detail-tabs';
-import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
+import {
+  ACCOUNT_DETAIL_TAB_VALUES,
+  type AccountDetailTabValue,
+} from './account-detail-tab-values';
+
+jest.mock('../_hooks/use-account-detail-tab', () => ({
+  useAccountDetailTab: (initialTab: AccountDetailTabValue) => ({
+    activeTab: initialTab,
+    pending: false,
+    selectTab: jest.fn(),
+  }),
+}));
 
 describe('AccountDetailTabs', () => {
-  it('renders the default positions tab immediately without an intermediate skeleton', () => {
+  it('renders the default positions tab immediately without an intermediate skeleton', async () => {
+    const { AccountDetailTabs } = await import('./account-detail-tabs');
     const { container } = render(
       <AccountDetailTabs
+        activePanel={<section>Positions panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
-        positions={<section>Positions panel</section>}
-        transactions={<section>Transactions panel</section>}
-        valuations={<section>Valuations panel</section>}
       />,
     );
 
@@ -21,14 +30,14 @@ describe('AccountDetailTabs', () => {
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 
-  it('renders the URL-selected operations tab immediately on first paint', () => {
+  it('renders the URL-selected operations tab immediately on first paint', async () => {
+    const { AccountDetailTabs } = await import('./account-detail-tabs');
+
     render(
       <AccountDetailTabs
+        activePanel={<section>Transactions panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
-        positions={<section>Positions panel</section>}
-        transactions={<section>Transactions panel</section>}
-        valuations={<section>Valuations panel</section>}
       />,
     );
 

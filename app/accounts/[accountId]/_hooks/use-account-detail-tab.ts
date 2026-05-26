@@ -1,57 +1,48 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState, useTransition } from 'react';
 
-import { type AccountDetailTabValue } from '../_components/account-detail-tab-values';
 import {
-  replaceAccountDetailTabUrl,
-  resolveBrowserAccountDetailTab,
-} from '../_components/account-detail-tab-persistence';
-import { getBrowserWindow } from '@/lib/browser/browser-apis';
+  ACCOUNT_DETAIL_TAB_QUERY_KEY,
+  type AccountDetailTabValue,
+} from '../_components/account-detail-tab-values';
 
 /**
- * Synchronizes the account-detail tab with the URL query and refresh
- * persistence storage.
+ * Synchronizes the account-detail tab with the URL query.
  *
  * @param initialTab Server-rendered tab used before browser reconciliation.
  * @returns The active tab and a setter that updates both React state and the
- * URL tab state.
+ * URL tab state through Next.js navigation.
  */
 export function useAccountDetailTab(initialTab: AccountDetailTabValue) {
-  const [activeTab, setActiveTab] = useState<AccountDetailTabValue>(initialTab);
-
-  useEffect(() => {
-    const browserWindow = getBrowserWindow();
-
-    if (!browserWindow) {
-      return;
-    }
-
-    function syncTabWithUrl() {
-      const nextTab = resolveBrowserAccountDetailTab(initialTab);
-
-      setActiveTab(nextTab);
-
-      if (nextTab !== initialTab) {
-        replaceAccountDetailTabUrl(nextTab);
-      }
-    }
-
-    syncTabWithUrl();
-    browserWindow.addEventListener('hashchange', syncTabWithUrl);
-
-    return () => {
-      browserWindow.removeEventListener('hashchange', syncTabWithUrl);
-    };
-  }, [initialTab]);
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  const [optimisticTab, setOptimisticTab] = useState({
+    sourceTab: initialTab,
+    tab: initialTab,
+  });
+  const activeTab =
+    optimisticTab.sourceTab === initialTab ? optimisticTab.tab : initialTab;
 
   function selectTab(nextTab: AccountDetailTabValue) {
-    setActiveTab(nextTab);
-    replaceAccountDetailTabUrl(nextTab);
+    setOptimisticTab({ sourceTab: initialTab, tab: nextTab });
+    startTransition(() => {
+      const nextSearchParams = new URLSearchParams(searchParams.toString());
+
+      nextSearchParams.set(ACCOUNT_DETAIL_TAB_QUERY_KEY, nextTab);
+
+      router.replace(`${pathname}?${nextSearchParams.toString()}`, {
+        scroll: false,
+      });
+    });
   }
 
   return {
     activeTab,
+    pending,
     selectTab,
   };
 }

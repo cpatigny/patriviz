@@ -20,7 +20,10 @@ import type {
   AccountHistoryFilterOption,
   AccountHistoryFilterState,
 } from './account-history-query';
-import type { AccountDetailTabValue } from './account-detail-tab-values';
+import {
+  ACCOUNT_DETAIL_TAB_VALUES,
+  type AccountDetailTabValue,
+} from './account-detail-tab-values';
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
 import { ValuationHistorySection } from './valuations-section';
@@ -111,6 +114,46 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
+  const activePanel =
+    initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions ? (
+      <TransactionsSection
+        accountId={accountId}
+        accountKind={accountKind}
+        hasAnyTransactions={hasAnyTransactions}
+        positions={activePositions}
+        readOnly={readOnly}
+        serverHistory={transactionHistory}
+        transactionKindOptions={transactionKindOptions}
+        transactions={transactionHistory?.transactions ?? []}
+      />
+    ) : initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations ? (
+      <ValuationHistorySection
+        accountId={accountId}
+        accountKind={accountKind}
+        coveragePositions={localPositions}
+        currency={currency}
+        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        positions={activePositions}
+        readOnly={readOnly}
+        serverHistory={valuationHistory}
+        valuationCoverageByDate={valuationCoverageByDate}
+        valuationPositionOptions={valuationPositionOptions}
+        valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
+      />
+    ) : (
+      <PositionsSection
+        accountId={accountId}
+        accountKind={accountKind}
+        currency={currency}
+        latestPositionValuations={latestPositionValuationsById}
+        positionMetrics={positionMetricsById}
+        positions={localPositions}
+        readOnly={readOnly}
+        onPositionCreated={addLocalPosition}
+        onPositionDeleted={removeLocalPosition}
+        onPositionUpdated={updateLocalPosition}
+      />
+    );
 
   return (
     <>
@@ -126,49 +169,9 @@ export function AccountDetailContent({
       ) : null}
       <AccountDetailTabs
         key="account-detail-tabs"
+        activePanel={activePanel}
         accountKind={accountKind}
         initialTab={initialTab}
-        positions={
-          <PositionsSection
-            accountId={accountId}
-            accountKind={accountKind}
-            currency={currency}
-            latestPositionValuations={latestPositionValuationsById}
-            positionMetrics={positionMetricsById}
-            positions={localPositions}
-            readOnly={readOnly}
-            onPositionCreated={addLocalPosition}
-            onPositionDeleted={removeLocalPosition}
-            onPositionUpdated={updateLocalPosition}
-          />
-        }
-        transactions={
-          <TransactionsSection
-            accountId={accountId}
-            accountKind={accountKind}
-            hasAnyTransactions={hasAnyTransactions}
-            positions={activePositions}
-            readOnly={readOnly}
-            serverHistory={transactionHistory}
-            transactionKindOptions={transactionKindOptions}
-            transactions={transactionHistory?.transactions ?? []}
-          />
-        }
-        valuations={
-          <ValuationHistorySection
-            accountId={accountId}
-            accountKind={accountKind}
-            coveragePositions={localPositions}
-            currency={currency}
-            hasAnyValuationSnapshots={hasAnyValuationSnapshots}
-            positions={activePositions}
-            readOnly={readOnly}
-            serverHistory={valuationHistory}
-            valuationCoverageByDate={valuationCoverageByDate}
-            valuationPositionOptions={valuationPositionOptions}
-            valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
-          />
-        }
       />
     </>
   );
