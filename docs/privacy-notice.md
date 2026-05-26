@@ -34,6 +34,27 @@ Patriviz stores the data required to provide the dashboard:
 Do not store unnecessary personal notes, identity documents, bank credentials,
 or unrelated personal data in Patriviz.
 
+## Technical Providers And Processors
+
+To provide, secure, and maintain Patriviz, the service uses technical providers
+acting as processors or service providers. These providers may process certain
+personal data only as needed to provide their services and according to the
+operator's instructions.
+
+The main providers used are:
+
+| Provider | Role                                                                  | Data potentially concerned                                                                                                                          |
+| -------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel   | Application hosting and web infrastructure                            | Technical data, server logs, IP address, data needed for application operation                                                                      |
+| Neon     | Database hosting                                                      | Account data, data entered in the application, portfolio and configuration data                                                                     |
+| Upstash  | Redis service used for technical needs such as rate limiting or cache | Temporary technical data, technical identifiers or keys, information needed for security and service operation                                      |
+| Sentry   | Error monitoring and technical diagnostics                            | Technical data related to errors, execution context, information needed for diagnostics, while avoiding sensitive personal data as much as possible |
+| Google   | Authentication through Google OAuth                                   | Identification data provided by Google, including the email address, name, and Google account identifier used to sign in                            |
+
+Data sent to these providers should be limited to what is strictly necessary.
+Some providers may process data outside the European Union; where this happens,
+appropriate safeguards must be maintained in accordance with applicable law.
+
 ## Observability Data
 
 Observability is limited to structured operational logs, health checks, and

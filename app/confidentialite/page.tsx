@@ -14,6 +14,34 @@ export const metadata: Metadata = {
   },
 };
 
+const technicalProcessors = [
+  {
+    data: 'Données techniques, journaux serveur, adresse IP, données nécessaires au fonctionnement de l’application',
+    provider: 'Vercel',
+    role: 'Hébergement de l’application et infrastructure web',
+  },
+  {
+    data: 'Données de compte, données saisies dans l’application, données de portefeuille et de configuration',
+    provider: 'Neon',
+    role: 'Hébergement de la base de données',
+  },
+  {
+    data: 'Données techniques temporaires, identifiants ou clés techniques, informations nécessaires à la sécurité et au bon fonctionnement du service',
+    provider: 'Upstash',
+    role: 'Service Redis utilisé notamment pour des besoins techniques comme le rate limiting ou le cache',
+  },
+  {
+    data: 'Données techniques liées aux erreurs, contexte d’exécution, informations nécessaires au diagnostic, en évitant autant que possible les données personnelles sensibles',
+    provider: 'Sentry',
+    role: 'Suivi des erreurs et diagnostic technique',
+  },
+  {
+    data: 'Données d’identification fournies par Google, notamment l’adresse email, le nom et l’identifiant Google du compte utilisé pour se connecter',
+    provider: 'Google',
+    role: 'Authentification via Google OAuth',
+  },
+] as const;
+
 const privacySections = [
   {
     body: [
@@ -39,6 +67,18 @@ const privacySections = [
     ],
     label: 'Périmètre',
     title: 'Données traitées',
+  },
+  {
+    body: [
+      'Pour fournir, sécuriser et maintenir Patriviz, nous faisons appel à des prestataires techniques agissant comme sous-traitants ou fournisseurs de services. Ces prestataires peuvent traiter certaines données personnelles uniquement dans la mesure nécessaire à la fourniture de leurs services et selon nos instructions.',
+      'Les principaux prestataires utilisés sont :',
+    ],
+    footer: [
+      'Nous veillons à limiter les données transmises à ces prestataires au strict nécessaire. Certains prestataires peuvent traiter des données en dehors de l’Union européenne ; dans ce cas, nous nous assurons que des garanties appropriées sont prévues conformément à la réglementation applicable.',
+    ],
+    label: 'Sous-traitants',
+    processors: technicalProcessors,
+    title: 'Prestataires techniques et sous-traitants',
   },
   {
     body: [
@@ -104,19 +144,63 @@ export default async function PrivacyPolicyPage() {
           </header>
 
           <div className="mt-8 grid gap-4">
-            {privacySections.map(({ body, label, title }) => (
-              <Card key={title} className="px-6 py-6">
-                <CardLabel>{label}</CardLabel>
+            {privacySections.map((section) => (
+              <Card key={section.title} className="px-6 py-6">
+                <CardLabel>{section.label}</CardLabel>
                 <CardTitle className="mt-3" size="lg">
-                  {title}
+                  {section.title}
                 </CardTitle>
                 <div className="mt-4 space-y-3">
-                  {body.map((paragraph) => (
+                  {section.body.map((paragraph) => (
                     <CardDescription key={paragraph} size="lg">
                       {paragraph}
                     </CardDescription>
                   ))}
                 </div>
+                {'processors' in section ? (
+                  <>
+                    <div className="mt-5 overflow-x-auto">
+                      <table className="min-w-[42rem] border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-border text-muted-foreground">
+                            <th className="py-3 pr-4 font-medium">
+                              Prestataire
+                            </th>
+                            <th className="px-4 py-3 font-medium">Rôle</th>
+                            <th className="py-3 pl-4 font-medium">
+                              Données potentiellement concernées
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {section.processors.map((processor) => (
+                            <tr
+                              key={processor.provider}
+                              className="border-b border-border/70"
+                            >
+                              <td className="py-3 pr-4 align-top font-medium text-white">
+                                {processor.provider}
+                              </td>
+                              <td className="px-4 py-3 align-top text-muted-foreground">
+                                {processor.role}
+                              </td>
+                              <td className="py-3 pl-4 align-top text-muted-foreground">
+                                {processor.data}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="mt-4 space-y-3">
+                      {section.footer.map((paragraph) => (
+                        <CardDescription key={paragraph} size="lg">
+                          {paragraph}
+                        </CardDescription>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
               </Card>
             ))}
           </div>
