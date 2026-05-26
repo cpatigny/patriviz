@@ -1,112 +1,55 @@
 'use client';
 
-import { Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
-import { useSyncExternalStore } from 'react';
+/**
+ * @fileoverview Deferred app theme selector bundle boundary.
+ */
+
+import dynamic from 'next/dynamic';
 
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { cn } from '@/lib/utils';
 
-const THEME_MODES = [
-  {
-    label: 'Clair',
-    value: 'light',
-  },
-  {
-    label: 'Sombre',
-    value: 'dark',
-  },
-  {
-    label: 'Système',
-    value: 'system',
-  },
-] as const;
+import type { ThemeModeSelectorClientProps } from './theme-mode-selector-client';
 
-const subscribeToHydration = () => () => undefined;
-const getClientHydrationSnapshot = () => true;
-const getServerHydrationSnapshot = () => false;
-
-type ThemeModeSelectorProps = {
-  align?: 'start' | 'center' | 'end';
-  className?: string;
-};
+const DeferredThemeModeSelector = dynamic(
+  () =>
+    import('./theme-mode-selector-client').then(
+      (module) => module.ThemeModeSelectorClient,
+    ),
+  {
+    loading: () => <ThemeModeSelectorLoading />,
+    ssr: false,
+  },
+);
 
 /**
- * Header button using the shared mode-toggle pattern with animated sun/moon
- * icons and menu actions for light, dark, and system preferences.
+ * Defers the theme dropdown internals from protected app first-load bundles.
  *
- * @param align Preferred dropdown alignment relative to the button.
- * @param className Optional button classes for header-specific placement.
- * @returns An accessible theme mode selector.
+ * @param props Theme selector placement props.
+ * @returns Deferred theme mode selector.
  */
-export function ThemeModeSelector({
-  align = 'end',
-  className,
-}: ThemeModeSelectorProps) {
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useSyncExternalStore(
-    subscribeToHydration,
-    getClientHydrationSnapshot,
-    getServerHydrationSnapshot,
-  );
-  const isDarkTheme = mounted && resolvedTheme === 'dark';
+export function ThemeModeSelector(props: ThemeModeSelectorClientProps) {
+  return <DeferredThemeModeSelector {...props} />;
+}
 
+function ThemeModeSelectorLoading({
+  className,
+}: Pick<ThemeModeSelectorClientProps, 'className'>) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-lg"
-            aria-label={APP_SHELL_COPY.themeButtonLabel}
-            className={cn(
-              'relative border border-border bg-background/70 text-foreground hover:bg-muted hover:text-foreground',
-              !mounted ? 'pointer-events-none' : undefined,
-              className,
-            )}
-          >
-            {mounted ? (
-              <>
-                <Sun
-                  aria-hidden="true"
-                  className={cn(
-                    'h-[1.2rem] w-[1.2rem] transition-all',
-                    isDarkTheme ? '-rotate-90 scale-0' : 'rotate-0 scale-100',
-                  )}
-                />
-                <Moon
-                  aria-hidden="true"
-                  className={cn(
-                    'absolute h-[1.2rem] w-[1.2rem] transition-all',
-                    isDarkTheme ? 'rotate-0 scale-100' : 'rotate-90 scale-0',
-                  )}
-                />
-              </>
-            ) : (
-              <span aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />
-            )}
-            <span className="sr-only">{APP_SHELL_COPY.themeButtonLabel}</span>
-          </Button>
-        }
-      />
-      <DropdownMenuContent align={align} className="w-36 min-w-36">
-        {THEME_MODES.map((item) => (
-          <DropdownMenuItem
-            key={item.value}
-            onClick={() => setTheme(item.value)}
-          >
-            {item.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-lg"
+      aria-label={APP_SHELL_COPY.themeButtonLabel}
+      disabled
+      className={cn(
+        'relative border border-border bg-background/70 text-foreground',
+        className,
+      )}
+    >
+      <span aria-hidden="true" className="h-[1.2rem] w-[1.2rem]" />
+      <span className="sr-only">{APP_SHELL_COPY.themeButtonLabel}</span>
+    </Button>
   );
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 
@@ -21,13 +21,20 @@ describe('ThemeModeSelector', () => {
     });
   });
 
-  it('opens theme choices from a dedicated icon button', () => {
+  it('opens theme choices from a dedicated icon button', async () => {
     render(
       <ThemeProvider>
         <ThemeModeSelector />
       </ThemeProvider>,
     );
 
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: APP_SHELL_COPY.themeButtonLabel,
+        }),
+      ).not.toBeDisabled(),
+    );
     fireEvent.click(
       screen.getByRole('button', { name: APP_SHELL_COPY.themeButtonLabel }),
     );
@@ -35,7 +42,9 @@ describe('ThemeModeSelector', () => {
     expect(screen.getByText(APP_SHELL_COPY.themeButtonLabel)).toHaveClass(
       'sr-only',
     );
-    expect(screen.getByRole('menuitem', { name: 'Clair' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('menuitem', { name: 'Clair' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('menuitem', { name: 'Sombre' }),
     ).toBeInTheDocument();
@@ -44,32 +53,46 @@ describe('ThemeModeSelector', () => {
     ).toBeInTheDocument();
   });
 
-  it('stores the selected theme mode', () => {
+  it('stores the selected theme mode', async () => {
     render(
       <ThemeProvider>
         <ThemeModeSelector />
       </ThemeProvider>,
     );
 
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: APP_SHELL_COPY.themeButtonLabel,
+        }),
+      ).not.toBeDisabled(),
+    );
     fireEvent.click(
       screen.getByRole('button', { name: APP_SHELL_COPY.themeButtonLabel }),
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clair' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Clair' }));
 
     expect(localStorage.getItem('theme')).toBe('light');
   });
 
-  it('activates Tailwind dark variants for the dark theme', () => {
+  it('activates Tailwind dark variants for the dark theme', async () => {
     render(
       <ThemeProvider>
         <ThemeModeSelector />
       </ThemeProvider>,
     );
 
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: APP_SHELL_COPY.themeButtonLabel,
+        }),
+      ).not.toBeDisabled(),
+    );
     fireEvent.click(
       screen.getByRole('button', { name: APP_SHELL_COPY.themeButtonLabel }),
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Sombre' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Sombre' }));
 
     expect(document.documentElement).toHaveClass(THEME_CLASS_VALUES.dark);
   });
