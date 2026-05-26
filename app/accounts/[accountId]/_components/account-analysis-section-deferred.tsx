@@ -64,7 +64,7 @@ function useNearViewport<TElement extends Element>() {
           observer.disconnect();
         }
       },
-      { rootMargin: '480px 0px' },
+      { rootMargin: '160px 0px' },
     );
 
     observer.observe(element);
