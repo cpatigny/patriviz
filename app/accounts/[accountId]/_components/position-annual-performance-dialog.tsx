@@ -347,8 +347,8 @@ function PositionValueAndInvestmentChart({
       <ChartHeader
         rangeSelectorLabel="Période du graphique capital investi"
         rangeSelectorProps={rangeSelectorProps}
-        label="Investi vs valeur"
-        title="Capital net investi vs valorisation"
+        label="Capital investi et valeur actuelle"
+        title="Capital net investi et valorisation"
         description="Compare la somme nette investie dans cette ligne avec sa valeur enregistrée."
       />
       {loading ? (

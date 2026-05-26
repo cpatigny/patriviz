@@ -44,7 +44,9 @@ describe('DashboardDeferredSections', () => {
     render(<DashboardDeferredSectionsLoading currency="EUR" />);
 
     expect(screen.getByText('Évolution du patrimoine')).not.toBeNull();
-    expect(screen.getByText('Investi vs valeur')).not.toBeNull();
+    expect(
+      screen.getByText('Capital investi et valeur actuelle'),
+    ).not.toBeNull();
     expect(screen.getByText('Évolution des plus-values')).not.toBeNull();
     expect(mockAnnualPerformanceSection).toHaveBeenCalledWith(
       expect.objectContaining({

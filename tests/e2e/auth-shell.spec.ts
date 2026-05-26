@@ -227,23 +227,23 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();
 
   const investmentValueChart = page.locator('[data-slot="card"]').filter({
-    has: page.getByText('Investi vs valeur', { exact: true }),
+    has: page.getByText('Capital investi et valeur actuelle', { exact: true }),
   });
   await expect(investmentValueChart).toContainText('200,00');
   await expect(investmentValueChart).toContainText('Capital investi');
   await expect(investmentValueChart).toContainText(
-    'Valeur des investissements',
+    'Valeur actuelle des investissements',
   );
 
   await expect(page.getByText('Valeur du patrimoine')).toBeVisible();
-  await expect(page.getByText(/Patrimoine net/)).toBeVisible();
+  await expect(page.getByText(/Patrimoine après fiscalité/)).toBeVisible();
   const kpiDetailsCard = page.locator('[data-slot="card"]').filter({
     has: page.getByText(/D.tails des indicateurs/),
   });
   await expect(kpiDetailsCard).toContainText('Composition');
   await expect(kpiDetailsCard).toContainText(/Fiscalit. du patrimoine/);
   await expect(kpiDetailsCard).toContainText(
-    /R.partition entre titres, supports, soldes bancaires et liquidit.s/,
+    /R.partition entre placements valoris.s, soldes bancaires et liquidit.s d.investissement/,
   );
 
   const allocationCard = page.locator('[data-slot="card"]').filter({

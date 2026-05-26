@@ -110,7 +110,7 @@ describe('DashboardKpiDetailsCard', () => {
     expect(screen.getByText('Composition')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Répartition entre placements valorisés, soldes bancaires et liquidités.',
+        'Répartition entre placements valorisés, soldes bancaires et liquidités d’investissement.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Fiscalité du patrimoine')).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('DashboardKpiDetailsCard', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', {
-        name: 'Voir le détail : Liquidités par compte',
+        name: 'Voir le détail : Liquidités d’investissement par compte',
       }),
     ).toBeInTheDocument();
     expect(

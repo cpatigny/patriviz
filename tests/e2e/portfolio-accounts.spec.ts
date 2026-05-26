@@ -37,7 +37,7 @@ test('authenticated users can create a portfolio account from the accounts page'
   await page.goto(APP_ROUTES.accounts);
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Comptes d’investissement' }),
+    page.getByRole('heading', { level: 1, name: 'Comptes patrimoniaux' }),
   ).toBeVisible();
   await expect(
     page.getByText('Aucun compte créé pour le moment'),
@@ -80,7 +80,7 @@ test('authenticated users can create every supported account type from the accou
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Comptes d’investissement',
+        name: 'Comptes patrimoniaux',
       }),
     ).toBeVisible();
 

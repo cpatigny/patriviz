@@ -71,7 +71,7 @@ export function DashboardDeferredSectionsLoading({
       <Card className="px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">
-            <CardLabel size="md">Investi vs valeur</CardLabel>
+            <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-4 w-full max-w-md" />
           </div>

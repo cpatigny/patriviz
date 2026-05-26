@@ -51,7 +51,9 @@ describe('CurrentWealthCard', () => {
 
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
-    expect(screen.getByText('Patrimoine net estimé')).toBeInTheDocument();
+    expect(
+      screen.getByText('Patrimoine après fiscalité estimée'),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('120 000,00 €').length).toBeGreaterThan(0);
     fireEvent.click(
       screen.getByRole('button', { name: 'Détail du patrimoine' }),
@@ -68,8 +70,10 @@ describe('CurrentWealthCard', () => {
       screen.getByLabelText('Aide : Soldes bancaires'),
     ).toBeInTheDocument();
     expect(screen.getByText('3 000,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Liquidités')).toBeInTheDocument();
-    expect(screen.getByLabelText('Aide : Liquidités')).toBeInTheDocument();
+    expect(screen.getByText('Liquidités d’investissement')).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Aide : Liquidités d’investissement'),
+    ).toBeInTheDocument();
     expect(screen.getByText('23 456,78 €')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -457,7 +461,7 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Estimations partielles')).toBeInTheDocument();
     expect(screen.getByText('PER retraite')).toBeInTheDocument();
     expect(
-      screen.getAllByText(/Patrimoine net estimé/i).length,
+      screen.getAllByText(/Patrimoine après fiscalité estimée/i).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText('Données à compléter')).toBeInTheDocument();
     expect(
@@ -688,7 +692,9 @@ describe('CurrentWealthCard', () => {
 
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getAllByText('1 200,00 €')).toHaveLength(2);
-    expect(screen.getByText('Patrimoine net estimé')).toBeInTheDocument();
+    expect(
+      screen.getByText('Patrimoine après fiscalité estimée'),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Montant brut, avant fiscalité.')).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Détail du patrimoine' }),

@@ -89,12 +89,12 @@ export function DashboardKpiDetailsCard({
                   <AccountMetricBreakdown
                     currency={currency}
                     rows={cashBalanceBreakdown}
-                    title="Liquidités par compte"
+                    title="Liquidités d’investissement par compte"
                   />
                 </>
               ) : null
             }
-            description="Répartition entre placements valorisés, soldes bancaires et liquidités."
+            description="Répartition entre placements valorisés, soldes bancaires et liquidités d’investissement."
             title="Composition"
             valueIsAmount={currentWealth !== null}
             value={

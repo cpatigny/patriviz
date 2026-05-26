@@ -21,15 +21,17 @@ describe('InvestmentValueChart', () => {
       <InvestmentValueChart currency="EUR" timeline={investmentTimeline} />,
     );
 
-    expect(screen.getByText('Investi vs valeur')).toBeInTheDocument();
+    expect(
+      screen.getByText('Capital investi et valeur actuelle'),
+    ).toBeInTheDocument();
     expect(screen.getByText('500,00 €')).toBeInTheDocument();
     expect(
       screen.getByRole('group', {
-        name: 'Période du graphique investi valeur',
+        name: 'Période du graphique capital investi et valeur actuelle',
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText('Valeur des investissements').length,
+      screen.getAllByText('Valeur actuelle des investissements').length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText('Capital investi').length).toBeGreaterThan(0);
   });

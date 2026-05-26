@@ -145,7 +145,7 @@ export function AfterTaxWealthCard({
 
     return (
       <DashboardKpiStripCell
-        label="Patrimoine net estimé"
+        label="Patrimoine après fiscalité estimée"
         value={display ? display.amount : <DashboardEmptyValue />}
       />
     );
@@ -155,7 +155,7 @@ export function AfterTaxWealthCard({
     return (
       <Card className="h-full px-6 py-6">
         <div className="space-y-2">
-          <CardLabel>Patrimoine net estimé</CardLabel>
+          <CardLabel>Patrimoine après fiscalité estimée</CardLabel>
           <CardTitle size="xl">
             <DashboardEmptyValue />
           </CardTitle>
@@ -174,10 +174,10 @@ export function AfterTaxWealthCard({
       <div className="flex h-full flex-col gap-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5">
-            <CardLabel>Patrimoine net estimé</CardLabel>
+            <CardLabel>Patrimoine après fiscalité estimée</CardLabel>
             <ResponsiveHelp
               description={TAX_ESTIMATE_HELP_TEXT}
-              label="Patrimoine net estimé"
+              label="Patrimoine après fiscalité estimée"
             />
           </div>
           <CardTitle size="xl" className="font-mono tabular-nums">
@@ -212,7 +212,7 @@ export function CashBalanceCard({
   if (presentation === 'strip') {
     return (
       <DashboardKpiStripCell
-        label="Liquidités"
+        label="Liquidités d’investissement"
         value={
           currentWealth ? (
             formatMoneyCurrency(currentWealth.cashBalance, currency)
@@ -227,7 +227,7 @@ export function CashBalanceCard({
   return (
     <Card className="h-full px-6 py-6">
       <div className="space-y-2">
-        <CardLabel>Liquidités</CardLabel>
+        <CardLabel>Liquidités d’investissement</CardLabel>
         <CardTitle
           size="xl"
           className={currentWealth ? 'font-mono tabular-nums' : undefined}
@@ -239,7 +239,8 @@ export function CashBalanceCard({
           )}
         </CardTitle>
         <CardDescription>
-          Liquidités des comptes d’investissement, hors soldes bancaires.
+          Cash disponible dans les comptes d’investissement, hors soldes
+          bancaires.
         </CardDescription>
       </div>
     </Card>
@@ -641,7 +642,7 @@ function getPartialAccountDetails(
         centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
         currency,
       ),
-      amountLabel: 'Patrimoine net estimé',
+      amountLabel: 'Patrimoine après fiscalité estimée',
       inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
@@ -676,7 +677,7 @@ function getEstimatedAccountDetails(
         centsToMoneyAmount(estimate.afterTaxValueCents ?? 0),
         currency,
       ),
-      amountLabel: 'Patrimoine net estimé',
+      amountLabel: 'Patrimoine après fiscalité estimée',
       inputs: formatTaxCalculationInputs(estimate.calculationInputs, currency),
       label: estimate.accountName ?? estimate.taxExplanation.title,
       reason:
@@ -731,7 +732,7 @@ function getCurrentWealthBreakdownRows(
     },
     {
       helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.cash,
-      label: 'Liquidités',
+      label: 'Liquidités d’investissement',
       value: currentWealth.cashBalance,
     },
   ].filter((row) => Number(row.value) !== 0);

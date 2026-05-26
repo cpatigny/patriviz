@@ -90,7 +90,7 @@ export default async function AccountsPage({
             <div className="space-y-2">
               <CardLabel size="md">Patrimoine</CardLabel>
               <h1 className="text-balance text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Comptes d’investissement
+                Comptes patrimoniaux
               </h1>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">

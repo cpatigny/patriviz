@@ -38,7 +38,7 @@ const investmentValueChartConfig = {
   },
   totalValue: {
     color: TOTAL_VALUE_COLOR,
-    label: 'Valeur des investissements',
+    label: 'Valeur actuelle des investissements',
   },
 } satisfies ChartConfig;
 
@@ -92,17 +92,18 @@ export function InvestmentValueChart({
     <Card className="px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <CardLabel size="md">Investi vs valeur</CardLabel>
+          <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
           <CardTitle size="xl" className="font-mono tabular-nums">
             {formatMoneyChartCurrency(gainLossAmount.toFixed(2), currency)}
           </CardTitle>
           <CardDescription>
-            Écart entre capital investi et valeur au {latestPoint.dateLabel}.
+            Écart entre capital investi et valeur actuelle au{' '}
+            {latestPoint.dateLabel}.
           </CardDescription>
         </div>
         <MoneyChartTimeRangeSelector
           customRange={customTimeRange}
-          label="Période du graphique investi valeur"
+          label="Période du graphique capital investi et valeur actuelle"
           onCustomRangeChange={setCustomTimeRange}
           onRangeChange={setSelectedTimeRange}
           range={selectedTimeRange}
@@ -127,7 +128,7 @@ export function InvestmentValueChart({
             dataKey="totalValue"
             dot={{ fill: 'var(--color-totalValue)' }}
             isAnimationActive={false}
-            name="Valeur des investissements"
+            name="Valeur actuelle des investissements"
             stroke="var(--color-totalValue)"
             strokeWidth={2}
             type={MONEY_LINE_CHART_LINE_TYPE}
@@ -150,7 +151,7 @@ export function InvestmentValueChart({
       <MoneyChartLegend>
         <MoneyChartLegendItem
           color={TOTAL_VALUE_COLOR}
-          label="Valeur des investissements"
+          label="Valeur actuelle des investissements"
         />
         <MoneyChartLegendItem
           color={INVESTED_VALUE_COLOR}
@@ -166,13 +167,13 @@ function InvestmentValueEmptyState() {
   return (
     <Card className="px-6 py-8">
       <div className="max-w-2xl">
-        <CardLabel size="md">Investi vs valeur</CardLabel>
+        <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
         <CardTitle size="xl" className="mt-3">
           Comparaison indisponible
         </CardTitle>
         <CardDescription size="lg" className="mt-3">
           Ajoutez des achats et valorisations sur vos investissements pour
-          comparer le capital investi à leur valeur.
+          comparer le capital investi à leur valeur actuelle.
         </CardDescription>
       </div>
     </Card>
