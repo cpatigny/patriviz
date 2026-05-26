@@ -94,7 +94,7 @@ export function DashboardKpiDetailsCard({
                 </>
               ) : null
             }
-            description="Répartition entre titres, supports, soldes bancaires et liquidités."
+            description="Répartition entre placements valorisés, soldes bancaires et liquidités."
             title="Composition"
             valueIsAmount={currentWealth !== null}
             value={

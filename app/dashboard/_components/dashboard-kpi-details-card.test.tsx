@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { DashboardKpiDetailsCard } from './dashboard-kpi-details-card';
 
@@ -48,7 +48,10 @@ describe('DashboardKpiDetailsCard', () => {
               accountName: 'PEA',
               afterTaxValueCents: 150000,
               calculationInputs: [
-                { amountCents: 160000, label: 'Valeur retenue' },
+                {
+                  amountCents: 160000,
+                  label: 'Valeur retenue des positions et supports',
+                },
               ],
               confidence: 'high',
               estimatedTaxCents: 10000,
@@ -105,6 +108,11 @@ describe('DashboardKpiDetailsCard', () => {
 
     expect(screen.getByText('Détails des indicateurs')).toBeInTheDocument();
     expect(screen.getByText('Composition')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Répartition entre placements valorisés, soldes bancaires et liquidités.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText('Fiscalité du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
@@ -126,6 +134,10 @@ describe('DashboardKpiDetailsCard', () => {
       screen.getByRole('button', {
         name: 'Voir le détail : Plus-value par compte',
       }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Méthode fiscale' }));
+    expect(
+      screen.getByText('Valeur retenue des placements'),
     ).toBeInTheDocument();
   });
 });

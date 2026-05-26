@@ -526,7 +526,7 @@ function formatRulePeriod(rule: DashboardTaxRuleDetail) {
 
 function formatTaxDetailInputLabel(label: string) {
   if (label === 'Valeur retenue des positions et supports') {
-    return 'Valeur retenue';
+    return 'Valeur retenue des placements';
   }
 
   if (label === 'Prix de revient retenu') {
