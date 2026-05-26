@@ -122,6 +122,10 @@ and admin privacy export covered by an operator workflow for:
 Privacy rights requests may cover access, rectification, deletion, objection,
 restriction, and portability when those rights apply. They should be answered
 within one month from receipt, unless applicable regulations allow an extension.
+Users also have the right to lodge a complaint with the CNIL if they believe
+that the processing of their personal data does not comply with applicable
+regulations. They should be invited to contact the operator first so the request
+can be handled directly.
 
 Backups may retain deleted data until backup retention expires. This limitation
 should be documented in the operational procedure.
