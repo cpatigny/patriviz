@@ -1,7 +1,6 @@
 import nextConfig, {
   createContentSecurityPolicy,
   SECURITY_HEADERS,
-  STATIC_ASSET_CACHE_HEADERS,
 } from './next.config';
 
 describe('next security config', () => {
@@ -13,22 +12,12 @@ describe('next security config', () => {
         source: '/:path*',
         headers: [...SECURITY_HEADERS],
       },
-      {
-        source: '/_next/static/:path*',
-        headers: [...STATIC_ASSET_CACHE_HEADERS],
-      },
     ]);
   });
 
   it('keeps production transfer defaults explicit', () => {
     expect(nextConfig.compress).toBe(true);
     expect(nextConfig.poweredByHeader).toBe(false);
-    expect(STATIC_ASSET_CACHE_HEADERS).toEqual([
-      {
-        key: 'Cache-Control',
-        value: 'public, max-age=31536000, immutable',
-      },
-    ]);
   });
 
   it('uses a complete production content security policy', () => {
