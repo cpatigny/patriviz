@@ -32,16 +32,12 @@ export async function AccountDetailContentSection({
     <AccountDetailContent
       accountId={account.id}
       accountKind={account.kind}
-      annualPerformanceRows={accountDetailData.annualPerformanceRows}
       currency={account.currency}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
       latestPositionValuations={accountDetailData.latestPositionValuations}
       positionMetrics={accountDetailData.positionMetrics}
       positions={accountDetailData.positions}
-      initialAccountValuationTimeline={
-        accountDetailData.accountValuationTimeline
-      }
       transactionKindOptions={accountDetailData.transactionKindOptions}
       transactionHistory={accountDetailData.transactionHistory}
       valuationCoverageByDate={accountDetailData.valuationCoverageByDate}

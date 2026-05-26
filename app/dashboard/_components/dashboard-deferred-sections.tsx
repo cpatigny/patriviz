@@ -1,87 +1,61 @@
-'use client';
-
 /**
- * @fileoverview Client-loaded dashboard sections kept out of initial SSR.
+ * @fileoverview Streamed dashboard sections kept out of the critical shell.
  */
 
-import { useEffect, useState } from 'react';
+import type { ProfileSummary } from '@/lib/auth/profile';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 
 import { AnnualPerformanceSection } from '@/components/portfolio/annual-performance-section';
-import { UnrealizedGainEvolutionChart } from '@/components/portfolio/unrealized-gain-evolution-chart';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import {
-  loadDashboardSecondaryDataAction,
-  type DashboardSecondaryDataActionResult,
-} from '../_actions/dashboard-secondary-actions';
-import { InvestmentValueChart } from './investment-value-chart';
-import { WealthEvolutionChart } from './wealth-evolution-chart';
+  loadDashboardSecondaryServerData,
+  type DashboardSecondaryServerData,
+} from '../_services/dashboard-server-data';
+import { DashboardDeferredSectionsClient } from './dashboard-deferred-sections-client';
 
 type DashboardDeferredSectionsProps = {
   currency: string;
+  profile: ProfileSummary;
 };
 
 /**
- * Loads expensive dashboard sections after the critical dashboard response.
+ * Streams expensive dashboard sections after the critical dashboard response.
  *
  * @param currency Currency used by dashboard chart and table values.
- * @returns Deferred performance sections with loading and error states.
+ * @param profile Authenticated profile used to scope deferred dashboard reads.
+ * @returns Deferred performance sections with a stable error state.
  */
-export function DashboardDeferredSections({
+export async function DashboardDeferredSections({
   currency,
+  profile,
 }: DashboardDeferredSectionsProps) {
-  const [result, setResult] =
-    useState<DashboardSecondaryDataActionResult | null>(null);
+  let data: DashboardSecondaryServerData;
 
-  useEffect(() => {
-    let isMounted = true;
-
-    void loadDashboardSecondaryDataAction().then((nextResult) => {
-      if (isMounted) {
-        setResult(nextResult);
-      }
+  try {
+    data = await loadDashboardSecondaryServerData(profile);
+  } catch (error) {
+    captureServerError(error, {
+      event: 'dashboard.secondary.load_failed',
+      operation: 'load_dashboard_secondary_data',
+      route: '/dashboard',
     });
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  if (!result) {
-    return <DashboardDeferredSectionsLoading currency={currency} />;
+    return (
+      <DashboardDeferredSectionsError message="Les données de performance n'ont pas pu être chargées pour le moment." />
+    );
   }
 
-  if (result.status === 'error') {
-    return <DashboardDeferredSectionsError message={result.message} />;
-  }
-
-  return (
-    <>
-      <WealthEvolutionChart
-        currency={currency}
-        timeline={result.data.wealthTimeline}
-      />
-      <InvestmentValueChart
-        currency={currency}
-        timeline={result.data.investmentValueTimeline}
-      />
-      <UnrealizedGainEvolutionChart
-        currency={currency}
-        scope="portfolio"
-        timeline={result.data.investmentValueTimeline}
-      />
-      <AnnualPerformanceSection
-        currency={currency}
-        rows={result.data.annualPerformanceRows}
-        scope="portfolio"
-      />
-    </>
-  );
+  return <DashboardDeferredSectionsClient currency={currency} data={data} />;
 }
 
-function DashboardDeferredSectionsLoading({ currency }: { currency: string }) {
+export function DashboardDeferredSectionsLoading({
+  currency,
+}: {
+  currency: string;
+}) {
   return (
     <>
       <Card className="px-5 py-5 sm:px-6">

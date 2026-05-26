@@ -7,6 +7,7 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import {
   calculatePortfolioUnrealizedGainLoss,
+  type PortfolioInvestmentValueTimelinePoint,
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
@@ -58,7 +59,10 @@ import {
   VALUATION_GROUPS_PAGE_SIZE,
   type AccountHistoryQueryState,
 } from '../_components/account-history-query';
-import { buildAccountDetailPerformanceData } from './account-detail-performance-data';
+import {
+  buildAccountDetailInvestmentValueTimeline,
+  buildAccountDetailPerformanceData,
+} from './account-detail-performance-data';
 
 export type AccountDetailServerData = {
   accountCashBalance: string;
@@ -152,6 +156,14 @@ export type AccountFiscalServerData = Pick<
   AccountDetailServerData,
   'positionShells' | 'taxLots'
 >;
+
+export type AccountAnalysisServerData = {
+  accountValuationTimeline: PortfolioAccountValuationTimelinePoint[];
+  annualPerformanceRows: AnnualPerformanceSectionRow[];
+  hasAnyValuationSnapshots: boolean;
+  investmentValueTimeline: PortfolioInvestmentValueTimelinePoint[];
+  positions: PortfolioPositionHoldingSummary[];
+};
 
 export type AccountHeaderActionsServerData = Pick<
   AccountDetailServerData,
@@ -371,6 +383,57 @@ export async function loadAccountFiscalServerData({
   ]);
 
   return { positionShells, taxLots };
+}
+
+/**
+ * Resolves below-the-fold account analysis data from the same query promises
+ * used by the detail tabs.
+ *
+ * @param input Account and shared account detail promises.
+ * @returns Account chart timelines and annual performance rows.
+ */
+export async function loadAccountAnalysisServerData({
+  account,
+  dataPromises,
+}: {
+  account: PortfolioAccountDetail;
+  dataPromises: AccountDetailServerDataPromises;
+}): Promise<AccountAnalysisServerData> {
+  const [
+    positionShells,
+    transactions,
+    valuationSnapshots,
+    valuationHistoryPresence,
+  ] = await Promise.all([
+    dataPromises.positionShells,
+    dataPromises.transactions,
+    dataPromises.valuationSnapshots,
+    dataPromises.valuationHistoryPresence,
+  ]);
+  const performanceData = buildAccountDetailPerformanceData({
+    accountKind: account.kind,
+    positions: positionShells,
+    transactions,
+    valuationSnapshots,
+  });
+
+  return {
+    accountValuationTimeline: performanceData.accountValuationTimeline,
+    annualPerformanceRows: performanceData.annualPerformanceRows,
+    hasAnyValuationSnapshots: valuationHistoryPresence.hasAnyValuationSnapshots,
+    investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({
+      accountKind: account.kind,
+      positions: positionShells,
+      transactions,
+      valuationSnapshots,
+    }),
+    positions: calculatePortfolioPositionHoldings(
+      account.kind,
+      positionShells,
+      transactions,
+      valuationSnapshots,
+    ).filter((position) => !position.isArchived),
+  };
 }
 
 /**

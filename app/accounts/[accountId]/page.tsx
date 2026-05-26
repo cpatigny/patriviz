@@ -18,6 +18,7 @@ import {
   findPrismaPortfolioAccountByIdForProfileIncludingArchived,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { AccountDetailContentSection } from './_components/account-detail-content-section';
+import { AccountAnalysisSectionServer } from './_components/account-analysis-section-server';
 import { parseAccountHistoryQueryStates } from './_components/account-history-query';
 import { AccountHeaderActionsSection } from './_components/account-header-actions-section';
 import { AccountOnboardingSection } from './_components/account-onboarding-section';
@@ -175,6 +176,13 @@ export default async function AccountDetailPage({
           />
         </Suspense>
 
+        <Suspense fallback={<AccountAnalysisSectionSkeleton />}>
+          <AccountAnalysisSectionServer
+            account={account}
+            accountDetailDataPromises={accountDetailDataPromises}
+          />
+        </Suspense>
+
         <Suspense fallback={<AccountFiscalSectionSkeleton />}>
           <AccountFiscalSection
             account={account}
@@ -253,8 +261,17 @@ function AccountDetailContentSectionSkeleton() {
           <Skeleton className="h-4 w-full max-w-xl rounded-full" />
         </div>
       </Card>
-      <AccountChartSkeleton />
-      <AccountChartSkeleton />
+    </section>
+  );
+}
+
+function AccountAnalysisSectionSkeleton() {
+  return (
+    <section className="space-y-4 pt-2">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-44 rounded-full" />
+        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+      </div>
       <AccountChartSkeleton />
     </section>
   );

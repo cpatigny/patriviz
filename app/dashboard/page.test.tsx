@@ -80,6 +80,7 @@ jest.mock('./_components/dashboard-activity-section', () => ({
 
 jest.mock('./_components/dashboard-deferred-sections', () => ({
   DashboardDeferredSections: mockDashboardDeferredSections,
+  DashboardDeferredSectionsLoading: () => <section>Deferred loading</section>,
 }));
 
 jest.mock('./_components/dashboard-allocation-section', () => ({
@@ -141,6 +142,7 @@ describe('DashboardPage', () => {
     });
     expect(mockDashboardDeferredSections.mock.calls[0]?.[0]).toEqual({
       currency: 'EUR',
+      profile: { id: 'profile-1' },
     });
     expect(mockDashboardAllocationSection.mock.calls[0]?.[0]).toEqual({
       profileId: 'profile-1',

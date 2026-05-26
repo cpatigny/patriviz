@@ -4,6 +4,7 @@
  */
 
 import { serializeAnnualPerformanceSectionRows } from '@/components/portfolio/annual-performance-section-model';
+import { cache } from 'react';
 import { z } from 'zod';
 
 import type { ProfileSummary } from '@/lib/auth/profile';
@@ -125,6 +126,27 @@ const dashboardAllocationCacheSchema =
 const dashboardSecondaryCacheSchema =
   z.custom<DashboardSecondaryCacheData>(isCacheObject);
 
+const listDashboardActiveAccounts = cache(
+  listPrismaActivePortfolioAccountsByProfileId,
+);
+const listDashboardPositions = cache(listPrismaPortfolioPositionsByProfileId);
+const listDashboardTransactionAggregates = cache(
+  listPrismaPortfolioDashboardTransactionAggregatesByProfileId,
+);
+const listDashboardCalculationTransactions = cache(
+  listPrismaPortfolioCalculationTransactionsByProfileId,
+);
+const listDashboardCalculationValuationSnapshots = cache(
+  listPrismaPortfolioCalculationValuationSnapshotsByProfileId,
+);
+const listDashboardLatestAccountValuations = cache(
+  listPrismaLatestActivePortfolioAccountValuationsByProfileId,
+);
+const listDashboardLatestPositionValuations = cache(
+  listPrismaLatestActivePortfolioPositionValuationsByProfileId,
+);
+const listDashboardTaxLots = cache(listPrismaPortfolioTaxLotsByProfileId);
+
 /**
  * Loads and derives the server-owned data needed by the dashboard route.
  *
@@ -223,8 +245,8 @@ async function loadUncachedDashboardActivityServerData(
   profile: ProfileSummary,
 ) {
   const [accounts, transactionAggregates] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(profile.id),
-    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profile.id),
+    listDashboardActiveAccounts(profile.id),
+    listDashboardTransactionAggregates(profile.id),
   ]);
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
@@ -261,11 +283,11 @@ async function loadUncachedDashboardAllocationServerData(profileId: string) {
     latestAccountValuations,
     latestPositionValuations,
   ] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(profileId),
-    listPrismaPortfolioPositionsByProfileId(profileId),
-    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
-    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
-    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
+    listDashboardActiveAccounts(profileId),
+    listDashboardPositions(profileId),
+    listDashboardTransactionAggregates(profileId),
+    listDashboardLatestAccountValuations(profileId),
+    listDashboardLatestPositionValuations(profileId),
   ]);
   const transactionAggregatesByAccountId = new Map(
     transactionAggregates.map((row) => [row.accountId, row]),
@@ -360,16 +382,16 @@ async function loadDashboardDataSources(
     latestPositionValuations,
     allTaxLots,
   ] = await Promise.all([
-    listPrismaActivePortfolioAccountsByProfileId(profileId),
-    listPrismaPortfolioPositionsByProfileId(profileId),
-    listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
-    listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+    listDashboardActiveAccounts(profileId),
+    listDashboardPositions(profileId),
+    listDashboardTransactionAggregates(profileId),
+    listDashboardCalculationTransactions(profileId),
     options.includeFullValuationSnapshots === false
       ? Promise.resolve([])
-      : listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
-    listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
-    listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
-    listPrismaPortfolioTaxLotsByProfileId(profileId),
+      : listDashboardCalculationValuationSnapshots(profileId),
+    listDashboardLatestAccountValuations(profileId),
+    listDashboardLatestPositionValuations(profileId),
+    listDashboardTaxLots(profileId),
   ]);
 
   return {

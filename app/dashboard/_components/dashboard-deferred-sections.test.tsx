@@ -1,53 +1,47 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import type { ProfileSummary } from '@/lib/auth/profile';
 import type * as DashboardDeferredSectionsModule from './dashboard-deferred-sections';
 
-const loadDashboardSecondaryDataActionMock = jest.fn();
-const mockInvestmentValueChart = jest.fn(() => (
-  <div>Investi vs valeur chargé</div>
-));
-const mockWealthEvolutionChart = jest.fn(() => (
-  <div>Évolution du patrimoine chargée</div>
-));
+const loadDashboardSecondaryServerDataMock = jest.fn();
+const captureServerErrorMock = jest.fn();
 const mockAnnualPerformanceSection = jest.fn(() => (
   <div>Performance annuelle chargée</div>
 ));
-const mockUnrealizedGainEvolutionChart = jest.fn(() => (
-  <div>Évolution des plus-values chargée</div>
-));
+const mockDashboardDeferredSectionsClient = jest.fn((props: unknown) => {
+  void props;
 
-jest.mock('../_actions/dashboard-secondary-actions', () => ({
-  loadDashboardSecondaryDataAction: loadDashboardSecondaryDataActionMock,
+  return <section>Graphiques différés</section>;
+});
+
+jest.mock('../_services/dashboard-server-data', () => ({
+  loadDashboardSecondaryServerData: loadDashboardSecondaryServerDataMock,
 }));
 
-jest.mock('./investment-value-chart', () => ({
-  InvestmentValueChart: mockInvestmentValueChart,
-}));
-
-jest.mock('./wealth-evolution-chart', () => ({
-  WealthEvolutionChart: mockWealthEvolutionChart,
+jest.mock('@/lib/observability/server-error-tracking', () => ({
+  captureServerError: captureServerErrorMock,
 }));
 
 jest.mock('@/components/portfolio/annual-performance-section', () => ({
   AnnualPerformanceSection: mockAnnualPerformanceSection,
 }));
 
-jest.mock('@/components/portfolio/unrealized-gain-evolution-chart', () => ({
-  UnrealizedGainEvolutionChart: mockUnrealizedGainEvolutionChart,
+jest.mock('./dashboard-deferred-sections-client', () => ({
+  DashboardDeferredSectionsClient: (props: unknown) =>
+    mockDashboardDeferredSectionsClient(props),
 }));
 
-const { DashboardDeferredSections } = jest.requireActual(
-  './dashboard-deferred-sections',
-) as typeof DashboardDeferredSectionsModule;
+const { DashboardDeferredSections, DashboardDeferredSectionsLoading } =
+  jest.requireActual(
+    './dashboard-deferred-sections',
+  ) as typeof DashboardDeferredSectionsModule;
 
 describe('DashboardDeferredSections', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('renders loading cards before deferred dashboard data resolves', () => {
-    loadDashboardSecondaryDataActionMock.mockReturnValue(new Promise(() => {}));
-
-    render(<DashboardDeferredSections currency="EUR" />);
+  it('renders loading cards for the route Suspense fallback', () => {
+    render(<DashboardDeferredSectionsLoading currency="EUR" />);
 
     expect(screen.getByText('Évolution du patrimoine')).not.toBeNull();
     expect(screen.getByText('Investi vs valeur')).not.toBeNull();
@@ -63,61 +57,60 @@ describe('DashboardDeferredSections', () => {
     );
   });
 
-  it('renders loaded charts and annual performance sections', async () => {
-    loadDashboardSecondaryDataActionMock.mockResolvedValue({
-      data: {
-        annualPerformanceRows: [{ label: '2026', year: 2026 }],
-        investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
-        wealthTimeline: [{ valuedAt: new Date('2026-01-01') }],
-      },
-      status: 'success',
+  it('passes loaded server data to the deferred client bundle', async () => {
+    const data = {
+      annualPerformanceRows: [{ label: '2026', year: 2026 }],
+      investmentValueTimeline: [{ valuedAt: new Date('2026-01-01') }],
+      wealthTimeline: [{ valuedAt: new Date('2026-01-01') }],
+    };
+    const profile = createProfile();
+    loadDashboardSecondaryServerDataMock.mockResolvedValue(data);
+
+    render(
+      await DashboardDeferredSections({
+        currency: 'EUR',
+        profile,
+      }),
+    );
+
+    expect(loadDashboardSecondaryServerDataMock).toHaveBeenCalledWith(profile);
+    expect(mockDashboardDeferredSectionsClient).toHaveBeenCalledWith({
+      currency: 'EUR',
+      data,
     });
-
-    render(<DashboardDeferredSections currency="EUR" />);
-
-    await waitFor(() =>
-      expect(mockWealthEvolutionChart).toHaveBeenCalledWith(
-        expect.objectContaining({
-          currency: 'EUR',
-          timeline: [{ valuedAt: new Date('2026-01-01') }],
-        }),
-        undefined,
-      ),
-    );
-    expect(mockInvestmentValueChart).toHaveBeenCalledWith(
-      expect.objectContaining({
-        currency: 'EUR',
-        timeline: [{ valuedAt: new Date('2026-01-01') }],
-      }),
-      undefined,
-    );
-    expect(mockUnrealizedGainEvolutionChart).toHaveBeenCalledWith(
-      expect.objectContaining({
-        currency: 'EUR',
-        scope: 'portfolio',
-        timeline: [{ valuedAt: new Date('2026-01-01') }],
-      }),
-      undefined,
-    );
-    expect(mockAnnualPerformanceSection).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        currency: 'EUR',
-        rows: [{ label: '2026', year: 2026 }],
-        scope: 'portfolio',
-      }),
-      undefined,
-    );
+    expect(screen.getByText('Graphiques différés')).not.toBeNull();
   });
 
   it('renders a stable error state when deferred loading fails', async () => {
-    loadDashboardSecondaryDataActionMock.mockResolvedValue({
-      message: 'Chargement impossible.',
-      status: 'error',
-    });
+    loadDashboardSecondaryServerDataMock.mockRejectedValue(
+      new Error('load failed'),
+    );
 
-    render(<DashboardDeferredSections currency="EUR" />);
+    render(
+      await DashboardDeferredSections({
+        currency: 'EUR',
+        profile: createProfile(),
+      }),
+    );
 
-    expect(await screen.findByText('Données indisponibles')).not.toBeNull();
-    expect(screen.getByText('Chargement impossible.')).not.toBeNull();
+    expect(screen.getByText('Données indisponibles')).not.toBeNull();
+    expect(captureServerErrorMock).toHaveBeenCalledWith(
+      expect.any(Error),
+      expect.objectContaining({
+        operation: 'load_dashboard_secondary_data',
+      }),
+    );
   });
 });
+
+function createProfile(): ProfileSummary {
+  return {
+    displayName: null,
+    id: 'profile-1',
+    taxCapitalLossCarryforwardAmount: null,
+    taxCapitalLossCarryforwards: [],
+    taxCapitalLossCarryforwardTaxYear: null,
+    taxHouseholdStatus: null,
+    taxMarginalIncomeRate: null,
+  };
+}

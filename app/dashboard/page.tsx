@@ -18,7 +18,10 @@ import { countPrismaActivePortfolioValuationSnapshotsByProfileId } from '@/lib/p
 
 import { DashboardActivitySection } from './_components/dashboard-activity-section';
 import { DashboardAllocationSection } from './_components/dashboard-allocation-section';
-import { DashboardDeferredSections } from './_components/dashboard-deferred-sections';
+import {
+  DashboardDeferredSections,
+  DashboardDeferredSectionsLoading,
+} from './_components/dashboard-deferred-sections';
 import { DashboardKpiSection } from './_components/dashboard-kpi-section';
 import {
   DashboardOnboardingSection,
@@ -125,9 +128,18 @@ export default async function DashboardPage() {
               <DashboardActivitySection profile={currentProfile.profile} />
             </Suspense>
 
-            <DashboardDeferredSections
-              currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
-            />
+            <Suspense
+              fallback={
+                <DashboardDeferredSectionsLoading
+                  currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                />
+              }
+            >
+              <DashboardDeferredSections
+                currency={DEFAULT_PORTFOLIO_ACCOUNT_CURRENCY}
+                profile={currentProfile.profile}
+              />
+            </Suspense>
 
             <Suspense fallback={<DashboardAllocationSectionSkeleton />}>
               <DashboardAllocationSection

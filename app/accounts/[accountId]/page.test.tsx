@@ -49,6 +49,9 @@ const mockAccountOnboardingSection = jest.fn<
 const mockAccountDetailContentSection = jest.fn<
   (props: unknown) => React.ReactNode
 >(() => <section>Contenu du compte</section>);
+const mockAccountAnalysisSectionServer = jest.fn<
+  (props: unknown) => React.ReactNode
+>(() => <section>Analyse du compte</section>);
 
 jest.mock('next/navigation', () => ({
   notFound: jest.fn(),
@@ -149,6 +152,11 @@ jest.mock('./_tax/account-fiscal-section', () => ({
 jest.mock('./_components/account-detail-content-section', () => ({
   AccountDetailContentSection: (props: unknown) =>
     mockAccountDetailContentSection(props),
+}));
+
+jest.mock('./_components/account-analysis-section-server', () => ({
+  AccountAnalysisSectionServer: (props: unknown) =>
+    mockAccountAnalysisSectionServer(props),
 }));
 
 jest.mock('./_tax/account-tax-import-card', () => ({
@@ -443,10 +451,16 @@ describe('AccountDetailPage', () => {
         accountDetailDataPromises: unknown;
       }
     ).accountDetailDataPromises;
+    const analysisPromise = (
+      mockAccountAnalysisSectionServer.mock.calls[0]?.[0] as {
+        accountDetailDataPromises: unknown;
+      }
+    ).accountDetailDataPromises;
 
     expect(onboardingPromise).toBe(summaryPromise);
     expect(fiscalPromise).toBe(summaryPromise);
     expect(contentPromise).toBe(summaryPromise);
+    expect(analysisPromise).toBe(summaryPromise);
   });
 
   it('places account onboarding before summaries and keeps fiscal setup after content', async () => {
@@ -463,7 +477,7 @@ describe('AccountDetailPage', () => {
     );
 
     expect(container.textContent).toContain(
-      'Démarrage du compteRésumé du compteContenu du compteFiscalité du compte',
+      'Démarrage du compteRésumé du compteContenu du compteAnalyse du compteFiscalité du compte',
     );
   });
 });
