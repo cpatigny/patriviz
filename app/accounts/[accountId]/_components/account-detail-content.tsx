@@ -5,6 +5,8 @@
  * table controls and mutation dialogs.
  */
 
+import dynamic from 'next/dynamic';
+
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
@@ -24,10 +26,19 @@ import {
   ACCOUNT_DETAIL_TAB_VALUES,
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
-import { PositionsSection } from './positions-section';
-import { TransactionsSection } from './transactions-section';
-import { ValuationHistorySection } from './valuations-section';
 import { useAccountDetailLocalPositions } from '../_hooks/use-account-detail-local-positions';
+
+const PositionsSection = dynamic(() =>
+  import('./positions-section').then((module) => module.PositionsSection),
+);
+const TransactionsSection = dynamic(() =>
+  import('./transactions-section').then((module) => module.TransactionsSection),
+);
+const ValuationHistorySection = dynamic(() =>
+  import('./valuations-section').then(
+    (module) => module.ValuationHistorySection,
+  ),
+);
 
 type AccountDetailContentProps = {
   accountId: string;
