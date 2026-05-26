@@ -5,6 +5,7 @@
  * transaction shortcuts that prefill the shared transaction dialog.
  */
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
 import { Archive, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -24,11 +25,13 @@ import type {
   PortfolioTransactionKind,
 } from '@/lib/types/portfolio';
 
-import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
-import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
-import { DeletePortfolioPositionButton } from './delete-portfolio-position-button';
-import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
 import { usePositionRowActionDisclosures } from '../_hooks/use-row-action-disclosures';
+
+const DeferredPortfolioPositionActionDialogs = dynamic(() =>
+  import('./portfolio-position-action-dialogs').then(
+    (module) => module.PortfolioPositionActionDialogs,
+  ),
+);
 
 type PortfolioPositionRowActionsProps = {
   accountId: string;
@@ -72,44 +75,71 @@ export function PortfolioPositionRowActions({
   } = usePositionRowActionDisclosures();
   const [transactionShortcutKind, setTransactionShortcutKind] =
     useState<PortfolioTransactionKind | null>(null);
+  const [dialogsActivated, setDialogsActivated] = useState(false);
+
+  function activateDialogs() {
+    setDialogsActivated(true);
+  }
+
+  function openArchiveDialog() {
+    activateDialogs();
+    setArchiveOpen(true);
+  }
+
+  function openDeleteDialog() {
+    activateDialogs();
+    setDeleteOpen(true);
+  }
+
+  function openEditDialog() {
+    activateDialogs();
+    setEditOpen(true);
+  }
+
+  function openTransactionShortcut(transactionKind: PortfolioTransactionKind) {
+    activateDialogs();
+    setTransactionShortcutKind(transactionKind);
+  }
 
   return (
     <>
       <div className="flex items-center gap-1.5">
         {showTransactionShortcuts ? (
           <PortfolioPositionTransactionShortcuts
-            onTransactionShortcutKindChange={setTransactionShortcutKind}
+            onTransactionShortcutKindChange={openTransactionShortcut}
             positionLabel={position.label}
           />
         ) : null}
         {showManagementActions ? (
           <PortfolioPositionManagementActions
             layout={layout}
-            onArchiveOpen={() => setArchiveOpen(true)}
-            onDeleteOpen={() => setDeleteOpen(true)}
-            onEditOpen={() => setEditOpen(true)}
+            onArchiveOpen={openArchiveDialog}
+            onDeleteOpen={openDeleteDialog}
+            onEditOpen={openEditDialog}
             positionLabel={position.label}
           />
         ) : null}
       </div>
 
-      <PortfolioPositionActionDialogs
-        accountId={accountId}
-        accountKind={accountKind}
-        archiveOpen={archiveOpen}
-        deleteOpen={deleteOpen}
-        editOpen={editOpen}
-        onArchiveOpenChange={setArchiveOpen}
-        onDeleteOpenChange={setDeleteOpen}
-        onEditOpenChange={setEditOpen}
-        onPositionUpdated={onPositionUpdated}
-        onPositionDeleted={onPositionDeleted}
-        onTransactionCreated={onTransactionCreated}
-        onTransactionShortcutKindChange={setTransactionShortcutKind}
-        position={position}
-        positions={positions}
-        transactionShortcutKind={transactionShortcutKind}
-      />
+      {dialogsActivated ? (
+        <DeferredPortfolioPositionActionDialogs
+          accountId={accountId}
+          accountKind={accountKind}
+          archiveOpen={archiveOpen}
+          deleteOpen={deleteOpen}
+          editOpen={editOpen}
+          onArchiveOpenChange={setArchiveOpen}
+          onDeleteOpenChange={setDeleteOpen}
+          onEditOpenChange={setEditOpen}
+          onPositionUpdated={onPositionUpdated}
+          onPositionDeleted={onPositionDeleted}
+          onTransactionCreated={onTransactionCreated}
+          onTransactionShortcutKindChange={setTransactionShortcutKind}
+          position={position}
+          positions={positions}
+          transactionShortcutKind={transactionShortcutKind}
+        />
+      ) : null}
     </>
   );
 }
@@ -210,94 +240,5 @@ function PortfolioPositionManagementActions({
         <Archive aria-hidden="true" />
       </InlineRowActionButton>
     </InlineRowActionGroup>
-  );
-}
-
-function PortfolioPositionActionDialogs({
-  accountId,
-  accountKind,
-  archiveOpen,
-  deleteOpen,
-  editOpen,
-  onArchiveOpenChange,
-  onDeleteOpenChange,
-  onEditOpenChange,
-  onPositionDeleted,
-  onPositionUpdated,
-  onTransactionCreated,
-  onTransactionShortcutKindChange,
-  position,
-  positions,
-  transactionShortcutKind,
-}: {
-  accountId: string;
-  accountKind: PortfolioAccountKind;
-  archiveOpen: boolean;
-  deleteOpen: boolean;
-  editOpen: boolean;
-  onArchiveOpenChange: (open: boolean) => void;
-  onDeleteOpenChange: (open: boolean) => void;
-  onEditOpenChange: (open: boolean) => void;
-  onPositionDeleted?: ((positionId: string) => void) | undefined;
-  onPositionUpdated?:
-    | ((position: PortfolioPositionSummary) => void)
-    | undefined;
-  onTransactionCreated?:
-    | ((transaction: PortfolioTransactionSummary) => void)
-    | undefined;
-  onTransactionShortcutKindChange: (
-    transactionKind: PortfolioTransactionKind | null,
-  ) => void;
-  position: PortfolioPositionHoldingSummary;
-  positions: PortfolioPositionHoldingSummary[];
-  transactionShortcutKind: PortfolioTransactionKind | null;
-}) {
-  return (
-    <>
-      <AddPortfolioTransactionDialog
-        accountId={accountId}
-        accountKind={accountKind}
-        hideTrigger
-        initialKind={transactionShortcutKind ?? PORTFOLIO_TRANSACTION_KINDS.buy}
-        initialPositionId={position.id}
-        onOpenChange={(open) => {
-          if (!open) {
-            onTransactionShortcutKindChange(null);
-          }
-        }}
-        onTransactionCreated={onTransactionCreated}
-        open={transactionShortcutKind !== null}
-        positions={positions}
-      />
-
-      <EditPortfolioPositionDialog
-        accountId={accountId}
-        accountKind={accountKind}
-        hideTrigger
-        onOpenChange={onEditOpenChange}
-        onPositionUpdated={onPositionUpdated}
-        open={editOpen}
-        position={position}
-      />
-      <ArchivePortfolioPositionButton
-        accountId={accountId}
-        hideTrigger
-        onOpenChange={onArchiveOpenChange}
-        onPositionUpdated={onPositionUpdated}
-        open={archiveOpen}
-        positionId={position.id}
-        positionLabel={position.label}
-      />
-      <DeletePortfolioPositionButton
-        accountId={accountId}
-        hasLinkedHistory={position.hasLinkedHistory}
-        hideTrigger
-        onOpenChange={onDeleteOpenChange}
-        onPositionDeleted={onPositionDeleted}
-        open={deleteOpen}
-        positionId={position.id}
-        positionLabel={position.label}
-      />
-    </>
   );
 }
