@@ -4,8 +4,8 @@
  * @fileoverview Shared local filters for account-detail history tables.
  */
 
-import { format } from 'date-fns';
 import { CalendarIcon, RotateCcw, Search, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   type ReactNode,
@@ -14,10 +14,9 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { type DateRange } from 'react-day-picker';
+import type { DateRange } from 'react-day-picker';
 
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { PaginationControl } from '@/components/ui/pagination';
 import {
@@ -53,6 +52,17 @@ export type {
 
 const HISTORY_FILTER_CONTROL_CLASS =
   'rounded-xl border border-border bg-app-surface-raised py-[0.6875rem] text-sm leading-5 text-zinc-200 hover:border-app-border-hover hover:bg-[var(--app-surface-active)] hover:text-white dark:border-border dark:bg-app-surface-raised dark:hover:border-app-border-hover dark:hover:bg-[var(--app-surface-active)]';
+
+const DeferredCalendar = dynamic(
+  () => import('@/components/ui/calendar').then((module) => module.Calendar),
+  {
+    loading: () => (
+      <div className="h-[19rem] w-[38rem] max-w-[calc(100vw-2rem)] rounded-xl bg-muted/20" />
+    ),
+  },
+);
+
+type HistoryDateRange = DateRange;
 
 type UseAccountHistoryFiltersInput<TItem> = {
   getDate: (item: TItem) => Date;
@@ -465,6 +475,7 @@ function HistoryDateRangePicker({
   startDate: string;
   onChange: (range: { endDate: string; startDate: string }) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const selectedRange = getDateRangeFromFilterValues(startDate, endDate);
   const label = getDateRangeButtonLabel(selectedRange);
   const calendarProps = selectedRange?.from
@@ -472,7 +483,7 @@ function HistoryDateRangePicker({
     : {};
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
           <button
@@ -489,18 +500,20 @@ function HistoryDateRangePicker({
         }
       />
       <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="range"
-          selected={selectedRange}
-          onSelect={(range) =>
-            onChange({
-              endDate: formatDateRangeValue(range?.to),
-              startDate: formatDateRangeValue(range?.from),
-            })
-          }
-          numberOfMonths={2}
-          {...calendarProps}
-        />
+        {open ? (
+          <DeferredCalendar
+            mode="range"
+            selected={selectedRange}
+            onSelect={(range) =>
+              onChange({
+                endDate: formatDateRangeValue(range?.to),
+                startDate: formatDateRangeValue(range?.from),
+              })
+            }
+            numberOfMonths={2}
+            {...calendarProps}
+          />
+        ) : null}
         {startDate || endDate ? (
           <div className="border-t border-border p-2">
             <Button
@@ -581,11 +594,11 @@ function getSelectedFilterOptionLabel({
 function getDateRangeFromFilterValues(
   startDate: string,
   endDate: string,
-): DateRange | undefined {
+): HistoryDateRange | undefined {
   const from = parseDateRangeValue(startDate);
   const to = parseDateRangeValue(endDate);
 
-  if (!from && !to) {
+  if (!from) {
     return undefined;
   }
 
@@ -607,22 +620,35 @@ function parseDateRangeValue(value: string) {
 }
 
 function formatDateRangeValue(value: Date | undefined) {
-  return value ? format(value, 'yyyy-MM-dd') : '';
+  if (!value) {
+    return '';
+  }
+
+  const year = String(value.getFullYear()).padStart(4, '0');
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 }
 
-function getDateRangeButtonLabel(range: DateRange | undefined) {
+function getDateRangeButtonLabel(range: HistoryDateRange | undefined) {
   if (!range?.from) {
     return 'Toutes les dates';
   }
 
   if (!range.to) {
-    return format(range.from, 'dd/MM/yyyy');
+    return formatDisplayDate(range.from);
   }
 
-  return `${format(range.from, 'dd/MM/yyyy')} - ${format(
-    range.to,
-    'dd/MM/yyyy',
-  )}`;
+  return `${formatDisplayDate(range.from)} - ${formatDisplayDate(range.to)}`;
+}
+
+function formatDisplayDate(value: Date) {
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(value);
 }
 
 function getEmptyAccountHistoryFilters(): AccountHistoryFilterState {
