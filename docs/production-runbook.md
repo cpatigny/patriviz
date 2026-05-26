@@ -176,9 +176,11 @@ The current privacy posture is documented in
 behavior, especially before adding any third-party logging, analytics, session
 replay, email, or notification provider.
 
-Before broader production use, keep the self-service settings export and admin
-privacy export covered by the operator process for data export, profile deletion
-or anonymization, backup retention, and third-party processor review.
+Use [`docs/privacy-operations.md`](privacy-operations.md) as the internal
+operator checklist for export requests, profile deletion or anonymization,
+backup restores, support redaction, and privacy-sensitive incident exceptions.
+Keep the self-service settings export and admin privacy export covered by that
+process before broader production use.
 
 ## Production Diagnostics Scripts
 
