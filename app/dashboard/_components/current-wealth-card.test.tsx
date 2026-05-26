@@ -52,20 +52,17 @@ describe('CurrentWealthCard', () => {
     expect(screen.getByText('Valeur du patrimoine')).toBeInTheDocument();
     expect(screen.getByText('123 456,78 €')).toBeInTheDocument();
     expect(screen.getByText('Patrimoine net estimé')).toBeInTheDocument();
-    expect(screen.getByText('120 000,00 €')).toBeInTheDocument();
+    expect(screen.getAllByText('120 000,00 €').length).toBeGreaterThan(0);
     fireEvent.click(
       screen.getByRole('button', { name: 'Détail du patrimoine' }),
     );
-    expect(screen.getByText('Titres et positions')).toBeInTheDocument();
+    expect(screen.getByText('Placements valorisés')).toBeInTheDocument();
     expect(
-      screen.getByLabelText('Aide : Titres et positions'),
+      screen.getByLabelText('Aide : Placements valorisés'),
     ).toBeInTheDocument();
-    expect(screen.getByText('100 000,00 €')).toBeInTheDocument();
-    expect(screen.getByText('Supports valorisés')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('Aide : Supports valorisés'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('20 000,00 €')).toBeInTheDocument();
+    expect(screen.getAllByText('120 000,00 €').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Titres et positions')).not.toBeInTheDocument();
+    expect(screen.queryByText('Supports valorisés')).not.toBeInTheDocument();
     expect(screen.getByText('Soldes bancaires')).toBeInTheDocument();
     expect(
       screen.getByLabelText('Aide : Soldes bancaires'),

@@ -18,6 +18,7 @@ import {
 import { ResponsiveHelp } from '@/components/ui/help';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { formatFullUtcDate, formatMoneyCurrency } from '@/lib/formatters/money';
+import { sumMoneyAmounts } from '@/lib/portfolio/money';
 import {
   formatPortfolioTaxMissingInputRequirement,
   getPortfolioTaxMissingInputActions,
@@ -51,10 +52,8 @@ const CURRENT_WEALTH_BREAKDOWN_HELP = {
   balance:
     'Soldes saisis sur les comptes d’épargne bancaire comme Livret A, LDDS, LEP, PEL, CEL ou compte à terme.',
   cash: 'Liquidités disponibles dans les comptes d’investissement, hors positions valorisées et hors soldes d’épargne bancaire.',
-  position:
-    'Valeur des titres suivis en quantité, comme actions, ETF, obligations ou crypto-actifs.',
-  support:
-    'Valeur des supports suivis en montant, comme assurance-vie, PER, PEE, PERCO, fonds euros ou SCPI.',
+  investments:
+    'Valeur des placements suivis, qu’ils soient détenus en quantité ou valorisés en montant.',
 } as const;
 
 /**
@@ -714,16 +713,16 @@ function formatTaxCalculationInputs(
 function getCurrentWealthBreakdownRows(
   currentWealth: PortfolioCurrentWealthValueSummary,
 ) {
+  const investmentValueTotal = sumMoneyAmounts([
+    currentWealth.positionValueTotal,
+    currentWealth.supportValueTotal,
+  ]);
+
   return [
     {
-      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.position,
-      label: 'Titres et positions',
-      value: currentWealth.positionValueTotal,
-    },
-    {
-      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.support,
-      label: 'Supports valorisés',
-      value: currentWealth.supportValueTotal,
+      helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.investments,
+      label: 'Placements valorisés',
+      value: investmentValueTotal,
     },
     {
       helpDescription: CURRENT_WEALTH_BREAKDOWN_HELP.balance,
