@@ -71,10 +71,8 @@ import {
   PositionTypeMetadata,
   PositionTypeMetadataRows,
 } from './position-metadata-display';
-import {
-  AddPortfolioPositionDialogDeferred,
-  PortfolioImportDialogDeferred,
-} from './deferred-account-workflow-dialogs';
+import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
   PositionStatusTabs,
@@ -364,12 +362,12 @@ function PositionImportAndCreateActions({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <PortfolioImportDialogDeferred
+      <PortfolioImportDialog
         accountId={accountId}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des positions"
       />
-      <AddPortfolioPositionDialogDeferred
+      <AddPortfolioPositionDialog
         accountId={accountId}
         accountKind={accountKind}
         onPositionCreated={onPositionCreated}

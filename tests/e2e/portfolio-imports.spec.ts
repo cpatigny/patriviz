@@ -68,7 +68,7 @@ test('authenticated users can import positions from a CSV preview', async ({
     .toBe(1);
 
   await page.goto(
-    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-positions`,
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=positions`,
   );
   await expectActiveAccountDetailTab(page, 'Positions');
   await expect(
@@ -173,7 +173,7 @@ test('authenticated users can import transactions from a CSV preview', async ({
     .toBe(1);
 
   await page.goto(
-    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-transactions`,
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=transactions`,
   );
   await expectActiveAccountDetailTab(page, 'Opérations');
   await expect(

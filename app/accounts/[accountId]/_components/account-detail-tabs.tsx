@@ -1,18 +1,17 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 
-import { Card } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import {
+  ACCOUNT_DETAIL_TAB_QUERY_KEY,
   ACCOUNT_DETAIL_TAB_VALUES,
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
-import { useAccountDetailTab } from '../_hooks/use-account-detail-tab';
 
 type AccountDetailTabsProps = {
   activePanel: ReactNode;
@@ -33,61 +32,83 @@ export function AccountDetailTabs({
   accountKind,
   initialTab,
 }: AccountDetailTabsProps) {
-  const { activeTab, pending, selectTab } = useAccountDetailTab(initialTab);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
-  const showPendingPanel = pending || activeTab !== initialTab;
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={(value) => {
-        selectTab(value as AccountDetailTabValue);
-      }}
-      className="gap-6"
-    >
-      <div>
-        <TabsList variant="accent" aria-label="Sections du compte">
-          <TabsTrigger
-            value={ACCOUNT_DETAIL_TAB_VALUES.positions}
-            data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
-          >
-            {subjectCopy.capitalizedPlural}
-          </TabsTrigger>
-          <TabsTrigger
-            value={ACCOUNT_DETAIL_TAB_VALUES.transactions}
-            data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
-          >
-            Opérations
-          </TabsTrigger>
-          <TabsTrigger
-            value={ACCOUNT_DETAIL_TAB_VALUES.valuations}
-            data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
-          >
-            Valorisations
-          </TabsTrigger>
-        </TabsList>
-      </div>
+    <div className="flex flex-col gap-6">
+      <TabsNavigationList variant="accent" aria-label="Sections du compte">
+        <TabsLink
+          href={getTabHref({
+            pathname,
+            searchParams,
+            tab: ACCOUNT_DETAIL_TAB_VALUES.positions,
+          })}
+          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.positions}
+          data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+        >
+          {subjectCopy.capitalizedPlural}
+        </TabsLink>
+        <TabsLink
+          href={getTabHref({
+            pathname,
+            searchParams,
+            tab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
+          })}
+          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions}
+          data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
+        >
+          Opérations
+        </TabsLink>
+        <TabsLink
+          href={getTabHref({
+            pathname,
+            searchParams,
+            tab: ACCOUNT_DETAIL_TAB_VALUES.valuations,
+          })}
+          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations}
+          data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
+        >
+          Valorisations
+        </TabsLink>
+      </TabsNavigationList>
 
-      <TabsContent value={activeTab}>
-        {showPendingPanel ? <AccountDetailTabPanelSkeleton /> : activePanel}
-      </TabsContent>
-    </Tabs>
+      <section
+        role="tabpanel"
+        data-slot="tabs-content"
+        aria-label={getPanelLabel(initialTab)}
+      >
+        {activePanel}
+      </section>
+    </div>
   );
 }
 
-function AccountDetailTabPanelSkeleton() {
-  return (
-    <Card className="px-6 py-6">
-      <div className="space-y-4">
-        <Skeleton className="h-4 w-24 rounded-full" />
-        <Skeleton className="h-7 w-64 rounded-full" />
-        <Skeleton className="h-4 w-full max-w-xl rounded-full" />
-        <div className="space-y-2 pt-3">
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-10 w-full rounded-xl" />
-        </div>
-      </div>
-    </Card>
-  );
+function getTabHref({
+  pathname,
+  searchParams,
+  tab,
+}: {
+  pathname: string;
+  searchParams: URLSearchParams;
+  tab: AccountDetailTabValue;
+}) {
+  const nextSearchParams = new URLSearchParams(searchParams.toString());
+
+  nextSearchParams.set(ACCOUNT_DETAIL_TAB_QUERY_KEY, tab);
+
+  return `${pathname}?${nextSearchParams.toString()}`;
+}
+
+function getPanelLabel(tab: AccountDetailTabValue) {
+  if (tab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
+    return 'Opérations';
+  }
+
+  if (tab === ACCOUNT_DETAIL_TAB_VALUES.valuations) {
+    return 'Valorisations';
+  }
+
+  return 'Positions';
 }

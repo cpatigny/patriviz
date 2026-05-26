@@ -19,6 +19,13 @@ export async function openAccountDetailTab(
   tabName: AccountDetailTab,
 ) {
   await page.locator(getAccountDetailTabSelector(tabName)).click();
+  await expectActiveAccountDetailTab(page, tabName);
+  await expect(page.getByRole('tabpanel', { name: tabName })).toBeVisible();
+  await expect(
+    page.locator(
+      `[data-account-detail-content][data-hydrated-account-detail-tab="${ACCOUNT_DETAIL_TAB_VALUES[tabName]}"]`,
+    ),
+  ).toBeVisible();
 }
 
 /**

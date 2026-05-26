@@ -6,6 +6,7 @@
  */
 
 import dynamic from 'next/dynamic';
+import { useSyncExternalStore } from 'react';
 
 import type {
   PortfolioAccountKind,
@@ -106,6 +107,7 @@ export function AccountDetailContent({
   readOnly = false,
   showOnboarding = true,
 }: AccountDetailContentProps) {
+  const hydrated = useHydrated();
   const {
     activePositions,
     addLocalPosition,
@@ -167,7 +169,11 @@ export function AccountDetailContent({
     );
 
   return (
-    <>
+    <div
+      data-account-detail-content=""
+      data-active-account-detail-tab={initialTab}
+      data-hydrated-account-detail-tab={hydrated ? initialTab : undefined}
+    >
       {showOnboarding ? (
         <AccountOnboardingCard
           accountId={accountId}
@@ -184,6 +190,14 @@ export function AccountDetailContent({
         accountKind={accountKind}
         initialTab={initialTab}
       />
-    </>
+    </div>
+  );
+}
+
+function useHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
   );
 }

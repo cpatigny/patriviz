@@ -172,7 +172,7 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
     .toBe(1);
 
   await page.goto(
-    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-valuations`,
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=valuations`,
   );
   await expectActiveAccountDetailTab(page, 'Valorisations');
 
@@ -429,13 +429,16 @@ test('historical valuations stay complete when another position starts later', a
   });
 
   await page.goto(
-    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-valuations`,
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=valuations`,
   );
+  await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(page.getByText('Valorisation incomplète')).toHaveCount(0);
   const valuationChart = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Évolution du compte', { exact: true }),
   });
+  await page.mouse.wheel(0, 1600);
+  await expect(valuationChart).toBeVisible();
   await expect(valuationChart).toContainText('Couverture complète');
   await page.getByRole('tab', { name: 'Positions' }).click();
   const positionChart = page.locator('[data-slot="card"]').filter({
@@ -504,8 +507,9 @@ test('historical valuations become incomplete when old buy history exists', asyn
   });
 
   await page.goto(
-    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}#account-tab-valuations`,
+    `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=valuations`,
   );
+  await expectActiveAccountDetailTab(page, 'Valorisations');
 
   await expect(page.getByText('Valorisation incomplète').first()).toBeVisible();
   await expect(
@@ -567,17 +571,17 @@ test('authenticated users can paginate valuation date groups', async ({
   await expect(page.getByText('Valorisation du 06/05/2026')).toHaveCount(0);
 });
 
-test('account detail hash links hydrate directly on the requested tab', async ({
+test('account detail query tabs hydrate directly on the requested tab', async ({
   context,
   page,
 }) => {
   const { user } = await signInWithSeededSession(context, {
-    email: 'hash-tab@example.com',
-    name: 'Hash Tab',
+    email: 'query-tab@example.com',
+    name: 'Query Tab',
   });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
-    name: 'PEA avec hash',
+    name: 'PEA avec onglet URL',
     kind: PORTFOLIO_ACCOUNT_KINDS.pea,
   });
   await seedPortfolioPosition({
@@ -587,7 +591,7 @@ test('account detail hash links hydrate directly on the requested tab', async ({
     symbol: 'CW8',
   });
 
-  await page.goto(`${getAccountRoute(account.id)}#account-tab-valuations`);
+  await page.goto(`${getAccountRoute(account.id)}?tab=valuations`);
 
   await expectActiveAccountDetailTab(page, 'Valorisations');
   await expect(

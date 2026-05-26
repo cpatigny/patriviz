@@ -220,6 +220,8 @@ test('dashboard shows the consolidated wealth chart from account valuations', as
     has: page.getByText('Évolution du patrimoine', { exact: true }),
   });
 
+  await page.mouse.wheel(0, 1200);
+  await expect(wealthChart).toBeVisible();
   await expect(wealthChart).toContainText('4 700,00 €');
   await expect(wealthChart).toContainText('3 comptes valorisés');
   await expect(wealthChart.locator('[data-chart]')).toBeVisible();

@@ -1,17 +1,14 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import {
-  ACCOUNT_DETAIL_TAB_VALUES,
-  type AccountDetailTabValue,
-} from './account-detail-tab-values';
+import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
-jest.mock('../_hooks/use-account-detail-tab', () => ({
-  useAccountDetailTab: (initialTab: AccountDetailTabValue) => ({
-    activeTab: initialTab,
-    pending: false,
-    selectTab: jest.fn(),
+jest.mock('next/navigation', () => ({
+  usePathname: () => '/accounts/account-id',
+  useRouter: () => ({
+    replace: jest.fn(),
   }),
+  useSearchParams: () => new URLSearchParams('opPage=2'),
 }));
 
 describe('AccountDetailTabs', () => {
@@ -44,6 +41,13 @@ describe('AccountDetailTabs', () => {
     expect(screen.getByRole('tab', { name: 'Opérations' })).toHaveAttribute(
       'aria-selected',
       'true',
+    );
+    expect(
+      screen.getByRole('tabpanel', { name: 'Opérations' }),
+    ).toHaveTextContent('Transactions panel');
+    expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+      'aria-selected',
+      'false',
     );
   });
 });

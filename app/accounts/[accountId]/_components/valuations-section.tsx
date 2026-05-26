@@ -31,11 +31,9 @@ import {
 } from './account-history-query';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
-import {
-  AddPortfolioPositionDialogDeferred,
-  AddPortfolioValuationDialogDeferred,
-  PortfolioImportDialogDeferred,
-} from './deferred-account-workflow-dialogs';
+import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
+import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { ValuationHistoryGroups } from './valuation-history-groups';
 import {
@@ -440,7 +438,7 @@ function getValuationCreationAction({
 
   if (!canCreateValuations) {
     return (
-      <AddPortfolioPositionDialogDeferred
+      <AddPortfolioPositionDialog
         accountId={accountId}
         accountKind={accountKind}
         onPositionCreated={onPositionCreated}
@@ -450,11 +448,11 @@ function getValuationCreationAction({
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <PortfolioImportDialogDeferred
+      <PortfolioImportDialog
         accountId={accountId}
         triggerLabel="Importer des valorisations"
       />
-      <AddPortfolioValuationDialogDeferred
+      <AddPortfolioValuationDialog
         accountId={accountId}
         accountKind={accountKind}
         onValuationsCreated={onValuationsCreated}
