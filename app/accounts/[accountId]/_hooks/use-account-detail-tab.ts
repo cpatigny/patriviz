@@ -2,27 +2,23 @@
 
 import { useEffect, useState } from 'react';
 
+import { type AccountDetailTabValue } from '../_components/account-detail-tab-values';
 import {
-  ACCOUNT_DETAIL_TAB_VALUES,
-  type AccountDetailTabValue,
-} from '../_components/account-detail-tab-values';
-import {
-  replaceAccountDetailTabHash,
+  replaceAccountDetailTabUrl,
   resolveBrowserAccountDetailTab,
 } from '../_components/account-detail-tab-persistence';
 import { getBrowserWindow } from '@/lib/browser/browser-apis';
 
 /**
- * Synchronizes the account-detail tab with the URL hash and refresh
+ * Synchronizes the account-detail tab with the URL query and refresh
  * persistence storage.
  *
+ * @param initialTab Server-rendered tab used before browser reconciliation.
  * @returns The active tab and a setter that updates both React state and the
- * URL hash.
+ * URL tab state.
  */
-export function useAccountDetailTab() {
-  const [activeTab, setActiveTab] = useState<AccountDetailTabValue>(
-    ACCOUNT_DETAIL_TAB_VALUES.positions,
-  );
+export function useAccountDetailTab(initialTab: AccountDetailTabValue) {
+  const [activeTab, setActiveTab] = useState<AccountDetailTabValue>(initialTab);
 
   useEffect(() => {
     const browserWindow = getBrowserWindow();
@@ -31,21 +27,27 @@ export function useAccountDetailTab() {
       return;
     }
 
-    function syncTabWithHash() {
-      setActiveTab(resolveBrowserAccountDetailTab());
+    function syncTabWithUrl() {
+      const nextTab = resolveBrowserAccountDetailTab(initialTab);
+
+      setActiveTab(nextTab);
+
+      if (nextTab !== initialTab) {
+        replaceAccountDetailTabUrl(nextTab);
+      }
     }
 
-    syncTabWithHash();
-    browserWindow.addEventListener('hashchange', syncTabWithHash);
+    syncTabWithUrl();
+    browserWindow.addEventListener('hashchange', syncTabWithUrl);
 
     return () => {
-      browserWindow.removeEventListener('hashchange', syncTabWithHash);
+      browserWindow.removeEventListener('hashchange', syncTabWithUrl);
     };
-  }, []);
+  }, [initialTab]);
 
   function selectTab(nextTab: AccountDetailTabValue) {
     setActiveTab(nextTab);
-    replaceAccountDetailTabHash(nextTab);
+    replaceAccountDetailTabUrl(nextTab);
   }
 
   return {

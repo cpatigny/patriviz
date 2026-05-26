@@ -26,6 +26,7 @@ import {
   formatDate,
   getAccountDetailDescription,
 } from './_components/account-detail-formatters';
+import { parseAccountDetailTabSearchParam } from './_components/account-detail-tab-values';
 import { AccountSummarySection } from './_components/account-summary-section';
 import { loadAccountDetailServerDataPromises } from './_services/account-detail-server-data';
 import { AccountFiscalSection } from './_tax/account-fiscal-section';
@@ -65,13 +66,16 @@ export default async function AccountDetailPage({
   params,
   searchParams = Promise.resolve({}),
 }: AccountDetailPageProps) {
-  const [{ accountId }, accountHistoryQuery, user, currentProfile] =
+  const [{ accountId }, accountSearchParams, user, currentProfile] =
     await Promise.all([
       params,
-      searchParams.then(parseAccountHistoryQueryStates),
+      searchParams,
       getAuthenticatedAppUser(),
       getCurrentProfile(),
     ]);
+  const accountHistoryQuery =
+    parseAccountHistoryQueryStates(accountSearchParams);
+  const initialTab = parseAccountDetailTabSearchParam(accountSearchParams);
 
   if (!currentProfile) {
     redirect(APP_ROUTES.home);
@@ -172,6 +176,7 @@ export default async function AccountDetailPage({
           <AccountDetailContentSection
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
+            initialTab={initialTab}
             profile={currentProfile.profile}
           />
         </Suspense>

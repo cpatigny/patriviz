@@ -21,7 +21,6 @@ import {
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 import {
   deletePortfolioValuationSnapshotAction,
   type DeletePortfolioValuationState,
@@ -72,7 +71,6 @@ export function DeletePortfolioValuationButton({
         onValuationDeleted?.(state.deletedSnapshotId);
       }
 
-      preserveAccountDetailTabBeforeRefresh();
       refresh();
     },
     showErrorToast: true,

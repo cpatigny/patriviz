@@ -3,8 +3,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { preserveAccountDetailTabBeforeRefresh } from '../_components/account-detail-tab-persistence';
-
 type AccountDetailMutationDialogOptions = {
   onOpenChange?: ((open: boolean) => void) | undefined;
   open?: boolean | undefined;
@@ -29,7 +27,6 @@ export function useAccountDetailMutationDialog({
 
   function closeAndRefresh() {
     setDialogOpen(false);
-    preserveAccountDetailTabBeforeRefresh();
     router.refresh();
   }
 

@@ -14,6 +14,7 @@ import { useAccountDetailTab } from '../_hooks/use-account-detail-tab';
 
 type AccountDetailTabsProps = {
   accountKind: PortfolioAccountKind;
+  initialTab: AccountDetailTabValue;
   positions: ReactNode;
   transactions: ReactNode;
   valuations: ReactNode;
@@ -23,6 +24,7 @@ type AccountDetailTabsProps = {
  * Client-side tab shell for the account detail page content areas.
  *
  * @param accountKind Account kind used to adapt position/support labels.
+ * @param initialTab Server-rendered tab selected from the account URL.
  * @param positions Full positions table/list panel.
  * @param transactions Full transaction table/list panel.
  * @param valuations Full valuation history panel.
@@ -30,11 +32,12 @@ type AccountDetailTabsProps = {
  */
 export function AccountDetailTabs({
   accountKind,
+  initialTab,
   positions,
   transactions,
   valuations,
 }: AccountDetailTabsProps) {
-  const { activeTab, selectTab } = useAccountDetailTab();
+  const { activeTab, selectTab } = useAccountDetailTab(initialTab);
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
 
   return (

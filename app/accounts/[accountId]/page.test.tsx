@@ -342,6 +342,7 @@ describe('AccountDetailPage', () => {
           opPage: '2',
           opQuery: 'air liquide',
           opStart: '2026-01-01',
+          tab: 'transactions',
           valEnd: '2026-10-31',
           valPage: '3',
           valPosition: 'position-1',
@@ -397,7 +398,9 @@ describe('AccountDetailPage', () => {
         transactionPage: Promise<unknown>;
         valuationSnapshotGroupPage: Promise<unknown>;
       };
+      initialTab: string;
     };
+    expect(detailContentProps.initialTab).toBe('transactions');
     await expect(
       detailContentProps.accountDetailDataPromises.transactionPage,
     ).resolves.toEqual(

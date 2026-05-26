@@ -20,6 +20,7 @@ import type {
   AccountHistoryFilterOption,
   AccountHistoryFilterState,
 } from './account-history-query';
+import type { AccountDetailTabValue } from './account-detail-tab-values';
 import { PositionsSection } from './positions-section';
 import { TransactionsSection } from './transactions-section';
 import { ValuationHistorySection } from './valuations-section';
@@ -31,6 +32,7 @@ type AccountDetailContentProps = {
   currency: string;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
+  initialTab: AccountDetailTabValue;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: PortfolioPositionMetricsSummary[];
   positions: PortfolioPositionHoldingSummary[];
@@ -68,6 +70,7 @@ type AccountDetailValuationHistoryPage = {
  * @param accountId Account identifier used by child mutation controls.
  * @param accountKind Account kind used for position and transaction display.
  * @param currency Account currency code.
+ * @param initialTab Server-rendered tab selected from the account URL.
  * @param readOnly Whether mutation controls should be hidden.
  * @returns Account detail tabs with locally updated data.
  */
@@ -77,6 +80,7 @@ export function AccountDetailContent({
   currency,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
+  initialTab,
   latestPositionValuations,
   positionMetrics,
   positions,
@@ -123,6 +127,7 @@ export function AccountDetailContent({
       <AccountDetailTabs
         key="account-detail-tabs"
         accountKind={accountKind}
+        initialTab={initialTab}
         positions={
           <PositionsSection
             accountId={accountId}

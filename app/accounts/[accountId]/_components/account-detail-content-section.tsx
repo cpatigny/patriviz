@@ -6,10 +6,12 @@ import {
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { AccountDetailContent } from './account-detail-content';
+import type { AccountDetailTabValue } from './account-detail-tab-values';
 
 type AccountDetailContentSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  initialTab: AccountDetailTabValue;
   profile: ProfileSummary;
 };
 
@@ -20,6 +22,7 @@ type AccountDetailContentSectionProps = {
 export async function AccountDetailContentSection({
   account,
   accountDetailDataPromises,
+  initialTab,
   profile,
 }: AccountDetailContentSectionProps) {
   const accountDetailData = await loadAccountDetailContentServerData({
@@ -35,6 +38,7 @@ export async function AccountDetailContentSection({
       currency={account.currency}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
+      initialTab={initialTab}
       latestPositionValuations={accountDetailData.latestPositionValuations}
       positionMetrics={accountDetailData.positionMetrics}
       positions={accountDetailData.positions}

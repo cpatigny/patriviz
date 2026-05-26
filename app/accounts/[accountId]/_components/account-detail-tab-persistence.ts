@@ -1,137 +1,59 @@
 'use client';
 
 import {
-  ACCOUNT_DETAIL_TAB_VALUES,
+  ACCOUNT_DETAIL_TAB_QUERY_KEY,
+  parseAccountDetailTabValue,
   type AccountDetailTabValue,
 } from './account-detail-tab-values';
 import {
   getBrowserLocation,
-  getBrowserSessionStorage,
   replaceBrowserHistoryState,
 } from '@/lib/browser/browser-apis';
 
-const ACCOUNT_DETAIL_TAB_HASH_PREFIX = '#account-tab-';
-const ACCOUNT_DETAIL_TAB_REFRESH_STORAGE_KEY =
-  'patriviz:account-detail-tab-before-refresh';
-
 /**
- * Returns the account detail tab encoded in a URL hash.
+ * Returns the account detail tab encoded in the URL search params.
+ *
+ * @param search Raw browser location search string.
+ * @returns The selected tab, or null when no supported tab is present.
  */
-export function getAccountDetailTabFromHash(hash: string) {
-  if (!hash.startsWith(ACCOUNT_DETAIL_TAB_HASH_PREFIX)) {
-    return null;
-  }
-
+export function getAccountDetailTabFromSearch(search: string) {
   return parseAccountDetailTabValue(
-    hash.slice(ACCOUNT_DETAIL_TAB_HASH_PREFIX.length),
+    new URLSearchParams(search).get(ACCOUNT_DETAIL_TAB_QUERY_KEY),
   );
 }
 
 /**
- * Stores the current account-detail tab before a client refresh so the tab
- * shell can restore it even if the hash is not available during remount.
+ * Replaces the current URL query with the selected account-detail tab.
  */
-export function preserveAccountDetailTabBeforeRefresh() {
+export function replaceAccountDetailTabUrl(tab: AccountDetailTabValue) {
   const location = getBrowserLocation();
 
   if (!location) {
     return;
   }
 
-  const activeTab =
-    getAccountDetailTabFromHash(location.hash) ?? readStoredAccountDetailTab();
-
-  if (!activeTab) {
-    return;
-  }
-
-  storeAccountDetailTab(activeTab);
-}
-
-/**
- * Reads and clears the tab saved for one refresh reconciliation.
- */
-export function consumePreservedAccountDetailTab() {
-  const tabValue = readStoredAccountDetailTab();
-  const sessionStorage = getBrowserSessionStorage();
-
-  sessionStorage?.removeItem(ACCOUNT_DETAIL_TAB_REFRESH_STORAGE_KEY);
-
-  if (!tabValue) {
-    return null;
-  }
-
-  return parseAccountDetailTabValue(tabValue);
-}
-
-/**
- * Returns the URL hash used to select an account-detail tab.
- */
-export function getAccountDetailTabHash(tab: AccountDetailTabValue) {
-  return `${ACCOUNT_DETAIL_TAB_HASH_PREFIX}${tab}`;
-}
-
-/**
- * Replaces the current URL hash with the selected account-detail tab.
- */
-export function replaceAccountDetailTabHash(tab: AccountDetailTabValue) {
-  const location = getBrowserLocation();
-
-  if (!location) {
-    return;
-  }
-
-  storeAccountDetailTab(tab);
-
-  const nextHash = getAccountDetailTabHash(tab);
-  const nextUrl = `${location.pathname}${location.search}${nextHash}`;
+  const nextSearchParams = new URLSearchParams(location.search);
+  nextSearchParams.set(ACCOUNT_DETAIL_TAB_QUERY_KEY, tab);
+  const nextSearch = nextSearchParams.toString();
+  const nextUrl = `${location.pathname}${nextSearch ? `?${nextSearch}` : ''}`;
 
   replaceBrowserHistoryState(nextUrl);
 }
 
 /**
  * Resolves the best account-detail tab available in the browser.
+ *
+ * @param initialTab Server-rendered tab to use when the browser has no
+ * stronger URL query state.
+ * @returns The tab that should be active in the client shell.
  */
-export function resolveBrowserAccountDetailTab() {
+export function resolveBrowserAccountDetailTab(
+  initialTab: AccountDetailTabValue,
+) {
   const location = getBrowserLocation();
 
   return (
-    (location ? getAccountDetailTabFromHash(location.hash) : null) ??
-    consumePreservedAccountDetailTab() ??
-    readStoredAccountDetailTab() ??
-    ACCOUNT_DETAIL_TAB_VALUES.positions
+    (location ? getAccountDetailTabFromSearch(location.search) : null) ??
+    initialTab
   );
-}
-
-function readStoredAccountDetailTab() {
-  const sessionStorage = getBrowserSessionStorage();
-
-  if (!sessionStorage) {
-    return null;
-  }
-
-  const tabValue = sessionStorage.getItem(
-    ACCOUNT_DETAIL_TAB_REFRESH_STORAGE_KEY,
-  );
-
-  return parseAccountDetailTabValue(tabValue);
-}
-
-function storeAccountDetailTab(tab: AccountDetailTabValue) {
-  getBrowserSessionStorage()?.setItem(
-    ACCOUNT_DETAIL_TAB_REFRESH_STORAGE_KEY,
-    tab,
-  );
-}
-
-function parseAccountDetailTabValue(tabValue: string | null) {
-  if (!tabValue) {
-    return null;
-  }
-
-  const tabs = Object.values(ACCOUNT_DETAIL_TAB_VALUES);
-
-  return tabs.includes(tabValue as AccountDetailTabValue)
-    ? (tabValue as AccountDetailTabValue)
-    : null;
 }

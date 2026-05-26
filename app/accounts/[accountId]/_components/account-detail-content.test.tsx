@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
+import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
 jest.mock('./account-detail-tabs', () => ({
   AccountDetailTabs: () => <section data-testid="account-detail-tabs" />,
@@ -30,6 +31,7 @@ describe('AccountDetailContent', () => {
         currency="EUR"
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
         latestPositionValuations={[]}
         positionMetrics={[]}
         positions={[
@@ -71,6 +73,7 @@ describe('AccountDetailContent', () => {
         currency="EUR"
         hasAnyTransactions={false}
         hasAnyValuationSnapshots={false}
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
         latestPositionValuations={[]}
         positionMetrics={[]}
         positions={[]}

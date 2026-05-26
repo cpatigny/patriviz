@@ -21,7 +21,6 @@ import {
   restorePortfolioPositionAction,
   type ArchivePortfolioPositionState,
 } from '../_actions/actions';
-import { preserveAccountDetailTabBeforeRefresh } from './account-detail-tab-persistence';
 
 const INITIAL_ARCHIVE_PORTFOLIO_POSITION_STATE: ArchivePortfolioPositionState =
   {
@@ -73,7 +72,6 @@ export function ArchivePortfolioPositionButton({
       }
 
       if (!onPositionUpdated) {
-        preserveAccountDetailTabBeforeRefresh();
         refresh();
       }
     },

@@ -36,6 +36,10 @@ import { cn } from '@/lib/utils';
 
 import { getDateKey } from './account-detail-formatters';
 import {
+  ACCOUNT_DETAIL_TAB_QUERY_KEY,
+  type AccountDetailTabValue,
+} from './account-detail-tab-values';
+import {
   ALL_FILTER_VALUES,
   type AccountHistoryFilterOption,
   type AccountHistoryFilterState,
@@ -64,9 +68,9 @@ type UseAccountHistoryPaginationInput<TItem> = {
 };
 
 type UseAccountHistoryUrlControlsInput = {
+  activeTab: AccountDetailTabValue;
   filters: AccountHistoryFilterState;
   keys: AccountHistoryQueryKeys;
-  tabHash: string;
 };
 
 /**
@@ -168,18 +172,20 @@ export function useAccountHistoryPagination<TItem>({
  * @returns Handlers compatible with the shared filter and pagination controls.
  */
 export function useAccountHistoryUrlControls({
+  activeTab,
   filters,
   keys,
-  tabHash,
 }: UseAccountHistoryUrlControlsInput) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
 
   function navigateWithParams(nextParams: URLSearchParams) {
+    nextParams.set(ACCOUNT_DETAIL_TAB_QUERY_KEY, activeTab);
+
     const query = nextParams.toString();
 
-    router.replace(`${pathname}${query ? `?${query}` : ''}${tabHash}`, {
+    router.replace(`${pathname}${query ? `?${query}` : ''}`, {
       scroll: false,
     });
   }

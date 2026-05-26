@@ -26,7 +26,6 @@ import {
   ALL_FILTER_VALUES,
   type AccountHistoryFilterState,
 } from './account-history-query';
-import { getAccountDetailTabHash } from './account-detail-tab-persistence';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
 import { getTransactionsEmptyDescription } from './account-detail-copy';
@@ -84,6 +83,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
 
 function TransactionsSectionServer(props: TransactionsSectionProps) {
   const serverControls = useAccountHistoryUrlControls({
+    activeTab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
     filters: props.serverHistory?.filters ?? {
       endDate: '',
       optionValue: ALL_FILTER_VALUES,
@@ -91,7 +91,6 @@ function TransactionsSectionServer(props: TransactionsSectionProps) {
       startDate: '',
     },
     keys: ACCOUNT_HISTORY_QUERY_KEYS.transactions,
-    tabHash: getAccountDetailTabHash(ACCOUNT_DETAIL_TAB_VALUES.transactions),
   });
 
   return <TransactionsSectionView {...props} serverControls={serverControls} />;

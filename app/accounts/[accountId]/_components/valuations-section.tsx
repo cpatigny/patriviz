@@ -29,7 +29,6 @@ import {
   VALUATION_GROUPS_PAGE_SIZE,
   type AccountHistoryFilterState,
 } from './account-history-query';
-import { getAccountDetailTabHash } from './account-detail-tab-persistence';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
 import {
@@ -104,6 +103,7 @@ export function ValuationHistorySection(props: ValuationHistorySectionProps) {
 
 function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
   const serverControls = useAccountHistoryUrlControls({
+    activeTab: ACCOUNT_DETAIL_TAB_VALUES.valuations,
     filters: props.serverHistory?.filters ?? {
       endDate: '',
       optionValue: ALL_FILTER_VALUES,
@@ -111,7 +111,6 @@ function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
       startDate: '',
     },
     keys: ACCOUNT_HISTORY_QUERY_KEYS.valuations,
-    tabHash: getAccountDetailTabHash(ACCOUNT_DETAIL_TAB_VALUES.valuations),
   });
 
   return (
