@@ -92,8 +92,8 @@ export async function loadAccountValuationChartDataAction(
   try {
     const data = await readThroughCache({
       load: async () => {
-        const [positions, transactions, valuationSnapshots] =
-          await Promise.all([
+        const [positions, transactions, valuationSnapshots] = await Promise.all(
+          [
             listPrismaPortfolioPositionsByAccountIdForProfile(
               currentProfile.profile.id,
               account.id,
@@ -106,7 +106,8 @@ export async function loadAccountValuationChartDataAction(
               currentProfile.profile.id,
               account.id,
             ),
-          ]);
+          ],
+        );
         const performanceData = buildAccountDetailPerformanceData({
           accountKind: account.kind,
           positions,
@@ -198,8 +199,8 @@ export async function loadAccountInvestmentValueChartDataAction(
   try {
     const data = await readThroughCache({
       load: async () => {
-        const [positions, transactions, valuationSnapshots] =
-          await Promise.all([
+        const [positions, transactions, valuationSnapshots] = await Promise.all(
+          [
             listPrismaPortfolioPositionsByAccountIdForProfile(
               currentProfile.profile.id,
               account.id,
@@ -212,7 +213,8 @@ export async function loadAccountInvestmentValueChartDataAction(
               currentProfile.profile.id,
               account.id,
             ),
-          ]);
+          ],
+        );
 
         return {
           investmentValueTimeline: buildAccountDetailInvestmentValueTimeline({

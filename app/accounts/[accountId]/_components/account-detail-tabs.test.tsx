@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 
@@ -45,6 +45,29 @@ describe('AccountDetailTabs', () => {
     expect(
       screen.getByRole('tabpanel', { name: 'Opérations' }),
     ).toHaveTextContent('Transactions panel');
+    expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
+  });
+
+  it('marks the clicked tab active while the server navigation is pending', async () => {
+    const { AccountDetailTabs } = await import('./account-detail-tabs');
+
+    render(
+      <AccountDetailTabs
+        activePanel={<section>Positions panel</section>}
+        accountKind="PEA"
+        initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Valorisations' }));
+
+    expect(screen.getByRole('tab', { name: 'Valorisations' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
       'aria-selected',
       'false',

@@ -108,18 +108,16 @@ export function useAccountHistoryFilters<TItem>({
 
   const filteredItems = useMemo(
     () =>
-      items.filter((item) =>
-        matchesAccountHistoryFilters({
-          filters: {
-            ...filters,
-            query: normalizedQuery,
-          },
-          getDate,
-          getOptionValue,
-          getSearchText,
-          item,
-        }),
-      ),
+      getAccountHistoryFilteredItems({
+        filters: {
+          ...filters,
+          query: normalizedQuery,
+        },
+        getDate,
+        getOptionValue,
+        getSearchText,
+        items,
+      }),
     [filters, getDate, getOptionValue, getSearchText, items, normalizedQuery],
   );
 
@@ -132,6 +130,38 @@ export function useAccountHistoryFilters<TItem>({
     resetFilters: () => setFilters(getEmptyAccountHistoryFilters()),
     setFilters,
   };
+}
+
+/**
+ * Applies account-history filters to visible rows. Server-paginated tables use
+ * this for optimistic filtering while the URL-backed render catches up.
+ *
+ * @param input History rows, filter values, and row accessors.
+ * @returns Rows matching the current filter state.
+ */
+export function getAccountHistoryFilteredItems<TItem>({
+  filters,
+  getDate,
+  getOptionValue,
+  getSearchText,
+  items,
+}: UseAccountHistoryFiltersInput<TItem> & {
+  filters: AccountHistoryFilterState;
+}) {
+  const normalizedFilters = {
+    ...filters,
+    query: normalizeHistoryFilterText(filters.query),
+  };
+
+  return items.filter((item) =>
+    matchesAccountHistoryFilters({
+      filters: normalizedFilters,
+      getDate,
+      getOptionValue,
+      getSearchText,
+      item,
+    }),
+  );
 }
 
 /**
@@ -189,6 +219,13 @@ export function useAccountHistoryUrlControls({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const filtersKey = getAccountHistoryPaginationResetKey(filters);
+  const [optimisticState, setOptimisticState] = useState({
+    baseKey: filtersKey,
+    filters,
+  });
+  const visibleFilters =
+    optimisticState.baseKey === filtersKey ? optimisticState.filters : filters;
 
   function navigateWithParams(nextParams: URLSearchParams) {
     nextParams.set(ACCOUNT_DETAIL_TAB_QUERY_KEY, activeTab);
@@ -202,6 +239,10 @@ export function useAccountHistoryUrlControls({
 
   function setFilters(nextFilters: AccountHistoryFilterState) {
     const nextParams = new URLSearchParams(searchParams.toString());
+    setOptimisticState({
+      baseKey: filtersKey,
+      filters: nextFilters,
+    });
 
     setOptionalSearchParam(nextParams, keys.query, nextFilters.query);
     setOptionalSearchParam(nextParams, keys.startDate, nextFilters.startDate);
@@ -234,7 +275,7 @@ export function useAccountHistoryUrlControls({
   }
 
   return {
-    filters,
+    filters: visibleFilters,
     resetFilters,
     setCurrentPage,
     setFilters,

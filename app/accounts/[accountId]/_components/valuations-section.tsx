@@ -16,6 +16,7 @@ import type {
 import {
   AccountHistoryFiltersBar,
   AccountHistoryPaginationFooter,
+  getAccountHistoryFilteredItems,
   getAccountHistoryPaginationResetKey,
   hasAccountHistoryActiveFilters,
   useAccountHistoryFilters,
@@ -269,12 +270,43 @@ function getValuationDisplayState(input: {
   valuationGroups: ReturnType<typeof getValuationGroups>;
 }) {
   if (input.serverHistory && input.serverControls) {
+    const serverControls = input.serverControls;
+    const hasOptimisticFilters =
+      getAccountHistoryPaginationResetKey(serverControls.filters) !==
+      getAccountHistoryPaginationResetKey(input.serverHistory.filters);
+
+    if (!hasOptimisticFilters) {
+      return {
+        currentPage: input.serverHistory.currentPage,
+        filters: serverControls.filters,
+        pageCount: input.serverHistory.pageCount,
+        totalCount: input.serverHistory.totalCount,
+        valuationGroups: input.valuationGroups,
+      };
+    }
+
+    const valuationGroups = input.valuationGroups
+      .map((group) => ({
+        ...group,
+        snapshots: getAccountHistoryFilteredItems({
+          filters: serverControls.filters,
+          getDate: (snapshot) => snapshot.valuedAt,
+          getOptionValue: (snapshot) => snapshot.portfolioPositionId,
+          getSearchText: getValuationSnapshotSearchText,
+          items: group.snapshots,
+        }),
+      }))
+      .filter((group) => group.snapshots.length > 0);
+
     return {
       currentPage: input.serverHistory.currentPage,
-      filters: input.serverControls.filters,
+      filters: serverControls.filters,
       pageCount: input.serverHistory.pageCount,
-      totalCount: input.serverHistory.totalCount,
-      valuationGroups: input.valuationGroups,
+      totalCount: valuationGroups.reduce(
+        (count, group) => count + group.snapshots.length,
+        0,
+      ),
+      valuationGroups,
     };
   }
 

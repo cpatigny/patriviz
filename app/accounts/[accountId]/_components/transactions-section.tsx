@@ -14,6 +14,7 @@ import type {
 import {
   AccountHistoryFiltersBar,
   AccountHistoryPaginationFooter,
+  getAccountHistoryFilteredItems,
   getAccountHistoryPaginationResetKey,
   useAccountHistoryFilters,
   useAccountHistoryPagination,
@@ -143,6 +144,7 @@ function TransactionsSectionView({
     resetKey: getAccountHistoryPaginationResetKey(filters),
   });
   const displayState = getTransactionsDisplayState({
+    accountKind,
     currentPage,
     filteredCount: filteredTransactions.length,
     filters,
@@ -296,6 +298,7 @@ function TransactionHistoryContent({
 }
 
 function getTransactionsDisplayState(input: {
+  accountKind: PortfolioAccountKind;
   currentPage: number;
   filteredCount: number;
   filters: AccountHistoryFilterState;
@@ -306,12 +309,35 @@ function getTransactionsDisplayState(input: {
   transactions: PortfolioTransactionSummary[];
 }) {
   if (input.serverHistory && input.serverControls) {
+    const hasOptimisticFilters =
+      getAccountHistoryPaginationResetKey(input.serverControls.filters) !==
+      getAccountHistoryPaginationResetKey(input.serverHistory.filters);
+
+    if (!hasOptimisticFilters) {
+      return {
+        currentPage: input.serverHistory.currentPage,
+        filters: input.serverControls.filters,
+        pageCount: input.serverHistory.pageCount,
+        totalCount: input.serverHistory.totalCount,
+        transactions: input.transactions,
+      };
+    }
+
+    const transactions = getAccountHistoryFilteredItems({
+      filters: input.serverControls.filters,
+      getDate: (transaction) => transaction.executedAt,
+      getOptionValue: (transaction) => transaction.kind,
+      getSearchText: (transaction) =>
+        getTransactionSearchText(input.accountKind, transaction),
+      items: input.transactions,
+    });
+
     return {
       currentPage: input.serverHistory.currentPage,
       filters: input.serverControls.filters,
       pageCount: input.serverHistory.pageCount,
-      totalCount: input.serverHistory.totalCount,
-      transactions: input.transactions,
+      totalCount: transactions.length,
+      transactions,
     };
   }
 

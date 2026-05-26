@@ -653,9 +653,7 @@ html.light {
 
 html.light
   [data-variant='accent']
-  :is([data-slot='tabs-trigger'], [data-slot='tabs-link']):not(
-    [data-active]
-  ) {
+  :is([data-slot='tabs-trigger'], [data-slot='tabs-link']):not([data-active]) {
   color: #475569;
 }
 

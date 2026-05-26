@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import {
   AccountHistoryFiltersBar,
+  getAccountHistoryFilteredItems,
   useAccountHistoryFilters,
   type AccountHistoryFilterState,
 } from './account-history-filters';
@@ -22,6 +23,38 @@ describe('useAccountHistoryFilters', () => {
     expect(screen.getByTestId('filtered-items')).not.toHaveTextContent(
       'Juillet',
     );
+  });
+});
+
+describe('getAccountHistoryFilteredItems', () => {
+  it('applies search, option, and date filters to visible server rows', () => {
+    const filteredItems = getAccountHistoryFilteredItems({
+      filters: {
+        endDate: '2026-05-05',
+        optionValue: 'ETF',
+        query: 'cw8',
+        startDate: '2026-05-01',
+      },
+      getDate: (item: FilterableHistoryFixture) => item.date,
+      getOptionValue: (item) => item.kind,
+      getSearchText: (item) => item.searchText,
+      items: [
+        {
+          date: new Date('2026-05-01T00:00:00.000Z'),
+          kind: 'ETF',
+          label: 'CW8',
+          searchText: 'Amundi MSCI World CW8',
+        },
+        {
+          date: new Date('2026-05-10T00:00:00.000Z'),
+          kind: 'CASH',
+          label: 'Deposit',
+          searchText: 'Virement mensuel',
+        },
+      ],
+    });
+
+    expect(filteredItems).toEqual([expect.objectContaining({ label: 'CW8' })]);
   });
 });
 
@@ -130,6 +163,11 @@ function HistoryFilterHarness() {
 type HistoryFixture = {
   date: Date;
   label: string;
+};
+
+type FilterableHistoryFixture = HistoryFixture & {
+  kind: string;
+  searchText: string;
 };
 
 const historyFixtures: HistoryFixture[] = [

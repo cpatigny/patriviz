@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { type MouseEvent, type ReactNode, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
@@ -35,6 +35,32 @@ export function AccountDetailTabs({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const [optimisticTab, setOptimisticTab] = useState({
+    baseTab: initialTab,
+    value: initialTab,
+  });
+  const activeTab =
+    optimisticTab.baseTab === initialTab ? optimisticTab.value : initialTab;
+
+  function handleTabClick(
+    event: MouseEvent<HTMLAnchorElement>,
+    tab: AccountDetailTabValue,
+  ) {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    setOptimisticTab({
+      baseTab: initialTab,
+      value: tab,
+    });
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,8 +71,11 @@ export function AccountDetailTabs({
             searchParams,
             tab: ACCOUNT_DETAIL_TAB_VALUES.positions,
           })}
-          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.positions}
+          active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.positions}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+          onClick={(event) =>
+            handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.positions)
+          }
         >
           {subjectCopy.capitalizedPlural}
         </TabsLink>
@@ -56,8 +85,11 @@ export function AccountDetailTabs({
             searchParams,
             tab: ACCOUNT_DETAIL_TAB_VALUES.transactions,
           })}
-          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions}
+          active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.transactions}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
+          onClick={(event) =>
+            handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.transactions)
+          }
         >
           Opérations
         </TabsLink>
@@ -67,8 +99,11 @@ export function AccountDetailTabs({
             searchParams,
             tab: ACCOUNT_DETAIL_TAB_VALUES.valuations,
           })}
-          active={initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations}
+          active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.valuations}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
+          onClick={(event) =>
+            handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.valuations)
+          }
         >
           Valorisations
         </TabsLink>
