@@ -71,7 +71,7 @@ import {
 } from './portfolio-import-copy';
 import { getImportRowDetailItems } from './portfolio-import-row-details';
 
-type PortfolioImportDialogProps = {
+export type PortfolioImportDialogProps = {
   accountId: string;
   kind?: PortfolioImportKind;
   triggerClassName?: string;

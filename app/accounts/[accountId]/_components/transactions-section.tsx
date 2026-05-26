@@ -29,10 +29,12 @@ import {
 import { getAccountDetailTabHash } from './account-detail-tab-persistence';
 import { ACCOUNT_DETAIL_TAB_VALUES } from './account-detail-tab-values';
 import { AccountTabEmptyState } from './account-detail-section-primitives';
-import { AddPortfolioArbitrageDialog } from './add-portfolio-arbitrage-dialog';
-import { AddPortfolioTransactionDialog } from './add-portfolio-transaction-dialog';
 import { getTransactionsEmptyDescription } from './account-detail-copy';
-import { PortfolioImportDialog } from './portfolio-import-dialog';
+import {
+  AddPortfolioArbitrageDialogDeferred,
+  AddPortfolioTransactionDialogDeferred,
+  PortfolioImportDialogDeferred,
+} from './deferred-account-workflow-dialogs';
 import { TransactionHistoryGroups } from './transaction-history-groups';
 import {
   getTransactionKindLabel,
@@ -368,18 +370,18 @@ function TransactionCreationActions({
         align === 'center' ? 'justify-center' : 'justify-end'
       }`}
     >
-      <PortfolioImportDialog
+      <PortfolioImportDialogDeferred
         accountId={accountId}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />
-      <AddPortfolioTransactionDialog
+      <AddPortfolioTransactionDialogDeferred
         accountId={accountId}
         accountKind={accountKind}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
       />
-      <AddPortfolioArbitrageDialog
+      <AddPortfolioArbitrageDialogDeferred
         accountId={accountId}
         accountKind={accountKind}
         onTransactionsCreated={(createdTransactions) => {

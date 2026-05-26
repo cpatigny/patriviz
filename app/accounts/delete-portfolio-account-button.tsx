@@ -37,7 +37,7 @@ const INITIAL_DELETE_PORTFOLIO_ACCOUNT_STATE: DeletePortfolioAccountState = {
 
 const ARCHIVED_ACCOUNTS_ROUTE = `${APP_ROUTES.accounts}?status=archived`;
 
-type DeletePortfolioAccountButtonProps = {
+export type DeletePortfolioAccountButtonProps = {
   accountId: string;
   accountName: string;
   hasLinkedData: boolean;

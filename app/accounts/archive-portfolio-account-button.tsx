@@ -27,7 +27,7 @@ const INITIAL_ARCHIVE_PORTFOLIO_ACCOUNT_STATE: ArchivePortfolioAccountState = {
   status: 'idle',
 };
 
-type ArchivePortfolioAccountButtonProps = {
+export type ArchivePortfolioAccountButtonProps = {
   accountId: string;
 };
 

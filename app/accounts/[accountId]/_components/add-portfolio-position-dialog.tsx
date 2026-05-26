@@ -32,7 +32,7 @@ const AddPortfolioPositionForm = dynamic(
   },
 );
 
-type AddPortfolioPositionDialogProps = {
+export type AddPortfolioPositionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   onPositionCreated?:

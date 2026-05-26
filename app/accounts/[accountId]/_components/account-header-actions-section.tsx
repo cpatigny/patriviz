@@ -1,16 +1,16 @@
-import {
-  DeletePortfolioAccountButton,
-  DeletePortfolioAccountLinkedDataWarning,
-} from '../../delete-portfolio-account-button';
-import { ArchivePortfolioAccountButton } from '../../archive-portfolio-account-button';
-import { EditPortfolioAccountDialog } from '../../edit-portfolio-account-dialog';
-import { RestorePortfolioAccountButton } from '../../restore-portfolio-account-button';
+import { DeletePortfolioAccountLinkedDataWarning } from '../../delete-portfolio-account-button';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import {
   loadAccountHeaderActionsServerData,
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
-import { PortfolioImportDialog } from './portfolio-import-dialog';
+import {
+  ArchivePortfolioAccountButtonDeferred,
+  DeletePortfolioAccountButtonDeferred,
+  EditPortfolioAccountDialogDeferred,
+  PortfolioImportDialogDeferred,
+  RestorePortfolioAccountButtonDeferred,
+} from './deferred-account-workflow-dialogs';
 
 type AccountHeaderActionsSectionProps = {
   account: PortfolioAccountDetail;
@@ -44,8 +44,8 @@ export async function AccountHeaderActionsSection({
     return (
       <div className="flex flex-col items-start gap-3 sm:items-end">
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          <RestorePortfolioAccountButton accountId={account.id} />
-          <DeletePortfolioAccountButton
+          <RestorePortfolioAccountButtonDeferred accountId={account.id} />
+          <DeletePortfolioAccountButtonDeferred
             accountId={account.id}
             accountName={account.name}
             hasLinkedData={accountDeletionBlocked}
@@ -62,15 +62,15 @@ export async function AccountHeaderActionsSection({
 
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-      <PortfolioImportDialog
+      <PortfolioImportDialogDeferred
         accountId={account.id}
         triggerPresentation="compactSurface"
       />
-      <EditPortfolioAccountDialog
+      <EditPortfolioAccountDialogDeferred
         account={account}
         hasLinkedData={accountHasLinkedData}
       />
-      <ArchivePortfolioAccountButton accountId={account.id} />
+      <ArchivePortfolioAccountButtonDeferred accountId={account.id} />
     </div>
   );
 }

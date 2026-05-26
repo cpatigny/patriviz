@@ -17,8 +17,10 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
-import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
-import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import {
+  AddPortfolioPositionDialogDeferred,
+  AddPortfolioValuationDialogDeferred,
+} from './deferred-account-workflow-dialogs';
 
 type AccountOnboardingCardProps = {
   accountId: string;
@@ -84,7 +86,7 @@ export function AccountOnboardingCard({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           {hasPositions ? (
-            <AddPortfolioValuationDialog
+            <AddPortfolioValuationDialogDeferred
               accountId={accountId}
               accountKind={accountKind}
               onValuationsCreated={onValuationsCreated}
@@ -93,7 +95,7 @@ export function AccountOnboardingCard({
               triggerLabel={nextStep.actionLabel}
             />
           ) : singleBalance ? null : (
-            <AddPortfolioPositionDialog
+            <AddPortfolioPositionDialogDeferred
               accountId={accountId}
               accountKind={accountKind}
               onPositionCreated={onPositionCreated}

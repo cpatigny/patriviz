@@ -40,7 +40,7 @@ import { type PortfolioTransactionFormState } from './portfolio-transaction-form
 import { createPortfolioArbitrageAction } from '../_actions/transaction-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
 
-type AddPortfolioArbitrageDialogProps = {
+export type AddPortfolioArbitrageDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   onTransactionsCreated?:

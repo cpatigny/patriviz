@@ -22,7 +22,7 @@ const INITIAL_RESTORE_PORTFOLIO_ACCOUNT_STATE: RestorePortfolioAccountState = {
   status: 'idle',
 };
 
-type RestorePortfolioAccountButtonProps = {
+export type RestorePortfolioAccountButtonProps = {
   accountId: string;
   size?: 'compact' | 'default';
 };

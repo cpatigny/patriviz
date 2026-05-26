@@ -52,7 +52,6 @@ import {
   ACCOUNT_TABLE_LEADING_HEAD_CLASS,
   AccountTabEmptyState,
 } from './account-detail-section-primitives';
-import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { ArchivePortfolioPositionButton } from './archive-portfolio-position-button';
 import { MobileDataRow } from './mobile-data-row';
 import { PositionAnnualPerformanceDialogTrigger } from './position-annual-performance-dialog-trigger';
@@ -72,7 +71,10 @@ import {
   PositionTypeMetadata,
   PositionTypeMetadataRows,
 } from './position-metadata-display';
-import { PortfolioImportDialog } from './portfolio-import-dialog';
+import {
+  AddPortfolioPositionDialogDeferred,
+  PortfolioImportDialogDeferred,
+} from './deferred-account-workflow-dialogs';
 import { PortfolioPositionRowActions } from './portfolio-position-row-actions';
 import {
   PositionStatusTabs,
@@ -362,12 +364,12 @@ function PositionImportAndCreateActions({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
-      <PortfolioImportDialog
+      <PortfolioImportDialogDeferred
         accountId={accountId}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des positions"
       />
-      <AddPortfolioPositionDialog
+      <AddPortfolioPositionDialogDeferred
         accountId={accountId}
         accountKind={accountKind}
         onPositionCreated={onPositionCreated}

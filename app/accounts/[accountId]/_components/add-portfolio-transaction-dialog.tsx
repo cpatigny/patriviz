@@ -24,7 +24,7 @@ import { type PortfolioTransactionFormState } from './portfolio-transaction-form
 import { createPortfolioTransactionAction } from '../_actions/transaction-actions';
 import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mutation-dialog';
 
-type AddPortfolioTransactionDialogProps = {
+export type AddPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   hideTrigger?: boolean;

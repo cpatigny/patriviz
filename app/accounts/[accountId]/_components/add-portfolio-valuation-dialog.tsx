@@ -23,17 +23,7 @@ import { createPortfolioValuationSnapshotAction } from '../_actions/valuation-ac
 /**
  * Client-side dialog trigger and container for the valuation snapshot form.
  */
-export function AddPortfolioValuationDialog({
-  accountId,
-  accountKind,
-  description,
-  initialValuedAt,
-  onValuationsCreated,
-  positions,
-  title = 'Ajouter des valorisations',
-  triggerLabel = 'Ajouter des valorisations',
-  triggerVariant = 'primary',
-}: {
+export type AddPortfolioValuationDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   description?: string | undefined;
@@ -47,7 +37,19 @@ export function AddPortfolioValuationDialog({
   title?: string | undefined;
   triggerLabel?: string | undefined;
   triggerVariant?: 'primary' | 'warning' | undefined;
-}) {
+};
+
+export function AddPortfolioValuationDialog({
+  accountId,
+  accountKind,
+  description,
+  initialValuedAt,
+  onValuationsCreated,
+  positions,
+  title = 'Ajouter des valorisations',
+  triggerLabel = 'Ajouter des valorisations',
+  triggerVariant = 'primary',
+}: AddPortfolioValuationDialogProps) {
   const {
     closeAndRefresh,
     dialogOpen: open,

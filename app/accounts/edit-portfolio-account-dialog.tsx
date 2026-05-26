@@ -28,7 +28,7 @@ const AddPortfolioAccountForm = dynamic(
   },
 );
 
-type EditPortfolioAccountDialogProps = {
+export type EditPortfolioAccountDialogProps = {
   account: PortfolioAccountDetail;
   hasLinkedData?: boolean;
 };
