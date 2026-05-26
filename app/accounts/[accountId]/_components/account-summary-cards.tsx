@@ -701,7 +701,13 @@ function AccountGainLossSummaryCard({
       {unrealizedGainLoss?.amount ? (
         <>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <CardTitle size="xl" className="font-mono tabular-nums">
+            <CardTitle
+              size="xl"
+              className={cn(
+                'font-mono tabular-nums',
+                getUnrealizedGainLossToneClassName(unrealizedGainLoss.amount),
+              )}
+            >
               {formatCurrency(unrealizedGainLoss.amount, currency)}
             </CardTitle>
             {unrealizedGainLoss.rate === null ? null : (
@@ -760,6 +766,20 @@ function AccountGainLossSummaryCard({
       )}
     </Card>
   );
+}
+
+function getUnrealizedGainLossToneClassName(amount: string) {
+  const numericAmount = Number(amount);
+
+  if (numericAmount > 0) {
+    return 'text-emerald-300';
+  }
+
+  if (numericAmount < 0) {
+    return 'text-red-300';
+  }
+
+  return 'text-white';
 }
 
 function NotEstimableReason({

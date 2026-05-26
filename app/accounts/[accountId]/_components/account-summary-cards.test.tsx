@@ -72,7 +72,7 @@ describe('AccountSummaryCards', () => {
     expect(screen.queryByText('Valeur nette estimée')).not.toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
-    expect(screen.getByText('500,00 €')).toBeInTheDocument();
+    expect(screen.getByText('500,00 €')).toHaveClass('text-emerald-300');
     expect(screen.getByText('+71,4 %')).toBeInTheDocument();
     expect(screen.getByText('400,00 €')).toBeInTheDocument();
     expect(screen.queryByText(/règle appliquée/i)).not.toBeInTheDocument();
@@ -139,6 +139,39 @@ describe('AccountSummaryCards', () => {
     expect(screen.getAllByText('11/05/2026').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Valeur retenue').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Prix de revient').length).toBeGreaterThan(0);
+  });
+
+  it('uses the dashboard positive and negative colors for latent gains', () => {
+    const { rerender } = render(
+      <AccountSummaryCards
+        account={accountFixture}
+        accountCashBalance="200.00"
+        accountUnrealizedGainLoss={accountUnrealizedGainLossFixture}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText('500,00 €')).toHaveClass('text-emerald-300');
+
+    rerender(
+      <AccountSummaryCards
+        account={accountFixture}
+        accountCashBalance="200.00"
+        accountUnrealizedGainLoss={{
+          ...accountUnrealizedGainLossFixture,
+          amount: '-250.00',
+          currentValueTotal: '450.00',
+          rate: -250 / 700,
+        }}
+        accountUnrealizedGainTaxEstimate={null}
+        estimatedAt={estimateDateFixture}
+        latestAccountValuation={accountValuationFixture}
+      />,
+    );
+
+    expect(screen.getByText('-250,00 €')).toHaveClass('text-red-300');
   });
 
   it('shows non-estimable tax status when the estimate has no after-tax value', () => {
