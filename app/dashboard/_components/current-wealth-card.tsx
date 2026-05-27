@@ -37,6 +37,7 @@ import {
   getDashboardTaxDetailAuditFields,
 } from './dashboard-tax-details-drawer';
 import { DashboardEmptyValue } from './dashboard-empty-value';
+import { TaxEstimateDisclaimer } from './tax-estimate-disclaimer';
 
 type DashboardKpiPresentation = 'card' | 'strip';
 
@@ -162,6 +163,7 @@ export function AfterTaxWealthCard({
           <CardDescription>
             Ajoutez des valorisations pour estimer la fiscalité.
           </CardDescription>
+          <TaxEstimateDisclaimer />
         </div>
       </Card>
     );
@@ -187,6 +189,7 @@ export function AfterTaxWealthCard({
             <span className="block">{display.status}</span>
             <span>{display.description}</span>
           </CardDescription>
+          <TaxEstimateDisclaimer />
         </div>
         <div className="mt-auto border-t border-border/70 pt-3">
           <CurrentWealthTaxDetailsTrigger

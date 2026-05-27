@@ -211,6 +211,9 @@ describe('UnrealizedGainLossCard', () => {
     expect(screen.getByText('Estimation partielle')).toBeInTheDocument();
     expect(screen.getByText('2 500,00 €')).toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Elles ne constituent pas un conseil fiscal/i),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Voir le détail' }));
     expect(screen.getByText('Détail de l’estimation')).toBeInTheDocument();
     expect(

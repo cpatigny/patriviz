@@ -30,6 +30,7 @@ import {
   UnrealizedGainLossAccountBreakdown,
   type DashboardUnrealizedGainLossBreakdownRow,
 } from './unrealized-gain-loss-account-breakdown';
+import { TaxEstimateDisclaimer } from './tax-estimate-disclaimer';
 
 type UnrealizedGainLossCardProps = {
   breakdownRows: readonly DashboardUnrealizedGainLossBreakdownRow[];
@@ -247,6 +248,7 @@ export function UnrealizedGainLossTaxSummary({
           taxEstimateSummary={taxEstimateSummary}
         />
       </div>
+      <TaxEstimateDisclaimer className="mt-2" />
     </div>
   );
 }

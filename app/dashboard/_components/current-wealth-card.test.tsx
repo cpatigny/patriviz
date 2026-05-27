@@ -54,6 +54,9 @@ describe('CurrentWealthCard', () => {
     expect(
       screen.getByText('Patrimoine après fiscalité estimée'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Elles ne constituent pas un conseil fiscal/i),
+    ).toBeInTheDocument();
     expect(screen.getAllByText('120 000,00 €').length).toBeGreaterThan(0);
     fireEvent.click(
       screen.getByRole('button', { name: 'Détail du patrimoine' }),
