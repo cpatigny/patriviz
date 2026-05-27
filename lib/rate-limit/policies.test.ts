@@ -21,6 +21,10 @@ describe('rate-limit policies', () => {
         limit: 10,
         windowMs: 600_000,
       },
+      [RATE_LIMIT_POLICY_NAMES.billingMutation]: {
+        limit: 10,
+        windowMs: 600_000,
+      },
       [RATE_LIMIT_POLICY_NAMES.cronEndpoint]: {
         limit: 20,
         windowMs: 3_600_000,
@@ -52,6 +56,10 @@ describe('rate-limit policies', () => {
       [RATE_LIMIT_POLICY_NAMES.sensitiveMutation]: {
         limit: 5,
         windowMs: 900_000,
+      },
+      [RATE_LIMIT_POLICY_NAMES.stripeWebhook]: {
+        limit: 120,
+        windowMs: 60_000,
       },
     });
   });

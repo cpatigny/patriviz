@@ -1,0 +1,151 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+const requireCurrentProfileMock = jest.fn();
+const enforceRateLimitMock = jest.fn();
+const getStripeClientMock = jest.fn();
+const findBillingSubscriptionByProfileIdMock = jest.fn();
+const upsertBillingSubscriptionMock = jest.fn();
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/rate-limit/limiter', () => ({
+  enforceRateLimit: enforceRateLimitMock,
+}));
+
+jest.mock('@/lib/billing/stripe', () => ({
+  getStripeClient: getStripeClientMock,
+}));
+
+jest.mock('@/lib/billing/billing-repository', () => ({
+  findBillingSubscriptionByProfileId: findBillingSubscriptionByProfileIdMock,
+  upsertBillingSubscription: upsertBillingSubscriptionMock,
+}));
+
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_PRICE_ID: 'price_pro',
+  }),
+}));
+
+describe('billing checkout route', () => {
+  const stripeMock = {
+    checkout: {
+      sessions: {
+        create: jest.fn(),
+      },
+    },
+    customers: {
+      create: jest.fn(),
+    },
+  };
+
+  beforeEach(() => {
+    requireCurrentProfileMock.mockReset();
+    enforceRateLimitMock.mockReset();
+    getStripeClientMock.mockReset();
+    findBillingSubscriptionByProfileIdMock.mockReset();
+    upsertBillingSubscriptionMock.mockReset();
+    stripeMock.checkout.sessions.create.mockReset();
+    stripeMock.customers.create.mockReset();
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { id: 'profile-1' },
+      userId: 'user-1',
+    } as never);
+    enforceRateLimitMock.mockResolvedValue({
+      actorHash: 'actor-hash',
+      limit: 10,
+      ok: true,
+      policyName: 'BILLING_MUTATION',
+      remaining: 9,
+      resetAt: new Date('2026-01-01T00:00:00.000Z'),
+    } as never);
+    getStripeClientMock.mockReturnValue(stripeMock);
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue(null as never);
+    stripeMock.customers.create.mockResolvedValue({ id: 'cus_123' } as never);
+    stripeMock.checkout.sessions.create.mockResolvedValue({
+      url: 'https://checkout.stripe.test/session',
+    } as never);
+  });
+
+  it('rejects arbitrary client price IDs through strict body validation', async () => {
+    const { POST } = await import('./route');
+
+    const response = await POST(
+      createRequest({
+        acceptedTerms: true,
+        plan: 'ESSENTIAL',
+        priceId: 'price_attacker',
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('creates checkout with server allowlisted price and metadata', async () => {
+    const { POST } = await import('./route');
+
+    const response = await POST(
+      createRequest({ acceptedTerms: true, plan: 'PRO' }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      url: 'https://checkout.stripe.test/session',
+    });
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        client_reference_id: 'profile-1',
+        customer: 'cus_123',
+        line_items: [{ price: 'price_pro', quantity: 1 }],
+        metadata: {
+          profileId: 'profile-1',
+          selectedPlan: 'PRO',
+          userId: 'user-1',
+        },
+        mode: 'subscription',
+      }),
+    );
+    expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        plan: 'FREE',
+        profileId: 'profile-1',
+        stripeCustomerId: 'cus_123',
+        subscriptionStatus: 'NONE',
+      }),
+    );
+  });
+
+  it('uses success_url only as UX feedback without activating local rights', async () => {
+    const { POST } = await import('./route');
+
+    await POST(createRequest({ acceptedTerms: true, plan: 'ESSENTIAL' }));
+
+    expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        plan: 'ESSENTIAL',
+        subscriptionStatus: 'ACTIVE',
+      }),
+    );
+  });
+});
+
+function createRequest(body: unknown) {
+  return new Request('https://patriviz.test/api/billing/checkout', {
+    body: JSON.stringify(body),
+    headers: {
+      'Content-Type': 'application/json',
+      host: 'patriviz.test',
+      origin: 'https://patriviz.test',
+    },
+    method: 'POST',
+  });
+}

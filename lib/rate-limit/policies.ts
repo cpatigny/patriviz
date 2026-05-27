@@ -16,6 +16,7 @@ export const RATE_LIMIT_POLICY_NAMES = {
   authCallback: 'AUTH_CALLBACK',
   authRead: 'AUTH_READ',
   authSignin: 'AUTH_SIGNIN',
+  billingMutation: 'BILLING_MUTATION',
   cronEndpoint: 'CRON_ENDPOINT',
   dataExport: 'DATA_EXPORT',
   globalRequest: 'GLOBAL_REQUEST',
@@ -24,6 +25,7 @@ export const RATE_LIMIT_POLICY_NAMES = {
   mutationDefault: 'MUTATION_DEFAULT',
   readExpensive: 'READ_EXPENSIVE',
   sensitiveMutation: 'SENSITIVE_MUTATION',
+  stripeWebhook: 'STRIPE_WEBHOOK',
 } as const;
 
 export type RateLimitPolicyName =
@@ -43,6 +45,10 @@ export const RATE_LIMIT_POLICIES = {
     windowMs: 10 * MINUTE_MS,
   },
   [RATE_LIMIT_POLICY_NAMES.authSignin]: {
+    limit: 10,
+    windowMs: 10 * MINUTE_MS,
+  },
+  [RATE_LIMIT_POLICY_NAMES.billingMutation]: {
     limit: 10,
     windowMs: 10 * MINUTE_MS,
   },
@@ -77,6 +83,10 @@ export const RATE_LIMIT_POLICIES = {
   [RATE_LIMIT_POLICY_NAMES.sensitiveMutation]: {
     limit: 5,
     windowMs: 15 * MINUTE_MS,
+  },
+  [RATE_LIMIT_POLICY_NAMES.stripeWebhook]: {
+    limit: 120,
+    windowMs: MINUTE_MS,
   },
 } as const satisfies Record<RateLimitPolicyName, RateLimitPolicy>;
 
