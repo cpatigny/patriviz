@@ -73,6 +73,8 @@ export function AccountDetailTabs({
           })}
           active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.positions}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.positions}
+          prefetch={false}
+          scroll={false}
           onClick={(event) =>
             handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.positions)
           }
@@ -87,6 +89,8 @@ export function AccountDetailTabs({
           })}
           active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.transactions}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.transactions}
+          prefetch={false}
+          scroll={false}
           onClick={(event) =>
             handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.transactions)
           }
@@ -101,6 +105,8 @@ export function AccountDetailTabs({
           })}
           active={activeTab === ACCOUNT_DETAIL_TAB_VALUES.valuations}
           data-account-detail-tab={ACCOUNT_DETAIL_TAB_VALUES.valuations}
+          prefetch={false}
+          scroll={false}
           onClick={(event) =>
             handleTabClick(event, ACCOUNT_DETAIL_TAB_VALUES.valuations)
           }
