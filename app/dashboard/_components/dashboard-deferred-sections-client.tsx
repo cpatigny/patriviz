@@ -29,7 +29,7 @@ export function DashboardDeferredSectionsClient(
   const { ref, shouldLoad } = useNearViewport<HTMLDivElement>();
 
   return (
-    <div ref={ref}>
+    <div ref={ref} className="grid gap-4 lg:gap-4">
       {shouldLoad ? (
         <Suspense fallback={<DashboardChartsLoading />}>
           <DeferredDashboardSectionsCharts {...props} />
