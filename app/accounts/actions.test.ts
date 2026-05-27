@@ -104,6 +104,7 @@ const invalidateDashboardCachesForProfileMock =
   jest.fn<() => Promise<number>>();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreatePortfolioAccountMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -116,6 +117,10 @@ jest.mock('next/cache', () => ({
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidateDashboardCachesForProfile: invalidateDashboardCachesForProfileMock,
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreatePortfolioAccount: assertCanCreatePortfolioAccountMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -161,6 +166,10 @@ describe('portfolio account actions', () => {
     countPrismaPortfolioAccountDeletionBlockingDataMock.mockReset();
     countPrismaPortfolioAccountLinkedDataMock.mockReset();
     deletePrismaPortfolioAccountMock.mockReset();
+    assertCanCreatePortfolioAccountMock.mockReset();
+    assertCanCreatePortfolioAccountMock.mockResolvedValue({
+      ok: true,
+    } as never);
     revalidatePathMock.mockReset();
     invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
@@ -356,6 +365,39 @@ describe('portfolio account actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+  });
+
+  it('blocks account creation when the current plan quota is reached', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    assertCanCreatePortfolioAccountMock.mockResolvedValue({
+      message: 'Quota atteint.',
+      ok: false,
+    } as never);
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', '2021-04-12');
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      accountId: null,
+      focusField: null,
+      message: 'Quota atteint.',
+      nameError: null,
+      openedAtError: null,
+      status: 'error',
+    });
+    expect(createPrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 
   it('returns a success state after updating a valid account', async () => {

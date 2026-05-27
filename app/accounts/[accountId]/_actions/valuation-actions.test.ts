@@ -87,6 +87,7 @@ const deletePrismaPortfolioValuationSnapshotMock =
 const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreateValuationsMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -94,6 +95,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreateValuations: assertCanCreateValuationsMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -145,6 +150,8 @@ describe('portfolio valuation actions', () => {
     upsertPrismaPortfolioValuationSnapshotsMock.mockReset();
     updatePrismaPortfolioValuationSnapshotMock.mockReset();
     deletePrismaPortfolioValuationSnapshotMock.mockReset();
+    assertCanCreateValuationsMock.mockReset();
+    assertCanCreateValuationsMock.mockResolvedValue({ ok: true } as never);
     revalidatePathMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
@@ -255,6 +262,33 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('blocks valuation creation when the current plan quota is reached', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    assertCanCreateValuationsMock.mockResolvedValue({
+      message: 'Quota de valorisations atteint.',
+      ok: false,
+    } as never);
+
+    const { createPortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+
+    await expect(
+      createPortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      message: 'Quota de valorisations atteint.',
+      status: 'error',
+      valueError: null,
+    });
+    expect(assertCanCreateValuationsMock).toHaveBeenCalledWith('profile-1', 1);
+    expect(upsertPrismaPortfolioValuationSnapshotsMock).not.toHaveBeenCalled();
   });
 
   it('rejects creating valuation snapshots before the account opening date', async () => {

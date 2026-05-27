@@ -11,6 +11,7 @@ import {
   invalidateDashboardCachesForProfile,
   invalidatePortfolioCachesForAccount,
 } from '@/lib/cache/portfolio-cache-invalidation';
+import { assertCanCreatePortfolioAccount } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
@@ -108,6 +109,20 @@ export async function createPortfolioAccountAction(
 
   if (!parsedFormData.ok) {
     return getCreatePortfolioAccountFormErrorState(parsedFormData.code);
+  }
+
+  const quota = await assertCanCreatePortfolioAccount(
+    currentProfile.profile.id,
+  );
+
+  if (!quota.ok) {
+    return actionErrorState({
+      accountId: null,
+      focusField: null,
+      nameError: null,
+      openedAtError: null,
+      message: quota.message,
+    });
   }
 
   const result = await createPortfolioAccount(createPrismaPortfolioAccount, {

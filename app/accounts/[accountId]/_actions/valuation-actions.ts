@@ -14,6 +14,7 @@ import {
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
+import { assertCanCreateValuations } from '@/lib/billing/billing-usage';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
@@ -120,6 +121,19 @@ export async function createPortfolioValuationSnapshotAction(
     !isDateOnlyOnOrAfterDate(parsedFormData.data.valuedAt, account.openedAt)
   ) {
     return getValuationBeforeAccountOpenedState();
+  }
+
+  const quota = await assertCanCreateValuations(
+    currentProfile.profile.id,
+    parsedFormData.data.entries.length,
+  );
+
+  if (!quota.ok) {
+    return actionErrorState({
+      focusField: null,
+      message: quota.message,
+      valueError: null,
+    });
   }
 
   const result = await createPortfolioValuationSnapshots(
