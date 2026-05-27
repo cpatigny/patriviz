@@ -19,6 +19,9 @@ export function SiteFooter() {
           className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
         >
           <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
+          <FooterLink href={APP_ROUTES.terms}>
+            Conditions d’utilisation
+          </FooterLink>
           <FooterLink href={APP_ROUTES.privacy}>
             Politique de confidentialité
           </FooterLink>

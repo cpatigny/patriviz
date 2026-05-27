@@ -12,6 +12,9 @@ describe('SiteFooter', () => {
       '/support',
     );
     expect(
+      screen.getByRole('link', { name: 'Conditions d’utilisation' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
     ).toHaveAttribute('href', '/confidentialite');
   });

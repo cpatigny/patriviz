@@ -26,6 +26,9 @@ describe('PrivacyPolicyPage', () => {
       screen.queryByRole('link', { name: 'Retour à l’accueil' }),
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
+    expect(
+      screen.getByText(/ne constituent pas un conseil financier/u),
+    ).toBeVisible();
     expect(screen.getByText(/support@patriviz\.com/u)).toBeVisible();
     expect(screen.getByText('Analytics et cookies')).toBeVisible();
     expect(

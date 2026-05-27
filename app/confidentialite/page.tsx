@@ -97,6 +97,7 @@ const privacySections = [
   {
     body: [
       'Patriviz est une application de suivi et de visualisation de patrimoines financiers consolidés. Les pages publiques du site sont accessibles librement. Les fonctionnalités de gestion patrimoniale nécessitent un compte utilisateur ou une autorisation d’accès.',
+      'Les informations, calculs et estimations affichés sont fournis à titre indicatif et ne constituent pas un conseil financier, fiscal, juridique ou patrimonial personnalisé.',
       'Les données sont utilisées pour fournir le service, sécuriser les accès, assurer la maintenance et diagnostiquer les incidents de production.',
       'Les bases légales principales sont l’exécution du service demandé par l’utilisateur disposant d’un compte et l’intérêt légitime de l’exploitant pour la sécurité, la prévention des abus, la maintenance et le diagnostic des incidents.',
     ],
