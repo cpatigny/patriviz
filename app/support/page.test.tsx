@@ -39,7 +39,16 @@ describe('SupportPage', () => {
       'mailto:support@patriviz.com?subject=Demande%20support%20Patriviz',
     );
     expect(screen.getByText('Confidentialité et RGPD')).toBeVisible();
+    expect(screen.getByText(/2 à 5 jours ouvrés/u)).toBeVisible();
+    expect(screen.getByText('Informations utiles à inclure')).toBeVisible();
+    expect(
+      screen.getByText(/la page concernée, l’action tentée/u),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/plutôt que d’envoyer le fichier complet/u),
+    ).toBeVisible();
     expect(screen.getByText(/N’envoyez pas de mots de passe/u)).toBeVisible();
     expect(screen.getByText(/codes de connexion/u)).toBeVisible();
+    expect(screen.getByText(/\[Sécurité\]/u)).toBeVisible();
   });
 });

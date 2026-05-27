@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Mail, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Mail, ShieldAlert } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
 import { ActionLink } from '@/components/ui/action';
@@ -26,6 +26,12 @@ const supportTopics = [
     label: 'Sécurité',
     title: 'Compte ou sécurité',
   },
+] as const;
+
+const SUPPORT_REQUEST_GUIDELINES = [
+  'Indiquez la page concernée, l’action tentée et le résultat observé.',
+  'Précisez votre navigateur, votre appareil et le moment approximatif du problème.',
+  'Pour un import CSV, décrivez le type d’import et le message affiché plutôt que d’envoyer le fichier complet.',
 ] as const;
 
 export const metadata: Metadata = {
@@ -81,9 +87,27 @@ export default async function SupportPage() {
               </div>
               <CardDescription className="mt-4" size="lg">
                 Les demandes sont traitées par e-mail. Une réponse est apportée
-                dans les meilleurs délais, généralement sous quelques jours
-                ouvrés selon la nature de la demande.
+                dans les meilleurs délais, généralement sous 2 à 5 jours ouvrés
+                selon la nature de la demande.
               </CardDescription>
+            </Card>
+
+            <Card className="px-6 py-6">
+              <CardLabel>Demande efficace</CardLabel>
+              <CardTitle className="mt-3" size="lg">
+                Informations utiles à inclure
+              </CardTitle>
+              <ul className="mt-4 grid gap-3 text-sm leading-6 text-muted-foreground">
+                {SUPPORT_REQUEST_GUIDELINES.map((guideline) => (
+                  <li key={guideline} className="flex items-start gap-3">
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                    />
+                    <span>{guideline}</span>
+                  </li>
+                ))}
+              </ul>
             </Card>
 
             <div className="grid gap-4 md:grid-cols-3">
@@ -113,6 +137,11 @@ export default async function SupportPage() {
                     contenant des montants détaillés ou données financières
                     sensibles si ce n’est pas strictement nécessaire au
                     traitement de votre demande.
+                  </CardDescription>
+                  <CardDescription className="mt-3 text-red-100/75" size="lg">
+                    Pour signaler une faille ou un comportement suspect, ajoutez
+                    [Sécurité] dans l’objet de l’e-mail afin de faciliter le
+                    tri.
                   </CardDescription>
                 </div>
               </div>
