@@ -30,6 +30,7 @@ type FindPrismaPortfolioAccountByIdForProfileMock = (
   isArchived: boolean;
   kind: 'PEA' | 'LIFE_INSURANCE' | 'BROKERAGE' | 'CRYPTO';
   name: string;
+  openedAt: Date;
   updatedAt: Date;
 } | null>;
 
@@ -215,6 +216,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -284,6 +286,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -305,6 +308,48 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('rejects creating an operation before the account opening date', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2025-11-30');
+    formData.set('amount', '500');
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'executedAt',
+      message:
+        'La date de l’opération ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+    });
+
+    expect(createPrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+  });
+
   it('returns a validation error when a linked operation omits the position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -322,6 +367,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -361,6 +407,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -402,6 +449,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -442,6 +490,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -508,6 +557,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     createPrismaPortfolioTransactionMock.mockResolvedValue({
@@ -588,6 +638,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue({
@@ -678,6 +729,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockImplementation(
@@ -790,6 +842,50 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('rejects creating an arbitrage before the account opening date', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Assurance-vie',
+      kind: 'LIFE_INSURANCE',
+      institution: 'Suravenir',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+
+    const { createPortfolioArbitrageAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'target-position');
+    formData.set('executedAt', '2025-11-30');
+    formData.set('amount', '1000');
+    formData.set('feeAmount', '5');
+
+    await expect(
+      createPortfolioArbitrageAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'executedAt',
+      message:
+        'La date de l’opération ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+    });
+
+    expect(createPrismaPortfolioArbitrageMock).not.toHaveBeenCalled();
+  });
+
   it('returns an error when the target account is not accessible', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -836,6 +932,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockResolvedValue(
@@ -879,6 +976,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -919,6 +1017,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -959,6 +1058,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
 
@@ -997,6 +1097,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
@@ -1022,6 +1123,69 @@ describe('portfolio transaction actions', () => {
     });
   });
 
+  it('rejects updating an operation before the account opening date', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
+      {
+        id: 'transaction-1',
+        portfolioPositionId: null,
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        amount: '500.00',
+        assetIsin: null,
+        assetLabel: null,
+        assetSymbol: null,
+        assetType: null,
+        currency: 'EUR',
+        description: 'Virement entrant',
+        executedAt: new Date('2025-12-06T00:00:00.000Z'),
+        feeAmount: null,
+        createdAt: new Date('2026-01-01T10:00:00.000Z'),
+        quantity: null,
+        unitPrice: null,
+        updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+      },
+    );
+
+    const { updatePortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('transactionId', 'transaction-1');
+    formData.set('kind', PORTFOLIO_TRANSACTION_KINDS.cashDeposit);
+    formData.set('executedAt', '2025-11-30');
+    formData.set('amount', '500');
+
+    await expect(
+      updatePortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: 'executedAt',
+      message:
+        'La date de l’opération ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+    });
+
+    expect(updatePrismaPortfolioTransactionMock).not.toHaveBeenCalled();
+  });
+
   it('updates a transaction that keeps its archived linked position', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -1039,6 +1203,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(
@@ -1178,6 +1343,7 @@ describe('portfolio transaction actions', () => {
       currency: 'EUR',
       isArchived: false,
       createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T10:00:00.000Z'),
     });
     findPrismaEditablePortfolioTransactionByIdForProfileAndAccountMock.mockResolvedValue(

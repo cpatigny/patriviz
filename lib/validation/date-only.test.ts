@@ -1,6 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isValidDateOnlyString, parseDateOnlyToUtcDate } from './date-only';
+import {
+  isDateOnlyOnOrAfterDate,
+  isValidDateOnlyString,
+  parseDateOnlyToUtcDate,
+} from './date-only';
 
 describe('date-only validation', () => {
   it('accepts real date-only values and parses them at UTC midnight', () => {
@@ -16,5 +20,14 @@ describe('date-only validation', () => {
     expect(isValidDateOnlyString('2025-02-29')).toBe(false);
     expect(isValidDateOnlyString('2026-13-01')).toBe(false);
     expect(parseDateOnlyToUtcDate('2026-02-31')).toBeNull();
+  });
+
+  it('compares date-only values against persisted calendar days', () => {
+    const minimumDate = new Date('2025-12-06T15:30:00.000Z');
+
+    expect(isDateOnlyOnOrAfterDate('2025-12-06', minimumDate)).toBe(true);
+    expect(isDateOnlyOnOrAfterDate('2025-12-07', minimumDate)).toBe(true);
+    expect(isDateOnlyOnOrAfterDate('2025-12-05', minimumDate)).toBe(false);
+    expect(isDateOnlyOnOrAfterDate('invalid-date', minimumDate)).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
+import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
   deletePrismaPortfolioValuationSnapshot,
@@ -34,6 +35,7 @@ import {
   parseUpdatePortfolioValuationFormData,
   UPDATE_PORTFOLIO_VALUATION_FORM_ERRORS,
 } from '@/lib/validation/portfolio-valuations';
+import { isDateOnlyOnOrAfterDate } from '@/lib/validation/date-only';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
@@ -66,6 +68,8 @@ const INVALID_BATCH_VALUES_MESSAGE =
 const POSITION_NOT_FOUND_MESSAGE =
   'Une des positions sélectionnées est introuvable';
 const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
+const VALUATION_BEFORE_ACCOUNT_OPENED_MESSAGE =
+  'La date de valorisation ne peut pas être antérieure à l’ouverture du compte';
 
 /**
  * Records one or more manual valuation snapshots for positions owned by the
@@ -99,6 +103,23 @@ export async function createPortfolioValuationSnapshotAction(
 
   if (!parsedFormData.ok) {
     return getPortfolioValuationCreateFormErrorState(parsedFormData.code);
+  }
+
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
+
+  if (!account) {
+    return getPortfolioValuationServiceErrorState(
+      CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.positionNotFound,
+    );
+  }
+
+  if (
+    !isDateOnlyOnOrAfterDate(parsedFormData.data.valuedAt, account.openedAt)
+  ) {
+    return getValuationBeforeAccountOpenedState();
   }
 
   const result = await createPortfolioValuationSnapshots(
@@ -163,6 +184,23 @@ export async function updatePortfolioValuationSnapshotAction(
 
   if (!parsedFormData.ok) {
     return getPortfolioValuationUpdateFormErrorState(parsedFormData.code);
+  }
+
+  const account = await findPrismaPortfolioAccountByIdForProfile(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
+
+  if (!account) {
+    return getPortfolioValuationServiceErrorState(
+      CREATE_PORTFOLIO_VALUATION_SNAPSHOT_ERRORS.snapshotNotFound,
+    );
+  }
+
+  if (
+    !isDateOnlyOnOrAfterDate(parsedFormData.data.valuedAt, account.openedAt)
+  ) {
+    return getValuationBeforeAccountOpenedState();
   }
 
   const result = await updatePortfolioValuationSnapshot(
@@ -274,6 +312,14 @@ function getPortfolioValuationRateLimitErrorState(
   return actionErrorState({
     focusField: null,
     message,
+    valueError: null,
+  });
+}
+
+function getValuationBeforeAccountOpenedState(): PortfolioValuationFormState {
+  return actionErrorState({
+    focusField: 'valuedAt',
+    message: VALUATION_BEFORE_ACCOUNT_OPENED_MESSAGE,
     valueError: null,
   });
 }

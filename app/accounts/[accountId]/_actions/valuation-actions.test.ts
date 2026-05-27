@@ -27,6 +27,14 @@ type FindPrismaPortfolioPositionByIdForProfileAndAccountMock = (
   symbol: string | null;
 } | null>;
 
+type FindPrismaPortfolioAccountByIdForProfileMock = (
+  profileId: string,
+  accountId: string,
+) => Promise<{
+  id: string;
+  openedAt: Date;
+} | null>;
+
 type FindPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock = (
   profileId: string,
   accountId: string,
@@ -64,6 +72,8 @@ type RevalidatePathMock = (path: string) => void;
 
 const requireCurrentProfileMock =
   jest.fn() as jest.MockedFunction<RequireCurrentProfileMock>;
+const findPrismaPortfolioAccountByIdForProfileMock =
+  jest.fn() as jest.MockedFunction<FindPrismaPortfolioAccountByIdForProfileMock>;
 const findPrismaPortfolioPositionByIdForProfileAndAccountMock =
   jest.fn() as jest.MockedFunction<FindPrismaPortfolioPositionByIdForProfileAndAccountMock>;
 const findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock =
@@ -84,6 +94,11 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
+  findPrismaPortfolioAccountByIdForProfile:
+    findPrismaPortfolioAccountByIdForProfileMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-position-repository', () => ({
@@ -120,6 +135,11 @@ describe('portfolio valuation actions', () => {
 
   beforeEach(() => {
     requireCurrentProfileMock.mockReset();
+    findPrismaPortfolioAccountByIdForProfileMock.mockReset();
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+    });
     findPrismaPortfolioPositionByIdForProfileAndAccountMock.mockReset();
     findPrismaPortfolioValuationSnapshotByIdForProfileAndAccountMock.mockReset();
     upsertPrismaPortfolioValuationSnapshotsMock.mockReset();
@@ -237,6 +257,31 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
   });
 
+  it('rejects creating valuation snapshots before the account opening date', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+    formData.set('valuedAt', '2025-11-30');
+
+    await expect(
+      createPortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'valuedAt',
+      message:
+        'La date de valorisation ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+      valueError: null,
+    });
+
+    expect(upsertPrismaPortfolioValuationSnapshotsMock).not.toHaveBeenCalled();
+  });
+
   it('blocks creating valuation snapshots for an archived account', async () => {
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
@@ -323,6 +368,32 @@ describe('portfolio valuation actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('rejects updating a valuation snapshot before the account opening date', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+
+    const { updatePortfolioValuationSnapshotAction } =
+      await import('./valuation-actions');
+    const formData = createValuationFormData();
+    formData.set('snapshotId', 'snapshot-1');
+    formData.set('valuedAt', '2025-11-30');
+
+    await expect(
+      updatePortfolioValuationSnapshotAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'valuedAt',
+      message:
+        'La date de valorisation ne peut pas être antérieure à l’ouverture du compte',
+      status: 'error',
+      valueError: null,
+    });
+
+    expect(updatePrismaPortfolioValuationSnapshotMock).not.toHaveBeenCalled();
   });
 
   it('returns merged valuation ids when an update replaces another same-day snapshot', async () => {

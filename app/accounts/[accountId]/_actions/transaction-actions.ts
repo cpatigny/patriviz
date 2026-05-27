@@ -42,6 +42,7 @@ import {
   parseCreatePortfolioArbitrageFormData,
   parseCreatePortfolioTransactionFormData,
 } from '@/lib/validation/portfolio-transactions';
+import { isDateOnlyOnOrAfterDate } from '@/lib/validation/date-only';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import type {
@@ -87,6 +88,8 @@ const DUPLICATE_POSITION_OPENING_MESSAGE =
   'Cette position possède déjà un solde initial';
 const POSITION_OPENING_AFTER_HISTORY_MESSAGE =
   'Le solde initial doit être daté avant les autres opérations de cette position';
+const TRANSACTION_BEFORE_ACCOUNT_OPENED_MESSAGE =
+  'La date de l’opération ne peut pas être antérieure à l’ouverture du compte';
 
 type SubmitPortfolioTransactionOptions = {
   mode: 'create' | 'update';
@@ -187,6 +190,12 @@ export async function createPortfolioArbitrageAction(
     return getPortfolioTransactionServiceErrorState(
       CREATE_PORTFOLIO_TRANSACTION_ERRORS.accountNotFound,
     );
+  }
+
+  if (
+    !isDateOnlyOnOrAfterDate(parsedFormData.data.executedAt, account.openedAt)
+  ) {
+    return getTransactionBeforeAccountOpenedState();
   }
 
   const result = await createPortfolioArbitrage(
@@ -334,6 +343,15 @@ async function submitPortfolioTransaction(
 
   if (!parsedFormData.ok) {
     return getPortfolioTransactionFormErrorState(parsedFormData.code);
+  }
+
+  if (
+    !isDateOnlyOnOrAfterDate(
+      parsedFormData.data.executedAt,
+      actionContext.account.openedAt,
+    )
+  ) {
+    return getTransactionBeforeAccountOpenedState();
   }
 
   const transactionInput = buildTransactionServiceInput(
@@ -898,5 +916,13 @@ function getPortfolioTransactionRateLimitErrorState(
     amountError: null,
     focusField: null,
     message,
+  });
+}
+
+function getTransactionBeforeAccountOpenedState(): PortfolioTransactionFormState {
+  return actionErrorState({
+    amountError: null,
+    focusField: 'executedAt',
+    message: TRANSACTION_BEFORE_ACCOUNT_OPENED_MESSAGE,
   });
 }
