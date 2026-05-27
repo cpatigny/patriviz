@@ -50,6 +50,22 @@ const serverEnvSchema = z.object({
     emptyStringToUndefined,
     z.url().optional(),
   ),
+  STRIPE_ESSENTIAL_PRICE_ID: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
+  STRIPE_PRO_PRICE_ID: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
+  STRIPE_SECRET_KEY: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
+  STRIPE_WEBHOOK_SECRET: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

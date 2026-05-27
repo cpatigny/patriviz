@@ -93,6 +93,40 @@ to `OWNER`; after an owner exists, the same bootstrap email is promoted only to
 Administrators can review user access from `/admin/accounts`. That screen is
 restricted to persisted admin or owner users.
 
+### Stripe Billing
+
+Paid subscriptions use Stripe Checkout for first purchase and Stripe Customer
+Portal for upgrades, downgrades, cancellations, and payment-method updates.
+Configure these server-side values before enabling paid plans:
+
+```bash
+STRIPE_SECRET_KEY=...
+STRIPE_WEBHOOK_SECRET=...
+STRIPE_ESSENTIAL_PRICE_ID=...
+STRIPE_PRO_PRICE_ID=...
+```
+
+The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout only accepts a
+plan enum from the browser; Stripe Price IDs are mapped on the server from the
+allowlist above. The Checkout `success_url` is feedback only and never grants
+paid access. Local rights are synchronized only from Stripe webhooks.
+
+Configure Stripe Customer Portal in the Stripe dashboard so subscription
+updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
+`STRIPE_PRO_PRICE_ID`. Point the webhook endpoint to
+`/api/billing/webhook` and send these events:
+
+- `checkout.session.completed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `invoice.payment_succeeded`
+- `invoice.payment_failed`
+
+V1 quotas are enforced per profile: Free has 1 portfolio account and 10 total
+valuations, Essentiel has 5 portfolio accounts and 300 total valuations, and
+Pro is unlimited. The personal data export remains available for every plan.
+
 ### Run the app
 
 ```bash

@@ -1,0 +1,112 @@
+/**
+ * @fileoverview Billing plan, Stripe price allowlist, and public quota policy.
+ */
+
+import type { ServerEnv } from '@/lib/config/server-env';
+
+export const BILLING_PLANS = {
+  free: 'FREE',
+  essential: 'ESSENTIAL',
+  pro: 'PRO',
+} as const;
+
+export type BillingPlan = (typeof BILLING_PLANS)[keyof typeof BILLING_PLANS];
+
+export type PaidBillingPlan = Exclude<BillingPlan, 'FREE'>;
+
+export const PAID_BILLING_PLANS = [
+  BILLING_PLANS.essential,
+  BILLING_PLANS.pro,
+] as const satisfies readonly PaidBillingPlan[];
+
+export const BILLING_PLAN_LABELS = {
+  [BILLING_PLANS.free]: 'Gratuit',
+  [BILLING_PLANS.essential]: 'Essentiel',
+  [BILLING_PLANS.pro]: 'Pro',
+} as const satisfies Record<BillingPlan, string>;
+
+export const BILLING_PLAN_MONTHLY_PRICES = {
+  [BILLING_PLANS.free]: 0,
+  [BILLING_PLANS.essential]: 5,
+  [BILLING_PLANS.pro]: 8,
+} as const satisfies Record<BillingPlan, number>;
+
+export type BillingPlanQuota = {
+  portfolioAccountLimit: number | null;
+  valuationLimit: number | null;
+};
+
+export const BILLING_PLAN_QUOTAS = {
+  [BILLING_PLANS.free]: {
+    portfolioAccountLimit: 1,
+    valuationLimit: 10,
+  },
+  [BILLING_PLANS.essential]: {
+    portfolioAccountLimit: 5,
+    valuationLimit: 300,
+  },
+  [BILLING_PLANS.pro]: {
+    portfolioAccountLimit: null,
+    valuationLimit: null,
+  },
+} as const satisfies Record<BillingPlan, BillingPlanQuota>;
+
+/**
+ * Returns the Stripe Price ID configured for a paid Patriviz plan.
+ *
+ * @param plan Paid billing plan selected by the user.
+ * @param env Validated server environment.
+ * @returns Stripe Price ID from the server-side allowlist.
+ * @throws Error when the requested plan is not configured.
+ */
+export function getStripePriceIdForPlan(
+  plan: PaidBillingPlan,
+  env: Pick<ServerEnv, 'STRIPE_ESSENTIAL_PRICE_ID' | 'STRIPE_PRO_PRICE_ID'>,
+) {
+  const priceId =
+    plan === BILLING_PLANS.essential
+      ? env.STRIPE_ESSENTIAL_PRICE_ID
+      : env.STRIPE_PRO_PRICE_ID;
+
+  if (!priceId) {
+    throw new Error(`Stripe price is not configured for plan ${plan}.`);
+  }
+
+  return priceId;
+}
+
+/**
+ * Resolves one Stripe Price ID back to a Patriviz paid plan.
+ *
+ * @param priceId Stripe Price ID received from Stripe.
+ * @param env Validated server environment.
+ * @returns Matching paid plan, or `null` when the Price ID is not allowed.
+ */
+export function getPlanForStripePriceId(
+  priceId: string | null | undefined,
+  env: Pick<ServerEnv, 'STRIPE_ESSENTIAL_PRICE_ID' | 'STRIPE_PRO_PRICE_ID'>,
+): PaidBillingPlan | null {
+  if (!priceId) {
+    return null;
+  }
+
+  if (priceId === env.STRIPE_ESSENTIAL_PRICE_ID) {
+    return BILLING_PLANS.essential;
+  }
+
+  if (priceId === env.STRIPE_PRO_PRICE_ID) {
+    return BILLING_PLANS.pro;
+  }
+
+  return null;
+}
+
+/**
+ * Checks whether a string is a selectable paid plan enum accepted from clients.
+ *
+ * @param value Unknown client-provided value.
+ * @returns True when the value can be used as a paid plan selector.
+ */
+export function isPaidBillingPlan(value: unknown): value is PaidBillingPlan {
+  return value === BILLING_PLANS.essential || value === BILLING_PLANS.pro;
+}

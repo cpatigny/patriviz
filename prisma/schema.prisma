@@ -189,6 +189,24 @@ enum PortfolioImportRowStatus {
   IGNORED
 }
 
+enum BillingPlan {
+  FREE
+  ESSENTIAL
+  PRO
+}
+
+enum BillingSubscriptionStatus {
+  NONE
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+  UNPAID
+  CANCELED
+  PAUSED
+}
+
 model Profile {
   id                                String                           @id @default(cuid())
   displayName                       String?
@@ -204,8 +222,40 @@ model Profile {
   portfolioAccounts                 PortfolioAccount[]
   portfolioImports                  PortfolioImportBatch[]
   portfolioTaxImports               PortfolioTaxImportBatch[]
+  billingSubscription               BillingSubscription?
 
   @@index([deletedAt])
+}
+
+model BillingSubscription {
+  id                   String                    @id @default(cuid())
+  profileId            String                    @unique
+  plan                 BillingPlan               @default(FREE)
+  subscriptionStatus   BillingSubscriptionStatus @default(NONE)
+  stripeCustomerId     String?                   @unique
+  stripeSubscriptionId String?                   @unique
+  priceId              String?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean                   @default(false)
+  lastStripeSyncAt     DateTime?
+  createdAt            DateTime                  @default(now())
+  updatedAt            DateTime                  @updatedAt
+  profile              Profile                   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([plan])
+  @@index([subscriptionStatus])
+  @@index([priceId])
+}
+
+model StripeWebhookEvent {
+  id            String   @id @default(cuid())
+  stripeEventId String   @unique
+  type          String
+  processedAt   DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([type])
+  @@index([processedAt])
 }
 
 model ProfileCapitalLossCarryforward {
