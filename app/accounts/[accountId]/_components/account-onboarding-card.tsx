@@ -8,6 +8,7 @@ import { BarChart3, LineChart } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
@@ -19,6 +20,7 @@ import type {
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
 import { AddPortfolioPositionDialog } from './add-portfolio-position-dialog';
 import { AddPortfolioValuationDialog } from './add-portfolio-valuation-dialog';
+import { PortfolioImportDialog } from './portfolio-import-dialog';
 
 type AccountOnboardingCardProps = {
   accountId: string;
@@ -84,20 +86,34 @@ export function AccountOnboardingCard({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           {hasPositions ? (
-            <AddPortfolioValuationDialog
-              accountId={accountId}
-              accountKind={accountKind}
-              onValuationsCreated={onValuationsCreated}
-              positions={positions}
-              title={nextStep.actionTitle}
-              triggerLabel={nextStep.actionLabel}
-            />
+            <>
+              <AddPortfolioValuationDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                onValuationsCreated={onValuationsCreated}
+                positions={positions}
+                title={nextStep.actionTitle}
+                triggerLabel={nextStep.actionLabel}
+              />
+              <PortfolioImportDialog
+                accountId={accountId}
+                kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
+                triggerLabel="Importer des valorisations"
+              />
+            </>
           ) : singleBalance ? null : (
-            <AddPortfolioPositionDialog
-              accountId={accountId}
-              accountKind={accountKind}
-              onPositionCreated={onPositionCreated}
-            />
+            <>
+              <AddPortfolioPositionDialog
+                accountId={accountId}
+                accountKind={accountKind}
+                onPositionCreated={onPositionCreated}
+              />
+              <PortfolioImportDialog
+                accountId={accountId}
+                kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
+                triggerLabel="Importer des positions"
+              />
+            </>
           )}
         </div>
       </div>

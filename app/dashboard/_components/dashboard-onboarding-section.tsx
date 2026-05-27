@@ -2,7 +2,12 @@
  * @fileoverview First-login dashboard onboarding for empty portfolios.
  */
 
-import { CheckCircle2, Circle } from 'lucide-react';
+import {
+  CheckCircle2,
+  Circle,
+  FileSpreadsheet,
+  PencilLine,
+} from 'lucide-react';
 
 import { AddPortfolioAccountDialog } from '@/app/accounts/add-portfolio-account-dialog';
 import { ActionArrowLink } from '@/components/ui/action';
@@ -30,6 +35,21 @@ const ONBOARDING_STEPS = [
     description:
       'Complétez les hypothèses fiscales pour fiabiliser les estimations nettes.',
     title: 'Affiner la fiscalité',
+  },
+] as const;
+
+const STARTER_PATHS = [
+  {
+    description:
+      'Créez un compte puis ajoutez les lignes et valorisations depuis les formulaires guidés.',
+    Icon: PencilLine,
+    title: 'Saisie manuelle',
+  },
+  {
+    description:
+      'Créez le compte, puis utilisez les modèles CSV Patriviz pour importer positions, opérations ou valorisations.',
+    Icon: FileSpreadsheet,
+    title: 'Import CSV',
   },
 ] as const;
 
@@ -69,6 +89,22 @@ export function DashboardOnboardingSection() {
             </ActionArrowLink>
           </div>
         </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {STARTER_PATHS.map(({ description, Icon, title }) => (
+          <Card key={title} className="px-5 py-5">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-app-accent/30 bg-app-accent-muted text-accent">
+                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+              </span>
+              <div className="space-y-1.5">
+                <CardTitle size="lg">{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+              </div>
+            </div>
+          </Card>
+        ))}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -118,6 +154,10 @@ export function DashboardSetupChecklistSection({
           <CardDescription>
             Le tableau de bord devient utile dès qu’un compte possède au moins
             une ligne suivie et une première valeur.
+          </CardDescription>
+          <CardDescription>
+            Une seule valorisation actuelle suffit pour commencer ; l’historique
+            peut être complété plus tard.
           </CardDescription>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:justify-end">

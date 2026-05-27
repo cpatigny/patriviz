@@ -14,6 +14,12 @@ jest.mock('./add-portfolio-valuation-dialog', () => ({
   ),
 }));
 
+jest.mock('./portfolio-import-dialog', () => ({
+  PortfolioImportDialog: ({ triggerLabel }: { triggerLabel: string }) => (
+    <button>{triggerLabel}</button>
+  ),
+}));
+
 describe('AccountOnboardingCard', () => {
   it('guides a new investment account toward its first position', async () => {
     const { AccountOnboardingCard } = await import('./account-onboarding-card');
@@ -31,6 +37,9 @@ describe('AccountOnboardingCard', () => {
     expect(screen.getByText('Ajouter la première ligne')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Ajouter une position' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer des positions' }),
     ).toBeVisible();
   });
 
@@ -50,6 +59,14 @@ describe('AccountOnboardingCard', () => {
     expect(screen.getByText('Valoriser le compte')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Ajouter une valorisation' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Importer des valorisations' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        /Cette valeur devient le point de départ du suivi\. Vous pourrez ensuite compléter l’historique quand vous le souhaitez\./u,
+      ),
     ).toBeVisible();
   });
 
