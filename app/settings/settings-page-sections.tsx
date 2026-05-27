@@ -4,6 +4,7 @@
 
 import {
   AlertTriangle,
+  CreditCard,
   Download,
   Mail,
   ShieldCheck,
@@ -234,6 +235,33 @@ export function SettingsDataExportSection() {
           iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
         >
           Télécharger mes données
+        </ActionLink>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Renders the billing settings entry point.
+ *
+ * @returns Billing settings card.
+ */
+export function SettingsBillingSection() {
+  return (
+    <Card className="px-6 py-6">
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <CardLabel>Facturation</CardLabel>
+          <CardTitle size="lg">Abonnement Patriviz</CardTitle>
+          <CardDescription>
+            Consultez votre plan, vos limites et les actions de paiement Stripe.
+          </CardDescription>
+        </div>
+        <ActionLink
+          href={APP_ROUTES.settingsBilling}
+          iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
+        >
+          Gérer la facturation
         </ActionLink>
       </div>
     </Card>

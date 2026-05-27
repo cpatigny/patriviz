@@ -16,6 +16,7 @@ import { normalizeSensitiveActionReturnValue } from '@/lib/constants/sensitive-a
 
 import {
   SettingsAdminSection,
+  SettingsBillingSection,
   SettingsDataExportSection,
   SettingsDisplayNameSection,
   SettingsIdentitySection,
@@ -109,6 +110,8 @@ export default async function SettingsPage({
           <SettingsTaxSection profile={currentProfile.profile} />
 
           {isAdminRole(user.role) ? <SettingsAdminSection /> : null}
+
+          <SettingsBillingSection />
 
           <SettingsDataExportSection />
 
