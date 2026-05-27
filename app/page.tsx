@@ -5,6 +5,7 @@ import {
   CircleCheck,
   LockKeyhole,
   ShieldCheck,
+  Sparkles,
   WalletCards,
 } from 'lucide-react';
 
@@ -83,6 +84,45 @@ const offerHighlights = [
   'Une offre payante seulement pour les usages avancés',
 ] as const;
 
+const pricingPlans = [
+  {
+    ctaLabel: 'Commencer gratuitement',
+    description: 'Pour tester le suivi manuel avec un premier portefeuille.',
+    features: [
+      '1 compte portefeuille',
+      '10 valorisations',
+      'Export de données personnelles',
+    ],
+    highlighted: false,
+    name: 'Gratuit',
+    price: '0 €',
+  },
+  {
+    ctaLabel: 'Choisir Essentiel',
+    description: 'Pour un investisseur personnel avec plusieurs enveloppes.',
+    features: [
+      '5 comptes portefeuille',
+      '300 valorisations',
+      'Gestion via Stripe',
+    ],
+    highlighted: true,
+    name: 'Essentiel',
+    price: '5 €',
+  },
+  {
+    ctaLabel: 'Choisir Pro',
+    description: 'Pour les patrimoines plus étendus ou les historiques denses.',
+    features: [
+      'Comptes illimités',
+      'Valorisations illimitées',
+      'Gestion via Stripe',
+    ],
+    highlighted: false,
+    name: 'Pro',
+    price: '8 €',
+  },
+] as const;
+
 const useCaseLinks = [
   {
     description:
@@ -126,6 +166,7 @@ export default async function HomePage() {
         <ProductPillarsSection />
         <UseCasesSection />
         <WorkflowSection />
+        <PricingSection />
         <OfferSection />
       </main>
     </>
@@ -484,6 +525,85 @@ function WorkflowSection() {
               </span>
               <p className="pt-1 text-base leading-7 text-zinc-200">{step}</p>
             </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PricingSection() {
+  return (
+    <section id="tarifs" className="scroll-mt-16 border-b border-border">
+      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
+        <div className="max-w-2xl">
+          <CardLabel>Tarifs</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Une offre gratuite pour essayer, puis deux plans lisibles.
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+            Les limites sont appliquées par profil. Le plan gratuit reste
+            utilisable pour découvrir Patriviz, sans carte bancaire.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          {pricingPlans.map((plan) => (
+            <article
+              key={plan.name}
+              className={`rounded-[1.5rem] border bg-card px-6 py-6 text-card-foreground ${
+                plan.highlighted
+                  ? 'border-app-divider-accent-strong shadow-lg shadow-emerald-950/10 dark:shadow-black/30'
+                  : 'border-border'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <CardLabel>{plan.name}</CardLabel>
+                  <p className="mt-4 flex items-baseline gap-2">
+                    <span className="text-4xl font-semibold tracking-tight text-foreground">
+                      {plan.price}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      / mois
+                    </span>
+                  </p>
+                </div>
+                {plan.highlighted ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
+                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+                    Recommandé
+                  </span>
+                ) : null}
+              </div>
+
+              <p className="mt-4 min-h-[3.5rem] text-sm leading-6 text-muted-foreground">
+                {plan.description}
+              </p>
+
+              <ul className="mt-5 space-y-3">
+                {plan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-3 text-sm">
+                    <CircleCheck
+                      aria-hidden="true"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                    />
+                    <span className="text-foreground">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={APP_ROUTES.login}
+                className={`mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
+                  plan.highlighted
+                    ? 'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]'
+                    : 'border-border bg-background text-foreground hover:border-app-border-hover hover:bg-muted focus-visible:ring-ring/30'
+                }`}
+              >
+                {plan.ctaLabel}
+              </Link>
+            </article>
           ))}
         </div>
       </div>

@@ -15,6 +15,10 @@ const landingNavigationLinks: readonly PublicHeaderLink[] = [
     href: `${APP_ROUTES.home}#usages`,
     label: 'Usages',
   },
+  {
+    href: `${APP_ROUTES.home}#tarifs`,
+    label: 'Tarifs',
+  },
 ] as const;
 
 const sharedPublicNavigationLinks: readonly PublicHeaderLink[] = [

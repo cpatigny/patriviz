@@ -31,6 +31,7 @@ jest.mock('@/components/app/public-header-server', () => ({
           <>
             <Link href="/#fonctionnalites">Fonctionnalités</Link>
             <Link href="/#usages">Usages</Link>
+            <Link href="/#tarifs">Tarifs</Link>
           </>
         ) : null}
         <Link href="/login">Connexion</Link>
@@ -60,6 +61,12 @@ describe('HomePage', () => {
       ),
     ).toBeVisible();
     expect(screen.getAllByText('Offre').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Tarifs').length).toBeGreaterThan(0);
+    expect(screen.getByText('Essentiel')).toBeVisible();
+    expect(screen.getByText('5 €')).toBeVisible();
+    expect(screen.getByText('8 €')).toBeVisible();
+    expect(screen.getByText('10 valorisations')).toBeVisible();
+    expect(screen.getByText('300 valorisations')).toBeVisible();
     expect(
       screen.getByText(
         /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,
@@ -75,6 +82,10 @@ describe('HomePage', () => {
     expect(screen.getByRole('link', { name: 'Usages' })).toHaveAttribute(
       'href',
       '/#usages',
+    );
+    expect(screen.getByRole('link', { name: 'Tarifs' })).toHaveAttribute(
+      'href',
+      '/#tarifs',
     );
     expect(
       screen
