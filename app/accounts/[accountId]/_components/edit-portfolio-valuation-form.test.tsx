@@ -67,4 +67,28 @@ describe('EditPortfolioValuationForm', () => {
 
     expect(getDuplicateElementIds(container)).toEqual([]);
   });
+
+  it('shows an inline error when the edited valuation date is before account opening', () => {
+    render(
+      <EditPortfolioValuationForm
+        action={noopAction}
+        initialValues={{
+          accountId: 'account-1',
+          accountKind: 'PEA',
+          accountOpenedAt: '2026-06-01',
+          positionAssetType: 'ETF',
+          snapshotId: 'snapshot-1',
+          value: '2500.00',
+          valuedAt: '2026-05-15',
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'La date ne peut pas être antérieure à l’ouverture du compte.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+  });
 });

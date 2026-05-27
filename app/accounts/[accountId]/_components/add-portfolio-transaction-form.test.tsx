@@ -75,6 +75,29 @@ describe('AddPortfolioTransactionForm', () => {
     expect(dateTrigger).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('shows an inline error when the operation date is before account opening', () => {
+    render(
+      <AddPortfolioTransactionForm
+        action={noopAction}
+        accountKind="PEA"
+        accountOpenedAt="2026-05-01"
+        initialValues={initialValues}
+        positions={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'La date ne peut pas être antérieure à l’ouverture du compte.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Date de/i })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+  });
+
   it('shows the selected position summary for an achat', () => {
     render(
       <AddPortfolioTransactionForm

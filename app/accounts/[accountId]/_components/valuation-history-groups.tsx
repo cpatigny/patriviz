@@ -48,6 +48,7 @@ type ValuationHistoryGroup = ReturnType<typeof getValuationGroups>[number];
 type ValuationHistoryGroupsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   activePositionIds: Set<string>;
   currency: string;
   displayHasActiveFilters: boolean;
@@ -83,6 +84,7 @@ export function ValuationHistoryGroups(props: ValuationHistoryGroupsProps) {
 function ValuationHistoryDesktopGroups({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   currency,
   displayHasActiveFilters,
@@ -118,6 +120,7 @@ function ValuationHistoryDesktopGroups({
               <ValuationCoverageNotice
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 dateKey={group.dateKey}
                 missingPositions={group.missingPositions}
                 onValuationsCreated={onValuationsCreated}
@@ -188,6 +191,7 @@ function ValuationHistoryDesktopGroups({
                           <PortfolioValuationRowActions
                             accountId={accountId}
                             accountKind={accountKind}
+                            accountOpenedAt={accountOpenedAt}
                             onValuationDeleted={onValuationDeleted}
                             onValuationUpdated={onValuationUpdated}
                             snapshot={snapshot}
@@ -209,6 +213,7 @@ function ValuationHistoryDesktopGroups({
 function ValuationHistoryMobileGroups({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   currency,
   displayHasActiveFilters,
@@ -244,6 +249,7 @@ function ValuationHistoryMobileGroups({
               <ValuationCoverageNotice
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 dateKey={group.dateKey}
                 missingPositions={group.missingPositions}
                 onValuationsCreated={onValuationsCreated}
@@ -290,6 +296,7 @@ function ValuationHistoryMobileGroups({
                         <PortfolioValuationRowActions
                           accountId={accountId}
                           accountKind={accountKind}
+                          accountOpenedAt={accountOpenedAt}
                           layout="inline"
                           onValuationDeleted={onValuationDeleted}
                           onValuationUpdated={onValuationUpdated}
@@ -334,12 +341,14 @@ function ArchivedPositionStatus({ label }: { label: string }) {
 function ValuationCoverageNotice({
   accountId,
   accountKind,
+  accountOpenedAt,
   dateKey,
   missingPositions,
   onValuationsCreated,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   dateKey: string;
   missingPositions: PortfolioPositionHoldingSummary[];
   onValuationsCreated?:
@@ -362,6 +371,7 @@ function ValuationCoverageNotice({
         <AddPortfolioValuationDialog
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           description={`Renseignez les ${formatSubjectCount(subjectCopy.singular, 2)} manquants pour compléter cette date de valorisation. Les valeurs déjà enregistrées sur cette date ne sont pas modifiées.`}
           initialValuedAt={dateKey}
           onValuationsCreated={onValuationsCreated}

@@ -105,6 +105,7 @@ const EMPTY_POSITION_METRICS = new Map<
 type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -131,6 +132,7 @@ type PositionsSectionProps = {
 export function PositionsSection({
   accountId,
   accountKind,
+  accountOpenedAt,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -176,6 +178,7 @@ export function PositionsSection({
               <PositionList
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 currency={currency}
                 emptyDescription={
                   singleBalance
@@ -206,6 +209,7 @@ export function PositionsSection({
           <PositionList
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             archived
             currency={currency}
             emptyDescription={copy.emptyArchivedDescription}
@@ -229,6 +233,7 @@ export function PositionsSection({
 function PositionList({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived = false,
   currency,
   emptyDescription,
@@ -248,6 +253,7 @@ function PositionList({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived?: boolean;
   currency: string;
   emptyDescription: string;
@@ -329,6 +335,7 @@ function PositionList({
           <PositionGroupEntries
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
             latestPositionValuations={latestPositionValuations}
@@ -379,6 +386,7 @@ function PositionImportAndCreateActions({
 function PositionGroupEntries({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   latestPositionValuations,
@@ -395,6 +403,7 @@ function PositionGroupEntries({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   latestPositionValuations: ReadonlyMap<
@@ -432,6 +441,7 @@ function PositionGroupEntries({
       <PositionMobileEntries
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
         latestPositionValuations={latestPositionValuations}
@@ -449,6 +459,7 @@ function PositionGroupEntries({
       <PositionDesktopEntries
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
         expandedPositionIds={expandedDesktopPositionIds}
@@ -472,6 +483,7 @@ function PositionGroupEntries({
 function PositionMobileEntries({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   latestPositionValuations,
@@ -487,6 +499,7 @@ function PositionMobileEntries({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   latestPositionValuations: ReadonlyMap<
@@ -515,6 +528,7 @@ function PositionMobileEntries({
             key={position.id}
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             archived={archived}
             currency={currency}
             latestValuation={latestPositionValuations.get(position.id) ?? null}
@@ -537,6 +551,7 @@ function PositionMobileEntries({
 function PositionDesktopEntries({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   expandedPositionIds,
@@ -555,6 +570,7 @@ function PositionDesktopEntries({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   expandedPositionIds: readonly string[];
@@ -593,6 +609,7 @@ function PositionDesktopEntries({
               key={position.id}
               accountId={accountId}
               accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
               archived={archived}
               currency={currency}
               expanded={expandedPositionIds.includes(position.id)}
@@ -675,6 +692,7 @@ function PositionDesktopTableHeader({
 function PositionDesktopRow({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   expanded,
@@ -692,6 +710,7 @@ function PositionDesktopRow({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   expanded: boolean;
@@ -787,6 +806,7 @@ function PositionDesktopRow({
                   <PortfolioPositionRowActions
                     accountId={accountId}
                     accountKind={accountKind}
+                    accountOpenedAt={accountOpenedAt}
                     onPositionDeleted={onPositionDeleted}
                     onPositionUpdated={onPositionUpdated}
                     onTransactionCreated={onTransactionCreated}
@@ -1318,6 +1338,7 @@ function formatPositionCount(
 function PositionMobileAccordionItem({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   latestValuation,
@@ -1333,6 +1354,7 @@ function PositionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   latestValuation: PortfolioPositionLatestValuationSummary | null;
@@ -1359,6 +1381,7 @@ function PositionMobileAccordionItem({
         <PositionMobileHeader
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           archived={archived}
           currency={currency}
           onPositionDeleted={onPositionDeleted}
@@ -1391,6 +1414,7 @@ function PositionMobileAccordionItem({
       <PositionMobileDetails
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         archived={archived}
         currency={currency}
         onPositionDeleted={onPositionDeleted}
@@ -1408,6 +1432,7 @@ function PositionMobileAccordionItem({
 type PositionMobileActionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archived: boolean;
   currency: string;
   onPositionDeleted?: ((positionId: string) => void) | undefined;
@@ -1426,6 +1451,7 @@ type PositionMobileActionProps = {
 function PositionMobileHeader({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   onPositionDeleted,
@@ -1472,6 +1498,7 @@ function PositionMobileHeader({
               <PortfolioPositionRowActions
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 onPositionDeleted={onPositionDeleted}
                 onPositionUpdated={onPositionUpdated}
                 onTransactionCreated={onTransactionCreated}
@@ -1491,6 +1518,7 @@ function PositionMobileHeader({
 function PositionMobileDetails({
   accountId,
   accountKind,
+  accountOpenedAt,
   archived,
   currency,
   onPositionDeleted,
@@ -1540,6 +1568,7 @@ function PositionMobileDetails({
               <PortfolioPositionRowActions
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 layout="inline"
                 onPositionDeleted={onPositionDeleted}
                 onPositionUpdated={onPositionUpdated}

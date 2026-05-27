@@ -26,6 +26,7 @@ import { createPortfolioValuationSnapshotAction } from '../_actions/valuation-ac
 export type AddPortfolioValuationDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   description?: string | undefined;
   initialValuedAt?: string | undefined;
   onValuationsCreated?:
@@ -42,6 +43,7 @@ export type AddPortfolioValuationDialogProps = {
 export function AddPortfolioValuationDialog({
   accountId,
   accountKind,
+  accountOpenedAt,
   description,
   initialValuedAt,
   onValuationsCreated,
@@ -103,6 +105,7 @@ export function AddPortfolioValuationDialog({
           <AddPortfolioValuationForm
             action={createPortfolioValuationSnapshotAction}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             initialValues={{
               accountId,
               valuedAt: initialValuedAt ?? getTodayDateInputValue(),

@@ -220,6 +220,7 @@ export function PortfolioTransactionPrimaryFields({
   amountInputRef,
   amountInvalid,
   buttonRef,
+  dateError,
   disabled,
   executedAt,
   kind,
@@ -240,6 +241,7 @@ export function PortfolioTransactionPrimaryFields({
   amountInputRef: RefObject<HTMLInputElement | null>;
   amountInvalid: boolean;
   buttonRef: RefObject<HTMLButtonElement | null>;
+  dateError?: string | null | undefined;
   disabled: boolean;
   executedAt: string;
   kind: PortfolioTransactionKind;
@@ -262,6 +264,7 @@ export function PortfolioTransactionPrimaryFields({
       <PortfolioTransactionDateField
         alertId={alertId}
         buttonRef={buttonRef}
+        dateError={dateError}
         disabled={disabled}
         executedAt={executedAt}
         onChange={onExecutedAtChange}
@@ -521,6 +524,7 @@ export function focusPortfolioTransactionField(
 type PortfolioTransactionDateFieldProps = {
   alertId: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
+  dateError?: string | null | undefined;
   disabled: boolean;
   executedAt: string;
   onChange: (nextValue: string) => void;
@@ -530,6 +534,7 @@ type PortfolioTransactionDateFieldProps = {
 function PortfolioTransactionDateField({
   alertId,
   buttonRef,
+  dateError,
   disabled,
   executedAt,
   onChange,
@@ -541,6 +546,7 @@ function PortfolioTransactionDateField({
       buttonRef={buttonRef}
       describedBy={showAlertDescription ? alertId : undefined}
       disabled={disabled}
+      error={dateError ?? undefined}
       hiddenInputName="executedAt"
       label="Date de l’opération"
       value={executedAt}

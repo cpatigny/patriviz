@@ -25,6 +25,7 @@ import { useEditDeleteRowActionDisclosures } from '../_hooks/use-row-action-disc
 type PortfolioValuationRowActionsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   layout?: 'inline' | 'menu';
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
   onValuationUpdated?:
@@ -42,6 +43,7 @@ type PortfolioValuationRowActionsProps = {
 export function PortfolioValuationRowActions({
   accountId,
   accountKind,
+  accountOpenedAt,
   layout = 'menu',
   onValuationDeleted,
   onValuationUpdated,
@@ -91,6 +93,7 @@ export function PortfolioValuationRowActions({
       <EditPortfolioValuationDialog
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         hideTrigger
         onOpenChange={setEditOpen}
         onValuationUpdated={onValuationUpdated}

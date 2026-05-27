@@ -48,6 +48,7 @@ import {
 type ValuationHistorySectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -130,6 +131,7 @@ function ValuationHistorySectionServer(props: ValuationHistorySectionProps) {
 function ValuationHistorySectionView({
   accountId,
   accountKind,
+  accountOpenedAt,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -220,6 +222,7 @@ function ValuationHistorySectionView({
   const creationAction = getValuationCreationAction({
     accountId,
     accountKind,
+    accountOpenedAt,
     canCreateValuations,
     onPositionCreated,
     onValuationsCreated,
@@ -234,6 +237,7 @@ function ValuationHistorySectionView({
         <ValuationHistoryContent
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           activePositionIds={activePositionIds}
           creationAction={creationAction}
           currency={currency}
@@ -326,6 +330,7 @@ type AccountDetailSubjectCopy = ReturnType<typeof getAccountDetailSubjectCopy>;
 function ValuationHistoryContent({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   creationAction,
   currency,
@@ -341,6 +346,7 @@ function ValuationHistoryContent({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   activePositionIds: Set<string>;
   creationAction: ReactNode;
   currency: string;
@@ -388,6 +394,7 @@ function ValuationHistoryContent({
             <ValuationHistoryGroups
               accountId={accountId}
               accountKind={accountKind}
+              accountOpenedAt={accountOpenedAt}
               activePositionIds={activePositionIds}
               currency={currency}
               displayHasActiveFilters={displayHasActiveFilters}
@@ -444,6 +451,7 @@ function getValuationHistoryHandlers(input: {
 function getValuationCreationAction({
   accountId,
   accountKind,
+  accountOpenedAt,
   canCreateValuations,
   onPositionCreated,
   onValuationsCreated,
@@ -453,6 +461,7 @@ function getValuationCreationAction({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   canCreateValuations: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -487,6 +496,7 @@ function getValuationCreationAction({
       <AddPortfolioValuationDialog
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
       />

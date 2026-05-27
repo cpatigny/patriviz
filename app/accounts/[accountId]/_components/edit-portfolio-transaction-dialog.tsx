@@ -26,6 +26,7 @@ import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mut
 type EditPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   onTransactionUpdated?:
@@ -45,6 +46,7 @@ type EditPortfolioTransactionDialogProps = {
 export function EditPortfolioTransactionDialog({
   accountId,
   accountKind,
+  accountOpenedAt,
   hideTrigger = false,
   onOpenChange,
   onTransactionUpdated,
@@ -83,6 +85,7 @@ export function EditPortfolioTransactionDialog({
         <div className="mt-6">
           <AddPortfolioTransactionForm
             action={updatePortfolioTransactionAction}
+            accountOpenedAt={accountOpenedAt}
             initialValues={createInitialTransactionFormValues(
               accountId,
               transaction,

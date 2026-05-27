@@ -44,6 +44,7 @@ const ValuationHistorySection = dynamic(() =>
 type AccountDetailContentProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt: string;
   currency: string;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
@@ -92,6 +93,7 @@ type AccountDetailValuationHistoryPage = {
 export function AccountDetailContent({
   accountId,
   accountKind,
+  accountOpenedAt,
   currency,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
@@ -132,6 +134,7 @@ export function AccountDetailContent({
       <TransactionsSection
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         hasAnyTransactions={hasAnyTransactions}
         positions={activePositions}
         readOnly={readOnly}
@@ -143,6 +146,7 @@ export function AccountDetailContent({
       <ValuationHistorySection
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         coveragePositions={localPositions}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
@@ -157,6 +161,7 @@ export function AccountDetailContent({
       <PositionsSection
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         currency={currency}
         latestPositionValuations={latestPositionValuationsById}
         positionMetrics={positionMetricsById}
@@ -178,6 +183,7 @@ export function AccountDetailContent({
         <AccountOnboardingCard
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           positions={activePositions}
           readOnly={readOnly}

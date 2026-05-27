@@ -27,6 +27,7 @@ import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mut
 export type AddPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   hideTrigger?: boolean;
   initialKind?: PortfolioTransactionKind;
   initialPositionId?: string;
@@ -46,6 +47,7 @@ export type AddPortfolioTransactionDialogProps = {
 export function AddPortfolioTransactionDialog({
   accountId,
   accountKind,
+  accountOpenedAt,
   hideTrigger = false,
   initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
   initialPositionId = '',
@@ -94,6 +96,7 @@ export function AddPortfolioTransactionDialog({
           <AddPortfolioTransactionForm
             key={formKey}
             action={createPortfolioTransactionAction}
+            accountOpenedAt={accountOpenedAt}
             initialValues={initialValues}
             accountKind={accountKind}
             positions={positions}

@@ -57,6 +57,7 @@ type TransactionMonthGroups = ReturnType<typeof groupTransactionsByMonth>;
 type TransactionHistoryGroupsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   activePositionIds: ReadonlySet<string>;
   groups: TransactionMonthGroups;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
@@ -85,6 +86,7 @@ export function TransactionHistoryGroups(props: TransactionHistoryGroupsProps) {
 function TransactionHistoryMobileGroups({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   groups,
   onTransactionDeleted,
@@ -103,6 +105,7 @@ function TransactionHistoryMobileGroups({
               <TransactionMobileAccordionItem
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 activePositionIds={activePositionIds}
                 key={transaction.id}
                 positions={positions}
@@ -122,6 +125,7 @@ function TransactionHistoryMobileGroups({
 function TransactionHistoryDesktopGroups({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   groups,
   onTransactionDeleted,
@@ -177,6 +181,7 @@ function TransactionHistoryDesktopGroups({
                   <TransactionDesktopRow
                     accountId={accountId}
                     accountKind={accountKind}
+                    accountOpenedAt={accountOpenedAt}
                     activePositionIds={activePositionIds}
                     key={transaction.id}
                     onTransactionDeleted={onTransactionDeleted}
@@ -218,6 +223,7 @@ function TransactionMonthHeader({
 function TransactionDesktopRow({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   onTransactionDeleted,
   onTransactionUpdated,
@@ -227,6 +233,7 @@ function TransactionDesktopRow({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   activePositionIds: ReadonlySet<string>;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
@@ -276,6 +283,7 @@ function TransactionDesktopRow({
               <PortfolioTransactionRowActions
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 onTransactionDeleted={onTransactionDeleted}
                 onTransactionUpdated={onTransactionUpdated}
                 positions={positions}
@@ -292,6 +300,7 @@ function TransactionDesktopRow({
 function TransactionMobileAccordionItem({
   accountId,
   accountKind,
+  accountOpenedAt,
   activePositionIds,
   positions,
   readOnly,
@@ -301,6 +310,7 @@ function TransactionMobileAccordionItem({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   activePositionIds: ReadonlySet<string>;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
@@ -363,6 +373,7 @@ function TransactionMobileAccordionItem({
       <TransactionMobileVisibleRows
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         positions={positions}
         showsActions={showsActions}
         transaction={transaction}
@@ -394,6 +405,7 @@ function TransactionMobileAccordionItem({
 function TransactionMobileVisibleRows({
   accountId,
   accountKind,
+  accountOpenedAt,
   positions,
   showsActions,
   transaction,
@@ -402,6 +414,7 @@ function TransactionMobileVisibleRows({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   onTransactionDeleted?: ((transactionId: string) => void) | undefined;
   onTransactionUpdated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -422,6 +435,7 @@ function TransactionMobileVisibleRows({
           <PortfolioTransactionRowActions
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             layout="inline"
             onTransactionDeleted={onTransactionDeleted}
             onTransactionUpdated={onTransactionUpdated}

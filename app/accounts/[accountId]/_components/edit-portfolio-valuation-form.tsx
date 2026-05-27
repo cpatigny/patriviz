@@ -18,6 +18,7 @@ import type {
 
 import {
   getTodayDateInputValue,
+  isDateInputBeforeMinimum,
   PortfolioDateField,
 } from './portfolio-date-field';
 import {
@@ -33,10 +34,13 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   status: 'idle',
   valueError: null,
 };
+const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
+  'La date ne peut pas être antérieure à l’ouverture du compte.';
 
 type EditPortfolioValuationFormValues = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   positionAssetType: PortfolioPositionAssetType;
   snapshotId: string;
   value: string;
@@ -79,6 +83,12 @@ export function EditPortfolioValuationForm({
   );
   const valueFieldId = `${formId}-portfolio-valuation-value`;
   const valueErrorId = `${valueFieldId}-error`;
+  const dateBoundaryError = isDateInputBeforeMinimum(
+    valuedAt,
+    initialValues.accountOpenedAt,
+  )
+    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
+    : null;
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -102,7 +112,18 @@ export function EditPortfolioValuationForm({
   }, [state.focusField, state.status]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      className="space-y-4"
+      onSubmit={(event) => {
+        if (!dateBoundaryError) {
+          return;
+        }
+
+        event.preventDefault();
+        dateButtonRef.current?.focus();
+      }}
+    >
       <input type="hidden" name="accountId" value={initialValues.accountId} />
       <input type="hidden" name="snapshotId" value={initialValues.snapshotId} />
 
@@ -118,6 +139,7 @@ export function EditPortfolioValuationForm({
       <PortfolioDateField
         ariaLabel="Date de valorisation (requis)"
         buttonRef={dateButtonRef}
+        error={dateBoundaryError ?? undefined}
         hiddenInputName="valuedAt"
         label="Date de valorisation"
         value={valuedAt}
@@ -156,6 +178,7 @@ export function EditPortfolioValuationForm({
       </AccountFormField>
 
       <AccountDialogFormActions
+        disabled={Boolean(dateBoundaryError)}
         onCancel={onCancel}
         pending={pending}
         pendingLabel="Enregistrement…"

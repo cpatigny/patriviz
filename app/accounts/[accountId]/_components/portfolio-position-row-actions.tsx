@@ -36,6 +36,7 @@ const DeferredPortfolioPositionActionDialogs = dynamic(() =>
 type PortfolioPositionRowActionsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   layout?: 'inline' | 'menu';
   onPositionDeleted?: ((positionId: string) => void) | undefined;
   onPositionUpdated?:
@@ -56,6 +57,7 @@ type PortfolioPositionRowActionsProps = {
 export function PortfolioPositionRowActions({
   accountId,
   accountKind,
+  accountOpenedAt,
   layout = 'menu',
   onPositionDeleted,
   onPositionUpdated,
@@ -125,6 +127,7 @@ export function PortfolioPositionRowActions({
         <DeferredPortfolioPositionActionDialogs
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           archiveOpen={archiveOpen}
           deleteOpen={deleteOpen}
           editOpen={editOpen}

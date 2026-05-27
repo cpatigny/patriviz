@@ -145,11 +145,13 @@ export function AccountHistoryGroupHeader({
  * @returns A responsive form action row.
  */
 export function AccountDialogFormActions({
+  disabled = false,
   onCancel,
   pending,
   pendingLabel,
   submitLabel,
 }: {
+  disabled?: boolean | undefined;
   onCancel?: (() => void) | undefined;
   pending: boolean;
   pendingLabel: string;
@@ -173,7 +175,7 @@ export function AccountDialogFormActions({
       <Button
         type="submit"
         size="lg"
-        disabled={pending}
+        disabled={pending || disabled}
         className="h-11 rounded-xl border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] focus-visible:ring-[var(--app-action-primary-ring)]"
       >
         {pending ? (

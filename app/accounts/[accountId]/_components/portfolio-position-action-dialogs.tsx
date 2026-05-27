@@ -22,6 +22,7 @@ import { EditPortfolioPositionDialog } from './edit-portfolio-position-dialog';
 type PortfolioPositionActionDialogsProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   archiveOpen: boolean;
   deleteOpen: boolean;
   editOpen: boolean;
@@ -52,6 +53,7 @@ type PortfolioPositionActionDialogsProps = {
 export function PortfolioPositionActionDialogs({
   accountId,
   accountKind,
+  accountOpenedAt,
   archiveOpen,
   deleteOpen,
   editOpen,
@@ -71,6 +73,7 @@ export function PortfolioPositionActionDialogs({
       <AddPortfolioTransactionDialog
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         hideTrigger
         initialKind={transactionShortcutKind ?? PORTFOLIO_TRANSACTION_KINDS.buy}
         initialPositionId={position.id}

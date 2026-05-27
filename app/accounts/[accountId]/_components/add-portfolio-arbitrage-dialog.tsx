@@ -33,6 +33,7 @@ import {
 } from './portfolio-transaction-form-fields';
 import {
   getTodayDateInputValue,
+  isDateInputBeforeMinimum,
   PortfolioDateField,
 } from './portfolio-date-field';
 import { PortfolioPositionComboboxField } from './portfolio-position-combobox-field';
@@ -43,6 +44,7 @@ import { useAccountDetailMutationDialog } from '../_hooks/use-account-detail-mut
 export type AddPortfolioArbitrageDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   onTransactionsCreated?:
     | ((transactions: readonly PortfolioTransactionSummary[]) => void)
     | undefined;
@@ -55,6 +57,8 @@ const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
   message: null,
   status: 'idle',
 };
+const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
+  'La date ne peut pas être antérieure à l’ouverture du compte.';
 
 /**
  * Renders the arbitrage dialog trigger when the account wrapper supports it.
@@ -62,6 +66,7 @@ const INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE: PortfolioTransactionFormState = {
 export function AddPortfolioArbitrageDialog({
   accountId,
   accountKind,
+  accountOpenedAt,
   onTransactionsCreated,
   positions,
 }: AddPortfolioArbitrageDialogProps) {
@@ -94,6 +99,7 @@ export function AddPortfolioArbitrageDialog({
           <AddPortfolioArbitrageForm
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             positions={positions}
             onCancel={() => setDialogOpen(false)}
             onSuccess={(state) => {
@@ -113,12 +119,14 @@ export function AddPortfolioArbitrageDialog({
 function AddPortfolioArbitrageForm({
   accountId,
   accountKind,
+  accountOpenedAt,
   onCancel,
   onSuccess,
   positions,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   onCancel: () => void;
   onSuccess: (state: PortfolioTransactionFormState) => void;
   positions: PortfolioPositionHoldingSummary[];
@@ -154,6 +162,12 @@ function AddPortfolioArbitrageForm({
     PORTFOLIO_TRANSACTION_KINDS.arbitrageOut,
     sourcePosition,
   );
+  const dateBoundaryError = isDateInputBeforeMinimum(
+    executedAt,
+    accountOpenedAt,
+  )
+    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
+    : null;
 
   useActionStateFeedback(state, {
     onSuccess: () => onSuccess(state),
@@ -181,7 +195,18 @@ function AddPortfolioArbitrageForm({
   }, [state.focusField]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      className="space-y-4"
+      onSubmit={(event) => {
+        if (!dateBoundaryError) {
+          return;
+        }
+
+        event.preventDefault();
+        dateButtonRef.current?.focus();
+      }}
+    >
       <input type="hidden" name="accountId" value={accountId} />
       <ArbitrageFormErrorAlert alertId={alertId} state={state} />
 
@@ -204,6 +229,7 @@ function AddPortfolioArbitrageForm({
         amountInputRef={amountInputRef}
         amountInvalid={Boolean(state.amountError)}
         amountMax={amountMax}
+        dateError={dateBoundaryError}
         dateButtonRef={dateButtonRef}
         disabled={pending}
         executedAt={executedAt}
@@ -227,6 +253,7 @@ function AddPortfolioArbitrageForm({
       />
 
       <AccountDialogFormActions
+        disabled={Boolean(dateBoundaryError)}
         onCancel={onCancel}
         pending={pending}
         pendingLabel="Ajout…"
@@ -323,6 +350,7 @@ function ArbitragePrimaryFields({
   amountInputRef,
   amountInvalid,
   amountMax,
+  dateError,
   dateButtonRef,
   disabled,
   executedAt,
@@ -335,6 +363,7 @@ function ArbitragePrimaryFields({
   amountInputRef: React.RefObject<HTMLInputElement | null>;
   amountInvalid: boolean;
   amountMax: string | undefined;
+  dateError: string | null;
   dateButtonRef: React.RefObject<HTMLButtonElement | null>;
   disabled: boolean;
   executedAt: string;
@@ -349,6 +378,7 @@ function ArbitragePrimaryFields({
         buttonRef={dateButtonRef}
         describedBy={showAlertDescription ? alertId : undefined}
         disabled={disabled}
+        error={dateError ?? undefined}
         hiddenInputName="executedAt"
         label="Date de l’opération"
         value={executedAt}

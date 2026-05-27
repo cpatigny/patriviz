@@ -16,6 +16,7 @@ import type {
 
 import {
   getTodayDateInputValue,
+  isDateInputBeforeMinimum,
   PortfolioDateField,
 } from './portfolio-date-field';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
@@ -28,6 +29,8 @@ const INITIAL_PORTFOLIO_VALUATION_FORM_STATE: PortfolioValuationFormState = {
   status: 'idle',
   valueError: null,
 };
+const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
+  'La date ne peut pas être antérieure à l’ouverture du compte.';
 
 type PortfolioValuationFormValues = {
   accountId: string;
@@ -40,6 +43,7 @@ type AddPortfolioValuationFormProps = {
     formData: FormData,
   ) => Promise<PortfolioValuationFormState>;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   initialValues: PortfolioValuationFormValues;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioValuationFormState) => void;
@@ -52,6 +56,7 @@ type AddPortfolioValuationFormProps = {
 export function AddPortfolioValuationForm({
   action,
   accountKind,
+  accountOpenedAt,
   initialValues,
   onCancel,
   onSuccess,
@@ -69,6 +74,9 @@ export function AddPortfolioValuationForm({
     action,
     INITIAL_PORTFOLIO_VALUATION_FORM_STATE,
   );
+  const dateBoundaryError = isDateInputBeforeMinimum(valuedAt, accountOpenedAt)
+    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
+    : null;
   useActionStateFeedback(state, {
     onSuccess: () => {
       setValuesByPositionId({});
@@ -92,7 +100,18 @@ export function AddPortfolioValuationForm({
   }, [state.focusField, state.status]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      className="space-y-4"
+      onSubmit={(event) => {
+        if (!dateBoundaryError) {
+          return;
+        }
+
+        event.preventDefault();
+        dateButtonRef.current?.focus();
+      }}
+    >
       <input type="hidden" name="accountId" value={initialValues.accountId} />
 
       {state.status === 'error' && state.message ? (
@@ -107,6 +126,7 @@ export function AddPortfolioValuationForm({
       <PortfolioDateField
         ariaLabel="Date de valorisation (requis)"
         buttonRef={dateButtonRef}
+        error={dateBoundaryError ?? undefined}
         hiddenInputName="valuedAt"
         label="Date de valorisation"
         value={valuedAt}
@@ -130,6 +150,7 @@ export function AddPortfolioValuationForm({
       />
 
       <AccountDialogFormActions
+        disabled={Boolean(dateBoundaryError)}
         onCancel={onCancel}
         pending={pending}
         pendingLabel="Enregistrement…"

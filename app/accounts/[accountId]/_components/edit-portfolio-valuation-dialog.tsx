@@ -22,6 +22,7 @@ import { updatePortfolioValuationSnapshotAction } from '../_actions/valuation-ac
 type EditPortfolioValuationDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   hideTrigger?: boolean;
   onOpenChange?: (open: boolean) => void;
   onValuationUpdated?:
@@ -41,6 +42,7 @@ type EditPortfolioValuationDialogProps = {
 export function EditPortfolioValuationDialog({
   accountId,
   accountKind,
+  accountOpenedAt,
   hideTrigger = false,
   onOpenChange,
   onValuationUpdated,
@@ -82,6 +84,7 @@ export function EditPortfolioValuationDialog({
             initialValues={{
               accountId,
               accountKind,
+              accountOpenedAt,
               positionAssetType: snapshot.positionAssetType,
               snapshotId: snapshot.id,
               value: snapshot.value,

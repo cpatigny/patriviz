@@ -25,6 +25,7 @@ import { PortfolioImportDialog } from './portfolio-import-dialog';
 type AccountOnboardingCardProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -45,6 +46,7 @@ type AccountOnboardingCardProps = {
 export function AccountOnboardingCard({
   accountId,
   accountKind,
+  accountOpenedAt,
   hasAnyValuationSnapshots,
   onPositionCreated,
   onValuationsCreated,
@@ -90,6 +92,7 @@ export function AccountOnboardingCard({
               <AddPortfolioValuationDialog
                 accountId={accountId}
                 accountKind={accountKind}
+                accountOpenedAt={accountOpenedAt}
                 onValuationsCreated={onValuationsCreated}
                 positions={positions}
                 title={nextStep.actionTitle}

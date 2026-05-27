@@ -1,5 +1,6 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { ProfileSummary } from '@/lib/auth/profile';
+import { format } from 'date-fns';
 
 import {
   loadAccountDetailContentServerData,
@@ -36,6 +37,7 @@ export async function AccountDetailContentSection({
     <AccountDetailContent
       accountId={account.id}
       accountKind={account.kind}
+      accountOpenedAt={format(account.openedAt, 'yyyy-MM-dd')}
       currency={account.currency}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}

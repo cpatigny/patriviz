@@ -86,6 +86,30 @@ describe('AddPortfolioValuationForm', () => {
     ).toHaveTextContent(expectedLabel);
   });
 
+  it('shows an inline error when the valuation date is before account opening', () => {
+    render(
+      <AddPortfolioValuationForm
+        action={noopAction}
+        accountKind="PEA"
+        accountOpenedAt="2026-06-01"
+        initialValues={initialValues}
+        positions={seededPositions}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        'La date ne peut pas être antérieure à l’ouverture du compte.',
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter les valorisations' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Date de valorisation (requis)' }),
+    ).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('hides positions without current holding until requested', () => {
     render(
       <AddPortfolioValuationForm

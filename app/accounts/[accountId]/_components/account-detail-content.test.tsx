@@ -28,6 +28,7 @@ describe('AccountDetailContent', () => {
       <AccountDetailContent
         accountId="account-1"
         accountKind="PEA"
+        accountOpenedAt="2026-01-01"
         currency="EUR"
         hasAnyTransactions={false}
         hasAnyValuationSnapshots
@@ -70,6 +71,7 @@ describe('AccountDetailContent', () => {
       <AccountDetailContent
         accountId="account-1"
         accountKind={PORTFOLIO_ACCOUNT_KINDS.brokerage}
+        accountOpenedAt="2026-01-01"
         currency="EUR"
         hasAnyTransactions={false}
         hasAnyValuationSnapshots={false}

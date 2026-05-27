@@ -7,7 +7,7 @@
 
 import { format } from 'date-fns';
 import { CalendarDays } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { useId, useState, type RefObject } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -31,6 +31,7 @@ type PortfolioDateFieldProps = {
   startYearOffset?: number;
   value: string;
   describedBy?: string | undefined;
+  error?: string | undefined;
   invalid?: boolean | undefined;
   onChange: (nextValue: string) => void;
 };
@@ -44,6 +45,7 @@ export function PortfolioDateField({
   buttonRef,
   describedBy,
   disabled = false,
+  error,
   hiddenInputName,
   invalid,
   label,
@@ -53,6 +55,7 @@ export function PortfolioDateField({
   value,
   onChange,
 }: PortfolioDateFieldProps) {
+  const errorId = useId();
   const selectedDate = getDateFromInputValue(value);
   const [isOpen, setIsOpen] = useState(false);
   const [displayMonth, setDisplayMonth] = useState<Date>(
@@ -61,15 +64,16 @@ export function PortfolioDateField({
   const today = new Date();
   const startMonth = new Date(today.getFullYear() - startYearOffset, 0, 1);
   const endMonth = new Date(today.getFullYear() + 1, 11, 1);
+  const combinedDescribedBy = [describedBy, error ? errorId : undefined]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div className="space-y-2">
       <FormFieldLabel required={required} optional={!required}>
         {label}
       </FormFieldLabel>
-      {hiddenInputName ? (
-        <input type="hidden" name={hiddenInputName} value={value} />
-      ) : null}
+      <PortfolioDateHiddenInput name={hiddenInputName} value={value} />
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger
           render={
@@ -81,19 +85,18 @@ export function PortfolioDateField({
               className={cn(
                 appFormControlClassName,
                 'h-11 w-full justify-between rounded-xl px-3.5 text-left font-normal hover:bg-app-fill-hover',
-                !selectedDate && 'text-app-text-subtle',
+                getDateButtonMutedClassName(selectedDate),
               )}
               aria-label={ariaLabel}
-              aria-describedby={describedBy}
-              aria-invalid={invalid ? 'true' : undefined}
+              aria-describedby={combinedDescribedBy || undefined}
+              aria-invalid={invalid || error ? 'true' : undefined}
               aria-required={required ? 'true' : undefined}
               disabled={disabled}
             >
-              <span>
-                {selectedDate
-                  ? format(selectedDate, 'dd/MM/yyyy')
-                  : placeholder}
-              </span>
+              <PortfolioDateTriggerLabel
+                placeholder={placeholder}
+                selectedDate={selectedDate}
+              />
               <CalendarDays
                 aria-hidden="true"
                 className="h-4 w-4 text-app-text-subtle"
@@ -124,8 +127,59 @@ export function PortfolioDateField({
           />
         </PopoverContent>
       </Popover>
+      <PortfolioDateFieldError id={errorId} message={error} />
     </div>
   );
+}
+
+function PortfolioDateHiddenInput({
+  name,
+  value,
+}: {
+  name: string | undefined;
+  value: string;
+}) {
+  if (!name) {
+    return null;
+  }
+
+  return <input type="hidden" name={name} value={value} />;
+}
+
+function PortfolioDateTriggerLabel({
+  placeholder,
+  selectedDate,
+}: {
+  placeholder: string;
+  selectedDate: Date | null;
+}) {
+  return (
+    <span>
+      {selectedDate ? format(selectedDate, 'dd/MM/yyyy') : placeholder}
+    </span>
+  );
+}
+
+function PortfolioDateFieldError({
+  id,
+  message,
+}: {
+  id: string;
+  message: string | undefined;
+}) {
+  if (!message) {
+    return null;
+  }
+
+  return (
+    <p id={id} className="text-sm text-red-300">
+      {message}
+    </p>
+  );
+}
+
+function getDateButtonMutedClassName(selectedDate: Date | null) {
+  return selectedDate ? undefined : 'text-app-text-subtle';
 }
 
 /**
@@ -169,4 +223,24 @@ export function formatDateInputValue(date: Date) {
  */
 export function getTodayDateInputValue() {
   return formatDateInputValue(new Date());
+}
+
+/**
+ * Returns whether one normalized form date is before a lower date boundary.
+ *
+ * @param value Candidate `yyyy-MM-dd` date value.
+ * @param minimumDate Earliest allowed `yyyy-MM-dd` date value.
+ * @returns Whether the candidate is complete and before the boundary.
+ */
+export function isDateInputBeforeMinimum(
+  value: string,
+  minimumDate: string | undefined,
+) {
+  return isNormalizedDateInputValue(value) && Boolean(minimumDate)
+    ? value < minimumDate!
+    : false;
+}
+
+function isNormalizedDateInputValue(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }

@@ -42,6 +42,7 @@ import {
 type TransactionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -108,6 +109,7 @@ function TransactionsSectionServer(props: TransactionsSectionProps) {
 function TransactionsSectionView({
   accountId,
   accountKind,
+  accountOpenedAt,
   readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
@@ -168,6 +170,7 @@ function TransactionsSectionView({
     <TransactionCreationActions
       accountId={accountId}
       accountKind={accountKind}
+      accountOpenedAt={accountOpenedAt}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
     />
@@ -176,6 +179,7 @@ function TransactionsSectionView({
     <TransactionCreationActions
       accountId={accountId}
       accountKind={accountKind}
+      accountOpenedAt={accountOpenedAt}
       align="center"
       onTransactionCreated={onTransactionCreated}
       positions={positions}
@@ -193,6 +197,7 @@ function TransactionsSectionView({
         <TransactionHistoryContent
           accountId={accountId}
           accountKind={accountKind}
+          accountOpenedAt={accountOpenedAt}
           creationActions={historyCreationActions}
           displayState={displayState}
           historyHandlers={historyHandlers}
@@ -223,6 +228,7 @@ type TransactionsHistoryHandlers = ReturnType<
 function TransactionHistoryContent({
   accountId,
   accountKind,
+  accountOpenedAt,
   creationActions,
   displayState,
   historyHandlers,
@@ -235,6 +241,7 @@ function TransactionHistoryContent({
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   creationActions: ReactNode;
   displayState: TransactionsDisplayState;
   historyHandlers: TransactionsHistoryHandlers;
@@ -269,6 +276,7 @@ function TransactionHistoryContent({
           <TransactionHistoryGroups
             accountId={accountId}
             accountKind={accountKind}
+            accountOpenedAt={accountOpenedAt}
             activePositionIds={activePositionIds}
             groups={transactionsByMonth}
             onTransactionDeleted={onTransactionDeleted}
@@ -375,12 +383,14 @@ function getTransactionsHistoryHandlers(input: {
 function TransactionCreationActions({
   accountId,
   accountKind,
+  accountOpenedAt,
   align = 'end',
   onTransactionCreated,
   positions,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   align?: 'center' | 'end';
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -401,12 +411,14 @@ function TransactionCreationActions({
       <AddPortfolioTransactionDialog
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
       />
       <AddPortfolioArbitrageDialog
         accountId={accountId}
         accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
         onTransactionsCreated={(createdTransactions) => {
           for (const transaction of createdTransactions) {
             onTransactionCreated?.(transaction);

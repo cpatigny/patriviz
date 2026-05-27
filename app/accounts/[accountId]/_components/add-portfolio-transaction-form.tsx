@@ -26,6 +26,7 @@ import {
   getMissingTransactionSubjectDescription,
 } from './account-detail-copy';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
+import { isDateInputBeforeMinimum } from './portfolio-date-field';
 import {
   OperationKindField,
   PortfolioTransactionDescriptionField,
@@ -40,6 +41,8 @@ import {
 } from './portfolio-transaction-form-fields';
 
 const DEFAULT_PORTFOLIO_TRANSACTION_KIND = PORTFOLIO_TRANSACTION_KINDS.buy;
+const ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE =
+  'La date ne peut pas être antérieure à l’ouverture du compte.';
 
 const INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE: PortfolioTransactionFormState =
   {
@@ -81,6 +84,7 @@ type AddPortfolioTransactionFormProps = {
     formData: FormData,
   ) => Promise<PortfolioTransactionFormState>;
   accountKind: PortfolioAccountKind;
+  accountOpenedAt?: string | undefined;
   initialValues: PortfolioTransactionFormValues;
   positions: PortfolioPositionHoldingSummary[];
   onCancel?: () => void;
@@ -97,6 +101,7 @@ type AddPortfolioTransactionFormProps = {
 export function AddPortfolioTransactionForm({
   action,
   accountKind,
+  accountOpenedAt,
   initialValues,
   positions,
   onCancel,
@@ -127,6 +132,10 @@ export function AddPortfolioTransactionForm({
     selectedPositionId: formFields.values.selectedPositionId,
     unitPrice: formFields.values.unitPrice,
   });
+  const dateBoundaryError = getAccountHistoryDateBoundaryError(
+    formFields.values.executedAt,
+    accountOpenedAt,
+  );
 
   useActionStateFeedback(state, {
     onSuccess: () => {
@@ -156,7 +165,18 @@ export function AddPortfolioTransactionForm({
   const positionFieldId = `${formId}-portfolio-transaction-position`;
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      action={formAction}
+      className="space-y-4"
+      onSubmit={(event) => {
+        if (!dateBoundaryError) {
+          return;
+        }
+
+        event.preventDefault();
+        dateButtonRef.current?.focus();
+      }}
+    >
       <PortfolioTransactionHiddenInputs
         accountId={initialValues.accountId}
         kind={formFields.values.kind}
@@ -177,6 +197,7 @@ export function AddPortfolioTransactionForm({
         amountInputRef={amountInputRef}
         dateButtonRef={dateButtonRef}
         disabled={pending}
+        dateError={dateBoundaryError}
         feeAmountInputRef={feeAmountInputRef}
         fieldCopy={linkedResourceCopy}
         formFields={formFields}
@@ -191,6 +212,7 @@ export function AddPortfolioTransactionForm({
       />
 
       <AccountDialogFormActions
+        disabled={Boolean(dateBoundaryError)}
         onCancel={onCancel}
         pending={pending}
         pendingLabel={pendingLabel}
@@ -224,6 +246,7 @@ function PortfolioTransactionFormFields({
   amountInputRef,
   dateButtonRef,
   disabled,
+  dateError,
   feeAmountInputRef,
   fieldCopy,
   formFields,
@@ -241,6 +264,7 @@ function PortfolioTransactionFormFields({
   amountInputRef: React.RefObject<HTMLInputElement | null>;
   dateButtonRef: React.RefObject<HTMLButtonElement | null>;
   disabled: boolean;
+  dateError: string | null;
   feeAmountInputRef: React.RefObject<HTMLInputElement | null>;
   fieldCopy: AccountDetailSubjectCopy;
   formFields: PortfolioTransactionFormFieldsState;
@@ -273,6 +297,7 @@ function PortfolioTransactionFormFields({
         amountInvalid={Boolean(state.amountError)}
         buttonRef={dateButtonRef}
         disabled={disabled}
+        dateError={dateError}
         executedAt={formFields.values.executedAt}
         kind={formFields.values.kind}
         positionCapabilities={transactionFormState.selectedPositionCapabilities}
@@ -767,4 +792,13 @@ function getMissingInitialPositionLabel(
   }
 
   return initialValues.positionLabel || 'une position qui n’est plus affichée';
+}
+
+function getAccountHistoryDateBoundaryError(
+  value: string,
+  accountOpenedAt: string | undefined,
+) {
+  return isDateInputBeforeMinimum(value, accountOpenedAt)
+    ? ACCOUNT_HISTORY_BEFORE_OPENED_MESSAGE
+    : null;
 }
