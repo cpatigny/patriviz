@@ -29,7 +29,7 @@ describe('PublicHeader', () => {
     );
     expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
       'href',
-      '/#connexion',
+      '/login',
     );
     expect(
       screen.getByRole('button', { name: 'Ouvrir le menu public' }),

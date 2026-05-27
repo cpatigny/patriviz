@@ -9,6 +9,7 @@ export const APP_ROUTES = {
   home: '/',
   settings: '/settings',
   authError: '/auth/error',
+  login: '/login',
   admin: '/admin',
   dashboard: '/dashboard',
   accounts: '/accounts',
@@ -60,4 +61,4 @@ export const AUTH_QUERY_PARAMS = {
   error: 'error',
 } as const;
 
-export const ACCESS_DENIED_REDIRECT = `${APP_ROUTES.home}?${AUTH_QUERY_PARAMS.error}=${AUTH_ERROR_CODES.accessDenied}`;
+export const ACCESS_DENIED_REDIRECT = `${APP_ROUTES.login}?${AUTH_QUERY_PARAMS.error}=${AUTH_ERROR_CODES.accessDenied}`;

@@ -1,16 +1,19 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
 
-import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
-import { LOGIN_COPY } from '@/lib/constants/login';
-
 import HomePage from './page';
 
-jest.mock('@/components/auth/sign-in-button', () => ({
-  SignInButton: ({ className }: { className?: string }) => (
-    <button className={className} type="button">
-      Continuer avec Google
-    </button>
+jest.mock('@/components/auth/sign-in-link-button', () => ({
+  SignInLinkButton: ({
+    className,
+    label = 'Connexion',
+  }: {
+    className?: string;
+    label?: string;
+  }) => (
+    <a className={className} href="/login">
+      {label}
+    </a>
   ),
 }));
 
@@ -30,7 +33,7 @@ jest.mock('@/components/app/public-header-server', () => ({
             <Link href="/#usages">Usages</Link>
           </>
         ) : null}
-        <Link href="/#connexion">Connexion</Link>
+        <Link href="/login">Connexion</Link>
       </nav>
     );
   },
@@ -38,14 +41,12 @@ jest.mock('@/components/app/public-header-server', () => ({
 
 describe('HomePage', () => {
   it('renders the public landing page and primary sign-in CTA', async () => {
-    render(await HomePage({ searchParams: Promise.resolve({}) }));
+    render(await HomePage());
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Patriviz' }),
     ).toBeVisible();
-    expect(screen.getAllByText('Continuer avec Google').length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText('Connexion').length).toBeGreaterThan(0);
     expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
     expect(screen.getAllByText('Usages').length).toBeGreaterThan(0);
     expect(
@@ -75,10 +76,11 @@ describe('HomePage', () => {
       'href',
       '/#usages',
     );
-    expect(screen.getByRole('link', { name: 'Connexion' })).toHaveAttribute(
-      'href',
-      '/#connexion',
-    );
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Connexion' })
+        .every((link) => link.getAttribute('href') === '/login'),
+    ).toBe(true);
     expect(
       screen.getByRole('link', { name: /Suivi de patrimoine manuel/u }),
     ).toHaveAttribute('href', '/suivi-patrimoine-manuel');
@@ -93,17 +95,5 @@ describe('HomePage', () => {
         'Comparer Patriviz à un fichier Excel ou Google Sheets pour un suivi patrimonial plus structuré.',
       ),
     ).toBeVisible();
-  });
-
-  it('shows the access error when Google sign-in is denied', async () => {
-    render(
-      await HomePage({
-        searchParams: Promise.resolve({
-          error: AUTH_ERROR_CODES.accessDenied,
-        }),
-      }),
-    );
-
-    expect(screen.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
   });
 });

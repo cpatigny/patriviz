@@ -36,6 +36,7 @@ describe('sitemap', () => {
 
     const urls = sitemap().map(({ url }) => url);
     expect(urls).not.toContain(`https://patriviz.com${APP_ROUTES.accounts}`);
+    expect(urls).not.toContain(`https://patriviz.com${APP_ROUTES.login}`);
     expect(urls).not.toContain(`https://patriviz.com${APP_ROUTES.support}`);
     expect(urls).not.toContain(`https://patriviz.com${APP_ROUTES.privacy}`);
     expect(urls).not.toContain(`https://patriviz.com${APP_ROUTES.terms}`);

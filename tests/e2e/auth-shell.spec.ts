@@ -46,18 +46,16 @@ test.beforeEach(async () => {
   await resetTestAuthState();
 });
 
-test('public entry page shows the access denied state', async ({ page }) => {
+test('public login page shows the access denied state', async ({ page }) => {
   await page.goto(ACCESS_DENIED_REDIRECT);
 
+  await page.waitForURL((url) => url.pathname === APP_ROUTES.login);
   await expect(
-    visiblePublicHero(page).getByRole('heading', {
-      level: 1,
-      name: 'Patriviz',
+    page.getByRole('heading', {
+      name: 'Connexion à Patriviz',
     }),
   ).toBeVisible();
-  await expect(
-    visiblePublicHero(page).getByText(LOGIN_COPY.accessDenied),
-  ).toBeVisible();
+  await expect(page.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
 });
 
 test('authenticated users visiting / are redirected to /dashboard', async ({

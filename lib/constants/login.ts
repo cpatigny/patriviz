@@ -18,5 +18,6 @@ export const LOGIN_COPY = {
     'Pilotage patrimonial pour agréger et suivre plusieurs enveloppes d’investissement.',
   signedInFallback: 'utilisateur inconnu',
   signInButton: 'Continuer avec Google',
+  signInLink: 'Connexion',
   supportedUniverse: 'Patrimoine consolidé',
 } as const;

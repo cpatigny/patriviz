@@ -1,0 +1,95 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+
+import { PublicHeaderServer } from '@/components/app/public-header-server';
+import { SignInButton } from '@/components/auth/sign-in-button';
+import { Card, CardDescription, CardTitle } from '@/components/ui/card';
+import { CardLabel } from '@/components/ui/card-label';
+import { StatusAlert } from '@/components/ui/status-alert';
+import { getOptionalAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+import { LOGIN_COPY } from '@/lib/constants/login';
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+type LoginPageProps = {
+  searchParams: Promise<{ error?: string | string[] }>;
+};
+
+export const metadata: Metadata = {
+  title: 'Connexion',
+  description:
+    'Connexion à Patriviz avec Google pour accéder à votre espace de suivi patrimonial.',
+  robots: {
+    index: false,
+    follow: true,
+  },
+};
+
+/**
+ * Public login page that centralizes Google OAuth entry and legal notices.
+ *
+ * @param props Search parameters returned by OAuth callbacks.
+ * @returns The login screen or redirects authenticated users to the dashboard.
+ */
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const user = await getOptionalAuthenticatedAppUser();
+
+  if (user) {
+    redirect(APP_ROUTES.dashboard);
+  }
+
+  const { error } = await searchParams;
+  const errorCode = Array.isArray(error) ? error[0] : error;
+  const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
+
+  return (
+    <>
+      <PublicHeaderServer />
+      <main className="grid flex-1 place-items-center bg-background px-6 py-12 text-white lg:px-10">
+        <div className="mx-auto flex w-full max-w-4xl justify-center">
+          <Card className="w-full max-w-xl px-6 py-6 sm:px-8 sm:py-8">
+            <CardLabel>Connexion</CardLabel>
+            <CardTitle className="mt-3" size="xl">
+              Connexion à Patriviz
+            </CardTitle>
+            <CardDescription className="mt-3" size="lg">
+              Utilisez le même compte Google pour retrouver votre espace
+              Patriviz et poursuivre votre suivi patrimonial.
+            </CardDescription>
+
+            {showAccessDenied ? (
+              <StatusAlert
+                className="mt-5 rounded-xl !px-4 !py-4"
+                variant="error"
+                description={LOGIN_COPY.accessDenied}
+              />
+            ) : null}
+
+            <div className="mt-6">
+              <SignInButton />
+            </div>
+
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">
+              En continuant avec Google, vous acceptez les{' '}
+              <Link
+                href={APP_ROUTES.terms}
+                className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              >
+                Conditions d’utilisation
+              </Link>{' '}
+              et la{' '}
+              <Link
+                href={APP_ROUTES.privacy}
+                className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+              >
+                Politique de confidentialité
+              </Link>
+              .
+            </p>
+          </Card>
+        </div>
+      </main>
+    </>
+  );
+}

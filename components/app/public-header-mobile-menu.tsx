@@ -112,7 +112,7 @@ export function PublicHeaderMobileMenu({
             <div className="border-t border-border pt-4">
               {authCta ?? (
                 <Link
-                  href={`${APP_ROUTES.home}#connexion`}
+                  href={APP_ROUTES.login}
                   onClick={() => setOpen(false)}
                   className="flex min-h-12 items-center rounded-xl px-4 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
                 >

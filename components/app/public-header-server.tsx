@@ -1,6 +1,6 @@
 import { getOptionalAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { SignInButton } from '@/components/auth/sign-in-button';
+import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 
 import { AuthenticatedPublicHeaderMenu } from './authenticated-public-header-menu';
 import { PublicHeader } from './public-header';
@@ -23,9 +23,9 @@ export async function PublicHeaderServer({
 
   return (
     <PublicHeader
-      authCta={<SignInButton label="Connexion" variant="header" />}
+      authCta={<SignInLinkButton variant="header" />}
       homeHref={user ? APP_ROUTES.dashboard : APP_ROUTES.home}
-      mobileAuthCta={<SignInButton variant="menu" />}
+      mobileAuthCta={<SignInLinkButton variant="menu" />}
       showLandingLinks={showLandingLinks}
       authenticatedMenu={
         user ? <AuthenticatedPublicHeaderMenu user={user} /> : undefined

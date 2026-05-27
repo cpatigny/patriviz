@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 import { PublicHeaderServer } from '@/components/app/public-header-server';
-import { SignInButton } from '@/components/auth/sign-in-button';
+import { SignInLinkButton } from '@/components/auth/sign-in-link-button';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -18,14 +18,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
-import { StatusAlert } from '@/components/ui/status-alert';
-import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
-
-type HomePageProps = {
-  searchParams: Promise<{ error?: string | string[] }>;
-};
 
 const productPillars = [
   {
@@ -123,16 +117,12 @@ const useCaseLinks = [
 /**
  * Public landing page for Patriviz acquisition and Google sign-in.
  */
-export default async function HomePage({ searchParams }: HomePageProps) {
-  const { error } = await searchParams;
-  const errorCode = Array.isArray(error) ? error[0] : error;
-  const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
-
+export default async function HomePage() {
   return (
     <>
       <PublicHeaderServer showLandingLinks />
       <main className="min-h-screen overflow-x-hidden bg-background text-white">
-        <HeroSection showAccessDenied={showAccessDenied} />
+        <HeroSection />
         <ProductPillarsSection />
         <UseCasesSection />
         <WorkflowSection />
@@ -142,7 +132,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   );
 }
 
-function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
+function HeroSection() {
   return (
     <section
       aria-labelledby="landing-title"
@@ -175,7 +165,7 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
             </p>
 
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
-              <SignInButton className="sm:min-w-[16rem]" />
+              <SignInLinkButton className="sm:min-w-[16rem]" />
               <a
                 href="#fonctionnalites"
                 className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
@@ -184,14 +174,6 @@ function HeroSection({ showAccessDenied }: { showAccessDenied: boolean }) {
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </a>
             </div>
-
-            {showAccessDenied ? (
-              <StatusAlert
-                className="mt-5 max-w-xl rounded-xl !px-4 !py-4"
-                variant="error"
-                description={LOGIN_COPY.accessDenied}
-              />
-            ) : null}
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
               {LOGIN_COPY.consent} Patriviz ne connecte pas vos comptes
@@ -549,7 +531,7 @@ function OfferSection() {
             ajoutez vos comptes, placements et valorisations à votre rythme.
           </CardDescription>
           <div className="mt-6">
-            <SignInButton />
+            <SignInLinkButton label="Se connecter" />
           </div>
         </Card>
       </div>

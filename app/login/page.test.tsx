@@ -1,0 +1,85 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+import Link from 'next/link';
+
+import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
+import { USER_ROLES } from '@/lib/constants/auth';
+import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
+import { LOGIN_COPY } from '@/lib/constants/login';
+
+const mockGetOptionalAuthenticatedAppUser =
+  jest.fn<() => Promise<AuthenticatedAppUser | null>>();
+const mockRedirect = jest.fn<(href: string) => void>();
+
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getOptionalAuthenticatedAppUser: () => mockGetOptionalAuthenticatedAppUser(),
+}));
+
+jest.mock('next/navigation', () => ({
+  redirect: (href: string) => mockRedirect(href),
+}));
+
+jest.mock('@/components/app/public-header-server', () => ({
+  PublicHeaderServer: () => {
+    return <Link href="/">Patriviz</Link>;
+  },
+}));
+
+jest.mock('@/components/auth/sign-in-button', () => ({
+  SignInButton: () => <button type="submit">Continuer avec Google</button>,
+}));
+
+describe('LoginPage', () => {
+  it('renders the Google login entry with legal links', async () => {
+    const { default: LoginPage } = await import('./page');
+
+    mockGetOptionalAuthenticatedAppUser.mockResolvedValue(null);
+
+    render(await LoginPage({ searchParams: Promise.resolve({}) }));
+
+    expect(
+      screen.getByRole('heading', { name: 'Connexion à Patriviz' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Continuer avec Google' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Conditions d’utilisation' }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      screen.getByRole('link', { name: 'Politique de confidentialité' }),
+    ).toHaveAttribute('href', '/confidentialite');
+  });
+
+  it('shows the access denied message returned by the auth policy', async () => {
+    const { default: LoginPage } = await import('./page');
+
+    mockGetOptionalAuthenticatedAppUser.mockResolvedValue(null);
+
+    render(
+      await LoginPage({
+        searchParams: Promise.resolve({
+          error: AUTH_ERROR_CODES.accessDenied,
+        }),
+      }),
+    );
+
+    expect(screen.getByText(LOGIN_COPY.accessDenied)).toBeVisible();
+  });
+
+  it('redirects authenticated users to the dashboard', async () => {
+    const { default: LoginPage } = await import('./page');
+
+    mockGetOptionalAuthenticatedAppUser.mockResolvedValue({
+      email: 'user@example.com',
+      id: 'user-id',
+      isAdmin: false,
+      name: 'User',
+      role: USER_ROLES.user,
+    });
+
+    await LoginPage({ searchParams: Promise.resolve({}) });
+
+    expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
+  });
+});

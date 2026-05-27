@@ -24,8 +24,8 @@ test('unauthenticated users can land directly on the public entry page', async (
     }),
   ).toBeVisible();
   await expect(
-    visibleHeroSection.getByRole('button', {
-      name: LOGIN_COPY.signInButton,
+    visibleHeroSection.getByRole('link', {
+      name: LOGIN_COPY.signInLink,
     }),
   ).toBeVisible();
   await expect(visibleHeroSection.getByText(LOGIN_COPY.consent)).toBeVisible();
