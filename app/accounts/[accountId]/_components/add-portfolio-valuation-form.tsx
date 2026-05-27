@@ -6,8 +6,11 @@
  */
 
 import { useActionState, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 
 import { StatusAlert } from '@/components/ui/status-alert';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import type {
   PortfolioAccountKind,
@@ -119,6 +122,16 @@ export function AddPortfolioValuationForm({
           variant="error"
           title="Impossible d’enregistrer ces valorisations"
           description={state.message}
+          action={
+            isBillingQuotaErrorMessage(state.message) ? (
+              <Link
+                href={APP_ROUTES.settingsBilling}
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-app-danger-text/30 bg-app-danger-surface px-3 text-sm font-medium text-app-danger-text transition-colors hover:bg-app-danger-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-danger-text/30"
+              >
+                Voir les plans
+              </Link>
+            ) : null
+          }
           className="rounded-xl"
         />
       ) : null}

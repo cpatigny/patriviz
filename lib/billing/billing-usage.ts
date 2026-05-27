@@ -4,6 +4,7 @@
 
 import 'server-only';
 
+import { BILLING_QUOTA_ERROR_MESSAGES } from './billing-quota-messages';
 import {
   countBillingQuotaUsage,
   findBillingSubscriptionByProfileId,
@@ -54,8 +55,7 @@ export async function assertCanCreatePortfolioAccount(
   }
 
   return {
-    message:
-      'Votre plan actuel ne permet pas d’ajouter plus de comptes portefeuille. Passez à un plan supérieur depuis la facturation.',
+    message: BILLING_QUOTA_ERROR_MESSAGES.portfolioAccounts,
     ok: false,
   };
 }
@@ -78,8 +78,7 @@ export async function assertCanCreateValuations(
   }
 
   return {
-    message:
-      'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+    message: BILLING_QUOTA_ERROR_MESSAGES.valuations,
     ok: false,
   };
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { BILLING_QUOTA_ERROR_MESSAGES } from '@/lib/billing/billing-quota-messages';
 
 import { AddPortfolioValuationForm } from './add-portfolio-valuation-form';
 import { getTodayDateInputValue } from './portfolio-date-field';
@@ -232,5 +234,32 @@ describe('AddPortfolioValuationForm', () => {
     expect(
       screen.getByText('Liquidités déjà suivies par le solde espèces'),
     ).toBeVisible();
+  });
+  it('links quota errors to billing settings', async () => {
+    const action = async (): Promise<PortfolioValuationFormState> => ({
+      focusField: null,
+      message: BILLING_QUOTA_ERROR_MESSAGES.valuations,
+      status: 'error',
+      valueError: null,
+    });
+
+    render(
+      <AddPortfolioValuationForm
+        action={action}
+        accountKind="PEA"
+        initialValues={initialValues}
+        positions={seededPositions}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajouter les valorisations' }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: 'Voir les plans' }),
+      ).toHaveAttribute('href', '/settings/billing');
+    });
   });
 });

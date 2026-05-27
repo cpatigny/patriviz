@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { BILLING_QUOTA_ERROR_MESSAGES } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
 import { AddPortfolioAccountForm } from './add-portfolio-account-form';
@@ -116,6 +117,27 @@ describe('AddPortfolioAccountForm', () => {
       expect(onSuccess).toHaveBeenCalledWith(
         expect.objectContaining({ accountId: 'account-created' }),
       );
+    });
+  });
+
+  it('links quota errors to billing settings', async () => {
+    const action = async (): Promise<PortfolioAccountFormState> => ({
+      accountId: null,
+      focusField: null,
+      message: BILLING_QUOTA_ERROR_MESSAGES.portfolioAccounts,
+      nameError: null,
+      openedAtError: null,
+      status: 'error',
+    });
+
+    const { container } = render(<AddPortfolioAccountForm action={action} />);
+
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: 'Voir les plans' }),
+      ).toHaveAttribute('href', '/settings/billing');
     });
   });
 });

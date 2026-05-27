@@ -1,0 +1,22 @@
+/**
+ * @fileoverview Shared quota-limit copy used by server actions and client UI.
+ */
+
+export const BILLING_QUOTA_ERROR_MESSAGES = {
+  portfolioAccounts:
+    'Votre plan actuel ne permet pas d’ajouter plus de comptes portefeuille. Passez à un plan supérieur depuis la facturation.',
+  valuations:
+    'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+} as const;
+
+/**
+ * Checks whether one action error is a billing quota limit.
+ *
+ * @param message User-facing action message.
+ * @returns True when the message should display an upgrade CTA.
+ */
+export function isBillingQuotaErrorMessage(message: string | null | undefined) {
+  return Object.values(BILLING_QUOTA_ERROR_MESSAGES).includes(
+    message as (typeof BILLING_QUOTA_ERROR_MESSAGES)[keyof typeof BILLING_QUOTA_ERROR_MESSAGES],
+  );
+}
