@@ -114,6 +114,9 @@ describe('DashboardKpiDetailsCard', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Fiscalité du patrimoine')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Elles ne constituent pas un conseil fiscal/i).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     expect(screen.getByText('350,00 €')).toBeInTheDocument();

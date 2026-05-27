@@ -32,6 +32,7 @@ import {
   type DashboardUnrealizedGainLossBreakdownRow,
 } from './unrealized-gain-loss-account-breakdown';
 import { UnrealizedGainLossTaxSummary } from './unrealized-gain-loss-card';
+import { TaxEstimateDisclaimer } from './tax-estimate-disclaimer';
 
 type DashboardKpiDetailsCardProps = {
   cashBalanceBreakdown: readonly DashboardAccountMetricBreakdownRow[];
@@ -108,11 +109,14 @@ export function DashboardKpiDetailsCard({
           <DashboardKpiDetailPanel
             action={
               taxEstimateSummary ? (
-                <CurrentWealthTaxDetailsTrigger
-                  currency={currency}
-                  estimatedAt={estimatedAt}
-                  taxEstimateSummary={taxEstimateSummary}
-                />
+                <div className="space-y-3">
+                  <TaxEstimateDisclaimer />
+                  <CurrentWealthTaxDetailsTrigger
+                    currency={currency}
+                    estimatedAt={estimatedAt}
+                    taxEstimateSummary={taxEstimateSummary}
+                  />
+                </div>
               ) : null
             }
             description={formatTaxEstimateDetailDescription(
