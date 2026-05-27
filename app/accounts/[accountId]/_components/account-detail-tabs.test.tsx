@@ -72,5 +72,10 @@ describe('AccountDetailTabs', () => {
       'aria-selected',
       'false',
     );
+    expect(
+      screen.getByRole('tabpanel', { name: 'Valorisations' }),
+    ).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('Positions panel')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   });
 });
