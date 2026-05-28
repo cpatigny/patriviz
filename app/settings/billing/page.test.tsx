@@ -26,9 +26,20 @@ jest.mock('@/lib/billing/billing-usage', () => ({
   getProfileBillingUsage: mockGetProfileBillingUsage,
 }));
 
-jest.mock('./billing-actions', () => ({
-  BillingActions: ({ selectedPlan }: { selectedPlan?: string | null }) => (
-    <div>Actions facturation {selectedPlan ?? 'aucun plan'}</div>
+jest.mock('./billing-plan-cards', () => ({
+  BillingPlanCards: ({
+    currentPlan,
+    hasPaidAccess,
+    hasStripeCustomer,
+  }: {
+    currentPlan: string;
+    hasPaidAccess: boolean;
+    hasStripeCustomer: boolean;
+  }) => (
+    <div>
+      Plans disponibles {currentPlan} {hasStripeCustomer ? 'customer' : 'new'}
+      {hasPaidAccess ? ' paid' : ' free'}
+    </div>
   ),
 }));
 
@@ -128,17 +139,25 @@ describe('billing settings page', () => {
     expect(screen.getByText('Annulé à échéance')).toBeTruthy();
   });
 
-  it('passes a valid selected plan to billing actions', async () => {
-    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
-    const { default: BillingSettingsPage } = await import('./page');
-
-    render(
-      await BillingSettingsPage({
-        searchParams: Promise.resolve({ plan: 'PRO' }),
+  it('passes the active plan to the plan comparison section', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: null,
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
       }),
     );
+    const { default: BillingSettingsPage } = await import('./page');
 
-    expect(screen.getByText('Actions facturation PRO')).toBeTruthy();
+    render(await BillingSettingsPage());
+
+    expect(
+      screen.getByText('Plans disponibles PRO customer paid'),
+    ).toBeTruthy();
   });
 });
 
@@ -171,6 +190,8 @@ function createBillingUsage(
   return {
     entitlements: {
       accessPlan: subscription?.plan ?? 'FREE',
+      hasPaidAccess:
+        subscription?.plan === 'ESSENTIAL' || subscription?.plan === 'PRO',
       portfolioAccountLimit: subscription?.plan === 'PRO' ? null : 1,
       valuationLimit: subscription?.plan === 'PRO' ? null : 10,
     },

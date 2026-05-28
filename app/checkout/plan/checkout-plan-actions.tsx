@@ -6,10 +6,7 @@ import { CreditCard } from 'lucide-react';
 
 import { ActionButton, ActionLink } from '@/components/ui/action';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  BILLING_PLANS,
-  type PaidBillingPlan,
-} from '@/lib/billing/billing-plans';
+import type { PaidBillingPlan } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type CheckoutPlanActionsProps = {
@@ -23,7 +20,6 @@ type CheckoutPlanActionsProps = {
  * @returns Terms acceptance and Stripe Checkout action.
  */
 export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
-  const alternativePlan = getAlternativePlan(plan);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,28 +81,14 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
           Continuer vers le paiement
         </ActionButton>
         <ActionLink
-          href={`${APP_ROUTES.checkoutPlan}?plan=${alternativePlan.value}`}
+          href={`${APP_ROUTES.settingsBilling}#plans`}
           variant="subtle"
         >
-          Choisir {alternativePlan.label}
+          Changer de plan
         </ActionLink>
       </div>
 
       {error ? <p className="text-app-danger-text text-sm">{error}</p> : null}
     </div>
   );
-}
-
-function getAlternativePlan(plan: PaidBillingPlan) {
-  if (plan === BILLING_PLANS.essential) {
-    return {
-      label: 'Pro',
-      value: BILLING_PLANS.pro,
-    };
-  }
-
-  return {
-    label: 'Essentiel',
-    value: BILLING_PLANS.essential,
-  };
 }

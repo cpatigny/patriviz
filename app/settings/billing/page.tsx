@@ -16,16 +16,12 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
-  BILLING_PLAN_QUOTAS,
-  BILLING_PLANS,
-  isPaidBillingPlan,
-  type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
-import { BillingActions } from './billing-actions';
+import { BillingPlanCards } from './billing-plan-cards';
 
 export const metadata: Metadata = {
   title: 'Facturation',
@@ -41,14 +37,13 @@ export const metadata: Metadata = {
 type BillingSettingsPageProps = {
   searchParams?: Promise<{
     checkout?: string | string[];
-    plan?: string | string[];
   }>;
 };
 
 export default async function BillingSettingsPage({
   searchParams = Promise.resolve({}),
 }: BillingSettingsPageProps = {}) {
-  const params = await searchParams;
+  await searchParams;
   const [user, currentProfile] = await Promise.all([
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
@@ -57,7 +52,6 @@ export default async function BillingSettingsPage({
     currentProfile.profile.id,
   );
   const status = getBillingStatusCopy(subscription);
-  const selectedPlan = getSelectedPaidPlan(params.plan);
 
   return (
     <AppShell user={user}>
@@ -145,26 +139,21 @@ export default async function BillingSettingsPage({
             </div>
           </Card>
 
-          <Card id="changer-formule" className="scroll-mt-8 px-6 py-6">
+          <Card id="plans" className="scroll-mt-8 px-6 py-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <CardLabel>Changer de formule</CardLabel>
-                <CardTitle size="lg">Essentiel ou Pro</CardTitle>
+                <CardLabel>Plans</CardLabel>
+                <CardTitle size="lg">Comparer les formules</CardTitle>
                 <CardDescription className="max-w-2xl">
-                  Essentiel inclut{' '}
-                  {
-                    BILLING_PLAN_QUOTAS[BILLING_PLANS.essential]
-                      .portfolioAccountLimit
-                  }{' '}
-                  comptes et{' '}
-                  {BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit}{' '}
-                  valorisations. Pro retire les limites de comptes et de
-                  valorisations.
+                  Retrouvez les limites de chaque plan, votre formule actuelle
+                  et les actions disponibles pour vous abonner ou modifier votre
+                  abonnement.
                 </CardDescription>
               </div>
-              <BillingActions
+              <BillingPlanCards
+                currentPlan={entitlements.accessPlan}
+                hasPaidAccess={entitlements.hasPaidAccess}
                 hasStripeCustomer={Boolean(subscription?.stripeCustomerId)}
-                selectedPlan={selectedPlan}
               />
             </div>
           </Card>
@@ -172,13 +161,6 @@ export default async function BillingSettingsPage({
       </AppPage>
     </AppShell>
   );
-}
-
-function getSelectedPaidPlan(
-  value: string | string[] | undefined,
-): PaidBillingPlan | null {
-  const plan = Array.isArray(value) ? value[0] : value;
-  return isPaidBillingPlan(plan) ? plan : null;
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {

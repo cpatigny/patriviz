@@ -68,7 +68,7 @@ export default async function CheckoutPlanPage({
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
             <ActionLink
-              href={getCheckoutPlanHref(planCopy.alternativePlan)}
+              href={`${APP_ROUTES.settingsBilling}#plans`}
               variant="subtle"
               size="compact"
               iconStart={
@@ -159,7 +159,6 @@ function getSelectedPaidPlan(
 function getCheckoutPlanCopy(plan: PaidBillingPlan) {
   if (plan === BILLING_PLANS.essential) {
     return {
-      alternativePlan: BILLING_PLANS.pro,
       description:
         'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
       features: [
@@ -172,7 +171,6 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
   }
 
   return {
-    alternativePlan: BILLING_PLANS.essential,
     description:
       'Pour les patrimoines plus étendus, les historiques denses et les usages sans limite.',
     features: [
@@ -182,8 +180,4 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
     ],
     title: BILLING_PLAN_LABELS[BILLING_PLANS.pro],
   };
-}
-
-function getCheckoutPlanHref(plan: PaidBillingPlan) {
-  return `${APP_ROUTES.checkoutPlan}?plan=${plan}`;
 }

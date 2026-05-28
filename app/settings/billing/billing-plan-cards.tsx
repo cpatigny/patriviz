@@ -1,0 +1,262 @@
+'use client';
+
+import { useState } from 'react';
+import { CheckCircle2, CreditCard, ExternalLink } from 'lucide-react';
+
+import { ActionButton, ActionLink } from '@/components/ui/action';
+import {
+  BILLING_PLAN_LABELS,
+  BILLING_PLAN_MONTHLY_PRICES,
+  BILLING_PLAN_QUOTAS,
+  BILLING_PLANS,
+  type BillingPlan,
+  type PaidBillingPlan,
+} from '@/lib/billing/billing-plans';
+import { APP_ROUTES } from '@/lib/constants/routes';
+
+type BillingPlanCardsProps = {
+  currentPlan: BillingPlan;
+  hasPaidAccess: boolean;
+  hasStripeCustomer: boolean;
+};
+
+const BILLING_PLAN_CARD_DATA = [
+  {
+    description: 'Pour découvrir Patriviz avec un premier portefeuille.',
+    features: [
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
+      'Saisie manuelle uniquement',
+    ],
+    plan: BILLING_PLANS.free,
+  },
+  {
+    description:
+      'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
+    features: [
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
+      'Imports CSV inclus',
+    ],
+    plan: BILLING_PLANS.essential,
+  },
+  {
+    description:
+      'Pour les patrimoines étendus, les historiques denses et les usages sans limite.',
+    features: [
+      'Comptes portefeuille illimités',
+      'Valorisations illimitées',
+      'Imports CSV inclus',
+    ],
+    plan: BILLING_PLANS.pro,
+  },
+] as const;
+
+/**
+ * Renders selectable billing plans in settings, highlighting the active plan
+ * and routing paid changes through Checkout or the Stripe Customer Portal.
+ *
+ * @param props Active plan and Stripe customer availability.
+ * @returns Plan comparison cards for billing settings.
+ */
+export function BillingPlanCards({
+  currentPlan,
+  hasPaidAccess,
+  hasStripeCustomer,
+}: BillingPlanCardsProps) {
+  const [isPortalPending, setIsPortalPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function openPortal() {
+    setIsPortalPending(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/billing/portal', {
+        method: 'POST',
+      });
+      const body = await response.json();
+
+      if (!response.ok || typeof body.url !== 'string') {
+        setError(body.message ?? 'Impossible d’ouvrir le portail Stripe.');
+        return;
+      }
+
+      window.location.assign(body.url);
+    } finally {
+      setIsPortalPending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-3">
+        {BILLING_PLAN_CARD_DATA.map(({ description, features, plan }) => (
+          <BillingPlanCard
+            key={plan}
+            currentPlan={currentPlan}
+            description={description}
+            features={features}
+            hasPaidAccess={hasPaidAccess}
+            hasStripeCustomer={hasStripeCustomer}
+            isPortalPending={isPortalPending}
+            onOpenPortal={openPortal}
+            plan={plan}
+          />
+        ))}
+      </div>
+
+      {error ? <p className="text-app-danger-text text-sm">{error}</p> : null}
+    </div>
+  );
+}
+
+function BillingPlanCard({
+  currentPlan,
+  description,
+  features,
+  hasStripeCustomer,
+  hasPaidAccess,
+  isPortalPending,
+  onOpenPortal,
+  plan,
+}: {
+  currentPlan: BillingPlan;
+  description: string;
+  features: readonly string[];
+  hasStripeCustomer: boolean;
+  hasPaidAccess: boolean;
+  isPortalPending: boolean;
+  onOpenPortal: () => void;
+  plan: BillingPlan;
+}) {
+  const isCurrent = currentPlan === plan;
+  const isPaidPlan = plan !== BILLING_PLANS.free;
+
+  return (
+    <article
+      className={`flex min-h-full flex-col rounded-[1rem] border bg-background px-5 py-5 shadow-sm dark:bg-card ${
+        isCurrent
+          ? 'border-app-divider-accent-strong ring-1 ring-app-divider-accent-soft'
+          : 'border-border'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-foreground">
+            {BILLING_PLAN_LABELS[plan]}
+          </p>
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-3xl font-semibold tracking-tight text-white">
+              {BILLING_PLAN_MONTHLY_PRICES[plan]} €
+            </span>
+            <span className="text-xs text-muted-foreground">/ mois</span>
+          </p>
+        </div>
+        {isCurrent ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-2.5 py-1 text-xs font-medium text-accent">
+            <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+            Actuel
+          </span>
+        ) : null}
+      </div>
+
+      <p className="mt-4 text-sm leading-6 text-muted-foreground lg:min-h-12">
+        {description}
+      </p>
+
+      <ul className="mt-5 flex-1 space-y-3">
+        {features.map((feature) => (
+          <li key={feature} className="flex items-start gap-2.5 text-sm">
+            <CheckCircle2
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+            />
+            <span className="text-foreground">{feature}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-6">
+        <BillingPlanCardAction
+          hasStripeCustomer={hasStripeCustomer}
+          hasPaidAccess={hasPaidAccess}
+          isCurrent={isCurrent}
+          isPaidPlan={isPaidPlan}
+          isPortalPending={isPortalPending}
+          onOpenPortal={onOpenPortal}
+          plan={plan}
+        />
+      </div>
+    </article>
+  );
+}
+
+function BillingPlanCardAction({
+  hasStripeCustomer,
+  hasPaidAccess,
+  isCurrent,
+  isPaidPlan,
+  isPortalPending,
+  onOpenPortal,
+  plan,
+}: {
+  hasStripeCustomer: boolean;
+  hasPaidAccess: boolean;
+  isCurrent: boolean;
+  isPaidPlan: boolean;
+  isPortalPending: boolean;
+  onOpenPortal: () => void;
+  plan: BillingPlan;
+}) {
+  if (isCurrent) {
+    return (
+      <ActionButton className="w-full" disabled variant="surface">
+        Plan actuel
+      </ActionButton>
+    );
+  }
+
+  if (!isPaidPlan) {
+    return hasPaidAccess && hasStripeCustomer ? (
+      <ActionButton
+        className="w-full"
+        disabled={isPortalPending}
+        iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+        onClick={onOpenPortal}
+        variant="subtle"
+      >
+        Gérer dans Stripe
+      </ActionButton>
+    ) : (
+      <ActionButton className="w-full" disabled variant="surface">
+        Inclus gratuitement
+      </ActionButton>
+    );
+  }
+
+  if (hasPaidAccess && hasStripeCustomer) {
+    return (
+      <ActionButton
+        className="w-full"
+        disabled={isPortalPending}
+        iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+        onClick={onOpenPortal}
+        variant="primary"
+      >
+        Changer dans Stripe
+      </ActionButton>
+    );
+  }
+
+  return (
+    <ActionLink
+      className="w-full"
+      href={`${APP_ROUTES.checkoutPlan}?plan=${plan as PaidBillingPlan}`}
+      iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
+      variant="primary"
+    >
+      Choisir {BILLING_PLAN_LABELS[plan]}
+    </ActionLink>
+  );
+}

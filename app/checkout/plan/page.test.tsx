@@ -65,7 +65,7 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('Confirmer le plan ESSENTIAL')).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Changer de plan' }),
-    ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+    ).toHaveAttribute('href', '/settings/billing#plans');
   });
 
   it('renders the selected pro checkout plan', async () => {
