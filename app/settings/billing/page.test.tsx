@@ -44,7 +44,11 @@ describe('billing settings page', () => {
   });
 
   it('renders the free plan state', async () => {
-    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        usage: { portfolioAccountCount: 0, valuationCount: 9 },
+      }),
+    );
     const { default: BillingSettingsPage } = await import('./page');
 
     render(await BillingSettingsPage());
@@ -53,7 +57,38 @@ describe('billing settings page', () => {
     expect(screen.getAllByText('Gratuit')[0]).toBeTruthy();
     expect(screen.getByText('0 €')).toBeTruthy();
     expect(screen.getByText('0 / 1')).toBeTruthy();
-    expect(screen.getByText('0 / 10')).toBeTruthy();
+    expect(screen.getByText('9 / 10')).toBeTruthy();
+    expect(screen.getByText('Utilisation du plan')).toBeTruthy();
+    expect(
+      screen.getByText('Vous approchez de la limite de votre plan.'),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('progressbar', { name: 'Valorisations' })
+        .getAttribute('aria-valuenow'),
+    ).toBe('9');
+  });
+
+  it('renders unlimited usage for the pro plan', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: null,
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
+        usage: { portfolioAccountCount: 12, valuationCount: 850 },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getAllByText('12 / illimité').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('850 / illimité').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('renders past due and cancel-at-period-end states', async () => {
@@ -101,6 +136,10 @@ function createBillingUsage(
       stripeCustomerId: string | null;
       subscriptionStatus: string;
     }>;
+    usage?: Partial<{
+      portfolioAccountCount: number;
+      valuationCount: number;
+    }>;
   } = {},
 ) {
   const subscription = input.subscription
@@ -124,6 +163,7 @@ function createBillingUsage(
     usage: {
       portfolioAccountCount: 0,
       valuationCount: 0,
+      ...input.usage,
     },
   };
 }

@@ -102,25 +102,33 @@ export default async function BillingSettingsPage() {
               </div>
             </CardHeader>
 
-            <div className="grid gap-0 divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
+            <div className="border-b border-border px-6 py-5">
               <BillingMetric
                 label="Prix mensuel"
                 value={`${BILLING_PLAN_MONTHLY_PRICES[entitlements.accessPlan]} €`}
               />
-              <BillingMetric
-                label="Comptes"
-                value={formatUsage(
-                  usage.portfolioAccountCount,
-                  entitlements.portfolioAccountLimit,
-                )}
-              />
-              <BillingMetric
-                label="Valorisations"
-                value={formatUsage(
-                  usage.valuationCount,
-                  entitlements.valuationLimit,
-                )}
-              />
+            </div>
+
+            <div className="space-y-5 px-6 py-6">
+              <div className="space-y-1">
+                <CardLabel>Utilisation du plan</CardLabel>
+                <p className="text-sm leading-6 text-muted-foreground">
+                  Suivez vos limites avant qu’une création de compte ou de
+                  valorisation soit bloquée.
+                </p>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <BillingUsageProgress
+                  current={usage.portfolioAccountCount}
+                  label="Comptes portefeuille"
+                  limit={entitlements.portfolioAccountLimit}
+                />
+                <BillingUsageProgress
+                  current={usage.valuationCount}
+                  label="Valorisations"
+                  limit={entitlements.valuationLimit}
+                />
+              </div>
             </div>
           </Card>
 
@@ -154,15 +162,110 @@ export default async function BillingSettingsPage() {
 
 function BillingMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="space-y-1 px-6 py-5">
+    <div className="space-y-1">
       <p className="text-muted-foreground text-sm">{label}</p>
       <p className="text-xl font-semibold text-white">{value}</p>
     </div>
   );
 }
 
-function formatUsage(current: number, limit: number | null) {
-  return limit === null ? `${current} / illimité` : `${current} / ${limit}`;
+function BillingUsageProgress({
+  current,
+  label,
+  limit,
+}: {
+  current: number;
+  label: string;
+  limit: number | null;
+}) {
+  const usage = getUsageProgress(current, limit);
+
+  return (
+    <div className="rounded-[1rem] border border-border bg-background px-4 py-4 shadow-sm dark:bg-card">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">{label}</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {usage.description}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium ${usage.badgeClassName}`}
+        >
+          {usage.value}
+        </span>
+      </div>
+
+      {limit === null ? (
+        <div className="mt-4 h-2 rounded-full bg-muted">
+          <div className="h-2 rounded-full bg-app-accent-muted" />
+        </div>
+      ) : (
+        <div
+          aria-label={label}
+          aria-valuemax={limit}
+          aria-valuemin={0}
+          aria-valuenow={Math.min(current, limit)}
+          className="mt-4 h-2 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+        >
+          <div
+            className={`h-full rounded-full transition-[width] ${usage.barClassName}`}
+            style={{ width: `${usage.percent}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function getUsageProgress(current: number, limit: number | null) {
+  if (limit === null) {
+    return {
+      badgeClassName:
+        'border-app-divider-accent-soft bg-app-accent-muted text-accent',
+      barClassName: 'bg-accent',
+      description: 'Usage illimité avec le plan Pro.',
+      percent: 100,
+      value: `${current} / illimité`,
+    };
+  }
+
+  const rawPercent = limit > 0 ? (current / limit) * 100 : 100;
+  const percent = Math.min(Math.max(rawPercent, 0), 100);
+  const isReached = current >= limit;
+  const isWarning = !isReached && percent >= 80;
+
+  if (isReached) {
+    return {
+      badgeClassName:
+        'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
+      barClassName: 'bg-red-500',
+      description: 'Limite atteinte pour votre plan actuel.',
+      percent,
+      value: `${current} / ${limit}`,
+    };
+  }
+
+  if (isWarning) {
+    return {
+      badgeClassName:
+        'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+      barClassName: 'bg-amber-500',
+      description: 'Vous approchez de la limite de votre plan.',
+      percent,
+      value: `${current} / ${limit}`,
+    };
+  }
+
+  return {
+    badgeClassName:
+      'border-border bg-muted text-muted-foreground dark:text-zinc-200',
+    barClassName: 'bg-accent',
+    description: 'Usage disponible sur votre plan actuel.',
+    percent,
+    value: `${current} / ${limit}`,
+  };
 }
 
 function getBillingStatusCopy(
