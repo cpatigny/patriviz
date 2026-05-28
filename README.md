@@ -124,7 +124,7 @@ updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
 - `invoice.payment_failed`
 
 V1 quotas are enforced per profile: Free has 1 portfolio account and 10 total
-valuations, Essentiel has 5 portfolio accounts and 300 total valuations, and
+valuations, Essentiel has 5 portfolio accounts and 500 total valuations, and
 Pro is unlimited. The personal data export remains available for every plan.
 
 ### Run the app

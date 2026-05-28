@@ -19,6 +19,11 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import {
+  BILLING_PLAN_MONTHLY_PRICES,
+  BILLING_PLAN_QUOTAS,
+  BILLING_PLANS,
+} from '@/lib/billing/billing-plans';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
@@ -84,30 +89,34 @@ const offerHighlights = [
   'Une offre payante seulement pour les usages avancés',
 ] as const;
 
+const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
+  `${BILLING_PLAN_MONTHLY_PRICES[plan]} €`;
+
 const pricingPlans = [
   {
     ctaLabel: 'Commencer gratuitement',
     description: 'Pour tester le suivi manuel avec un premier portefeuille.',
     features: [
-      '1 compte portefeuille',
-      '10 valorisations',
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       'Saisie manuelle uniquement',
     ],
     highlighted: false,
     name: 'Gratuit',
-    price: '0 €',
+    price: formatMonthlyPrice(BILLING_PLANS.free),
   },
   {
     ctaLabel: 'Choisir Essentiel',
-    description: 'Pour un investisseur personnel avec plusieurs enveloppes.',
+    description:
+      'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
     features: [
-      '5 comptes portefeuille',
-      '300 valorisations',
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       'Imports CSV inclus',
     ],
     highlighted: true,
     name: 'Essentiel',
-    price: '5 €',
+    price: formatMonthlyPrice(BILLING_PLANS.essential),
   },
   {
     ctaLabel: 'Choisir Pro',
@@ -119,7 +128,7 @@ const pricingPlans = [
     ],
     highlighted: false,
     name: 'Pro',
-    price: '8 €',
+    price: formatMonthlyPrice(BILLING_PLANS.pro),
   },
 ] as const;
 

@@ -22,7 +22,7 @@ describe('billing entitlements', () => {
       accessPlan: BILLING_PLANS.essential,
       portfolioImportsIncluded: true,
       portfolioAccountLimit: 5,
-      valuationLimit: 300,
+      valuationLimit: 500,
     });
     expect(
       getBillingEntitlements({

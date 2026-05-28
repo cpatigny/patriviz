@@ -63,10 +63,10 @@ describe('HomePage', () => {
     expect(screen.getAllByText('Offre').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Tarifs').length).toBeGreaterThan(0);
     expect(screen.getByText('Essentiel')).toBeVisible();
-    expect(screen.getByText('5 €')).toBeVisible();
-    expect(screen.getByText('8 €')).toBeVisible();
+    expect(screen.getByText('6 €')).toBeVisible();
+    expect(screen.getByText('9 €')).toBeVisible();
     expect(screen.getByText('10 valorisations')).toBeVisible();
-    expect(screen.getByText('300 valorisations')).toBeVisible();
+    expect(screen.getByText('500 valorisations')).toBeVisible();
     expect(
       screen.getByText(
         /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,

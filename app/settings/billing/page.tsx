@@ -16,6 +16,8 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
+  BILLING_PLAN_QUOTAS,
+  BILLING_PLANS,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
@@ -128,8 +130,15 @@ export default async function BillingSettingsPage() {
                 <CardLabel>Changer de formule</CardLabel>
                 <CardTitle size="lg">Essentiel ou Pro</CardTitle>
                 <CardDescription className="max-w-2xl">
-                  Essentiel inclut 5 comptes et 300 valorisations. Pro retire
-                  les limites de comptes et de valorisations.
+                  Essentiel inclut{' '}
+                  {
+                    BILLING_PLAN_QUOTAS[BILLING_PLANS.essential]
+                      .portfolioAccountLimit
+                  }{' '}
+                  comptes et{' '}
+                  {BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit}{' '}
+                  valorisations. Pro retire les limites de comptes et de
+                  valorisations.
                 </CardDescription>
               </div>
               <BillingActions
