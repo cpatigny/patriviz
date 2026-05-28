@@ -493,7 +493,8 @@ function getUpdateAdminUserStatusErrorMessage(
     | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch
     | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound
     | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.protectedUser
-    | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.selfBan,
+    | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.selfBan
+    | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
 ) {
   if (code === UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch) {
     return 'La confirmation ne correspond pas au compte ciblé.';
@@ -507,6 +508,10 @@ function getUpdateAdminUserStatusErrorMessage(
     return 'Ce compte administrateur doit être rétrogradé avant de pouvoir être banni.';
   }
 
+  if (code === UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed) {
+    return 'L’abonnement Stripe n’a pas pu être annulé. Réessayez avant de bannir ce compte.';
+  }
+
   return 'Utilisateur introuvable ou déjà supprimé.';
 }
 
@@ -516,7 +521,8 @@ function getDeleteAdminUserErrorMessage(
     | typeof DELETE_ADMIN_ACCOUNT_ERRORS.forbidden
     | typeof DELETE_ADMIN_ACCOUNT_ERRORS.notFound
     | typeof DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser
-    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion
+    | typeof DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
 ) {
   if (code === DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch) {
     return 'Saisissez SUPPRIMER pour confirmer la suppression.';
@@ -532,6 +538,10 @@ function getDeleteAdminUserErrorMessage(
 
   if (code === DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser) {
     return 'Ce compte administrateur doit être rétrogradé avant de pouvoir être supprimé.';
+  }
+
+  if (code === DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed) {
+    return 'L’abonnement Stripe n’a pas pu être annulé. Réessayez avant de supprimer ce compte.';
   }
 
   return 'Utilisateur introuvable ou déjà supprimé.';

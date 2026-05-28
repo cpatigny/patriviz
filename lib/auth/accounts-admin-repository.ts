@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
 import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
+import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
 import {
   ACCOUNT_DELETION_CONFIRMATION_TEXT,
   isAccountDeletionConfirmationValid,
@@ -32,6 +33,7 @@ export const UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS = {
   notFound: 'NOT_FOUND',
   protectedUser: 'PROTECTED_USER',
   selfBan: 'SELF_BAN',
+  subscriptionCancelFailed: 'SUBSCRIPTION_CANCEL_FAILED',
 } as const;
 
 export const FORCE_SIGN_OUT_ADMIN_ACCOUNT_ERRORS = {
@@ -47,6 +49,7 @@ export const DELETE_ADMIN_ACCOUNT_ERRORS = {
   notFound: 'NOT_FOUND',
   protectedUser: 'PROTECTED_USER',
   selfDeletion: 'SELF_DELETION',
+  subscriptionCancelFailed: 'SUBSCRIPTION_CANCEL_FAILED',
 } as const;
 
 type AdminAccountRecord = {
@@ -459,7 +462,8 @@ export async function updateAdminAccountStatus(
         | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch
         | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound
         | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.protectedUser
-        | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.selfBan;
+        | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.selfBan
+        | typeof UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed;
       ok: false;
     }
 > {
@@ -472,6 +476,7 @@ export async function updateAdminAccountStatus(
       select: {
         email: true,
         id: true,
+        profileId: true,
         role: true,
         status: true,
       },
@@ -500,6 +505,18 @@ export async function updateAdminAccountStatus(
       if (banRejection) {
         return {
           code: banRejection,
+          ok: false,
+        };
+      }
+
+      const cancellationResult =
+        targetUser.status === input.status
+          ? ({ canceled: false, ok: true } as const)
+          : await cancelBillingSubscriptionForProfile(targetUser.profileId);
+
+      if (!cancellationResult.ok) {
+        return {
+          code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
           ok: false,
         };
       }
@@ -611,7 +628,8 @@ export async function deleteAdminAccount(
         | typeof DELETE_ADMIN_ACCOUNT_ERRORS.forbidden
         | typeof DELETE_ADMIN_ACCOUNT_ERRORS.notFound
         | typeof DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser
-        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion;
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion
+        | typeof DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed;
       ok: false;
     }
 > {
@@ -677,6 +695,13 @@ export async function deleteAdminAccount(
   });
 
   if (!deletionResult.ok) {
+    if (deletionResult.code === 'subscription-cancel-failed') {
+      return {
+        code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
+        ok: false,
+      };
+    }
+
     return {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
       ok: false,

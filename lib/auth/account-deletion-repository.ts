@@ -7,6 +7,8 @@
 
 import 'server-only';
 
+import { deleteBillingSubscriptionByProfileIdInTransaction } from '@/lib/billing/billing-repository';
+import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
 import { deletePrismaPortfolioAccountsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-account-repository';
 import { deletePrismaPortfolioPositionsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-position-repository';
 import { deletePrismaPortfolioTransactionsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-transaction-repository';
@@ -24,7 +26,7 @@ export type DeleteUserAccountInput = {
 
 export type DeleteUserAccountResult =
   | { ok: true }
-  | { code: 'missing-user'; ok: false };
+  | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false };
 
 /**
  * Deletes or anonymizes all data owned by one authenticated account in a single
@@ -36,6 +38,13 @@ export type DeleteUserAccountResult =
  */
 export async function deleteUserAccount(input: DeleteUserAccountInput) {
   const deletedAt = new Date();
+  const cancellationResult = await cancelBillingSubscriptionForProfile(
+    input.profileId,
+  );
+
+  if (!cancellationResult.ok) {
+    return { code: 'subscription-cancel-failed', ok: false } as const;
+  }
 
   const result = await prisma.$transaction(async (transaction) => {
     const user = await transaction.user.findFirst({
@@ -90,6 +99,10 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
       user.profileId,
     );
     await deletePrismaPortfolioAccountsByProfileIdInTransaction(
+      transaction,
+      user.profileId,
+    );
+    await deleteBillingSubscriptionByProfileIdInTransaction(
       transaction,
       user.profileId,
     );

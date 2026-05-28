@@ -336,7 +336,10 @@ export async function deleteCurrentAccountAction(
   if (!deletionResult.ok) {
     return actionErrorState({
       confirmationError: null,
-      message: 'Le compte n’existe plus ou a déjà été supprimé.',
+      message:
+        deletionResult.code === 'subscription-cancel-failed'
+          ? 'L’abonnement Stripe n’a pas pu être annulé. Réessayez avant de supprimer le compte.'
+          : 'Le compte n’existe plus ou a déjà été supprimé.',
     });
   }
 

@@ -97,6 +97,25 @@ export async function upsertBillingSubscriptionInTransaction(
 }
 
 /**
+ * Deletes the local billing state owned by one profile inside an existing
+ * destructive account-deletion transaction.
+ *
+ * @param transaction Prisma transaction client.
+ * @param profileId Profile identifier.
+ * @returns Number of removed billing rows.
+ */
+export async function deleteBillingSubscriptionByProfileIdInTransaction(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  const result = await transaction.billingSubscription.deleteMany({
+    where: { profileId },
+  });
+
+  return result.count;
+}
+
+/**
  * Counts account and valuation usage for quota display and enforcement.
  *
  * @param profileId Profile identifier.

@@ -15,7 +15,16 @@ const deleteUserAccountMock =
       email: string;
       profileId: string;
       userId: string;
-    }) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>
+    }) => Promise<
+      | { ok: true }
+      | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false }
+    >
+  >();
+const cancelBillingSubscriptionForProfileMock =
+  jest.fn<
+    (
+      profileId: string,
+    ) => Promise<{ canceled: boolean; ok: true } | { ok: false }>
   >();
 const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
@@ -105,6 +114,10 @@ jest.mock('@/lib/prisma', () => ({
 
 jest.mock('@/lib/auth/account-deletion-repository', () => ({
   deleteUserAccount: deleteUserAccountMock,
+}));
+
+jest.mock('@/lib/billing/subscription-cancellation', () => ({
+  cancelBillingSubscriptionForProfile: cancelBillingSubscriptionForProfileMock,
 }));
 
 describe('listAdminAccountPage', () => {
@@ -305,6 +318,10 @@ describe('findAdminAccountDetailById', () => {
 describe('updateAdminAccountRole', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    cancelBillingSubscriptionForProfileMock.mockResolvedValue({
+      canceled: false,
+      ok: true,
+    });
     transactionMock.mockImplementation(async (callback) =>
       callback({
         user: {
@@ -529,6 +546,7 @@ describe('updateAdminAccountStatus', () => {
     userFindFirstMock.mockResolvedValue({
       email: 'viewer@example.com',
       id: 'user-2',
+      profileId: 'profile-2',
       role: USER_ROLES.user,
       status: USER_STATUSES.active,
     });
@@ -548,9 +566,39 @@ describe('updateAdminAccountStatus', () => {
       where: { id: 'user-2' },
       data: { status: USER_STATUSES.banned },
     });
+    expect(cancelBillingSubscriptionForProfileMock).toHaveBeenCalledWith(
+      'profile-2',
+    );
     expect(sessionDeleteManyMock).toHaveBeenCalledWith({
       where: { userId: 'user-2' },
     });
+  });
+
+  it('rejects banning when Stripe subscription cancellation fails', async () => {
+    cancelBillingSubscriptionForProfileMock.mockResolvedValue({ ok: false });
+    userFindFirstMock.mockResolvedValue({
+      email: 'viewer@example.com',
+      id: 'user-2',
+      profileId: 'profile-2',
+      role: USER_ROLES.user,
+      status: USER_STATUSES.active,
+    });
+    const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
+      await import('./accounts-admin-repository');
+
+    await expect(
+      updateAdminAccountStatus({
+        confirmation: 'CONFIRMER',
+        currentUserId: 'admin-user',
+        status: USER_STATUSES.banned,
+        userId: 'user-2',
+      }),
+    ).resolves.toEqual({
+      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
+      ok: false,
+    });
+    expect(userUpdateMock).not.toHaveBeenCalled();
+    expect(sessionDeleteManyMock).not.toHaveBeenCalled();
   });
 
   it('rejects banning yourself', async () => {

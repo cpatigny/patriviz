@@ -51,7 +51,10 @@ type DeleteUserAccountMock = (input: {
   email: string;
   profileId: string;
   userId: string;
-}) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>;
+}) => Promise<
+  | { ok: true }
+  | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false }
+>;
 type ConsumeSensitiveAuthMock = (input: {
   purpose: string;
   userId: string;

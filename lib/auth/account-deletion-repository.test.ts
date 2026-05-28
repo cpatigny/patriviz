@@ -12,8 +12,17 @@ type UpdateMock = (args: unknown) => Promise<unknown>;
 
 const userFindFirstMock = jest.fn() as jest.MockedFunction<FindFirstMock>;
 const userUpdateMock = jest.fn() as jest.MockedFunction<UpdateMock>;
+const cancelBillingSubscriptionForProfileMock =
+  jest.fn() as jest.MockedFunction<
+    (
+      profileId: string,
+    ) => Promise<{ canceled: boolean; ok: true } | { ok: false }>
+  >;
 const transactionMock = {
   account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
+  billingSubscription: {
+    deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  },
   portfolioAccount: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
@@ -59,9 +68,18 @@ jest.mock('@/lib/prisma', () => ({
   prisma: prismaMock,
 }));
 
+jest.mock('@/lib/billing/subscription-cancellation', () => ({
+  cancelBillingSubscriptionForProfile: cancelBillingSubscriptionForProfileMock,
+}));
+
 describe('account deletion repository', () => {
   beforeEach(() => {
     prismaMock.$transaction.mockClear();
+    cancelBillingSubscriptionForProfileMock.mockReset();
+    cancelBillingSubscriptionForProfileMock.mockResolvedValue({
+      canceled: false,
+      ok: true,
+    });
     userFindFirstMock.mockReset();
     userUpdateMock.mockReset();
 
@@ -70,6 +88,9 @@ describe('account deletion repository', () => {
         method.mockReset();
       }
     }
+    transactionMock.billingSubscription.deleteMany.mockResolvedValue({
+      count: 1,
+    });
   });
 
   it('removes owned data before anonymizing the user and profile', async () => {
@@ -107,6 +128,11 @@ describe('account deletion repository', () => {
     ).toHaveBeenCalledWith({
       where: { profileId: 'profile-1' },
     });
+    expect(transactionMock.billingSubscription.deleteMany).toHaveBeenCalledWith(
+      {
+        where: { profileId: 'profile-1' },
+      },
+    );
     expect(
       transactionMock.portfolioTransaction.deleteMany,
     ).toHaveBeenCalledWith({
@@ -147,5 +173,23 @@ describe('account deletion repository', () => {
     ).resolves.toEqual({ code: 'missing-user', ok: false });
     expect(transactionMock.session.deleteMany).not.toHaveBeenCalled();
     expect(userUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it('stops deletion when Stripe subscription cancellation fails', async () => {
+    cancelBillingSubscriptionForProfileMock.mockResolvedValue({ ok: false });
+    const { deleteUserAccount } = await import('./account-deletion-repository');
+
+    await expect(
+      deleteUserAccount({
+        email: 'owner@example.com',
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      code: 'subscription-cancel-failed',
+      ok: false,
+    });
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(transactionMock.session.deleteMany).not.toHaveBeenCalled();
   });
 });
