@@ -14,6 +14,7 @@ import {
   countPortfolioPositionsForAccount,
   countPortfolioTransactionsForAccount,
   resetTestAuthState,
+  seedActiveBillingSubscription,
   seedPortfolioAccount,
   seedPortfolioPosition,
 } from '../support/test-auth-db';
@@ -30,6 +31,10 @@ test('authenticated users can import positions from a CSV preview', async ({
     email: 'position-importer@example.com',
     name: 'Position Importer',
   });
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'CTO import positions',
@@ -39,7 +44,10 @@ test('authenticated users can import positions from a CSV preview', async ({
 
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
-  await page.getByRole('button', { name: 'Importer des positions' }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Positions' })
+    .getByRole('button', { name: 'Importer des positions' })
+    .click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Importer des positions',
@@ -85,6 +93,10 @@ test('position import preview rejects types incompatible with the account wrappe
     email: 'position-import-policy@example.com',
     name: 'Position Import Policy',
   });
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'Assurance-vie import positions',
@@ -94,7 +106,10 @@ test('position import preview rejects types incompatible with the account wrappe
 
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Positions');
-  await page.getByRole('button', { name: 'Importer des positions' }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Positions' })
+    .getByRole('button', { name: 'Importer des positions' })
+    .click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Importer des positions',
@@ -128,6 +143,10 @@ test('authenticated users can import transactions from a CSV preview', async ({
     email: 'transaction-importer@example.com',
     name: 'Transaction Importer',
   });
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'PEA import opérations',
@@ -144,7 +163,10 @@ test('authenticated users can import transactions from a CSV preview', async ({
 
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Opérations');
-  await page.getByRole('button', { name: 'Importer des opérations' }).click();
+  await page
+    .getByRole('tabpanel', { name: 'Opérations' })
+    .getByRole('button', { name: 'Importer des opérations' })
+    .click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Importer des opérations',

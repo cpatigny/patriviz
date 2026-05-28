@@ -14,6 +14,7 @@ import { signInWithSeededSession } from './auth-helpers';
 import {
   countPortfolioValuationSnapshotsForPosition,
   resetTestAuthState,
+  seedActiveBillingSubscription,
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
@@ -124,6 +125,10 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
     email: 'valuation-importer@example.com',
     name: 'Valuation Importer',
   });
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'PEA import valorisations',
@@ -141,6 +146,7 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
   await page.goto(getAccountRoute(account.id));
   await openAccountDetailTab(page, 'Valorisations');
   await page
+    .getByRole('tabpanel', { name: 'Valorisations' })
     .getByRole('button', { name: 'Importer des valorisations' })
     .click();
 

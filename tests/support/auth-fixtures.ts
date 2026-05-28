@@ -13,6 +13,8 @@ import {
   testSessionLifetimeMs,
 } from './test-db-lifecycle';
 
+type TestBillingPlan = 'ESSENTIAL' | 'PRO';
+
 /**
  * Creates a persisted user and matching session row so browser tests can start
  * from an authenticated state without going through Google OAuth.
@@ -91,6 +93,48 @@ export async function seedUser(input: {
     role: UserRole;
     status: UserStatus;
   };
+}
+
+/**
+ * Inserts an active local billing subscription for one test profile.
+ *
+ * @param input Profile and plan that should receive paid entitlements.
+ */
+export async function seedActiveBillingSubscription(input: {
+  plan?: TestBillingPlan;
+  profileId: string;
+}) {
+  const plan = input.plan ?? 'PRO';
+
+  await pool.query(
+    `INSERT INTO "BillingSubscription" (
+       "id",
+       "profileId",
+       "plan",
+       "subscriptionStatus",
+       "priceId",
+       "currentPeriodEnd",
+       "cancelAtPeriodEnd",
+       "lastStripeSyncAt",
+       "createdAt",
+       "updatedAt"
+     )
+     VALUES ($1, $2, $3, 'ACTIVE', $4, NOW() + INTERVAL '30 days', FALSE, NOW(), NOW(), NOW())
+     ON CONFLICT ("profileId") DO UPDATE SET
+       "plan" = EXCLUDED."plan",
+       "subscriptionStatus" = EXCLUDED."subscriptionStatus",
+       "priceId" = EXCLUDED."priceId",
+       "currentPeriodEnd" = EXCLUDED."currentPeriodEnd",
+       "cancelAtPeriodEnd" = EXCLUDED."cancelAtPeriodEnd",
+       "lastStripeSyncAt" = EXCLUDED."lastStripeSyncAt",
+       "updatedAt" = NOW()`,
+    [
+      randomUUID(),
+      input.profileId,
+      plan,
+      plan === 'ESSENTIAL' ? 'price_test_essential' : 'price_test_pro',
+    ],
+  );
 }
 
 /**

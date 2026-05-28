@@ -18,6 +18,7 @@ import {
   seedPortfolioPosition,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
+  seedActiveBillingSubscription,
   seedUser,
 } from './portfolio-accounts-helpers';
 
@@ -69,9 +70,13 @@ test('authenticated users can create every supported account type from the accou
 }, testInfo) => {
   testInfo.setTimeout(180_000);
 
-  await signInWithSeededSession(context, {
+  const { user } = await signInWithSeededSession(context, {
     email: 'all-account-types@example.com',
     name: 'All Account Types',
+  });
+  await seedActiveBillingSubscription({
+    plan: 'PRO',
+    profileId: user.profileId,
   });
 
   await page.goto(APP_ROUTES.accounts);

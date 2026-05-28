@@ -24,6 +24,7 @@ export {
   seedPortfolioTaxLot,
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
+  seedActiveBillingSubscription,
   seedUser,
   updatePortfolioAccountTaxAssumptions,
   updateProfileTaxHouseholdStatus,
