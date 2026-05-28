@@ -68,48 +68,57 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const env = getServerEnv();
-  const priceId = getStripePriceIdForPlan(body.plan, env);
-  const stripe = getStripeClient();
-  const subscription = await findBillingSubscriptionByProfileId(
-    currentProfile.profile.id,
-  );
-  const customerId = await getOrCreateStripeCustomer({
-    currentProfile,
-    stripe,
-    subscription,
-  });
+  try {
+    const env = getServerEnv();
+    const priceId = getStripePriceIdForPlan(body.plan, env);
+    const stripe = getStripeClient();
+    const subscription = await findBillingSubscriptionByProfileId(
+      currentProfile.profile.id,
+    );
+    const customerId = await getOrCreateStripeCustomer({
+      currentProfile,
+      stripe,
+      subscription,
+    });
 
-  const session = await stripe.checkout.sessions.create({
-    cancel_url: new URL(APP_ROUTES.settingsBilling, request.url).toString(),
-    client_reference_id: currentProfile.profile.id,
-    customer: customerId,
-    line_items: [
-      {
-        price: priceId,
-        quantity: 1,
-      },
-    ],
-    metadata: {
-      profileId: currentProfile.profile.id,
-      selectedPlan: body.plan,
-      userId: currentProfile.userId,
-    },
-    mode: 'subscription',
-    success_url: new URL(
-      `${APP_ROUTES.settingsBilling}?checkout=success`,
-      request.url,
-    ).toString(),
-    subscription_data: {
+    const session = await stripe.checkout.sessions.create({
+      cancel_url: new URL(APP_ROUTES.settingsBilling, request.url).toString(),
+      client_reference_id: currentProfile.profile.id,
+      customer: customerId,
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
       metadata: {
         profileId: currentProfile.profile.id,
         selectedPlan: body.plan,
         userId: currentProfile.userId,
       },
-    },
-  });
+      mode: 'subscription',
+      success_url: new URL(
+        `${APP_ROUTES.settingsBilling}?checkout=success`,
+        request.url,
+      ).toString(),
+      subscription_data: {
+        metadata: {
+          profileId: currentProfile.profile.id,
+          selectedPlan: body.plan,
+          userId: currentProfile.userId,
+        },
+      },
+    });
 
-  return NextResponse.json({ url: session.url });
+    return NextResponse.json({ url: session.url });
+  } catch (error) {
+    console.error('Unable to create Stripe Checkout session.', error);
+
+    return NextResponse.json(
+      { message: getCheckoutErrorMessage(error) },
+      { status: 502 },
+    );
+  }
 }
 
 async function parseCheckoutRequestBody(request: Request) {
@@ -145,4 +154,50 @@ async function getOrCreateStripeCustomer(input: {
   });
 
   return customer.id;
+}
+
+function getCheckoutErrorMessage(error: unknown) {
+  const genericMessage =
+    'Le paiement est temporairement indisponible. Réessayez dans quelques instants.';
+
+  if (isProductionRuntime()) {
+    return genericMessage;
+  }
+
+  if (!(error instanceof Error)) {
+    return genericMessage;
+  }
+
+  if (error.message.includes('Stripe secret key is not configured')) {
+    return 'La configuration Stripe est incomplète : clé secrète manquante.';
+  }
+
+  if (error.message.includes('Stripe price is not configured')) {
+    return 'La configuration Stripe est incomplète : prix du plan manquant.';
+  }
+
+  if (error.message.includes('No such price')) {
+    return 'Le prix Stripe configuré est introuvable en mode test. Vérifiez le Price ID du plan.';
+  }
+
+  if (error.message.includes('Invalid API Key')) {
+    return 'La clé Stripe configurée est invalide pour cet environnement.';
+  }
+
+  return genericMessage;
+}
+
+function isProductionRuntime() {
+  return (
+    getRuntimeEnvValue('VERCEL_ENV') === 'production' ||
+    getRuntimeEnvValue('NODE_ENV') === 'production'
+  );
+}
+
+function getRuntimeEnvValue(key: string) {
+  const runtimeEnv = Reflect.get(process, 'env') as Record<
+    string,
+    string | undefined
+  >;
+  return runtimeEnv[key];
 }

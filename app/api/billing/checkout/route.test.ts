@@ -136,6 +136,42 @@ describe('billing checkout route', () => {
       }),
     );
   });
+
+  it('returns a JSON error when Stripe checkout creation fails', async () => {
+    const { POST } = await import('./route');
+
+    stripeMock.checkout.sessions.create.mockRejectedValue(
+      new Error('Stripe unavailable') as never,
+    );
+
+    const response = await POST(
+      createRequest({ acceptedTerms: true, plan: 'ESSENTIAL' }),
+    );
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({
+      message:
+        'Le paiement est temporairement indisponible. Réessayez dans quelques instants.',
+    });
+  });
+
+  it('returns a specific JSON error when the Stripe price is missing in test mode', async () => {
+    const { POST } = await import('./route');
+
+    stripeMock.checkout.sessions.create.mockRejectedValue(
+      new Error('No such price: price_missing') as never,
+    );
+
+    const response = await POST(
+      createRequest({ acceptedTerms: true, plan: 'ESSENTIAL' }),
+    );
+
+    expect(response.status).toBe(502);
+    await expect(response.json()).resolves.toEqual({
+      message:
+        'Le prix Stripe configuré est introuvable en mode test. Vérifiez le Price ID du plan.',
+    });
+  });
 });
 
 function createRequest(body: unknown) {

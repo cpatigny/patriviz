@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/ui/action';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { PaidBillingPlan } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
 type CheckoutPlanActionsProps = {
   plan: PaidBillingPlan;
@@ -36,10 +37,14 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
         },
         method: 'POST',
       });
-      const body = await response.json();
+      const body = await readJsonObjectResponse(response);
 
       if (!response.ok || typeof body.url !== 'string') {
-        setError(body.message ?? 'Impossible d’ouvrir le paiement Stripe.');
+        setError(
+          typeof body.message === 'string'
+            ? body.message
+            : 'Impossible d’ouvrir le paiement Stripe.',
+        );
         return;
       }
 

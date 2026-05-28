@@ -13,6 +13,7 @@ import {
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
 type BillingPlanCardsProps = {
   currentPlan: BillingPlan;
@@ -75,10 +76,14 @@ export function BillingPlanCards({
       const response = await fetch('/api/billing/portal', {
         method: 'POST',
       });
-      const body = await response.json();
+      const body = await readJsonObjectResponse(response);
 
       if (!response.ok || typeof body.url !== 'string') {
-        setError(body.message ?? 'Impossible d’ouvrir le portail Stripe.');
+        setError(
+          typeof body.message === 'string'
+            ? body.message
+            : 'Impossible d’ouvrir le portail Stripe.',
+        );
         return;
       }
 
