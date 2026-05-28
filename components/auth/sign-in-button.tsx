@@ -10,6 +10,7 @@ type SignInButtonProps = {
   buttonClassName?: string | undefined;
   className?: string | undefined;
   label?: string | undefined;
+  redirectTo?: string | undefined;
   variant?: 'default' | 'compact' | 'header' | 'menu';
 };
 
@@ -48,12 +49,14 @@ export function GoogleIcon() {
  * @param buttonClassName Optional classes applied to the submit button.
  * @param className Optional classes applied to the form wrapper.
  * @param label Optional button label.
+ * @param redirectTo Protected app route where Auth.js should return users.
  * @param variant Visual sizing variant.
  */
 export function SignInButton({
   buttonClassName,
   className,
   label = LOGIN_COPY.signInButton,
+  redirectTo = APP_ROUTES.dashboard,
   variant = 'default',
 }: SignInButtonProps) {
   const isCompact = variant === 'compact';
@@ -65,7 +68,7 @@ export function SignInButton({
       action={async () => {
         'use server';
         await signIn(AUTH_PROVIDER_IDS.google, {
-          redirectTo: APP_ROUTES.dashboard,
+          redirectTo,
         });
       }}
       className={cn('w-full', isCompact ? 'md:w-auto' : null, className)}

@@ -13,7 +13,11 @@ import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type LoginPageProps = {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    next?: string | string[];
+    plan?: string | string[];
+  }>;
 };
 
 export const metadata: Metadata = {
@@ -33,14 +37,15 @@ export const metadata: Metadata = {
  * @returns The login screen or redirects authenticated users to the dashboard.
  */
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const params = await searchParams;
+  const redirectTo = getLoginRedirectTarget(params);
   const user = await getOptionalAuthenticatedAppUser();
 
   if (user) {
-    redirect(APP_ROUTES.dashboard);
+    redirect(redirectTo);
   }
 
-  const { error } = await searchParams;
-  const errorCode = Array.isArray(error) ? error[0] : error;
+  const errorCode = getSingleSearchParamValue(params.error);
   const showAccessDenied = errorCode === AUTH_ERROR_CODES.accessDenied;
 
   return (
@@ -67,7 +72,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             ) : null}
 
             <div className="mt-6">
-              <SignInButton />
+              <SignInButton redirectTo={redirectTo} />
             </div>
 
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
@@ -92,4 +97,48 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </main>
     </>
   );
+}
+
+function getLoginRedirectTarget(params: {
+  next?: string | string[] | undefined;
+  plan?: string | string[] | undefined;
+}) {
+  const next = getSafeInternalPath(getSingleSearchParamValue(params.next));
+  const plan = getBillingPlanIntent(getSingleSearchParamValue(params.plan));
+
+  if (!next) {
+    return APP_ROUTES.dashboard;
+  }
+
+  if (
+    (next === APP_ROUTES.checkoutPlan || next === APP_ROUTES.settingsBilling) &&
+    plan
+  ) {
+    const target = new URL(next, 'https://patriviz.local');
+    target.searchParams.set('plan', plan);
+
+    if (next === APP_ROUTES.settingsBilling) {
+      target.hash = 'changer-formule';
+    }
+
+    return `${target.pathname}${target.search}${target.hash}`;
+  }
+
+  return next;
+}
+
+function getSingleSearchParamValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function getSafeInternalPath(value: string | undefined) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return null;
+  }
+
+  return value;
+}
+
+function getBillingPlanIntent(value: string | undefined) {
+  return value === 'ESSENTIAL' || value === 'PRO' ? value : null;
 }

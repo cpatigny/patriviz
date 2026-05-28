@@ -27,7 +27,9 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 }));
 
 jest.mock('./billing-actions', () => ({
-  BillingActions: () => <div>Actions facturation</div>,
+  BillingActions: ({ selectedPlan }: { selectedPlan?: string | null }) => (
+    <div>Actions facturation {selectedPlan ?? 'aucun plan'}</div>
+  ),
 }));
 
 describe('billing settings page', () => {
@@ -124,6 +126,19 @@ describe('billing settings page', () => {
     rerender(await BillingSettingsPage());
 
     expect(screen.getByText('Annulé à échéance')).toBeTruthy();
+  });
+
+  it('passes a valid selected plan to billing actions', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(
+      await BillingSettingsPage({
+        searchParams: Promise.resolve({ plan: 'PRO' }),
+      }),
+    );
+
+    expect(screen.getByText('Actions facturation PRO')).toBeTruthy();
   });
 });
 

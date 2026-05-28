@@ -107,11 +107,11 @@ export default async function SettingsPage({
             initialDisplayName={currentProfile.profile.displayName}
           />
 
+          <SettingsBillingSection />
+
           <SettingsTaxSection profile={currentProfile.profile} />
 
           {isAdminRole(user.role) ? <SettingsAdminSection /> : null}
-
-          <SettingsBillingSection />
 
           <SettingsDataExportSection />
 

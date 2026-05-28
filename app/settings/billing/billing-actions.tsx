@@ -11,6 +11,7 @@ import type { PaidBillingPlan } from '@/lib/billing/billing-plans';
 
 type BillingActionsProps = {
   hasStripeCustomer: boolean;
+  selectedPlan?: PaidBillingPlan | null | undefined;
 };
 
 /**
@@ -19,7 +20,11 @@ type BillingActionsProps = {
  * @param props Stripe customer state for portal availability.
  * @returns Interactive checkout and portal controls.
  */
-export function BillingActions({ hasStripeCustomer }: BillingActionsProps) {
+export function BillingActions({
+  hasStripeCustomer,
+  selectedPlan = null,
+}: BillingActionsProps) {
+  const actionCopy = getBillingActionCopy(selectedPlan);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingPlan, setPendingPlan] = useState<
     PaidBillingPlan | 'portal' | null
@@ -74,6 +79,14 @@ export function BillingActions({ hasStripeCustomer }: BillingActionsProps) {
 
   return (
     <div className="space-y-4">
+      {selectedPlan ? (
+        <div className="rounded-xl border border-app-divider-accent-soft bg-app-accent-muted px-4 py-3 text-sm leading-6 text-foreground">
+          Vous avez choisi le plan{' '}
+          <span className="font-semibold">{actionCopy.selectedPlanLabel}</span>.
+          Acceptez les conditions, puis confirmez pour ouvrir le paiement.
+        </div>
+      ) : null}
+
       <label className="flex items-start gap-3 text-sm leading-6 text-zinc-300">
         <Checkbox
           checked={acceptedTerms}
@@ -99,17 +112,17 @@ export function BillingActions({ hasStripeCustomer }: BillingActionsProps) {
           disabled={!acceptedTerms || pendingPlan !== null}
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
           onClick={() => startCheckout('ESSENTIAL')}
-          variant="surface"
+          variant={actionCopy.essentialVariant}
         >
-          Passer à Essentiel
+          {actionCopy.essentialLabel}
         </ActionButton>
         <ActionButton
           disabled={!acceptedTerms || pendingPlan !== null}
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
           onClick={() => startCheckout('PRO')}
-          variant="primary"
+          variant={actionCopy.proVariant}
         >
-          Passer à Pro
+          {actionCopy.proLabel}
         </ActionButton>
         {hasStripeCustomer ? (
           <ActionButton
@@ -126,4 +139,17 @@ export function BillingActions({ hasStripeCustomer }: BillingActionsProps) {
       {error ? <p className="text-app-danger-text text-sm">{error}</p> : null}
     </div>
   );
+}
+
+function getBillingActionCopy(selectedPlan: PaidBillingPlan | null) {
+  return {
+    essentialLabel:
+      selectedPlan === 'ESSENTIAL'
+        ? 'Continuer avec Essentiel'
+        : 'Passer à Essentiel',
+    essentialVariant: selectedPlan === 'ESSENTIAL' ? 'primary' : 'surface',
+    proLabel: selectedPlan === 'PRO' ? 'Continuer avec Pro' : 'Passer à Pro',
+    proVariant: selectedPlan === 'PRO' || !selectedPlan ? 'primary' : 'surface',
+    selectedPlanLabel: selectedPlan === 'ESSENTIAL' ? 'Essentiel' : 'Pro',
+  } as const;
 }

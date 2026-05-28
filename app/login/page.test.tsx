@@ -26,7 +26,11 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 jest.mock('@/components/auth/sign-in-button', () => ({
-  SignInButton: () => <button type="submit">Continuer avec Google</button>,
+  SignInButton: ({ redirectTo }: { redirectTo?: string }) => (
+    <button data-redirect-to={redirectTo} type="submit">
+      Continuer avec Google
+    </button>
+  ),
 }));
 
 describe('LoginPage', () => {
@@ -43,6 +47,11 @@ describe('LoginPage', () => {
     expect(
       screen.getByRole('button', { name: 'Continuer avec Google' }),
     ).toBeVisible();
+    expect(
+      screen
+        .getByRole('button', { name: 'Continuer avec Google' })
+        .getAttribute('data-redirect-to'),
+    ).toBe('/dashboard');
     expect(
       screen.getByRole('link', { name: 'Conditions d’utilisation' }),
     ).toHaveAttribute('href', '/terms');
@@ -81,5 +90,26 @@ describe('LoginPage', () => {
     await LoginPage({ searchParams: Promise.resolve({}) });
 
     expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('preserves paid plan intent through Google login', async () => {
+    const { default: LoginPage } = await import('./page');
+
+    mockGetOptionalAuthenticatedAppUser.mockResolvedValue(null);
+
+    render(
+      await LoginPage({
+        searchParams: Promise.resolve({
+          next: '/checkout/plan',
+          plan: 'ESSENTIAL',
+        }),
+      }),
+    );
+
+    expect(
+      screen
+        .getByRole('button', { name: 'Continuer avec Google' })
+        .getAttribute('data-redirect-to'),
+    ).toBe('/checkout/plan?plan=ESSENTIAL');
   });
 });

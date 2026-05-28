@@ -1,0 +1,98 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { render, screen } from '@testing-library/react';
+
+const mockGetAuthenticatedAppUser = jest.fn<() => Promise<unknown>>();
+const mockRequireCurrentProfile = jest.fn<() => Promise<unknown>>();
+const mockRedirect = jest.fn<(href: string) => void>();
+
+jest.mock('next/navigation', () => ({
+  redirect: (href: string) => mockRedirect(href),
+}));
+
+jest.mock('@/components/app/app-shell', () => ({
+  AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
+
+jest.mock('@/components/app/app-page', () => ({
+  AppPage: ({ children }: { children: React.ReactNode }) => (
+    <main>{children}</main>
+  ),
+}));
+
+jest.mock('@/lib/auth/app-shell-runtime', () => ({
+  getAuthenticatedAppUser: mockGetAuthenticatedAppUser,
+}));
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: mockRequireCurrentProfile,
+}));
+
+jest.mock('./checkout-plan-actions', () => ({
+  CheckoutPlanActions: ({ plan }: { plan: string }) => (
+    <div>Confirmer le plan {plan}</div>
+  ),
+}));
+
+describe('CheckoutPlanPage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetAuthenticatedAppUser.mockResolvedValue({
+      email: 'owner@example.com',
+      name: 'Owner',
+      role: 'USER',
+    });
+    mockRequireCurrentProfile.mockResolvedValue({
+      profile: { id: 'profile-1' },
+      userId: 'user-1',
+    });
+  });
+
+  it('renders the selected essential checkout plan', async () => {
+    const { default: CheckoutPlanPage } = await import('./page');
+
+    render(
+      await CheckoutPlanPage({
+        searchParams: Promise.resolve({ plan: 'ESSENTIAL' }),
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Finaliser Essentiel' }),
+    ).toBeVisible();
+    expect(screen.getByText('6 €')).toBeVisible();
+    expect(screen.getByText('5 comptes portefeuille')).toBeVisible();
+    expect(screen.getByText('500 valorisations')).toBeVisible();
+    expect(screen.getByText('Confirmer le plan ESSENTIAL')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Changer de plan' }),
+    ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+  });
+
+  it('renders the selected pro checkout plan', async () => {
+    const { default: CheckoutPlanPage } = await import('./page');
+
+    render(
+      await CheckoutPlanPage({
+        searchParams: Promise.resolve({ plan: 'PRO' }),
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Finaliser Pro' }),
+    ).toBeVisible();
+    expect(screen.getByText('9 €')).toBeVisible();
+    expect(screen.getByText('Comptes portefeuille illimités')).toBeVisible();
+    expect(screen.getByText('Valorisations illimitées')).toBeVisible();
+    expect(screen.getByText('Confirmer le plan PRO')).toBeVisible();
+  });
+
+  it('redirects invalid plan requests to pricing', async () => {
+    const { default: CheckoutPlanPage } = await import('./page');
+
+    await CheckoutPlanPage({
+      searchParams: Promise.resolve({ plan: 'FREE' }),
+    });
+
+    expect(mockRedirect).toHaveBeenCalledWith('/settings/billing');
+  });
+});

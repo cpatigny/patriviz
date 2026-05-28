@@ -68,6 +68,13 @@ describe('HomePage', () => {
     expect(screen.getByText('10 valorisations')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
     expect(
+      screen.getByRole('link', { name: 'Choisir Essentiel' }),
+    ).toHaveAttribute('href', '/login?next=%2Fcheckout%2Fplan&plan=ESSENTIAL');
+    expect(screen.getByRole('link', { name: 'Choisir Pro' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fcheckout%2Fplan&plan=PRO',
+    );
+    expect(
       screen.getByText(
         /Patriviz ne connecte pas vos comptes bancaires, courtiers ou assurances-vie/u,
       ),

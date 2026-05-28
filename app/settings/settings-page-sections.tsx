@@ -251,7 +251,7 @@ export function SettingsBillingSection() {
     <Card className="px-6 py-6">
       <div className="space-y-4">
         <div className="space-y-2">
-          <CardLabel>Facturation</CardLabel>
+          <CardLabel>Abonnement</CardLabel>
           <CardTitle size="lg">Abonnement Patriviz</CardTitle>
           <CardDescription>
             Consultez votre plan, vos limites et les actions de paiement Stripe.
@@ -261,7 +261,7 @@ export function SettingsBillingSection() {
           href={APP_ROUTES.settingsBilling}
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
         >
-          Gérer la facturation
+          Voir mon abonnement et mes quotas
         </ActionLink>
       </div>
     </Card>

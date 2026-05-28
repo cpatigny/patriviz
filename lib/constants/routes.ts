@@ -13,6 +13,7 @@ export const APP_ROUTES = {
   login: '/login',
   admin: '/admin',
   dashboard: '/dashboard',
+  checkoutPlan: '/checkout/plan',
   accounts: '/accounts',
   accountDeletionReauthCallback: '/settings/account-deletion/verified',
   adminSensitiveAuthCallback: '/admin/sensitive-auth/verified',

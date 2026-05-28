@@ -23,6 +23,7 @@ import {
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
+  type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { LOGIN_COPY } from '@/lib/constants/login';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -92,6 +93,18 @@ const offerHighlights = [
 const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
   `${BILLING_PLAN_MONTHLY_PRICES[plan]} €`;
 
+const getPricingCtaHref = (plan?: PaidBillingPlan) => {
+  if (!plan) {
+    return APP_ROUTES.login;
+  }
+
+  const loginUrl = new URL(APP_ROUTES.login, 'https://patriviz.local');
+  loginUrl.searchParams.set('next', APP_ROUTES.checkoutPlan);
+  loginUrl.searchParams.set('plan', plan);
+
+  return `${loginUrl.pathname}${loginUrl.search}`;
+};
+
 const pricingPlans = [
   {
     ctaLabel: 'Commencer gratuitement',
@@ -104,6 +117,7 @@ const pricingPlans = [
     highlighted: false,
     name: 'Gratuit',
     price: formatMonthlyPrice(BILLING_PLANS.free),
+    selectedPlan: null,
   },
   {
     ctaLabel: 'Choisir Essentiel',
@@ -117,6 +131,7 @@ const pricingPlans = [
     highlighted: true,
     name: 'Essentiel',
     price: formatMonthlyPrice(BILLING_PLANS.essential),
+    selectedPlan: BILLING_PLANS.essential,
   },
   {
     ctaLabel: 'Choisir Pro',
@@ -129,6 +144,7 @@ const pricingPlans = [
     highlighted: false,
     name: 'Pro',
     price: formatMonthlyPrice(BILLING_PLANS.pro),
+    selectedPlan: BILLING_PLANS.pro,
   },
 ] as const;
 
@@ -603,7 +619,7 @@ function PricingSection() {
               </ul>
 
               <Link
-                href={APP_ROUTES.login}
+                href={getPricingCtaHref(plan.selectedPlan ?? undefined)}
                 className={`mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   plan.highlighted
                     ? 'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]'

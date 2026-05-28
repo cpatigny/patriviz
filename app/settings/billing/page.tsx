@@ -18,6 +18,8 @@ import {
   BILLING_PLAN_MONTHLY_PRICES,
   BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
+  isPaidBillingPlan,
+  type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
@@ -36,7 +38,17 @@ export const metadata: Metadata = {
 /**
  * Renders billing settings, quotas, and Stripe subscription actions.
  */
-export default async function BillingSettingsPage() {
+type BillingSettingsPageProps = {
+  searchParams?: Promise<{
+    checkout?: string | string[];
+    plan?: string | string[];
+  }>;
+};
+
+export default async function BillingSettingsPage({
+  searchParams = Promise.resolve({}),
+}: BillingSettingsPageProps = {}) {
+  const params = await searchParams;
   const [user, currentProfile] = await Promise.all([
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
@@ -45,6 +57,7 @@ export default async function BillingSettingsPage() {
     currentProfile.profile.id,
   );
   const status = getBillingStatusCopy(subscription);
+  const selectedPlan = getSelectedPaidPlan(params.plan);
 
   return (
     <AppShell user={user}>
@@ -132,7 +145,7 @@ export default async function BillingSettingsPage() {
             </div>
           </Card>
 
-          <Card className="px-6 py-6">
+          <Card id="changer-formule" className="scroll-mt-8 px-6 py-6">
             <div className="space-y-4">
               <div className="space-y-2">
                 <CardLabel>Changer de formule</CardLabel>
@@ -151,6 +164,7 @@ export default async function BillingSettingsPage() {
               </div>
               <BillingActions
                 hasStripeCustomer={Boolean(subscription?.stripeCustomerId)}
+                selectedPlan={selectedPlan}
               />
             </div>
           </Card>
@@ -158,6 +172,13 @@ export default async function BillingSettingsPage() {
       </AppPage>
     </AppShell>
   );
+}
+
+function getSelectedPaidPlan(
+  value: string | string[] | undefined,
+): PaidBillingPlan | null {
+  const plan = Array.isArray(value) ? value[0] : value;
+  return isPaidBillingPlan(plan) ? plan : null;
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {
