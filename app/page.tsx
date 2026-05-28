@@ -110,7 +110,7 @@ const pricingPlans = [
     ctaLabel: 'Commencer gratuitement',
     description: 'Pour tester le suivi manuel avec un premier portefeuille.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} portefeuille`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       'Saisie manuelle uniquement',
     ],
@@ -124,7 +124,7 @@ const pricingPlans = [
     description:
       'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       'Imports CSV inclus',
     ],
@@ -137,7 +137,7 @@ const pricingPlans = [
     ctaLabel: 'Choisir Pro',
     description: 'Pour les patrimoines plus étendus ou les historiques denses.',
     features: [
-      'Comptes illimités',
+      'Portefeuilles illimités',
       'Valorisations illimitées',
       'Imports CSV inclus',
     ],

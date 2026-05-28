@@ -127,7 +127,7 @@ export default async function BillingSettingsPage({
               <div className="grid gap-4 md:grid-cols-2">
                 <BillingUsageProgress
                   current={usage.portfolioAccountCount}
-                  label="Comptes portefeuille"
+                  label="Portefeuilles"
                   limit={entitlements.portfolioAccountLimit}
                 />
                 <BillingUsageProgress

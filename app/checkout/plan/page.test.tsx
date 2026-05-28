@@ -66,7 +66,7 @@ describe('CheckoutPlanPage', () => {
       screen.getByRole('heading', { name: 'Finaliser Essentiel' }),
     ).toBeVisible();
     expect(screen.getByText('6 €')).toBeVisible();
-    expect(screen.getByText('5 comptes portefeuille')).toBeVisible();
+    expect(screen.getByText('5 portefeuilles')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
     expect(screen.getByText('Sélection du plan ESSENTIAL')).toBeVisible();
     expect(screen.getByText('Confirmer le plan ESSENTIAL')).toBeVisible();
@@ -85,7 +85,7 @@ describe('CheckoutPlanPage', () => {
       screen.getByRole('heading', { name: 'Finaliser Pro' }),
     ).toBeVisible();
     expect(screen.getByText('9 €')).toBeVisible();
-    expect(screen.getByText('Comptes portefeuille illimités')).toBeVisible();
+    expect(screen.getByText('Portefeuilles illimités')).toBeVisible();
     expect(screen.getByText('Valorisations illimitées')).toBeVisible();
     expect(screen.getByText('Confirmer le plan PRO')).toBeVisible();
   });

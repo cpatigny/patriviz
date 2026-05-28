@@ -25,7 +25,7 @@ const BILLING_PLAN_CARD_DATA = [
   {
     description: 'Pour découvrir Patriviz avec un premier portefeuille.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} portefeuille`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
       'Saisie manuelle uniquement',
     ],
@@ -35,7 +35,7 @@ const BILLING_PLAN_CARD_DATA = [
     description:
       'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       'Imports CSV inclus',
     ],
@@ -45,7 +45,7 @@ const BILLING_PLAN_CARD_DATA = [
     description:
       'Pour les patrimoines étendus, les historiques denses et les usages sans limite.',
     features: [
-      'Comptes portefeuille illimités',
+      'Portefeuilles illimités',
       'Valorisations illimitées',
       'Imports CSV inclus',
     ],
