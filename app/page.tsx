@@ -548,7 +548,7 @@ function PricingSection() {
         <div className="max-w-2xl">
           <CardLabel>Tarifs</CardLabel>
           <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Une offre gratuite pour essayer, puis deux plans lisibles.
+            Une offre gratuite pour tester, puis deux plans selon votre usage.
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
             Les limites sont appliquées par profil. Le plan gratuit reste
