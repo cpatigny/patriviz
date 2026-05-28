@@ -623,7 +623,7 @@ function PricingSection() {
                 className={`mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 ${
                   plan.highlighted
                     ? 'border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]'
-                    : 'border-border bg-background text-foreground hover:border-app-border-hover hover:bg-muted focus-visible:ring-ring/30'
+                    : 'border-border bg-background text-foreground hover:border-app-border-hover hover:bg-muted focus-visible:ring-ring/30 dark:bg-muted dark:text-zinc-100 dark:hover:bg-app-fill-strong'
                 }`}
               >
                 {plan.ctaLabel}
