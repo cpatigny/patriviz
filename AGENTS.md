@@ -53,6 +53,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Do not use `as T` or `as unknown as` on untrusted data such as form payloads, URL params, JSON, storage values, or API responses when Zod or a type guard should be used instead.
 - Avoid `eslint-disable` comments.
 - Fix the underlying issue or adjust the implementation unless the user explicitly asks for a temporary exception.
+- Do not use workarounds as a default fix. Investigate and address the root cause of an issue; if the root cause truly cannot be fixed and only a workaround remains, ask the user before implementing it.
 
 ## UI and Accessibility
 
