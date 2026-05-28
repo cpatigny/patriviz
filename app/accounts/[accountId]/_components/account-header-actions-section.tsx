@@ -16,6 +16,7 @@ type AccountHeaderActionsSectionProps = {
   account: PortfolioAccountDetail;
   accountDeletionBlockingDataCountPromise: Promise<number>;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  canUsePortfolioImports: boolean;
 };
 
 /**
@@ -26,6 +27,7 @@ export async function AccountHeaderActionsSection({
   account,
   accountDeletionBlockingDataCountPromise,
   accountDetailDataPromises,
+  canUsePortfolioImports,
 }: AccountHeaderActionsSectionProps) {
   const [accountDetailData, accountDeletionBlockingDataCount] =
     await Promise.all([
@@ -64,6 +66,7 @@ export async function AccountHeaderActionsSection({
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
       <PortfolioImportDialog
         accountId={account.id}
+        canUsePortfolioImports={canUsePortfolioImports}
         triggerPresentation="compactSurface"
       />
       <EditPortfolioAccountDialog

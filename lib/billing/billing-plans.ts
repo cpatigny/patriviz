@@ -32,20 +32,24 @@ export const BILLING_PLAN_MONTHLY_PRICES = {
 } as const satisfies Record<BillingPlan, number>;
 
 export type BillingPlanQuota = {
+  portfolioImportsIncluded: boolean;
   portfolioAccountLimit: number | null;
   valuationLimit: number | null;
 };
 
 export const BILLING_PLAN_QUOTAS = {
   [BILLING_PLANS.free]: {
+    portfolioImportsIncluded: false,
     portfolioAccountLimit: 1,
     valuationLimit: 10,
   },
   [BILLING_PLANS.essential]: {
+    portfolioImportsIncluded: true,
     portfolioAccountLimit: 5,
     valuationLimit: 300,
   },
   [BILLING_PLANS.pro]: {
+    portfolioImportsIncluded: true,
     portfolioAccountLimit: null,
     valuationLimit: null,
   },

@@ -12,6 +12,7 @@ import type { AccountDetailTabValue } from './account-detail-tab-values';
 type AccountDetailContentSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  canUsePortfolioImports: boolean;
   initialTab: AccountDetailTabValue;
   profile: ProfileSummary;
 };
@@ -23,6 +24,7 @@ type AccountDetailContentSectionProps = {
 export async function AccountDetailContentSection({
   account,
   accountDetailDataPromises,
+  canUsePortfolioImports,
   initialTab,
   profile,
 }: AccountDetailContentSectionProps) {
@@ -38,6 +40,7 @@ export async function AccountDetailContentSection({
       accountId={account.id}
       accountKind={account.kind}
       accountOpenedAt={format(account.openedAt, 'yyyy-MM-dd')}
+      canUsePortfolioImports={canUsePortfolioImports}
       currency={account.currency}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}

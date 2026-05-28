@@ -7,6 +7,7 @@ import { AccountOnboardingCard } from './account-onboarding-card';
 type AccountOnboardingSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  canUsePortfolioImports?: boolean;
 };
 
 /**
@@ -19,6 +20,7 @@ type AccountOnboardingSectionProps = {
 export async function AccountOnboardingSection({
   account,
   accountDetailDataPromises,
+  canUsePortfolioImports = true,
 }: AccountOnboardingSectionProps) {
   const [positionShells, transactions, valuationSnapshots, valuationPresence] =
     await Promise.all([
@@ -38,6 +40,7 @@ export async function AccountOnboardingSection({
     <AccountOnboardingCard
       accountId={account.id}
       accountKind={account.kind}
+      canUsePortfolioImports={canUsePortfolioImports}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
       positions={positions}
       readOnly={account.isArchived}

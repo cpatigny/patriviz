@@ -106,6 +106,7 @@ type PositionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  canUsePortfolioImports?: boolean;
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -133,6 +134,7 @@ export function PositionsSection({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports = true,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -192,6 +194,7 @@ export function PositionsSection({
                     : copy.emptyActiveTitle
                 }
                 latestPositionValuations={latestPositionValuations}
+                canUsePortfolioImports={canUsePortfolioImports}
                 positionMetrics={positionMetrics}
                 positions={activePositions}
                 readOnly={readOnly}
@@ -216,6 +219,7 @@ export function PositionsSection({
             emptyLabel="Archives"
             emptyTitle={copy.emptyArchivedTitle}
             latestPositionValuations={latestPositionValuations}
+            canUsePortfolioImports={canUsePortfolioImports}
             positionMetrics={positionMetrics}
             positions={archivedPositions}
             readOnly={readOnly}
@@ -240,6 +244,7 @@ function PositionList({
   emptyLabel,
   emptyTitle,
   latestPositionValuations,
+  canUsePortfolioImports,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
@@ -263,6 +268,7 @@ function PositionList({
     string,
     PortfolioPositionLatestValuationSummary
   >;
+  canUsePortfolioImports: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -291,6 +297,7 @@ function PositionList({
             <PositionImportAndCreateActions
               accountId={accountId}
               accountKind={accountKind}
+              canUsePortfolioImports={canUsePortfolioImports}
               onPositionCreated={onPositionCreated}
             />
           )
@@ -313,6 +320,7 @@ function PositionList({
             <PositionImportAndCreateActions
               accountId={accountId}
               accountKind={accountKind}
+              canUsePortfolioImports={canUsePortfolioImports}
               onPositionCreated={onPositionCreated}
             />
           ) : null}
@@ -359,10 +367,12 @@ function PositionList({
 function PositionImportAndCreateActions({
   accountId,
   accountKind,
+  canUsePortfolioImports,
   onPositionCreated,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  canUsePortfolioImports: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -371,6 +381,7 @@ function PositionImportAndCreateActions({
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PortfolioImportDialog
         accountId={accountId}
+        canUsePortfolioImports={canUsePortfolioImports}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des positions"
       />

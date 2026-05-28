@@ -45,6 +45,7 @@ type AccountDetailContentProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt: string;
+  canUsePortfolioImports?: boolean;
   currency: string;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
@@ -94,6 +95,7 @@ export function AccountDetailContent({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports = true,
   currency,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
@@ -135,6 +137,7 @@ export function AccountDetailContent({
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        canUsePortfolioImports={canUsePortfolioImports}
         hasAnyTransactions={hasAnyTransactions}
         positions={activePositions}
         readOnly={readOnly}
@@ -147,6 +150,7 @@ export function AccountDetailContent({
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        canUsePortfolioImports={canUsePortfolioImports}
         coveragePositions={localPositions}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
@@ -162,6 +166,7 @@ export function AccountDetailContent({
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        canUsePortfolioImports={canUsePortfolioImports}
         currency={currency}
         latestPositionValuations={latestPositionValuationsById}
         positionMetrics={positionMetricsById}
@@ -184,6 +189,7 @@ export function AccountDetailContent({
           accountId={accountId}
           accountKind={accountKind}
           accountOpenedAt={accountOpenedAt}
+          canUsePortfolioImports={canUsePortfolioImports}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           positions={activePositions}
           readOnly={readOnly}

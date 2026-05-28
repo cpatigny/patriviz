@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import {
@@ -96,6 +97,9 @@ export default async function AccountDetailPage({
     accountHistoryQuery,
     profile: currentProfile.profile,
   });
+  const billingUsage = await getProfileBillingUsage(currentProfile.profile.id);
+  const canUsePortfolioImports =
+    billingUsage.entitlements.portfolioImportsIncluded;
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
@@ -144,6 +148,7 @@ export default async function AccountDetailPage({
                 accountDeletionBlockingDataCountPromise
               }
               accountDetailDataPromises={accountDetailDataPromises}
+              canUsePortfolioImports={canUsePortfolioImports}
             />
           </Suspense>
         </header>
@@ -161,6 +166,7 @@ export default async function AccountDetailPage({
           <AccountOnboardingSection
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
+            canUsePortfolioImports={canUsePortfolioImports}
           />
         </Suspense>
 
@@ -176,6 +182,7 @@ export default async function AccountDetailPage({
           <AccountDetailContentSection
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
+            canUsePortfolioImports={canUsePortfolioImports}
             initialTab={initialTab}
             profile={currentProfile.profile}
           />

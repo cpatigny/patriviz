@@ -9,6 +9,7 @@ describe('billing entitlements', () => {
   it('applies free, essential, and pro quotas', () => {
     expect(getBillingEntitlements(null)).toMatchObject({
       accessPlan: BILLING_PLANS.free,
+      portfolioImportsIncluded: false,
       portfolioAccountLimit: 1,
       valuationLimit: 10,
     });
@@ -19,6 +20,7 @@ describe('billing entitlements', () => {
       }),
     ).toMatchObject({
       accessPlan: BILLING_PLANS.essential,
+      portfolioImportsIncluded: true,
       portfolioAccountLimit: 5,
       valuationLimit: 300,
     });
@@ -29,6 +31,7 @@ describe('billing entitlements', () => {
       }),
     ).toMatchObject({
       accessPlan: BILLING_PLANS.pro,
+      portfolioImportsIncluded: true,
       portfolioAccountLimit: null,
       valuationLimit: null,
     });

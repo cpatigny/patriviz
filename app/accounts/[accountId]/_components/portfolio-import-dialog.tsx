@@ -8,10 +8,12 @@ import {
   CheckCircle2,
   Clipboard,
   FileDown,
+  LockKeyhole,
   RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
+import Link from 'next/link';
 import { type ComponentProps, type ReactNode, type RefObject } from 'react';
 
 import { ActionButton } from '@/components/ui/action';
@@ -22,7 +24,12 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { DialogFormHeader } from '@/components/ui/dialog-form';
 import { FileInput } from '@/components/ui/file-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
@@ -56,6 +63,7 @@ import {
   PORTFOLIO_IMPORT_ROW_STATUSES,
   PORTFOLIO_IMPORT_ROW_STATUS_LABELS,
 } from '@/lib/constants/portfolio';
+import { APP_ROUTES } from '@/lib/constants/routes';
 import type { PortfolioImportKind } from '@/lib/types/portfolio';
 import { cn } from '@/lib/utils';
 
@@ -73,6 +81,7 @@ import { getImportRowDetailItems } from './portfolio-import-row-details';
 
 export type PortfolioImportDialogProps = {
   accountId: string;
+  canUsePortfolioImports?: boolean;
   kind?: PortfolioImportKind;
   triggerClassName?: string;
   triggerLabel?: string;
@@ -89,12 +98,52 @@ export type PortfolioImportDialogProps = {
  */
 export function PortfolioImportDialog({
   accountId,
+  canUsePortfolioImports = true,
   kind,
   triggerClassName,
   triggerLabel = 'Importer',
   triggerPresentation = 'default',
   triggerVariant = 'outline',
 }: PortfolioImportDialogProps) {
+  if (!canUsePortfolioImports) {
+    return (
+      <PortfolioImportUpgradeDialog
+        triggerClassName={triggerClassName}
+        triggerLabel={triggerLabel}
+        triggerPresentation={triggerPresentation}
+        triggerVariant={triggerVariant}
+      />
+    );
+  }
+
+  return (
+    <PortfolioImportWizardDialog
+      accountId={accountId}
+      kind={kind}
+      triggerClassName={triggerClassName}
+      triggerLabel={triggerLabel}
+      triggerPresentation={triggerPresentation}
+      triggerVariant={triggerVariant}
+    />
+  );
+}
+
+function PortfolioImportWizardDialog({
+  accountId,
+  kind,
+  triggerClassName,
+  triggerLabel,
+  triggerPresentation,
+  triggerVariant,
+}: Required<
+  Pick<
+    PortfolioImportDialogProps,
+    'accountId' | 'triggerLabel' | 'triggerPresentation' | 'triggerVariant'
+  >
+> & {
+  kind: PortfolioImportKind | undefined;
+  triggerClassName: string | undefined;
+}) {
   const {
     applyAction,
     applyCsvText,
@@ -215,6 +264,61 @@ export function PortfolioImportDialog({
               />
             </>
           )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function PortfolioImportUpgradeDialog({
+  triggerClassName,
+  triggerLabel,
+  triggerPresentation,
+  triggerVariant,
+}: {
+  triggerClassName: string | undefined;
+  triggerLabel: string | undefined;
+  triggerPresentation: PortfolioImportDialogProps['triggerPresentation'];
+  triggerVariant: PortfolioImportDialogProps['triggerVariant'];
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={renderPortfolioImportTrigger({
+          className: triggerClassName,
+          label: triggerLabel ?? 'Importer',
+          presentation: triggerPresentation ?? 'default',
+          variant: triggerVariant ?? 'outline',
+        })}
+      />
+      <DialogContent className="w-[min(94vw,32rem)]">
+        <DialogFormHeader
+          label="Import CSV"
+          title="Fonctionnalité réservée aux abonnés"
+          description="L’import CSV portefeuille est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel."
+        />
+        <div className="mt-6 rounded-xl border border-app-divider-accent-soft bg-app-accent-muted/35 px-4 py-4">
+          <div className="flex items-start gap-3">
+            <LockKeyhole
+              aria-hidden="true"
+              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+            />
+            <p className="text-sm leading-6 text-muted-foreground">
+              Les imports fiscaux restent disponibles séparément quand ils sont
+              proposés pour votre type de compte.
+            </p>
+          </div>
+        </div>
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <DialogClose className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30">
+            Continuer en saisie manuelle
+          </DialogClose>
+          <Link
+            href={APP_ROUTES.settingsBilling}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] px-4 text-sm font-semibold text-[var(--app-action-primary-text)] transition-colors hover:bg-app-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-action-primary-ring)]"
+          >
+            Voir les offres
+          </Link>
         </div>
       </DialogContent>
     </Dialog>

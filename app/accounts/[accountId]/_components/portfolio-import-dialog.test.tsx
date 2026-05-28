@@ -68,6 +68,35 @@ describe('PortfolioImportDialog', () => {
     jest.clearAllMocks();
   });
 
+  it('shows a paid-plan gate instead of the import form when CSV imports are not included', async () => {
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        canUsePortfolioImports={false}
+        kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
+        triggerLabel="Importer des valorisations"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des valorisations' }),
+    );
+
+    expect(
+      screen.getByRole('dialog', {
+        name: 'Fonctionnalité réservée aux abonnés',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/L’import CSV portefeuille est inclus/i),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Voir les offres' }),
+    ).toHaveAttribute('href', '/settings/billing');
+    expect(stagePortfolioImportCsvActionMock).not.toHaveBeenCalled();
+  });
+
   it('loads CSV content from an uploaded file and stages that file name', async () => {
     const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
     render(

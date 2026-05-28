@@ -43,6 +43,7 @@ type TransactionsSectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  canUsePortfolioImports?: boolean;
   readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -110,6 +111,7 @@ function TransactionsSectionView({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports = true,
   readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
@@ -171,6 +173,7 @@ function TransactionsSectionView({
       accountId={accountId}
       accountKind={accountKind}
       accountOpenedAt={accountOpenedAt}
+      canUsePortfolioImports={canUsePortfolioImports}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
     />
@@ -181,6 +184,7 @@ function TransactionsSectionView({
       accountKind={accountKind}
       accountOpenedAt={accountOpenedAt}
       align="center"
+      canUsePortfolioImports={canUsePortfolioImports}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
     />
@@ -385,6 +389,7 @@ function TransactionCreationActions({
   accountKind,
   accountOpenedAt,
   align = 'end',
+  canUsePortfolioImports,
   onTransactionCreated,
   positions,
 }: {
@@ -392,6 +397,7 @@ function TransactionCreationActions({
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   align?: 'center' | 'end';
+  canUsePortfolioImports: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
@@ -405,6 +411,7 @@ function TransactionCreationActions({
     >
       <PortfolioImportDialog
         accountId={accountId}
+        canUsePortfolioImports={canUsePortfolioImports}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />

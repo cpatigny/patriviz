@@ -82,6 +82,15 @@ const assertCanCreateValuationsMock = jest.fn<
       }
   >
 >();
+const assertCanUsePortfolioImportsMock = jest.fn<
+  (profileId: string) => Promise<
+    | { ok: true }
+    | {
+        message: string;
+        ok: false;
+      }
+  >
+>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -89,6 +98,7 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/billing/billing-usage', () => ({
   assertCanCreateValuations: assertCanCreateValuationsMock,
+  assertCanUsePortfolioImports: assertCanUsePortfolioImportsMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -142,6 +152,7 @@ describe('portfolio import actions', () => {
     });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     assertCanCreateValuationsMock.mockResolvedValue({ ok: true });
+    assertCanUsePortfolioImportsMock.mockResolvedValue({ ok: true });
   });
 
   it('stages a valuation CSV and returns a row-status preview', async () => {
@@ -203,6 +214,25 @@ describe('portfolio import actions', () => {
       },
       level: 'info',
     });
+  });
+
+  it('rejects portfolio CSV staging when imports are not included in the plan', async () => {
+    assertCanUsePortfolioImportsMock.mockResolvedValue({
+      message:
+        'L’import CSV est réservé aux abonnés Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel.',
+      ok: false,
+    });
+    const { stagePortfolioImportCsvAction } =
+      await import('./portfolio-import-actions');
+
+    await expect(
+      stagePortfolioImportCsvAction(undefined, createStageFormData()),
+    ).resolves.toMatchObject({
+      message:
+        'L’import CSV est réservé aux abonnés Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel.',
+      status: 'error',
+    });
+    expect(stagePortfolioValuationsCsvMock).not.toHaveBeenCalled();
   });
 
   it('applies a staged valuation import and revalidates account surfaces', async () => {

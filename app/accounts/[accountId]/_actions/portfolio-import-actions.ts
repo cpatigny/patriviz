@@ -12,7 +12,10 @@ import {
   actionIdleState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import { assertCanCreateValuations } from '@/lib/billing/billing-usage';
+import {
+  assertCanCreateValuations,
+  assertCanUsePortfolioImports,
+} from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
@@ -124,6 +127,14 @@ export async function stagePortfolioImportCsvAction(
 
   if (!rateLimit.ok) {
     return getPortfolioImportErrorState(rateLimit.message);
+  }
+
+  const importAccess = await assertCanUsePortfolioImports(
+    currentProfile.profile.id,
+  );
+
+  if (!importAccess.ok) {
+    return getPortfolioImportErrorState(importAccess.message);
   }
 
   const text = readRequiredFormString(formData, 'csvText');

@@ -6,6 +6,7 @@ import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
+const getProfileBillingUsageMock = jest.fn<() => Promise<unknown>>();
 const findPrismaPortfolioAccountByIdForProfileIncludingArchivedMock =
   jest.fn<() => Promise<unknown>>();
 const listPrismaPortfolioPositionsByAccountIdForProfileMock =
@@ -80,6 +81,10 @@ jest.mock('@/lib/auth/app-shell-runtime', () => ({
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   getCurrentProfile: getCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  getProfileBillingUsage: getProfileBillingUsageMock,
 }));
 
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
@@ -171,6 +176,9 @@ describe('AccountDetailPage', () => {
     });
     getCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
+    });
+    getProfileBillingUsageMock.mockResolvedValue({
+      entitlements: { portfolioImportsIncluded: true },
     });
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(

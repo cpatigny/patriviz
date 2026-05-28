@@ -40,6 +40,27 @@ export async function getProfileBillingUsage(profileId: string) {
 }
 
 /**
+ * Ensures a profile can use account-level portfolio CSV imports.
+ *
+ * @param profileId Profile identifier.
+ * @returns Success or a user-facing plan-gating error.
+ */
+export async function assertCanUsePortfolioImports(
+  profileId: string,
+): Promise<BillingQuotaCheckResult> {
+  const { entitlements } = await getProfileBillingUsage(profileId);
+
+  if (entitlements.portfolioImportsIncluded) {
+    return { ok: true };
+  }
+
+  return {
+    message: BILLING_QUOTA_ERROR_MESSAGES.portfolioImports,
+    ok: false,
+  };
+}
+
+/**
  * Ensures a profile can create one additional portfolio account.
  *
  * @param profileId Profile identifier.

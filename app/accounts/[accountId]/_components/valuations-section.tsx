@@ -49,6 +49,7 @@ type ValuationHistorySectionProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  canUsePortfolioImports?: boolean;
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -132,6 +133,7 @@ function ValuationHistorySectionView({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports = true,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -223,6 +225,7 @@ function ValuationHistorySectionView({
     accountId,
     accountKind,
     accountOpenedAt,
+    canUsePortfolioImports,
     canCreateValuations,
     onPositionCreated,
     onValuationsCreated,
@@ -452,6 +455,7 @@ function getValuationCreationAction({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports,
   canCreateValuations,
   onPositionCreated,
   onValuationsCreated,
@@ -462,6 +466,7 @@ function getValuationCreationAction({
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  canUsePortfolioImports: boolean;
   canCreateValuations: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -491,6 +496,7 @@ function getValuationCreationAction({
     <div className="flex flex-wrap items-center justify-end gap-2">
       <PortfolioImportDialog
         accountId={accountId}
+        canUsePortfolioImports={canUsePortfolioImports}
         triggerLabel="Importer des valorisations"
       />
       <AddPortfolioValuationDialog

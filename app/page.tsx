@@ -91,7 +91,7 @@ const pricingPlans = [
     features: [
       '1 compte portefeuille',
       '10 valorisations',
-      'Export de données personnelles',
+      'Saisie manuelle uniquement',
     ],
     highlighted: false,
     name: 'Gratuit',
@@ -103,7 +103,7 @@ const pricingPlans = [
     features: [
       '5 comptes portefeuille',
       '300 valorisations',
-      'Gestion via Stripe',
+      'Imports CSV inclus',
     ],
     highlighted: true,
     name: 'Essentiel',
@@ -115,7 +115,7 @@ const pricingPlans = [
     features: [
       'Comptes illimités',
       'Valorisations illimitées',
-      'Gestion via Stripe',
+      'Imports CSV inclus',
     ],
     highlighted: false,
     name: 'Pro',
@@ -606,6 +606,17 @@ function PricingSection() {
             </article>
           ))}
         </div>
+
+        <p className="mt-5 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+          <ShieldCheck
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+          />
+          <span>
+            Paiement sécurisé par Stripe. Annulation possible depuis les
+            paramètres.
+          </span>
+        </p>
       </div>
     </section>
   );

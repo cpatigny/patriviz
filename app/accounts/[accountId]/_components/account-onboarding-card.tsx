@@ -26,6 +26,7 @@ type AccountOnboardingCardProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  canUsePortfolioImports?: boolean;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -47,6 +48,7 @@ export function AccountOnboardingCard({
   accountId,
   accountKind,
   accountOpenedAt,
+  canUsePortfolioImports = true,
   hasAnyValuationSnapshots,
   onPositionCreated,
   onValuationsCreated,
@@ -100,6 +102,7 @@ export function AccountOnboardingCard({
               />
               <PortfolioImportDialog
                 accountId={accountId}
+                canUsePortfolioImports={canUsePortfolioImports}
                 kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
                 triggerLabel="Importer des valorisations"
               />
@@ -113,6 +116,7 @@ export function AccountOnboardingCard({
               />
               <PortfolioImportDialog
                 accountId={accountId}
+                canUsePortfolioImports={canUsePortfolioImports}
                 kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
                 triggerLabel="Importer des positions"
               />
