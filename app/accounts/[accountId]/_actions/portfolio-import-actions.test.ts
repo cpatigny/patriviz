@@ -70,9 +70,25 @@ const revalidatePathMock = jest.fn();
 const writeServerLogMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreateValuationsMock = jest.fn<
+  (
+    profileId: string,
+    requestedCount: number,
+  ) => Promise<
+    | { ok: true }
+    | {
+        message: string;
+        ok: false;
+      }
+  >
+>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreateValuations: assertCanCreateValuationsMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -125,6 +141,7 @@ describe('portfolio import actions', () => {
       userId: 'user-1',
     });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    assertCanCreateValuationsMock.mockResolvedValue({ ok: true });
   });
 
   it('stages a valuation CSV and returns a row-status preview', async () => {
@@ -217,9 +234,55 @@ describe('portfolio import actions', () => {
       portfolioAccountId: 'account-1',
       profileId: 'profile-1',
     });
+    expect(assertCanCreateValuationsMock).toHaveBeenCalledWith('profile-1', 1);
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('rejects a staged valuation import when ready rows exceed the plan quota', async () => {
+    assertCanCreateValuationsMock.mockResolvedValue({
+      message:
+        'Votre plan gratuit permet 10 valorisations. Passez à Essential pour en importer davantage.',
+      ok: false,
+    });
+    getPrismaPortfolioImportBatchWithRowsForProfileMock.mockResolvedValue(
+      createBatchWithRows(),
+    );
+    const { applyPortfolioImportBatchAction } =
+      await import('./portfolio-import-actions');
+
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.valuationsCsv);
+
+    await expect(
+      applyPortfolioImportBatchAction(undefined, formData),
+    ).resolves.toMatchObject({
+      batch: {
+        id: 'batch-1',
+        rowStatusCounts: {
+          READY: 1,
+        },
+      },
+      message:
+        'Votre plan gratuit permet 10 valorisations. Passez à Essential pour en importer davantage.',
+      status: 'error',
+    });
+    expect(assertCanCreateValuationsMock).toHaveBeenCalledWith('profile-1', 1);
+    expect(applyPortfolioValuationsImportBatchMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+    expect(writeServerLogMock).toHaveBeenCalledWith({
+      event: 'portfolio_import.apply_rejected',
+      fields: {
+        accountId: 'account-1',
+        batchId: 'batch-1',
+        kind: PORTFOLIO_IMPORT_KINDS.valuationsCsv,
+        reason: 'VALUATION_QUOTA_EXCEEDED',
+      },
+      level: 'info',
+    });
   });
 
   it('stages a position CSV through the position import service', async () => {

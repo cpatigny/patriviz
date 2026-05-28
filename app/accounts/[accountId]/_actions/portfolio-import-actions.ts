@@ -12,6 +12,7 @@ import {
   actionIdleState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { assertCanCreateValuations } from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
@@ -352,6 +353,27 @@ export async function applyPortfolioImportBatchAction(
     return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
   }
 
+  const quota = await getPortfolioValuationImportQuotaCheck({
+    batchId,
+    kind,
+    profileId: currentProfile.profile.id,
+  });
+
+  if (!quota.ok) {
+    writePortfolioImportLog('portfolio_import.apply_rejected', {
+      accountId,
+      batchId,
+      kind,
+      reason: 'VALUATION_QUOTA_EXCEEDED',
+    });
+
+    return actionErrorState({
+      batch: quota.preview,
+      focusField: null,
+      message: quota.message,
+    });
+  }
+
   const result = await applyPortfolioImportBatchByKind({
     accountId,
     batchId,
@@ -509,6 +531,50 @@ export async function rejectPortfolioImportRowAction(
     focusField: null,
     message: 'Ligne ignorée pour cet import.',
   });
+}
+
+async function getPortfolioValuationImportQuotaCheck(input: {
+  batchId: string;
+  kind: PortfolioImportKind;
+  profileId: string;
+}): Promise<
+  | { ok: true }
+  | {
+      message: string;
+      ok: false;
+      preview: PortfolioImportBatchPreview | null;
+    }
+> {
+  if (input.kind !== PORTFOLIO_IMPORT_KINDS.valuationsCsv) {
+    return { ok: true };
+  }
+
+  const preview = await loadPortfolioImportBatchPreview({
+    batchId: input.batchId,
+    profileId: input.profileId,
+  });
+
+  if (!preview) {
+    return { ok: true };
+  }
+
+  const readyRows = preview.rowStatusCounts.READY;
+
+  if (readyRows === 0) {
+    return { ok: true };
+  }
+
+  const quota = await assertCanCreateValuations(input.profileId, readyRows);
+
+  if (quota.ok) {
+    return { ok: true };
+  }
+
+  return {
+    message: quota.message,
+    ok: false,
+    preview,
+  };
 }
 
 function getPortfolioImportErrorState(
