@@ -33,6 +33,12 @@ jest.mock('./checkout-plan-actions', () => ({
   ),
 }));
 
+jest.mock('./checkout-plan-selector', () => ({
+  CheckoutPlanSelector: ({ selectedPlan }: { selectedPlan: string }) => (
+    <div>Sélection du plan {selectedPlan}</div>
+  ),
+}));
+
 describe('CheckoutPlanPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -62,10 +68,8 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('6 €')).toBeVisible();
     expect(screen.getByText('5 comptes portefeuille')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
+    expect(screen.getByText('Sélection du plan ESSENTIAL')).toBeVisible();
     expect(screen.getByText('Confirmer le plan ESSENTIAL')).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: 'Changer de plan' }),
-    ).toHaveAttribute('href', '/settings/billing#plans');
   });
 
   it('renders the selected pro checkout plan', async () => {

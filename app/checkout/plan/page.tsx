@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, CircleCheck, CreditCard } from 'lucide-react';
+import { CircleCheck, CreditCard } from 'lucide-react';
 
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
-import { ActionLink } from '@/components/ui/action';
 import {
   Card,
   CardDescription,
@@ -25,6 +24,7 @@ import {
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { CheckoutPlanActions } from './checkout-plan-actions';
+import { CheckoutPlanSelector } from './checkout-plan-selector';
 
 type CheckoutPlanPageProps = {
   searchParams?: Promise<{
@@ -67,19 +67,6 @@ export default async function CheckoutPlanPage({
       <AppPage className="max-w-4xl">
         <header className="border-b border-border pb-6">
           <div className="max-w-3xl space-y-4">
-            <ActionLink
-              href={`${APP_ROUTES.settingsBilling}#plans`}
-              variant="subtle"
-              size="compact"
-              iconStart={
-                <ArrowLeft
-                  aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:-translate-x-0.5"
-                />
-              }
-            >
-              Changer de plan
-            </ActionLink>
             <div className="space-y-2">
               <p className="text-accent text-xs font-semibold uppercase tracking-[0.18em]">
                 Abonnement
@@ -95,7 +82,9 @@ export default async function CheckoutPlanPage({
           </div>
         </header>
 
-        <section>
+        <section className="space-y-4">
+          <CheckoutPlanSelector selectedPlan={selectedPlan} />
+
           <Card>
             <CardHeader className="border-b border-border px-6 py-6">
               <div className="flex items-start justify-between gap-4">

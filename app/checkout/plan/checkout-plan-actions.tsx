@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CreditCard } from 'lucide-react';
 
-import { ActionButton, ActionLink } from '@/components/ui/action';
+import { ActionButton } from '@/components/ui/action';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { PaidBillingPlan } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -71,8 +71,9 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
         </span>
       </label>
 
-      <div className="flex flex-wrap gap-3">
+      <div>
         <ActionButton
+          className="w-full sm:w-auto"
           disabled={!acceptedTerms || isPending}
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
           onClick={startCheckout}
@@ -80,12 +81,6 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
         >
           Continuer vers le paiement
         </ActionButton>
-        <ActionLink
-          href={`${APP_ROUTES.settingsBilling}#plans`}
-          variant="subtle"
-        >
-          Changer de plan
-        </ActionLink>
       </div>
 
       {error ? <p className="text-app-danger-text text-sm">{error}</p> : null}
