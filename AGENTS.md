@@ -22,6 +22,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - When adding or changing environment variables, update the relevant setup documentation and any CI workflow that needs those variables for build, test, or E2E execution.
 - Every new route handler or endpoint must apply an explicit rate-limit policy unless it is intentionally exempted. Exemptions must be rare, documented in code, and limited to cases such as liveness/readiness health checks.
 - Do not use GET routes for state-changing operations. Any custom non-Auth route handler that mutates data with POST, PUT, PATCH, or DELETE must include explicit CSRF protection such as same-origin Origin/Host validation or a CSRF token, in addition to authentication, authorization, validation, and rate limiting.
+- When touching backend code, automatically review the change for security before finishing: authentication, authorization, ownership checks, input validation, CSRF/same-origin protection, rate limiting, secret handling, error disclosure, and whether database reads or writes could leak or mutate another user's data.
 
 ## Data and Migrations
 
@@ -29,6 +30,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Portfolio account, position, transaction, and valuation mutations must go through their repository modules: `lib/portfolio/portfolio-account-repository.ts`, `lib/portfolio/portfolio-position-repository.ts`, `lib/portfolio/portfolio-transaction-repository.ts`, and `lib/portfolio/portfolio-valuation-repository.ts`. Do not add direct `prisma.portfolioAccount.*`, `prisma.portfolioPosition.*`, `prisma.portfolioTransaction.*`, `prisma.portfolioValuationSnapshot.*`, or raw portfolio-table SQL writes in server actions, imports, admin tooling, or scripts; add a repository/service method instead. Test-only seed helpers may insert fixture rows directly when they are not exercising runtime mutation behavior. The dev-only demo seed/cleanup scripts are the only runtime-script exception and must stay limited to deterministic local QA fixtures.
 - In pure helpers and service modules, prefer small function-based contracts or repository-style interfaces that express the business operation directly, instead of mirroring ORM method shapes with nested `findUnique/create/update/delete` argument types.
 - Keep Prisma/ORM query structure in runtime or repository modules.
+- Review database access patterns before finishing: confirm operations that must be atomic run in a transaction, avoid check-then-write races for quotas or ownership-sensitive mutations, and ensure query filters cannot cause cross-profile data exposure.
 - When the same domain or contract shape appears in multiple modules, extract a shared type instead of repeating inline object types.
 - Prefer shared domain-focused names over generic utility aliases.
 - Keep types local by default.
@@ -54,6 +56,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - Avoid `eslint-disable` comments.
 - Fix the underlying issue or adjust the implementation unless the user explicitly asks for a temporary exception.
 - Do not use workarounds as a default fix. Investigate and address the root cause of an issue; if the root cause truly cannot be fixed and only a workaround remains, ask the user before implementing it.
+- Before finishing any code change, automatically review code quality: unnecessary complexity, oversized files or functions, bad patterns, anti-patterns, duplicated logic that should become a component, hook, helper, or service, missing JSDoc where project rules require it, and avoidable performance issues.
 
 ## UI and Accessibility
 
