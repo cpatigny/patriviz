@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import {
   ChevronDown,
+  CreditCard,
   LogOut,
   MessageCircleQuestionMark,
   Settings,
@@ -91,6 +92,10 @@ export function AppUserMenuClient({
         <DropdownMenuSeparator className="mx-0 my-0" />
 
         <div className="p-1">
+          <DropdownMenuItem render={<Link href={APP_ROUTES.settingsBilling} />}>
+            <CreditCard aria-hidden="true" className="h-4 w-4" />
+            <span>{APP_SHELL_COPY.subscription}</span>
+          </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
             <Settings aria-hidden="true" className="h-4 w-4" />
             <span>{APP_SHELL_COPY.settings}</span>

@@ -42,6 +42,9 @@ describe('AppUserMenuClient', () => {
       'href',
       '/support',
     );
+    expect(
+      screen.getByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
+    ).toHaveAttribute('href', '/settings/billing');
   });
 
   it('starts the sign-out flow from the dropdown', async () => {

@@ -140,6 +140,12 @@ describe('AppShellNav', () => {
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
     ).toBeVisible();
     expect(
+      screen.getByRole('link', { name: APP_SHELL_COPY.subscription }),
+    ).toHaveAttribute('href', '/settings/billing');
+    expect(
+      screen.getByRole('link', { name: APP_SHELL_COPY.settings }),
+    ).toHaveAttribute('href', '/settings');
+    expect(
       screen.getByRole('button', { name: APP_SHELL_COPY.signOut }),
     ).toBeVisible();
   });
@@ -188,6 +194,32 @@ describe('AppShellNav', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(
       within(dialog).getByRole('link', { name: APP_NAVIGATION_ITEMS[0].label }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the mobile drawer after selecting the settings link', () => {
+    usePathnameMock.mockReturnValue('/dashboard');
+
+    render(
+      <AppShellNav
+        isAdmin={false}
+        mode="mobile"
+        items={APP_NAVIGATION_ITEMS.slice(0, 2)}
+        role={USER_ROLES.user}
+        signOutButton={<button type="button">{APP_SHELL_COPY.signOut}</button>}
+        userEmail="owner@example.com"
+        userName="Owner"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: APP_SHELL_COPY.openMenu }),
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(
+      within(dialog).getByRole('link', { name: APP_SHELL_COPY.settings }),
     );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

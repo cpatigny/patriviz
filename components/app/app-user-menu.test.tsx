@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import { USER_ROLES } from '@/lib/constants/auth';
+import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 
 import { AppUserMenu } from './app-user-menu';
 
@@ -27,5 +28,8 @@ describe('AppUserMenu', () => {
       'href',
       '/support',
     );
+    expect(
+      screen.getByRole('menuitem', { name: APP_SHELL_COPY.subscription }),
+    ).toHaveAttribute('href', '/settings/billing');
   });
 });

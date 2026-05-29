@@ -2,8 +2,10 @@
 
 import {
   BriefcaseBusiness,
+  CreditCard,
   LayoutDashboard,
   Menu,
+  Settings,
   ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -146,6 +148,19 @@ function AppShellMobileMenu({
                   </Link>
                 );
               })}
+
+              <MobileMenuLink
+                href={APP_ROUTES.settingsBilling}
+                icon={CreditCard}
+                label={APP_SHELL_COPY.subscription}
+                onNavigate={() => setOpen(false)}
+              />
+              <MobileMenuLink
+                href={APP_ROUTES.settings}
+                icon={Settings}
+                label={APP_SHELL_COPY.settings}
+                onNavigate={() => setOpen(false)}
+              />
             </nav>
 
             <div className="space-y-4 border-t border-border pt-6">
@@ -165,13 +180,36 @@ function AppShellMobileMenu({
               </div>
 
               <div className="border-t border-border pt-4">
-                <div className="rounded-xl">{signOutButton}</div>
+                <div className="space-y-2 rounded-xl">{signOutButton}</div>
               </div>
             </div>
           </div>
         </SheetContent>
       </Sheet>
     </div>
+  );
+}
+
+function MobileMenuLink({
+  href,
+  icon: Icon,
+  label,
+  onNavigate,
+}: {
+  href: string;
+  icon: typeof CreditCard;
+  label: string;
+  onNavigate: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      className="flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+    >
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span>{label}</span>
+    </Link>
   );
 }
 
