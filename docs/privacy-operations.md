@@ -76,6 +76,42 @@ support work. It is operational guidance, not user-facing legal text.
   pricing, or responsibilities must bump the legal document version or hash so
   the next sensitive action requires a fresh acceptance.
 
+## Legal Acceptance Proof Workflow
+
+Use this workflow only for a formal dispute, legal request, or controlled
+support case where Patriviz must demonstrate that a user accepted specific
+legal documents at a specific time. Do not expose `LEGAL_AUDIT_SECRET`, raw
+database credentials, or unrelated account data in the proof bundle.
+
+1. Confirm the requester is authorized to receive this proof.
+2. Identify the relevant user, profile, and acceptance scope:
+   `APP_GATE` for global CGU and privacy acceptance, or `CHECKOUT` for paid
+   checkout/subscription acceptance.
+3. Query the matching `LegalAcceptance` row by `userId` or `profileId` when
+   the account is still active. For a deleted account, recompute the
+   `subjectHash` internally with `LEGAL_AUDIT_SECRET` and query by
+   `subjectHash`; never include the secret in the output.
+4. Record the acceptance evidence fields needed for the request:
+   `acceptedAt`, `source`, `termsVersion`, `termsHash`, `privacyVersion`,
+   `privacyHash`, and when relevant `subscriptionTermsVersion` and
+   `subscriptionTermsHash`.
+5. Locate the exact archived Markdown files referenced by those versions under
+   `legal/archive/terms`, `legal/archive/privacy`, and when relevant
+   `legal/archive/subscription-terms`.
+6. Recompute SHA-256 from the exact UTF-8 file bytes and verify that each
+   digest matches the hash stored in `LegalAcceptance`. Do not trim, normalize,
+   or convert line endings before hashing.
+7. Build a minimal proof bundle containing the acceptance row fields, the exact
+   archived Markdown files, the recomputed hashes, the application commit or
+   deployment reference when available, the operator name, and the proof
+   generation date.
+8. Store or transmit the proof bundle only through a controlled channel
+   appropriate for personal and financial data. Do not attach it to public
+   issues, broad support threads, or shared chat tools.
+9. Record the request date, requester, operator, scope of proof, response date,
+   and transmission channel. Do not retain extra personal or financial data
+   beyond what is needed for the legal purpose.
+
 ## Support And Logs
 
 - Use structured server logs and Sentry only for essential reliability,
