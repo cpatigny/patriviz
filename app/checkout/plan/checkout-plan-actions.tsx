@@ -75,6 +75,13 @@ export function CheckoutPlanActions({
             J’ai lu et j’accepte les{' '}
             <Link className="text-white underline" href={APP_ROUTES.terms}>
               Conditions générales d’utilisation
+            </Link>
+            , les{' '}
+            <Link
+              className="text-white underline"
+              href={APP_ROUTES.subscriptionTerms}
+            >
+              Conditions d’abonnement
             </Link>{' '}
             et la{' '}
             <Link className="text-white underline" href={APP_ROUTES.privacy}>

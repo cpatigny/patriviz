@@ -22,6 +22,8 @@ export const APP_ROUTES = {
   adminOps: '/admin/ops',
   privacy: '/confidentialite',
   terms: '/terms',
+  subscriptionTerms: '/subscription-terms',
+  legalNotice: '/legal-notice',
   support: '/support',
   wealthTracking: '/suivi-patrimoine',
   manualWealthTracking: '/suivi-patrimoine-manuel',

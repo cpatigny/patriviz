@@ -14,10 +14,14 @@ import currentLegalDocuments from '../../legal/current-documents.json';
 export const LEGAL_ACCEPTANCE_RETENTION_YEARS = 5;
 
 export const CURRENT_TERMS_VERSION = currentLegalDocuments.terms.version;
+export const CURRENT_SUBSCRIPTION_TERMS_VERSION =
+  currentLegalDocuments.subscriptionTerms.version;
 export const CURRENT_PRIVACY_VERSION = currentLegalDocuments.privacy.version;
 
 export const CURRENT_TERMS_ARCHIVE_PATH =
   currentLegalDocuments.terms.archivePath;
+export const CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH =
+  currentLegalDocuments.subscriptionTerms.archivePath;
 export const CURRENT_PRIVACY_ARCHIVE_PATH =
   currentLegalDocuments.privacy.archivePath;
 
@@ -28,7 +32,7 @@ export const CURRENT_LEGAL_DOCUMENTS = {
   termsVersion: CURRENT_TERMS_VERSION,
 } as const;
 
-export type LegalDocumentKind = 'privacy' | 'terms';
+export type LegalDocumentKind = 'privacy' | 'subscription-terms' | 'terms';
 
 export type ArchivedLegalDocument = {
   content: string;
@@ -48,9 +52,15 @@ export function readCurrentArchivedLegalDocument(
   const archivePath =
     kind === 'terms'
       ? CURRENT_TERMS_ARCHIVE_PATH
-      : CURRENT_PRIVACY_ARCHIVE_PATH;
+      : kind === 'subscription-terms'
+        ? CURRENT_SUBSCRIPTION_TERMS_ARCHIVE_PATH
+        : CURRENT_PRIVACY_ARCHIVE_PATH;
   const version =
-    kind === 'terms' ? CURRENT_TERMS_VERSION : CURRENT_PRIVACY_VERSION;
+    kind === 'terms'
+      ? CURRENT_TERMS_VERSION
+      : kind === 'subscription-terms'
+        ? CURRENT_SUBSCRIPTION_TERMS_VERSION
+        : CURRENT_PRIVACY_VERSION;
 
   return {
     content: readLegalArchiveBytes(kind, version).toString('utf8'),

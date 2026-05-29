@@ -28,6 +28,9 @@ describe('CheckoutPlanActions', () => {
       }),
     ).toHaveAttribute('href', '/terms');
     expect(
+      screen.getByRole('link', { name: 'Conditions d’abonnement' }),
+    ).toHaveAttribute('href', '/subscription-terms');
+    expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
     ).toHaveAttribute('href', '/confidentialite');
     expect(checkoutButton).toBeDisabled();

@@ -20,10 +20,16 @@ export function SiteFooter() {
         >
           <FooterLink href={APP_ROUTES.support}>Support</FooterLink>
           <FooterLink href={APP_ROUTES.terms}>
-            Conditions d’utilisation
+            Conditions générales d’utilisation
+          </FooterLink>
+          <FooterLink href={APP_ROUTES.subscriptionTerms}>
+            Conditions d’abonnement et de vente
           </FooterLink>
           <FooterLink href={APP_ROUTES.privacy}>
             Politique de confidentialité
+          </FooterLink>
+          <FooterLink href={APP_ROUTES.legalNotice}>
+            Mentions légales
           </FooterLink>
         </nav>
       </div>
