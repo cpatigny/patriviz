@@ -49,7 +49,9 @@ export async function createPortfolioTaxHistoryAction(
   _previousState: PortfolioTaxHistoryFormState,
   formData: FormData,
 ): Promise<PortfolioTaxHistoryFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'createPortfolioTaxHistoryAction',
     currentProfile,
@@ -105,7 +107,9 @@ export async function updatePortfolioTaxHistoryAction(
   _previousState: PortfolioTaxHistoryFormState,
   formData: FormData,
 ): Promise<PortfolioTaxHistoryFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updatePortfolioTaxHistoryAction',
     currentProfile,
@@ -162,7 +166,9 @@ export async function deletePortfolioTaxHistoryAction(
   _previousState: DeletePortfolioTaxHistoryState,
   formData: FormData,
 ): Promise<DeletePortfolioTaxHistoryState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deletePortfolioTaxHistoryAction',
     currentProfile,

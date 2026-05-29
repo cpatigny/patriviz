@@ -94,7 +94,9 @@ export async function createPortfolioAccountAction(
   _previousState: PortfolioAccountFormState,
   formData: FormData,
 ): Promise<PortfolioAccountFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'createPortfolioAccountAction',
     currentProfile,
@@ -163,7 +165,9 @@ export async function updatePortfolioAccountAction(
   _previousState: PortfolioAccountFormState,
   formData: FormData,
 ): Promise<PortfolioAccountFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updatePortfolioAccountAction',
     currentProfile,
@@ -219,7 +223,9 @@ export async function updatePortfolioAccountTaxAssumptionsAction(
   _previousState: PortfolioAccountTaxAssumptionsFormState,
   formData: FormData,
 ): Promise<PortfolioAccountTaxAssumptionsFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updatePortfolioAccountTaxAssumptionsAction',
     currentProfile,
@@ -299,7 +305,9 @@ export async function archivePortfolioAccountAction(
   _previousState: ArchivePortfolioAccountState,
   formData: FormData,
 ): Promise<ArchivePortfolioAccountState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'archivePortfolioAccountAction',
     currentProfile,
@@ -359,7 +367,9 @@ export async function restorePortfolioAccountAction(
   _previousState: RestorePortfolioAccountState,
   formData: FormData,
 ): Promise<RestorePortfolioAccountState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'restorePortfolioAccountAction',
     currentProfile,
@@ -422,7 +432,9 @@ export async function deletePortfolioAccountAction(
   _previousState: DeletePortfolioAccountState,
   formData: FormData,
 ): Promise<DeletePortfolioAccountState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deletePortfolioAccountAction',
     currentProfile,

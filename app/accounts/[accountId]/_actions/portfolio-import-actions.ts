@@ -115,7 +115,9 @@ export async function stagePortfolioImportCsvAction(
 ): Promise<PortfolioImportActionState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = readRequiredFormString(formData, 'accountId');
   const kind = readPortfolioImportKind(formData);
   const rateLimit = await enforceCurrentProfileRateLimit({
@@ -345,7 +347,9 @@ export async function applyPortfolioImportBatchAction(
 ): Promise<PortfolioImportActionState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = readRequiredFormString(formData, 'accountId');
   const batchId = readRequiredFormString(formData, 'batchId');
   const kind = readPortfolioImportKind(formData);
@@ -446,7 +450,9 @@ export async function rejectPortfolioImportBatchAction(
 ): Promise<PortfolioImportActionState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const batchId = readRequiredFormString(formData, 'batchId');
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'rejectPortfolioImportBatchAction',
@@ -497,7 +503,9 @@ export async function rejectPortfolioImportRowAction(
 ): Promise<PortfolioImportActionState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const batchId = readRequiredFormString(formData, 'batchId');
   const rowId = readRequiredFormString(formData, 'rowId');
   const rateLimit = await enforceCurrentProfileRateLimit({

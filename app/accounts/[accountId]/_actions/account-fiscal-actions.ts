@@ -34,7 +34,9 @@ export type AccountFiscalDataActionResult =
 export async function loadAccountFiscalDataAction(
   accountId: string,
 ): Promise<AccountFiscalDataActionResult> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'loadAccountFiscalDataAction',
     currentProfile,

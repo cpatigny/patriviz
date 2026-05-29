@@ -75,7 +75,9 @@ export async function updateProfileDisplayNameAction(
   _previousState: ProfileDisplayNameFormState,
   formData: FormData,
 ): Promise<ProfileDisplayNameFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updateProfileDisplayNameAction',
     currentProfile,
@@ -124,7 +126,9 @@ export async function updateProfileTaxSettingsAction(
   _previousState: ProfileTaxSettingsFormState,
   formData: FormData,
 ): Promise<ProfileTaxSettingsFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updateProfileTaxSettingsAction',
     currentProfile,
@@ -210,7 +214,9 @@ export async function updateProfileTaxSettingsAction(
  * @returns Never resolves in normal operation because Auth.js redirects.
  */
 export async function requestAccountDeletionReauthAction(formData: FormData) {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'requestAccountDeletionReauthAction',
     currentProfile,
@@ -275,7 +281,9 @@ export async function deleteCurrentAccountAction(
   _previousState: DeleteAccountFormState,
   formData: FormData,
 ): Promise<DeleteAccountFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deleteCurrentAccountAction',
     currentProfile,

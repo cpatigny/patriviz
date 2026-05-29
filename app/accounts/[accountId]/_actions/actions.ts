@@ -87,7 +87,9 @@ export async function createPortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
   formData: FormData,
 ): Promise<PortfolioPositionFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'createPortfolioPositionAction',
     currentProfile,
@@ -149,7 +151,9 @@ export async function updatePortfolioPositionAction(
   _previousState: PortfolioPositionFormState,
   formData: FormData,
 ): Promise<PortfolioPositionFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updatePortfolioPositionAction',
     currentProfile,
@@ -212,7 +216,9 @@ export async function deletePortfolioPositionAction(
   _previousState: DeletePortfolioPositionState,
   formData: FormData,
 ): Promise<DeletePortfolioPositionState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deletePortfolioPositionAction',
     currentProfile,
@@ -281,7 +287,9 @@ export async function archivePortfolioPositionAction(
   _previousState: ArchivePortfolioPositionState,
   formData: FormData,
 ): Promise<ArchivePortfolioPositionState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'archivePortfolioPositionAction',
     currentProfile,
@@ -335,7 +343,9 @@ export async function restorePortfolioPositionAction(
   _previousState: ArchivePortfolioPositionState,
   formData: FormData,
 ): Promise<ArchivePortfolioPositionState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'restorePortfolioPositionAction',
     currentProfile,

@@ -15,7 +15,9 @@ import { createRateLimitPageResponse } from '@/lib/rate-limit/responses';
  * @returns JSON export response for the authenticated profile.
  */
 export async function GET(): Promise<NextResponse> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceRateLimit({
     actor: getCurrentProfileRateLimitActor(currentProfile),
     actorType: 'profile',

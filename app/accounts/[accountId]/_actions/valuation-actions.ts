@@ -88,7 +88,9 @@ export async function createPortfolioValuationSnapshotAction(
 ): Promise<PortfolioValuationFormState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'createPortfolioValuationSnapshotAction',
     currentProfile,
@@ -182,7 +184,9 @@ export async function updatePortfolioValuationSnapshotAction(
 ): Promise<PortfolioValuationFormState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updatePortfolioValuationSnapshotAction',
     currentProfile,
@@ -260,7 +264,9 @@ export async function deletePortfolioValuationSnapshotAction(
 ): Promise<DeletePortfolioValuationState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deletePortfolioValuationSnapshotAction',
     currentProfile,

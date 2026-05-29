@@ -61,7 +61,9 @@ export type AccountValuationChartDataActionResult =
 export async function loadAccountValuationChartDataAction(
   accountId: string,
 ): Promise<AccountValuationChartDataActionResult> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'loadAccountValuationChartDataAction',
     currentProfile,
@@ -168,7 +170,9 @@ export type AccountInvestmentValueChartDataActionResult =
 export async function loadAccountInvestmentValueChartDataAction(
   accountId: string,
 ): Promise<AccountInvestmentValueChartDataActionResult> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'loadAccountInvestmentValueChartDataAction',
     currentProfile,

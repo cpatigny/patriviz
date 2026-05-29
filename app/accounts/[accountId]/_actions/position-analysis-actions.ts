@@ -52,7 +52,9 @@ export async function loadPortfolioPositionAnalysisAction(input: {
     };
   }
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'loadPortfolioPositionAnalysisAction',
     currentProfile,

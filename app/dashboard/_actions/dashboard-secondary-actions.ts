@@ -30,7 +30,9 @@ export type DashboardSecondaryDataActionResult =
  * @returns Deferred dashboard chart and annual performance data.
  */
 export async function loadDashboardSecondaryDataAction(): Promise<DashboardSecondaryDataActionResult> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'loadDashboardSecondaryDataAction',
     currentProfile,

@@ -35,7 +35,9 @@ export async function acceptGlobalLegalDocumentsAction(
   _previousState: AcceptGlobalLegalDocumentsState,
   formData: FormData,
 ): Promise<AcceptGlobalLegalDocumentsState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: false,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'acceptGlobalLegalDocumentsAction',
     currentProfile,
@@ -82,7 +84,9 @@ export async function acceptSubscriptionLegalDocumentsAction(
   _previousState: AcceptSubscriptionLegalDocumentsState,
   formData: FormData,
 ): Promise<AcceptSubscriptionLegalDocumentsState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: false,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'acceptSubscriptionLegalDocumentsAction',
     currentProfile,

@@ -64,7 +64,9 @@ export async function requestAdminUserManagementReauthAction(
   formData: FormData,
 ) {
   await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'requestAdminUserManagementReauthAction',
     currentProfile,
@@ -160,7 +162,9 @@ export async function updateAdminUserRoleAction(
   formData: FormData,
 ): Promise<UpdateAdminUserRoleState> {
   const user = await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updateAdminUserRoleAction',
     currentProfile,
@@ -228,7 +232,9 @@ export async function updateAdminUserStatusAction(
   formData: FormData,
 ): Promise<UpdateAdminUserStatusState> {
   await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'updateAdminUserStatusAction',
     currentProfile,
@@ -297,7 +303,9 @@ export async function forceSignOutAdminUserAction(
   formData: FormData,
 ): Promise<ForceSignOutAdminUserState> {
   const user = await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'forceSignOutAdminUserAction',
     currentProfile,
@@ -363,7 +371,9 @@ export async function deleteAdminUserAction(
   formData: FormData,
 ): Promise<DeleteAdminUserState> {
   const user = await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deleteAdminUserAction',
     currentProfile,

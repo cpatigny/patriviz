@@ -55,7 +55,9 @@ export async function stageCryptoTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'stageCryptoTaxImportCsvAction',
@@ -118,7 +120,9 @@ export async function stageBrokerageTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'stageBrokerageTaxImportCsvAction',
@@ -181,7 +185,9 @@ export async function stageLifeInsuranceTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'stageLifeInsuranceTaxImportCsvAction',
@@ -245,7 +251,9 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'stageEmployeeSavingsTaxImportCsvAction',
@@ -309,7 +317,9 @@ export async function applyPortfolioTaxImportBatchAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
   const rateLimit = await enforceCurrentProfileRateLimit({
@@ -361,7 +371,9 @@ export async function rejectPortfolioTaxImportBatchAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
   const rateLimit = await enforceCurrentProfileRateLimit({
@@ -410,7 +422,9 @@ export async function rejectPortfolioTaxImportRowAction(
   _previousState: PortfolioTaxImportFormState,
   formData: FormData,
 ): Promise<PortfolioTaxImportFormState> {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const accountId = getRequiredFormString(formData, 'accountId');
   const batchId = getRequiredFormString(formData, 'batchId');
   const rowId = getRequiredFormString(formData, 'rowId');

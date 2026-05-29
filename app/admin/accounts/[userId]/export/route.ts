@@ -35,7 +35,7 @@ export async function GET(
 ): Promise<NextResponse> {
   const [{ userId }, adminProfile] = await Promise.all([
     context.params,
-    requireCurrentProfile(),
+    requireCurrentProfile({ enforceGlobalLegalAcceptance: true }),
     requireAuthenticatedAdminAppUser(),
   ]);
   const rateLimit = await enforceRateLimit({

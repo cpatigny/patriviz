@@ -44,7 +44,9 @@ export async function GET(request: NextRequest) {
     ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE,
   )?.value;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceRateLimit({
     actor: getCurrentProfileRateLimitActor(currentProfile),
     actorType: 'profile',

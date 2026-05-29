@@ -54,7 +54,9 @@ export async function GET(request: NextRequest) {
   )?.value;
 
   await requireAuthenticatedAdminAppUser();
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceRateLimit({
     actor: getCurrentProfileRateLimitActor(currentProfile),
     actorType: 'profile',

@@ -163,7 +163,9 @@ export async function createPortfolioArbitrageAction(
 ): Promise<PortfolioTransactionFormState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'createPortfolioArbitrageAction',
     currentProfile,
@@ -244,7 +246,9 @@ export async function deletePortfolioTransactionAction(
 ): Promise<DeletePortfolioTransactionState> {
   void previousState;
 
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action: 'deletePortfolioTransactionAction',
     currentProfile,
@@ -417,7 +421,9 @@ async function resolveTransactionActionContext(
     }
   | { ok: false; state: PortfolioTransactionFormState }
 > {
-  const currentProfile = await requireCurrentProfile();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
   const rateLimit = await enforceCurrentProfileRateLimit({
     action:
       options.mode === 'create'
