@@ -19,6 +19,10 @@ import { getStripeClient } from '@/lib/billing/stripe';
 import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
+import {
+  findCurrentLegalAcceptance,
+  recordCurrentLegalAcceptance,
+} from '@/lib/legal/legal-acceptance-repository';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -26,7 +30,7 @@ import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 
 const checkoutBodySchema = z
   .object({
-    acceptedTerms: z.literal(true),
+    acceptedTerms: z.literal(true).optional(),
     plan: z.enum([BILLING_PLANS.essential, BILLING_PLANS.pro]),
   })
   .strict();
@@ -69,6 +73,29 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   try {
+    const legalAcceptance = await findCurrentLegalAcceptance({
+      profileId: currentProfile.profile.id,
+      userId: currentProfile.userId,
+    });
+
+    if (!legalAcceptance && body.acceptedTerms !== true) {
+      return NextResponse.json(
+        {
+          code: 'LEGAL_ACCEPTANCE_REQUIRED',
+          message:
+            'Veuillez accepter les conditions avant de continuer vers le paiement.',
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!legalAcceptance) {
+      await recordCurrentLegalAcceptance({
+        profileId: currentProfile.profile.id,
+        userId: currentProfile.userId,
+      });
+    }
+
     const env = getServerEnv();
     const priceId = getStripePriceIdForPlan(body.plan, env);
     const stripe = getStripeClient();
@@ -170,6 +197,10 @@ function getCheckoutErrorMessage(error: unknown) {
 
   if (error.message.includes('Stripe secret key is not configured')) {
     return 'La configuration Stripe est incomplète : clé secrète manquante.';
+  }
+
+  if (error.message.includes('LEGAL_AUDIT_SECRET is not configured')) {
+    return 'La configuration légale est incomplète : secret d’audit manquant.';
   }
 
   if (error.message.includes('Stripe price is not configured')) {

@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { CheckoutPlanActions } from './checkout-plan-actions';
+
+const fetchMock = jest.fn<typeof fetch>();
+
+describe('CheckoutPlanActions', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    global.fetch = fetchMock;
+    global.PointerEvent = MouseEvent as typeof PointerEvent;
+  });
+
+  it('requires legal acceptance before checkout when current versions are missing', async () => {
+    render(
+      <CheckoutPlanActions plan="ESSENTIAL" requiresLegalAcceptance={true} />,
+    );
+
+    const checkoutButton = screen.getByRole('button', {
+      name: /Continuer vers le paiement/,
+    });
+
+    expect(screen.getByText(/J’ai lu et j’accepte les/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Conditions générales d’utilisation',
+      }),
+    ).toHaveAttribute('href', '/terms');
+    expect(
+      screen.getByRole('link', { name: 'Politique de confidentialité' }),
+    ).toHaveAttribute('href', '/confidentialite');
+    expect(checkoutButton).toBeDisabled();
+  });
+
+  it('sends an explicit acceptance declaration when the checkbox is checked', async () => {
+    fetchMock.mockResolvedValue(
+      createJsonResponse({ message: 'Test response' }),
+    );
+
+    render(<CheckoutPlanActions plan="PRO" requiresLegalAcceptance={true} />);
+
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: /Accepter les conditions avant paiement/,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: /Continuer vers le paiement/ }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/billing/checkout',
+        expect.objectContaining({
+          body: JSON.stringify({ acceptedTerms: true, plan: 'PRO' }),
+        }),
+      );
+    });
+  });
+
+  it('does not send acceptedTerms when current legal versions are already accepted', async () => {
+    fetchMock.mockResolvedValue(
+      createJsonResponse({ message: 'Test response' }),
+    );
+
+    render(
+      <CheckoutPlanActions plan="ESSENTIAL" requiresLegalAcceptance={false} />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Continuer vers le paiement/ }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/billing/checkout',
+        expect.objectContaining({
+          body: JSON.stringify({ plan: 'ESSENTIAL' }),
+        }),
+      );
+    });
+    expect(
+      screen.queryByRole('checkbox', {
+        name: 'Accepter les conditions avant paiement',
+      }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+function createJsonResponse(body: Record<string, unknown>) {
+  return {
+    ok: false,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}

@@ -12,15 +12,19 @@ import { readJsonObjectResponse } from '@/lib/http/read-json-object-response';
 
 type CheckoutPlanActionsProps = {
   plan: PaidBillingPlan;
+  requiresLegalAcceptance: boolean;
 };
 
 /**
  * Renders the final paid-plan confirmation controls before Stripe Checkout.
  *
- * @param props Selected paid plan used for the Checkout Session.
+ * @param props Selected paid plan and legal acceptance state.
  * @returns Terms acceptance and Stripe Checkout action.
  */
-export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
+export function CheckoutPlanActions({
+  plan,
+  requiresLegalAcceptance,
+}: CheckoutPlanActionsProps) {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +35,10 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
 
     try {
       const response = await fetch('/api/billing/checkout', {
-        body: JSON.stringify({ acceptedTerms, plan }),
+        body: JSON.stringify({
+          ...(requiresLegalAcceptance ? { acceptedTerms } : {}),
+          plan,
+        }),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -56,30 +63,32 @@ export function CheckoutPlanActions({ plan }: CheckoutPlanActionsProps) {
 
   return (
     <div className="space-y-4">
-      <label className="flex items-start gap-3 text-sm leading-6 text-zinc-300">
-        <Checkbox
-          checked={acceptedTerms}
-          onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
-          aria-label="Accepter les conditions avant paiement"
-          className="mt-1"
-        />
-        <span>
-          J’accepte les{' '}
-          <Link className="text-white underline" href={APP_ROUTES.terms}>
-            Conditions d’utilisation
-          </Link>{' '}
-          et la{' '}
-          <Link className="text-white underline" href={APP_ROUTES.privacy}>
-            Politique de confidentialité
-          </Link>
-          .
-        </span>
-      </label>
+      {requiresLegalAcceptance ? (
+        <label className="flex items-start gap-3 text-sm leading-6 text-zinc-300">
+          <Checkbox
+            checked={acceptedTerms}
+            onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
+            aria-label="Accepter les conditions avant paiement"
+            className="mt-1"
+          />
+          <span>
+            J’ai lu et j’accepte les{' '}
+            <Link className="text-white underline" href={APP_ROUTES.terms}>
+              Conditions générales d’utilisation
+            </Link>{' '}
+            et la{' '}
+            <Link className="text-white underline" href={APP_ROUTES.privacy}>
+              Politique de confidentialité
+            </Link>{' '}
+            de Patriviz.
+          </span>
+        </label>
+      ) : null}
 
       <div>
         <ActionButton
           className="w-full sm:w-auto"
-          disabled={!acceptedTerms || isPending}
+          disabled={(requiresLegalAcceptance && !acceptedTerms) || isPending}
           iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
           onClick={startCheckout}
           variant="primary"

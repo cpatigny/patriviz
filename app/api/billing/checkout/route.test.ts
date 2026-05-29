@@ -9,6 +9,8 @@ const enforceRateLimitMock = jest.fn();
 const getStripeClientMock = jest.fn();
 const findBillingSubscriptionByProfileIdMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
+const findCurrentLegalAcceptanceMock = jest.fn();
+const recordCurrentLegalAcceptanceMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -27,8 +29,14 @@ jest.mock('@/lib/billing/billing-repository', () => ({
   upsertBillingSubscription: upsertBillingSubscriptionMock,
 }));
 
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findCurrentLegalAcceptance: findCurrentLegalAcceptanceMock,
+  recordCurrentLegalAcceptance: recordCurrentLegalAcceptanceMock,
+}));
+
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: () => ({
+    LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
     STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
     STRIPE_PRO_PRICE_ID: 'price_pro',
   }),
@@ -52,6 +60,8 @@ describe('billing checkout route', () => {
     getStripeClientMock.mockReset();
     findBillingSubscriptionByProfileIdMock.mockReset();
     upsertBillingSubscriptionMock.mockReset();
+    findCurrentLegalAcceptanceMock.mockReset();
+    recordCurrentLegalAcceptanceMock.mockReset();
     stripeMock.checkout.sessions.create.mockReset();
     stripeMock.customers.create.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
@@ -69,6 +79,10 @@ describe('billing checkout route', () => {
     } as never);
     getStripeClientMock.mockReturnValue(stripeMock);
     findBillingSubscriptionByProfileIdMock.mockResolvedValue(null as never);
+    findCurrentLegalAcceptanceMock.mockResolvedValue(null as never);
+    recordCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
+    } as never);
     stripeMock.customers.create.mockResolvedValue({ id: 'cus_123' } as never);
     stripeMock.checkout.sessions.create.mockResolvedValue({
       url: 'https://checkout.stripe.test/session',
@@ -114,6 +128,10 @@ describe('billing checkout route', () => {
         mode: 'subscription',
       }),
     );
+    expect(recordCurrentLegalAcceptanceMock).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
     expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith(
       expect.objectContaining({
         plan: 'FREE',
@@ -122,6 +140,35 @@ describe('billing checkout route', () => {
         subscriptionStatus: 'NONE',
       }),
     );
+  });
+
+  it('rejects checkout when current legal versions are not accepted', async () => {
+    const { POST } = await import('./route');
+
+    const response = await POST(createRequest({ plan: 'ESSENTIAL' }));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      code: 'LEGAL_ACCEPTANCE_REQUIRED',
+      message:
+        'Veuillez accepter les conditions avant de continuer vers le paiement.',
+    });
+    expect(recordCurrentLegalAcceptanceMock).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create another legal acceptance when current versions were accepted', async () => {
+    const { POST } = await import('./route');
+
+    findCurrentLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
+    } as never);
+
+    const response = await POST(createRequest({ plan: 'ESSENTIAL' }));
+
+    expect(response.status).toBe(200);
+    expect(recordCurrentLegalAcceptanceMock).not.toHaveBeenCalled();
+    expect(stripeMock.checkout.sessions.create).toHaveBeenCalled();
   });
 
   it('uses success_url only as UX feedback without activating local rights', async () => {

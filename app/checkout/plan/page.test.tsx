@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 const mockGetAuthenticatedAppUser = jest.fn<() => Promise<unknown>>();
 const mockRequireCurrentProfile = jest.fn<() => Promise<unknown>>();
+const mockFindCurrentLegalAcceptance = jest.fn<() => Promise<unknown>>();
 const mockRedirect = jest.fn<(href: string) => void>();
 
 jest.mock('next/navigation', () => ({
@@ -27,9 +28,22 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: mockRequireCurrentProfile,
 }));
 
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findCurrentLegalAcceptance: mockFindCurrentLegalAcceptance,
+}));
+
 jest.mock('./checkout-plan-actions', () => ({
-  CheckoutPlanActions: ({ plan }: { plan: string }) => (
-    <div>Confirmer le plan {plan}</div>
+  CheckoutPlanActions: ({
+    plan,
+    requiresLegalAcceptance,
+  }: {
+    plan: string;
+    requiresLegalAcceptance: boolean;
+  }) => (
+    <div>
+      Confirmer le plan {plan}{' '}
+      {requiresLegalAcceptance ? 'avec acceptation' : 'déjà accepté'}
+    </div>
   ),
 }));
 
@@ -51,6 +65,7 @@ describe('CheckoutPlanPage', () => {
       profile: { id: 'profile-1' },
       userId: 'user-1',
     });
+    mockFindCurrentLegalAcceptance.mockResolvedValue(null);
   });
 
   it('renders the selected essential checkout plan', async () => {
@@ -69,7 +84,9 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('5 portefeuilles')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
     expect(screen.getByText('Sélection du plan ESSENTIAL')).toBeVisible();
-    expect(screen.getByText('Confirmer le plan ESSENTIAL')).toBeVisible();
+    expect(
+      screen.getByText('Confirmer le plan ESSENTIAL avec acceptation'),
+    ).toBeVisible();
   });
 
   it('renders the selected pro checkout plan', async () => {
@@ -87,7 +104,27 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('9 €')).toBeVisible();
     expect(screen.getByText('Portefeuilles illimités')).toBeVisible();
     expect(screen.getByText('Valorisations illimitées')).toBeVisible();
-    expect(screen.getByText('Confirmer le plan PRO')).toBeVisible();
+    expect(
+      screen.getByText('Confirmer le plan PRO avec acceptation'),
+    ).toBeVisible();
+  });
+
+  it('does not require legal acceptance again when current versions were accepted', async () => {
+    const { default: CheckoutPlanPage } = await import('./page');
+
+    mockFindCurrentLegalAcceptance.mockResolvedValue({
+      acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
+    });
+
+    render(
+      await CheckoutPlanPage({
+        searchParams: Promise.resolve({ plan: 'ESSENTIAL' }),
+      }),
+    );
+
+    expect(
+      screen.getByText('Confirmer le plan ESSENTIAL déjà accepté'),
+    ).toBeVisible();
   });
 
   it('redirects invalid plan requests to pricing', async () => {

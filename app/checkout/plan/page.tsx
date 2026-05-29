@@ -22,6 +22,7 @@ import {
   type PaidBillingPlan,
 } from '@/lib/billing/billing-plans';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { findCurrentLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
 
 import { CheckoutPlanActions } from './checkout-plan-actions';
 import { CheckoutPlanSelector } from './checkout-plan-selector';
@@ -56,9 +57,14 @@ export default async function CheckoutPlanPage({
     redirect(APP_ROUTES.settingsBilling);
   }
 
-  const [user] = await Promise.all([
-    getAuthenticatedAppUser(),
-    requireCurrentProfile(),
+  const userPromise = getAuthenticatedAppUser();
+  const currentProfile = await requireCurrentProfile();
+  const [user, legalAcceptance] = await Promise.all([
+    userPromise,
+    findCurrentLegalAcceptance({
+      profileId: currentProfile.profile.id,
+      userId: currentProfile.userId,
+    }),
   ]);
   const planCopy = getCheckoutPlanCopy(selectedPlan);
 
@@ -124,7 +130,10 @@ export default async function CheckoutPlanPage({
                 ))}
               </ul>
 
-              <CheckoutPlanActions plan={selectedPlan} />
+              <CheckoutPlanActions
+                plan={selectedPlan}
+                requiresLegalAcceptance={!legalAcceptance}
+              />
             </div>
           </Card>
 
