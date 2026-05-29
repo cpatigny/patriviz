@@ -16,6 +16,7 @@ import { deletePrismaPortfolioValuationSnapshotsByProfileIdInTransaction } from 
 import { deletePrismaPortfolioImportBatchesByProfileIdInTransaction } from '@/lib/portfolio/imports/portfolio-import-repository';
 import { deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { deletePrismaPortfolioTaxLotsByProfileIdInTransaction } from '@/lib/portfolio/tax/lots/portfolio-tax-lot-repository';
+import { anonymizeLegalAcceptancesForDeletedAccountInTransaction } from '@/lib/legal/legal-acceptance-repository';
 import { prisma } from '@/lib/prisma';
 
 export type DeleteUserAccountInput = {
@@ -106,6 +107,11 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
       transaction,
       user.profileId,
     );
+    await anonymizeLegalAcceptancesForDeletedAccountInTransaction(transaction, {
+      deletedAt,
+      profileId: user.profileId,
+      userId: user.id,
+    });
 
     await transaction.user.update({
       where: { id: user.id },

@@ -1,0 +1,206 @@
+/**
+ * @fileoverview Repository helpers for legal acceptance evidence.
+ */
+
+import 'server-only';
+
+import { createHmac } from 'node:crypto';
+
+import type { Prisma } from '@/lib/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
+import { getServerEnv } from '@/lib/config/server-env';
+
+import {
+  CURRENT_LEGAL_DOCUMENTS,
+  LEGAL_ACCEPTANCE_RETENTION_YEARS,
+} from './legal-documents';
+
+const LEGAL_ACCEPTANCE_SOURCE_CHECKOUT = 'CHECKOUT';
+
+export type LegalAcceptanceSummary = {
+  acceptedAt: Date;
+  privacyHash: string;
+  privacyVersion: string;
+  source: typeof LEGAL_ACCEPTANCE_SOURCE_CHECKOUT;
+  termsHash: string;
+  termsVersion: string;
+};
+
+export type LegalAcceptanceSubject = {
+  profileId: string;
+  userId: string;
+};
+
+export type RecordLegalAcceptanceInput = LegalAcceptanceSubject & {
+  acceptedAt?: Date | undefined;
+  ipHash?: string | null | undefined;
+  userAgent?: string | null | undefined;
+};
+
+export type AnonymizeDeletedAccountLegalAcceptancesInput =
+  LegalAcceptanceSubject & {
+    deletedAt: Date;
+  };
+
+/**
+ * Reads the current checkout legal acceptance for one authenticated user.
+ *
+ * @param input Current user/profile identifiers.
+ * @returns Current legal acceptance evidence, or `null` when missing.
+ */
+export async function findCurrentLegalAcceptance(
+  input: LegalAcceptanceSubject,
+): Promise<LegalAcceptanceSummary | null> {
+  return prisma.legalAcceptance.findUnique({
+    where: getCurrentLegalAcceptanceUniqueWhere(input.userId),
+    select: legalAcceptanceSelect,
+  });
+}
+
+/**
+ * Records the current checkout legal acceptance for one authenticated user.
+ *
+ * The table is append-only for acceptance events. When another request already
+ * inserted the same current version/hash evidence, the existing row is returned
+ * instead of creating a duplicate.
+ *
+ * @param input Current user/profile identifiers and optional request evidence.
+ * @returns Persisted current legal acceptance evidence.
+ */
+export async function recordCurrentLegalAcceptance(
+  input: RecordLegalAcceptanceInput,
+): Promise<LegalAcceptanceSummary> {
+  const subjectHash = getLegalAcceptanceSubjectHash(input.userId);
+
+  try {
+    return await prisma.legalAcceptance.create({
+      data: {
+        acceptedAt: input.acceptedAt ?? new Date(),
+        ipHash: input.ipHash ?? null,
+        privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+        privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+        profileId: input.profileId,
+        source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
+        subjectHash,
+        termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+        termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+        userAgent: input.userAgent ?? null,
+        userId: input.userId,
+      },
+      select: legalAcceptanceSelect,
+    });
+  } catch (error) {
+    if (!isUniqueConstraintFailure(error)) {
+      throw error;
+    }
+
+    const existingAcceptance = await findCurrentLegalAcceptance(input);
+
+    if (!existingAcceptance) {
+      throw error;
+    }
+
+    return existingAcceptance;
+  }
+}
+
+/**
+ * Pseudonymizes legal acceptance rows for a deleted account while preserving
+ * the minimum proof material until the retention deadline.
+ *
+ * @param transaction Prisma transaction client used by account deletion.
+ * @param input Deleted account identifiers and deletion clock.
+ * @returns Number of legal acceptance rows updated for retention.
+ */
+export async function anonymizeLegalAcceptancesForDeletedAccountInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: AnonymizeDeletedAccountLegalAcceptancesInput,
+) {
+  const result = await transaction.legalAcceptance.updateMany({
+    where: {
+      OR: [
+        { profileId: input.profileId },
+        { userId: input.userId },
+        { subjectHash: getLegalAcceptanceSubjectHash(input.userId) },
+      ],
+    },
+    data: {
+      deletedAccountAt: input.deletedAt,
+      ipHash: null,
+      profileId: null,
+      retentionUntil: getLegalAcceptanceRetentionUntil(input.deletedAt),
+      userAgent: null,
+      userId: null,
+    },
+  });
+
+  return result.count;
+}
+
+/**
+ * Builds the stable pseudonymous subject reference for legal acceptance rows.
+ *
+ * @param userId Persisted user identifier.
+ * @returns HMAC-SHA256 digest keyed by `LEGAL_AUDIT_SECRET`.
+ */
+export function getLegalAcceptanceSubjectHash(userId: string) {
+  return createHmac('sha256', getLegalAuditSecret())
+    .update(userId)
+    .digest('hex');
+}
+
+/**
+ * Computes the legal acceptance retention deadline after account deletion.
+ *
+ * @param deletedAt Account deletion timestamp.
+ * @returns Date after which the pseudonymized proof can be purged.
+ */
+export function getLegalAcceptanceRetentionUntil(deletedAt: Date) {
+  const retentionUntil = new Date(deletedAt);
+  retentionUntil.setUTCFullYear(
+    retentionUntil.getUTCFullYear() + LEGAL_ACCEPTANCE_RETENTION_YEARS,
+  );
+
+  return retentionUntil;
+}
+
+function getCurrentLegalAcceptanceUniqueWhere(userId: string) {
+  return {
+    subjectHash_source_termsVersion_privacyVersion_termsHash_privacyHash: {
+      privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+      privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+      source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
+      subjectHash: getLegalAcceptanceSubjectHash(userId),
+      termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+      termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+    },
+  } satisfies Prisma.LegalAcceptanceWhereUniqueInput;
+}
+
+function getLegalAuditSecret() {
+  const secret = getServerEnv().LEGAL_AUDIT_SECRET;
+
+  if (!secret) {
+    throw new Error('LEGAL_AUDIT_SECRET is not configured.');
+  }
+
+  return secret;
+}
+
+const legalAcceptanceSelect = {
+  acceptedAt: true,
+  privacyHash: true,
+  privacyVersion: true,
+  source: true,
+  termsHash: true,
+  termsVersion: true,
+} as const;
+
+function isUniqueConstraintFailure(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'P2002'
+  );
+}

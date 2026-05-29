@@ -29,6 +29,9 @@ const transactionMock = {
   portfolioImportBatch: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
+  legalAcceptance: {
+    updateMany: jest.fn() as jest.MockedFunction<UpdateMock>,
+  },
   portfolioPosition: {
     deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
   },
@@ -72,6 +75,12 @@ jest.mock('@/lib/billing/subscription-cancellation', () => ({
   cancelBillingSubscriptionForProfile: cancelBillingSubscriptionForProfileMock,
 }));
 
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
+  }),
+}));
+
 describe('account deletion repository', () => {
   beforeEach(() => {
     prismaMock.$transaction.mockClear();
@@ -89,6 +98,9 @@ describe('account deletion repository', () => {
       }
     }
     transactionMock.billingSubscription.deleteMany.mockResolvedValue({
+      count: 1,
+    });
+    transactionMock.legalAcceptance.updateMany.mockResolvedValue({
       count: 1,
     });
   });
@@ -133,6 +145,23 @@ describe('account deletion repository', () => {
         where: { profileId: 'profile-1' },
       },
     );
+    expect(transactionMock.legalAcceptance.updateMany).toHaveBeenCalledWith({
+      where: {
+        OR: [
+          { profileId: 'profile-1' },
+          { userId: 'user-1' },
+          { subjectHash: expect.any(String) },
+        ],
+      },
+      data: {
+        deletedAccountAt: expect.any(Date),
+        ipHash: null,
+        profileId: null,
+        retentionUntil: expect.any(Date),
+        userAgent: null,
+        userId: null,
+      },
+    });
     expect(
       transactionMock.portfolioTransaction.deleteMany,
     ).toHaveBeenCalledWith({
