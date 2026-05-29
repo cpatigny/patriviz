@@ -37,6 +37,9 @@ describe('PrivacyPolicyPage', () => {
     expect(
       screen.getByText(/décrits dans la présente politique/u),
     ).toBeVisible();
+    expect(
+      screen.getByText(/preuve minimale pseudonymisée peut être conservée/u),
+    ).toBeVisible();
     expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
     expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
   });

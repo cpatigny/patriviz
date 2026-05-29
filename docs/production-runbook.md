@@ -31,6 +31,9 @@ Optional server variables:
 - `SENTRY_DSN`: server-side Sentry DSN for essential error monitoring only.
 - `NEXT_PUBLIC_SENTRY_DSN`: browser-visible Sentry DSN for essential client
   error monitoring only. It is not a secret.
+- `LEGAL_AUDIT_SECRET`: long-term stable secret used to HMAC legal acceptance
+  subjects. Changing it breaks the ability to recompute existing subject
+  hashes, so rotation requires a dedicated migration and support strategy.
 
 Local-only Neon helper variables from `.env.example` are not production runtime
 requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
@@ -168,6 +171,8 @@ current scheduled jobs are:
   batches according to import status retention windows.
 - `/api/cron/session-cleanup`: removes only Auth.js `Session` rows whose
   `expires` timestamp is strictly earlier than the cleanup clock.
+- `/api/cron/legal-acceptance-purge`: removes expired pseudonymized legal
+  acceptance proof rows in a bounded batch after their retention window.
 
 ## Privacy Operations
 

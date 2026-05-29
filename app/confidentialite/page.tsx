@@ -49,6 +49,12 @@ const retentionPeriods = [
       'Pendant la durée d’utilisation du compte. En cas de suppression du compte, les données financières, imports, sessions et comptes OAuth sont supprimés ; le compte et le profil sont conservés uniquement sous forme de trace anonymisée sans email, nom ni paramètres financiers.',
   },
   {
+    category:
+      'Preuves d’acceptation des Conditions générales d’utilisation et de la Politique de confidentialité',
+    retention:
+      'Les preuves d’acceptation des Conditions générales d’utilisation et de la Politique de confidentialité sont conservées pendant la durée d’utilisation du service. En cas de suppression du compte, une preuve minimale pseudonymisée peut être conservée jusqu’à 5 ans à des fins probatoires, puis supprimée.',
+  },
+  {
     category: 'Sessions de connexion',
     retention:
       'Les sessions de connexion expirent après 30 jours d’inactivité. Elles peuvent être supprimées lors de la déconnexion, de la suppression du compte, d’une révocation administrateur ou dans le cadre d’opérations de nettoyage technique des sessions expirées.',

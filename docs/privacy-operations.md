@@ -44,7 +44,9 @@ support work. It is operational guidance, not user-facing legal text.
    step-up verification.
 4. Confirm the expected runtime effect: financial data, imports, active
    sessions, and OAuth accounts are removed; the user/profile shell is retained
-   only as an anonymized tombstone.
+   only as an anonymized tombstone. Legal document acceptance evidence is
+   pseudonymized, kept only until its configured retention date, then deleted by
+   the scheduled purge.
 5. Tell the user that technical backups may retain deleted data until the backup
    retention period expires.
 6. Record the request date, completion date, status, and operator. Do not keep
@@ -61,8 +63,18 @@ support work. It is operational guidance, not user-facing legal text.
   anonymized account data was restored.
 - Re-apply deletion or anonymization when a restore reintroduces data that
   should no longer be active.
+- Re-run or monitor the legal acceptance purge when a restore reintroduces
+  expired pseudonymized acceptance evidence.
 - Record restore target, restore date, operator, source backup timestamp, and
   validation result.
+
+## Legal Document Changes
+
+- A minor wording change can be handled with a notification or banner when
+  appropriate.
+- A material change involving payment, data processing, rights, limitations,
+  pricing, or responsibilities must bump the legal document version or hash so
+  the next sensitive action requires a fresh acceptance.
 
 ## Support And Logs
 

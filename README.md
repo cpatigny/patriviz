@@ -161,6 +161,11 @@ batches in a bounded run:
 `GET /api/cron/session-cleanup` removes only Auth.js database sessions whose
 `expires` timestamp is strictly earlier than the cleanup clock.
 
+`GET /api/cron/legal-acceptance-purge` removes expired pseudonymized legal
+acceptance proof rows after their retention window. The purge is bounded by a
+fixed batch size so a single cron invocation never performs an uncontrolled
+mass delete.
+
 Set `CRON_SECRET` in Vercel production environment variables. Generate one with:
 
 ```bash
@@ -173,6 +178,7 @@ endpoints manually against a deployment:
 ```bash
 curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/portfolio-import-cleanup
 curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/session-cleanup
+curl -i -H "Authorization: Bearer $CRON_SECRET" https://patriviz.com/api/cron/legal-acceptance-purge
 ```
 
 ### Demo portfolio data
