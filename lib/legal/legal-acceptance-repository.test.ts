@@ -58,6 +58,7 @@ describe('legal acceptance repository', () => {
   });
 
   it('looks up current app-wide acceptance without subscription terms', async () => {
+    const { CURRENT_LEGAL_DOCUMENTS } = await import('./legal-documents');
     const { findCurrentAppLegalAcceptance } =
       await import('./legal-acceptance-repository');
 
@@ -72,6 +73,8 @@ describe('legal acceptance repository', () => {
       orderBy: { acceptedAt: 'desc' },
       select: expect.any(Object),
       where: expect.objectContaining({
+        privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+        privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
         source: 'APP_GATE',
         subjectHash: createHmac(
           'sha256',
@@ -81,8 +84,53 @@ describe('legal acceptance repository', () => {
           .digest('hex'),
         subscriptionTermsHash: null,
         subscriptionTermsVersion: null,
+        termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+        termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
       }),
     });
+  });
+
+  it('treats any app-wide CGU or privacy version change as missing current app acceptance', async () => {
+    const { findAppLegalAcceptanceStatus } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ acceptedAt: new Date('2026-05-28T10:00:00Z') });
+
+    await expect(
+      findAppLegalAcceptanceStatus({
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    expect(legalAcceptanceMock.findFirst).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          privacyHash: expect.any(String),
+          privacyVersion: expect.any(String),
+          subscriptionTermsHash: null,
+          subscriptionTermsVersion: null,
+          termsHash: expect.any(String),
+          termsVersion: expect.any(String),
+        }),
+      }),
+    );
+    expect(legalAcceptanceMock.findFirst).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: expect.not.objectContaining({
+          privacyHash: expect.any(String),
+          privacyVersion: expect.any(String),
+          termsHash: expect.any(String),
+          termsVersion: expect.any(String),
+        }),
+      }),
+    );
   });
 
   it('reports app-wide acceptance status with prior history', async () => {
@@ -107,6 +155,7 @@ describe('legal acceptance repository', () => {
   });
 
   it('looks up current acceptance using an HMAC subject hash', async () => {
+    const { CURRENT_LEGAL_DOCUMENTS } = await import('./legal-documents');
     const { findCurrentLegalAcceptance } =
       await import('./legal-acceptance-repository');
 
@@ -122,16 +171,65 @@ describe('legal acceptance repository', () => {
       where: {
         subjectHash_source_termsVersion_subscriptionTermsVersion_privacyVersion_termsHash_subscriptionTermsHash_privacyHash:
           expect.objectContaining({
+            privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+            privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+            source: 'CHECKOUT',
             subjectHash: createHmac(
               'sha256',
               'test-legal-audit-secret-with-enough-length',
             )
               .update('user-1')
               .digest('hex'),
-            subscriptionTermsHash: expect.any(String),
-            subscriptionTermsVersion: expect.any(String),
+            subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+            subscriptionTermsVersion:
+              CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
+            termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+            termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
           }),
       },
+    });
+  });
+
+  it('treats any checkout CGU, privacy, or subscription terms version change as missing current checkout acceptance', async () => {
+    const { findCheckoutLegalAcceptanceStatus } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findUnique.mockResolvedValue(null);
+    legalAcceptanceMock.findFirst.mockResolvedValue({
+      acceptedAt: new Date('2026-05-28T10:00:00Z'),
+    });
+
+    await expect(
+      findCheckoutLegalAcceptanceStatus({
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    expect(legalAcceptanceMock.findUnique).toHaveBeenCalledWith({
+      select: expect.any(Object),
+      where: {
+        subjectHash_source_termsVersion_subscriptionTermsVersion_privacyVersion_termsHash_subscriptionTermsHash_privacyHash:
+          expect.objectContaining({
+            privacyHash: expect.any(String),
+            privacyVersion: expect.any(String),
+            subscriptionTermsHash: expect.any(String),
+            subscriptionTermsVersion: expect.any(String),
+            termsHash: expect.any(String),
+            termsVersion: expect.any(String),
+          }),
+      },
+    });
+    expect(legalAcceptanceMock.findFirst).toHaveBeenCalledWith({
+      orderBy: { acceptedAt: 'desc' },
+      select: { acceptedAt: true },
+      where: expect.objectContaining({
+        source: 'CHECKOUT',
+        subscriptionTermsHash: { not: null },
+        subscriptionTermsVersion: { not: null },
+      }),
     });
   });
 

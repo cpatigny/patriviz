@@ -195,6 +195,103 @@ describe('app shell runtime', () => {
     });
   });
 
+  it('does not require subscription legal acceptance for free users after subscription terms change', async () => {
+    mockAuthenticatedPersistedUser();
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
+    });
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'FREE',
+      subscriptionStatus: 'NONE',
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: false,
+      subscriptionLegalAcceptanceMode: 'update',
+    });
+  });
+
+  it('does not require subscription legal acceptance for paid users who accepted current subscription terms', async () => {
+    mockAuthenticatedPersistedUser();
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
+    });
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'PRO',
+      subscriptionStatus: 'ACTIVE',
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: false,
+      subscriptionLegalAcceptanceMode: 'update',
+    });
+  });
+
+  it('uses first-acceptance subscription mode for new paid users without checkout history', async () => {
+    mockAuthenticatedPersistedUser();
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
+    });
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: false,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'ESSENTIAL',
+      subscriptionStatus: 'ACTIVE',
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: true,
+      subscriptionLegalAcceptanceMode: 'initial',
+    });
+  });
+
+  it('prioritizes global legal updates over subscription legal updates', async () => {
+    mockAuthenticatedPersistedUser();
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'PRO',
+      subscriptionStatus: 'ACTIVE',
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      globalLegalAcceptanceMode: 'update',
+      requiresGlobalLegalAcceptance: true,
+      requiresSubscriptionLegalAcceptance: true,
+      subscriptionLegalAcceptanceMode: 'update',
+    });
+  });
+
   it('redirects non-admin users from admin-only shell surfaces', async () => {
     authMock.mockResolvedValue({
       user: { email: 'owner@example.com', id: 'user-id', name: 'Owner' },
@@ -223,3 +320,20 @@ describe('app shell runtime', () => {
     expect(redirectMock).toHaveBeenCalledWith(APP_ROUTES.dashboard);
   });
 });
+
+function mockAuthenticatedPersistedUser() {
+  authMock.mockResolvedValue({
+    user: {
+      email: 'user@example.com',
+      id: 'user-id',
+      name: 'Session Name',
+    },
+  });
+  userFindFirstMock.mockResolvedValue({
+    profile: {
+      displayName: null,
+      id: 'profile-1',
+    },
+    role: USER_ROLES.user,
+  });
+}
