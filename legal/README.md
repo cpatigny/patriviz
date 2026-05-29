@@ -7,8 +7,8 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 - Chaque fichier dans `legal/archive/**` est une archive immuable.
 - Ne jamais modifier une archive existante, même pour corriger une faute.
 - Toute correction ou évolution crée une nouvelle version datée.
-- Les pages publiques `/terms` et `/confidentialite` rendent la version courante depuis ces archives.
-- La page publique `/subscription-terms` rend les Conditions d’abonnement et de vente depuis ces archives.
+- `legal/current-documents.json` est la source de vérité des versions publiées. Le fichier Markdown le plus récent dans une archive n’est jamais sélectionné automatiquement.
+- Les pages publiques `/terms`, `/confidentialite` et `/subscription-terms` rendent les versions courantes depuis ces archives.
 - Les hashes enregistrés dans `LegalAcceptance` sont calculés sur les bytes UTF-8 exacts du fichier archivé, sans `trim`, sans normalisation et sans conversion implicite de fins de ligne.
 - Les archives Markdown sont forcées en LF par `.gitattributes`.
 
@@ -18,4 +18,16 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 2. Mettre à jour la version courante dans `legal/current-documents.json`.
 3. Recalculer les hashes depuis les bytes exacts des fichiers.
 4. Lancer `npm run legal:verify`.
-5. Si le changement touche le paiement, les données, les droits, les limitations, les prix ou les responsabilités, il doit déclencher une nouvelle acceptation avant une action sensible.
+5. Décider si le changement est une version obligatoire à accepter.
+
+## Acceptation globale
+
+Les documents `terms` et `privacy` concernent tous les utilisateurs authentifiés, gratuits comme payants. Lorsqu’une nouvelle version obligatoire est publiée dans `legal/current-documents.json`, les utilisateurs doivent accepter les versions courantes avant d’accéder aux pages applicatives protégées.
+
+Une nouvelle acceptation globale est attendue pour les changements qui touchent notamment les données, les droits utilisateur, la sécurité, les limitations de service, les responsabilités ou le périmètre d’utilisation de Patriviz.
+
+Une correction mineure sans changement juridique réel, comme une faute ou une reformulation non substantielle, peut être publiée sans exiger de ré-acceptation. Dans ce cas, ne changez pas les versions/hashes obligatoires utilisés pour l’acceptation globale.
+
+## Acceptation abonnement
+
+Le document `subscriptionTerms` concerne le flux payant et l’abonnement. Il ne doit pas être demandé à un nouvel utilisateur gratuit au premier accès. Il est accepté dans le parcours de choix d’une offre payante ou de paiement, séparément de l’acceptation globale.

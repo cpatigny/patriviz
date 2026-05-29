@@ -89,6 +89,8 @@ describe('LoginPage', () => {
       id: 'user-id',
       isAdmin: false,
       name: 'User',
+      profileId: 'profile-1',
+      requiresGlobalLegalAcceptance: false,
       role: USER_ROLES.user,
     });
 

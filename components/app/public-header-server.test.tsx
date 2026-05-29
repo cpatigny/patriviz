@@ -7,18 +7,18 @@ const mockAuth =
   jest.fn<
     () => Promise<{ user: { email: string; id: string; name: string } }>
   >();
-const mockGetPersistedUserDisplayName =
-  jest.fn<(userId: string) => Promise<string | null>>();
-const mockGetPersistedUserRole = jest.fn<(userId: string) => Promise<string>>();
+const mockUserFindFirst = jest.fn<(args: unknown) => Promise<unknown>>();
 
 jest.mock('@/auth', () => ({
   auth: () => mockAuth(),
 }));
 
-jest.mock('@/lib/auth/user-role', () => ({
-  getPersistedUserDisplayName: (userId: string) =>
-    mockGetPersistedUserDisplayName(userId),
-  getPersistedUserRole: (userId: string) => mockGetPersistedUserRole(userId),
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    user: {
+      findFirst: mockUserFindFirst,
+    },
+  },
 }));
 
 jest.mock('next/navigation', () => ({
@@ -37,11 +37,16 @@ describe('PublicHeaderServer', () => {
       user: {
         email: 'user@example.com',
         id: 'user-id',
-        name: 'Clément',
+        name: 'Clement',
       },
     });
-    mockGetPersistedUserDisplayName.mockResolvedValue('Clément');
-    mockGetPersistedUserRole.mockResolvedValue(USER_ROLES.user);
+    mockUserFindFirst.mockResolvedValue({
+      profile: {
+        displayName: 'Clement',
+        id: 'profile-1',
+      },
+      role: USER_ROLES.user,
+    });
 
     render(await PublicHeaderServer());
 

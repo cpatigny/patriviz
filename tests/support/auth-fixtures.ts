@@ -2,8 +2,9 @@
  * @fileoverview Auth and user fixtures for integration and Playwright tests.
  */
 
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
+import currentLegalDocuments from '../../legal/current-documents.json';
 import { normalizeEmail } from '../../lib/auth/email';
 import { USER_ROLES, USER_STATUSES } from '../../lib/constants/auth';
 import type { UserRole, UserStatus } from '../../lib/types/auth';
@@ -24,6 +25,7 @@ export async function seedAuthenticatedSession(input: {
   name?: string;
   role?: UserRole;
   sensitiveAuthVerifiedAt?: Date | null;
+  skipGlobalLegalAcceptance?: boolean;
   status?: UserStatus;
 }) {
   const user = await seedUser(input);
@@ -43,11 +45,61 @@ export async function seedAuthenticatedSession(input: {
     });
   }
 
+  if (!input.skipGlobalLegalAcceptance) {
+    await seedGlobalLegalAcceptance({
+      profileId: user.profileId,
+      userId: user.id,
+    });
+  }
+
   return {
     user,
     sessionToken,
     expires,
   };
+}
+
+/**
+ * Inserts the current app-wide legal acceptance for authenticated fixtures that
+ * should bypass the protected shell gate.
+ *
+ * @param input Persisted user and profile identifiers.
+ */
+export async function seedGlobalLegalAcceptance(input: {
+  profileId: string;
+  userId: string;
+}) {
+  const subjectHash = getTestLegalAcceptanceSubjectHash(input.userId);
+
+  await pool.query(
+    `INSERT INTO "LegalAcceptance" (
+       "id",
+       "profileId",
+       "userId",
+       "subjectHash",
+       "source",
+       "acceptedAt",
+       "termsVersion",
+       "subscriptionTermsVersion",
+       "privacyVersion",
+       "termsHash",
+       "subscriptionTermsHash",
+       "privacyHash",
+       "createdAt"
+     )
+     VALUES ($1, $2, $3, $4, 'APP_GATE', NOW(), $5, NULL, $6, $7, NULL, $8, NOW())
+     ON CONFLICT DO NOTHING`,
+    [
+      randomUUID(),
+      input.profileId,
+      input.userId,
+      subjectHash,
+      currentLegalDocuments.terms.version,
+      currentLegalDocuments.privacy.version,
+      currentLegalDocuments.terms.hash,
+      currentLegalDocuments.privacy.hash,
+    ],
+  );
 }
 
 /**
@@ -242,4 +294,14 @@ export async function getUserProfileLinkByEmail(email: string) {
 
 function normalizeTestEmail(email: string) {
   return normalizeEmail(email) ?? '';
+}
+
+function getTestLegalAcceptanceSubjectHash(userId: string) {
+  const secret = process.env.LEGAL_AUDIT_SECRET;
+
+  if (!secret) {
+    throw new Error('LEGAL_AUDIT_SECRET is required for legal fixtures.');
+  }
+
+  return createHmac('sha256', secret).update(userId).digest('hex');
 }

@@ -10,6 +10,7 @@ jest.mock('server-only', () => ({}));
 type CreateMock = (args: unknown) => Promise<unknown>;
 type DeleteManyMock = (args: unknown) => Promise<{ count: number }>;
 type FindManyMock = (args: unknown) => Promise<Array<{ id: string }>>;
+type FindFirstMock = (args: unknown) => Promise<unknown>;
 type FindUniqueMock = (args: unknown) => Promise<unknown>;
 type TransactionMock = (
   callback: (client: {
@@ -21,6 +22,7 @@ type UpdateManyMock = (args: unknown) => Promise<{ count: number }>;
 const legalAcceptanceMock = {
   create: jest.fn() as jest.MockedFunction<CreateMock>,
   deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  findFirst: jest.fn() as jest.MockedFunction<FindFirstMock>,
   findMany: jest.fn() as jest.MockedFunction<FindManyMock>,
   findUnique: jest.fn() as jest.MockedFunction<FindUniqueMock>,
   updateMany: jest.fn() as jest.MockedFunction<UpdateManyMock>,
@@ -49,9 +51,38 @@ describe('legal acceptance repository', () => {
   beforeEach(() => {
     legalAcceptanceMock.create.mockReset();
     legalAcceptanceMock.deleteMany.mockReset();
+    legalAcceptanceMock.findFirst.mockReset();
     legalAcceptanceMock.findMany.mockReset();
     legalAcceptanceMock.findUnique.mockReset();
     legalAcceptanceMock.updateMany.mockReset();
+  });
+
+  it('looks up current app-wide acceptance without subscription terms', async () => {
+    const { findCurrentAppLegalAcceptance } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findFirst.mockResolvedValue(null);
+
+    await findCurrentAppLegalAcceptance({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+
+    expect(legalAcceptanceMock.findFirst).toHaveBeenCalledWith({
+      orderBy: { acceptedAt: 'desc' },
+      select: expect.any(Object),
+      where: expect.objectContaining({
+        source: 'APP_GATE',
+        subjectHash: createHmac(
+          'sha256',
+          'test-legal-audit-secret-with-enough-length',
+        )
+          .update('user-1')
+          .digest('hex'),
+        subscriptionTermsHash: null,
+        subscriptionTermsVersion: null,
+      }),
+    });
   });
 
   it('looks up current acceptance using an HMAC subject hash', async () => {
@@ -116,6 +147,43 @@ describe('legal acceptance repository', () => {
         subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
         subscriptionTermsVersion:
           CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
+        userId: 'user-1',
+      }),
+      select: expect.any(Object),
+    });
+  });
+
+  it('records current app-wide acceptance without subscription terms', async () => {
+    const acceptedAt = new Date('2026-05-29T10:00:00.000Z');
+    const { CURRENT_LEGAL_DOCUMENTS } = await import('./legal-documents');
+    const { recordCurrentAppLegalAcceptance } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.create.mockResolvedValue({
+      acceptedAt,
+      privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+      privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+      source: 'APP_GATE',
+      subscriptionTermsHash: null,
+      subscriptionTermsVersion: null,
+      termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+      termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+    });
+
+    await expect(
+      recordCurrentAppLegalAcceptance({
+        acceptedAt,
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toMatchObject({ acceptedAt, source: 'APP_GATE' });
+    expect(legalAcceptanceMock.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        acceptedAt,
+        profileId: 'profile-1',
+        source: 'APP_GATE',
+        subscriptionTermsHash: null,
+        subscriptionTermsVersion: null,
         userId: 'user-1',
       }),
       select: expect.any(Object),

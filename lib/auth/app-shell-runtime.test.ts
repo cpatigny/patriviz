@@ -9,12 +9,9 @@ const authMock = jest.fn<
   } | null>
 >();
 const redirectMock = jest.fn<(href: string) => never>();
-const getPersistedUserRoleMock =
-  jest.fn<
-    (userId: string) => Promise<(typeof USER_ROLES)[keyof typeof USER_ROLES]>
-  >();
-const getPersistedUserDisplayNameMock =
-  jest.fn<(userId: string) => Promise<string | null>>();
+const findCurrentAppLegalAcceptanceMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const userFindFirstMock = jest.fn<(args: unknown) => Promise<unknown>>();
 
 jest.mock('@/auth', () => ({
   auth: authMock,
@@ -24,17 +21,24 @@ jest.mock('next/navigation', () => ({
   redirect: redirectMock,
 }));
 
-jest.mock('./user-role', () => ({
-  getPersistedUserDisplayName: getPersistedUserDisplayNameMock,
-  getPersistedUserRole: getPersistedUserRoleMock,
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findCurrentAppLegalAcceptance: findCurrentAppLegalAcceptanceMock,
+}));
+
+jest.mock('@/lib/prisma', () => ({
+  prisma: {
+    user: {
+      findFirst: userFindFirstMock,
+    },
+  },
 }));
 
 describe('app shell runtime', () => {
   beforeEach(() => {
     authMock.mockReset();
     redirectMock.mockReset();
-    getPersistedUserDisplayNameMock.mockReset();
-    getPersistedUserRoleMock.mockReset();
+    findCurrentAppLegalAcceptanceMock.mockReset();
+    userFindFirstMock.mockReset();
   });
 
   it('redirects anonymous users away from the protected shell', async () => {
@@ -57,8 +61,16 @@ describe('app shell runtime', () => {
         name: 'Admin Owner',
       },
     });
-    getPersistedUserDisplayNameMock.mockResolvedValue('Patriviz Admin');
-    getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.admin);
+    userFindFirstMock.mockResolvedValue({
+      profile: {
+        displayName: 'Patriviz Admin',
+        id: 'profile-1',
+      },
+      role: USER_ROLES.admin,
+    });
+    findCurrentAppLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date(),
+    });
 
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
@@ -67,18 +79,74 @@ describe('app shell runtime', () => {
       id: 'admin-user',
       isAdmin: true,
       name: 'Patriviz Admin',
+      profileId: 'profile-1',
+      requiresGlobalLegalAcceptance: false,
       role: USER_ROLES.admin,
     });
-    expect(getPersistedUserDisplayNameMock).toHaveBeenCalledWith('admin-user');
-    expect(getPersistedUserRoleMock).toHaveBeenCalledWith('admin-user');
+    expect(userFindFirstMock).toHaveBeenCalledWith({
+      select: {
+        profile: {
+          select: {
+            displayName: true,
+            id: true,
+          },
+        },
+        role: true,
+      },
+      where: {
+        deletedAt: null,
+        id: 'admin-user',
+        profile: {
+          deletedAt: null,
+        },
+      },
+    });
+    expect(findCurrentAppLegalAcceptanceMock).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      userId: 'admin-user',
+    });
+  });
+
+  it('marks protected shell users as requiring global legal acceptance when missing', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'user@example.com',
+        id: 'user-id',
+        name: 'Session Name',
+      },
+    });
+    userFindFirstMock.mockResolvedValue({
+      profile: {
+        displayName: null,
+        id: 'profile-1',
+      },
+      role: USER_ROLES.user,
+    });
+    findCurrentAppLegalAcceptanceMock.mockResolvedValue(null);
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      name: 'Session Name',
+      profileId: 'profile-1',
+      requiresGlobalLegalAcceptance: true,
+    });
   });
 
   it('redirects non-admin users from admin-only shell surfaces', async () => {
     authMock.mockResolvedValue({
       user: { email: 'owner@example.com', id: 'user-id', name: 'Owner' },
     });
-    getPersistedUserDisplayNameMock.mockResolvedValue(null);
-    getPersistedUserRoleMock.mockResolvedValue(USER_ROLES.user);
+    userFindFirstMock.mockResolvedValue({
+      profile: {
+        displayName: null,
+        id: 'profile-1',
+      },
+      role: USER_ROLES.user,
+    });
+    findCurrentAppLegalAcceptanceMock.mockResolvedValue({
+      acceptedAt: new Date(),
+    });
     redirectMock.mockImplementation(() => {
       throw new Error('REDIRECT_DASHBOARD');
     });

@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { AppShellDesktopNav } from '@/components/app/app-shell-desktop-nav';
+import { LegalAcceptanceGate } from '@/components/app/legal-acceptance-gate';
 import { AppShellMobileMenuDeferred } from '@/components/app/app-shell-mobile-menu-deferred';
 import { AppUserMenuDeferred } from '@/components/app/app-user-menu-deferred';
 import { ThemeModeSelector } from '@/components/app/theme-mode-selector';
@@ -71,7 +72,13 @@ export function AppShell({ children, user }: AppShellProps) {
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        {user.requiresGlobalLegalAcceptance ? (
+          <LegalAcceptanceGate />
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }

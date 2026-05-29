@@ -23,7 +23,9 @@ describe('AuthenticatedPublicHeaderMenu', () => {
           email: 'user@example.com',
           id: 'user-id',
           isAdmin: false,
-          name: 'Clément',
+          name: 'Clement',
+          profileId: 'profile-1',
+          requiresGlobalLegalAcceptance: false,
           role: USER_ROLES.user,
         }}
       />,

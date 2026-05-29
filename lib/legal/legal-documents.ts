@@ -1,6 +1,6 @@
 /**
- * @fileoverview Versioned legal document metadata used when recording
- * checkout-time acceptance evidence.
+ * @fileoverview Versioned legal document metadata used when recording global
+ * and checkout-time acceptance evidence.
  */
 
 import 'server-only';

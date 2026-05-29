@@ -13,11 +13,15 @@ jest.mock('next-auth/react', () => ({
 }));
 
 jest.mock('@/components/auth/sign-out-button', () => ({
-  SignOutButton: () => <button type="button">Se déconnecter</button>,
+  SignOutButton: () => <button type="button">Se deconnecter</button>,
 }));
 
 jest.mock('@/components/auth/sign-out-menu-item', () => ({
-  SignOutMenuItem: () => <button type="button">Se déconnecter</button>,
+  SignOutMenuItem: () => <button type="button">Se deconnecter</button>,
+}));
+
+jest.mock('@/components/app/legal-acceptance-gate', () => ({
+  LegalAcceptanceGate: () => <section>Acceptation legale requise</section>,
 }));
 
 describe('AppShell', () => {
@@ -30,7 +34,9 @@ describe('AppShell', () => {
           email: 'user@example.com',
           id: 'user-id',
           isAdmin: false,
-          name: 'Clément',
+          name: 'Clement',
+          profileId: 'profile-1',
+          requiresGlobalLegalAcceptance: false,
           role: USER_ROLES.user,
         }}
       >
@@ -43,5 +49,28 @@ describe('AppShell', () => {
         name: APP_SHELL_COPY.themeButtonLabel,
       }).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('shows the legal acceptance gate instead of protected content when required', async () => {
+    const { AppShell } = await import('./app-shell');
+
+    render(
+      <AppShell
+        user={{
+          email: 'user@example.com',
+          id: 'user-id',
+          isAdmin: false,
+          name: 'Clement',
+          profileId: 'profile-1',
+          requiresGlobalLegalAcceptance: true,
+          role: USER_ROLES.user,
+        }}
+      >
+        <main>Tableau</main>
+      </AppShell>,
+    );
+
+    expect(screen.getByText('Acceptation legale requise')).toBeVisible();
+    expect(screen.queryByText('Tableau')).not.toBeInTheDocument();
   });
 });

@@ -15,13 +15,16 @@ import {
   LEGAL_ACCEPTANCE_RETENTION_YEARS,
 } from './legal-documents';
 
-const LEGAL_ACCEPTANCE_SOURCE_CHECKOUT = 'CHECKOUT';
+export const LEGAL_ACCEPTANCE_SOURCE_APP_GATE = 'APP_GATE';
+export const LEGAL_ACCEPTANCE_SOURCE_CHECKOUT = 'CHECKOUT';
 
 export type LegalAcceptanceSummary = {
   acceptedAt: Date;
   privacyHash: string;
   privacyVersion: string;
-  source: typeof LEGAL_ACCEPTANCE_SOURCE_CHECKOUT;
+  source:
+    | typeof LEGAL_ACCEPTANCE_SOURCE_APP_GATE
+    | typeof LEGAL_ACCEPTANCE_SOURCE_CHECKOUT;
   subscriptionTermsHash: string | null;
   subscriptionTermsVersion: string | null;
   termsHash: string;
@@ -54,6 +57,26 @@ export type PurgeExpiredLegalAcceptancesResult = {
 };
 
 /**
+ * Reads the current global legal acceptance for one authenticated user.
+ *
+ * This acceptance covers the app-wide documents required for all users:
+ * Terms of Use and Privacy Policy. Subscription terms are intentionally not
+ * part of this proof because free users should not accept paid-plan terms.
+ *
+ * @param input Current user/profile identifiers.
+ * @returns Current global legal acceptance evidence, or `null` when missing.
+ */
+export async function findCurrentAppLegalAcceptance(
+  input: LegalAcceptanceSubject,
+): Promise<LegalAcceptanceSummary | null> {
+  return prisma.legalAcceptance.findFirst({
+    orderBy: { acceptedAt: 'desc' },
+    select: legalAcceptanceSelect,
+    where: getCurrentAppLegalAcceptanceWhere(input.userId),
+  });
+}
+
+/**
  * Reads the current checkout legal acceptance for one authenticated user.
  *
  * @param input Current user/profile identifiers.
@@ -79,6 +102,71 @@ export async function findCurrentLegalAcceptance(
  * @returns Persisted current legal acceptance evidence.
  */
 export async function recordCurrentLegalAcceptance(
+  input: RecordLegalAcceptanceInput,
+): Promise<LegalAcceptanceSummary> {
+  return recordCurrentCheckoutLegalAcceptance(input);
+}
+
+/**
+ * Records the current global legal acceptance for one authenticated user.
+ *
+ * The proof is scoped to Terms of Use and Privacy Policy only. When another
+ * request already inserted the same current proof, the existing row is
+ * returned instead of creating a duplicate.
+ *
+ * @param input Current user/profile identifiers and optional request evidence.
+ * @returns Persisted current global legal acceptance evidence.
+ */
+export async function recordCurrentAppLegalAcceptance(
+  input: RecordLegalAcceptanceInput,
+): Promise<LegalAcceptanceSummary> {
+  const subjectHash = getLegalAcceptanceSubjectHash(input.userId);
+
+  try {
+    return await prisma.legalAcceptance.create({
+      data: {
+        acceptedAt: input.acceptedAt ?? new Date(),
+        ipHash: input.ipHash ?? null,
+        privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+        privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+        profileId: input.profileId,
+        source: LEGAL_ACCEPTANCE_SOURCE_APP_GATE,
+        subjectHash,
+        subscriptionTermsHash: null,
+        subscriptionTermsVersion: null,
+        termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+        termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+        userAgent: input.userAgent ?? null,
+        userId: input.userId,
+      },
+      select: legalAcceptanceSelect,
+    });
+  } catch (error) {
+    if (!isUniqueConstraintFailure(error)) {
+      throw error;
+    }
+
+    const existingAcceptance = await findCurrentAppLegalAcceptance(input);
+
+    if (!existingAcceptance) {
+      throw error;
+    }
+
+    return existingAcceptance;
+  }
+}
+
+/**
+ * Records the current checkout legal acceptance for one authenticated user.
+ *
+ * The proof covers the global legal documents plus paid subscription terms.
+ * When another request already inserted the same current version/hash
+ * evidence, the existing row is returned instead of creating a duplicate.
+ *
+ * @param input Current user/profile identifiers and optional request evidence.
+ * @returns Persisted current checkout legal acceptance evidence.
+ */
+export async function recordCurrentCheckoutLegalAcceptance(
   input: RecordLegalAcceptanceInput,
 ): Promise<LegalAcceptanceSummary> {
   const subjectHash = getLegalAcceptanceSubjectHash(input.userId);
@@ -236,6 +324,19 @@ function getCurrentLegalAcceptanceUniqueWhere(userId: string) {
         termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
       },
   } satisfies Prisma.LegalAcceptanceWhereUniqueInput;
+}
+
+function getCurrentAppLegalAcceptanceWhere(userId: string) {
+  return {
+    privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+    privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+    source: LEGAL_ACCEPTANCE_SOURCE_APP_GATE,
+    subjectHash: getLegalAcceptanceSubjectHash(userId),
+    subscriptionTermsHash: null,
+    subscriptionTermsVersion: null,
+    termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+    termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+  } satisfies Prisma.LegalAcceptanceWhereInput;
 }
 
 function assertCurrentCheckoutLegalDocumentsComplete() {

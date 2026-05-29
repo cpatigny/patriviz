@@ -8,16 +8,19 @@ import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { findCurrentAppLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
+import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
 import { isAdminRole } from './admin';
-import { getPersistedUserDisplayName, getPersistedUserRole } from './user-role';
 
 export type AuthenticatedAppUser = {
   email: string;
   id: string;
   isAdmin: boolean;
   name: string | null;
+  profileId: string;
+  requiresGlobalLegalAcceptance: boolean;
   role: UserRole;
 };
 
@@ -29,7 +32,9 @@ export type AuthenticatedAppUser = {
  */
 export const getAuthenticatedAppUser = cache(async () => {
   const session = await auth();
-  const user = await resolveAuthenticatedAppUser(session?.user);
+  const user = await resolveAuthenticatedAppUser(session?.user, {
+    includeGlobalLegalAcceptance: true,
+  });
 
   if (!user) {
     redirect(APP_ROUTES.home);
@@ -47,34 +52,82 @@ export const getAuthenticatedAppUser = cache(async () => {
 export const getOptionalAuthenticatedAppUser = cache(async () => {
   const session = await auth();
 
-  return resolveAuthenticatedAppUser(session?.user);
+  return resolveAuthenticatedAppUser(session?.user, {
+    includeGlobalLegalAcceptance: false,
+  });
 });
 
 async function resolveAuthenticatedAppUser(
   sessionUser:
     | { email?: string | null; id?: string | null; name?: string | null }
     | undefined,
+  options: { includeGlobalLegalAcceptance: boolean },
 ): Promise<AuthenticatedAppUser | null> {
+  const identity = resolveSessionIdentity(sessionUser);
+
+  if (!identity) {
+    return null;
+  }
+
+  const persistedUser = await prisma.user.findFirst({
+    select: {
+      profile: {
+        select: {
+          displayName: true,
+          id: true,
+        },
+      },
+      role: true,
+    },
+    where: {
+      deletedAt: null,
+      id: identity.id,
+      profile: {
+        deletedAt: null,
+      },
+    },
+  });
+
+  if (!persistedUser) {
+    return null;
+  }
+
+  const globalLegalAcceptance = options.includeGlobalLegalAcceptance
+    ? await findCurrentAppLegalAcceptance({
+        profileId: persistedUser.profile.id,
+        userId: identity.id,
+      })
+    : null;
+
+  return {
+    email: identity.email,
+    id: identity.id,
+    isAdmin: isAdminRole(persistedUser.role),
+    name: persistedUser.profile.displayName ?? identity.name,
+    profileId: persistedUser.profile.id,
+    requiresGlobalLegalAcceptance:
+      options.includeGlobalLegalAcceptance && !globalLegalAcceptance,
+    role: persistedUser.role,
+  } satisfies AuthenticatedAppUser;
+}
+
+function resolveSessionIdentity(
+  sessionUser:
+    | { email?: string | null; id?: string | null; name?: string | null }
+    | undefined,
+) {
   const email = sessionUser?.email?.trim();
   const id = sessionUser?.id?.trim();
-  const name = sessionUser?.name ?? null;
 
   if (!email || !id) {
     return null;
   }
 
-  const [displayName, role] = await Promise.all([
-    getPersistedUserDisplayName(id),
-    getPersistedUserRole(id),
-  ]);
-
   return {
     email,
     id,
-    isAdmin: isAdminRole(role),
-    name: displayName ?? name,
-    role,
-  } satisfies AuthenticatedAppUser;
+    name: sessionUser?.name ?? null,
+  };
 }
 
 /**

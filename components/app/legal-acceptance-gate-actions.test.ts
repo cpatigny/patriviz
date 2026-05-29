@@ -1,0 +1,91 @@
+/**
+ * @jest-environment node
+ */
+
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+
+const refreshMock = jest.fn();
+const requireCurrentProfileMock =
+  jest.fn<() => Promise<CurrentProfileFixture>>();
+const enforceCurrentProfileRateLimitMock =
+  jest.fn<(input: unknown) => Promise<{ message?: string; ok: boolean }>>();
+const recordCurrentAppLegalAcceptanceMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+
+type CurrentProfileFixture = {
+  profile: { id: string };
+  userId: string;
+};
+
+jest.mock('next/cache', () => ({
+  refresh: refreshMock,
+}));
+
+jest.mock('@/lib/auth/profile-runtime', () => ({
+  requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/rate-limit/actions', () => ({
+  enforceCurrentProfileRateLimit: enforceCurrentProfileRateLimitMock,
+}));
+
+jest.mock('@/lib/rate-limit/policies', () => ({
+  RATE_LIMIT_POLICY_NAMES: {
+    mutationDefault: 'mutationDefault',
+  },
+}));
+
+jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  recordCurrentAppLegalAcceptance: recordCurrentAppLegalAcceptanceMock,
+}));
+
+describe('acceptGlobalLegalDocumentsAction', () => {
+  beforeEach(() => {
+    refreshMock.mockReset();
+    requireCurrentProfileMock.mockReset();
+    enforceCurrentProfileRateLimitMock.mockReset();
+    recordCurrentAppLegalAcceptanceMock.mockReset();
+    requireCurrentProfileMock.mockResolvedValue({
+      profile: { id: 'profile-1' },
+      userId: 'user-1',
+    });
+    enforceCurrentProfileRateLimitMock.mockResolvedValue({ ok: true });
+  });
+
+  it('records the current app-wide legal acceptance when checked', async () => {
+    const { acceptGlobalLegalDocumentsAction } =
+      await import('./legal-acceptance-gate-actions');
+    const formData = new FormData();
+
+    formData.set('acceptedGlobalLegalDocuments', 'on');
+
+    await expect(
+      acceptGlobalLegalDocumentsAction(
+        { acceptedError: null, message: null, status: 'idle' },
+        formData,
+      ),
+    ).resolves.toMatchObject({ status: 'success' });
+    expect(recordCurrentAppLegalAcceptanceMock).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects submissions without explicit confirmation', async () => {
+    const { acceptGlobalLegalDocumentsAction } =
+      await import('./legal-acceptance-gate-actions');
+
+    await expect(
+      acceptGlobalLegalDocumentsAction(
+        { acceptedError: null, message: null, status: 'idle' },
+        new FormData(),
+      ),
+    ).resolves.toMatchObject({
+      acceptedError:
+        'Cochez la case pour confirmer votre acceptation des documents.',
+      status: 'error',
+    });
+    expect(recordCurrentAppLegalAcceptanceMock).not.toHaveBeenCalled();
+  });
+});

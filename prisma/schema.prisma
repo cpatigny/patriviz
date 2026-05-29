@@ -208,6 +208,7 @@ enum BillingSubscriptionStatus {
 }
 
 enum LegalAcceptanceSource {
+  APP_GATE
   CHECKOUT
 }
 
