@@ -35,6 +35,10 @@ const serverEnvSchema = z.object({
     z.string().trim().min(32).optional(),
   ),
   DATABASE_URL: z.url(),
+  LEGAL_AUDIT_SECRET: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(32).optional(),
+  ),
   REDIS_URL: z.preprocess(
     emptyStringToUndefined,
     z

@@ -17,6 +17,7 @@ describe('server env validation', () => {
         CRON_SECRET: '',
         DATABASE_URL:
           'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        LEGAL_AUDIT_SECRET: '',
         NEXT_PUBLIC_SENTRY_DSN: '',
         REDIS_URL: '',
         SENTRY_DSN: '',
@@ -31,6 +32,7 @@ describe('server env validation', () => {
       CRON_SECRET: undefined,
       DATABASE_URL:
         'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+      LEGAL_AUDIT_SECRET: undefined,
       NEXT_PUBLIC_SENTRY_DSN: undefined,
       REDIS_URL: undefined,
       SENTRY_DSN: undefined,
@@ -121,12 +123,13 @@ describe('server env validation', () => {
         AUTH_URL: 'not-a-url',
         CRON_SECRET: 'short',
         DATABASE_URL: 'postgresql://user:password@example.invalid/db',
+        LEGAL_AUDIT_SECRET: 'short',
         NEXT_PUBLIC_SENTRY_DSN: 'not-a-url',
         REDIS_URL: 'https://cache.example.invalid',
         SENTRY_DSN: 'not-a-url',
       }),
     ).toThrow(
-      'Invalid server environment configuration: ADMIN_EMAIL, APP_ALLOWED_HOSTS, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN, REDIS_URL, SENTRY_DSN',
+      'Invalid server environment configuration: ADMIN_EMAIL, APP_ALLOWED_HOSTS, AUTH_GOOGLE_ID, AUTH_URL, CRON_SECRET, LEGAL_AUDIT_SECRET, NEXT_PUBLIC_SENTRY_DSN, REDIS_URL, SENTRY_DSN',
     );
   });
 });

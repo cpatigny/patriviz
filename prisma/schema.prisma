@@ -207,6 +207,10 @@ enum BillingSubscriptionStatus {
   PAUSED
 }
 
+enum LegalAcceptanceSource {
+  CHECKOUT
+}
+
 model Profile {
   id                                String                           @id @default(cuid())
   displayName                       String?
@@ -223,6 +227,7 @@ model Profile {
   portfolioImports                  PortfolioImportBatch[]
   portfolioTaxImports               PortfolioTaxImportBatch[]
   billingSubscription               BillingSubscription?
+  legalAcceptances                  LegalAcceptance[]
 
   @@index([deletedAt])
 }
@@ -258,6 +263,31 @@ model StripeWebhookEvent {
   @@index([processedAt])
 }
 
+model LegalAcceptance {
+  id               String                @id @default(cuid())
+  profileId        String?
+  userId           String?
+  subjectHash      String
+  source           LegalAcceptanceSource
+  acceptedAt       DateTime
+  termsVersion     String
+  privacyVersion   String
+  termsHash        String
+  privacyHash      String
+  ipHash           String?
+  userAgent        String?
+  deletedAccountAt DateTime?
+  retentionUntil   DateTime?
+  createdAt        DateTime              @default(now())
+  profile          Profile?              @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  user             User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([subjectHash, source, termsVersion, privacyVersion, termsHash, privacyHash])
+  @@index([profileId, userId])
+  @@index([subjectHash, acceptedAt])
+  @@index([retentionUntil])
+}
+
 model ProfileCapitalLossCarryforward {
   id        String   @id @default(cuid())
   profileId String
@@ -273,18 +303,19 @@ model ProfileCapitalLossCarryforward {
 }
 
 model User {
-  id                  String     @id @default(cuid())
-  profileId           String
-  name                String?
-  email               String?    @unique
-  emailVerified       DateTime?
-  image               String?
-  role                UserRole   @default(USER)
-  status              UserStatus @default(ACTIVE)
-  deletedAt           DateTime?
-  profile             Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  accounts            Account[]
-  sessions            Session[]
+  id               String            @id @default(cuid())
+  profileId        String
+  name             String?
+  email            String?           @unique
+  emailVerified    DateTime?
+  image            String?
+  role             UserRole          @default(USER)
+  status           UserStatus        @default(ACTIVE)
+  deletedAt        DateTime?
+  profile          Profile           @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  accounts         Account[]
+  sessions         Session[]
+  legalAcceptances LegalAcceptance[]
 
   @@index([deletedAt])
   @@index([status])

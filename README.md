@@ -26,6 +26,7 @@ AUTH_SECRET=...
 AUTH_GOOGLE_ID=...
 AUTH_GOOGLE_SECRET=...
 CRON_SECRET=...
+LEGAL_AUDIT_SECRET=...
 ```
 
 Start the local database and Redis:
@@ -110,6 +111,13 @@ The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout only accepts a
 plan enum from the browser; Stripe Price IDs are mapped on the server from the
 allowlist above. The Checkout `success_url` is feedback only and never grants
 paid access. Local rights are synchronized only from Stripe webhooks.
+
+Checkout records legal acceptance evidence before opening Stripe when the
+current Conditions d'utilisation or Politique de confidentialite versions have
+not already been accepted. Set `LEGAL_AUDIT_SECRET` to a long-term stable
+secret. It is used to HMAC user identifiers in acceptance proofs; changing it
+breaks the ability to recompute existing subject hashes, so rotation requires a
+dedicated strategy.
 
 Configure Stripe Customer Portal in the Stripe dashboard so subscription
 updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
