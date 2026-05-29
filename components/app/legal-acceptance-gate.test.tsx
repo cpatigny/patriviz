@@ -53,12 +53,12 @@ describe('LegalAcceptanceGate', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Conditions d’abonnement mises à jour',
+        name: 'Conditions générales de vente mises à jour',
       }),
     ).toBeVisible();
     expect(
       screen.getByRole('link', {
-        name: 'Conditions d’abonnement et de vente',
+        name: 'Conditions générales de vente',
       }),
     ).toHaveAttribute('href', '/subscription-terms');
   });

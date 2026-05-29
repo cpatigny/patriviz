@@ -81,7 +81,7 @@ export function CheckoutPlanActions({
               className="text-white underline"
               href={APP_ROUTES.subscriptionTerms}
             >
-              Conditions d’abonnement
+              Conditions générales de vente
             </Link>{' '}
             et la{' '}
             <Link className="text-white underline" href={APP_ROUTES.privacy}>

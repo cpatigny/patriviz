@@ -25,7 +25,7 @@ export function SiteFooter() {
             Conditions générales d’utilisation
           </FooterLink>
           <FooterLink href={APP_ROUTES.subscriptionTerms}>
-            Conditions d’abonnement et de vente
+            Conditions générales de vente
           </FooterLink>
         </FooterColumn>
         <FooterColumn label="Entreprise">

@@ -28,13 +28,13 @@ const LEGAL_ACCEPTANCE_GATE_COPY = {
   },
   subscriptionInitial: {
     description:
-      'Pour accéder à votre abonnement Patriviz, confirmez votre acceptation des Conditions d’abonnement et de vente actuellement publiées.',
+      'Pour accéder à votre abonnement Patriviz, confirmez votre acceptation des Conditions générales de vente actuellement publiées.',
     title: 'Acceptation abonnement requise',
   },
   subscriptionUpdate: {
     description:
-      'Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des Conditions d’abonnement et de vente actuellement publiées.',
-    title: 'Conditions d’abonnement mises à jour',
+      'Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des Conditions générales de vente actuellement publiées.',
+    title: 'Conditions générales de vente mises à jour',
   },
   update: {
     description:
@@ -108,7 +108,7 @@ export function LegalAcceptanceGate({ mode, scope }: LegalAcceptanceGateProps) {
                   <>
                     J’ai lu et j’accepte les{' '}
                     <LegalGateLink href={APP_ROUTES.subscriptionTerms}>
-                      Conditions d’abonnement et de vente
+                      Conditions générales de vente
                     </LegalGateLink>{' '}
                     de Patriviz.
                   </>

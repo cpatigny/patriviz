@@ -28,7 +28,7 @@ describe('CheckoutPlanActions', () => {
       }),
     ).toHaveAttribute('href', '/terms');
     expect(
-      screen.getByRole('link', { name: 'Conditions d’abonnement' }),
+      screen.getByRole('link', { name: 'Conditions générales de vente' }),
     ).toHaveAttribute('href', '/subscription-terms');
     expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),

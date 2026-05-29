@@ -5,9 +5,9 @@ import { LegalMarkdown } from '@/components/legal/legal-markdown';
 import { readCurrentArchivedLegalDocument } from '@/lib/legal/legal-documents';
 
 export const metadata: Metadata = {
-  title: 'Conditions d’abonnement et de vente',
+  title: 'Conditions générales de vente',
   description:
-    'Conditions d’abonnement et de vente de Patriviz pour les offres payantes, les quotas, le paiement et la résiliation.',
+    'Conditions générales de vente de Patriviz pour les offres payantes, les quotas, le paiement et la résiliation.',
   robots: {
     index: false,
     follow: true,

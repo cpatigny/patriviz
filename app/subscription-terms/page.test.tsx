@@ -24,7 +24,7 @@ describe('SubscriptionTermsPage', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Conditions d’abonnement et de vente',
+        name: 'Conditions générales de vente',
       }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(

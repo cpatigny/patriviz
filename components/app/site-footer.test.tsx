@@ -21,7 +21,7 @@ describe('SiteFooter', () => {
     ).toHaveAttribute('href', '/terms');
     expect(
       screen.getByRole('link', {
-        name: 'Conditions d’abonnement et de vente',
+        name: 'Conditions générales de vente',
       }),
     ).toHaveAttribute('href', '/subscription-terms');
     expect(
