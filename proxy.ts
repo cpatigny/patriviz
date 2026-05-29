@@ -230,7 +230,11 @@ function getRouteRateLimitPolicy(pathname: string) {
     return RATE_LIMIT_POLICY_NAMES.authRead;
   }
 
-  if (pathname === '/api/cron/portfolio-import-cleanup') {
+  if (
+    pathname === '/api/cron/portfolio-import-cleanup' ||
+    pathname === '/api/cron/legal-acceptance-purge' ||
+    pathname === '/api/cron/session-cleanup'
+  ) {
     return RATE_LIMIT_POLICY_NAMES.cronEndpoint;
   }
 

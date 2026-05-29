@@ -8,17 +8,33 @@ import { createHmac } from 'node:crypto';
 jest.mock('server-only', () => ({}));
 
 type CreateMock = (args: unknown) => Promise<unknown>;
+type DeleteManyMock = (args: unknown) => Promise<{ count: number }>;
+type FindManyMock = (args: unknown) => Promise<Array<{ id: string }>>;
 type FindUniqueMock = (args: unknown) => Promise<unknown>;
+type TransactionMock = (
+  callback: (client: {
+    legalAcceptance: typeof legalAcceptanceMock;
+  }) => unknown,
+) => Promise<unknown>;
 type UpdateManyMock = (args: unknown) => Promise<{ count: number }>;
 
 const legalAcceptanceMock = {
   create: jest.fn() as jest.MockedFunction<CreateMock>,
+  deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock>,
+  findMany: jest.fn() as jest.MockedFunction<FindManyMock>,
   findUnique: jest.fn() as jest.MockedFunction<FindUniqueMock>,
   updateMany: jest.fn() as jest.MockedFunction<UpdateManyMock>,
 };
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    $transaction: jest.fn(
+      async (
+        callback: (client: {
+          legalAcceptance: typeof legalAcceptanceMock;
+        }) => unknown,
+      ) => callback({ legalAcceptance: legalAcceptanceMock }),
+    ) as jest.MockedFunction<TransactionMock>,
     legalAcceptance: legalAcceptanceMock,
   },
 }));
@@ -32,6 +48,8 @@ jest.mock('@/lib/config/server-env', () => ({
 describe('legal acceptance repository', () => {
   beforeEach(() => {
     legalAcceptanceMock.create.mockReset();
+    legalAcceptanceMock.deleteMany.mockReset();
+    legalAcceptanceMock.findMany.mockReset();
     legalAcceptanceMock.findUnique.mockReset();
     legalAcceptanceMock.updateMany.mockReset();
   });
@@ -150,6 +168,37 @@ describe('legal acceptance repository', () => {
         userId: null,
       }),
       where: expect.any(Object),
+    });
+  });
+
+  it('purges expired legal acceptances in a bounded id batch', async () => {
+    const { purgeExpiredLegalAcceptances } =
+      await import('./legal-acceptance-repository');
+
+    legalAcceptanceMock.findMany.mockResolvedValue([
+      { id: 'acceptance-1' },
+      { id: 'acceptance-2' },
+    ]);
+    legalAcceptanceMock.deleteMany.mockResolvedValue({ count: 2 });
+
+    await expect(
+      purgeExpiredLegalAcceptances({
+        now: new Date('2031-05-30T00:00:00.000Z'),
+        take: 500,
+      }),
+    ).resolves.toEqual({ deletedAcceptances: 2 });
+    expect(legalAcceptanceMock.findMany).toHaveBeenCalledWith({
+      orderBy: { retentionUntil: 'asc' },
+      select: { id: true },
+      take: 500,
+      where: {
+        retentionUntil: {
+          lt: new Date('2031-05-30T00:00:00.000Z'),
+        },
+      },
+    });
+    expect(legalAcceptanceMock.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['acceptance-1', 'acceptance-2'] } },
     });
   });
 });

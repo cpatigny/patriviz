@@ -42,6 +42,15 @@ export type AnonymizeDeletedAccountLegalAcceptancesInput =
     deletedAt: Date;
   };
 
+export type PurgeExpiredLegalAcceptancesInput = {
+  now: Date;
+  take: number;
+};
+
+export type PurgeExpiredLegalAcceptancesResult = {
+  deletedAcceptances: number;
+};
+
 /**
  * Reads the current checkout legal acceptance for one authenticated user.
  *
@@ -162,6 +171,45 @@ export function getLegalAcceptanceRetentionUntil(deletedAt: Date) {
   );
 
   return retentionUntil;
+}
+
+/**
+ * Permanently deletes expired pseudonymized legal acceptance rows in a bounded
+ * batch.
+ *
+ * @param input Current cleanup clock and maximum rows to delete.
+ * @returns Number of deleted legal acceptance rows.
+ */
+export async function purgeExpiredLegalAcceptances(
+  input: PurgeExpiredLegalAcceptancesInput,
+): Promise<PurgeExpiredLegalAcceptancesResult> {
+  const take = Math.max(1, input.take);
+
+  return prisma.$transaction(async (transaction) => {
+    const expiredAcceptances = await transaction.legalAcceptance.findMany({
+      orderBy: { retentionUntil: 'asc' },
+      select: { id: true },
+      take,
+      where: {
+        retentionUntil: {
+          lt: input.now,
+        },
+      },
+    });
+    const acceptanceIds = expiredAcceptances.map((acceptance) => acceptance.id);
+
+    if (acceptanceIds.length === 0) {
+      return { deletedAcceptances: 0 };
+    }
+
+    const deletedAcceptances = await transaction.legalAcceptance.deleteMany({
+      where: { id: { in: acceptanceIds } },
+    });
+
+    return {
+      deletedAcceptances: deletedAcceptances.count,
+    };
+  });
 }
 
 function getCurrentLegalAcceptanceUniqueWhere(userId: string) {
