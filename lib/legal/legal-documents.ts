@@ -9,22 +9,22 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import currentLegalDocuments from '../../legal/current-documents.json';
+
 export const LEGAL_ACCEPTANCE_RETENTION_YEARS = 5;
 
-export const CURRENT_TERMS_VERSION = '2026-05-29';
-export const CURRENT_PRIVACY_VERSION = '2026-05-29';
+export const CURRENT_TERMS_VERSION = currentLegalDocuments.terms.version;
+export const CURRENT_PRIVACY_VERSION = currentLegalDocuments.privacy.version;
 
-export const CURRENT_TERMS_ARCHIVE_PATH = `legal/archive/terms/${CURRENT_TERMS_VERSION}.md`;
-export const CURRENT_PRIVACY_ARCHIVE_PATH = `legal/archive/privacy/${CURRENT_PRIVACY_VERSION}.md`;
+export const CURRENT_TERMS_ARCHIVE_PATH =
+  currentLegalDocuments.terms.archivePath;
+export const CURRENT_PRIVACY_ARCHIVE_PATH =
+  currentLegalDocuments.privacy.archivePath;
 
 export const CURRENT_LEGAL_DOCUMENTS = {
-  privacyHash: createLegalDocumentHash(
-    readLegalArchiveBytes(CURRENT_PRIVACY_ARCHIVE_PATH),
-  ),
+  privacyHash: currentLegalDocuments.privacy.hash,
   privacyVersion: CURRENT_PRIVACY_VERSION,
-  termsHash: createLegalDocumentHash(
-    readLegalArchiveBytes(CURRENT_TERMS_ARCHIVE_PATH),
-  ),
+  termsHash: currentLegalDocuments.terms.hash,
   termsVersion: CURRENT_TERMS_VERSION,
 } as const;
 
@@ -49,11 +49,13 @@ export function readCurrentArchivedLegalDocument(
     kind === 'terms'
       ? CURRENT_TERMS_ARCHIVE_PATH
       : CURRENT_PRIVACY_ARCHIVE_PATH;
+  const version =
+    kind === 'terms' ? CURRENT_TERMS_VERSION : CURRENT_PRIVACY_VERSION;
 
   return {
-    content: readLegalArchiveBytes(archivePath).toString('utf8'),
+    content: readLegalArchiveBytes(kind, version).toString('utf8'),
     path: archivePath,
-    version: kind === 'terms' ? CURRENT_TERMS_VERSION : CURRENT_PRIVACY_VERSION,
+    version,
   };
 }
 
@@ -67,6 +69,8 @@ export function createLegalDocumentHash(content: Uint8Array) {
   return createHash('sha256').update(content).digest('hex');
 }
 
-function readLegalArchiveBytes(archivePath: string) {
-  return readFileSync(path.join(process.cwd(), archivePath));
+function readLegalArchiveBytes(kind: LegalDocumentKind, version: string) {
+  return readFileSync(
+    path.join(process.cwd(), 'legal', 'archive', kind, `${version}.md`),
+  );
 }

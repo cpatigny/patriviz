@@ -14,7 +14,7 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 ## Changer un document légal
 
 1. Créer une nouvelle archive Markdown dans le dossier correspondant.
-2. Mettre à jour la version courante dans `lib/legal/legal-documents.ts`.
+2. Mettre à jour la version courante dans `legal/current-documents.json`.
 3. Recalculer les hashes depuis les bytes exacts des fichiers.
 4. Lancer `npm run legal:verify`.
 5. Si le changement touche le paiement, les données, les droits, les limitations, les prix ou les responsabilités, il doit déclencher une nouvelle acceptation avant une action sensible.

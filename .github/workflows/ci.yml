@@ -65,6 +65,9 @@ jobs:
       - name: Check encoding
         run: npm run check:encoding
 
+      - name: Verify legal documents
+        run: npm run legal:verify
+
       - name: Lint
         run: npm run lint
 
