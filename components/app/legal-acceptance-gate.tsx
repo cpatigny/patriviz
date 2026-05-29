@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FileCheck2 } from 'lucide-react';
 
@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/ui/action';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
+  acceptSubscriptionLegalDocumentsAction,
   acceptGlobalLegalDocumentsAction,
   type AcceptGlobalLegalDocumentsState,
 } from './legal-acceptance-gate-actions';
@@ -24,6 +25,16 @@ const LEGAL_ACCEPTANCE_GATE_COPY = {
       'Avant d’accéder à Patriviz, confirmez votre acceptation des Conditions générales d’utilisation et de la Politique de confidentialité actuellement publiées.',
     title: 'Acceptation requise',
   },
+  subscriptionInitial: {
+    description:
+      'Pour accéder à votre abonnement Patriviz, confirmez votre acceptation des Conditions d’abonnement et de vente actuellement publiées.',
+    title: 'Acceptation abonnement requise',
+  },
+  subscriptionUpdate: {
+    description:
+      'Pour continuer à utiliser votre abonnement Patriviz, confirmez votre acceptation des Conditions d’abonnement et de vente actuellement publiées.',
+    title: 'Conditions d’abonnement mises à jour',
+  },
   update: {
     description:
       'Pour continuer à utiliser Patriviz, confirmez votre acceptation des Conditions générales d’utilisation et de la Politique de confidentialité actuellement publiées.',
@@ -32,7 +43,8 @@ const LEGAL_ACCEPTANCE_GATE_COPY = {
 } as const;
 
 type LegalAcceptanceGateProps = {
-  mode: keyof typeof LEGAL_ACCEPTANCE_GATE_COPY;
+  mode: 'initial' | 'update';
+  scope: 'global' | 'subscription';
 };
 
 /**
@@ -43,13 +55,13 @@ type LegalAcceptanceGateProps = {
  * update to previously accepted legal documents.
  * @returns Protected app legal acceptance gate.
  */
-export function LegalAcceptanceGate({ mode }: LegalAcceptanceGateProps) {
+export function LegalAcceptanceGate({ mode, scope }: LegalAcceptanceGateProps) {
   const [hasAcceptedDocuments, setHasAcceptedDocuments] = useState(false);
+  const gateConfig = getLegalAcceptanceGateConfig({ mode, scope });
   const [state, formAction, isPending] = useActionState(
-    acceptGlobalLegalDocumentsAction,
+    gateConfig.action,
     INITIAL_ACCEPTANCE_STATE,
   );
-  const copy = LEGAL_ACCEPTANCE_GATE_COPY[mode];
   const hasAcceptedError =
     state.status === 'error' && Boolean(state.acceptedError);
 
@@ -63,10 +75,10 @@ export function LegalAcceptanceGate({ mode }: LegalAcceptanceGateProps) {
             </p>
             <div className="space-y-2">
               <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                {copy.title}
+                {gateConfig.copy.title}
               </h1>
               <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
-                {copy.description}
+                {gateConfig.copy.description}
               </p>
             </div>
           </div>
@@ -85,28 +97,34 @@ export function LegalAcceptanceGate({ mode }: LegalAcceptanceGateProps) {
                 aria-invalid={hasAcceptedError}
                 className="mt-1 size-4 shrink-0 accent-primary"
                 checked={hasAcceptedDocuments}
-                name="acceptedGlobalLegalDocuments"
+                name={gateConfig.checkboxName}
                 onChange={(event) =>
                   setHasAcceptedDocuments(event.currentTarget.checked)
                 }
                 type="checkbox"
               />
               <span>
-                J’ai lu et j’accepte les{' '}
-                <Link
-                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                  href={APP_ROUTES.terms}
-                >
-                  Conditions générales d’utilisation
-                </Link>{' '}
-                et la{' '}
-                <Link
-                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                  href={APP_ROUTES.privacy}
-                >
-                  Politique de confidentialité
-                </Link>{' '}
-                de Patriviz.
+                {scope === 'subscription' ? (
+                  <>
+                    J’ai lu et j’accepte les{' '}
+                    <LegalGateLink href={APP_ROUTES.subscriptionTerms}>
+                      Conditions d’abonnement et de vente
+                    </LegalGateLink>{' '}
+                    de Patriviz.
+                  </>
+                ) : (
+                  <>
+                    J’ai lu et j’accepte les{' '}
+                    <LegalGateLink href={APP_ROUTES.terms}>
+                      Conditions générales d’utilisation
+                    </LegalGateLink>{' '}
+                    et la{' '}
+                    <LegalGateLink href={APP_ROUTES.privacy}>
+                      Politique de confidentialité
+                    </LegalGateLink>{' '}
+                    de Patriviz.
+                  </>
+                )}
               </span>
             </label>
           </div>
@@ -136,5 +154,44 @@ export function LegalAcceptanceGate({ mode }: LegalAcceptanceGateProps) {
         </form>
       </div>
     </section>
+  );
+}
+
+function getLegalAcceptanceGateConfig({
+  mode,
+  scope,
+}: LegalAcceptanceGateProps) {
+  if (scope === 'subscription') {
+    return {
+      action: acceptSubscriptionLegalDocumentsAction,
+      checkboxName: 'acceptedSubscriptionLegalDocuments',
+      copy:
+        LEGAL_ACCEPTANCE_GATE_COPY[
+          mode === 'update' ? 'subscriptionUpdate' : 'subscriptionInitial'
+        ],
+    };
+  }
+
+  return {
+    action: acceptGlobalLegalDocumentsAction,
+    checkboxName: 'acceptedGlobalLegalDocuments',
+    copy: LEGAL_ACCEPTANCE_GATE_COPY[mode],
+  };
+}
+
+function LegalGateLink({
+  children,
+  href,
+}: {
+  children: ReactNode;
+  href: string;
+}) {
+  return (
+    <Link
+      className="font-medium text-foreground underline underline-offset-4 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      href={href}
+    >
+      {children}
+    </Link>
   );
 }

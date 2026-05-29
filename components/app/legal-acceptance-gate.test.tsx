@@ -9,7 +9,7 @@ describe('LegalAcceptanceGate', () => {
   it('uses first-access copy for users without prior app-wide acceptance', async () => {
     const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
 
-    render(<LegalAcceptanceGate mode="initial" />);
+    render(<LegalAcceptanceGate mode="initial" scope="global" />);
 
     expect(
       screen.getByRole('heading', { name: 'Acceptation requise' }),
@@ -20,7 +20,7 @@ describe('LegalAcceptanceGate', () => {
   it('uses update copy for users with prior app-wide acceptance', async () => {
     const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
 
-    render(<LegalAcceptanceGate mode="update" />);
+    render(<LegalAcceptanceGate mode="update" scope="global" />);
 
     expect(
       screen.getByRole('heading', { name: 'Mise à jour requise' }),
@@ -31,7 +31,7 @@ describe('LegalAcceptanceGate', () => {
   it('enables the confirmation action only after explicit checkbox acceptance', async () => {
     const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
 
-    render(<LegalAcceptanceGate mode="initial" />);
+    render(<LegalAcceptanceGate mode="initial" scope="global" />);
 
     const button = screen.getByRole('button', {
       name: 'Confirmer et accéder à Patriviz',
@@ -44,5 +44,22 @@ describe('LegalAcceptanceGate', () => {
       }),
     );
     expect(button).toBeEnabled();
+  });
+
+  it('renders subscription terms copy and link for paid-account acceptance', async () => {
+    const { LegalAcceptanceGate } = await import('./legal-acceptance-gate');
+
+    render(<LegalAcceptanceGate mode="update" scope="subscription" />);
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Conditions d’abonnement mises à jour',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', {
+        name: 'Conditions d’abonnement et de vente',
+      }),
+    ).toHaveAttribute('href', '/subscription-terms');
   });
 });

@@ -11,6 +11,8 @@ const enforceCurrentProfileRateLimitMock =
   jest.fn<(input: unknown) => Promise<{ message?: string; ok: boolean }>>();
 const recordCurrentAppLegalAcceptanceMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const recordCurrentCheckoutLegalAcceptanceMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
 
 type CurrentProfileFixture = {
   profile: { id: string };
@@ -37,6 +39,8 @@ jest.mock('@/lib/rate-limit/policies', () => ({
 
 jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
   recordCurrentAppLegalAcceptance: recordCurrentAppLegalAcceptanceMock,
+  recordCurrentCheckoutLegalAcceptance:
+    recordCurrentCheckoutLegalAcceptanceMock,
 }));
 
 describe('acceptGlobalLegalDocumentsAction', () => {
@@ -45,6 +49,7 @@ describe('acceptGlobalLegalDocumentsAction', () => {
     requireCurrentProfileMock.mockReset();
     enforceCurrentProfileRateLimitMock.mockReset();
     recordCurrentAppLegalAcceptanceMock.mockReset();
+    recordCurrentCheckoutLegalAcceptanceMock.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
       userId: 'user-1',
@@ -87,5 +92,26 @@ describe('acceptGlobalLegalDocumentsAction', () => {
       status: 'error',
     });
     expect(recordCurrentAppLegalAcceptanceMock).not.toHaveBeenCalled();
+  });
+
+  it('records the current subscription legal acceptance when checked', async () => {
+    const { acceptSubscriptionLegalDocumentsAction } = await import(
+      './legal-acceptance-gate-actions'
+    );
+    const formData = new FormData();
+
+    formData.set('acceptedSubscriptionLegalDocuments', 'on');
+
+    await expect(
+      acceptSubscriptionLegalDocumentsAction(
+        { acceptedError: null, message: null, status: 'idle' },
+        formData,
+      ),
+    ).resolves.toMatchObject({ status: 'success' });
+    expect(recordCurrentCheckoutLegalAcceptanceMock).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+    expect(refreshMock).toHaveBeenCalledTimes(1);
   });
 });

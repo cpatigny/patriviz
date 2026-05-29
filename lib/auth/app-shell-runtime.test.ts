@@ -11,6 +11,10 @@ const authMock = jest.fn<
 const redirectMock = jest.fn<(href: string) => never>();
 const findAppLegalAcceptanceStatusMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const findCheckoutLegalAcceptanceStatusMock =
+  jest.fn<(input: unknown) => Promise<unknown>>();
+const findBillingSubscriptionByProfileIdMock =
+  jest.fn<(profileId: string) => Promise<unknown>>();
 const userFindFirstMock = jest.fn<(args: unknown) => Promise<unknown>>();
 
 jest.mock('@/auth', () => ({
@@ -22,7 +26,12 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
+  findCheckoutLegalAcceptanceStatus: findCheckoutLegalAcceptanceStatusMock,
   findAppLegalAcceptanceStatus: findAppLegalAcceptanceStatusMock,
+}));
+
+jest.mock('@/lib/billing/billing-repository', () => ({
+  findBillingSubscriptionByProfileId: findBillingSubscriptionByProfileIdMock,
 }));
 
 jest.mock('@/lib/prisma', () => ({
@@ -38,7 +47,14 @@ describe('app shell runtime', () => {
     authMock.mockReset();
     redirectMock.mockReset();
     findAppLegalAcceptanceStatusMock.mockReset();
+    findCheckoutLegalAcceptanceStatusMock.mockReset();
+    findBillingSubscriptionByProfileIdMock.mockReset();
     userFindFirstMock.mockReset();
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: false,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue(null);
   });
 
   it('redirects anonymous users away from the protected shell', async () => {
@@ -83,7 +99,9 @@ describe('app shell runtime', () => {
       globalLegalAcceptanceMode: 'update',
       profileId: 'profile-1',
       requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: false,
       role: USER_ROLES.admin,
+      subscriptionLegalAcceptanceMode: 'initial',
     });
     expect(userFindFirstMock).toHaveBeenCalledWith({
       select: {
@@ -136,6 +154,44 @@ describe('app shell runtime', () => {
       name: 'Session Name',
       profileId: 'profile-1',
       requiresGlobalLegalAcceptance: true,
+      requiresSubscriptionLegalAcceptance: false,
+    });
+  });
+
+  it('marks paid users as requiring subscription legal acceptance when current checkout proof is missing', async () => {
+    authMock.mockResolvedValue({
+      user: {
+        email: 'subscriber@example.com',
+        id: 'user-id',
+        name: 'Subscriber',
+      },
+    });
+    userFindFirstMock.mockResolvedValue({
+      profile: {
+        displayName: null,
+        id: 'profile-1',
+      },
+      role: USER_ROLES.user,
+    });
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
+    });
+    findCheckoutLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: true,
+    });
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'PRO',
+      subscriptionStatus: 'ACTIVE',
+    });
+
+    const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
+
+    await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: true,
+      subscriptionLegalAcceptanceMode: 'update',
     });
   });
 

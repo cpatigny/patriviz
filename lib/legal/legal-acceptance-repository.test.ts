@@ -239,6 +239,36 @@ describe('legal acceptance repository', () => {
     expect(legalAcceptanceMock.findUnique).toHaveBeenCalledTimes(1);
   });
 
+  it('reports checkout acceptance status with prior subscription terms history', async () => {
+    const { findCheckoutLegalAcceptanceStatus } =
+      await import('./legal-acceptance-repository');
+    const currentAcceptance = { acceptedAt: new Date('2026-05-29T10:00:00Z') };
+
+    legalAcceptanceMock.findUnique.mockResolvedValue(currentAcceptance);
+    legalAcceptanceMock.findFirst.mockResolvedValue({
+      acceptedAt: new Date('2026-05-28T10:00:00Z'),
+    });
+
+    await expect(
+      findCheckoutLegalAcceptanceStatus({
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      currentAcceptance,
+      hasPriorAcceptance: true,
+    });
+    expect(legalAcceptanceMock.findFirst).toHaveBeenCalledWith({
+      orderBy: { acceptedAt: 'desc' },
+      select: { acceptedAt: true },
+      where: expect.objectContaining({
+        source: 'CHECKOUT',
+        subscriptionTermsHash: { not: null },
+        subscriptionTermsVersion: { not: null },
+      }),
+    });
+  });
+
   it('pseudonymizes deleted account links and sets the retention deadline', async () => {
     const deletedAt = new Date('2026-05-29T10:00:00.000Z');
     const { anonymizeLegalAcceptancesForDeletedAccountInTransaction } =

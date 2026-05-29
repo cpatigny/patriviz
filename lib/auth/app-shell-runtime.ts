@@ -7,8 +7,13 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
+import { getBillingEntitlements } from '@/lib/billing/billing-entitlements';
+import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { findAppLegalAcceptanceStatus } from '@/lib/legal/legal-acceptance-repository';
+import {
+  findAppLegalAcceptanceStatus,
+  findCheckoutLegalAcceptanceStatus,
+} from '@/lib/legal/legal-acceptance-repository';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
@@ -21,8 +26,17 @@ export type AuthenticatedAppUser = {
   name: string | null;
   profileId: string;
   globalLegalAcceptanceMode: 'initial' | 'update';
+  subscriptionLegalAcceptanceMode: 'initial' | 'update';
   requiresGlobalLegalAcceptance: boolean;
+  requiresSubscriptionLegalAcceptance: boolean;
   role: UserRole;
+};
+
+type LegalGateState = {
+  globalLegalAcceptanceMode: 'initial' | 'update';
+  requiresGlobalLegalAcceptance: boolean;
+  requiresSubscriptionLegalAcceptance: boolean;
+  subscriptionLegalAcceptanceMode: 'initial' | 'update';
 };
 
 /**
@@ -93,12 +107,11 @@ async function resolveAuthenticatedAppUser(
     return null;
   }
 
-  const globalLegalAcceptanceStatus = options.includeGlobalLegalAcceptance
-    ? await findAppLegalAcceptanceStatus({
-        profileId: persistedUser.profile.id,
-        userId: identity.id,
-      })
-    : null;
+  const legalGateState = await getLegalGateState({
+    includeGlobalLegalAcceptance: options.includeGlobalLegalAcceptance,
+    profileId: persistedUser.profile.id,
+    userId: identity.id,
+  });
 
   return {
     email: identity.email,
@@ -106,15 +119,54 @@ async function resolveAuthenticatedAppUser(
     isAdmin: isAdminRole(persistedUser.role),
     name: persistedUser.profile.displayName ?? identity.name,
     profileId: persistedUser.profile.id,
-    globalLegalAcceptanceMode:
-      globalLegalAcceptanceStatus?.hasPriorAcceptance === true
-        ? 'update'
-        : 'initial',
-    requiresGlobalLegalAcceptance:
-      options.includeGlobalLegalAcceptance &&
-      !globalLegalAcceptanceStatus?.currentAcceptance,
+    ...legalGateState,
     role: persistedUser.role,
   } satisfies AuthenticatedAppUser;
+}
+
+async function getLegalGateState(input: {
+  includeGlobalLegalAcceptance: boolean;
+  profileId: string;
+  userId: string;
+}): Promise<LegalGateState> {
+  if (!input.includeGlobalLegalAcceptance) {
+    return {
+      globalLegalAcceptanceMode: 'initial',
+      requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: false,
+      subscriptionLegalAcceptanceMode: 'initial',
+    };
+  }
+
+  const [
+    globalLegalAcceptanceStatus,
+    billingSubscription,
+    checkoutLegalAcceptanceStatus,
+  ] = await Promise.all([
+    findAppLegalAcceptanceStatus({
+      profileId: input.profileId,
+      userId: input.userId,
+    }),
+    findBillingSubscriptionByProfileId(input.profileId),
+    findCheckoutLegalAcceptanceStatus({
+      profileId: input.profileId,
+      userId: input.userId,
+    }),
+  ]);
+  const billingEntitlements = getBillingEntitlements(billingSubscription);
+
+  return {
+    globalLegalAcceptanceMode: globalLegalAcceptanceStatus.hasPriorAcceptance
+      ? 'update'
+      : 'initial',
+    requiresGlobalLegalAcceptance:
+      !globalLegalAcceptanceStatus.currentAcceptance,
+    requiresSubscriptionLegalAcceptance:
+      billingEntitlements.hasPaidAccess &&
+      !checkoutLegalAcceptanceStatus.currentAcceptance,
+    subscriptionLegalAcceptanceMode:
+      checkoutLegalAcceptanceStatus.hasPriorAcceptance ? 'update' : 'initial',
+  };
 }
 
 function resolveSessionIdentity(

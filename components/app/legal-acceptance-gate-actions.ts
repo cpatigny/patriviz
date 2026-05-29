@@ -7,7 +7,10 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import { recordCurrentAppLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
+import {
+  recordCurrentAppLegalAcceptance,
+  recordCurrentCheckoutLegalAcceptance,
+} from '@/lib/legal/legal-acceptance-repository';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
@@ -16,6 +19,9 @@ export type AcceptGlobalLegalDocumentsState = {
   message: string | null;
   status: 'error' | 'idle' | 'success';
 };
+
+export type AcceptSubscriptionLegalDocumentsState =
+  AcceptGlobalLegalDocumentsState;
 
 /**
  * Records the current app-wide legal documents accepted by the authenticated
@@ -61,5 +67,52 @@ export async function acceptGlobalLegalDocumentsAction(
   return actionSuccessState({
     acceptedError: null,
     message: 'Documents légaux acceptés.',
+  });
+}
+
+/**
+ * Records the current paid subscription legal documents accepted by the
+ * authenticated user before allowing paid-account access to protected pages.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns User-facing form state when acceptance cannot be recorded.
+ */
+export async function acceptSubscriptionLegalDocumentsAction(
+  _previousState: AcceptSubscriptionLegalDocumentsState,
+  formData: FormData,
+): Promise<AcceptSubscriptionLegalDocumentsState> {
+  const currentProfile = await requireCurrentProfile();
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'acceptSubscriptionLegalDocumentsAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.mutationDefault,
+  });
+
+  if (!rateLimit.ok) {
+    return actionErrorState({
+      acceptedError: null,
+      message: rateLimit.message,
+    });
+  }
+
+  if (formData.get('acceptedSubscriptionLegalDocuments') !== 'on') {
+    return actionErrorState({
+      acceptedError:
+        'Cochez la case pour confirmer votre acceptation des conditions d’abonnement.',
+      message: 'Acceptation requise pour accéder à votre abonnement Patriviz.',
+    });
+  }
+
+  await recordCurrentCheckoutLegalAcceptance({
+    profileId: currentProfile.profile.id,
+    userId: currentProfile.userId,
+  });
+
+  refresh();
+
+  return actionSuccessState({
+    acceptedError: null,
+    message: 'Conditions d’abonnement acceptées.',
   });
 }

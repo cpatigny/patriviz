@@ -41,6 +41,8 @@ export type AppLegalAcceptanceStatus = {
   hasPriorAcceptance: boolean;
 };
 
+export type CheckoutLegalAcceptanceStatus = AppLegalAcceptanceStatus;
+
 export type RecordLegalAcceptanceInput = LegalAcceptanceSubject & {
   acceptedAt?: Date | undefined;
   ipHash?: string | null | undefined;
@@ -119,6 +121,31 @@ export async function findCurrentLegalAcceptance(
     where: getCurrentLegalAcceptanceUniqueWhere(input.userId),
     select: legalAcceptanceSelect,
   });
+}
+
+/**
+ * Reads whether the authenticated user has accepted the current checkout legal
+ * document set and whether they had accepted any previous checkout version.
+ *
+ * @param input Current user/profile identifiers.
+ * @returns Current checkout acceptance plus prior CHECKOUT history signal.
+ */
+export async function findCheckoutLegalAcceptanceStatus(
+  input: LegalAcceptanceSubject,
+): Promise<CheckoutLegalAcceptanceStatus> {
+  const [currentAcceptance, priorAcceptance] = await Promise.all([
+    findCurrentLegalAcceptance(input),
+    prisma.legalAcceptance.findFirst({
+      orderBy: { acceptedAt: 'desc' },
+      select: { acceptedAt: true },
+      where: getAnyCheckoutLegalAcceptanceWhere(input.userId),
+    }),
+  ]);
+
+  return {
+    currentAcceptance,
+    hasPriorAcceptance: Boolean(priorAcceptance),
+  };
 }
 
 /**
@@ -375,6 +402,15 @@ function getAnyAppLegalAcceptanceWhere(userId: string) {
     subjectHash: getLegalAcceptanceSubjectHash(userId),
     subscriptionTermsHash: null,
     subscriptionTermsVersion: null,
+  } satisfies Prisma.LegalAcceptanceWhereInput;
+}
+
+function getAnyCheckoutLegalAcceptanceWhere(userId: string) {
+  return {
+    source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
+    subjectHash: getLegalAcceptanceSubjectHash(userId),
+    subscriptionTermsHash: { not: null },
+    subscriptionTermsVersion: { not: null },
   } satisfies Prisma.LegalAcceptanceWhereInput;
 }
 

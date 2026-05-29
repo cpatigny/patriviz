@@ -27,7 +27,9 @@ describe('AuthenticatedPublicHeaderMenu', () => {
           globalLegalAcceptanceMode: 'initial',
           profileId: 'profile-1',
           requiresGlobalLegalAcceptance: false,
+          requiresSubscriptionLegalAcceptance: false,
           role: USER_ROLES.user,
+          subscriptionLegalAcceptanceMode: 'initial',
         }}
       />,
     );

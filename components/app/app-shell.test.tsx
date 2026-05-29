@@ -21,8 +21,16 @@ jest.mock('@/components/auth/sign-out-menu-item', () => ({
 }));
 
 jest.mock('@/components/app/legal-acceptance-gate', () => ({
-  LegalAcceptanceGate: ({ mode }: { mode: string }) => (
-    <section>Acceptation legale requise {mode}</section>
+  LegalAcceptanceGate: ({
+    mode,
+    scope,
+  }: {
+    mode: string;
+    scope: string;
+  }) => (
+    <section>
+      Acceptation legale requise {scope} {mode}
+    </section>
   ),
 }));
 
@@ -40,7 +48,9 @@ describe('AppShell', () => {
           globalLegalAcceptanceMode: 'initial',
           profileId: 'profile-1',
           requiresGlobalLegalAcceptance: false,
+          requiresSubscriptionLegalAcceptance: false,
           role: USER_ROLES.user,
+          subscriptionLegalAcceptanceMode: 'initial',
         }}
       >
         <main>Tableau</main>
@@ -67,14 +77,46 @@ describe('AppShell', () => {
           globalLegalAcceptanceMode: 'update',
           profileId: 'profile-1',
           requiresGlobalLegalAcceptance: true,
+          requiresSubscriptionLegalAcceptance: false,
           role: USER_ROLES.user,
+          subscriptionLegalAcceptanceMode: 'initial',
         }}
       >
         <main>Tableau</main>
       </AppShell>,
     );
 
-    expect(screen.getByText('Acceptation legale requise update')).toBeVisible();
+    expect(
+      screen.getByText('Acceptation legale requise global update'),
+    ).toBeVisible();
+    expect(screen.queryByText('Tableau')).not.toBeInTheDocument();
+  });
+
+  it('shows the subscription legal acceptance gate after global acceptance', async () => {
+    const { AppShell } = await import('./app-shell');
+
+    render(
+      <AppShell
+        user={{
+          email: 'user@example.com',
+          id: 'user-id',
+          isAdmin: false,
+          name: 'Clement',
+          globalLegalAcceptanceMode: 'initial',
+          profileId: 'profile-1',
+          requiresGlobalLegalAcceptance: false,
+          requiresSubscriptionLegalAcceptance: true,
+          role: USER_ROLES.user,
+          subscriptionLegalAcceptanceMode: 'update',
+        }}
+      >
+        <main>Tableau</main>
+      </AppShell>,
+    );
+
+    expect(
+      screen.getByText('Acceptation legale requise subscription update'),
+    ).toBeVisible();
     expect(screen.queryByText('Tableau')).not.toBeInTheDocument();
   });
 });

@@ -92,7 +92,9 @@ describe('LoginPage', () => {
       globalLegalAcceptanceMode: 'initial',
       profileId: 'profile-1',
       requiresGlobalLegalAcceptance: false,
+      requiresSubscriptionLegalAcceptance: false,
       role: USER_ROLES.user,
+      subscriptionLegalAcceptanceMode: 'initial',
     });
 
     await LoginPage({ searchParams: Promise.resolve({}) });
