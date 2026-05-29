@@ -7,6 +7,11 @@ describe('SiteFooter', () => {
   it('renders the public support and legal links', () => {
     render(<SiteFooter />);
 
+    expect(screen.getByRole('navigation', { name: 'Aide' })).toBeVisible();
+    expect(
+      screen.getByRole('navigation', { name: 'Conditions' }),
+    ).toBeVisible();
+    expect(screen.getByRole('navigation', { name: 'Entreprise' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
       'href',
       '/support',
