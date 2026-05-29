@@ -32,7 +32,7 @@ describe('CheckoutPlanActions', () => {
     ).toHaveAttribute('href', '/subscription-terms');
     expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
-    ).toHaveAttribute('href', '/confidentialite');
+    ).toHaveAttribute('href', '/privacy-policy');
     expect(checkoutButton).toBeDisabled();
   });
 

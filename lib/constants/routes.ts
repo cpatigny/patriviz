@@ -20,7 +20,7 @@ export const APP_ROUTES = {
   settingsDataExport: '/settings/export',
   adminAccounts: '/admin/accounts',
   adminOps: '/admin/ops',
-  privacy: '/confidentialite',
+  privacy: '/privacy-policy',
   terms: '/terms',
   subscriptionTerms: '/subscription-terms',
   legalNotice: '/legal-notice',

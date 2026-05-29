@@ -21,7 +21,7 @@ describe('SiteFooter', () => {
     ).toHaveAttribute('href', '/subscription-terms');
     expect(
       screen.getByRole('link', { name: 'Politique de confidentialité' }),
-    ).toHaveAttribute('href', '/confidentialite');
+    ).toHaveAttribute('href', '/privacy-policy');
     expect(
       screen.getByRole('link', { name: 'Mentions légales' }),
     ).toHaveAttribute('href', '/legal-notice');

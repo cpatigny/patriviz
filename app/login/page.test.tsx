@@ -61,7 +61,7 @@ describe('LoginPage', () => {
 
     expect(termsLink).toHaveAttribute('href', '/terms');
     expect(termsLink).toHaveClass('underline', 'hover:no-underline');
-    expect(privacyLink).toHaveAttribute('href', '/confidentialite');
+    expect(privacyLink).toHaveAttribute('href', '/privacy-policy');
     expect(privacyLink).toHaveClass('underline', 'hover:no-underline');
   });
 
