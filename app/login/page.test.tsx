@@ -52,12 +52,17 @@ describe('LoginPage', () => {
         .getByRole('button', { name: 'Continuer avec Google' })
         .getAttribute('data-redirect-to'),
     ).toBe('/dashboard');
-    expect(
-      screen.getByRole('link', { name: 'Conditions d’utilisation' }),
-    ).toHaveAttribute('href', '/terms');
-    expect(
-      screen.getByRole('link', { name: 'Politique de confidentialité' }),
-    ).toHaveAttribute('href', '/confidentialite');
+    const termsLink = screen.getByRole('link', {
+      name: 'Conditions d’utilisation',
+    });
+    const privacyLink = screen.getByRole('link', {
+      name: 'Politique de confidentialité',
+    });
+
+    expect(termsLink).toHaveAttribute('href', '/terms');
+    expect(termsLink).toHaveClass('underline', 'hover:no-underline');
+    expect(privacyLink).toHaveAttribute('href', '/confidentialite');
+    expect(privacyLink).toHaveClass('underline', 'hover:no-underline');
   });
 
   it('shows the access denied message returned by the auth policy', async () => {

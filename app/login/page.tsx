@@ -79,14 +79,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               En continuant avec Google, vous acceptez les{' '}
               <Link
                 href={APP_ROUTES.terms}
-                className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                className="font-medium text-zinc-200 underline underline-offset-4 hover:text-white hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
               >
                 Conditions d’utilisation
               </Link>{' '}
               et la{' '}
               <Link
                 href={APP_ROUTES.privacy}
-                className="font-medium text-zinc-200 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
+                className="font-medium text-zinc-200 underline underline-offset-4 hover:text-white hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
               >
                 Politique de confidentialité
               </Link>
