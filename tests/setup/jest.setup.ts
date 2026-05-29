@@ -5,3 +5,7 @@ Object.assign(globalThis, {
   TextDecoder,
   TextEncoder,
 });
+
+if (typeof MouseEvent !== 'undefined' && typeof PointerEvent === 'undefined') {
+  globalThis.PointerEvent = MouseEvent as typeof PointerEvent;
+}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FileCheck2 } from 'lucide-react';
 
 import { ActionButton } from '@/components/ui/action';
+import { Checkbox } from '@/components/ui/checkbox';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 import {
@@ -90,18 +91,17 @@ export function LegalAcceptanceGate({ mode, scope }: LegalAcceptanceGateProps) {
         <form action={formAction} className="space-y-5">
           <div className="rounded-[1rem] border border-border bg-background/70 px-4 py-4 dark:bg-muted/35">
             <label className="flex items-start gap-3 text-sm leading-6 text-foreground">
-              <input
+              <Checkbox
                 aria-describedby={
                   hasAcceptedError ? 'legal-acceptance-error' : undefined
                 }
                 aria-invalid={hasAcceptedError}
-                className="mt-1 size-4 shrink-0 accent-primary"
                 checked={hasAcceptedDocuments}
+                className="mt-1"
                 name={gateConfig.checkboxName}
-                onChange={(event) =>
-                  setHasAcceptedDocuments(event.currentTarget.checked)
+                onCheckedChange={(checked) =>
+                  setHasAcceptedDocuments(checked === true)
                 }
-                type="checkbox"
               />
               <span>
                 {scope === 'subscription' ? (
