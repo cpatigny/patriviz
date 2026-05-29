@@ -28,6 +28,8 @@ export const CURRENT_PRIVACY_ARCHIVE_PATH =
 export const CURRENT_LEGAL_DOCUMENTS = {
   privacyHash: currentLegalDocuments.privacy.hash,
   privacyVersion: CURRENT_PRIVACY_VERSION,
+  subscriptionTermsHash: currentLegalDocuments.subscriptionTerms.hash,
+  subscriptionTermsVersion: CURRENT_SUBSCRIPTION_TERMS_VERSION,
   termsHash: currentLegalDocuments.terms.hash,
   termsVersion: CURRENT_TERMS_VERSION,
 } as const;

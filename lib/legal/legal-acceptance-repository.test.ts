@@ -68,7 +68,7 @@ describe('legal acceptance repository', () => {
     expect(legalAcceptanceMock.findUnique).toHaveBeenCalledWith({
       select: expect.any(Object),
       where: {
-        subjectHash_source_termsVersion_privacyVersion_termsHash_privacyHash:
+        subjectHash_source_termsVersion_subscriptionTermsVersion_privacyVersion_termsHash_subscriptionTermsHash_privacyHash:
           expect.objectContaining({
             subjectHash: createHmac(
               'sha256',
@@ -76,6 +76,8 @@ describe('legal acceptance repository', () => {
             )
               .update('user-1')
               .digest('hex'),
+            subscriptionTermsHash: expect.any(String),
+            subscriptionTermsVersion: expect.any(String),
           }),
       },
     });
@@ -92,6 +94,9 @@ describe('legal acceptance repository', () => {
       privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
       privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
       source: 'CHECKOUT',
+      subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+      subscriptionTermsVersion:
+        CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
       termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
       termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
     });
@@ -108,6 +113,9 @@ describe('legal acceptance repository', () => {
         acceptedAt,
         profileId: 'profile-1',
         source: 'CHECKOUT',
+        subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+        subscriptionTermsVersion:
+          CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
         userId: 'user-1',
       }),
       select: expect.any(Object),
@@ -126,6 +134,9 @@ describe('legal acceptance repository', () => {
       privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
       privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
       source: 'CHECKOUT',
+      subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+      subscriptionTermsVersion:
+        CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
       termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
       termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
     });

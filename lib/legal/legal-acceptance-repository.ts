@@ -22,6 +22,8 @@ export type LegalAcceptanceSummary = {
   privacyHash: string;
   privacyVersion: string;
   source: typeof LEGAL_ACCEPTANCE_SOURCE_CHECKOUT;
+  subscriptionTermsHash: string | null;
+  subscriptionTermsVersion: string | null;
   termsHash: string;
   termsVersion: string;
 };
@@ -82,6 +84,8 @@ export async function recordCurrentLegalAcceptance(
   const subjectHash = getLegalAcceptanceSubjectHash(input.userId);
 
   try {
+    assertCurrentCheckoutLegalDocumentsComplete();
+
     return await prisma.legalAcceptance.create({
       data: {
         acceptedAt: input.acceptedAt ?? new Date(),
@@ -91,6 +95,9 @@ export async function recordCurrentLegalAcceptance(
         profileId: input.profileId,
         source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
         subjectHash,
+        subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+        subscriptionTermsVersion:
+          CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
         termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
         termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
         userAgent: input.userAgent ?? null,
@@ -213,16 +220,33 @@ export async function purgeExpiredLegalAcceptances(
 }
 
 function getCurrentLegalAcceptanceUniqueWhere(userId: string) {
+  assertCurrentCheckoutLegalDocumentsComplete();
+
   return {
-    subjectHash_source_termsVersion_privacyVersion_termsHash_privacyHash: {
-      privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
-      privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
-      source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
-      subjectHash: getLegalAcceptanceSubjectHash(userId),
-      termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
-      termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
-    },
+    subjectHash_source_termsVersion_subscriptionTermsVersion_privacyVersion_termsHash_subscriptionTermsHash_privacyHash:
+      {
+        privacyHash: CURRENT_LEGAL_DOCUMENTS.privacyHash,
+        privacyVersion: CURRENT_LEGAL_DOCUMENTS.privacyVersion,
+        source: LEGAL_ACCEPTANCE_SOURCE_CHECKOUT,
+        subjectHash: getLegalAcceptanceSubjectHash(userId),
+        subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+        subscriptionTermsVersion:
+          CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
+        termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
+        termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+      },
   } satisfies Prisma.LegalAcceptanceWhereUniqueInput;
+}
+
+function assertCurrentCheckoutLegalDocumentsComplete() {
+  if (
+    !CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash ||
+    !CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion
+  ) {
+    throw new Error(
+      'Current checkout legal documents must include subscription terms.',
+    );
+  }
 }
 
 function getLegalAuditSecret() {
@@ -240,6 +264,8 @@ const legalAcceptanceSelect = {
   privacyHash: true,
   privacyVersion: true,
   source: true,
+  subscriptionTermsHash: true,
+  subscriptionTermsVersion: true,
   termsHash: true,
   termsVersion: true,
 } as const;
