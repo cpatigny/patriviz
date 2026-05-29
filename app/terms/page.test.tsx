@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 
+import { CURRENT_TERMS_ARCHIVE_PATH } from '@/lib/legal/legal-documents';
 import TermsPage from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -12,7 +14,9 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('TermsPage', () => {
-  it('renders the placeholder terms and service limitation notice', async () => {
+  it('renders the current archived terms document', async () => {
+    const archive = readFileSync(CURRENT_TERMS_ARCHIVE_PATH, 'utf8');
+
     render(await TermsPage());
 
     expect(
@@ -32,5 +36,8 @@ describe('TermsPage', () => {
     expect(
       screen.getByText(/consulter un professionnel qualifié/u),
     ).toBeVisible();
+    expect(archive).toContain(
+      'Vous restez responsable de vos décisions et pouvez consulter un professionnel qualifié avant toute décision engageante.',
+    );
   });
 });

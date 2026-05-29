@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 
+import { CURRENT_PRIVACY_ARCHIVE_PATH } from '@/lib/legal/legal-documents';
 import PrivacyPolicyPage from './page';
 
 jest.mock('@/components/app/public-header-server', () => ({
@@ -12,7 +14,9 @@ jest.mock('@/components/app/public-header-server', () => ({
 }));
 
 describe('PrivacyPolicyPage', () => {
-  it('renders the public privacy policy content', async () => {
+  it('renders the current archived privacy policy document', async () => {
+    const archive = readFileSync(CURRENT_PRIVACY_ARCHIVE_PATH, 'utf8');
+
     render(await PrivacyPolicyPage());
 
     expect(
@@ -42,5 +46,8 @@ describe('PrivacyPolicyPage', () => {
     ).toBeVisible();
     expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
     expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
+    expect(archive).toContain(
+      'Les preuves d’acceptation des Conditions générales d’utilisation et de la Politique de confidentialité sont conservées pendant la durée d’utilisation du service.',
+    );
   });
 });
