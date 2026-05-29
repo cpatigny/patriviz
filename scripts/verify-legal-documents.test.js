@@ -24,19 +24,39 @@ function runVerify(rootDir) {
 
 function writeLegalFixture(rootDir, overrides = {}) {
   const termsPath = path.join(rootDir, 'legal', 'archive', 'terms');
+  const subscriptionTermsPath = path.join(
+    rootDir,
+    'legal',
+    'archive',
+    'subscription-terms',
+  );
   const privacyPath = path.join(rootDir, 'legal', 'archive', 'privacy');
   fs.mkdirSync(termsPath, { recursive: true });
+  fs.mkdirSync(subscriptionTermsPath, { recursive: true });
   fs.mkdirSync(privacyPath, { recursive: true });
 
   const termsContent = Buffer.from('Terms fixture\n', 'utf8');
+  const subscriptionTermsContent = Buffer.from(
+    'Subscription terms fixture\n',
+    'utf8',
+  );
   const privacyContent = Buffer.from('Privacy fixture\n', 'utf8');
   fs.writeFileSync(path.join(termsPath, '2026-05-29.md'), termsContent);
+  fs.writeFileSync(
+    path.join(subscriptionTermsPath, '2026-05-29.md'),
+    subscriptionTermsContent,
+  );
   fs.writeFileSync(path.join(privacyPath, '2026-05-29.md'), privacyContent);
 
   const metadata = {
     privacy: {
       archivePath: 'legal/archive/privacy/2026-05-29.md',
       hash: sha256Hex(privacyContent),
+      version: '2026-05-29',
+    },
+    subscriptionTerms: {
+      archivePath: 'legal/archive/subscription-terms/2026-05-29.md',
+      hash: sha256Hex(subscriptionTermsContent),
       version: '2026-05-29',
     },
     terms: {
@@ -101,6 +121,45 @@ describe('verify legal documents script', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Invalid terms hash');
+  });
+
+  it('fails when the subscription terms archive is missing', () => {
+    const rootDir = createTempLegalRoot();
+    tempDirs.push(rootDir);
+    writeLegalFixture(rootDir);
+    fs.rmSync(
+      path.join(
+        rootDir,
+        'legal',
+        'archive',
+        'subscription-terms',
+        '2026-05-29.md',
+      ),
+    );
+
+    const result = runVerify(rootDir);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'Missing current subscriptionTerms archive: legal/archive/subscription-terms/2026-05-29.md',
+    );
+  });
+
+  it('fails when the subscription terms hash does not match exact file bytes', () => {
+    const rootDir = createTempLegalRoot();
+    tempDirs.push(rootDir);
+    writeLegalFixture(rootDir, {
+      subscriptionTerms: {
+        archivePath: 'legal/archive/subscription-terms/2026-05-29.md',
+        hash: '0'.repeat(64),
+        version: '2026-05-29',
+      },
+    });
+
+    const result = runVerify(rootDir);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Invalid subscriptionTerms hash');
   });
 
   it('fails when a current version does not point to its archive path', () => {

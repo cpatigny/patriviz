@@ -3,7 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const LEGAL_DOCUMENT_KINDS = ['terms', 'privacy'];
+const LEGAL_DOCUMENTS = [
+  { archiveDirectory: 'terms', metadataKey: 'terms' },
+  {
+    archiveDirectory: 'subscription-terms',
+    metadataKey: 'subscriptionTerms',
+  },
+  { archiveDirectory: 'privacy', metadataKey: 'privacy' },
+];
 const DEFAULT_METADATA_PATH = path.join('legal', 'current-documents.json');
 
 /**
@@ -36,24 +43,24 @@ export function verifyLegalDocuments(options = {}) {
 
   const metadata = JSON.parse(fs.readFileSync(absoluteMetadataPath, 'utf8'));
 
-  for (const kind of LEGAL_DOCUMENT_KINDS) {
-    const document = metadata[kind];
+  for (const { archiveDirectory, metadataKey } of LEGAL_DOCUMENTS) {
+    const document = metadata[metadataKey];
 
     if (!document) {
-      errors.push(`Missing legal document metadata entry: ${kind}`);
+      errors.push(`Missing legal document metadata entry: ${metadataKey}`);
       continue;
     }
 
     const expectedArchivePath = path.join(
       'legal',
       'archive',
-      kind,
+      archiveDirectory,
       `${document.version}.md`,
     );
 
     if (document.archivePath !== expectedArchivePath.replaceAll('\\', '/')) {
       errors.push(
-        `${kind} archive path must be ${expectedArchivePath.replaceAll('\\', '/')}, got ${document.archivePath}`,
+        `${metadataKey} archive path must be ${expectedArchivePath.replaceAll('\\', '/')}, got ${document.archivePath}`,
       );
       continue;
     }
@@ -61,7 +68,9 @@ export function verifyLegalDocuments(options = {}) {
     const absoluteArchivePath = path.join(rootDir, document.archivePath);
 
     if (!fs.existsSync(absoluteArchivePath)) {
-      errors.push(`Missing current ${kind} archive: ${document.archivePath}`);
+      errors.push(
+        `Missing current ${metadataKey} archive: ${document.archivePath}`,
+      );
       continue;
     }
 
@@ -69,7 +78,7 @@ export function verifyLegalDocuments(options = {}) {
 
     if (actualHash !== document.hash) {
       errors.push(
-        `Invalid ${kind} hash for ${document.archivePath}: expected ${document.hash}, got ${actualHash}`,
+        `Invalid ${metadataKey} hash for ${document.archivePath}: expected ${document.hash}, got ${actualHash}`,
       );
     }
   }
