@@ -8,7 +8,7 @@ import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { findCurrentAppLegalAcceptance } from '@/lib/legal/legal-acceptance-repository';
+import { findAppLegalAcceptanceStatus } from '@/lib/legal/legal-acceptance-repository';
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@/lib/types/auth';
 
@@ -20,6 +20,7 @@ export type AuthenticatedAppUser = {
   isAdmin: boolean;
   name: string | null;
   profileId: string;
+  globalLegalAcceptanceMode: 'initial' | 'update';
   requiresGlobalLegalAcceptance: boolean;
   role: UserRole;
 };
@@ -92,8 +93,8 @@ async function resolveAuthenticatedAppUser(
     return null;
   }
 
-  const globalLegalAcceptance = options.includeGlobalLegalAcceptance
-    ? await findCurrentAppLegalAcceptance({
+  const globalLegalAcceptanceStatus = options.includeGlobalLegalAcceptance
+    ? await findAppLegalAcceptanceStatus({
         profileId: persistedUser.profile.id,
         userId: identity.id,
       })
@@ -105,8 +106,13 @@ async function resolveAuthenticatedAppUser(
     isAdmin: isAdminRole(persistedUser.role),
     name: persistedUser.profile.displayName ?? identity.name,
     profileId: persistedUser.profile.id,
+    globalLegalAcceptanceMode:
+      globalLegalAcceptanceStatus?.hasPriorAcceptance === true
+        ? 'update'
+        : 'initial',
     requiresGlobalLegalAcceptance:
-      options.includeGlobalLegalAcceptance && !globalLegalAcceptance,
+      options.includeGlobalLegalAcceptance &&
+      !globalLegalAcceptanceStatus?.currentAcceptance,
     role: persistedUser.role,
   } satisfies AuthenticatedAppUser;
 }

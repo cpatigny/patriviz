@@ -9,7 +9,7 @@ const authMock = jest.fn<
   } | null>
 >();
 const redirectMock = jest.fn<(href: string) => never>();
-const findCurrentAppLegalAcceptanceMock =
+const findAppLegalAcceptanceStatusMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const userFindFirstMock = jest.fn<(args: unknown) => Promise<unknown>>();
 
@@ -22,7 +22,7 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
-  findCurrentAppLegalAcceptance: findCurrentAppLegalAcceptanceMock,
+  findAppLegalAcceptanceStatus: findAppLegalAcceptanceStatusMock,
 }));
 
 jest.mock('@/lib/prisma', () => ({
@@ -37,7 +37,7 @@ describe('app shell runtime', () => {
   beforeEach(() => {
     authMock.mockReset();
     redirectMock.mockReset();
-    findCurrentAppLegalAcceptanceMock.mockReset();
+    findAppLegalAcceptanceStatusMock.mockReset();
     userFindFirstMock.mockReset();
   });
 
@@ -68,8 +68,9 @@ describe('app shell runtime', () => {
       },
       role: USER_ROLES.admin,
     });
-    findCurrentAppLegalAcceptanceMock.mockResolvedValue({
-      acceptedAt: new Date(),
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
     });
 
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
@@ -79,6 +80,7 @@ describe('app shell runtime', () => {
       id: 'admin-user',
       isAdmin: true,
       name: 'Patriviz Admin',
+      globalLegalAcceptanceMode: 'update',
       profileId: 'profile-1',
       requiresGlobalLegalAcceptance: false,
       role: USER_ROLES.admin,
@@ -101,7 +103,7 @@ describe('app shell runtime', () => {
         },
       },
     });
-    expect(findCurrentAppLegalAcceptanceMock).toHaveBeenCalledWith({
+    expect(findAppLegalAcceptanceStatusMock).toHaveBeenCalledWith({
       profileId: 'profile-1',
       userId: 'admin-user',
     });
@@ -122,11 +124,15 @@ describe('app shell runtime', () => {
       },
       role: USER_ROLES.user,
     });
-    findCurrentAppLegalAcceptanceMock.mockResolvedValue(null);
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: null,
+      hasPriorAcceptance: false,
+    });
 
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      globalLegalAcceptanceMode: 'initial',
       name: 'Session Name',
       profileId: 'profile-1',
       requiresGlobalLegalAcceptance: true,
@@ -144,8 +150,9 @@ describe('app shell runtime', () => {
       },
       role: USER_ROLES.user,
     });
-    findCurrentAppLegalAcceptanceMock.mockResolvedValue({
-      acceptedAt: new Date(),
+    findAppLegalAcceptanceStatusMock.mockResolvedValue({
+      currentAcceptance: { acceptedAt: new Date() },
+      hasPriorAcceptance: true,
     });
     redirectMock.mockImplementation(() => {
       throw new Error('REDIRECT_DASHBOARD');

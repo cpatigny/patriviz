@@ -21,7 +21,9 @@ jest.mock('@/components/auth/sign-out-menu-item', () => ({
 }));
 
 jest.mock('@/components/app/legal-acceptance-gate', () => ({
-  LegalAcceptanceGate: () => <section>Acceptation legale requise</section>,
+  LegalAcceptanceGate: ({ mode }: { mode: string }) => (
+    <section>Acceptation legale requise {mode}</section>
+  ),
 }));
 
 describe('AppShell', () => {
@@ -35,6 +37,7 @@ describe('AppShell', () => {
           id: 'user-id',
           isAdmin: false,
           name: 'Clement',
+          globalLegalAcceptanceMode: 'initial',
           profileId: 'profile-1',
           requiresGlobalLegalAcceptance: false,
           role: USER_ROLES.user,
@@ -61,6 +64,7 @@ describe('AppShell', () => {
           id: 'user-id',
           isAdmin: false,
           name: 'Clement',
+          globalLegalAcceptanceMode: 'update',
           profileId: 'profile-1',
           requiresGlobalLegalAcceptance: true,
           role: USER_ROLES.user,
@@ -70,7 +74,7 @@ describe('AppShell', () => {
       </AppShell>,
     );
 
-    expect(screen.getByText('Acceptation legale requise')).toBeVisible();
+    expect(screen.getByText('Acceptation legale requise update')).toBeVisible();
     expect(screen.queryByText('Tableau')).not.toBeInTheDocument();
   });
 });

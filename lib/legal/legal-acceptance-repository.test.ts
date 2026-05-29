@@ -85,6 +85,27 @@ describe('legal acceptance repository', () => {
     });
   });
 
+  it('reports app-wide acceptance status with prior history', async () => {
+    const { findAppLegalAcceptanceStatus } =
+      await import('./legal-acceptance-repository');
+    const currentAcceptance = { acceptedAt: new Date('2026-05-29T10:00:00Z') };
+
+    legalAcceptanceMock.findFirst
+      .mockResolvedValueOnce(currentAcceptance)
+      .mockResolvedValueOnce({ acceptedAt: new Date('2026-05-28T10:00:00Z') });
+
+    await expect(
+      findAppLegalAcceptanceStatus({
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({
+      currentAcceptance,
+      hasPriorAcceptance: true,
+    });
+    expect(legalAcceptanceMock.findFirst).toHaveBeenCalledTimes(2);
+  });
+
   it('looks up current acceptance using an HMAC subject hash', async () => {
     const { findCurrentLegalAcceptance } =
       await import('./legal-acceptance-repository');

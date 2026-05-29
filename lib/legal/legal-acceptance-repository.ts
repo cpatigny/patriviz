@@ -36,6 +36,11 @@ export type LegalAcceptanceSubject = {
   userId: string;
 };
 
+export type AppLegalAcceptanceStatus = {
+  currentAcceptance: LegalAcceptanceSummary | null;
+  hasPriorAcceptance: boolean;
+};
+
 export type RecordLegalAcceptanceInput = LegalAcceptanceSubject & {
   acceptedAt?: Date | undefined;
   ipHash?: string | null | undefined;
@@ -74,6 +79,31 @@ export async function findCurrentAppLegalAcceptance(
     select: legalAcceptanceSelect,
     where: getCurrentAppLegalAcceptanceWhere(input.userId),
   });
+}
+
+/**
+ * Reads whether the authenticated user has accepted the current app-wide legal
+ * documents and whether they had accepted any previous app-wide version.
+ *
+ * @param input Current user/profile identifiers.
+ * @returns Current acceptance plus prior APP_GATE history signal.
+ */
+export async function findAppLegalAcceptanceStatus(
+  input: LegalAcceptanceSubject,
+): Promise<AppLegalAcceptanceStatus> {
+  const [currentAcceptance, priorAcceptance] = await Promise.all([
+    findCurrentAppLegalAcceptance(input),
+    prisma.legalAcceptance.findFirst({
+      orderBy: { acceptedAt: 'desc' },
+      select: { acceptedAt: true },
+      where: getAnyAppLegalAcceptanceWhere(input.userId),
+    }),
+  ]);
+
+  return {
+    currentAcceptance,
+    hasPriorAcceptance: Boolean(priorAcceptance),
+  };
 }
 
 /**
@@ -336,6 +366,15 @@ function getCurrentAppLegalAcceptanceWhere(userId: string) {
     subscriptionTermsVersion: null,
     termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
     termsVersion: CURRENT_LEGAL_DOCUMENTS.termsVersion,
+  } satisfies Prisma.LegalAcceptanceWhereInput;
+}
+
+function getAnyAppLegalAcceptanceWhere(userId: string) {
+  return {
+    source: LEGAL_ACCEPTANCE_SOURCE_APP_GATE,
+    subjectHash: getLegalAcceptanceSubjectHash(userId),
+    subscriptionTermsHash: null,
+    subscriptionTermsVersion: null,
   } satisfies Prisma.LegalAcceptanceWhereInput;
 }
 

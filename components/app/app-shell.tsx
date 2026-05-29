@@ -74,7 +74,7 @@ export function AppShell({ children, user }: AppShellProps) {
 
       <main className="flex-1">
         {user.requiresGlobalLegalAcceptance ? (
-          <LegalAcceptanceGate />
+          <LegalAcceptanceGate mode={user.globalLegalAcceptanceMode} />
         ) : (
           children
         )}
