@@ -85,16 +85,79 @@ describe('PortfolioImportDialog', () => {
 
     expect(
       screen.getByRole('dialog', {
-        name: 'Fonctionnalité réservée aux abonnés',
+        name: 'Importer un CSV',
       }),
     ).toBeVisible();
     expect(
       screen.getByText(/L’import CSV portefeuille est inclus/i),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'Voir les offres' }),
-    ).toHaveAttribute('href', '/settings/billing');
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
+      'href',
+      '/checkout/plan?plan=PRO',
+    );
     expect(stagePortfolioImportCsvActionMock).not.toHaveBeenCalled();
+  });
+
+  it('opens upgrade choices when applying an import would exceed valuation quota', async () => {
+    applyPortfolioImportBatchActionMock.mockResolvedValueOnce({
+      batch: createBatchPreview(),
+      focusField: null,
+      message:
+        'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
+      status: 'error',
+    });
+    const { PortfolioImportDialog } = await import('./portfolio-import-dialog');
+    render(
+      <PortfolioImportDialog
+        accountId="account-1"
+        kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
+        triggerLabel="Importer des valorisations"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Importer des valorisations' }),
+    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'Importer des valorisations',
+    });
+
+    fireEvent.change(
+      within(dialog).getByLabelText(/Contenu CSV à prévisualiser/),
+      {
+        target: {
+          value: [
+            'date;position_label;isin;symbol;value;currency',
+            '2026-05-12;ETF World;FR0014003IY1;CW8;12345,67;EUR',
+          ].join('\n'),
+        },
+      },
+    );
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Prévisualiser' }),
+    );
+
+    expect(await within(dialog).findByText('Prévisualisation')).toBeVisible();
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: 'Appliquer l’import',
+      }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Ajouter des valorisations',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+    expect(
+      screen.queryByText(/Votre plan actuel ne permet pas d’ajouter autant/),
+    ).not.toBeInTheDocument();
   });
 
   it('loads CSV content from an uploaded file and stages that file name', async () => {

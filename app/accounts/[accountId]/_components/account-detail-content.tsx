@@ -8,10 +8,12 @@
 import dynamic from 'next/dynamic';
 import { useSyncExternalStore } from 'react';
 
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type {
   PortfolioAccountKind,
   PortfolioPositionHoldingSummary,
   PortfolioPositionLatestValuationSummary,
+  PortfolioPositionSummary,
   PortfolioTransactionSummary,
   PortfolioValuationSnapshotSummary,
 } from '@/lib/types/portfolio';
@@ -46,6 +48,7 @@ type AccountDetailContentProps = {
   accountKind: PortfolioAccountKind;
   accountOpenedAt: string;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
   currency: string;
   hasAnyTransactions: boolean;
   hasAnyValuationSnapshots: boolean;
@@ -96,6 +99,7 @@ export function AccountDetailContent({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
   currency,
   hasAnyTransactions,
   hasAnyValuationSnapshots,
@@ -131,52 +135,30 @@ export function AccountDetailContent({
   const positionMetricsById = new Map(
     positionMetrics.map((metrics) => [metrics.portfolioPositionId, metrics]),
   );
-  const activePanel =
-    initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions ? (
-      <TransactionsSection
-        accountId={accountId}
-        accountKind={accountKind}
-        accountOpenedAt={accountOpenedAt}
-        canUsePortfolioImports={canUsePortfolioImports}
-        hasAnyTransactions={hasAnyTransactions}
-        positions={activePositions}
-        readOnly={readOnly}
-        serverHistory={transactionHistory}
-        transactionKindOptions={transactionKindOptions}
-        transactions={transactionHistory?.transactions ?? []}
-      />
-    ) : initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations ? (
-      <ValuationHistorySection
-        accountId={accountId}
-        accountKind={accountKind}
-        accountOpenedAt={accountOpenedAt}
-        canUsePortfolioImports={canUsePortfolioImports}
-        coveragePositions={localPositions}
-        currency={currency}
-        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
-        positions={activePositions}
-        readOnly={readOnly}
-        serverHistory={valuationHistory}
-        valuationCoverageByDate={valuationCoverageByDate}
-        valuationPositionOptions={valuationPositionOptions}
-        valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
-      />
-    ) : (
-      <PositionsSection
-        accountId={accountId}
-        accountKind={accountKind}
-        accountOpenedAt={accountOpenedAt}
-        canUsePortfolioImports={canUsePortfolioImports}
-        currency={currency}
-        latestPositionValuations={latestPositionValuationsById}
-        positionMetrics={positionMetricsById}
-        positions={localPositions}
-        readOnly={readOnly}
-        onPositionCreated={addLocalPosition}
-        onPositionDeleted={removeLocalPosition}
-        onPositionUpdated={updateLocalPosition}
-      />
-    );
+  const activePanel = getAccountDetailActivePanel({
+    accountId,
+    accountKind,
+    accountOpenedAt,
+    activePositions,
+    addLocalPosition,
+    canUsePortfolioImports,
+    currentPlan,
+    currency,
+    hasAnyTransactions,
+    hasAnyValuationSnapshots,
+    initialTab,
+    latestPositionValuationsById,
+    localPositions,
+    positionMetricsById,
+    readOnly,
+    removeLocalPosition,
+    transactionHistory,
+    transactionKindOptions,
+    updateLocalPosition,
+    valuationCoverageByDate,
+    valuationHistory,
+    valuationPositionOptions,
+  });
 
   return (
     <div
@@ -190,6 +172,7 @@ export function AccountDetailContent({
           accountKind={accountKind}
           accountOpenedAt={accountOpenedAt}
           canUsePortfolioImports={canUsePortfolioImports}
+          currentPlan={currentPlan}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
           positions={activePositions}
           readOnly={readOnly}
@@ -211,5 +194,115 @@ function useHydrated() {
     () => () => {},
     () => true,
     () => false,
+  );
+}
+
+function getAccountDetailActivePanel({
+  accountId,
+  accountKind,
+  accountOpenedAt,
+  activePositions,
+  addLocalPosition,
+  canUsePortfolioImports,
+  currentPlan,
+  currency,
+  hasAnyTransactions,
+  hasAnyValuationSnapshots,
+  initialTab,
+  latestPositionValuationsById,
+  localPositions,
+  positionMetricsById,
+  readOnly,
+  removeLocalPosition,
+  transactionHistory,
+  transactionKindOptions,
+  updateLocalPosition,
+  valuationCoverageByDate,
+  valuationHistory,
+  valuationPositionOptions,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  accountOpenedAt: string;
+  activePositions: PortfolioPositionHoldingSummary[];
+  addLocalPosition: (position: PortfolioPositionSummary) => void;
+  canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
+  currency: string;
+  hasAnyTransactions: boolean;
+  hasAnyValuationSnapshots: boolean;
+  initialTab: AccountDetailTabValue;
+  latestPositionValuationsById: Map<
+    string,
+    PortfolioPositionLatestValuationSummary
+  >;
+  localPositions: PortfolioPositionHoldingSummary[];
+  positionMetricsById: Map<string, PortfolioPositionMetricsSummary>;
+  readOnly: boolean;
+  removeLocalPosition: (positionId: string) => void;
+  transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
+  transactionKindOptions: AccountHistoryFilterOption[];
+  updateLocalPosition: (position: PortfolioPositionSummary) => void;
+  valuationCoverageByDate:
+    | Record<string, PortfolioPositionHoldingSummary[]>
+    | undefined;
+  valuationHistory?: AccountDetailValuationHistoryPage | undefined;
+  valuationPositionOptions: AccountHistoryFilterOption[];
+}) {
+  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.transactions) {
+    return (
+      <TransactionsSection
+        accountId={accountId}
+        accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
+        canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
+        hasAnyTransactions={hasAnyTransactions}
+        positions={activePositions}
+        readOnly={readOnly}
+        serverHistory={transactionHistory}
+        transactionKindOptions={transactionKindOptions}
+        transactions={transactionHistory?.transactions ?? []}
+      />
+    );
+  }
+
+  if (initialTab === ACCOUNT_DETAIL_TAB_VALUES.valuations) {
+    return (
+      <ValuationHistorySection
+        accountId={accountId}
+        accountKind={accountKind}
+        accountOpenedAt={accountOpenedAt}
+        canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
+        coveragePositions={localPositions}
+        currency={currency}
+        hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        positions={activePositions}
+        readOnly={readOnly}
+        serverHistory={valuationHistory}
+        valuationCoverageByDate={valuationCoverageByDate}
+        valuationPositionOptions={valuationPositionOptions}
+        valuationSnapshots={valuationHistory?.valuationSnapshots ?? []}
+      />
+    );
+  }
+
+  return (
+    <PositionsSection
+      accountId={accountId}
+      accountKind={accountKind}
+      accountOpenedAt={accountOpenedAt}
+      canUsePortfolioImports={canUsePortfolioImports}
+      currentPlan={currentPlan}
+      currency={currency}
+      latestPositionValuations={latestPositionValuationsById}
+      positionMetrics={positionMetricsById}
+      positions={localPositions}
+      readOnly={readOnly}
+      onPositionCreated={addLocalPosition}
+      onPositionDeleted={removeLocalPosition}
+      onPositionUpdated={updateLocalPosition}
+    />
   );
 }

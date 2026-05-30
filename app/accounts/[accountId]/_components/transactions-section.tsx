@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react';
 
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -44,6 +45,7 @@ type TransactionsSectionProps = {
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
   readOnly?: boolean;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
@@ -112,6 +114,7 @@ function TransactionsSectionView({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
   readOnly = false,
   onTransactionCreated,
   onTransactionDeleted,
@@ -174,6 +177,7 @@ function TransactionsSectionView({
       accountKind={accountKind}
       accountOpenedAt={accountOpenedAt}
       canUsePortfolioImports={canUsePortfolioImports}
+      currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
     />
@@ -185,6 +189,7 @@ function TransactionsSectionView({
       accountOpenedAt={accountOpenedAt}
       align="center"
       canUsePortfolioImports={canUsePortfolioImports}
+      currentPlan={currentPlan}
       onTransactionCreated={onTransactionCreated}
       positions={positions}
     />
@@ -390,6 +395,7 @@ function TransactionCreationActions({
   accountOpenedAt,
   align = 'end',
   canUsePortfolioImports,
+  currentPlan,
   onTransactionCreated,
   positions,
 }: {
@@ -398,6 +404,7 @@ function TransactionCreationActions({
   accountOpenedAt?: string | undefined;
   align?: 'center' | 'end';
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
   onTransactionCreated?:
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
@@ -412,6 +419,7 @@ function TransactionCreationActions({
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.transactionsCsv}
         triggerLabel="Importer des opérations"
       />

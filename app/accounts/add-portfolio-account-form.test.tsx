@@ -120,7 +120,7 @@ describe('AddPortfolioAccountForm', () => {
     });
   });
 
-  it('links quota errors to billing settings', async () => {
+  it('opens upgrade choices for quota errors', async () => {
     const action = async (): Promise<PortfolioAccountFormState> => ({
       accountId: null,
       focusField: null,
@@ -136,8 +136,15 @@ describe('AddPortfolioAccountForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('link', { name: 'Voir les plans' }),
-      ).toHaveAttribute('href', '/settings/billing');
+        screen.getByRole('link', { name: /Choisir Essentiel/i }),
+      ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
     });
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
+      'href',
+      '/checkout/plan?plan=PRO',
+    );
+    expect(
+      screen.queryByText(BILLING_QUOTA_ERROR_MESSAGES.portfolioAccounts),
+    ).not.toBeInTheDocument();
   });
 });

@@ -7,9 +7,9 @@ import {
   useRef,
   useState,
 } from 'react';
-import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -21,8 +21,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
-import { APP_ROUTES } from '@/lib/constants/routes';
 import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_ACCOUNT_KIND_LABELS,
@@ -35,6 +35,7 @@ import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
 import { PortfolioDateField } from './[accountId]/_components/portfolio-date-field';
 import type { PortfolioAccountFormState } from './actions';
+import { BillingQuotaUpgradeDialogContent } from './billing-quota-upgrade-dialog-content';
 
 const INITIAL_PORTFOLIO_ACCOUNT_FORM_STATE: PortfolioAccountFormState = {
   accountId: null,
@@ -77,6 +78,7 @@ type PortfolioAccountFormProps = {
     state: PortfolioAccountFormState,
     formData: FormData,
   ) => Promise<PortfolioAccountFormState>;
+  currentPlan?: BillingPlan;
   initialValues?: Partial<PortfolioAccountFormValues>;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioAccountFormState) => void;
@@ -90,6 +92,7 @@ type PortfolioAccountFormProps = {
  */
 export function AddPortfolioAccountForm({
   action,
+  currentPlan = BILLING_PLANS.free,
   initialValues,
   onCancel,
   onSuccess,
@@ -107,6 +110,7 @@ export function AddPortfolioAccountForm({
     normalizedInitialValues.institution,
   );
   const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const resetFields = getPortfolioAccountResetFields(successMode, {
     setInstitution,
     setKind,
@@ -127,6 +131,13 @@ export function AddPortfolioAccountForm({
 
         nameInputRef.current?.focus();
         onSuccess?.(nextState);
+      }
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
       }
 
       return nextState;
@@ -187,12 +198,16 @@ export function AddPortfolioAccountForm({
       state={state}
       submitLabel={submitLabel}
       accountId={normalizedInitialValues.accountId}
+      currentPlan={currentPlan}
+      upgradeDialogOpen={upgradeDialogOpen}
+      setUpgradeDialogOpen={setUpgradeDialogOpen}
     />
   );
 }
 
 type PortfolioAccountFormViewProps = {
   accountId?: string | undefined;
+  currentPlan: BillingPlan;
   formAction: (formData: FormData) => void;
   institution: string;
   kind: string;
@@ -213,6 +228,8 @@ type PortfolioAccountFormViewProps = {
   setOpenedAt: React.Dispatch<React.SetStateAction<string>>;
   state: PortfolioAccountFormState;
   submitLabel: string;
+  upgradeDialogOpen: boolean;
+  setUpgradeDialogOpen: (open: boolean) => void;
 };
 
 function getPortfolioAccountResetFields(
@@ -268,6 +285,7 @@ function getPortfolioAccountNameDescribedBy(
 
 function PortfolioAccountFormView({
   accountId,
+  currentPlan,
   formAction,
   institution,
   kind,
@@ -288,53 +306,66 @@ function PortfolioAccountFormView({
   setOpenedAt,
   state,
   submitLabel,
+  upgradeDialogOpen,
+  setUpgradeDialogOpen,
 }: PortfolioAccountFormViewProps) {
   return (
-    <form action={formAction} className="space-y-4">
-      {accountId ? (
-        <input type="hidden" name="accountId" value={accountId} />
-      ) : null}
+    <>
+      <form action={formAction} className="space-y-4">
+        {accountId ? (
+          <input type="hidden" name="accountId" value={accountId} />
+        ) : null}
 
-      <PortfolioAccountFormErrorAlert alertId={nameAlertId} state={state} />
+        <PortfolioAccountFormErrorAlert alertId={nameAlertId} state={state} />
 
-      <PortfolioAccountNameField
-        describedBy={nameDescribedBy}
-        disabled={pending}
-        helpId={nameHelpId}
-        inputRef={nameInputRef}
-        invalid={Boolean(state.nameError)}
-        value={name}
-        onValueChange={setName}
-      />
+        <PortfolioAccountNameField
+          describedBy={nameDescribedBy}
+          disabled={pending}
+          helpId={nameHelpId}
+          inputRef={nameInputRef}
+          invalid={Boolean(state.nameError)}
+          value={name}
+          onValueChange={setName}
+        />
 
-      <PortfolioAccountKindField
-        disabled={pending}
-        kindLocked={kindLocked}
-        value={kind}
-        onValueChange={setKind}
-      />
+        <PortfolioAccountKindField
+          disabled={pending}
+          kindLocked={kindLocked}
+          value={kind}
+          onValueChange={setKind}
+        />
 
-      <PortfolioAccountOpeningDateField
-        buttonRef={openedAtButtonRef}
-        disabled={pending}
-        invalid={Boolean(state.openedAtError)}
-        value={openedAt}
-        onValueChange={setOpenedAt}
-      />
+        <PortfolioAccountOpeningDateField
+          buttonRef={openedAtButtonRef}
+          disabled={pending}
+          invalid={Boolean(state.openedAtError)}
+          value={openedAt}
+          onValueChange={setOpenedAt}
+        />
 
-      <PortfolioAccountInstitutionField
-        disabled={pending}
-        value={institution}
-        onValueChange={setInstitution}
-      />
+        <PortfolioAccountInstitutionField
+          disabled={pending}
+          value={institution}
+          onValueChange={setInstitution}
+        />
 
-      <PortfolioAccountFormActions
-        onCancel={onCancel}
-        pending={pending}
-        pendingLabel={pendingLabel}
-        submitLabel={submitLabel}
-      />
-    </form>
+        <PortfolioAccountFormActions
+          onCancel={onCancel}
+          pending={pending}
+          pendingLabel={pendingLabel}
+          submitLabel={submitLabel}
+        />
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="portfolioAccounts"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -349,22 +380,16 @@ function PortfolioAccountFormErrorAlert({
     return null;
   }
 
+  if (isBillingQuotaErrorMessage(state.message)) {
+    return null;
+  }
+
   return (
     <StatusAlert
       id={alertId}
       className="rounded-xl !px-4 !py-4"
       variant="error"
       description={state.message}
-      action={
-        isBillingQuotaErrorMessage(state.message) ? (
-          <Link
-            href={APP_ROUTES.settingsBilling}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-app-danger-text/30 bg-app-danger-surface px-3 text-sm font-medium text-app-danger-text transition-colors hover:bg-app-danger-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-app-danger-text/30"
-          >
-            Voir les plans
-          </Link>
-        ) : null
-      }
     />
   );
 }

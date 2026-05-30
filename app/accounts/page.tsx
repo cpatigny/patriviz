@@ -17,6 +17,8 @@ import {
 import { TabsLink, TabsNavigationList } from '@/components/ui/tabs';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { canCreatePortfolioAccount } from '@/lib/billing/billing-entitlements';
+import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import {
   PORTFOLIO_ACCOUNT_CATEGORY_DESCRIPTIONS,
   PORTFOLIO_ACCOUNT_CATEGORY_LABELS,
@@ -76,11 +78,18 @@ export default async function AccountsPage({
     redirect(APP_ROUTES.home);
   }
 
-  const accountsListData = await loadAccountsListServerData({
-    page,
-    profileId: currentProfile.profile.id,
-    status,
-  });
+  const [accountsListData, billingUsage] = await Promise.all([
+    loadAccountsListServerData({
+      page,
+      profileId: currentProfile.profile.id,
+      status,
+    }),
+    getProfileBillingUsage(currentProfile.profile.id),
+  ]);
+  const portfolioAccountLimitReached = !canCreatePortfolioAccount(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioAccountCount,
+  );
 
   return (
     <AppShell user={user}>
@@ -102,7 +111,10 @@ export default async function AccountsPage({
           </div>
 
           <div className="flex items-center">
-            <AddPortfolioAccountDialog />
+            <AddPortfolioAccountDialog
+              currentPlan={billingUsage.entitlements.accessPlan}
+              portfolioAccountLimitReached={portfolioAccountLimitReached}
+            />
           </div>
         </header>
 
@@ -188,7 +200,12 @@ export default async function AccountsPage({
                 </CardDescription>
                 {!accountsListData.showsArchivedAccounts ? (
                   <div className="mt-6 flex justify-center">
-                    <AddPortfolioAccountDialog />
+                    <AddPortfolioAccountDialog
+                      currentPlan={billingUsage.entitlements.accessPlan}
+                      portfolioAccountLimitReached={
+                        portfolioAccountLimitReached
+                      }
+                    />
                   </div>
                 ) : null}
               </div>

@@ -4,6 +4,7 @@ import type React from 'react';
 
 const getAuthenticatedAppUserMock = jest.fn<() => Promise<unknown>>();
 const getCurrentProfileMock = jest.fn<() => Promise<unknown>>();
+const getProfileBillingUsageMock = jest.fn<() => Promise<unknown>>();
 const listPrismaActivePortfolioAccountsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<unknown[]>>();
 const listPrismaArchivedPortfolioAccountsByProfileIdMock =
@@ -76,6 +77,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
   getCurrentProfile: getCurrentProfileMock,
 }));
 
+jest.mock('@/lib/billing/billing-usage', () => ({
+  getProfileBillingUsage: getProfileBillingUsageMock,
+}));
+
 jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
   countPrismaPortfolioAccountsDeletionBlockingData:
     countPrismaPortfolioAccountsDeletionBlockingDataMock,
@@ -117,7 +122,15 @@ jest.mock('@/lib/portfolio/portfolio-valuations', () => ({
 }));
 
 jest.mock('./add-portfolio-account-dialog', () => ({
-  AddPortfolioAccountDialog: () => null,
+  AddPortfolioAccountDialog: ({
+    portfolioAccountLimitReached,
+  }: {
+    portfolioAccountLimitReached?: boolean;
+  }) => (
+    <span>
+      {portfolioAccountLimitReached ? 'Upgrade compte requis' : 'Ajout compte'}
+    </span>
+  ),
 }));
 
 jest.mock('./delete-portfolio-account-button', () => ({
@@ -144,6 +157,14 @@ describe('AccountsPage', () => {
     });
     getCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
+    });
+    getProfileBillingUsageMock.mockResolvedValue({
+      entitlements: {
+        portfolioAccountLimit: 1,
+      },
+      usage: {
+        portfolioAccountCount: 0,
+      },
     });
     listPrismaActivePortfolioAccountsByProfileIdMock.mockResolvedValue([]);
     listPrismaArchivedPortfolioAccountsByProfileIdMock.mockResolvedValue([]);
@@ -210,6 +231,27 @@ describe('AccountsPage', () => {
     expect(
       countPrismaPortfolioAccountsDeletionBlockingDataMock,
     ).not.toHaveBeenCalled();
+  });
+
+  it('passes the quota reached state to account creation dialogs', async () => {
+    getProfileBillingUsageMock.mockResolvedValue({
+      entitlements: {
+        portfolioAccountLimit: 1,
+      },
+      usage: {
+        portfolioAccountCount: 1,
+      },
+    });
+
+    const { default: AccountsPage } = await import('./page');
+
+    render(
+      await AccountsPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(screen.getAllByText('Upgrade compte requis')).toHaveLength(2);
   });
 
   it('groups active accounts by portfolio category', async () => {

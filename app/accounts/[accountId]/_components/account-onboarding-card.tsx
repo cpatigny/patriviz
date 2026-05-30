@@ -8,6 +8,7 @@ import { BarChart3, LineChart } from 'lucide-react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
@@ -27,6 +28,7 @@ type AccountOnboardingCardProps = {
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
   hasAnyValuationSnapshots: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -49,6 +51,7 @@ export function AccountOnboardingCard({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
   hasAnyValuationSnapshots,
   onPositionCreated,
   onValuationsCreated,
@@ -95,6 +98,7 @@ export function AccountOnboardingCard({
                 accountId={accountId}
                 accountKind={accountKind}
                 accountOpenedAt={accountOpenedAt}
+                currentPlan={currentPlan}
                 onValuationsCreated={onValuationsCreated}
                 positions={positions}
                 title={nextStep.actionTitle}
@@ -103,6 +107,7 @@ export function AccountOnboardingCard({
               <PortfolioImportDialog
                 accountId={accountId}
                 canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
                 kind={PORTFOLIO_IMPORT_KINDS.valuationsCsv}
                 triggerLabel="Importer des valorisations"
               />
@@ -117,6 +122,7 @@ export function AccountOnboardingCard({
               <PortfolioImportDialog
                 accountId={accountId}
                 canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
                 kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
                 triggerLabel="Importer des positions"
               />

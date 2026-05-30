@@ -103,6 +103,51 @@ export async function seedGlobalLegalAcceptance(input: {
 }
 
 /**
+ * Inserts the current checkout legal acceptance for paid-plan fixtures that
+ * should bypass the subscription terms gate.
+ *
+ * @param input Persisted user and profile identifiers.
+ */
+export async function seedCheckoutLegalAcceptance(input: {
+  profileId: string;
+  userId: string;
+}) {
+  const subjectHash = getTestLegalAcceptanceSubjectHash(input.userId);
+
+  await pool.query(
+    `INSERT INTO "LegalAcceptance" (
+       "id",
+       "profileId",
+       "userId",
+       "subjectHash",
+       "source",
+       "acceptedAt",
+       "termsVersion",
+       "subscriptionTermsVersion",
+       "privacyVersion",
+       "termsHash",
+       "subscriptionTermsHash",
+       "privacyHash",
+       "createdAt"
+     )
+     VALUES ($1, $2, $3, $4, 'CHECKOUT', NOW(), $5, $6, $7, $8, $9, $10, NOW())
+     ON CONFLICT DO NOTHING`,
+    [
+      randomUUID(),
+      input.profileId,
+      input.userId,
+      subjectHash,
+      currentLegalDocuments.terms.version,
+      currentLegalDocuments.subscriptionTerms.version,
+      currentLegalDocuments.privacy.version,
+      currentLegalDocuments.terms.hash,
+      currentLegalDocuments.subscriptionTerms.hash,
+      currentLegalDocuments.privacy.hash,
+    ],
+  );
+}
+
+/**
  * Inserts a User row with the requested role for auth integration tests.
  */
 export async function seedUser(input: {

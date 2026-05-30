@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
@@ -172,6 +173,8 @@ export function usePortfolioImportWizard({
     stagePending: importActions.stagePending,
     templateDownloadHref,
     updateSelectedKind,
+    upgradeDialogOpen: importActions.upgradeDialogOpen,
+    setUpgradeDialogOpen: importActions.setUpgradeDialogOpen,
   };
 }
 
@@ -265,6 +268,7 @@ function usePortfolioImportServerActions({
   const [dismissedBatchId, setDismissedBatchId] = useState<string | null>(null);
   const [lastActionSource, setLastActionSource] =
     useState<PortfolioImportActionSource>('stage');
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
 
   const stageAndMarkAction = useCallback(
     async (
@@ -274,7 +278,19 @@ function usePortfolioImportServerActions({
       setLastActionSource('stage');
       setDismissedBatchId(null);
 
-      return stagePortfolioImportCsvAction(previousState, formData);
+      const nextState = await stagePortfolioImportCsvAction(
+        previousState,
+        formData,
+      );
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
     },
     [],
   );
@@ -291,7 +307,19 @@ function usePortfolioImportServerActions({
       setLastActionSource('apply');
       setDismissedBatchId(null);
 
-      return applyPortfolioImportBatchAction(previousState, formData);
+      const nextState = await applyPortfolioImportBatchAction(
+        previousState,
+        formData,
+      );
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
     },
     [],
   );
@@ -336,9 +364,11 @@ function usePortfolioImportServerActions({
     rejectState,
     setDismissedBatchId,
     setLastActionSource,
+    setUpgradeDialogOpen,
     stageAction,
     stagePending,
     stageState,
+    upgradeDialogOpen,
   };
 }
 

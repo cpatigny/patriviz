@@ -12,10 +12,12 @@ import {
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { getAccountRoute } from '@/lib/constants/routes';
 
 import { createPortfolioAccountAction } from './actions';
+import { BillingQuotaUpgradeDialogContent } from './billing-quota-upgrade-dialog-content';
 
 const AddPortfolioAccountForm = dynamic(
   () =>
@@ -31,8 +33,12 @@ const AddPortfolioAccountForm = dynamic(
  * Client-side dialog trigger and container for the portfolio account form.
  */
 export function AddPortfolioAccountDialog({
+  currentPlan = BILLING_PLANS.free,
+  portfolioAccountLimitReached = false,
   redirectToCreatedAccount = true,
 }: {
+  currentPlan?: BillingPlan;
+  portfolioAccountLimitReached?: boolean;
   redirectToCreatedAccount?: boolean;
 }) {
   const router = useRouter();
@@ -57,38 +63,78 @@ export function AddPortfolioAccountDialog({
       </PrimaryDialogTrigger>
 
       <DialogContent>
-        <DialogFormHeader
-          label="Ajout"
-          title="Ajouter un compte"
-          description="Créez un premier conteneur patrimonial pour organiser votre PEA, assurance-vie, CTO ou exposition crypto."
-        />
-
-        {hasOpened ? (
-          <div className="mt-6">
-            <AddPortfolioAccountForm
-              key={formKey}
-              action={createPortfolioAccountAction}
-              initialValues={{
-                institution: '',
-                kind: PORTFOLIO_ACCOUNT_KINDS.pea,
-                name: '',
-              }}
-              onCancel={() => setOpen(false)}
-              successMode="close"
-              onSuccess={(state) => {
-                if (redirectToCreatedAccount && state.accountId) {
-                  router.push(getAccountRoute(state.accountId));
-                  return;
-                }
-
-                setOpen(false);
-                router.refresh();
-              }}
-            />
-          </div>
-        ) : null}
+        {portfolioAccountLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="portfolioAccounts"
+          />
+        ) : (
+          <PortfolioAccountCreateDialogContent
+            currentPlan={currentPlan}
+            formKey={formKey}
+            hasOpened={hasOpened}
+            redirectToCreatedAccount={redirectToCreatedAccount}
+            routerPush={router.push}
+            routerRefresh={router.refresh}
+            setOpen={setOpen}
+          />
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PortfolioAccountCreateDialogContent({
+  currentPlan,
+  formKey,
+  hasOpened,
+  redirectToCreatedAccount,
+  routerPush,
+  routerRefresh,
+  setOpen,
+}: {
+  currentPlan: BillingPlan;
+  formKey: number;
+  hasOpened: boolean;
+  redirectToCreatedAccount: boolean;
+  routerPush: (href: string) => void;
+  routerRefresh: () => void;
+  setOpen: (open: boolean) => void;
+}) {
+  return (
+    <>
+      <DialogFormHeader
+        label="Ajout"
+        title="Ajouter un compte"
+        description="Créez un premier conteneur patrimonial pour organiser votre PEA, assurance-vie, CTO ou exposition crypto."
+      />
+
+      {hasOpened ? (
+        <div className="mt-6">
+          <AddPortfolioAccountForm
+            key={formKey}
+            action={createPortfolioAccountAction}
+            currentPlan={currentPlan}
+            initialValues={{
+              institution: '',
+              kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+              name: '',
+            }}
+            onCancel={() => setOpen(false)}
+            successMode="close"
+            onSuccess={(state) => {
+              if (redirectToCreatedAccount && state.accountId) {
+                routerPush(getAccountRoute(state.accountId));
+                return;
+              }
+
+              setOpen(false);
+              routerRefresh();
+            }}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 

@@ -235,7 +235,7 @@ describe('AddPortfolioValuationForm', () => {
       screen.getByText('Liquidités déjà suivies par le solde espèces'),
     ).toBeVisible();
   });
-  it('links quota errors to billing settings', async () => {
+  it('opens upgrade choices for quota errors', async () => {
     const action = async (): Promise<PortfolioValuationFormState> => ({
       focusField: null,
       message: BILLING_QUOTA_ERROR_MESSAGES.valuations,
@@ -258,8 +258,15 @@ describe('AddPortfolioValuationForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('link', { name: 'Voir les plans' }),
-      ).toHaveAttribute('href', '/settings/billing');
+        screen.getByRole('link', { name: /Choisir Essentiel/i }),
+      ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
     });
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
+      'href',
+      '/checkout/plan?plan=PRO',
+    );
+    expect(
+      screen.queryByText(BILLING_QUOTA_ERROR_MESSAGES.valuations),
+    ).not.toBeInTheDocument();
   });
 });

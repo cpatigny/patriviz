@@ -76,4 +76,25 @@ describe('AddPortfolioAccountDialog', () => {
     });
     expect(refreshMock).not.toHaveBeenCalled();
   });
+
+  it('opens upgrade choices instead of the account form when the quota is reached', async () => {
+    const { AddPortfolioAccountDialog } =
+      await import('./add-portfolio-account-dialog');
+
+    render(<AddPortfolioAccountDialog portfolioAccountLimitReached />);
+
+    fireEvent.click(screen.getByRole('button', { name: /ajouter un compte/i }));
+
+    expect(await screen.findByText('Limite du plan')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
+      'href',
+      '/checkout/plan?plan=PRO',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Confirmer le compte' }),
+    ).not.toBeInTheDocument();
+  });
 });

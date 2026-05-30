@@ -24,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
@@ -107,6 +108,7 @@ type PositionsSectionProps = {
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
   currency: string;
   latestPositionValuations: ReadonlyMap<
     string,
@@ -135,6 +137,7 @@ export function PositionsSection({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
   currency,
   latestPositionValuations,
   onPositionCreated,
@@ -195,6 +198,7 @@ export function PositionsSection({
                 }
                 latestPositionValuations={latestPositionValuations}
                 canUsePortfolioImports={canUsePortfolioImports}
+                currentPlan={currentPlan}
                 positionMetrics={positionMetrics}
                 positions={activePositions}
                 readOnly={readOnly}
@@ -220,6 +224,7 @@ export function PositionsSection({
             emptyTitle={copy.emptyArchivedTitle}
             latestPositionValuations={latestPositionValuations}
             canUsePortfolioImports={canUsePortfolioImports}
+            currentPlan={currentPlan}
             positionMetrics={positionMetrics}
             positions={archivedPositions}
             readOnly={readOnly}
@@ -245,6 +250,7 @@ function PositionList({
   emptyTitle,
   latestPositionValuations,
   canUsePortfolioImports,
+  currentPlan,
   onPositionCreated,
   onPositionDeleted,
   onPositionUpdated,
@@ -269,6 +275,7 @@ function PositionList({
     PortfolioPositionLatestValuationSummary
   >;
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -298,6 +305,7 @@ function PositionList({
               accountId={accountId}
               accountKind={accountKind}
               canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
               onPositionCreated={onPositionCreated}
             />
           )
@@ -321,6 +329,7 @@ function PositionList({
               accountId={accountId}
               accountKind={accountKind}
               canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
               onPositionCreated={onPositionCreated}
             />
           ) : null}
@@ -368,11 +377,13 @@ function PositionImportAndCreateActions({
   accountId,
   accountKind,
   canUsePortfolioImports,
+  currentPlan,
   onPositionCreated,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
@@ -382,6 +393,7 @@ function PositionImportAndCreateActions({
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
         triggerLabel="Importer des positions"
       />

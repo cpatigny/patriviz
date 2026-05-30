@@ -11,12 +11,14 @@ import {
   type AccountDetailServerDataPromises,
 } from '../_services/account-detail-server-data';
 import { PortfolioImportDialog } from './portfolio-import-dialog';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 
 type AccountHeaderActionsSectionProps = {
   account: PortfolioAccountDetail;
   accountDeletionBlockingDataCountPromise: Promise<number>;
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
 };
 
 /**
@@ -28,6 +30,7 @@ export async function AccountHeaderActionsSection({
   accountDeletionBlockingDataCountPromise,
   accountDetailDataPromises,
   canUsePortfolioImports,
+  currentPlan,
 }: AccountHeaderActionsSectionProps) {
   const [accountDetailData, accountDeletionBlockingDataCount] =
     await Promise.all([
@@ -67,6 +70,7 @@ export async function AccountHeaderActionsSection({
       <PortfolioImportDialog
         accountId={account.id}
         canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
         triggerPresentation="compactSurface"
       />
       <EditPortfolioAccountDialog

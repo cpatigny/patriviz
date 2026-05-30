@@ -1,4 +1,5 @@
 import { calculatePortfolioPositionHoldings } from '@/lib/portfolio/portfolio-transactions';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 
 import type { AccountDetailServerDataPromises } from '../_services/account-detail-server-data';
@@ -8,6 +9,7 @@ type AccountOnboardingSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
 };
 
 /**
@@ -21,6 +23,7 @@ export async function AccountOnboardingSection({
   account,
   accountDetailDataPromises,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
 }: AccountOnboardingSectionProps) {
   const [positionShells, transactions, valuationSnapshots, valuationPresence] =
     await Promise.all([
@@ -41,6 +44,7 @@ export async function AccountOnboardingSection({
       accountId={account.id}
       accountKind={account.kind}
       canUsePortfolioImports={canUsePortfolioImports}
+      currentPlan={currentPlan}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
       positions={positions}
       readOnly={account.isArchived}

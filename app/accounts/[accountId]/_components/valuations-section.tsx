@@ -4,6 +4,7 @@
 
 import { type ReactNode, useMemo } from 'react';
 
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { isSingleBalancePortfolioAccountKind } from '@/lib/portfolio/portfolio-account-behavior';
 import type {
   PortfolioAccountKind,
@@ -50,6 +51,7 @@ type ValuationHistorySectionProps = {
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports?: boolean;
+  currentPlan?: BillingPlan;
   currency: string;
   readOnly?: boolean;
   onValuationDeleted?: ((snapshotId: string) => void) | undefined;
@@ -134,6 +136,7 @@ function ValuationHistorySectionView({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports = true,
+  currentPlan = BILLING_PLANS.free,
   currency,
   readOnly = false,
   onValuationDeleted,
@@ -226,6 +229,7 @@ function ValuationHistorySectionView({
     accountKind,
     accountOpenedAt,
     canUsePortfolioImports,
+    currentPlan,
     canCreateValuations,
     onPositionCreated,
     onValuationsCreated,
@@ -456,6 +460,7 @@ function getValuationCreationAction({
   accountKind,
   accountOpenedAt,
   canUsePortfolioImports,
+  currentPlan,
   canCreateValuations,
   onPositionCreated,
   onValuationsCreated,
@@ -467,6 +472,7 @@ function getValuationCreationAction({
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
   canCreateValuations: boolean;
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
@@ -497,12 +503,14 @@ function getValuationCreationAction({
       <PortfolioImportDialog
         accountId={accountId}
         canUsePortfolioImports={canUsePortfolioImports}
+        currentPlan={currentPlan}
         triggerLabel="Importer des valorisations"
       />
       <AddPortfolioValuationDialog
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        currentPlan={currentPlan}
         onValuationsCreated={onValuationsCreated}
         positions={positions}
       />

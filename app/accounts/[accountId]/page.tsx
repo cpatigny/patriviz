@@ -98,6 +98,7 @@ export default async function AccountDetailPage({
     profile: currentProfile.profile,
   });
   const billingUsage = await getProfileBillingUsage(currentProfile.profile.id);
+  const currentPlan = billingUsage.entitlements.accessPlan;
   const canUsePortfolioImports =
     billingUsage.entitlements.portfolioImportsIncluded;
   const accountDeletionBlockingDataCountPromise = account.isArchived
@@ -149,6 +150,7 @@ export default async function AccountDetailPage({
               }
               accountDetailDataPromises={accountDetailDataPromises}
               canUsePortfolioImports={canUsePortfolioImports}
+              currentPlan={currentPlan}
             />
           </Suspense>
         </header>
@@ -167,6 +169,7 @@ export default async function AccountDetailPage({
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
             canUsePortfolioImports={canUsePortfolioImports}
+            currentPlan={currentPlan}
           />
         </Suspense>
 
@@ -183,6 +186,7 @@ export default async function AccountDetailPage({
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
             canUsePortfolioImports={canUsePortfolioImports}
+            currentPlan={currentPlan}
             initialTab={initialTab}
             profile={currentProfile.profile}
           />

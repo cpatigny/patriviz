@@ -1,5 +1,6 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
 import type { ProfileSummary } from '@/lib/auth/profile';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import { format } from 'date-fns';
 
 import {
@@ -13,6 +14,7 @@ type AccountDetailContentSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports: boolean;
+  currentPlan: BillingPlan;
   initialTab: AccountDetailTabValue;
   profile: ProfileSummary;
 };
@@ -25,6 +27,7 @@ export async function AccountDetailContentSection({
   account,
   accountDetailDataPromises,
   canUsePortfolioImports,
+  currentPlan,
   initialTab,
   profile,
 }: AccountDetailContentSectionProps) {
@@ -41,6 +44,7 @@ export async function AccountDetailContentSection({
       accountKind={account.kind}
       accountOpenedAt={format(account.openedAt, 'yyyy-MM-dd')}
       canUsePortfolioImports={canUsePortfolioImports}
+      currentPlan={currentPlan}
       currency={account.currency}
       hasAnyTransactions={accountDetailData.hasAnyTransactions}
       hasAnyValuationSnapshots={accountDetailData.hasAnyValuationSnapshots}
