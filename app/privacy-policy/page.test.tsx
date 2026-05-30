@@ -44,10 +44,16 @@ describe('PrivacyPolicyPage', () => {
     expect(
       screen.getByText(/preuve minimale pseudonymisée peut être conservée/u),
     ).toBeVisible();
+    expect(screen.getByText('Stripe')).toBeVisible();
+    expect(
+      screen.getByText(/Données de paiement et d’abonnement Stripe/u),
+    ).toBeVisible();
+    expect(screen.getByText('UptimeRobot')).toBeVisible();
     expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
     expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
     expect(archive).toContain(
       'Les preuves d’acceptation des Conditions générales d’utilisation et de la Politique de confidentialité sont conservées pendant la durée d’utilisation du service.',
     );
+    expect(archive).not.toContain('à configurer en production');
   });
 });
