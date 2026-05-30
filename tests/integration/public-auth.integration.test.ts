@@ -22,7 +22,6 @@ import {
   getUserProfileLinkByEmail,
   getUserRoleByEmail,
   resetTestAuthState,
-  seedAuthenticatedSession,
   seedUser,
 } from '../support/test-auth-db';
 
@@ -48,7 +47,7 @@ describe('public auth integration', () => {
   it('allows the bootstrap admin email and promotes its User role to OWNER when no owner exists', async () => {
     expect(getPublicSignInResult(adminEmail)).toBe(true);
 
-    await seedAuthenticatedSession({
+    await seedUser({
       email: adminEmail,
       name: 'Owner',
     });
