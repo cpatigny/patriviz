@@ -12,10 +12,12 @@ const statusAlertVariants = cva('', {
       error:
         'border-red-700/60 bg-app-danger-icon-surface text-red-400 [&_[data-slot=alert-description]]:text-red-400 [&_[data-slot=alert-title]]:text-red-300 [&_svg]:text-red-500',
       info: 'border-border bg-muted text-white [&_[data-slot=alert-description]]:text-muted-foreground [&_[data-slot=alert-title]]:text-white [&_svg]:text-app-accent-soft',
+      notice:
+        'border-blue-600/35 bg-blue-600/[0.12] text-blue-950 [&_[data-slot=alert-description]]:text-blue-900 [&_[data-slot=alert-title]]:text-blue-950 [&_svg]:text-blue-700 dark:border-blue-400/35 dark:bg-blue-500/[0.13] dark:text-blue-50 dark:[&_[data-slot=alert-description]]:text-blue-100/85 dark:[&_[data-slot=alert-title]]:text-blue-50 dark:[&_svg]:text-blue-200',
       warning:
         'border-app-warning-border bg-app-warning-surface text-app-warning-text [&_[data-slot=alert-description]]:text-app-warning-text-muted [&_[data-slot=alert-title]]:text-app-warning-text [&_svg]:text-app-warning-text',
       success:
-        'border-emerald-500/20 bg-emerald-500/12 text-emerald-50 [&_[data-slot=alert-description]]:text-emerald-100/90 [&_[data-slot=alert-title]]:text-emerald-50 [&_svg]:text-emerald-300',
+        'border-emerald-600/25 bg-emerald-600/10 text-emerald-950 [&_[data-slot=alert-description]]:text-emerald-900 [&_[data-slot=alert-title]]:text-emerald-950 [&_svg]:text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-50 dark:[&_[data-slot=alert-description]]:text-emerald-100/85 dark:[&_[data-slot=alert-title]]:text-emerald-50 dark:[&_svg]:text-emerald-300',
     },
   },
   defaultVariants: {
@@ -26,6 +28,7 @@ const statusAlertVariants = cva('', {
 const statusAlertIcons = {
   error: CircleAlert,
   info: Info,
+  notice: Info,
   success: CircleCheckBig,
   warning: TriangleAlert,
 } as const;

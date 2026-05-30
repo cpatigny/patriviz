@@ -205,6 +205,25 @@ describe('billing settings page', () => {
     ).toBeTruthy();
     expect(screen.queryByText('Abonnement activé')).toBeNull();
   });
+
+  it('shows a cancelled payment notice after returning from Stripe cancellation', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(
+      await BillingSettingsPage({
+        searchParams: Promise.resolve({ checkout: 'cancelled' }),
+      }),
+    );
+
+    expect(screen.getByText('Paiement annulé')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Aucun abonnement n’a été activé. Vous pouvez réessayer quand vous voulez.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Abonnement activé')).toBeNull();
+  });
 });
 
 function createBillingUsage(

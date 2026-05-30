@@ -4,7 +4,6 @@ import { ArrowLeft, AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Card,
   CardDescription,
@@ -12,6 +11,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
@@ -88,9 +88,19 @@ export default async function BillingSettingsPage({
           </div>
         </header>
 
-        {isCheckoutSuccess(params.checkout) ? (
-          <BillingCheckoutSuccessBanner
+        {getCheckoutReturnState(params.checkout) === 'success' ? (
+          <BillingCheckoutReturnBanner
             accessPlan={entitlements.accessPlan}
+            checkoutState="success"
+            hasPaidAccess={entitlements.hasPaidAccess}
+            portfolioAccountLimit={entitlements.portfolioAccountLimit}
+            valuationLimit={entitlements.valuationLimit}
+          />
+        ) : null}
+        {getCheckoutReturnState(params.checkout) === 'cancelled' ? (
+          <BillingCheckoutReturnBanner
+            accessPlan={entitlements.accessPlan}
+            checkoutState="cancelled"
             hasPaidAccess={entitlements.hasPaidAccess}
             portfolioAccountLimit={entitlements.portfolioAccountLimit}
             valuationLimit={entitlements.valuationLimit}
@@ -174,46 +184,56 @@ export default async function BillingSettingsPage({
   );
 }
 
-function BillingCheckoutSuccessBanner({
+function BillingCheckoutReturnBanner({
   accessPlan,
+  checkoutState,
   hasPaidAccess,
   portfolioAccountLimit,
   valuationLimit,
 }: {
   accessPlan: BillingPlan;
+  checkoutState: 'cancelled' | 'success';
   hasPaidAccess: boolean;
   portfolioAccountLimit: number | null;
   valuationLimit: number | null;
 }) {
+  if (checkoutState === 'cancelled') {
+    return (
+      <StatusAlert
+        description="Aucun abonnement n’a été activé. Vous pouvez réessayer quand vous voulez."
+        title="Paiement annulé"
+        variant="notice"
+      />
+    );
+  }
+
   if (!hasPaidAccess) {
     return (
-      <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-100">
-        <Clock3 aria-hidden="true" className="h-4 w-4" />
-        <AlertTitle>Paiement confirmé</AlertTitle>
-        <AlertDescription className="text-amber-900 dark:text-amber-100/80">
-          Votre abonnement est en cours d’activation. Le plan actif apparaîtra
-          ici dès réception de la confirmation Stripe.
-        </AlertDescription>
-      </Alert>
+      <StatusAlert
+        description="Votre abonnement est en cours d’activation. Le plan actif apparaîtra ici dès réception de la confirmation Stripe."
+        title="Paiement confirmé"
+        variant="warning"
+      />
     );
   }
 
   return (
-    <Alert className="border-app-divider-accent-soft bg-app-accent-muted text-foreground">
-      <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-accent" />
-      <AlertTitle>Abonnement activé</AlertTitle>
-      <AlertDescription>
-        Vous êtes maintenant sur le plan {BILLING_PLAN_LABELS[accessPlan]} :{' '}
-        {getBillingLimitSummary({ portfolioAccountLimit, valuationLimit })}.
-      </AlertDescription>
-    </Alert>
+    <StatusAlert
+      description={`Vous êtes maintenant sur le plan ${BILLING_PLAN_LABELS[accessPlan]} : ${getBillingLimitSummary({ portfolioAccountLimit, valuationLimit })}.`}
+      title="Abonnement activé"
+      variant="success"
+    />
   );
 }
 
-function isCheckoutSuccess(checkout: string | string[] | undefined) {
-  return Array.isArray(checkout)
-    ? checkout.includes('success')
-    : checkout === 'success';
+function getCheckoutReturnState(checkout: string | string[] | undefined) {
+  const values = Array.isArray(checkout) ? checkout : [checkout];
+
+  if (values.includes('success')) {
+    return 'success';
+  }
+
+  return values.includes('cancelled') ? 'cancelled' : null;
 }
 
 function formatBillingLimit(

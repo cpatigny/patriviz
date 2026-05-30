@@ -118,6 +118,7 @@ describe('billing checkout route', () => {
     expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
         billing_address_collection: 'required',
+        cancel_url: 'https://patriviz.test/settings/billing?checkout=cancelled',
         client_reference_id: 'profile-1',
         customer: 'cus_123',
         line_items: [{ price: 'price_pro', quantity: 1 }],

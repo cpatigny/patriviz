@@ -37,4 +37,22 @@ describe('StatusAlert', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it('renders a notice alert for neutral blue feedback', () => {
+    render(
+      <StatusAlert
+        variant="notice"
+        title="Paiement annulé"
+        description="Aucun abonnement n’a été activé."
+      />,
+    );
+
+    const alert = screen.getByRole('alert');
+
+    expect(alert).toHaveClass('border-blue-600/35');
+    expect(screen.getByText('Paiement annulé')).toBeInTheDocument();
+    expect(
+      screen.getByText('Aucun abonnement n’a été activé.'),
+    ).toBeInTheDocument();
+  });
 });

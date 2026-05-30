@@ -112,7 +112,10 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     const session = await stripe.checkout.sessions.create({
       billing_address_collection: 'required',
-      cancel_url: new URL(APP_ROUTES.settingsBilling, request.url).toString(),
+      cancel_url: new URL(
+        `${APP_ROUTES.settingsBilling}?checkout=cancelled`,
+        request.url,
+      ).toString(),
       client_reference_id: currentProfile.profile.id,
       customer: customerId,
       line_items: [
