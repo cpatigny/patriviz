@@ -5,9 +5,9 @@ import { LegalMarkdown } from '@/components/legal/legal-markdown';
 import { readCurrentArchivedLegalDocument } from '@/lib/legal/legal-documents';
 
 export const metadata: Metadata = {
-  title: 'Conditions d’utilisation',
+  title: 'Conditions générales d’utilisation',
   description:
-    'Conditions d’utilisation de Patriviz, outil de suivi et de visualisation patrimoniale.',
+    'Conditions générales d’utilisation de Patriviz, outil de suivi et de visualisation patrimoniale.',
   robots: {
     index: false,
     follow: true,

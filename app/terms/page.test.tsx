@@ -20,24 +20,31 @@ describe('TermsPage', () => {
     render(await TermsPage());
 
     expect(
-      screen.getByRole('heading', { name: 'Conditions d’utilisation' }),
+      screen.getByRole('heading', {
+        name: 'Conditions générales d’utilisation',
+      }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: /Patriviz/u })).toHaveAttribute(
       'href',
       '/',
     );
-    expect(screen.getByText('Limites du service')).toBeVisible();
+    expect(screen.getByText('Absence de conseil personnalisé')).toBeVisible();
+    expect(screen.getByText('Description du service')).toBeVisible();
     expect(
-      screen.getByText(/outil de suivi et de visualisation/u),
+      screen.getByText(/ne constituent pas une recommandation personnalisée/u),
     ).toBeVisible();
     expect(
-      screen.getByText(/ne constituent pas un conseil financier/u),
+      screen.getByText(/L’utilisateur reste seul responsable/u),
     ).toBeVisible();
     expect(
-      screen.getByText(/consulter un professionnel qualifié/u),
+      screen.getByText('Données saisies ou importées par l’utilisateur'),
+    ).toBeVisible();
+    expect(screen.getByText('Usage autorisé')).toBeVisible();
+    expect(
+      screen.getByText('Modification des Conditions générales d’utilisation'),
     ).toBeVisible();
     expect(archive).toContain(
-      'Vous restez responsable de vos décisions et pouvez consulter un professionnel qualifié avant toute décision engageante.',
+      'Les présentes Conditions générales d’utilisation définissent les règles applicables à l’accès et à l’utilisation de Patriviz.',
     );
   });
 });

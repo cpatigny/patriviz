@@ -8,7 +8,7 @@ Ce dossier contient les versions figées des documents légaux affichés par Pat
 - Ne jamais modifier une archive existante, même pour corriger une faute.
 - Toute correction ou évolution crée une nouvelle version datée.
 - `legal/current-documents.json` est la source de vérité des versions publiées. Le fichier Markdown le plus récent dans une archive n’est jamais sélectionné automatiquement.
-- Les pages publiques `/terms`, `/confidentialite` et `/subscription-terms` rendent les versions courantes depuis ces archives.
+- Les pages publiques `/terms`, `/privacy-policy` et `/subscription-terms` rendent les versions courantes depuis ces archives.
 - Les hashes enregistrés dans `LegalAcceptance` sont calculés sur les bytes UTF-8 exacts du fichier archivé, sans `trim`, sans normalisation et sans conversion implicite de fins de ligne.
 - Les archives Markdown sont forcées en LF par `.gitattributes`.
 
