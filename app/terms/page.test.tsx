@@ -46,5 +46,7 @@ describe('TermsPage', () => {
     expect(archive).toContain(
       'Les présentes Conditions générales d’utilisation définissent les règles applicables à l’accès et à l’utilisation de Patriviz.',
     );
+    expect(archive).not.toContain('draft V1');
+    expect(archive).not.toContain('mise en production publique');
   });
 });
