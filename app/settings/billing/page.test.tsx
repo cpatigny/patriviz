@@ -159,6 +159,52 @@ describe('billing settings page', () => {
       screen.getByText('Plans disponibles PRO customer paid'),
     ).toBeTruthy();
   });
+
+  it('confirms checkout success with the active paid plan and real quotas', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: null,
+          plan: 'ESSENTIAL',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(
+      await BillingSettingsPage({
+        searchParams: Promise.resolve({ checkout: 'success' }),
+      }),
+    );
+
+    expect(screen.getByText('Abonnement activé')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Vous êtes maintenant sur le plan Essentiel : 5 portefeuilles, 500 valorisations, imports CSV inclus.',
+    );
+    expect(screen.queryByText(/compte portefeuille/i)).toBeNull();
+  });
+
+  it('shows pending activation when checkout returns before the Stripe webhook', async () => {
+    mockGetProfileBillingUsage.mockResolvedValue(createBillingUsage());
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(
+      await BillingSettingsPage({
+        searchParams: Promise.resolve({ checkout: 'success' }),
+      }),
+    );
+
+    expect(screen.getByText('Paiement confirmé')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Votre abonnement est en cours d’activation. Le plan actif apparaîtra ici dès réception de la confirmation Stripe.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('Abonnement activé')).toBeNull();
+  });
 });
 
 function createBillingUsage(
@@ -186,14 +232,14 @@ function createBillingUsage(
         ...input.subscription,
       }
     : null;
+  const plan = subscription?.plan ?? 'FREE';
 
   return {
     entitlements: {
-      accessPlan: subscription?.plan ?? 'FREE',
-      hasPaidAccess:
-        subscription?.plan === 'ESSENTIAL' || subscription?.plan === 'PRO',
-      portfolioAccountLimit: subscription?.plan === 'PRO' ? null : 1,
-      valuationLimit: subscription?.plan === 'PRO' ? null : 10,
+      accessPlan: plan,
+      hasPaidAccess: plan === 'ESSENTIAL' || plan === 'PRO',
+      portfolioAccountLimit: getTestPortfolioAccountLimit(plan),
+      valuationLimit: getTestValuationLimit(plan),
     },
     subscription,
     usage: {
@@ -202,4 +248,20 @@ function createBillingUsage(
       ...input.usage,
     },
   };
+}
+
+function getTestPortfolioAccountLimit(plan: string) {
+  if (plan === 'PRO') {
+    return null;
+  }
+
+  return plan === 'ESSENTIAL' ? 5 : 1;
+}
+
+function getTestValuationLimit(plan: string) {
+  if (plan === 'PRO') {
+    return null;
+  }
+
+  return plan === 'ESSENTIAL' ? 500 : 10;
 }

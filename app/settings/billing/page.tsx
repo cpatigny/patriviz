@@ -4,6 +4,7 @@ import { ArrowLeft, AlertTriangle, CheckCircle2, Clock3 } from 'lucide-react';
 import { AppPage } from '@/components/app/app-page';
 import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Card,
   CardDescription,
@@ -16,6 +17,7 @@ import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   BILLING_PLAN_LABELS,
   BILLING_PLAN_MONTHLY_PRICES,
+  type BillingPlan,
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
@@ -43,7 +45,7 @@ type BillingSettingsPageProps = {
 export default async function BillingSettingsPage({
   searchParams = Promise.resolve({}),
 }: BillingSettingsPageProps = {}) {
-  await searchParams;
+  const params = await searchParams;
   const [user, currentProfile] = await Promise.all([
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
@@ -85,6 +87,15 @@ export default async function BillingSettingsPage({
             </p>
           </div>
         </header>
+
+        {isCheckoutSuccess(params.checkout) ? (
+          <BillingCheckoutSuccessBanner
+            accessPlan={entitlements.accessPlan}
+            hasPaidAccess={entitlements.hasPaidAccess}
+            portfolioAccountLimit={entitlements.portfolioAccountLimit}
+            valuationLimit={entitlements.valuationLimit}
+          />
+        ) : null}
 
         <section className="flex flex-col gap-4">
           <Card>
@@ -161,6 +172,61 @@ export default async function BillingSettingsPage({
       </AppPage>
     </AppShell>
   );
+}
+
+function BillingCheckoutSuccessBanner({
+  accessPlan,
+  hasPaidAccess,
+  portfolioAccountLimit,
+  valuationLimit,
+}: {
+  accessPlan: BillingPlan;
+  hasPaidAccess: boolean;
+  portfolioAccountLimit: number | null;
+  valuationLimit: number | null;
+}) {
+  if (!hasPaidAccess) {
+    return (
+      <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-100">
+        <Clock3 aria-hidden="true" className="h-4 w-4" />
+        <AlertTitle>Paiement confirmé</AlertTitle>
+        <AlertDescription className="text-amber-900 dark:text-amber-100/80">
+          Votre abonnement est en cours d’activation. Le plan actif apparaîtra
+          ici dès réception de la confirmation Stripe.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <Alert className="border-app-divider-accent-soft bg-app-accent-muted text-foreground">
+      <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-accent" />
+      <AlertTitle>Abonnement activé</AlertTitle>
+      <AlertDescription>
+        Vous êtes maintenant sur le plan {BILLING_PLAN_LABELS[accessPlan]} :{' '}
+        {getBillingLimitSummary({ portfolioAccountLimit, valuationLimit })}.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function isCheckoutSuccess(checkout: string | string[] | undefined) {
+  return Array.isArray(checkout)
+    ? checkout.includes('success')
+    : checkout === 'success';
+}
+
+function formatBillingLimit(
+  singularLabel: string,
+  pluralLabel: string,
+  unlimitedLabel: string,
+  limit: number | null,
+) {
+  if (limit === null) {
+    return unlimitedLabel;
+  }
+
+  return `${limit} ${limit > 1 ? pluralLabel : singularLabel}`;
 }
 
 function BillingMetric({ label, value }: { label: string; value: string }) {
@@ -269,6 +335,30 @@ function getUsageProgress(current: number, limit: number | null) {
     percent,
     value: `${current} / ${limit}`,
   };
+}
+
+function getBillingLimitSummary({
+  portfolioAccountLimit,
+  valuationLimit,
+}: {
+  portfolioAccountLimit: number | null;
+  valuationLimit: number | null;
+}) {
+  return [
+    formatBillingLimit(
+      'portefeuille',
+      'portefeuilles',
+      'portefeuilles illimités',
+      portfolioAccountLimit,
+    ),
+    formatBillingLimit(
+      'valorisation',
+      'valorisations',
+      'valorisations illimitées',
+      valuationLimit,
+    ),
+    'imports CSV inclus',
+  ].join(', ');
 }
 
 function getBillingStatusCopy(
