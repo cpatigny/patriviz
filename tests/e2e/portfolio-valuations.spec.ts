@@ -15,6 +15,7 @@ import {
   countPortfolioValuationSnapshotsForPosition,
   resetTestAuthState,
   seedActiveBillingSubscription,
+  seedCheckoutLegalAcceptance,
   seedPortfolioAccount,
   seedPortfolioPosition,
   seedPortfolioTransaction,
@@ -128,6 +129,10 @@ test('authenticated users can import valuation snapshots from a CSV preview', as
   await seedActiveBillingSubscription({
     plan: 'ESSENTIAL',
     profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
   });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,

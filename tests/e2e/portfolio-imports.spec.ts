@@ -15,6 +15,7 @@ import {
   countPortfolioTransactionsForAccount,
   resetTestAuthState,
   seedActiveBillingSubscription,
+  seedCheckoutLegalAcceptance,
   seedPortfolioAccount,
   seedPortfolioPosition,
 } from '../support/test-auth-db';
@@ -34,6 +35,10 @@ test('authenticated users can import positions from a CSV preview', async ({
   await seedActiveBillingSubscription({
     plan: 'ESSENTIAL',
     profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
   });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
@@ -97,6 +102,10 @@ test('position import preview rejects types incompatible with the account wrappe
     plan: 'ESSENTIAL',
     profileId: user.profileId,
   });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
+  });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,
     name: 'Assurance-vie import positions',
@@ -146,6 +155,10 @@ test('authenticated users can import transactions from a CSV preview', async ({
   await seedActiveBillingSubscription({
     plan: 'ESSENTIAL',
     profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
   });
   const account = await seedPortfolioAccount({
     profileId: user.profileId,

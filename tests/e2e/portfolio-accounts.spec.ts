@@ -19,6 +19,7 @@ import {
   seedPortfolioTransaction,
   seedPortfolioValuationSnapshot,
   seedActiveBillingSubscription,
+  seedCheckoutLegalAcceptance,
   seedUser,
 } from './portfolio-accounts-helpers';
 
@@ -77,6 +78,10 @@ test('authenticated users can create every supported account type from the accou
   await seedActiveBillingSubscription({
     plan: 'PRO',
     profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
   });
 
   await page.goto(APP_ROUTES.accounts);
