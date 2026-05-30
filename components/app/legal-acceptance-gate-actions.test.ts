@@ -95,9 +95,8 @@ describe('acceptGlobalLegalDocumentsAction', () => {
   });
 
   it('records the current subscription legal acceptance when checked', async () => {
-    const { acceptSubscriptionLegalDocumentsAction } = await import(
-      './legal-acceptance-gate-actions'
-    );
+    const { acceptSubscriptionLegalDocumentsAction } =
+      await import('./legal-acceptance-gate-actions');
     const formData = new FormData();
 
     formData.set('acceptedSubscriptionLegalDocuments', 'on');

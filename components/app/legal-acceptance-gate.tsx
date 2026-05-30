@@ -165,10 +165,9 @@ function getLegalAcceptanceGateConfig({
     return {
       action: acceptSubscriptionLegalDocumentsAction,
       checkboxName: 'acceptedSubscriptionLegalDocuments',
-      copy:
-        LEGAL_ACCEPTANCE_GATE_COPY[
-          mode === 'update' ? 'subscriptionUpdate' : 'subscriptionInitial'
-        ],
+      copy: LEGAL_ACCEPTANCE_GATE_COPY[
+        mode === 'update' ? 'subscriptionUpdate' : 'subscriptionInitial'
+      ],
     };
   }
 

@@ -11,7 +11,9 @@ describe('SiteFooter', () => {
     expect(
       screen.getByRole('navigation', { name: 'Conditions' }),
     ).toBeVisible();
-    expect(screen.getByRole('navigation', { name: 'Entreprise' })).toBeVisible();
+    expect(
+      screen.getByRole('navigation', { name: 'Entreprise' }),
+    ).toBeVisible();
     expect(screen.getByRole('link', { name: 'Support' })).toHaveAttribute(
       'href',
       '/support',

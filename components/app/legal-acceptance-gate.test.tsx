@@ -25,7 +25,9 @@ describe('LegalAcceptanceGate', () => {
     expect(
       screen.getByRole('heading', { name: 'Mise à jour requise' }),
     ).toBeVisible();
-    expect(screen.getByText(/Pour continuer à utiliser Patriviz/)).toBeVisible();
+    expect(
+      screen.getByText(/Pour continuer à utiliser Patriviz/),
+    ).toBeVisible();
   });
 
   it('enables the confirmation action only after explicit checkbox acceptance', async () => {

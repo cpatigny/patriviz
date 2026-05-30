@@ -21,13 +21,7 @@ jest.mock('@/components/auth/sign-out-menu-item', () => ({
 }));
 
 jest.mock('@/components/app/legal-acceptance-gate', () => ({
-  LegalAcceptanceGate: ({
-    mode,
-    scope,
-  }: {
-    mode: string;
-    scope: string;
-  }) => (
+  LegalAcceptanceGate: ({ mode, scope }: { mode: string; scope: string }) => (
     <section>
       Acceptation legale requise {scope} {mode}
     </section>

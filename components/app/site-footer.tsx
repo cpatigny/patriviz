@@ -32,7 +32,9 @@ export function SiteFooter() {
           <FooterLink href={APP_ROUTES.privacy}>
             Politique de confidentialité
           </FooterLink>
-          <FooterLink href={APP_ROUTES.legalNotice}>Mentions légales</FooterLink>
+          <FooterLink href={APP_ROUTES.legalNotice}>
+            Mentions légales
+          </FooterLink>
         </FooterColumn>
       </div>
     </footer>

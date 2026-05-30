@@ -180,7 +180,8 @@ describe('legal acceptance repository', () => {
             )
               .update('user-1')
               .digest('hex'),
-            subscriptionTermsHash: CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
+            subscriptionTermsHash:
+              CURRENT_LEGAL_DOCUMENTS.subscriptionTermsHash,
             subscriptionTermsVersion:
               CURRENT_LEGAL_DOCUMENTS.subscriptionTermsVersion,
             termsHash: CURRENT_LEGAL_DOCUMENTS.termsHash,
