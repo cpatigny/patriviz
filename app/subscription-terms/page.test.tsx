@@ -35,7 +35,9 @@ describe('SubscriptionTermsPage', () => {
     expect(screen.getByText('Droit de rétractation')).toBeVisible();
     expect(screen.getByText('Médiation et litiges')).toBeVisible();
     expect(archive).toContain(
-      'ce document constitue un draft V1 destiné à encadrer le lancement payant de Patriviz',
+      'Les présentes Conditions générales de vente décrivent les conditions commerciales applicables aux offres payantes de Patriviz.',
     );
+    expect(archive).not.toContain('draft V1');
+    expect(archive).not.toContain('mise en production payante');
   });
 });
