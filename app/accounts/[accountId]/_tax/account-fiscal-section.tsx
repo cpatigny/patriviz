@@ -1,4 +1,5 @@
 import type { PortfolioAccountDetail } from '@/lib/types/portfolio';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 
 import {
   loadAccountFiscalServerData,
@@ -10,6 +11,7 @@ import { supportsAccountFiscalCard } from './account-fiscal-support';
 type AccountFiscalSectionProps = {
   account: PortfolioAccountDetail;
   accountDetailDataPromises: AccountDetailServerDataPromises;
+  currentPlan?: BillingPlan;
 };
 
 /**
@@ -18,6 +20,7 @@ type AccountFiscalSectionProps = {
 export async function AccountFiscalSection({
   account,
   accountDetailDataPromises,
+  currentPlan = BILLING_PLANS.free,
 }: AccountFiscalSectionProps) {
   if (!supportsAccountFiscalCard(account.kind)) {
     return null;
@@ -40,6 +43,7 @@ export async function AccountFiscalSection({
       </div>
       <AccountFiscalCardServer
         account={account}
+        currentPlan={currentPlan}
         positions={accountDetailData.positionShells}
         readOnly={account.isArchived}
         taxLots={accountDetailData.taxLots}

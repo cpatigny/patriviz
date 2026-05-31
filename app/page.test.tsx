@@ -66,7 +66,13 @@ describe('HomePage', () => {
     expect(screen.getByText('6 €')).toBeVisible();
     expect(screen.getByText('9 €')).toBeVisible();
     expect(screen.getByText('10 valorisations')).toBeVisible();
+    expect(screen.getByText('10 supports')).toBeVisible();
+    expect(screen.getByText('50 opérations')).toBeVisible();
+    expect(screen.getByText('100 données fiscales manuelles')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
+    expect(
+      screen.getAllByText('Imports CSV portefeuille et fiscaux inclus').length,
+    ).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Choisir Essentiel' }),
     ).toHaveAttribute('href', '/login?next=%2Fcheckout%2Fplan&plan=ESSENTIAL');

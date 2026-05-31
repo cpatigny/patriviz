@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import type {
   PortfolioAccountSummary,
   PortfolioPositionSummary,
@@ -26,6 +27,7 @@ const AccountFiscalCard = dynamic(() =>
 
 type AccountFiscalCardDeferredProps = {
   account: PortfolioAccountSummary;
+  currentPlan?: BillingPlan;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
 };
@@ -42,6 +44,7 @@ type AccountFiscalCardDeferredProps = {
  */
 export function AccountFiscalCardDeferred({
   account,
+  currentPlan = BILLING_PLANS.free,
   positions,
   readOnly,
 }: AccountFiscalCardDeferredProps) {
@@ -74,6 +77,7 @@ export function AccountFiscalCardDeferred({
   return (
     <AccountFiscalCard
       account={account}
+      currentPlan={currentPlan}
       positions={positions}
       readOnly={readOnly}
       taxLots={result.data.taxLots}

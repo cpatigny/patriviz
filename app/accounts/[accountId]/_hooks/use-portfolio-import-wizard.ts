@@ -13,7 +13,11 @@ import {
   useState,
 } from 'react';
 
-import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
+import {
+  getBillingQuotaErrorKey,
+  isBillingQuotaErrorMessage,
+  type BillingQuotaErrorKey,
+} from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_IMPORT_KINDS } from '@/lib/constants/portfolio';
 import { detectPortfolioImportKindFromCsvHeader } from '@/lib/portfolio/imports/portfolio-import-csv';
 import {
@@ -174,6 +178,7 @@ export function usePortfolioImportWizard({
     templateDownloadHref,
     updateSelectedKind,
     upgradeDialogOpen: importActions.upgradeDialogOpen,
+    upgradeReasonKey: importActions.upgradeReasonKey,
     setUpgradeDialogOpen: importActions.setUpgradeDialogOpen,
   };
 }
@@ -269,6 +274,8 @@ function usePortfolioImportServerActions({
   const [lastActionSource, setLastActionSource] =
     useState<PortfolioImportActionSource>('stage');
   const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
+  const [upgradeReasonKey, setUpgradeReasonKey] =
+    useState<BillingQuotaErrorKey>('portfolioImports');
 
   const stageAndMarkAction = useCallback(
     async (
@@ -287,6 +294,9 @@ function usePortfolioImportServerActions({
         nextState.status === 'error' &&
         isBillingQuotaErrorMessage(nextState.message)
       ) {
+        setUpgradeReasonKey(
+          getBillingQuotaErrorKey(nextState.message) ?? 'portfolioImports',
+        );
         setUpgradeDialogOpen(true);
       }
 
@@ -316,6 +326,9 @@ function usePortfolioImportServerActions({
         nextState.status === 'error' &&
         isBillingQuotaErrorMessage(nextState.message)
       ) {
+        setUpgradeReasonKey(
+          getBillingQuotaErrorKey(nextState.message) ?? 'portfolioImports',
+        );
         setUpgradeDialogOpen(true);
       }
 
@@ -369,6 +382,7 @@ function usePortfolioImportServerActions({
     stagePending,
     stageState,
     upgradeDialogOpen,
+    upgradeReasonKey,
   };
 }
 

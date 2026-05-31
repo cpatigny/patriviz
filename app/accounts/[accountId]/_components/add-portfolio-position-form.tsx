@@ -1,7 +1,15 @@
 'use client';
 
-import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import {
@@ -12,6 +20,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_POSITION_ASSET_TYPE_LABELS } from '@/lib/constants/portfolio';
 import {
   getDefaultPortfolioPositionAssetTypeForAccountKind,
@@ -45,6 +55,7 @@ import {
   AccountDialogFormActions,
   AccountFormField,
 } from './account-detail-section-primitives';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 const INITIAL_PORTFOLIO_POSITION_FORM_STATE: PortfolioPositionFormState = {
   focusField: null,
@@ -104,6 +115,7 @@ type PortfolioPositionFormProps = {
     formData: FormData,
   ) => Promise<PortfolioPositionFormState>;
   initialValues: PortfolioPositionFormValues;
+  currentPlan?: BillingPlan;
   onCancel?: () => void;
   onSuccess?: (state: PortfolioPositionFormState) => void;
   pendingLabel?: string;
@@ -116,6 +128,7 @@ type PortfolioPositionFormProps = {
  */
 export function AddPortfolioPositionForm({
   action = createPortfolioPositionAction,
+  currentPlan = BILLING_PLANS.free,
   initialValues,
   onCancel,
   onSuccess,
@@ -157,8 +170,26 @@ export function AddPortfolioPositionForm({
   const [scpiWithdrawalPrice, setScpiWithdrawalPrice] = useState(
     initialValues.scpiWithdrawalPrice,
   );
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    action,
+    useCallback(
+      async (
+        previousState: PortfolioPositionFormState,
+        formData: FormData,
+      ): Promise<PortfolioPositionFormState> => {
+        const nextState = await action(previousState, formData);
+
+        if (
+          nextState.status === 'error' &&
+          isBillingQuotaErrorMessage(nextState.message)
+        ) {
+          setUpgradeDialogOpen(true);
+        }
+
+        return nextState;
+      },
+      [action],
+    ),
     INITIAL_PORTFOLIO_POSITION_FORM_STATE,
   );
   const defaultAssetType = getDefaultPortfolioPositionAssetTypeForAccountKind(
@@ -205,50 +236,61 @@ export function AddPortfolioPositionForm({
   const alertId = `${formId}-portfolio-position-form-alert`;
 
   return (
-    <PortfolioPositionFormView
-      accountId={initialValues.accountId}
-      accountKind={initialValues.accountKind}
-      alertId={alertId}
-      assetType={assetType}
-      assetTypeLocked={assetTypeLocked}
-      bondCouponRate={bondCouponRate}
-      bondIssuer={bondIssuer}
-      bondMaturityDate={bondMaturityDate}
-      bondNominalValue={bondNominalValue}
-      cryptoCustody={cryptoCustody}
-      cryptoNetwork={cryptoNetwork}
-      formAction={formAction}
-      formId={formId}
-      fundProvider={fundProvider}
-      fundShareClass={fundShareClass}
-      isin={isin}
-      isinInputRef={isinInputRef}
-      label={label}
-      labelInputRef={labelInputRef}
-      pending={pending}
-      pendingLabel={pendingLabel}
-      onCancel={onCancel}
-      positionId={initialValues.positionId}
-      setAssetType={setAssetType}
-      setBondCouponRate={setBondCouponRate}
-      setBondIssuer={setBondIssuer}
-      setBondMaturityDate={setBondMaturityDate}
-      setBondNominalValue={setBondNominalValue}
-      setCryptoCustody={setCryptoCustody}
-      setCryptoNetwork={setCryptoNetwork}
-      setFundProvider={setFundProvider}
-      setFundShareClass={setFundShareClass}
-      setIsin={setIsin}
-      setLabel={setLabel}
-      setScpiSharePrice={setScpiSharePrice}
-      setScpiWithdrawalPrice={setScpiWithdrawalPrice}
-      setSymbol={setSymbol}
-      state={state}
-      submitLabel={submitLabel}
-      scpiSharePrice={scpiSharePrice}
-      scpiWithdrawalPrice={scpiWithdrawalPrice}
-      symbol={symbol}
-    />
+    <>
+      <PortfolioPositionFormView
+        accountId={initialValues.accountId}
+        accountKind={initialValues.accountKind}
+        alertId={alertId}
+        assetType={assetType}
+        assetTypeLocked={assetTypeLocked}
+        bondCouponRate={bondCouponRate}
+        bondIssuer={bondIssuer}
+        bondMaturityDate={bondMaturityDate}
+        bondNominalValue={bondNominalValue}
+        cryptoCustody={cryptoCustody}
+        cryptoNetwork={cryptoNetwork}
+        formAction={formAction}
+        formId={formId}
+        fundProvider={fundProvider}
+        fundShareClass={fundShareClass}
+        isin={isin}
+        isinInputRef={isinInputRef}
+        label={label}
+        labelInputRef={labelInputRef}
+        pending={pending}
+        pendingLabel={pendingLabel}
+        onCancel={onCancel}
+        positionId={initialValues.positionId}
+        setAssetType={setAssetType}
+        setBondCouponRate={setBondCouponRate}
+        setBondIssuer={setBondIssuer}
+        setBondMaturityDate={setBondMaturityDate}
+        setBondNominalValue={setBondNominalValue}
+        setCryptoCustody={setCryptoCustody}
+        setCryptoNetwork={setCryptoNetwork}
+        setFundProvider={setFundProvider}
+        setFundShareClass={setFundShareClass}
+        setIsin={setIsin}
+        setLabel={setLabel}
+        setScpiSharePrice={setScpiSharePrice}
+        setScpiWithdrawalPrice={setScpiWithdrawalPrice}
+        setSymbol={setSymbol}
+        state={state}
+        submitLabel={submitLabel}
+        scpiSharePrice={scpiSharePrice}
+        scpiWithdrawalPrice={scpiWithdrawalPrice}
+        symbol={symbol}
+      />
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="positions"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -453,7 +495,11 @@ function PositionFormErrorAlert({
   alertId: string;
   state: PortfolioPositionFormState;
 }) {
-  if (state.status !== 'error' || !state.message) {
+  if (
+    state.status !== 'error' ||
+    !state.message ||
+    isBillingQuotaErrorMessage(state.message)
+  ) {
     return null;
   }
 

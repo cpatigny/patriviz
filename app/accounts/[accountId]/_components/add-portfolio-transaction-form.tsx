@@ -6,10 +6,19 @@
  */
 
 import * as React from 'react';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -26,6 +35,7 @@ import {
   getMissingTransactionSubjectDescription,
 } from './account-detail-copy';
 import { AccountDialogFormActions } from './account-detail-section-primitives';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 import { isDateInputBeforeMinimum } from './portfolio-date-field';
 import {
   OperationKindField,
@@ -85,6 +95,7 @@ type AddPortfolioTransactionFormProps = {
   ) => Promise<PortfolioTransactionFormState>;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  currentPlan?: BillingPlan;
   initialValues: PortfolioTransactionFormValues;
   positions: PortfolioPositionHoldingSummary[];
   onCancel?: () => void;
@@ -102,6 +113,7 @@ export function AddPortfolioTransactionForm({
   action,
   accountKind,
   accountOpenedAt,
+  currentPlan = BILLING_PLANS.free,
   initialValues,
   positions,
   onCancel,
@@ -118,8 +130,26 @@ export function AddPortfolioTransactionForm({
   const quantityInputRef = useRef<HTMLInputElement>(null);
   const unitPriceInputRef = useRef<HTMLInputElement>(null);
   const formFields = usePortfolioTransactionFormValues(initialValues);
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    action,
+    useCallback(
+      async (
+        previousState: PortfolioTransactionFormState,
+        formData: FormData,
+      ): Promise<PortfolioTransactionFormState> => {
+        const nextState = await action(previousState, formData);
+
+        if (
+          nextState.status === 'error' &&
+          isBillingQuotaErrorMessage(nextState.message)
+        ) {
+          setUpgradeDialogOpen(true);
+        }
+
+        return nextState;
+      },
+      [action],
+    ),
     INITIAL_PORTFOLIO_TRANSACTION_FORM_STATE,
   );
   const transactionFormState = usePortfolioTransactionDerivedState({
@@ -165,60 +195,71 @@ export function AddPortfolioTransactionForm({
   const positionFieldId = `${formId}-portfolio-transaction-position`;
 
   return (
-    <form
-      action={formAction}
-      className="space-y-4"
-      onSubmit={(event) => {
-        if (!dateBoundaryError) {
-          return;
-        }
+    <>
+      <form
+        action={formAction}
+        className="space-y-4"
+        onSubmit={(event) => {
+          if (!dateBoundaryError) {
+            return;
+          }
 
-        event.preventDefault();
-        dateButtonRef.current?.focus();
-      }}
-    >
-      <PortfolioTransactionHiddenInputs
-        accountId={initialValues.accountId}
-        kind={formFields.values.kind}
-        transactionId={initialValues.transactionId}
-      />
+          event.preventDefault();
+          dateButtonRef.current?.focus();
+        }}
+      >
+        <PortfolioTransactionHiddenInputs
+          accountId={initialValues.accountId}
+          kind={formFields.values.kind}
+          transactionId={initialValues.transactionId}
+        />
 
-      <PortfolioTransactionFormAlerts
-        alertId={alertId}
-        missingInitialPositionLabel={
-          transactionFormState.missingInitialPositionLabel
-        }
-        state={state}
-      />
+        <PortfolioTransactionFormAlerts
+          alertId={alertId}
+          missingInitialPositionLabel={
+            transactionFormState.missingInitialPositionLabel
+          }
+          state={state}
+        />
 
-      <PortfolioTransactionFormFields
-        accountKind={accountKind}
-        alertId={alertId}
-        amountInputRef={amountInputRef}
-        dateButtonRef={dateButtonRef}
-        disabled={pending}
-        dateError={dateBoundaryError}
-        feeAmountInputRef={feeAmountInputRef}
-        fieldCopy={linkedResourceCopy}
-        formFields={formFields}
-        formId={formId}
-        positions={positions}
-        positionFieldId={positionFieldId}
-        positionInputRef={positionInputRef}
-        quantityInputRef={quantityInputRef}
-        state={state}
-        transactionFormState={transactionFormState}
-        unitPriceInputRef={unitPriceInputRef}
-      />
+        <PortfolioTransactionFormFields
+          accountKind={accountKind}
+          alertId={alertId}
+          amountInputRef={amountInputRef}
+          dateButtonRef={dateButtonRef}
+          disabled={pending}
+          dateError={dateBoundaryError}
+          feeAmountInputRef={feeAmountInputRef}
+          fieldCopy={linkedResourceCopy}
+          formFields={formFields}
+          formId={formId}
+          positions={positions}
+          positionFieldId={positionFieldId}
+          positionInputRef={positionInputRef}
+          quantityInputRef={quantityInputRef}
+          state={state}
+          transactionFormState={transactionFormState}
+          unitPriceInputRef={unitPriceInputRef}
+        />
 
-      <AccountDialogFormActions
-        disabled={Boolean(dateBoundaryError)}
-        onCancel={onCancel}
-        pending={pending}
-        pendingLabel={pendingLabel}
-        submitLabel={submitLabel}
-      />
-    </form>
+        <AccountDialogFormActions
+          disabled={Boolean(dateBoundaryError)}
+          onCancel={onCancel}
+          pending={pending}
+          pendingLabel={pendingLabel}
+          submitLabel={submitLabel}
+        />
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="transactions"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -758,7 +799,9 @@ function PortfolioTransactionFormAlerts({
 }) {
   return (
     <>
-      {state.status === 'error' && state.message ? (
+      {state.status === 'error' &&
+      state.message &&
+      !isBillingQuotaErrorMessage(state.message) ? (
         <StatusAlert
           id={alertId}
           className="rounded-xl !px-4 !py-4"

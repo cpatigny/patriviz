@@ -83,6 +83,11 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('6 €')).toBeVisible();
     expect(screen.getByText('5 portefeuilles')).toBeVisible();
     expect(screen.getByText('500 valorisations')).toBeVisible();
+    expect(screen.getByText('Supports illimités')).toBeVisible();
+    expect(screen.getByText('Opérations illimitées')).toBeVisible();
+    expect(
+      screen.getByText('Imports CSV portefeuille et fiscaux inclus'),
+    ).toBeVisible();
     expect(screen.getByText('Sélection du plan ESSENTIAL')).toBeVisible();
     expect(
       screen.getByText('Confirmer le plan ESSENTIAL avec acceptation'),
@@ -104,6 +109,9 @@ describe('CheckoutPlanPage', () => {
     expect(screen.getByText('9 €')).toBeVisible();
     expect(screen.getByText('Portefeuilles illimités')).toBeVisible();
     expect(screen.getByText('Valorisations illimitées')).toBeVisible();
+    expect(
+      screen.getByText('Données fiscales manuelles illimitées'),
+    ).toBeVisible();
     expect(
       screen.getByText('Confirmer le plan PRO avec acceptation'),
     ).toBeVisible();

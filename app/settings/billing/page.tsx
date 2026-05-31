@@ -82,7 +82,7 @@ export default async function BillingSettingsPage({
               </h1>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Gérez l’accès payant Patriviz, les limites de portefeuille et les
+              Gérez l’accès payant Patriviz, les quotas du profil et les
               changements de formule via Stripe.
             </p>
           </div>
@@ -94,6 +94,9 @@ export default async function BillingSettingsPage({
             checkoutState="success"
             hasPaidAccess={entitlements.hasPaidAccess}
             portfolioAccountLimit={entitlements.portfolioAccountLimit}
+            positionLimit={entitlements.positionLimit}
+            taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
+            transactionLimit={entitlements.transactionLimit}
             valuationLimit={entitlements.valuationLimit}
           />
         ) : null}
@@ -103,6 +106,9 @@ export default async function BillingSettingsPage({
             checkoutState="cancelled"
             hasPaidAccess={entitlements.hasPaidAccess}
             portfolioAccountLimit={entitlements.portfolioAccountLimit}
+            positionLimit={entitlements.positionLimit}
+            taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
+            transactionLimit={entitlements.transactionLimit}
             valuationLimit={entitlements.valuationLimit}
           />
         ) : null}
@@ -141,8 +147,7 @@ export default async function BillingSettingsPage({
               <div className="space-y-1">
                 <CardLabel>Utilisation du plan</CardLabel>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  Suivez vos limites avant qu’une création de compte ou de
-                  valorisation soit bloquée.
+                  Suivez vos limites avant qu’une création soit bloquée.
                 </p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
@@ -155,6 +160,21 @@ export default async function BillingSettingsPage({
                   current={usage.valuationCount}
                   label="Valorisations"
                   limit={entitlements.valuationLimit}
+                />
+                <BillingUsageProgress
+                  current={usage.portfolioPositionCount}
+                  label="Supports"
+                  limit={entitlements.positionLimit}
+                />
+                <BillingUsageProgress
+                  current={usage.portfolioTransactionCount}
+                  label="Opérations"
+                  limit={entitlements.transactionLimit}
+                />
+                <BillingUsageProgress
+                  current={usage.taxHistoryEntryCount}
+                  label="Données fiscales"
+                  limit={entitlements.taxHistoryEntryLimit}
                 />
               </div>
             </div>
@@ -189,12 +209,18 @@ function BillingCheckoutReturnBanner({
   checkoutState,
   hasPaidAccess,
   portfolioAccountLimit,
+  positionLimit,
+  taxHistoryEntryLimit,
+  transactionLimit,
   valuationLimit,
 }: {
   accessPlan: BillingPlan;
   checkoutState: 'cancelled' | 'success';
   hasPaidAccess: boolean;
   portfolioAccountLimit: number | null;
+  positionLimit: number | null;
+  taxHistoryEntryLimit: number | null;
+  transactionLimit: number | null;
   valuationLimit: number | null;
 }) {
   if (checkoutState === 'cancelled') {
@@ -219,7 +245,7 @@ function BillingCheckoutReturnBanner({
 
   return (
     <StatusAlert
-      description={`Vous êtes maintenant sur le plan ${BILLING_PLAN_LABELS[accessPlan]} : ${getBillingLimitSummary({ portfolioAccountLimit, valuationLimit })}.`}
+      description={`Vous êtes maintenant sur le plan ${BILLING_PLAN_LABELS[accessPlan]} : ${getBillingLimitSummary({ portfolioAccountLimit, positionLimit, taxHistoryEntryLimit, transactionLimit, valuationLimit })}.`}
       title="Abonnement activé"
       variant="success"
     />
@@ -314,7 +340,7 @@ function getUsageProgress(current: number, limit: number | null) {
       badgeClassName:
         'border-app-divider-accent-soft bg-app-accent-muted text-accent',
       barClassName: 'bg-accent',
-      description: 'Usage illimité avec le plan Pro.',
+      description: 'Usage illimité avec votre plan actuel.',
       percent: 100,
       value: `${current} / illimité`,
     };
@@ -359,9 +385,15 @@ function getUsageProgress(current: number, limit: number | null) {
 
 function getBillingLimitSummary({
   portfolioAccountLimit,
+  positionLimit,
+  taxHistoryEntryLimit,
+  transactionLimit,
   valuationLimit,
 }: {
   portfolioAccountLimit: number | null;
+  positionLimit: number | null;
+  taxHistoryEntryLimit: number | null;
+  transactionLimit: number | null;
   valuationLimit: number | null;
 }) {
   return [
@@ -377,7 +409,25 @@ function getBillingLimitSummary({
       'valorisations illimitées',
       valuationLimit,
     ),
-    'imports CSV inclus',
+    formatBillingLimit(
+      'support',
+      'supports',
+      'supports illimités',
+      positionLimit,
+    ),
+    formatBillingLimit(
+      'opération',
+      'opérations',
+      'opérations illimitées',
+      transactionLimit,
+    ),
+    formatBillingLimit(
+      'donnée fiscale manuelle',
+      'données fiscales manuelles',
+      'données fiscales manuelles illimitées',
+      taxHistoryEntryLimit,
+    ),
+    'imports CSV portefeuille et fiscaux inclus',
   ].join(', ');
 }
 

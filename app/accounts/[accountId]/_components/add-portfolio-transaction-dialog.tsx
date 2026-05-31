@@ -12,6 +12,7 @@ import {
   DialogFormHeader,
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import type {
   PortfolioAccountKind,
@@ -28,6 +29,7 @@ export type AddPortfolioTransactionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  currentPlan?: BillingPlan;
   hideTrigger?: boolean;
   initialKind?: PortfolioTransactionKind;
   initialPositionId?: string;
@@ -48,6 +50,7 @@ export function AddPortfolioTransactionDialog({
   accountId,
   accountKind,
   accountOpenedAt,
+  currentPlan = BILLING_PLANS.free,
   hideTrigger = false,
   initialKind = PORTFOLIO_TRANSACTION_KINDS.buy,
   initialPositionId = '',
@@ -97,6 +100,7 @@ export function AddPortfolioTransactionDialog({
             key={formKey}
             action={createPortfolioTransactionAction}
             accountOpenedAt={accountOpenedAt}
+            currentPlan={currentPlan}
             initialValues={initialValues}
             accountKind={accountKind}
             positions={positions}

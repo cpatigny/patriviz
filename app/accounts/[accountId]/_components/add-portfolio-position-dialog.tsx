@@ -16,6 +16,7 @@ import {
   PrimaryDialogTrigger,
 } from '@/components/ui/dialog-form';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { getDefaultPortfolioPositionAssetTypeForAccountKind } from '@/lib/portfolio/portfolio-position-capabilities';
 import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
@@ -35,6 +36,7 @@ const AddPortfolioPositionForm = dynamic(
 export type AddPortfolioPositionDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
+  currentPlan?: BillingPlan;
   onPositionCreated?:
     | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
     | undefined;
@@ -46,6 +48,7 @@ export type AddPortfolioPositionDialogProps = {
 export function AddPortfolioPositionDialog({
   accountId,
   accountKind,
+  currentPlan = BILLING_PLANS.free,
   onPositionCreated,
 }: AddPortfolioPositionDialogProps) {
   const { refresh } = useRouter();
@@ -80,6 +83,7 @@ export function AddPortfolioPositionDialog({
           <div className="mt-6">
             <AddPortfolioPositionForm
               key={formKey}
+              currentPlan={currentPlan}
               initialValues={{
                 accountId,
                 accountKind,

@@ -427,6 +427,7 @@ function TransactionCreationActions({
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        currentPlan={currentPlan}
         onTransactionCreated={onTransactionCreated}
         positions={positions}
       />
@@ -434,6 +435,7 @@ function TransactionCreationActions({
         accountId={accountId}
         accountKind={accountKind}
         accountOpenedAt={accountOpenedAt}
+        currentPlan={currentPlan}
         onTransactionsCreated={(createdTransactions) => {
           for (const transaction of createdTransactions) {
             onTransactionCreated?.(transaction);

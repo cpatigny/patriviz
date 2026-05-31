@@ -6,6 +6,7 @@
 
 import { Card } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
 import { supportsPortfolioAccountTaxAssumptions } from '@/lib/portfolio/tax/shared/portfolio-tax-assumptions';
 import type {
   PortfolioAccountSummary,
@@ -20,6 +21,7 @@ import { supportsAccountFiscalHistory } from './account-fiscal-support';
 
 type AccountFiscalCardProps = {
   account: PortfolioAccountSummary;
+  currentPlan?: BillingPlan;
   importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
@@ -34,6 +36,7 @@ type AccountFiscalCardProps = {
  */
 export function AccountFiscalCard({
   account,
+  currentPlan = BILLING_PLANS.free,
   importBatches,
   positions,
   readOnly,
@@ -69,6 +72,7 @@ export function AccountFiscalCard({
           {supportsHistory ? (
             <AccountTaxHistoryCard
               account={account}
+              currentPlan={currentPlan}
               embedded
               importBatches={importBatches}
               positions={positions}

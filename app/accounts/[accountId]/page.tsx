@@ -203,6 +203,7 @@ export default async function AccountDetailPage({
           <AccountFiscalSection
             account={account}
             accountDetailDataPromises={accountDetailDataPromises}
+            currentPlan={currentPlan}
           />
         </Suspense>
       </AppPage>

@@ -57,7 +57,7 @@ export const importKindCopy = {
       },
     ],
     description:
-      'Collez un CSV Patriviz de valorisations. Les lignes sont vérifiées avant toute écriture.',
+      'Collez un CSV Patriviz de valorisations. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les lignes sont vérifiées avant toute écriture.',
     fileName: 'patriviz-valorisations-template.csv',
     template: VALUATIONS_TEMPLATE,
     title: 'Importer des valorisations',
@@ -143,7 +143,7 @@ export const importKindCopy = {
       },
     ],
     description:
-      'Collez un CSV Patriviz de positions. Les doublons par libellé ou ISIN sont bloqués avant création.',
+      'Collez un CSV Patriviz de positions. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les doublons par libellé ou ISIN sont bloqués avant création.',
     fileName: 'patriviz-positions-template.csv',
     template:
       'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
@@ -217,7 +217,7 @@ export const importKindCopy = {
       },
     ],
     description:
-      'Collez un CSV Patriviz d’opérations. Les versements, retraits, achats, ventes, dividendes et frais sont vérifiés avant création.',
+      'Collez un CSV Patriviz d’opérations. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les versements, retraits, achats, ventes, dividendes et frais sont vérifiés avant création.',
     fileName: 'patriviz-operations-template.csv',
     template:
       'date;type;position_label;isin;symbol;quantity;unit_price;gross_amount;fees;currency;description;external_id',

@@ -400,6 +400,7 @@ function PositionImportAndCreateActions({
       <AddPortfolioPositionDialog
         accountId={accountId}
         accountKind={accountKind}
+        currentPlan={currentPlan}
         onPositionCreated={onPositionCreated}
       />
     </div>

@@ -8,11 +8,13 @@ import type {
   PortfolioPositionSummary,
   PortfolioTaxLotSummary,
 } from '@/lib/types/portfolio';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 
 import { AccountFiscalCard } from './account-fiscal-card';
 
 type AccountFiscalCardServerProps = {
   account: PortfolioAccountSummary;
+  currentPlan: BillingPlan;
   positions: readonly PortfolioPositionSummary[];
   readOnly: boolean;
   taxLots: readonly PortfolioTaxLotSummary[];
@@ -27,6 +29,7 @@ type AccountFiscalCardServerProps = {
  */
 export function AccountFiscalCardServer({
   account,
+  currentPlan,
   positions,
   readOnly,
   taxLots,
@@ -34,6 +37,7 @@ export function AccountFiscalCardServer({
   return (
     <AccountFiscalCard
       account={account}
+      currentPlan={currentPlan}
       positions={positions}
       readOnly={readOnly}
       taxLots={taxLots}

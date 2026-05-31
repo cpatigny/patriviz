@@ -52,7 +52,10 @@ import {
   PORTFOLIO_IMPORT_MAX_CSV_BYTES,
 } from '@/lib/portfolio/imports/portfolio-import-limits';
 import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
-import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
+import {
+  isBillingQuotaErrorMessage,
+  type BillingQuotaErrorKey,
+} from '@/lib/billing/billing-quota-messages';
 import {
   PORTFOLIO_IMPORT_KINDS,
   PORTFOLIO_IMPORT_ROW_STATUSES,
@@ -179,6 +182,7 @@ function PortfolioImportWizardDialog({
     templateDownloadHref,
     updateSelectedKind,
     upgradeDialogOpen,
+    upgradeReasonKey,
   } = usePortfolioImportWizard({ kind });
   return (
     <>
@@ -275,12 +279,30 @@ function PortfolioImportWizardDialog({
         <DialogContent>
           <BillingQuotaUpgradeDialogContent
             currentPlan={currentPlan}
-            reason="valuations"
+            reason={getPortfolioImportUpgradeReason(upgradeReasonKey)}
           />
         </DialogContent>
       </Dialog>
     </>
   );
+}
+
+function getPortfolioImportUpgradeReason(
+  quotaKey: BillingQuotaErrorKey,
+): ComponentProps<typeof BillingQuotaUpgradeDialogContent>['reason'] {
+  if (quotaKey === 'positions') {
+    return 'positions';
+  }
+
+  if (quotaKey === 'transactions') {
+    return 'transactions';
+  }
+
+  if (quotaKey === 'portfolioImports') {
+    return 'portfolioImports';
+  }
+
+  return 'valuations';
 }
 
 function PortfolioImportUpgradeDialog({

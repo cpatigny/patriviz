@@ -10,6 +10,7 @@ import { FileUp, Play, XCircle } from 'lucide-react';
 import { ActionButton } from '@/components/ui/action';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { FileInput } from '@/components/ui/file-input';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { PaginationControl } from '@/components/ui/pagination';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { Textarea } from '@/components/ui/textarea';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import {
@@ -58,6 +61,7 @@ import {
   TAX_IMPORT_ROW_STATUS_SUMMARY_ITEMS,
   type TaxImportRowStatusCounts,
 } from './account-tax-import-display-helpers';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
   message: null,
@@ -66,6 +70,7 @@ const INITIAL_TAX_IMPORT_FORM_STATE: PortfolioTaxImportFormState = {
 
 type AccountTaxImportCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  currentPlan?: BillingPlan;
   importBatches: readonly PortfolioTaxImportBatchWithRows[];
   onImportBatchPageChange?: ((page: number) => void) | undefined;
   onImportStaged?: (() => void) | undefined;
@@ -102,6 +107,7 @@ type TaxImportConfig = {
  */
 export function AccountTaxImportCard({
   account,
+  currentPlan = BILLING_PLANS.free,
   importBatches,
   onImportBatchPageChange,
   pagination,
@@ -117,6 +123,7 @@ export function AccountTaxImportCard({
     <Card id="tax-imports" className="scroll-mt-24 px-6 py-6">
       <AccountTaxImportContent
         account={account}
+        currentPlan={currentPlan}
         importBatches={importBatches}
         onImportBatchPageChange={onImportBatchPageChange}
         pagination={pagination}
@@ -136,6 +143,7 @@ export function AccountTaxImportCard({
  */
 export function AccountTaxImportContent({
   account,
+  currentPlan = BILLING_PLANS.free,
   importBatches,
   onImportBatchPageChange,
   onImportStaged,
@@ -169,12 +177,14 @@ export function AccountTaxImportContent({
         <TaxImportForm
           accountId={account.id}
           config={config}
+          currentPlan={currentPlan}
           onImportStaged={onImportStaged}
         />
       )}
 
       <TaxImportBatchList
         accountId={account.id}
+        currentPlan={currentPlan}
         importBatches={importBatches}
         onPageChange={onImportBatchPageChange}
         pagination={pagination}
@@ -187,17 +197,34 @@ export function AccountTaxImportContent({
 function TaxImportForm({
   accountId,
   config,
+  currentPlan,
   onImportStaged,
 }: {
   accountId: string;
   config: TaxImportConfig;
+  currentPlan: BillingPlan;
   onImportStaged?: (() => void) | undefined;
 }) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [fileName, setFileName] = useState('');
   const [csvText, setCsvText] = useState('');
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    config.action,
+    async (
+      previousState: PortfolioTaxImportFormState,
+      formData: FormData,
+    ): Promise<PortfolioTaxImportFormState> => {
+      const nextState = await config.action(previousState, formData);
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
+    },
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
   const csvLimitError = getPortfolioTaxImportCsvLimitError(csvText);
@@ -234,34 +261,45 @@ function TaxImportForm({
   }
 
   return (
-    <form action={formAction} className="grid gap-4 lg:grid-cols-2">
-      <TaxImportPurposePanel expectedData={config.expectedData} />
-      <input type="hidden" name="accountId" value={accountId} />
-      <TaxImportFileFields
-        disabled={pending}
-        fileError={fileError}
-        fileName={fileName}
-        onFileChange={loadTaxCsvFile}
-        onFileNameChange={setFileName}
-      />
-      <TaxImportCsvTextField
-        config={config}
-        csvDataRowCount={csvDataRowCount}
-        csvSizeKilobytes={csvSizeKilobytes}
-        csvText={csvText}
-        disabled={pending}
-        onCsvTextChange={(nextText) => {
-          setFileError(null);
-          setCsvText(nextText);
-        }}
-      />
-      <TaxImportAlerts csvLimitError={csvLimitError} state={state} />
-      <TaxImportSubmitButton
-        csvLimitError={csvLimitError}
-        fileError={fileError}
-        pending={pending}
-      />
-    </form>
+    <>
+      <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+        <TaxImportPurposePanel expectedData={config.expectedData} />
+        <input type="hidden" name="accountId" value={accountId} />
+        <TaxImportFileFields
+          disabled={pending}
+          fileError={fileError}
+          fileName={fileName}
+          onFileChange={loadTaxCsvFile}
+          onFileNameChange={setFileName}
+        />
+        <TaxImportCsvTextField
+          config={config}
+          csvDataRowCount={csvDataRowCount}
+          csvSizeKilobytes={csvSizeKilobytes}
+          csvText={csvText}
+          disabled={pending}
+          onCsvTextChange={(nextText) => {
+            setFileError(null);
+            setCsvText(nextText);
+          }}
+        />
+        <TaxImportAlerts csvLimitError={csvLimitError} state={state} />
+        <TaxImportSubmitButton
+          csvLimitError={csvLimitError}
+          fileError={fileError}
+          pending={pending}
+        />
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="taxImports"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -272,11 +310,11 @@ function TaxImportPurposePanel({ expectedData }: { expectedData: string }) {
         À quoi sert cet import ?
       </p>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">
-        Il complète l’historique fiscal utilisé pour les estimations :{' '}
-        {expectedData}. Ce n’est pas un import de valorisations ou d’opérations
-        de portefeuille. Les lignes sont d’abord préparées pour revue : aucune
-        donnée fiscale n’est appliquée tant que vous ne cliquez pas sur
-        Appliquer.
+        Inclus avec les plans Essentiel et Pro, il complète l’historique fiscal
+        utilisé pour les estimations : {expectedData}. Ce n’est pas un import de
+        valorisations ou d’opérations de portefeuille. Les lignes sont d’abord
+        préparées pour revue : aucune donnée fiscale n’est appliquée tant que
+        vous ne cliquez pas sur Appliquer.
       </p>
     </div>
   );
@@ -405,7 +443,9 @@ function TaxImportAlerts({
           className="lg:col-span-2"
         />
       ) : null}
-      {state.status === 'error' && state.message ? (
+      {state.status === 'error' &&
+      state.message &&
+      !isBillingQuotaErrorMessage(state.message) ? (
         <StatusAlert
           variant="error"
           description={state.message}
@@ -516,12 +556,14 @@ export function getTaxImportConfig(
 
 function TaxImportBatchList({
   accountId,
+  currentPlan,
   importBatches,
   onPageChange,
   pagination,
   readOnly,
 }: {
   accountId: string;
+  currentPlan: BillingPlan;
   importBatches: readonly PortfolioTaxImportBatchWithRows[];
   onPageChange?: ((page: number) => void) | undefined;
   pagination?: AccountTaxImportCardProps['pagination'];
@@ -555,6 +597,7 @@ function TaxImportBatchList({
             key={batch.id}
             accountId={accountId}
             batch={batch}
+            currentPlan={currentPlan}
             readOnly={readOnly}
           />
         ))}
@@ -573,10 +616,12 @@ function TaxImportBatchList({
 function TaxImportBatchListItem({
   accountId,
   batch,
+  currentPlan,
   readOnly,
 }: {
   accountId: string;
   batch: PortfolioTaxImportBatchWithRows;
+  currentPlan: BillingPlan;
   readOnly: boolean;
 }) {
   const canApply =
@@ -604,7 +649,11 @@ function TaxImportBatchListItem({
         </div>
         {canApply ? (
           <div className="flex flex-wrap gap-2">
-            <ApplyTaxImportBatchForm accountId={accountId} batchId={batch.id} />
+            <ApplyTaxImportBatchForm
+              accountId={accountId}
+              batchId={batch.id}
+              currentPlan={currentPlan}
+            />
             <RejectTaxImportBatchForm
               accountId={accountId}
               batchId={batch.id}
@@ -668,40 +717,73 @@ function TaxImportRowStatusSummary({
 function ApplyTaxImportBatchForm({
   accountId,
   batchId,
+  currentPlan,
 }: {
   accountId: string;
   batchId: string;
+  currentPlan: BillingPlan;
 }) {
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    applyPortfolioTaxImportBatchAction,
+    async (
+      previousState: PortfolioTaxImportFormState,
+      formData: FormData,
+    ): Promise<PortfolioTaxImportFormState> => {
+      const nextState = await applyPortfolioTaxImportBatchAction(
+        previousState,
+        formData,
+      );
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
+    },
     INITIAL_TAX_IMPORT_FORM_STATE,
   );
 
   useActionStateFeedback(state);
 
   return (
-    <form action={formAction} className="space-y-2">
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="batchId" value={batchId} />
-      <ActionButton
-        type="submit"
-        variant="surface"
-        size="compact"
-        disabled={pending}
-        iconStart={
-          pending ? (
-            <LoadingSpinner />
-          ) : (
-            <Play aria-hidden="true" className="h-4 w-4" />
-          )
-        }
-      >
-        Appliquer
-      </ActionButton>
-      {state.status === 'error' && state.message ? (
-        <p className="text-xs text-destructive">{state.message}</p>
-      ) : null}
-    </form>
+    <>
+      <form action={formAction} className="space-y-2">
+        <input type="hidden" name="accountId" value={accountId} />
+        <input type="hidden" name="batchId" value={batchId} />
+        <ActionButton
+          type="submit"
+          variant="surface"
+          size="compact"
+          disabled={pending}
+          iconStart={
+            pending ? (
+              <LoadingSpinner />
+            ) : (
+              <Play aria-hidden="true" className="h-4 w-4" />
+            )
+          }
+        >
+          Appliquer
+        </ActionButton>
+        {state.status === 'error' &&
+        state.message &&
+        !isBillingQuotaErrorMessage(state.message) ? (
+          <p className="text-xs text-destructive">{state.message}</p>
+        ) : null}
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="taxImports"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

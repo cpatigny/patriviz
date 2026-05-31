@@ -19,6 +19,32 @@ export const BILLING_QUOTA_ERROR_MESSAGES = {
     'Votre plan actuel ne permet pas d’ajouter autant de valorisations. Passez à un plan supérieur depuis la facturation.',
 } as const;
 
+export type BillingQuotaErrorKey = keyof typeof BILLING_QUOTA_ERROR_MESSAGES;
+
+/**
+ * Returns the quota category associated with a user-facing action message.
+ *
+ * @param message User-facing action message.
+ * @returns Matching quota key, or null when the message is unrelated to billing.
+ */
+export function getBillingQuotaErrorKey(
+  message: string | null | undefined,
+): BillingQuotaErrorKey | null {
+  if (!message) {
+    return null;
+  }
+
+  for (const [key, quotaMessage] of Object.entries(
+    BILLING_QUOTA_ERROR_MESSAGES,
+  )) {
+    if (message === quotaMessage) {
+      return key as BillingQuotaErrorKey;
+    }
+  }
+
+  return null;
+}
+
 /**
  * Checks whether one action error is a billing quota limit.
  *
@@ -26,7 +52,5 @@ export const BILLING_QUOTA_ERROR_MESSAGES = {
  * @returns True when the message should display an upgrade CTA.
  */
 export function isBillingQuotaErrorMessage(message: string | null | undefined) {
-  return Object.values(BILLING_QUOTA_ERROR_MESSAGES).includes(
-    message as (typeof BILLING_QUOTA_ERROR_MESSAGES)[keyof typeof BILLING_QUOTA_ERROR_MESSAGES],
-  );
+  return getBillingQuotaErrorKey(message) !== null;
 }

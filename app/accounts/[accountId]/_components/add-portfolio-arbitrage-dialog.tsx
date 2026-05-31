@@ -16,6 +16,8 @@ import {
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import { PORTFOLIO_TRANSACTION_KINDS } from '@/lib/constants/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 import { isPortfolioArbitrageAllowedForAccountKind } from '@/lib/portfolio/portfolio-transaction-kind-policy';
@@ -26,6 +28,7 @@ import type {
 } from '@/lib/types/portfolio';
 
 import { AccountDialogFormActions } from './account-detail-section-primitives';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 import {
   getEmptySellHoldingWarning,
   getSellExceedsHoldingWarning,
@@ -45,6 +48,7 @@ export type AddPortfolioArbitrageDialogProps = {
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  currentPlan?: BillingPlan;
   onTransactionsCreated?:
     | ((transactions: readonly PortfolioTransactionSummary[]) => void)
     | undefined;
@@ -67,6 +71,7 @@ export function AddPortfolioArbitrageDialog({
   accountId,
   accountKind,
   accountOpenedAt,
+  currentPlan = BILLING_PLANS.free,
   onTransactionsCreated,
   positions,
 }: AddPortfolioArbitrageDialogProps) {
@@ -100,6 +105,7 @@ export function AddPortfolioArbitrageDialog({
             accountId={accountId}
             accountKind={accountKind}
             accountOpenedAt={accountOpenedAt}
+            currentPlan={currentPlan}
             positions={positions}
             onCancel={() => setDialogOpen(false)}
             onSuccess={(state) => {
@@ -120,6 +126,7 @@ function AddPortfolioArbitrageForm({
   accountId,
   accountKind,
   accountOpenedAt,
+  currentPlan,
   onCancel,
   onSuccess,
   positions,
@@ -127,6 +134,7 @@ function AddPortfolioArbitrageForm({
   accountId: string;
   accountKind: PortfolioAccountKind;
   accountOpenedAt?: string | undefined;
+  currentPlan: BillingPlan;
   onCancel: () => void;
   onSuccess: (state: PortfolioTransactionFormState) => void;
   positions: PortfolioPositionHoldingSummary[];
@@ -140,8 +148,26 @@ function AddPortfolioArbitrageForm({
   const [executedAt, setExecutedAt] = useState(() => getTodayDateInputValue());
   const [sourcePositionId, setSourcePositionId] = useState('');
   const [targetPositionId, setTargetPositionId] = useState('');
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    createPortfolioArbitrageAction,
+    async (
+      previousState: PortfolioTransactionFormState,
+      formData: FormData,
+    ): Promise<PortfolioTransactionFormState> => {
+      const nextState = await createPortfolioArbitrageAction(
+        previousState,
+        formData,
+      );
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
+    },
     INITIAL_PORTFOLIO_ARBITRAGE_FORM_STATE,
   );
   const alertId = 'portfolio-arbitrage-form-alert';
@@ -195,71 +221,82 @@ function AddPortfolioArbitrageForm({
   }, [state.focusField]);
 
   return (
-    <form
-      action={formAction}
-      className="space-y-4"
-      onSubmit={(event) => {
-        if (!dateBoundaryError) {
-          return;
-        }
+    <>
+      <form
+        action={formAction}
+        className="space-y-4"
+        onSubmit={(event) => {
+          if (!dateBoundaryError) {
+            return;
+          }
 
-        event.preventDefault();
-        dateButtonRef.current?.focus();
-      }}
-    >
-      <input type="hidden" name="accountId" value={accountId} />
-      <ArbitrageFormErrorAlert alertId={alertId} state={state} />
+          event.preventDefault();
+          dateButtonRef.current?.focus();
+        }}
+      >
+        <input type="hidden" name="accountId" value={accountId} />
+        <ArbitrageFormErrorAlert alertId={alertId} state={state} />
 
-      <ArbitragePositionFields
-        alertId={alertId}
-        disabled={pending}
-        positions={positions}
-        sourcePositionId={sourcePositionId}
-        sourcePositionInputRef={sourcePositionInputRef}
-        targetPositionId={targetPositionId}
-        targetPositionInputRef={targetPositionInputRef}
-        showAlertDescription={Boolean(state.message)}
-        onSourcePositionChange={setSourcePositionId}
-        onTargetPositionChange={setTargetPositionId}
-      />
+        <ArbitragePositionFields
+          alertId={alertId}
+          disabled={pending}
+          positions={positions}
+          sourcePositionId={sourcePositionId}
+          sourcePositionInputRef={sourcePositionInputRef}
+          targetPositionId={targetPositionId}
+          targetPositionInputRef={targetPositionInputRef}
+          showAlertDescription={Boolean(state.message)}
+          onSourcePositionChange={setSourcePositionId}
+          onTargetPositionChange={setTargetPositionId}
+        />
 
-      <ArbitragePrimaryFields
-        alertId={alertId}
-        amount={amount}
-        amountInputRef={amountInputRef}
-        amountInvalid={Boolean(state.amountError)}
-        amountMax={amountMax}
-        dateError={dateBoundaryError}
-        dateButtonRef={dateButtonRef}
-        disabled={pending}
-        executedAt={executedAt}
-        showAlertDescription={Boolean(state.message)}
-        onAmountChange={setAmount}
-        onExecutedAtChange={setExecutedAt}
-      />
+        <ArbitragePrimaryFields
+          alertId={alertId}
+          amount={amount}
+          amountInputRef={amountInputRef}
+          amountInvalid={Boolean(state.amountError)}
+          amountMax={amountMax}
+          dateError={dateBoundaryError}
+          dateButtonRef={dateButtonRef}
+          disabled={pending}
+          executedAt={executedAt}
+          showAlertDescription={Boolean(state.message)}
+          onAmountChange={setAmount}
+          onExecutedAtChange={setExecutedAt}
+        />
 
-      <SellHoldingWarning
-        accountKind={accountKind}
-        emptyDescription={emptySourceWarning}
-        exceedsDescription={amountWarning}
-      />
+        <SellHoldingWarning
+          accountKind={accountKind}
+          emptyDescription={emptySourceWarning}
+          exceedsDescription={amountWarning}
+        />
 
-      <ArbitrageSecondaryFields
-        alertId={alertId}
-        amount={amount}
-        disabled={pending}
-        feeAmountInputRef={feeAmountInputRef}
-        showAlertDescription={Boolean(state.message)}
-      />
+        <ArbitrageSecondaryFields
+          alertId={alertId}
+          amount={amount}
+          disabled={pending}
+          feeAmountInputRef={feeAmountInputRef}
+          showAlertDescription={Boolean(state.message)}
+        />
 
-      <AccountDialogFormActions
-        disabled={Boolean(dateBoundaryError)}
-        onCancel={onCancel}
-        pending={pending}
-        pendingLabel="Ajout…"
-        submitLabel="Ajouter"
-      />
-    </form>
+        <AccountDialogFormActions
+          disabled={Boolean(dateBoundaryError)}
+          onCancel={onCancel}
+          pending={pending}
+          pendingLabel="Ajout…"
+          submitLabel="Ajouter"
+        />
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="transactions"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -270,7 +307,11 @@ function ArbitrageFormErrorAlert({
   alertId: string;
   state: PortfolioTransactionFormState;
 }) {
-  if (state.status !== 'error' || !state.message) {
+  if (
+    state.status !== 'error' ||
+    !state.message ||
+    isBillingQuotaErrorMessage(state.message)
+  ) {
     return null;
   }
 

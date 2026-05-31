@@ -28,6 +28,8 @@ import { DialogFormHeader } from '@/components/ui/dialog-form';
 import { FormFieldLabel } from '@/components/ui/form-field-label';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { BILLING_PLANS, type BillingPlan } from '@/lib/billing/billing-plans';
+import { isBillingQuotaErrorMessage } from '@/lib/billing/billing-quota-messages';
 import {
   Select,
   SelectContent,
@@ -44,6 +46,7 @@ import type {
 } from '@/lib/types/portfolio';
 import type { PortfolioTaxImportBatchWithRows } from '@/lib/portfolio/tax/imports/portfolio-tax-import-repository';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 import { formatDate } from '../_components/account-detail-formatters';
 import {
@@ -188,6 +191,7 @@ type TaxHistoryFormFields = ReturnType<typeof useTaxHistoryFormFields>;
 
 type AccountTaxHistoryCardProps = {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  currentPlan?: BillingPlan;
   embedded?: boolean;
   importBatches?: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   positions: readonly PortfolioPositionSummary[];
@@ -205,6 +209,7 @@ const EMPTY_IMPORT_BATCHES: readonly PortfolioTaxImportBatchWithRows[] = [];
  */
 export function AccountTaxHistoryCard({
   account,
+  currentPlan = BILLING_PLANS.free,
   embedded = false,
   importBatches,
   positions,
@@ -255,14 +260,15 @@ export function AccountTaxHistoryCard({
               <span className="flex flex-col gap-1">
                 <span>Compléter l’historique fiscal</span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  À utiliser seulement si certaines données ne peuvent pas être
-                  reconstruites automatiquement.
+                  Saisie manuelle incluse sur tous les plans, limitée à 100
+                  lignes sur le plan Gratuit.
                 </span>
               </span>
             </AccordionTrigger>
             <AccordionContent className="pb-4">
               <AccountTaxHistoryForm
                 accountId={account.id}
+                currentPlan={currentPlan}
                 kindOptions={kindOptions}
                 positions={positions}
               />
@@ -273,6 +279,7 @@ export function AccountTaxHistoryCard({
         {importConfig ? (
           <LazyAccountTaxImportAccordion
             account={account}
+            currentPlan={currentPlan}
             importBatches={importBatches}
             importTitle={importConfig.title}
             readOnly={readOnly}
@@ -299,11 +306,13 @@ export function AccountTaxHistoryCard({
 
 function LazyAccountTaxImportAccordion({
   account,
+  currentPlan,
   importBatches,
   importTitle,
   readOnly,
 }: {
   account: Pick<PortfolioAccountSummary, 'id' | 'kind'>;
+  currentPlan: BillingPlan;
   importBatches: readonly PortfolioTaxImportBatchWithRows[] | undefined;
   importTitle: string;
   readOnly: boolean;
@@ -379,6 +388,7 @@ function LazyAccountTaxImportAccordion({
         ) : (
           <AccountTaxImportContent
             account={account}
+            currentPlan={currentPlan}
             importBatches={currentImportBatches}
             onImportStaged={() => loadImportBatchesIfNeeded({ force: true })}
             onImportBatchPageChange={(page) =>
@@ -463,10 +473,12 @@ function TaxHistorySummary({
 
 function AccountTaxHistoryForm({
   accountId,
+  currentPlan,
   kindOptions,
   positions,
 }: {
   accountId: string;
+  currentPlan: BillingPlan;
   kindOptions: readonly TaxHistoryKindOption[];
   positions: readonly PortfolioPositionSummary[];
 }) {
@@ -493,8 +505,26 @@ function AccountTaxHistoryForm({
     productType: getDefaultProductType(kindOptions[0]?.kind ?? ''),
     quantity: '',
   });
+  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
   const [state, formAction, pending] = useActionState(
-    createPortfolioTaxHistoryAction,
+    async (
+      previousState: PortfolioTaxHistoryFormState,
+      formData: FormData,
+    ): Promise<PortfolioTaxHistoryFormState> => {
+      const nextState = await createPortfolioTaxHistoryAction(
+        previousState,
+        formData,
+      );
+
+      if (
+        nextState.status === 'error' &&
+        isBillingQuotaErrorMessage(nextState.message)
+      ) {
+        setUpgradeDialogOpen(true);
+      }
+
+      return nextState;
+    },
     INITIAL_TAX_HISTORY_FORM_STATE,
   );
   const selectedOption = kindOptions.find(
@@ -512,52 +542,71 @@ function AccountTaxHistoryForm({
   });
 
   return (
-    <form action={formAction} className="grid gap-4 lg:grid-cols-2">
-      <TaxHistoryHiddenFields
-        accountId={accountId}
-        amountFieldName={amountFieldName}
-        fields={formFields}
-        kind={formFields.values.kind}
-        taxRegime={getTaxRegime(formFields.values.kind)}
-      />
+    <>
+      <form action={formAction} className="grid gap-4 lg:grid-cols-2">
+        <TaxHistoryHiddenFields
+          accountId={accountId}
+          amountFieldName={amountFieldName}
+          fields={formFields}
+          kind={formFields.values.kind}
+          taxRegime={getTaxRegime(formFields.values.kind)}
+        />
 
-      <TaxHistoryKindField
-        disabled={disabled}
-        id={kindId}
-        kindOptions={kindOptions}
-        onValueChange={formFields.changeKind}
-        value={formFields.values.kind}
-      />
+        <TaxHistoryKindField
+          disabled={disabled}
+          id={kindId}
+          kindOptions={kindOptions}
+          onValueChange={formFields.changeKind}
+          value={formFields.values.kind}
+        />
 
-      <AccountTaxHistoryFormFields
-        amountHelp={selectedOption?.help ?? ''}
-        amountId={amountId}
-        dateId={dateId}
-        disabled={disabled}
-        feeId={feeId}
-        formFields={formFields}
-        globalAcquisitionCostId={globalAcquisitionCostId}
-        globalPortfolioValueBeforeDisposalId={
-          globalPortfolioValueBeforeDisposalId
-        }
-        positionId={positionId}
-        positions={positions}
-        productTypeId={productTypeId}
-        quantityId={quantityId}
-        state={state}
-      />
+        <AccountTaxHistoryFormFields
+          amountHelp={selectedOption?.help ?? ''}
+          amountId={amountId}
+          dateId={dateId}
+          disabled={disabled}
+          feeId={feeId}
+          formFields={formFields}
+          globalAcquisitionCostId={globalAcquisitionCostId}
+          globalPortfolioValueBeforeDisposalId={
+            globalPortfolioValueBeforeDisposalId
+          }
+          positionId={positionId}
+          positions={positions}
+          productTypeId={productTypeId}
+          quantityId={quantityId}
+          state={state}
+        />
 
-      <TaxHistoryNotesField
-        disabled={disabled}
-        id={notesId}
-        onValueChange={formFields.setters.setNotes}
-        value={formFields.values.notes}
-      />
+        <TaxHistoryNotesField
+          disabled={disabled}
+          id={notesId}
+          onValueChange={formFields.setters.setNotes}
+          value={formFields.values.notes}
+        />
 
-      <TaxHistorySubmitButton icon="plus" pending={pending}>
-        Ajouter
-      </TaxHistorySubmitButton>
-    </form>
+        {state.status === 'error' &&
+        state.message &&
+        !isBillingQuotaErrorMessage(state.message) ? (
+          <p className="text-sm text-destructive lg:col-span-2">
+            {state.message}
+          </p>
+        ) : null}
+
+        <TaxHistorySubmitButton icon="plus" pending={pending}>
+          Ajouter
+        </TaxHistorySubmitButton>
+      </form>
+
+      <Dialog open={upgradeDialogOpen} onOpenChange={setUpgradeDialogOpen}>
+        <DialogContent>
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="taxHistoryEntries"
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

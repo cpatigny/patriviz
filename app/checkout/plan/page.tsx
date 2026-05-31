@@ -161,8 +161,11 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
         'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
       features: [
         `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
+        'Supports illimités',
+        'Opérations illimitées',
         `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
-        'Imports CSV inclus',
+        'Données fiscales manuelles illimitées',
+        'Imports CSV portefeuille et fiscaux inclus',
       ],
       title: BILLING_PLAN_LABELS[BILLING_PLANS.essential],
     };
@@ -173,8 +176,11 @@ function getCheckoutPlanCopy(plan: PaidBillingPlan) {
       'Pour les patrimoines plus étendus, les historiques denses et les usages sans limite.',
     features: [
       'Portefeuilles illimités',
+      'Supports illimités',
+      'Opérations illimitées',
       'Valorisations illimitées',
-      'Imports CSV inclus',
+      'Données fiscales manuelles illimitées',
+      'Imports CSV portefeuille et fiscaux inclus',
     ],
     title: BILLING_PLAN_LABELS[BILLING_PLANS.pro],
   };

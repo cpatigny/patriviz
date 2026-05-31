@@ -71,6 +71,9 @@ describe('billing settings page', () => {
     expect(screen.getByText('0 €')).toBeTruthy();
     expect(screen.getByText('0 / 1')).toBeTruthy();
     expect(screen.getByText('9 / 10')).toBeTruthy();
+    expect(screen.getByText('0 / 10')).toBeTruthy();
+    expect(screen.getByText('0 / 50')).toBeTruthy();
+    expect(screen.getByText('0 / 100')).toBeTruthy();
     expect(screen.getByText('Utilisation du plan')).toBeTruthy();
     expect(
       screen.getByText('Vous approchez de la limite de votre plan.'),
@@ -92,7 +95,13 @@ describe('billing settings page', () => {
           stripeCustomerId: 'cus_123',
           subscriptionStatus: 'ACTIVE',
         },
-        usage: { portfolioAccountCount: 12, valuationCount: 850 },
+        usage: {
+          portfolioAccountCount: 12,
+          portfolioPositionCount: 120,
+          portfolioTransactionCount: 400,
+          taxHistoryEntryCount: 240,
+          valuationCount: 850,
+        },
       }),
     );
     const { default: BillingSettingsPage } = await import('./page');
@@ -101,6 +110,7 @@ describe('billing settings page', () => {
 
     expect(screen.getAllByText('12 / illimité').length).toBeGreaterThan(0);
     expect(screen.getAllByText('850 / illimité').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('120 / illimité').length).toBeGreaterThan(0);
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -182,7 +192,7 @@ describe('billing settings page', () => {
 
     expect(screen.getByText('Abonnement activé')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain(
-      'Vous êtes maintenant sur le plan Essentiel : 5 portefeuilles, 500 valorisations, imports CSV inclus.',
+      'Vous êtes maintenant sur le plan Essentiel : 5 portefeuilles, 500 valorisations, supports illimités, opérations illimitées, données fiscales manuelles illimitées, imports CSV portefeuille et fiscaux inclus.',
     );
     expect(screen.queryByText(/compte portefeuille/i)).toBeNull();
   });
@@ -237,6 +247,9 @@ function createBillingUsage(
     }>;
     usage?: Partial<{
       portfolioAccountCount: number;
+      portfolioPositionCount: number;
+      portfolioTransactionCount: number;
+      taxHistoryEntryCount: number;
       valuationCount: number;
     }>;
   } = {},
@@ -258,11 +271,17 @@ function createBillingUsage(
       accessPlan: plan,
       hasPaidAccess: plan === 'ESSENTIAL' || plan === 'PRO',
       portfolioAccountLimit: getTestPortfolioAccountLimit(plan),
+      positionLimit: getTestFreeOnlyLimit(plan, 10),
+      taxHistoryEntryLimit: getTestFreeOnlyLimit(plan, 100),
+      transactionLimit: getTestFreeOnlyLimit(plan, 50),
       valuationLimit: getTestValuationLimit(plan),
     },
     subscription,
     usage: {
       portfolioAccountCount: 0,
+      portfolioPositionCount: 0,
+      portfolioTransactionCount: 0,
+      taxHistoryEntryCount: 0,
       valuationCount: 0,
       ...input.usage,
     },
@@ -283,4 +302,8 @@ function getTestValuationLimit(plan: string) {
   }
 
   return plan === 'ESSENTIAL' ? 500 : 10;
+}
+
+function getTestFreeOnlyLimit(plan: string, freeLimit: number) {
+  return plan === 'FREE' ? freeLimit : null;
 }
