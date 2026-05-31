@@ -3,12 +3,20 @@ import { expect, test } from '@playwright/test';
 import {
   APP_ROUTES,
   PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+  getAccountRoute,
+  openAccountDetailTab,
   resetPortfolioAccountsE2EState,
   seedActiveBillingSubscription,
   seedCheckoutLegalAcceptance,
   seedPortfolioAccount,
+  seedPortfolioPosition,
+  seedPortfolioTaxLot,
+  seedPortfolioTransaction,
   signInWithSeededSession,
 } from './portfolio-accounts-helpers';
+import { PORTFOLIO_TAX_LOT_KINDS } from '../../lib/constants/portfolio';
 
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
@@ -107,12 +115,227 @@ test('pro users can still open the account creation form above the essential acc
   await expect(dialog.getByRole('link', { name: /Choisir/ })).toHaveCount(0);
 });
 
+test('free users see an upgrade dialog when their support limit is reached', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'free-position-quota@example.com',
+    name: 'Free Position Quota',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Assurance-vie supports gratuits',
+    kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
+  });
+  await seedPositionsAtLimit(account.id, 10);
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Positions');
+  await page
+    .getByRole('button', { name: 'Ajouter un support' })
+    .first()
+    .click();
+  const addSupportDialog = page.getByRole('dialog', {
+    name: 'Ajouter un support',
+  });
+  await expect(addSupportDialog).toBeVisible();
+  await addSupportDialog.getByLabel('Nom du support').fill('Support 11');
+  await addSupportDialog.getByLabel(/gestion/).fill('Suravenir');
+  await addSupportDialog
+    .getByRole('button', { name: 'Ajouter', exact: true })
+    .click();
+
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite de supports atteinte',
+  });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole('link', { name: 'Choisir Essentiel' }),
+  ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
+  await expect(
+    dialog.getByRole('link', { name: 'Choisir Pro' }),
+  ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
+});
+
+test('free users see an upgrade dialog when their operation limit is reached', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'free-operation-quota@example.com',
+    name: 'Free Operation Quota',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'PEA opérations gratuites',
+    kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+  });
+  await seedTransactionsAtLimit(account.id, 50);
+
+  await page.goto(getAccountRoute(account.id));
+  await openAccountDetailTab(page, 'Opérations');
+  await page
+    .getByRole('button', { name: 'Ajouter une opération' })
+    .first()
+    .click();
+  await page.getByRole('combobox', { name: 'Type d’opération' }).click();
+  await page.getByRole('option', { name: 'Versement' }).click();
+  await page.getByLabel('Montant').fill('500');
+  await page.getByLabel('Libellé').fill('Versement quota');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+  await expect(
+    page.getByRole('dialog', { name: 'Limite d’opérations atteinte' }),
+  ).toBeVisible();
+});
+
+test('free users see an upgrade dialog when their manual fiscal history limit is reached', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'free-tax-history-quota@example.com',
+    name: 'Free Tax History Quota',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto fiscal gratuit',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+  });
+  await seedTaxLotsAtLimit(account.id, 100);
+
+  await page.goto(getAccountRoute(account.id));
+  await page
+    .getByRole('button', { name: /Compléter l’historique fiscal/ })
+    .click();
+  await page.getByLabel(/Prix de revient/).fill('100');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+  await expect(
+    page.getByRole('dialog', { name: 'Limite de données fiscales atteinte' }),
+  ).toBeVisible();
+});
+
+test('free users attempting a fiscal CSV import see the upgrade dialog', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'free-tax-import-quota@example.com',
+    name: 'Free Tax Import Quota',
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto import gratuit',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+  });
+
+  await page.goto(getAccountRoute(account.id));
+  await page.getByRole('button', { name: /Importer un fichier/ }).click();
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;note',
+        '2026-05-12;achat;1000,00;20,00;BTC',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: 'Préparer l’import' }).click();
+
+  await expect(
+    page.getByRole('dialog', { name: 'Importer un CSV fiscal' }),
+  ).toBeVisible();
+});
+
+test('essential users can exceed free-only limits and use fiscal CSV imports', async ({
+  context,
+  page,
+}) => {
+  const { user } = await signInWithSeededSession(context, {
+    email: 'essential-free-limits@example.com',
+    name: 'Essential Free Limits',
+  });
+  await seedActiveBillingSubscription({
+    plan: 'ESSENTIAL',
+    profileId: user.profileId,
+  });
+  await seedCheckoutLegalAcceptance({
+    profileId: user.profileId,
+    userId: user.id,
+  });
+  const account = await seedPortfolioAccount({
+    profileId: user.profileId,
+    name: 'Crypto essentiel quotas',
+    kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
+  });
+  await seedPositionsAtLimit(account.id, 10);
+  await seedTransactionsAtLimit(account.id, 50);
+  await seedTaxLotsAtLimit(account.id, 100);
+
+  await page.goto(getAccountRoute(account.id));
+  await page.getByRole('button', { name: /Importer un fichier/ }).click();
+  await page
+    .getByLabel(/CSV crypto/)
+    .fill(
+      [
+        'date;type;montant;frais;note',
+        '2026-05-12;achat;1000,00;20,00;BTC',
+      ].join('\n'),
+    );
+  await page.getByRole('button', { name: 'Préparer l’import' }).click();
+
+  await expect(
+    page.getByRole('dialog', { name: 'Importer un CSV fiscal' }),
+  ).toHaveCount(0);
+  await expect(page.getByText(/CSV sans nom|crypto/i).first()).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
 async function seedPortfolioAccountsAtLimit(profileId: string, count: number) {
   for (let index = 1; index <= count; index += 1) {
     await seedPortfolioAccount({
       profileId,
       name: `Compte limite ${index}`,
       kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+    });
+  }
+}
+
+async function seedPositionsAtLimit(accountId: string, count: number) {
+  for (let index = 1; index <= count; index += 1) {
+    await seedPortfolioPosition({
+      accountId,
+      assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+      label: `Support limite ${index}`,
+      symbol: `SL${index}`,
+    });
+  }
+}
+
+async function seedTransactionsAtLimit(accountId: string, count: number) {
+  for (let index = 1; index <= count; index += 1) {
+    await seedPortfolioTransaction({
+      accountId,
+      amount: '10.00',
+      executedAt: new Date(
+        `2026-01-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+      ),
+      kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    });
+  }
+}
+
+async function seedTaxLotsAtLimit(accountId: string, count: number) {
+  for (let index = 1; index <= count; index += 1) {
+    await seedPortfolioTaxLot({
+      accountId,
+      acquiredAt: new Date(
+        `2026-02-${String((index % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+      ),
+      amount: '10.00',
+      kind: PORTFOLIO_TAX_LOT_KINDS.cryptoAcquisition,
     });
   }
 }
