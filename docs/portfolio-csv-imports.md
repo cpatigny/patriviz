@@ -6,12 +6,21 @@ Portfolio CSV imports are account-scoped workflows available from an account
 detail page. They are separate from fiscal imports and use Patriviz-owned
 templates only.
 
+CSV imports are included on Essentiel and Pro plans. The Free plan keeps manual
+entry only: portfolio CSV imports and fiscal CSV imports are blocked server-side
+before staging and again before applying a prepared fiscal import batch.
+
 The V1 import flow is intentionally strict:
 
 - no flexible column mapping;
 - no automatic position creation from valuation or transaction files;
 - no imported arbitrages;
 - no business write before explicit confirmation.
+
+Technical CSV limits are anti-abuse guardrails distinct from commercial quotas:
+
+- portfolio CSV imports: 256 KiB and 2,000 data rows per file;
+- fiscal CSV imports: 256 KiB and 300 data rows per file.
 
 ## Supported Templates
 

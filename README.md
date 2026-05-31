@@ -131,9 +131,19 @@ updates can switch only between `STRIPE_ESSENTIAL_PRICE_ID` and
 - `invoice.payment_succeeded`
 - `invoice.payment_failed`
 
-V1 quotas are enforced per profile: Free has 1 portfolio account and 10 total
-valuations, Essentiel has 5 portfolio accounts and 500 total valuations, and
-Pro is unlimited. The personal data export remains available for every plan.
+V1 quotas are enforced per profile:
+
+| Plan      | Portfolios | Positions | Transactions | Valuations | Manual fiscal rows | Portfolio CSV imports | Fiscal CSV imports |
+| --------- | ---------- | --------- | ------------ | ---------- | ------------------ | --------------------- | ------------------ |
+| Free      | 1          | 10        | 50           | 10         | 100                | No                    | No                 |
+| Essentiel | 5          | Unlimited | Unlimited    | 500        | Unlimited          | Yes                   | Yes                |
+| Pro       | Unlimited  | Unlimited | Unlimited    | Unlimited  | Unlimited          | Yes                   | Yes                |
+
+Personal data exports, legal pages, tax settings, and support access remain
+available without a commercial quota. CSV imports also have technical anti-abuse
+limits that are separate from commercial plan quotas: portfolio imports are
+limited to 256 KiB and 2,000 data rows per CSV, while fiscal imports are limited
+to 256 KiB and 300 data rows per CSV.
 
 ### Run the app
 
