@@ -116,17 +116,28 @@ export async function deleteBillingSubscriptionByProfileIdInTransaction(
 }
 
 /**
- * Counts account and valuation usage for quota display and enforcement.
+ * Counts profile-wide usage for quota display and enforcement.
  *
  * @param profileId Profile identifier.
- * @returns Portfolio account and valuation counts across the profile.
+ * @returns Portfolio, valuation, transaction, and fiscal-history counts.
  */
 export async function countBillingQuotaUsage(profileId: string) {
-  const [portfolioAccountCount, valuationCount] = await prisma.$transaction([
-    prisma.portfolioAccount.count({
-      where: {
-        profileId,
-      },
+  const [
+    portfolioAccountCount,
+    portfolioPositionCount,
+    portfolioTransactionCount,
+    taxHistoryEntryCount,
+    valuationCount,
+  ] = await prisma.$transaction([
+    prisma.portfolioAccount.count({ where: { profileId } }),
+    prisma.portfolioPosition.count({
+      where: { portfolioAccount: { profileId } },
+    }),
+    prisma.portfolioTransaction.count({
+      where: { portfolioAccount: { profileId } },
+    }),
+    prisma.portfolioTaxLot.count({
+      where: { portfolioAccount: { profileId } },
     }),
     prisma.portfolioValuationSnapshot.count({
       where: {
@@ -141,6 +152,9 @@ export async function countBillingQuotaUsage(profileId: string) {
 
   return {
     portfolioAccountCount,
+    portfolioPositionCount,
+    portfolioTransactionCount,
+    taxHistoryEntryCount,
     valuationCount,
   };
 }

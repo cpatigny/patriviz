@@ -1,5 +1,8 @@
 import {
   canCreatePortfolioAccount,
+  canCreatePortfolioPositions,
+  canCreatePortfolioTransactions,
+  canCreateTaxHistoryEntries,
   canCreateValuations,
   getBillingEntitlements,
 } from './billing-entitlements';
@@ -11,6 +14,10 @@ describe('billing entitlements', () => {
       accessPlan: BILLING_PLANS.free,
       portfolioImportsIncluded: false,
       portfolioAccountLimit: 1,
+      positionLimit: 10,
+      taxHistoryEntryLimit: 100,
+      taxImportsIncluded: false,
+      transactionLimit: 50,
       valuationLimit: 10,
     });
     expect(
@@ -22,6 +29,10 @@ describe('billing entitlements', () => {
       accessPlan: BILLING_PLANS.essential,
       portfolioImportsIncluded: true,
       portfolioAccountLimit: 5,
+      positionLimit: null,
+      taxHistoryEntryLimit: null,
+      taxImportsIncluded: true,
+      transactionLimit: null,
       valuationLimit: 500,
     });
     expect(
@@ -33,6 +44,10 @@ describe('billing entitlements', () => {
       accessPlan: BILLING_PLANS.pro,
       portfolioImportsIncluded: true,
       portfolioAccountLimit: null,
+      positionLimit: null,
+      taxHistoryEntryLimit: null,
+      taxImportsIncluded: true,
+      transactionLimit: null,
       valuationLimit: null,
     });
   });
@@ -69,18 +84,31 @@ describe('billing entitlements', () => {
     }
   });
 
-  it('checks account and valuation creation limits', () => {
+  it('checks free creation limits', () => {
     const free = getBillingEntitlements(null);
+
+    expect(canCreatePortfolioAccount(free, 0)).toBe(true);
+    expect(canCreatePortfolioAccount(free, 1)).toBe(false);
+    expect(canCreatePortfolioPositions(free, 9, 1)).toBe(true);
+    expect(canCreatePortfolioPositions(free, 10, 1)).toBe(false);
+    expect(canCreatePortfolioTransactions(free, 49, 1)).toBe(true);
+    expect(canCreatePortfolioTransactions(free, 49, 2)).toBe(false);
+    expect(canCreateTaxHistoryEntries(free, 99, 1)).toBe(true);
+    expect(canCreateTaxHistoryEntries(free, 100, 1)).toBe(false);
+    expect(canCreateValuations(free, 9, 1)).toBe(true);
+    expect(canCreateValuations(free, 10, 1)).toBe(false);
+  });
+
+  it('treats unlimited pro quotas as always creatable', () => {
     const pro = getBillingEntitlements({
       plan: BILLING_PLANS.pro,
       subscriptionStatus: 'ACTIVE',
     });
 
-    expect(canCreatePortfolioAccount(free, 0)).toBe(true);
-    expect(canCreatePortfolioAccount(free, 1)).toBe(false);
-    expect(canCreateValuations(free, 9, 1)).toBe(true);
-    expect(canCreateValuations(free, 10, 1)).toBe(false);
     expect(canCreatePortfolioAccount(pro, 100)).toBe(true);
+    expect(canCreatePortfolioPositions(pro, 10_000, 500)).toBe(true);
+    expect(canCreatePortfolioTransactions(pro, 10_000, 500)).toBe(true);
+    expect(canCreateTaxHistoryEntries(pro, 10_000, 500)).toBe(true);
     expect(canCreateValuations(pro, 10_000, 500)).toBe(true);
   });
 });

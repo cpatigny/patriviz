@@ -11,6 +11,9 @@ import {
 } from './billing-repository';
 import {
   canCreatePortfolioAccount,
+  canCreatePortfolioPositions,
+  canCreatePortfolioTransactions,
+  canCreateTaxHistoryEntries,
   canCreateValuations,
   getBillingEntitlements,
 } from './billing-entitlements';
@@ -61,6 +64,27 @@ export async function assertCanUsePortfolioImports(
 }
 
 /**
+ * Ensures a profile can use fiscal-history CSV imports.
+ *
+ * @param profileId Profile identifier.
+ * @returns Success or a user-facing plan-gating error.
+ */
+export async function assertCanUseTaxImports(
+  profileId: string,
+): Promise<BillingQuotaCheckResult> {
+  const { entitlements } = await getProfileBillingUsage(profileId);
+
+  if (entitlements.taxImportsIncluded) {
+    return { ok: true };
+  }
+
+  return {
+    message: BILLING_QUOTA_ERROR_MESSAGES.taxImports,
+    ok: false,
+  };
+}
+
+/**
  * Ensures a profile can create one additional portfolio account.
  *
  * @param profileId Profile identifier.
@@ -77,6 +101,93 @@ export async function assertCanCreatePortfolioAccount(
 
   return {
     message: BILLING_QUOTA_ERROR_MESSAGES.portfolioAccounts,
+    ok: false,
+  };
+}
+
+/**
+ * Ensures a profile can create a batch of positions.
+ *
+ * @param profileId Profile identifier.
+ * @param requestedCount Number of positions requested.
+ * @returns Success or a user-facing quota error.
+ */
+export async function assertCanCreatePortfolioPositions(
+  profileId: string,
+  requestedCount: number,
+): Promise<BillingQuotaCheckResult> {
+  const { entitlements, usage } = await getProfileBillingUsage(profileId);
+
+  if (
+    canCreatePortfolioPositions(
+      entitlements,
+      usage.portfolioPositionCount,
+      requestedCount,
+    )
+  ) {
+    return { ok: true };
+  }
+
+  return {
+    message: BILLING_QUOTA_ERROR_MESSAGES.positions,
+    ok: false,
+  };
+}
+
+/**
+ * Ensures a profile can create a batch of portfolio transactions.
+ *
+ * @param profileId Profile identifier.
+ * @param requestedCount Number of transaction rows requested.
+ * @returns Success or a user-facing quota error.
+ */
+export async function assertCanCreatePortfolioTransactions(
+  profileId: string,
+  requestedCount: number,
+): Promise<BillingQuotaCheckResult> {
+  const { entitlements, usage } = await getProfileBillingUsage(profileId);
+
+  if (
+    canCreatePortfolioTransactions(
+      entitlements,
+      usage.portfolioTransactionCount,
+      requestedCount,
+    )
+  ) {
+    return { ok: true };
+  }
+
+  return {
+    message: BILLING_QUOTA_ERROR_MESSAGES.transactions,
+    ok: false,
+  };
+}
+
+/**
+ * Ensures a profile can create a batch of manual fiscal-history rows.
+ *
+ * @param profileId Profile identifier.
+ * @param requestedCount Number of fiscal-history rows requested.
+ * @returns Success or a user-facing quota error.
+ */
+export async function assertCanCreateTaxHistoryEntries(
+  profileId: string,
+  requestedCount: number,
+): Promise<BillingQuotaCheckResult> {
+  const { entitlements, usage } = await getProfileBillingUsage(profileId);
+
+  if (
+    canCreateTaxHistoryEntries(
+      entitlements,
+      usage.taxHistoryEntryCount,
+      requestedCount,
+    )
+  ) {
+    return { ok: true };
+  }
+
+  return {
+    message: BILLING_QUOTA_ERROR_MESSAGES.taxHistoryEntries,
     ok: false,
   };
 }

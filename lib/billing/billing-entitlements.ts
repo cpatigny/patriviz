@@ -90,6 +90,66 @@ export function canCreatePortfolioAccount(
 }
 
 /**
+ * Checks whether a position batch can be added without exceeding quota.
+ *
+ * @param entitlements Effective billing entitlements.
+ * @param currentPositionCount Number of existing positions.
+ * @param requestedCount Number of new positions requested.
+ * @returns True when the requested batch remains within quota.
+ */
+export function canCreatePortfolioPositions(
+  entitlements: Pick<BillingEntitlements, 'positionLimit'>,
+  currentPositionCount: number,
+  requestedCount: number,
+) {
+  return canCreateQuotaBatch(
+    entitlements.positionLimit,
+    currentPositionCount,
+    requestedCount,
+  );
+}
+
+/**
+ * Checks whether a transaction batch can be added without exceeding quota.
+ *
+ * @param entitlements Effective billing entitlements.
+ * @param currentTransactionCount Number of existing transactions.
+ * @param requestedCount Number of new transactions requested.
+ * @returns True when the requested batch remains within quota.
+ */
+export function canCreatePortfolioTransactions(
+  entitlements: Pick<BillingEntitlements, 'transactionLimit'>,
+  currentTransactionCount: number,
+  requestedCount: number,
+) {
+  return canCreateQuotaBatch(
+    entitlements.transactionLimit,
+    currentTransactionCount,
+    requestedCount,
+  );
+}
+
+/**
+ * Checks whether fiscal-history rows can be added without exceeding quota.
+ *
+ * @param entitlements Effective billing entitlements.
+ * @param currentTaxHistoryEntryCount Number of existing fiscal-history rows.
+ * @param requestedCount Number of new fiscal-history rows requested.
+ * @returns True when the requested rows remain within quota.
+ */
+export function canCreateTaxHistoryEntries(
+  entitlements: Pick<BillingEntitlements, 'taxHistoryEntryLimit'>,
+  currentTaxHistoryEntryCount: number,
+  requestedCount: number,
+) {
+  return canCreateQuotaBatch(
+    entitlements.taxHistoryEntryLimit,
+    currentTaxHistoryEntryCount,
+    requestedCount,
+  );
+}
+
+/**
  * Checks whether a valuation batch can be added without exceeding quota.
  *
  * @param entitlements Effective billing entitlements.
@@ -102,8 +162,17 @@ export function canCreateValuations(
   currentValuationCount: number,
   requestedCount: number,
 ) {
-  return (
-    entitlements.valuationLimit === null ||
-    currentValuationCount + requestedCount <= entitlements.valuationLimit
+  return canCreateQuotaBatch(
+    entitlements.valuationLimit,
+    currentValuationCount,
+    requestedCount,
   );
+}
+
+function canCreateQuotaBatch(
+  limit: number | null,
+  currentCount: number,
+  requestedCount: number,
+) {
+  return limit === null || currentCount + requestedCount <= limit;
 }

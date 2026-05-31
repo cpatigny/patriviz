@@ -1,4 +1,5 @@
 import {
+  BILLING_PLAN_QUOTAS,
   BILLING_PLANS,
   getPlanForStripePriceId,
   getStripePriceIdForPlan,
@@ -29,5 +30,35 @@ describe('billing plans', () => {
     expect(getPlanForStripePriceId('price_attacker', env)).toBeNull();
     expect(isPaidBillingPlan(BILLING_PLANS.free)).toBe(false);
     expect(isPaidBillingPlan('price_essential')).toBe(false);
+  });
+
+  it('defines the public quota matrix for each plan', () => {
+    expect(BILLING_PLAN_QUOTAS[BILLING_PLANS.free]).toEqual({
+      portfolioAccountLimit: 1,
+      portfolioImportsIncluded: false,
+      positionLimit: 10,
+      taxHistoryEntryLimit: 100,
+      taxImportsIncluded: false,
+      transactionLimit: 50,
+      valuationLimit: 10,
+    });
+    expect(BILLING_PLAN_QUOTAS[BILLING_PLANS.essential]).toEqual({
+      portfolioAccountLimit: 5,
+      portfolioImportsIncluded: true,
+      positionLimit: null,
+      taxHistoryEntryLimit: null,
+      taxImportsIncluded: true,
+      transactionLimit: null,
+      valuationLimit: 500,
+    });
+    expect(BILLING_PLAN_QUOTAS[BILLING_PLANS.pro]).toEqual({
+      portfolioAccountLimit: null,
+      portfolioImportsIncluded: true,
+      positionLimit: null,
+      taxHistoryEntryLimit: null,
+      taxImportsIncluded: true,
+      transactionLimit: null,
+      valuationLimit: null,
+    });
   });
 });
