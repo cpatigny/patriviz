@@ -7,14 +7,9 @@ import type Stripe from 'stripe';
 import { z } from 'zod';
 
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
-import {
-  BILLING_PLANS,
-  getStripePriceIdForPlan,
-  isPaidBillingPlan,
-} from '@/lib/billing/billing-plans';
+import { BILLING_PLANS, isPaidBillingPlan } from '@/lib/billing/billing-plans';
 import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
 import { getStripeClient } from '@/lib/billing/stripe';
-import { getServerEnv } from '@/lib/config/server-env';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
@@ -34,7 +29,7 @@ const portalBodySchema = z
  * Stripe Customer Portal must be configured in Stripe to allow subscription
  * updates between STRIPE_ESSENTIAL_PRICE_ID and STRIPE_PRO_PRICE_ID. When a
  * paid plan is provided, the session deep-links to the subscription update
- * confirmation flow for that plan.
+ * flow so Stripe displays the allowed plan choices directly.
  *
  * @param request Incoming same-origin request.
  * @returns Portal redirect URL, or a response-safe error.
@@ -87,10 +82,8 @@ export async function POST(request: Request): Promise<NextResponse> {
       return_url: returnUrl,
       ...(body?.plan
         ? {
-            flow_data: await getSubscriptionUpdateFlowData({
-              plan: body.plan,
+            flow_data: getSubscriptionUpdateFlowData({
               request,
-              stripe,
               stripeSubscriptionId: subscription.stripeSubscriptionId,
             }),
           }
@@ -124,25 +117,12 @@ async function parsePortalRequestBody(request: Request) {
     : null;
 }
 
-async function getSubscriptionUpdateFlowData(input: {
-  plan: typeof BILLING_PLANS.essential | typeof BILLING_PLANS.pro;
+function getSubscriptionUpdateFlowData(input: {
   request: Request;
-  stripe: ReturnType<typeof getStripeClient>;
   stripeSubscriptionId: string | null;
-}): Promise<
-  NonNullable<Stripe.BillingPortal.SessionCreateParams['flow_data']>
-> {
+}): NonNullable<Stripe.BillingPortal.SessionCreateParams['flow_data']> {
   if (!input.stripeSubscriptionId) {
     throw new Error('Missing Stripe subscription for plan update.');
-  }
-
-  const stripeSubscription = await input.stripe.subscriptions.retrieve(
-    input.stripeSubscriptionId,
-  );
-  const subscriptionItem = stripeSubscription.items.data[0];
-
-  if (!subscriptionItem || stripeSubscription.items.data.length !== 1) {
-    throw new Error('Stripe subscription is not eligible for portal updates.');
   }
 
   return {
@@ -155,31 +135,17 @@ async function getSubscriptionUpdateFlowData(input: {
       },
       type: 'redirect',
     },
-    subscription_update_confirm: {
-      items: [
-        {
-          id: subscriptionItem.id,
-          price: getStripePriceIdForPlan(input.plan, getServerEnv()),
-        },
-      ],
+    subscription_update: {
       subscription: input.stripeSubscriptionId,
     },
-    type: 'subscription_update_confirm',
+    type: 'subscription_update',
   };
 }
 
 function getPortalErrorMessage(error: unknown) {
   if (error instanceof Error) {
-    if (error.message.includes('Stripe price is not configured')) {
-      return 'La configuration Stripe est incomplète : prix du plan manquant.';
-    }
-
     if (error.message.includes('Missing Stripe subscription')) {
       return 'Aucun abonnement Stripe actif ne permet encore de changer de plan.';
-    }
-
-    if (error.message.includes('not eligible for portal updates')) {
-      return 'Cet abonnement Stripe ne peut pas être modifié depuis le portail.';
     }
   }
 

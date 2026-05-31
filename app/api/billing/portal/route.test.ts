@@ -40,9 +40,6 @@ describe('billing portal route', () => {
         create: jest.fn(),
       },
     },
-    subscriptions: {
-      retrieve: jest.fn(),
-    },
   };
 
   beforeEach(() => {
@@ -51,7 +48,6 @@ describe('billing portal route', () => {
     findBillingSubscriptionByProfileIdMock.mockReset();
     getStripeClientMock.mockReset();
     stripeMock.billingPortal.sessions.create.mockReset();
-    stripeMock.subscriptions.retrieve.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
       userId: 'user-1',
@@ -115,15 +111,10 @@ describe('billing portal route', () => {
     });
   });
 
-  it('deep-links subscribed customers to a plan update confirmation flow', async () => {
+  it('deep-links subscribed customers to the plan update flow', async () => {
     findBillingSubscriptionByProfileIdMock.mockResolvedValue({
       stripeCustomerId: 'cus_123',
       stripeSubscriptionId: 'sub_123',
-    } as never);
-    stripeMock.subscriptions.retrieve.mockResolvedValue({
-      items: {
-        data: [{ id: 'si_123' }],
-      },
     } as never);
     stripeMock.billingPortal.sessions.create.mockResolvedValue({
       url: 'https://billing.stripe.test/update',
@@ -136,7 +127,6 @@ describe('billing portal route', () => {
     await expect(response.json()).resolves.toEqual({
       url: 'https://billing.stripe.test/update',
     });
-    expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith('sub_123');
     expect(stripeMock.billingPortal.sessions.create).toHaveBeenCalledWith({
       customer: 'cus_123',
       flow_data: {
@@ -146,11 +136,10 @@ describe('billing portal route', () => {
           },
           type: 'redirect',
         },
-        subscription_update_confirm: {
-          items: [{ id: 'si_123', price: 'price_pro' }],
+        subscription_update: {
           subscription: 'sub_123',
         },
-        type: 'subscription_update_confirm',
+        type: 'subscription_update',
       },
       return_url: 'https://patriviz.test/settings/billing',
     });
