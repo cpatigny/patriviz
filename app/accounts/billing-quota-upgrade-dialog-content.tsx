@@ -18,6 +18,10 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 export type BillingQuotaUpgradeReason =
   | 'portfolioAccounts'
   | 'portfolioImports'
+  | 'positions'
+  | 'taxHistoryEntries'
+  | 'taxImports'
+  | 'transactions'
   | 'valuations';
 
 const BILLING_QUOTA_UPGRADE_COPY = {
@@ -28,6 +32,22 @@ const BILLING_QUOTA_UPGRADE_COPY = {
   portfolioImports: {
     label: 'Fonctionnalité payante',
     title: 'Importer un CSV',
+  },
+  positions: {
+    label: 'Limite du plan',
+    title: 'Limite de supports atteinte',
+  },
+  taxHistoryEntries: {
+    label: 'Limite du plan',
+    title: 'Limite de données fiscales atteinte',
+  },
+  taxImports: {
+    label: 'Fonctionnalité payante',
+    title: 'Importer un CSV fiscal',
+  },
+  transactions: {
+    label: 'Limite du plan',
+    title: 'Limite d’opérations atteinte',
   },
   valuations: {
     label: 'Limite du plan',
@@ -48,17 +68,19 @@ const BILLING_QUOTA_UPGRADE_PLANS = [
     features: [
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
-      'Imports CSV inclus',
+      'Supports et opérations illimités',
+      'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.essential,
   },
   {
     description:
-      'Pour suivre un patrimoine étendu, sans limite de portefeuilles ni de valorisations.',
+      'Pour suivre un patrimoine étendu, sans limite de portefeuilles, supports, opérations ni valorisations.',
     features: [
       'Portefeuilles illimités',
+      'Supports et opérations illimités',
       'Valorisations illimitées',
-      'Imports CSV inclus',
+      'Imports CSV portefeuille et fiscaux inclus',
     ],
     plan: BILLING_PLANS.pro,
   },
@@ -121,25 +143,45 @@ function getUpgradePlans(currentPlan: BillingPlan) {
   return BILLING_QUOTA_UPGRADE_PLANS;
 }
 
+const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
+  portfolioAccounts: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.essential
+      ? 'Vous avez atteint la limite de portefeuilles de votre plan Essentiel. Passez au plan Pro pour ajouter autant de portefeuilles que nécessaire.'
+      : 'Votre plan gratuit inclut un portefeuille. Passez à une formule payante pour ajouter davantage de portefeuilles.',
+  portfolioImports: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.free
+      ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
+      : 'L’import CSV est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+  positions: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.free
+      ? 'Vous avez atteint la limite de supports de votre plan gratuit. Passez à une formule payante pour ajouter autant de supports que nécessaire.'
+      : 'Les supports sont illimités dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+  taxHistoryEntries: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.free
+      ? 'Vous avez atteint la limite de données fiscales manuelles de votre plan gratuit. Passez à une formule payante pour continuer à compléter l’historique fiscal.'
+      : 'L’historique fiscal est illimité dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+  taxImports: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.free
+      ? 'L’import CSV fiscal est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
+      : 'L’import CSV fiscal est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+  transactions: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.free
+      ? 'Vous avez atteint la limite d’opérations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.'
+      : 'Les opérations sont illimitées dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.',
+  valuations: (currentPlan: BillingPlan) =>
+    currentPlan === BILLING_PLANS.essential
+      ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter autant de valorisations que nécessaire.'
+      : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.',
+} as const satisfies Record<
+  BillingQuotaUpgradeReason,
+  (currentPlan: BillingPlan) => string
+>;
+
 function getBillingQuotaUpgradeDescription(
   reason: BillingQuotaUpgradeReason,
   currentPlan: BillingPlan,
 ) {
-  if (reason === 'portfolioImports') {
-    return currentPlan === BILLING_PLANS.free
-      ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
-      : 'L’import CSV est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.';
-  }
-
-  if (reason === 'portfolioAccounts') {
-    return currentPlan === BILLING_PLANS.essential
-      ? 'Vous avez atteint la limite de portefeuilles de votre plan Essentiel. Passez au plan Pro pour ajouter autant de portefeuilles que nécessaire.'
-      : 'Votre plan gratuit inclut un portefeuille. Passez à une formule payante pour ajouter davantage de portefeuilles.';
-  }
-
-  return currentPlan === BILLING_PLANS.essential
-    ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter autant de valorisations que nécessaire.'
-    : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.';
+  return BILLING_QUOTA_UPGRADE_DESCRIPTIONS[reason](currentPlan);
 }
 
 function BillingQuotaUpgradePlanCard({

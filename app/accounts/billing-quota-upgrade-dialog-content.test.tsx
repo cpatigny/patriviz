@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import type React from 'react';
 
 import { BILLING_PLANS } from '@/lib/billing/billing-plans';
@@ -82,6 +82,60 @@ describe('BillingQuotaUpgradeDialogContent', () => {
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: /Choisir Pro/i })).toBeVisible();
+  });
+
+  it('shows both paid plans for free support and operation limits', () => {
+    renderUpgradeDialog(BILLING_PLANS.free, 'positions');
+
+    expect(
+      screen.getByRole('heading', { name: 'Limite de supports atteinte' }),
+    ).toBeVisible();
+    expect(screen.getByText(/plan gratuit/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toBeVisible();
+
+    cleanup();
+    renderUpgradeDialog(BILLING_PLANS.free, 'transactions');
+
+    expect(
+      screen.getByRole('heading', { name: 'Limite d’opérations atteinte' }),
+    ).toBeVisible();
+    expect(screen.getByText(/continuer à enrichir/i)).toBeVisible();
+  });
+
+  it('shows both paid plans for free fiscal history and fiscal import limits', () => {
+    renderUpgradeDialog(BILLING_PLANS.free, 'taxHistoryEntries');
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Limite de données fiscales atteinte',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText(/données fiscales manuelles/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toBeVisible();
+
+    cleanup();
+    renderUpgradeDialog(BILLING_PLANS.free, 'taxImports');
+
+    expect(
+      screen.getByRole('heading', { name: 'Importer un CSV fiscal' }),
+    ).toBeVisible();
+    expect(screen.getByText(/CSV fiscal est inclus/i)).toBeVisible();
+  });
+
+  it('uses fallback copy for limits that should be unlimited on Essential', () => {
+    renderUpgradeDialog(BILLING_PLANS.essential, 'positions');
+
+    expect(
+      screen.queryByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeNull();
+    expect(screen.getByRole('link', { name: /Passer à Pro/i })).toBeVisible();
+    expect(screen.getByText(/supports sont illimités/i)).toBeVisible();
   });
 });
 
