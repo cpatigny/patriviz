@@ -88,9 +88,7 @@ describe('PortfolioImportDialog', () => {
         name: 'Importer un CSV',
       }),
     ).toBeVisible();
-    expect(
-      screen.getByText(/L’import CSV portefeuille est inclus/i),
-    ).toBeVisible();
+    expect(screen.getByText(/L’import CSV est inclus/i)).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
     ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
@@ -149,7 +147,7 @@ describe('PortfolioImportDialog', () => {
 
     expect(
       await screen.findByRole('dialog', {
-        name: 'Ajouter des valorisations',
+        name: 'Limite de valorisations atteinte',
       }),
     ).toBeVisible();
     expect(

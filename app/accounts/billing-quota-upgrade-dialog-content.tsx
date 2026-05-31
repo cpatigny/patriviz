@@ -23,7 +23,7 @@ export type BillingQuotaUpgradeReason =
 const BILLING_QUOTA_UPGRADE_COPY = {
   portfolioAccounts: {
     label: 'Limite du plan',
-    title: 'Ajouter un portefeuille',
+    title: 'Limite de portefeuilles atteinte',
   },
   portfolioImports: {
     label: 'Fonctionnalité payante',
@@ -31,7 +31,7 @@ const BILLING_QUOTA_UPGRADE_COPY = {
   },
   valuations: {
     label: 'Limite du plan',
-    title: 'Ajouter des valorisations',
+    title: 'Limite de valorisations atteinte',
   },
 } as const satisfies Record<
   BillingQuotaUpgradeReason,
@@ -53,7 +53,8 @@ const BILLING_QUOTA_UPGRADE_PLANS = [
     plan: BILLING_PLANS.essential,
   },
   {
-    description: 'Pour un patrimoine étendu avec des historiques sans limite.',
+    description:
+      'Pour suivre un patrimoine étendu, sans limite de portefeuilles ni de valorisations.',
     features: [
       'Portefeuilles illimités',
       'Valorisations illimitées',
@@ -95,6 +96,7 @@ export function BillingQuotaUpgradeDialogContent({
         {plans.map(({ description, features, plan }) => (
           <BillingQuotaUpgradePlanCard
             key={plan}
+            currentPlan={currentPlan}
             description={description}
             features={features}
             plan={plan}
@@ -124,25 +126,29 @@ function getBillingQuotaUpgradeDescription(
   currentPlan: BillingPlan,
 ) {
   if (reason === 'portfolioImports') {
-    return 'L’import CSV portefeuille est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.';
+    return currentPlan === BILLING_PLANS.free
+      ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'
+      : 'L’import CSV est inclus dans votre plan. Si cette limite apparaît encore, actualisez la page ou contactez le support.';
   }
 
   if (reason === 'portfolioAccounts') {
     return currentPlan === BILLING_PLANS.essential
-      ? 'Votre plan Essentiel a atteint sa limite de portefeuilles. Passez au plan Pro pour suivre un patrimoine sans limite de comptes.'
-      : 'Votre plan gratuit inclut un portefeuille. Passez à une formule payante pour suivre plusieurs comptes patrimoniaux et continuer la création.';
+      ? 'Vous avez atteint la limite de portefeuilles de votre plan Essentiel. Passez au plan Pro pour ajouter autant de portefeuilles que nécessaire.'
+      : 'Votre plan gratuit inclut un portefeuille. Passez à une formule payante pour ajouter davantage de portefeuilles.';
   }
 
   return currentPlan === BILLING_PLANS.essential
-    ? 'Votre plan Essentiel a atteint sa limite de valorisations. Passez au plan Pro pour continuer à enrichir votre historique sans limite.'
-    : 'Votre plan actuel a atteint sa limite de valorisations. Passez à une formule payante pour continuer à enrichir votre historique.';
+    ? 'Vous avez atteint la limite de valorisations de votre plan Essentiel. Passez au plan Pro pour ajouter autant de valorisations que nécessaire.'
+    : 'Vous avez atteint la limite de valorisations de votre plan gratuit. Passez à une formule payante pour continuer à enrichir votre historique.';
 }
 
 function BillingQuotaUpgradePlanCard({
+  currentPlan,
   description,
   features,
   plan,
 }: {
+  currentPlan: BillingPlan;
   description: string;
   features: readonly string[];
   plan: PaidBillingPlan;
@@ -183,7 +189,8 @@ function BillingQuotaUpgradePlanCard({
         iconStart={<CreditCard aria-hidden="true" className="h-4 w-4" />}
         variant="primary"
       >
-        Choisir {BILLING_PLAN_LABELS[plan]}
+        {currentPlan === BILLING_PLANS.free ? 'Choisir' : 'Passer à'}{' '}
+        {BILLING_PLAN_LABELS[plan]}
       </ActionLink>
     </article>
   );

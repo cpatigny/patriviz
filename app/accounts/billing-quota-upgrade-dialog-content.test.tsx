@@ -12,6 +12,12 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     renderUpgradeDialog(BILLING_PLANS.free, 'portfolioAccounts');
 
     expect(
+      screen.getByRole('heading', { name: 'Limite de portefeuilles atteinte' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/ajouter davantage de portefeuilles/i),
+    ).toBeVisible();
+    expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
     ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');
     expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
@@ -26,11 +32,56 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     expect(
       screen.queryByRole('link', { name: /Choisir Essentiel/i }),
     ).toBeNull();
-    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',
       '/checkout/plan?plan=PRO',
     );
-    expect(screen.getByText(/Votre plan Essentiel a atteint/i)).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Limite de valorisations atteinte' }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/limite de valorisations de votre plan Essentiel/i),
+    ).toBeVisible();
+  });
+
+  it('uses upgrade wording for an Essential portfolio-account quota', () => {
+    renderUpgradeDialog(BILLING_PLANS.essential, 'portfolioAccounts');
+
+    expect(
+      screen.getByText(/limite de portefeuilles de votre plan Essentiel/i),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/autant de portefeuilles que nécessaire/i),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
+      'href',
+      '/checkout/plan?plan=PRO',
+    );
+    expect(
+      screen.queryByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeNull();
+  });
+
+  it('keeps initial-choice wording for free valuation and import limits', () => {
+    renderUpgradeDialog(BILLING_PLANS.free, 'valuations');
+
+    expect(
+      screen.getByText(/limite de valorisations de votre plan gratuit/i),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toBeVisible();
+  });
+
+  it('keeps initial-choice wording for free import limits', () => {
+    renderUpgradeDialog(BILLING_PLANS.free, 'portfolioImports');
+
+    expect(screen.getByText(/L’import CSV est inclus/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: /Choisir Essentiel/i }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: /Choisir Pro/i })).toBeVisible();
   });
 });
 

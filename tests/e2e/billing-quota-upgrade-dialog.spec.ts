@@ -31,7 +31,9 @@ test('free users see Essentiel and Pro when their portfolio account limit is rea
   await page.goto(APP_ROUTES.accounts);
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
-  const dialog = page.getByRole('dialog', { name: 'Ajouter un portefeuille' });
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite de portefeuilles atteinte',
+  });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Votre plan gratuit inclut')).toBeVisible();
   await expect(
@@ -63,13 +65,15 @@ test('essential users only see Pro when their portfolio account limit is reached
   await page.goto(APP_ROUTES.accounts);
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
-  const dialog = page.getByRole('dialog', { name: 'Ajouter un portefeuille' });
+  const dialog = page.getByRole('dialog', {
+    name: 'Limite de portefeuilles atteinte',
+  });
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByText('Votre plan Essentiel a atteint'),
+    dialog.getByText('Vous avez atteint la limite de portefeuilles'),
   ).toBeVisible();
   await expect(
-    dialog.getByRole('link', { name: 'Choisir Pro' }),
+    dialog.getByRole('link', { name: 'Passer à Pro' }),
   ).toHaveAttribute('href', '/checkout/plan?plan=PRO');
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
