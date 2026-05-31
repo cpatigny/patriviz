@@ -4,6 +4,7 @@ import {
   PORTFOLIO_ACCOUNT_KINDS,
   PORTFOLIO_POSITION_ASSET_TYPES,
 } from '@/lib/constants/portfolio';
+import { getTodayDateOnlyString } from '@/lib/validation/date-only';
 import {
   ARCHIVE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
   CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS,
@@ -125,6 +126,18 @@ describe('portfolio account form validation', () => {
     });
   });
 
+  it('rejects a future account opening date on creation', () => {
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', getFutureDateOnlyString());
+
+    expect(parseCreatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt,
+    });
+  });
+
   it('normalizes a valid account update payload', () => {
     const formData = new FormData();
     formData.set('accountId', 'account-1');
@@ -165,6 +178,19 @@ describe('portfolio account form validation', () => {
     expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
+    });
+  });
+
+  it('rejects a future account opening date on update', () => {
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', getFutureDateOnlyString());
+
+    expect(parseUpdatePortfolioAccountFormData(formData)).toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt,
     });
   });
 
@@ -209,6 +235,12 @@ describe('portfolio account form validation', () => {
     });
   });
 });
+
+function getFutureDateOnlyString() {
+  const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+  return getTodayDateOnlyString({ now: futureDate });
+}
 
 describe('portfolio position form validation', () => {
   it('rejects a missing label', () => {

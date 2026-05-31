@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+  getTodayDateOnlyString,
   isDateOnlyOnOrAfterDate,
+  isDateOnlyOnOrBeforeToday,
   isValidDateOnlyString,
   parseDateOnlyToUtcDate,
 } from './date-only';
@@ -29,5 +31,14 @@ describe('date-only validation', () => {
     expect(isDateOnlyOnOrAfterDate('2025-12-07', minimumDate)).toBe(true);
     expect(isDateOnlyOnOrAfterDate('2025-12-05', minimumDate)).toBe(false);
     expect(isDateOnlyOnOrAfterDate('invalid-date', minimumDate)).toBe(false);
+  });
+
+  it('compares date-only values against today in the product timezone', () => {
+    const now = new Date('2026-05-30T22:30:00.000Z');
+
+    expect(getTodayDateOnlyString({ now })).toBe('2026-05-31');
+    expect(isDateOnlyOnOrBeforeToday('2026-05-31', { now })).toBe(true);
+    expect(isDateOnlyOnOrBeforeToday('2026-06-01', { now })).toBe(false);
+    expect(isDateOnlyOnOrBeforeToday('invalid-date', { now })).toBe(false);
   });
 });

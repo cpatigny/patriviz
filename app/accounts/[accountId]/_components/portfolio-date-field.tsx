@@ -26,6 +26,7 @@ type PortfolioDateFieldProps = {
   disabled?: boolean;
   hiddenInputName?: string;
   label: string;
+  max?: string;
   placeholder?: string;
   required?: boolean;
   startYearOffset?: number;
@@ -49,6 +50,7 @@ export function PortfolioDateField({
   hiddenInputName,
   invalid,
   label,
+  max,
   placeholder = 'Sélectionnez une date',
   required = true,
   startYearOffset = 30,
@@ -61,9 +63,10 @@ export function PortfolioDateField({
   const [displayMonth, setDisplayMonth] = useState<Date>(
     () => selectedDate ?? new Date(),
   );
-  const today = new Date();
-  const startMonth = new Date(today.getFullYear() - startYearOffset, 0, 1);
-  const endMonth = new Date(today.getFullYear() + 1, 11, 1);
+  const { endMonth, maxDate, startMonth } = getDateFieldCalendarBounds(
+    max,
+    startYearOffset,
+  );
   const combinedDescribedBy = [describedBy, error ? errorId : undefined]
     .filter(Boolean)
     .join(' ');
@@ -115,6 +118,7 @@ export function PortfolioDateField({
             onMonthChange={setDisplayMonth}
             startMonth={startMonth}
             endMonth={endMonth}
+            disabled={maxDate ? { after: maxDate } : undefined}
             onSelect={(date) => {
               if (!date) {
                 return;
@@ -180,6 +184,20 @@ function PortfolioDateFieldError({
 
 function getDateButtonMutedClassName(selectedDate: Date | null) {
   return selectedDate ? undefined : 'text-app-text-subtle';
+}
+
+function getDateFieldCalendarBounds(
+  max: string | undefined,
+  startYearOffset: number,
+) {
+  const today = new Date();
+  const maxDate = getDateFromInputValue(max ?? '');
+
+  return {
+    endMonth: maxDate ?? new Date(today.getFullYear() + 1, 11, 1),
+    maxDate,
+    startMonth: new Date(today.getFullYear() - startYearOffset, 0, 1),
+  };
 }
 
 /**

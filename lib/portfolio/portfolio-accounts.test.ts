@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
+import { getTodayDateOnlyString } from '@/lib/validation/date-only';
 
 import {
   ARCHIVE_PORTFOLIO_ACCOUNT_ERRORS,
@@ -264,6 +265,25 @@ describe('portfolio account services', () => {
     expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
+  it('rejects a future account opening date on creation', async () => {
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<PersistPortfolioAccount>;
+
+    await expect(
+      createPortfolioAccount(persistPortfolioAccount, {
+        profileId: 'profile-1',
+        kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+        name: 'PEA',
+        openedAt: getFutureDateOnlyString(),
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt,
+    });
+
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
   it('rejects an invalid account kind on update', async () => {
     const findAccessiblePortfolioAccount =
       jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
@@ -382,6 +402,36 @@ describe('portfolio account services', () => {
       code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.kindLocked,
     });
 
+    expect(persistPortfolioAccount).not.toHaveBeenCalled();
+  });
+
+  it('rejects a future account opening date on update', async () => {
+    const findAccessiblePortfolioAccount =
+      jest.fn() as jest.MockedFunction<FindAccessiblePortfolioAccount>;
+    const persistPortfolioAccount =
+      jest.fn() as jest.MockedFunction<UpdatePersistPortfolioAccount>;
+    const countPortfolioAccountLinkedData =
+      jest.fn() as jest.MockedFunction<CountPortfolioAccountLinkedData>;
+
+    await expect(
+      updatePortfolioAccount(
+        findAccessiblePortfolioAccount,
+        countPortfolioAccountLinkedData,
+        persistPortfolioAccount,
+        {
+          profileId: 'profile-id',
+          accountId: 'account-id',
+          kind: PORTFOLIO_ACCOUNT_KINDS.pea,
+          name: 'PEA principal',
+          openedAt: getFutureDateOnlyString(),
+        },
+      ),
+    ).resolves.toEqual({
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt,
+    });
+
+    expect(findAccessiblePortfolioAccount).not.toHaveBeenCalled();
     expect(persistPortfolioAccount).not.toHaveBeenCalled();
   });
 
@@ -807,3 +857,9 @@ describe('portfolio account services', () => {
     });
   });
 });
+
+function getFutureDateOnlyString() {
+  const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+  return getTodayDateOnlyString({ now: futureDate });
+}

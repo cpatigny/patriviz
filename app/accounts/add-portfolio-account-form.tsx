@@ -33,7 +33,10 @@ import {
 } from '@/lib/validation/portfolio';
 import { useActionStateFeedback } from '@/lib/hooks/use-action-state-feedback';
 
-import { PortfolioDateField } from './[accountId]/_components/portfolio-date-field';
+import {
+  PortfolioDateField,
+  getTodayDateInputValue,
+} from './[accountId]/_components/portfolio-date-field';
 import type { PortfolioAccountFormState } from './actions';
 import { BillingQuotaUpgradeDialogContent } from './billing-quota-upgrade-dialog-content';
 
@@ -111,6 +114,7 @@ export function AddPortfolioAccountForm({
   );
   const [openedAt, setOpenedAt] = useState(normalizedInitialValues.openedAt);
   const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
+  const [todayDateInputValue] = useState(() => getTodayDateInputValue());
   const resetFields = getPortfolioAccountResetFields(successMode, {
     setInstitution,
     setKind,
@@ -188,6 +192,7 @@ export function AddPortfolioAccountForm({
       nameInputRef={nameInputRef}
       openedAt={openedAt}
       openedAtButtonRef={openedAtButtonRef}
+      openedAtMax={todayDateInputValue}
       pending={pending}
       pendingLabel={pendingLabel}
       onCancel={onCancel}
@@ -219,6 +224,7 @@ type PortfolioAccountFormViewProps = {
   nameInputRef: React.RefObject<HTMLInputElement | null>;
   openedAt: string;
   openedAtButtonRef: React.RefObject<HTMLButtonElement | null>;
+  openedAtMax: string;
   pending: boolean;
   pendingLabel: string;
   onCancel?: (() => void) | undefined;
@@ -297,6 +303,7 @@ function PortfolioAccountFormView({
   nameInputRef,
   openedAt,
   openedAtButtonRef,
+  openedAtMax,
   pending,
   pendingLabel,
   onCancel,
@@ -339,6 +346,7 @@ function PortfolioAccountFormView({
           buttonRef={openedAtButtonRef}
           disabled={pending}
           invalid={Boolean(state.openedAtError)}
+          max={openedAtMax}
           value={openedAt}
           onValueChange={setOpenedAt}
         />
@@ -491,12 +499,14 @@ function PortfolioAccountOpeningDateField({
   buttonRef,
   disabled,
   invalid,
+  max,
   value,
   onValueChange,
 }: {
   buttonRef: React.RefObject<HTMLButtonElement | null>;
   disabled: boolean;
   invalid: boolean;
+  max: string;
   value: string;
   onValueChange: (value: string) => void;
 }) {
@@ -508,6 +518,7 @@ function PortfolioAccountOpeningDateField({
         disabled={disabled}
         hiddenInputName="openedAt"
         invalid={invalid}
+        max={max}
         label="Date d'ouverture"
         placeholder="Sélectionnez une date"
         startYearOffset={80}

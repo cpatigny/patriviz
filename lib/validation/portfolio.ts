@@ -14,7 +14,10 @@ import type {
   PortfolioAccountKind,
   PortfolioPositionAssetType,
 } from '@/lib/types/portfolio';
-import { isValidDateOnlyString } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  isValidDateOnlyString,
+} from '@/lib/validation/date-only';
 import { getOptionalFormDataString } from '@/lib/validation/form-data';
 
 export const MAX_PORTFOLIO_ACCOUNT_NAME_LENGTH = 120;
@@ -33,6 +36,7 @@ const portfolioPositionAssetTypeValues = Object.values(
 ) as [PortfolioPositionAssetType, ...PortfolioPositionAssetType[]];
 
 export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
+  futureOpenedAt: 'FUTURE_OPENED_AT',
   institutionTooLong: 'INSTITUTION_TOO_LONG',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
@@ -41,6 +45,7 @@ export const CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
 } as const;
 
 export const UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS = {
+  futureOpenedAt: 'FUTURE_OPENED_AT',
   institutionTooLong: 'INSTITUTION_TOO_LONG',
   invalidAccountId: 'INVALID_ACCOUNT_ID',
   invalidOpenedAt: 'INVALID_OPENED_AT',
@@ -233,7 +238,11 @@ function optionalDateOnlySchema() {
 }
 
 function requiredDateOnlySchema() {
-  return z.string().trim().refine(isValidDateOnly);
+  return z
+    .string()
+    .trim()
+    .refine(isValidDateOnly)
+    .refine(isDateOnlyOnOrBeforeToday, 'FUTURE_DATE');
 }
 
 function isValidDateOnly(value: string) {
@@ -560,6 +569,13 @@ function mapCreatePortfolioAccountFormError(
   }
 
   if (issue?.path[0] === 'openedAt') {
+    if (issue.message === 'FUTURE_DATE') {
+      return {
+        ok: false,
+        code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt,
+      };
+    }
+
     return {
       ok: false,
       code: CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,
@@ -600,6 +616,13 @@ function mapUpdatePortfolioAccountFormError(
   }
 
   if (issue?.path[0] === 'openedAt') {
+    if (issue.message === 'FUTURE_DATE') {
+      return {
+        ok: false,
+        code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt,
+      };
+    }
+
     return {
       ok: false,
       code: UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.invalidOpenedAt,

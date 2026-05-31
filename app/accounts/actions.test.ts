@@ -11,6 +11,7 @@ import {
   PORTFOLIO_TAX_EXIT_MODES,
 } from '@/lib/constants/portfolio';
 import type { PortfolioAccountSummary } from '@/lib/types/portfolio';
+import { getTodayDateOnlyString } from '@/lib/validation/date-only';
 
 import type {
   ArchivePortfolioAccountState,
@@ -309,6 +310,33 @@ describe('portfolio account actions', () => {
       message: "La date d'ouverture est requise",
       nameError: null,
       openedAtError: "La date d'ouverture est requise",
+      status: 'error',
+    });
+  });
+
+  it('returns a validation error when the account opening date is in the future on create', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+
+    const { createPortfolioAccountAction } = await import('./actions');
+    const formData = new FormData();
+    formData.set('name', 'PEA principal');
+    formData.set('kind', PORTFOLIO_ACCOUNT_KINDS.pea);
+    formData.set('openedAt', getFutureDateOnlyString());
+
+    await expect(
+      createPortfolioAccountAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: 'openedAt',
+      message: "La date d'ouverture ne peut pas être dans le futur",
+      nameError: null,
+      openedAtError: "La date d'ouverture ne peut pas être dans le futur",
       status: 'error',
     });
   });
@@ -1290,3 +1318,9 @@ describe('portfolio account actions', () => {
     expect(deletePrismaPortfolioAccountMock).not.toHaveBeenCalled();
   });
 });
+
+function getFutureDateOnlyString() {
+  const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+  return getTodayDateOnlyString({ now: futureDate });
+}

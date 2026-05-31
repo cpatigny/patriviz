@@ -4,6 +4,7 @@
  */
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DEFAULT_CIVIL_TIME_ZONE = 'Europe/Paris';
 
 /**
  * Returns true when a value is a real Gregorian calendar date in `YYYY-MM-DD`
@@ -51,6 +52,48 @@ export function isDateOnlyOnOrAfterDate(value: string, minimumDate: Date) {
 }
 
 /**
+ * Checks whether a date-only string is today or earlier for a civil timezone.
+ *
+ * @param value Candidate `YYYY-MM-DD` value.
+ * @param options Optional clock and timezone override, mainly for tests.
+ * @returns Whether the candidate is valid and not in the future.
+ */
+export function isDateOnlyOnOrBeforeToday(
+  value: string,
+  options?: { now?: Date; timeZone?: string },
+) {
+  if (!isValidDateOnlyString(value)) {
+    return false;
+  }
+
+  return value <= getTodayDateOnlyString(options);
+}
+
+/**
+ * Returns today's `YYYY-MM-DD` value for the product's civil timezone.
+ *
+ * @param options Optional clock and timezone override, mainly for tests.
+ * @returns Date-only value for the given civil timezone.
+ */
+export function getTodayDateOnlyString(options?: {
+  now?: Date;
+  timeZone?: string;
+}) {
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: options?.timeZone ?? DEFAULT_CIVIL_TIME_ZONE,
+    year: 'numeric',
+  });
+  const parts = formatter.formatToParts(options?.now ?? new Date());
+  const year = getDateTimeFormatPart(parts, 'year');
+  const month = getDateTimeFormatPart(parts, 'month');
+  const day = getDateTimeFormatPart(parts, 'day');
+
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Returns the UTC-midnight timestamp for a persisted date's calendar day.
  *
  * @param value Persisted date to normalize.
@@ -86,4 +129,17 @@ function parseDateOnlyParts(value: string) {
   }
 
   return { day, month, year };
+}
+
+function getDateTimeFormatPart(
+  parts: Intl.DateTimeFormatPart[],
+  type: Intl.DateTimeFormatPartTypes,
+) {
+  const part = parts.find((candidate) => candidate.type === type);
+
+  if (!part) {
+    throw new Error(`Missing ${type} in date formatter output.`);
+  }
+
+  return part.value;
 }

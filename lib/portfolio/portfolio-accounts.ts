@@ -11,10 +11,14 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountSummary,
 } from '@/lib/types/portfolio';
-import { parseDateOnlyToUtcDate } from '@/lib/validation/date-only';
+import {
+  isDateOnlyOnOrBeforeToday,
+  parseDateOnlyToUtcDate,
+} from '@/lib/validation/date-only';
 import { isSingleBalancePortfolioAccountKind } from './portfolio-account-behavior';
 
 export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
+  futureOpenedAt: 'FUTURE_OPENED_AT',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   missingName: 'MISSING_NAME',
@@ -22,6 +26,7 @@ export const CREATE_PORTFOLIO_ACCOUNT_ERRORS = {
 
 export const UPDATE_PORTFOLIO_ACCOUNT_ERRORS = {
   accountNotFound: 'ACCOUNT_NOT_FOUND',
+  futureOpenedAt: 'FUTURE_OPENED_AT',
   invalidOpenedAt: 'INVALID_OPENED_AT',
   invalidKind: 'INVALID_KIND',
   kindLocked: 'KIND_LOCKED',
@@ -148,6 +153,13 @@ export type UpdatePortfolioAccountResult =
   | { account: PortfolioAccountSummary; ok: true }
   | { code: UpdatePortfolioAccountErrorCode; ok: false };
 
+type ValidatedPortfolioAccountFields = {
+  institution: string | null;
+  kind: PortfolioAccountKind;
+  name: string;
+  openedAt: Date;
+};
+
 /**
  * Expected persistence-level account failures that can happen after the
  * service-level validation pass, usually because another mutation committed
@@ -184,6 +196,10 @@ export async function createPortfolioAccount(
 ): Promise<CreatePortfolioAccountResult> {
   const normalizedName = input.name?.trim() ?? '';
   const openedAt = normalizeOptionalDateOnly(input.openedAt);
+  const openedAtError = getCreatePortfolioAccountOpenedAtError(
+    input.openedAt,
+    openedAt,
+  );
 
   if (!normalizedName) {
     return {
@@ -199,10 +215,10 @@ export async function createPortfolioAccount(
     };
   }
 
-  if (!openedAt) {
+  if (openedAtError || !openedAt) {
     return {
       ok: false,
-      code: CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+      code: openedAtError ?? CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
     };
   }
 
@@ -230,28 +246,10 @@ export async function updatePortfolioAccount(
   persistPortfolioAccount: UpdatePersistPortfolioAccount,
   input: UpdatePortfolioAccountInput,
 ): Promise<UpdatePortfolioAccountResult> {
-  const normalizedName = input.name?.trim() ?? '';
-  const openedAt = normalizeOptionalDateOnly(input.openedAt);
+  const validatedFields = getValidatedUpdatePortfolioAccountFields(input);
 
-  if (!normalizedName) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.missingName,
-    };
-  }
-
-  if (!isPortfolioAccountKind(input.kind)) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
-    };
-  }
-
-  if (!openedAt) {
-    return {
-      ok: false,
-      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
-    };
+  if (!validatedFields.ok) {
+    return validatedFields;
   }
 
   const accessibleAccount = await findAccessiblePortfolioAccount(
@@ -267,7 +265,7 @@ export async function updatePortfolioAccount(
   }
 
   if (
-    accessibleAccount.kind !== input.kind &&
+    accessibleAccount.kind !== validatedFields.data.kind &&
     (await countLinkedData(accessibleAccount.id)) > 0
   ) {
     return {
@@ -282,10 +280,7 @@ export async function updatePortfolioAccount(
     account = await persistPortfolioAccount({
       accountId: accessibleAccount.id,
       profileId: input.profileId,
-      institution: normalizeOptionalText(input.institution),
-      kind: input.kind,
-      name: normalizedName,
-      openedAt,
+      ...validatedFields.data,
     });
   } catch (error) {
     if (error instanceof PortfolioAccountPersistenceError) {
@@ -500,6 +495,76 @@ function normalizeOptionalDateOnly(value?: string | null) {
   }
 
   return parseDateOnlyToUtcDate(normalizedValue) ?? undefined;
+}
+
+function getCreatePortfolioAccountOpenedAtError(
+  value: string | null | undefined,
+  openedAt: Date | null | undefined,
+): CreatePortfolioAccountErrorCode | null {
+  if (!openedAt) {
+    return CREATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt;
+  }
+
+  return isDateOnlyOnOrBeforeToday(value ?? '')
+    ? null
+    : CREATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt;
+}
+
+function getUpdatePortfolioAccountOpenedAtError(
+  value: string | null | undefined,
+  openedAt: Date | null | undefined,
+): UpdatePortfolioAccountErrorCode | null {
+  if (!openedAt) {
+    return UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt;
+  }
+
+  return isDateOnlyOnOrBeforeToday(value ?? '')
+    ? null
+    : UPDATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt;
+}
+
+function getValidatedUpdatePortfolioAccountFields(
+  input: UpdatePortfolioAccountInput,
+):
+  | { data: ValidatedPortfolioAccountFields; ok: true }
+  | { code: UpdatePortfolioAccountErrorCode; ok: false } {
+  const normalizedName = input.name?.trim() ?? '';
+  const openedAt = normalizeOptionalDateOnly(input.openedAt);
+  const openedAtError = getUpdatePortfolioAccountOpenedAtError(
+    input.openedAt,
+    openedAt,
+  );
+
+  if (!normalizedName) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.missingName,
+    };
+  }
+
+  if (!isPortfolioAccountKind(input.kind)) {
+    return {
+      ok: false,
+      code: UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidKind,
+    };
+  }
+
+  if (openedAtError || !openedAt) {
+    return {
+      ok: false,
+      code: openedAtError ?? UPDATE_PORTFOLIO_ACCOUNT_ERRORS.invalidOpenedAt,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      institution: normalizeOptionalText(input.institution),
+      kind: input.kind,
+      name: normalizedName,
+      openedAt,
+    },
+  };
 }
 
 /**

@@ -80,6 +80,11 @@ export type PortfolioAccountTaxAssumptionsFormState = {
   taxExitModeError: string | null;
 };
 
+const PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE =
+  "La date d'ouverture est requise";
+const PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE =
+  "La date d'ouverture ne peut pas être dans le futur";
+
 /**
  * Creates one investment account for the current authenticated profile.
  *
@@ -549,8 +554,17 @@ function getCreatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: 'openedAt',
       nameError: null,
-      openedAtError: "La date d'ouverture est requise",
-      message: "La date d'ouverture est requise",
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+    });
+  }
+
+  if (code === CREATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
     });
   }
 
@@ -596,8 +610,17 @@ function getUpdatePortfolioAccountFormErrorState(
     return actionErrorState({
       focusField: 'openedAt',
       nameError: null,
-      openedAtError: "La date d'ouverture est requise",
-      message: "La date d'ouverture est requise",
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_FORM_ERRORS.futureOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
     });
   }
 
@@ -718,8 +741,17 @@ function getCreatePortfolioAccountServiceErrorState(
     return actionErrorState({
       focusField: 'openedAt',
       nameError: null,
-      openedAtError: "La date d'ouverture est requise",
-      message: "La date d'ouverture est requise",
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+    });
+  }
+
+  if (code === CREATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
     });
   }
 
@@ -757,8 +789,17 @@ function getUpdatePortfolioAccountServiceErrorState(
     return actionErrorState({
       focusField: 'openedAt',
       nameError: null,
-      openedAtError: "La date d'ouverture est requise",
-      message: "La date d'ouverture est requise",
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_REQUIRED_MESSAGE,
+    });
+  }
+
+  if (code === UPDATE_PORTFOLIO_ACCOUNT_ERRORS.futureOpenedAt) {
+    return actionErrorState({
+      focusField: 'openedAt',
+      nameError: null,
+      openedAtError: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
+      message: PORTFOLIO_ACCOUNT_OPENED_AT_FUTURE_MESSAGE,
     });
   }
 
