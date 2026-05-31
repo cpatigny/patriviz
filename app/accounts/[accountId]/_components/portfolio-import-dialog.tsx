@@ -518,7 +518,7 @@ function renderPortfolioImportTrigger({
       type="button"
       variant={variant}
       size="lg"
-      className={cn('rounded-xl px-4 py-[0.6875rem]', className)}
+      className={cn(ACCOUNT_DETAIL_SECONDARY_ACTION_CLASS, className)}
     >
       <Upload data-icon="inline-start" className="size-4" />
       <span>{label}</span>
