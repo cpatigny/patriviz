@@ -2,7 +2,7 @@
  * @fileoverview Shared limits for pasted fiscal CSV imports.
  */
 
-export const PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES = 500 * 1024;
+export const PORTFOLIO_TAX_IMPORT_MAX_CSV_BYTES = 256 * 1024;
 export const PORTFOLIO_TAX_IMPORT_MAX_DATA_ROWS = 300;
 
 const PORTFOLIO_TAX_IMPORT_MAX_CSV_SIZE_LABEL = formatCsvSizeLimit(

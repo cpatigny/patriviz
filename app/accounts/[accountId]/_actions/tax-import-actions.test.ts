@@ -74,9 +74,19 @@ const rejectPortfolioTaxImportRowMock =
 const revalidatePathMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanUseTaxImportsMock =
+  jest.fn<
+    (
+      profileId: string,
+    ) => Promise<{ ok: true } | { message: string; ok: false }>
+  >();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanUseTaxImports: assertCanUseTaxImportsMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -114,6 +124,8 @@ describe('portfolio tax import actions', () => {
     rejectPortfolioTaxImportRowMock.mockReset();
     revalidatePathMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    assertCanUseTaxImportsMock.mockReset();
+    assertCanUseTaxImportsMock.mockResolvedValue({ ok: true });
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
@@ -152,6 +164,31 @@ describe('portfolio tax import actions', () => {
       text: 'date,type,montant\n2026-01-01,Achat,1000',
     });
     expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks fiscal CSV staging when tax imports are not included in the plan', async () => {
+    assertCanUseTaxImportsMock.mockResolvedValue({
+      message: 'L’import CSV fiscal est réservé aux abonnés Essentiel et Pro.',
+      ok: false,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-cto');
+    formData.set('csvText', 'date,type,montant\n2026-01-01,Achat,1000');
+    formData.set('fileName', 'cto.csv');
+
+    const { stageBrokerageTaxImportCsvAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      stageBrokerageTaxImportCsvAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'L’import CSV fiscal est réservé aux abonnés Essentiel et Pro.',
+      status: 'error',
+    });
+
+    expect(assertCanUseTaxImportsMock).toHaveBeenCalledWith('profile-1');
+    expect(stageBrokerageTaxImportCsvMock).not.toHaveBeenCalled();
   });
 
   it('stages an assurance-vie CSV import without forcing a route refresh', async () => {
@@ -364,6 +401,31 @@ describe('portfolio tax import actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('blocks applying a staged fiscal import when tax imports are not included anymore', async () => {
+    assertCanUseTaxImportsMock.mockResolvedValue({
+      message: 'L’import CSV fiscal est réservé aux abonnés Essentiel et Pro.',
+      ok: false,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+
+    const { applyPortfolioTaxImportBatchAction } =
+      await import('./tax-import-actions');
+
+    await expect(
+      applyPortfolioTaxImportBatchAction(initialState, formData),
+    ).resolves.toEqual({
+      message: 'L’import CSV fiscal est réservé aux abonnés Essentiel et Pro.',
+      status: 'error',
+    });
+
+    expect(assertCanUseTaxImportsMock).toHaveBeenCalledWith('profile-1');
+    expect(applyPortfolioTaxImportBatchMock).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it('rejects invalid apply payloads before calling the service', async () => {

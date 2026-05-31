@@ -70,9 +70,20 @@ const updatePrismaPortfolioTaxLotMock =
 const revalidatePathMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreateTaxHistoryEntriesMock =
+  jest.fn<
+    (
+      profileId: string,
+      requestedCount: number,
+    ) => Promise<{ ok: true } | { message: string; ok: false }>
+  >();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreateTaxHistoryEntries: assertCanCreateTaxHistoryEntriesMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -109,6 +120,8 @@ describe('portfolio tax history actions', () => {
     updatePrismaPortfolioTaxLotMock.mockReset();
     revalidatePathMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    assertCanCreateTaxHistoryEntriesMock.mockReset();
+    assertCanCreateTaxHistoryEntriesMock.mockResolvedValue({ ok: true });
     requireCurrentProfileMock.mockResolvedValue({
       email: 'owner@example.com',
       profile: { displayName: 'Owner', id: 'profile-1' },
@@ -154,6 +167,38 @@ describe('portfolio tax history actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
+  });
+
+  it('blocks creating fiscal history when the billing quota is reached', async () => {
+    assertCanCreateTaxHistoryEntriesMock.mockResolvedValue({
+      message: 'Limite de données fiscales atteinte.',
+      ok: false,
+    });
+    const formData = new FormData();
+
+    formData.set('accountId', 'account-1');
+    formData.set('kind', 'SECURITY_ACQUISITION');
+    formData.set('acquiredAt', '2026-05-10');
+    formData.set('costBasisAmount', '1000.00');
+
+    const { createPortfolioTaxHistoryAction } =
+      await import('./tax-history-actions');
+
+    await expect(
+      createPortfolioTaxHistoryAction(initialCreateState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      dateError: null,
+      message: 'Limite de données fiscales atteinte.',
+      quantityError: null,
+      status: 'error',
+    });
+
+    expect(assertCanCreateTaxHistoryEntriesMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
+    expect(createPrismaPortfolioTaxLotMock).not.toHaveBeenCalled();
   });
 
   it('returns validation feedback for invalid creation payloads', async () => {

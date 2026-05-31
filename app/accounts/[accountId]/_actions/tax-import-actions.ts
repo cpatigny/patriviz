@@ -6,6 +6,7 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { assertCanUseTaxImports } from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
@@ -68,6 +69,12 @@ export async function stageCryptoTaxImportCsvAction(
 
   if (!rateLimit.ok) {
     return actionErrorState({ message: rateLimit.message });
+  }
+
+  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
+
+  if (!importAccess.ok) {
+    return actionErrorState({ message: importAccess.message });
   }
 
   const csvText = getRequiredFormString(formData, 'csvText');
@@ -135,6 +142,12 @@ export async function stageBrokerageTaxImportCsvAction(
     return actionErrorState({ message: rateLimit.message });
   }
 
+  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
+
+  if (!importAccess.ok) {
+    return actionErrorState({ message: importAccess.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -198,6 +211,12 @@ export async function stageLifeInsuranceTaxImportCsvAction(
 
   if (!rateLimit.ok) {
     return actionErrorState({ message: rateLimit.message });
+  }
+
+  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
+
+  if (!importAccess.ok) {
+    return actionErrorState({ message: importAccess.message });
   }
 
   const csvText = getRequiredFormString(formData, 'csvText');
@@ -266,6 +285,12 @@ export async function stageEmployeeSavingsTaxImportCsvAction(
     return actionErrorState({ message: rateLimit.message });
   }
 
+  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
+
+  if (!importAccess.ok) {
+    return actionErrorState({ message: importAccess.message });
+  }
+
   const csvText = getRequiredFormString(formData, 'csvText');
   const fileName = getOptionalFormString(formData, 'fileName');
 
@@ -331,6 +356,12 @@ export async function applyPortfolioTaxImportBatchAction(
 
   if (!rateLimit.ok) {
     return actionErrorState({ message: rateLimit.message });
+  }
+
+  const importAccess = await assertCanUseTaxImports(currentProfile.profile.id);
+
+  if (!importAccess.ok) {
+    return actionErrorState({ message: importAccess.message });
   }
 
   if (!accountId || !batchId) {

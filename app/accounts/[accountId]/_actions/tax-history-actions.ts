@@ -6,6 +6,7 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { assertCanCreateTaxHistoryEntries } from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
@@ -67,6 +68,20 @@ export async function createPortfolioTaxHistoryAction(
 
   if (!parsedFormData.ok) {
     return getCreateTaxHistoryErrorState(parsedFormData.code);
+  }
+
+  const quota = await assertCanCreateTaxHistoryEntries(
+    currentProfile.profile.id,
+    1,
+  );
+
+  if (!quota.ok) {
+    return actionErrorState({
+      amountError: null,
+      dateError: null,
+      message: quota.message,
+      quantityError: null,
+    });
   }
 
   const { accountId, ...taxLotData } = parsedFormData.data;
