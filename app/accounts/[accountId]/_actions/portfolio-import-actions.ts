@@ -13,6 +13,8 @@ import {
   actionSuccessState,
 } from '@/lib/actions/action-state';
 import {
+  assertCanCreatePortfolioPositions,
+  assertCanCreatePortfolioTransactions,
   assertCanCreateValuations,
   assertCanUsePortfolioImports,
 } from '@/lib/billing/billing-usage';
@@ -368,7 +370,7 @@ export async function applyPortfolioImportBatchAction(
     return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
   }
 
-  const quota = await getPortfolioValuationImportQuotaCheck({
+  const quota = await getPortfolioImportQuotaCheck({
     batchId,
     kind,
     profileId: currentProfile.profile.id,
@@ -379,7 +381,7 @@ export async function applyPortfolioImportBatchAction(
       accountId,
       batchId,
       kind,
-      reason: 'VALUATION_QUOTA_EXCEEDED',
+      reason: 'QUOTA_EXCEEDED',
     });
 
     return actionErrorState({
@@ -552,7 +554,7 @@ export async function rejectPortfolioImportRowAction(
   });
 }
 
-async function getPortfolioValuationImportQuotaCheck(input: {
+async function getPortfolioImportQuotaCheck(input: {
   batchId: string;
   kind: PortfolioImportKind;
   profileId: string;
@@ -564,7 +566,11 @@ async function getPortfolioValuationImportQuotaCheck(input: {
       preview: PortfolioImportBatchPreview | null;
     }
 > {
-  if (input.kind !== PORTFOLIO_IMPORT_KINDS.valuationsCsv) {
+  if (
+    input.kind !== PORTFOLIO_IMPORT_KINDS.positionsCsv &&
+    input.kind !== PORTFOLIO_IMPORT_KINDS.transactionsCsv &&
+    input.kind !== PORTFOLIO_IMPORT_KINDS.valuationsCsv
+  ) {
     return { ok: true };
   }
 
@@ -583,7 +589,11 @@ async function getPortfolioValuationImportQuotaCheck(input: {
     return { ok: true };
   }
 
-  const quota = await assertCanCreateValuations(input.profileId, readyRows);
+  const quota = await getQuotaCheckForImportKind({
+    kind: input.kind,
+    profileId: input.profileId,
+    readyRows,
+  });
 
   if (quota.ok) {
     return { ok: true };
@@ -594,6 +604,25 @@ async function getPortfolioValuationImportQuotaCheck(input: {
     ok: false,
     preview,
   };
+}
+
+async function getQuotaCheckForImportKind(input: {
+  kind: PortfolioImportKind;
+  profileId: string;
+  readyRows: number;
+}) {
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
+    return assertCanCreatePortfolioPositions(input.profileId, input.readyRows);
+  }
+
+  if (input.kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
+    return assertCanCreatePortfolioTransactions(
+      input.profileId,
+      input.readyRows,
+    );
+  }
+
+  return assertCanCreateValuations(input.profileId, input.readyRows);
 }
 
 function getPortfolioImportErrorState(

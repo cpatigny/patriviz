@@ -109,9 +109,20 @@ const findPrismaArchivedPortfolioPositionByIdForProfileAndAccountMock =
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreatePortfolioPositionsMock =
+  jest.fn<
+    (
+      profileId: string,
+      requestedCount: number,
+    ) => Promise<{ ok: true } | { message: string; ok: false }>
+  >();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreatePortfolioPositions: assertCanCreatePortfolioPositionsMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -168,6 +179,8 @@ describe('portfolio position actions', () => {
     archivePrismaPortfolioPositionMock.mockReset();
     restorePrismaPortfolioPositionMock.mockReset();
     deletePrismaPortfolioPositionMock.mockResolvedValue(true);
+    assertCanCreatePortfolioPositionsMock.mockReset();
+    assertCanCreatePortfolioPositionsMock.mockResolvedValue({ ok: true });
     refreshMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
@@ -397,6 +410,36 @@ describe('portfolio position actions', () => {
       status: 'error',
     });
 
+    expect(createPrismaPortfolioPositionMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks creating a position when the billing quota is reached', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: { displayName: 'Owner', id: 'profile-1' },
+      userId: 'user-1',
+    });
+    assertCanCreatePortfolioPositionsMock.mockResolvedValue({
+      message: 'Limite de supports atteinte.',
+      ok: false,
+    });
+
+    const { createPortfolioPositionAction } = await import('./actions');
+    const formData = createPositionFormData();
+
+    await expect(
+      createPortfolioPositionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      focusField: null,
+      labelError: null,
+      message: 'Limite de supports atteinte.',
+      status: 'error',
+    });
+
+    expect(assertCanCreatePortfolioPositionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
     expect(createPrismaPortfolioPositionMock).not.toHaveBeenCalled();
   });
 

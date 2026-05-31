@@ -11,6 +11,7 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { assertCanCreatePortfolioPositions } from '@/lib/billing/billing-usage';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   archivePrismaPortfolioPosition,
@@ -108,6 +109,19 @@ export async function createPortfolioPositionAction(
       parsedFormData.code,
       formData,
     );
+  }
+
+  const quota = await assertCanCreatePortfolioPositions(
+    currentProfile.profile.id,
+    1,
+  );
+
+  if (!quota.ok) {
+    return actionErrorState({
+      focusField: null,
+      labelError: null,
+      message: quota.message,
+    });
   }
 
   const result = await createPortfolioPosition(

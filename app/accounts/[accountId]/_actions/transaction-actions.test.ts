@@ -137,9 +137,21 @@ const deletePrismaPortfolioTransactionMock =
 const refreshMock = jest.fn() as jest.MockedFunction<RefreshMock>;
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const assertCanCreatePortfolioTransactionsMock =
+  jest.fn<
+    (
+      profileId: string,
+      requestedCount: number,
+    ) => Promise<{ ok: true } | { message: string; ok: false }>
+  >();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
+}));
+
+jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreatePortfolioTransactions:
+    assertCanCreatePortfolioTransactionsMock,
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
@@ -196,6 +208,8 @@ describe('portfolio transaction actions', () => {
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
     updatePrismaPortfolioTransactionMock.mockReset();
     deletePrismaPortfolioTransactionMock.mockReset();
+    assertCanCreatePortfolioTransactionsMock.mockReset();
+    assertCanCreatePortfolioTransactionsMock.mockResolvedValue({ ok: true });
     refreshMock.mockReset();
   });
 
@@ -618,7 +632,56 @@ describe('portfolio transaction actions', () => {
       quantity: null,
       unitPrice: null,
     });
+    expect(assertCanCreatePortfolioTransactionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
     expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks creating an operation when the billing quota is reached', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'PEA principal',
+      kind: 'PEA',
+      institution: 'Boursobank',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    assertCanCreatePortfolioTransactionsMock.mockResolvedValue({
+      message: 'Limite d’opérations atteinte.',
+      ok: false,
+    });
+
+    const { createPortfolioTransactionAction } =
+      await import('./transaction-actions');
+    const formData = createCashTransactionFormData();
+
+    await expect(
+      createPortfolioTransactionAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Limite d’opérations atteinte.',
+      status: 'error',
+    });
+
+    expect(assertCanCreatePortfolioTransactionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
+    expect(createPrismaPortfolioTransactionMock).not.toHaveBeenCalled();
   });
 
   it('returns a success state after creating a valid buy operation linked to a position', async () => {
@@ -840,6 +903,60 @@ describe('portfolio transaction actions', () => {
         portfolioPositionId: 'target-position',
       }),
     });
+    expect(assertCanCreatePortfolioTransactionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      2,
+    );
+  });
+
+  it('blocks creating an arbitrage when two operation slots are unavailable', async () => {
+    requireCurrentProfileMock.mockResolvedValue({
+      email: 'owner@example.com',
+      profile: {
+        displayName: 'Owner',
+        id: 'profile-1',
+      },
+      userId: 'user-1',
+    });
+    findPrismaPortfolioAccountByIdForProfileMock.mockResolvedValue({
+      id: 'account-1',
+      name: 'Assurance-vie',
+      kind: 'LIFE_INSURANCE',
+      institution: 'Suravenir',
+      currency: 'EUR',
+      isArchived: false,
+      createdAt: new Date('2026-01-01T10:00:00.000Z'),
+      openedAt: new Date('2025-12-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T10:00:00.000Z'),
+    });
+    assertCanCreatePortfolioTransactionsMock.mockResolvedValue({
+      message: 'Limite d’opérations atteinte.',
+      ok: false,
+    });
+
+    const { createPortfolioArbitrageAction } =
+      await import('./transaction-actions');
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('sourcePositionId', 'source-position');
+    formData.set('targetPositionId', 'target-position');
+    formData.set('executedAt', '2026-05-02');
+    formData.set('amount', '1000');
+
+    await expect(
+      createPortfolioArbitrageAction(initialFormState, formData),
+    ).resolves.toEqual({
+      amountError: null,
+      focusField: null,
+      message: 'Limite d’opérations atteinte.',
+      status: 'error',
+    });
+
+    expect(assertCanCreatePortfolioTransactionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      2,
+    );
+    expect(createPrismaPortfolioArbitrageMock).not.toHaveBeenCalled();
   });
 
   it('rejects creating an arbitrage before the account opening date', async () => {

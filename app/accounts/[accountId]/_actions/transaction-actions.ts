@@ -12,6 +12,7 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
+import { assertCanCreatePortfolioTransactions } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
@@ -200,6 +201,15 @@ export async function createPortfolioArbitrageAction(
     return getTransactionBeforeAccountOpenedState();
   }
 
+  const quota = await assertCanCreatePortfolioTransactions(
+    currentProfile.profile.id,
+    2,
+  );
+
+  if (!quota.ok) {
+    return getPortfolioTransactionQuotaErrorState(quota.message);
+  }
+
   const result = await createPortfolioArbitrage(
     findAccessiblePortfolioAccountForActions,
     findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
@@ -356,6 +366,17 @@ async function submitPortfolioTransaction(
     )
   ) {
     return getTransactionBeforeAccountOpenedState();
+  }
+
+  if (options.mode === 'create') {
+    const quota = await assertCanCreatePortfolioTransactions(
+      actionContext.profileId,
+      1,
+    );
+
+    if (!quota.ok) {
+      return getPortfolioTransactionQuotaErrorState(quota.message);
+    }
   }
 
   const transactionInput = buildTransactionServiceInput(
@@ -916,6 +937,16 @@ function getTransactionNotFoundState(): PortfolioTransactionFormState {
 }
 
 function getPortfolioTransactionRateLimitErrorState(
+  message: string,
+): PortfolioTransactionFormState {
+  return actionErrorState({
+    amountError: null,
+    focusField: null,
+    message,
+  });
+}
+
+function getPortfolioTransactionQuotaErrorState(
   message: string,
 ): PortfolioTransactionFormState {
   return actionErrorState({

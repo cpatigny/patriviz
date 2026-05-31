@@ -82,6 +82,30 @@ const assertCanCreateValuationsMock = jest.fn<
       }
   >
 >();
+const assertCanCreatePortfolioPositionsMock = jest.fn<
+  (
+    profileId: string,
+    requestedCount: number,
+  ) => Promise<
+    | { ok: true }
+    | {
+        message: string;
+        ok: false;
+      }
+  >
+>();
+const assertCanCreatePortfolioTransactionsMock = jest.fn<
+  (
+    profileId: string,
+    requestedCount: number,
+  ) => Promise<
+    | { ok: true }
+    | {
+        message: string;
+        ok: false;
+      }
+  >
+>();
 const assertCanUsePortfolioImportsMock = jest.fn<
   (profileId: string) => Promise<
     | { ok: true }
@@ -97,6 +121,9 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 }));
 
 jest.mock('@/lib/billing/billing-usage', () => ({
+  assertCanCreatePortfolioPositions: assertCanCreatePortfolioPositionsMock,
+  assertCanCreatePortfolioTransactions:
+    assertCanCreatePortfolioTransactionsMock,
   assertCanCreateValuations: assertCanCreateValuationsMock,
   assertCanUsePortfolioImports: assertCanUsePortfolioImportsMock,
 }));
@@ -151,6 +178,8 @@ describe('portfolio import actions', () => {
       userId: 'user-1',
     });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    assertCanCreatePortfolioPositionsMock.mockResolvedValue({ ok: true });
+    assertCanCreatePortfolioTransactionsMock.mockResolvedValue({ ok: true });
     assertCanCreateValuationsMock.mockResolvedValue({ ok: true });
     assertCanUsePortfolioImportsMock.mockResolvedValue({ ok: true });
   });
@@ -309,10 +338,68 @@ describe('portfolio import actions', () => {
         accountId: 'account-1',
         batchId: 'batch-1',
         kind: PORTFOLIO_IMPORT_KINDS.valuationsCsv,
-        reason: 'VALUATION_QUOTA_EXCEEDED',
+        reason: 'QUOTA_EXCEEDED',
       },
       level: 'info',
     });
+  });
+
+  it('rejects a staged position import when ready rows exceed the plan quota', async () => {
+    assertCanCreatePortfolioPositionsMock.mockResolvedValue({
+      message: 'Limite de supports atteinte.',
+      ok: false,
+    });
+    getPrismaPortfolioImportBatchWithRowsForProfileMock.mockResolvedValue(
+      createBatchWithRows({ kind: PORTFOLIO_IMPORT_KINDS.positionsCsv }),
+    );
+    const { applyPortfolioImportBatchAction } =
+      await import('./portfolio-import-actions');
+
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.positionsCsv);
+
+    await expect(
+      applyPortfolioImportBatchAction(undefined, formData),
+    ).resolves.toMatchObject({
+      message: 'Limite de supports atteinte.',
+      status: 'error',
+    });
+    expect(assertCanCreatePortfolioPositionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
+    expect(applyPortfolioPositionsImportBatchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects a staged transaction import when ready rows exceed the plan quota', async () => {
+    assertCanCreatePortfolioTransactionsMock.mockResolvedValue({
+      message: 'Limite d’opérations atteinte.',
+      ok: false,
+    });
+    getPrismaPortfolioImportBatchWithRowsForProfileMock.mockResolvedValue(
+      createBatchWithRows({ kind: PORTFOLIO_IMPORT_KINDS.transactionsCsv }),
+    );
+    const { applyPortfolioImportBatchAction } =
+      await import('./portfolio-import-actions');
+
+    const formData = new FormData();
+    formData.set('accountId', 'account-1');
+    formData.set('batchId', 'batch-1');
+    formData.set('kind', PORTFOLIO_IMPORT_KINDS.transactionsCsv);
+
+    await expect(
+      applyPortfolioImportBatchAction(undefined, formData),
+    ).resolves.toMatchObject({
+      message: 'Limite d’opérations atteinte.',
+      status: 'error',
+    });
+    expect(assertCanCreatePortfolioTransactionsMock).toHaveBeenCalledWith(
+      'profile-1',
+      1,
+    );
+    expect(applyPortfolioTransactionsImportBatchMock).not.toHaveBeenCalled();
   });
 
   it('stages a position CSV through the position import service', async () => {
