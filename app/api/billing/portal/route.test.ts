@@ -25,12 +25,23 @@ jest.mock('@/lib/billing/stripe', () => ({
   getStripeClient: getStripeClientMock,
 }));
 
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
+    STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_PRICE_ID: 'price_pro',
+  }),
+}));
+
 describe('billing portal route', () => {
   const stripeMock = {
     billingPortal: {
       sessions: {
         create: jest.fn(),
       },
+    },
+    subscriptions: {
+      retrieve: jest.fn(),
     },
   };
 
@@ -40,6 +51,7 @@ describe('billing portal route', () => {
     findBillingSubscriptionByProfileIdMock.mockReset();
     getStripeClientMock.mockReset();
     stripeMock.billingPortal.sessions.create.mockReset();
+    stripeMock.subscriptions.retrieve.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
       userId: 'user-1',
@@ -102,11 +114,54 @@ describe('billing portal route', () => {
       return_url: 'https://patriviz.test/settings/billing',
     });
   });
+
+  it('deep-links subscribed customers to a plan update confirmation flow', async () => {
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: 'sub_123',
+    } as never);
+    stripeMock.subscriptions.retrieve.mockResolvedValue({
+      items: {
+        data: [{ id: 'si_123' }],
+      },
+    } as never);
+    stripeMock.billingPortal.sessions.create.mockResolvedValue({
+      url: 'https://billing.stripe.test/update',
+    } as never);
+    const { POST } = await import('./route');
+
+    const response = await POST(createRequest({ plan: 'PRO' }));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      url: 'https://billing.stripe.test/update',
+    });
+    expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith('sub_123');
+    expect(stripeMock.billingPortal.sessions.create).toHaveBeenCalledWith({
+      customer: 'cus_123',
+      flow_data: {
+        after_completion: {
+          redirect: {
+            return_url: 'https://patriviz.test/settings/billing',
+          },
+          type: 'redirect',
+        },
+        subscription_update_confirm: {
+          items: [{ id: 'si_123', price: 'price_pro' }],
+          subscription: 'sub_123',
+        },
+        type: 'subscription_update_confirm',
+      },
+      return_url: 'https://patriviz.test/settings/billing',
+    });
+  });
 });
 
-function createRequest() {
+function createRequest(body?: Record<string, unknown>) {
   return new Request('https://patriviz.test/api/billing/portal', {
+    ...(body ? { body: JSON.stringify(body) } : {}),
     headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
       host: 'patriviz.test',
       origin: 'https://patriviz.test',
     },

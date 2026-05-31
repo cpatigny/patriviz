@@ -77,12 +77,18 @@ export function BillingPlanCards({
   const [isPortalPending, setIsPortalPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function openPortal() {
+  async function openPortal(plan?: PaidBillingPlan) {
     setIsPortalPending(true);
     setError(null);
 
     try {
       const response = await fetch('/api/billing/portal', {
+        ...(plan
+          ? {
+              body: JSON.stringify({ plan }),
+              headers: { 'Content-Type': 'application/json' },
+            }
+          : {}),
         method: 'POST',
       });
       const body = await readJsonObjectResponse(response);
@@ -141,7 +147,7 @@ function BillingPlanCard({
   hasStripeCustomer: boolean;
   hasPaidAccess: boolean;
   isPortalPending: boolean;
-  onOpenPortal: () => void;
+  onOpenPortal: (plan?: PaidBillingPlan) => void;
   plan: BillingPlan;
 }) {
   const isCurrent = currentPlan === plan;
@@ -220,7 +226,7 @@ function BillingPlanCardAction({
   isCurrent: boolean;
   isPaidPlan: boolean;
   isPortalPending: boolean;
-  onOpenPortal: () => void;
+  onOpenPortal: (plan?: PaidBillingPlan) => void;
   plan: BillingPlan;
 }) {
   if (isCurrent) {
@@ -237,7 +243,7 @@ function BillingPlanCardAction({
         className="w-full"
         disabled={isPortalPending}
         iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-        onClick={onOpenPortal}
+        onClick={() => onOpenPortal()}
         variant="subtle"
       >
         Gérer dans Stripe
@@ -255,7 +261,7 @@ function BillingPlanCardAction({
         className="w-full"
         disabled={isPortalPending}
         iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-        onClick={onOpenPortal}
+        onClick={() => onOpenPortal(plan as PaidBillingPlan)}
         variant="primary"
       >
         Changer dans Stripe

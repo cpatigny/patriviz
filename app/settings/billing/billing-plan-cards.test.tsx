@@ -1,10 +1,18 @@
-import { render, screen } from '@testing-library/react';
+import { beforeEach, jest } from '@jest/globals';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 import { BillingPlanCards } from './billing-plan-cards';
 
+const fetchMock = jest.fn<typeof fetch>();
+
 describe('BillingPlanCards', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    global.fetch = fetchMock;
+  });
+
   it('highlights the free plan and links paid plans to checkout for new customers', () => {
     render(
       <BillingPlanCards
@@ -66,4 +74,62 @@ describe('BillingPlanCards', () => {
       screen.getAllByRole('button', { name: 'Changer dans Stripe' }).length,
     ).toBeGreaterThan(0);
   });
+
+  it('sends the target paid plan when opening the Stripe change flow', async () => {
+    fetchMock.mockResolvedValue(
+      createJsonResponse({ message: 'Portal unavailable' }),
+    );
+
+    render(
+      <BillingPlanCards
+        currentPlan={BILLING_PLANS.essential}
+        hasPaidAccess={true}
+        hasStripeCustomer={true}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Changer dans Stripe' }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/billing/portal',
+        expect.objectContaining({
+          body: JSON.stringify({ plan: BILLING_PLANS.pro }),
+          headers: { 'Content-Type': 'application/json' },
+          method: 'POST',
+        }),
+      );
+    });
+  });
+
+  it('opens the generic Stripe portal when managing the current paid subscription', async () => {
+    fetchMock.mockResolvedValue(
+      createJsonResponse({ message: 'Portal unavailable' }),
+    );
+
+    render(
+      <BillingPlanCards
+        currentPlan={BILLING_PLANS.pro}
+        hasPaidAccess={true}
+        hasStripeCustomer={true}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gérer dans Stripe' }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith('/api/billing/portal', {
+        method: 'POST',
+      });
+    });
+  });
 });
+
+function createJsonResponse(body: Record<string, unknown>) {
+  return {
+    ok: false,
+    text: async () => JSON.stringify(body),
+  } as Response;
+}
