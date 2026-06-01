@@ -239,15 +239,20 @@ function BillingPlanCardAction({
 
   if (!isPaidPlan) {
     return hasPaidAccess && hasStripeCustomer ? (
-      <ActionButton
-        className="w-full"
-        disabled={isPortalPending}
-        iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
-        onClick={() => onOpenPortal()}
-        variant="subtle"
-      >
-        Gérer dans Stripe
-      </ActionButton>
+      <div className="space-y-2.5">
+        <p className="text-xs leading-5 text-muted-foreground">
+          Votre abonnement reste actif jusqu’à la fin de la période déjà payée.
+        </p>
+        <ActionButton
+          className="w-full"
+          disabled={isPortalPending}
+          iconStart={<ExternalLink aria-hidden="true" className="h-4 w-4" />}
+          onClick={() => onOpenPortal()}
+          variant="subtle"
+        >
+          Passer au gratuit
+        </ActionButton>
+      </div>
     ) : (
       <ActionButton className="w-full" disabled variant="surface">
         Inclus gratuitement
@@ -264,7 +269,7 @@ function BillingPlanCardAction({
         onClick={() => onOpenPortal(plan as PaidBillingPlan)}
         variant="primary"
       >
-        Changer dans Stripe
+        Passer à {BILLING_PLAN_LABELS[plan]}
       </ActionButton>
     );
   }

@@ -71,8 +71,16 @@ describe('BillingPlanCards', () => {
         .disabled,
     ).toBe(true);
     expect(
-      screen.getAllByRole('button', { name: 'Changer dans Stripe' }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole('button', { name: 'Passer à Essentiel' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Passer au gratuit' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Votre abonnement reste actif jusqu’à la fin de la période déjà payée.',
+      ),
+    ).toBeTruthy();
   });
 
   it('sends the target paid plan when opening the Stripe change flow', async () => {
@@ -88,9 +96,7 @@ describe('BillingPlanCards', () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Changer dans Stripe' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Passer à Pro' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
@@ -104,7 +110,7 @@ describe('BillingPlanCards', () => {
     });
   });
 
-  it('opens the generic Stripe portal when managing the current paid subscription', async () => {
+  it('opens the generic Stripe portal when returning to the free plan', async () => {
     fetchMock.mockResolvedValue(
       createJsonResponse({ message: 'Portal unavailable' }),
     );
@@ -117,7 +123,7 @@ describe('BillingPlanCards', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Gérer dans Stripe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Passer au gratuit' }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith('/api/billing/portal', {
