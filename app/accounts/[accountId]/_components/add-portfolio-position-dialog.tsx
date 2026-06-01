@@ -22,6 +22,7 @@ import type { PortfolioAccountKind } from '@/lib/types/portfolio';
 
 import { getAddPortfolioPositionDialogCopy } from './account-detail-copy';
 import { type PortfolioPositionFormState } from '../_actions/actions';
+import { BillingQuotaUpgradeDialogContent } from '../../billing-quota-upgrade-dialog-content';
 
 const AddPortfolioPositionForm = dynamic(
   () =>
@@ -40,6 +41,7 @@ export type AddPortfolioPositionDialogProps = {
   onPositionCreated?:
     | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
     | undefined;
+  positionLimitReached?: boolean;
 };
 
 /**
@@ -50,6 +52,7 @@ export function AddPortfolioPositionDialog({
   accountKind,
   currentPlan = BILLING_PLANS.free,
   onPositionCreated,
+  positionLimitReached = false,
 }: AddPortfolioPositionDialogProps) {
   const { refresh } = useRouter();
   const [formKey, setFormKey] = useState(0);
@@ -73,54 +76,99 @@ export function AddPortfolioPositionDialog({
       </PrimaryDialogTrigger>
 
       <DialogContent>
-        <DialogFormHeader
-          label="Ajout"
-          title={copy.title}
-          description={copy.description}
-        />
-
-        {renderContent ? (
-          <div className="mt-6">
-            <AddPortfolioPositionForm
-              key={formKey}
-              currentPlan={currentPlan}
-              initialValues={{
-                accountId,
-                accountKind,
-                assetType:
-                  getDefaultPortfolioPositionAssetTypeForAccountKind(
-                    accountKind,
-                  ),
-                bondCouponRate: '',
-                bondIssuer: '',
-                bondMaturityDate: '',
-                bondNominalValue: '',
-                cryptoCustody: '',
-                cryptoNetwork: '',
-                fundProvider: '',
-                fundShareClass: '',
-                isin: '',
-                label: '',
-                scpiSharePrice: '',
-                scpiWithdrawalPrice: '',
-                symbol: '',
-              }}
-              onCancel={closeAndResetForm}
-              onSuccess={(state) => {
-                if (state.position) {
-                  onPositionCreated?.(state.position);
-                }
-
-                closeAndResetForm();
-                if (!onPositionCreated) {
-                  refresh();
-                }
-              }}
-            />
-          </div>
-        ) : null}
+        {positionLimitReached ? (
+          <BillingQuotaUpgradeDialogContent
+            currentPlan={currentPlan}
+            reason="positions"
+          />
+        ) : (
+          <PortfolioPositionCreateDialogContent
+            accountId={accountId}
+            accountKind={accountKind}
+            copy={copy}
+            currentPlan={currentPlan}
+            formKey={formKey}
+            onPositionCreated={onPositionCreated}
+            renderContent={renderContent}
+            refresh={refresh}
+            resetForm={closeAndResetForm}
+          />
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function PortfolioPositionCreateDialogContent({
+  accountId,
+  accountKind,
+  copy,
+  currentPlan,
+  formKey,
+  onPositionCreated,
+  renderContent,
+  refresh,
+  resetForm,
+}: {
+  accountId: string;
+  accountKind: PortfolioAccountKind;
+  copy: ReturnType<typeof getAddPortfolioPositionDialogCopy>;
+  currentPlan: BillingPlan;
+  formKey: number;
+  onPositionCreated?:
+    | ((position: NonNullable<PortfolioPositionFormState['position']>) => void)
+    | undefined;
+  renderContent: boolean;
+  refresh: () => void;
+  resetForm: () => void;
+}) {
+  return (
+    <>
+      <DialogFormHeader
+        label="Ajout"
+        title={copy.title}
+        description={copy.description}
+      />
+
+      {renderContent ? (
+        <div className="mt-6">
+          <AddPortfolioPositionForm
+            key={formKey}
+            currentPlan={currentPlan}
+            initialValues={{
+              accountId,
+              accountKind,
+              assetType:
+                getDefaultPortfolioPositionAssetTypeForAccountKind(accountKind),
+              bondCouponRate: '',
+              bondIssuer: '',
+              bondMaturityDate: '',
+              bondNominalValue: '',
+              cryptoCustody: '',
+              cryptoNetwork: '',
+              fundProvider: '',
+              fundShareClass: '',
+              isin: '',
+              label: '',
+              scpiSharePrice: '',
+              scpiWithdrawalPrice: '',
+              symbol: '',
+            }}
+            onCancel={resetForm}
+            onSuccess={(state) => {
+              if (state.position) {
+                onPositionCreated?.(state.position);
+              }
+
+              resetForm();
+              if (!onPositionCreated) {
+                refresh();
+              }
+            }}
+          />
+        </div>
+      ) : null}
+    </>
   );
 }
 

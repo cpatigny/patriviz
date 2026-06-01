@@ -125,6 +125,7 @@ type PositionsSectionProps = {
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positionMetrics?: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
+  positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly?: boolean;
 };
@@ -145,6 +146,7 @@ export function PositionsSection({
   onPositionUpdated,
   onTransactionCreated,
   positionMetrics = EMPTY_POSITION_METRICS,
+  positionLimitReached = false,
   positions,
   readOnly = false,
 }: PositionsSectionProps) {
@@ -200,6 +202,7 @@ export function PositionsSection({
                 canUsePortfolioImports={canUsePortfolioImports}
                 currentPlan={currentPlan}
                 positionMetrics={positionMetrics}
+                positionLimitReached={positionLimitReached}
                 positions={activePositions}
                 readOnly={readOnly}
                 singleBalance={singleBalance}
@@ -226,6 +229,7 @@ export function PositionsSection({
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             positionMetrics={positionMetrics}
+            positionLimitReached={positionLimitReached}
             positions={archivedPositions}
             readOnly={readOnly}
             singleBalance={singleBalance}
@@ -256,6 +260,7 @@ function PositionList({
   onPositionUpdated,
   onTransactionCreated,
   positionMetrics,
+  positionLimitReached,
   positions,
   readOnly,
   singleBalance,
@@ -287,6 +292,7 @@ function PositionList({
     | ((transaction: PortfolioTransactionSummary) => void)
     | undefined;
   positionMetrics: ReadonlyMap<string, PortfolioPositionMetricsSummary>;
+  positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
@@ -307,6 +313,7 @@ function PositionList({
               canUsePortfolioImports={canUsePortfolioImports}
               currentPlan={currentPlan}
               onPositionCreated={onPositionCreated}
+              positionLimitReached={positionLimitReached}
             />
           )
         }
@@ -331,6 +338,7 @@ function PositionList({
               canUsePortfolioImports={canUsePortfolioImports}
               currentPlan={currentPlan}
               onPositionCreated={onPositionCreated}
+              positionLimitReached={positionLimitReached}
             />
           ) : null}
         </div>
@@ -379,6 +387,7 @@ function PositionImportAndCreateActions({
   canUsePortfolioImports,
   currentPlan,
   onPositionCreated,
+  positionLimitReached,
 }: {
   accountId: string;
   accountKind: PortfolioAccountKind;
@@ -387,6 +396,7 @@ function PositionImportAndCreateActions({
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
+  positionLimitReached: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -402,6 +412,7 @@ function PositionImportAndCreateActions({
         accountKind={accountKind}
         currentPlan={currentPlan}
         onPositionCreated={onPositionCreated}
+        positionLimitReached={positionLimitReached}
       />
     </div>
   );

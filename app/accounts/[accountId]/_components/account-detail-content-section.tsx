@@ -16,6 +16,7 @@ type AccountDetailContentSectionProps = {
   canUsePortfolioImports: boolean;
   currentPlan: BillingPlan;
   initialTab: AccountDetailTabValue;
+  positionLimitReached: boolean;
   profile: ProfileSummary;
 };
 
@@ -29,6 +30,7 @@ export async function AccountDetailContentSection({
   canUsePortfolioImports,
   currentPlan,
   initialTab,
+  positionLimitReached,
   profile,
 }: AccountDetailContentSectionProps) {
   const accountDetailData = await loadAccountDetailContentServerData({
@@ -51,6 +53,7 @@ export async function AccountDetailContentSection({
       initialTab={initialTab}
       latestPositionValuations={accountDetailData.latestPositionValuations}
       positionMetrics={accountDetailData.positionMetrics}
+      positionLimitReached={positionLimitReached}
       positions={accountDetailData.positions}
       transactionKindOptions={accountDetailData.transactionKindOptions ?? []}
       transactionHistory={accountDetailData.transactionHistory}

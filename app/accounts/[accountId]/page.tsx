@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { getAuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
 import { getCurrentProfile } from '@/lib/auth/profile-runtime';
+import { canCreatePortfolioPositions } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
 import { PORTFOLIO_ACCOUNT_KIND_LABELS } from '@/lib/constants/portfolio';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -101,6 +102,11 @@ export default async function AccountDetailPage({
   const currentPlan = billingUsage.entitlements.accessPlan;
   const canUsePortfolioImports =
     billingUsage.entitlements.portfolioImportsIncluded;
+  const positionLimitReached = !canCreatePortfolioPositions(
+    billingUsage.entitlements,
+    billingUsage.usage.portfolioPositionCount,
+    1,
+  );
   const accountDeletionBlockingDataCountPromise = account.isArchived
     ? countPrismaPortfolioAccountDeletionBlockingData(account.id, account.kind)
     : Promise.resolve(0);
@@ -170,6 +176,7 @@ export default async function AccountDetailPage({
             accountDetailDataPromises={accountDetailDataPromises}
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
+            positionLimitReached={positionLimitReached}
           />
         </Suspense>
 
@@ -188,6 +195,7 @@ export default async function AccountDetailPage({
             canUsePortfolioImports={canUsePortfolioImports}
             currentPlan={currentPlan}
             initialTab={initialTab}
+            positionLimitReached={positionLimitReached}
             profile={currentProfile.profile}
           />
         </Suspense>

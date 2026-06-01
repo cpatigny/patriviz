@@ -36,6 +36,7 @@ type AccountOnboardingCardProps = {
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
+  positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
 };
@@ -55,6 +56,7 @@ export function AccountOnboardingCard({
   hasAnyValuationSnapshots,
   onPositionCreated,
   onValuationsCreated,
+  positionLimitReached = false,
   positions,
   readOnly,
 }: AccountOnboardingCardProps) {
@@ -117,7 +119,9 @@ export function AccountOnboardingCard({
               <AddPortfolioPositionDialog
                 accountId={accountId}
                 accountKind={accountKind}
+                currentPlan={currentPlan}
                 onPositionCreated={onPositionCreated}
+                positionLimitReached={positionLimitReached}
               />
               <PortfolioImportDialog
                 accountId={accountId}

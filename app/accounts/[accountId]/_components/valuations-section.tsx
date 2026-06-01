@@ -67,6 +67,7 @@ type ValuationHistorySectionProps = {
   onPositionCreated?:
     | ((position: PortfolioPositionSummary) => void)
     | undefined;
+  positionLimitReached?: boolean;
   coveragePositions?: PortfolioPositionHoldingSummary[];
   positions: PortfolioPositionHoldingSummary[];
   serverHistory?: ValuationServerHistory | undefined;
@@ -143,6 +144,7 @@ function ValuationHistorySectionView({
   onValuationUpdated,
   onValuationsCreated,
   onPositionCreated,
+  positionLimitReached = false,
   positions,
   coveragePositions,
   hasAnyValuationSnapshots,
@@ -233,6 +235,7 @@ function ValuationHistorySectionView({
     canCreateValuations,
     onPositionCreated,
     onValuationsCreated,
+    positionLimitReached,
     positions,
     readOnly,
     singleBalance,
@@ -464,6 +467,7 @@ function getValuationCreationAction({
   canCreateValuations,
   onPositionCreated,
   onValuationsCreated,
+  positionLimitReached,
   positions,
   readOnly,
   singleBalance,
@@ -480,6 +484,7 @@ function getValuationCreationAction({
   onValuationsCreated?:
     | ((snapshots: PortfolioValuationSnapshotSummary[]) => void)
     | undefined;
+  positionLimitReached: boolean;
   positions: PortfolioPositionHoldingSummary[];
   readOnly: boolean;
   singleBalance: boolean;
@@ -493,7 +498,9 @@ function getValuationCreationAction({
       <AddPortfolioPositionDialog
         accountId={accountId}
         accountKind={accountKind}
+        currentPlan={currentPlan}
         onPositionCreated={onPositionCreated}
+        positionLimitReached={positionLimitReached}
       />
     );
   }

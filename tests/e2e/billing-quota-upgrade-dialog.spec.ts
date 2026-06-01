@@ -136,20 +136,12 @@ test('free users see an upgrade dialog when their support limit is reached', asy
     .getByRole('button', { name: 'Ajouter un support' })
     .first()
     .click();
-  const addSupportDialog = page.getByRole('dialog', {
-    name: 'Ajouter un support',
-  });
-  await expect(addSupportDialog).toBeVisible();
-  await addSupportDialog.getByLabel('Nom du support').fill('Support 11');
-  await addSupportDialog.getByLabel(/gestion/).fill('Suravenir');
-  await addSupportDialog
-    .getByRole('button', { name: 'Ajouter', exact: true })
-    .click();
 
   const dialog = page.getByRole('dialog', {
     name: 'Limite de supports atteinte',
   });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel('Nom du support')).toHaveCount(0);
   await expect(
     dialog.getByRole('link', { name: 'Choisir Essentiel' }),
   ).toHaveAttribute('href', '/checkout/plan?plan=ESSENTIAL');

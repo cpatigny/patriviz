@@ -55,6 +55,7 @@ type AccountDetailContentProps = {
   initialTab: AccountDetailTabValue;
   latestPositionValuations: PortfolioPositionLatestValuationSummary[];
   positionMetrics: PortfolioPositionMetricsSummary[];
+  positionLimitReached?: boolean;
   positions: PortfolioPositionHoldingSummary[];
   transactionKindOptions: AccountHistoryFilterOption[];
   transactionHistory?: AccountDetailTransactionHistoryPage | undefined;
@@ -106,6 +107,7 @@ export function AccountDetailContent({
   initialTab,
   latestPositionValuations,
   positionMetrics,
+  positionLimitReached = false,
   positions,
   transactionKindOptions,
   transactionHistory,
@@ -149,6 +151,7 @@ export function AccountDetailContent({
     initialTab,
     latestPositionValuationsById,
     localPositions,
+    positionLimitReached,
     positionMetricsById,
     readOnly,
     removeLocalPosition,
@@ -174,6 +177,7 @@ export function AccountDetailContent({
           canUsePortfolioImports={canUsePortfolioImports}
           currentPlan={currentPlan}
           hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+          positionLimitReached={positionLimitReached}
           positions={activePositions}
           readOnly={readOnly}
           onPositionCreated={addLocalPosition}
@@ -211,6 +215,7 @@ function getAccountDetailActivePanel({
   initialTab,
   latestPositionValuationsById,
   localPositions,
+  positionLimitReached,
   positionMetricsById,
   readOnly,
   removeLocalPosition,
@@ -237,6 +242,7 @@ function getAccountDetailActivePanel({
     PortfolioPositionLatestValuationSummary
   >;
   localPositions: PortfolioPositionHoldingSummary[];
+  positionLimitReached: boolean;
   positionMetricsById: Map<string, PortfolioPositionMetricsSummary>;
   readOnly: boolean;
   removeLocalPosition: (positionId: string) => void;
@@ -278,6 +284,7 @@ function getAccountDetailActivePanel({
         coveragePositions={localPositions}
         currency={currency}
         hasAnyValuationSnapshots={hasAnyValuationSnapshots}
+        positionLimitReached={positionLimitReached}
         positions={activePositions}
         readOnly={readOnly}
         serverHistory={valuationHistory}
@@ -298,6 +305,7 @@ function getAccountDetailActivePanel({
       currency={currency}
       latestPositionValuations={latestPositionValuationsById}
       positionMetrics={positionMetricsById}
+      positionLimitReached={positionLimitReached}
       positions={localPositions}
       readOnly={readOnly}
       onPositionCreated={addLocalPosition}

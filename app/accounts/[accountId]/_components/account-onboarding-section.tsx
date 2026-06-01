@@ -10,6 +10,7 @@ type AccountOnboardingSectionProps = {
   accountDetailDataPromises: AccountDetailServerDataPromises;
   canUsePortfolioImports?: boolean;
   currentPlan?: BillingPlan;
+  positionLimitReached?: boolean;
 };
 
 /**
@@ -24,6 +25,7 @@ export async function AccountOnboardingSection({
   accountDetailDataPromises,
   canUsePortfolioImports = true,
   currentPlan = BILLING_PLANS.free,
+  positionLimitReached = false,
 }: AccountOnboardingSectionProps) {
   const [positionShells, transactions, valuationSnapshots, valuationPresence] =
     await Promise.all([
@@ -46,6 +48,7 @@ export async function AccountOnboardingSection({
       canUsePortfolioImports={canUsePortfolioImports}
       currentPlan={currentPlan}
       hasAnyValuationSnapshots={valuationPresence.hasAnyValuationSnapshots}
+      positionLimitReached={positionLimitReached}
       positions={positions}
       readOnly={account.isArchived}
     />
