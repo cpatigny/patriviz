@@ -21,8 +21,10 @@ import {
 } from '@/lib/billing/billing-plans';
 import { BILLING_SUBSCRIPTION_STATUSES } from '@/lib/billing/billing-entitlements';
 import { getProfileBillingUsage } from '@/lib/billing/billing-usage';
+import { refreshBillingSubscriptionFromStripeForProfile } from '@/lib/billing/subscription-refresh';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
+import { BillingCancellationBanner } from './billing-cancellation-banner';
 import { BillingPlanCards } from './billing-plan-cards';
 
 export const metadata: Metadata = {
@@ -50,10 +52,14 @@ export default async function BillingSettingsPage({
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
   ]);
+  await refreshBillingSubscriptionFromStripeForProfile(
+    currentProfile.profile.id,
+  );
   const { entitlements, subscription, usage } = await getProfileBillingUsage(
     currentProfile.profile.id,
   );
   const status = getBillingStatusCopy(subscription);
+  const scheduledCancellation = getScheduledBillingCancellation(subscription);
 
   return (
     <AppShell user={user}>
@@ -110,6 +116,12 @@ export default async function BillingSettingsPage({
             taxHistoryEntryLimit={entitlements.taxHistoryEntryLimit}
             transactionLimit={entitlements.transactionLimit}
             valuationLimit={entitlements.valuationLimit}
+          />
+        ) : null}
+        {scheduledCancellation ? (
+          <BillingCancellationBanner
+            expiresOnLabel={scheduledCancellation.expiresOnLabel}
+            planLabel={BILLING_PLAN_LABELS[scheduledCancellation.plan]}
           />
         ) : null}
 
@@ -260,6 +272,28 @@ function getCheckoutReturnState(checkout: string | string[] | undefined) {
   }
 
   return values.includes('cancelled') ? 'cancelled' : null;
+}
+
+function getScheduledBillingCancellation(
+  subscription: Awaited<
+    ReturnType<typeof getProfileBillingUsage>
+  >['subscription'],
+) {
+  if (
+    !subscription?.cancelAtPeriodEnd ||
+    !subscription.currentPeriodEnd ||
+    subscription.plan === 'FREE' ||
+    !['ACTIVE', 'TRIALING', 'PAST_DUE'].includes(
+      subscription.subscriptionStatus,
+    )
+  ) {
+    return null;
+  }
+
+  return {
+    expiresOnLabel: subscription.currentPeriodEnd.toLocaleDateString('fr-FR'),
+    plan: subscription.plan,
+  };
 }
 
 function formatBillingLimit(

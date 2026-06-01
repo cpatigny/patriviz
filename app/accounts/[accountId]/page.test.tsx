@@ -178,7 +178,13 @@ describe('AccountDetailPage', () => {
       profile: { id: 'profile-1' },
     });
     getProfileBillingUsageMock.mockResolvedValue({
-      entitlements: { portfolioImportsIncluded: true },
+      entitlements: {
+        positionLimit: null,
+        portfolioImportsIncluded: true,
+      },
+      usage: {
+        portfolioPositionCount: 0,
+      },
     });
     listPrismaPortfolioPositionsByAccountIdForProfileMock.mockResolvedValue([]);
     listPrismaPortfolioCalculationTransactionsByAccountIdForProfileMock.mockResolvedValue(

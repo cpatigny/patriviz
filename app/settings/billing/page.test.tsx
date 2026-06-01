@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 const mockGetAuthenticatedAppUser = jest.fn();
 const mockRequireCurrentProfile = jest.fn();
 const mockGetProfileBillingUsage = jest.fn();
+const mockRefreshBillingSubscriptionFromStripeForProfile = jest.fn();
 
 jest.mock('@/components/app/app-shell', () => ({
   AppShell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -26,6 +27,11 @@ jest.mock('@/lib/billing/billing-usage', () => ({
   getProfileBillingUsage: mockGetProfileBillingUsage,
 }));
 
+jest.mock('@/lib/billing/subscription-refresh', () => ({
+  refreshBillingSubscriptionFromStripeForProfile:
+    mockRefreshBillingSubscriptionFromStripeForProfile,
+}));
+
 jest.mock('./billing-plan-cards', () => ({
   BillingPlanCards: ({
     currentPlan,
@@ -43,6 +49,20 @@ jest.mock('./billing-plan-cards', () => ({
   ),
 }));
 
+jest.mock('./billing-cancellation-banner', () => ({
+  BillingCancellationBanner: ({
+    expiresOnLabel,
+    planLabel,
+  }: {
+    expiresOnLabel: string;
+    planLabel: string;
+  }) => (
+    <div>
+      Annulation programmée {planLabel} {expiresOnLabel}
+    </div>
+  ),
+}));
+
 describe('billing settings page', () => {
   beforeEach(() => {
     mockGetAuthenticatedAppUser.mockResolvedValue({
@@ -54,6 +74,7 @@ describe('billing settings page', () => {
       profile: { id: 'profile-1' },
       userId: 'user-1',
     });
+    mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue(false);
   });
 
   it('renders the free plan state', async () => {
@@ -66,6 +87,9 @@ describe('billing settings page', () => {
 
     render(await BillingSettingsPage());
 
+    expect(
+      mockRefreshBillingSubscriptionFromStripeForProfile,
+    ).toHaveBeenCalledWith('profile-1');
     expect(screen.getByRole('heading', { name: 'Abonnement' })).toBeTruthy();
     expect(screen.getAllByText('Gratuit')[0]).toBeTruthy();
     expect(screen.getByText('0 €')).toBeTruthy();
@@ -147,6 +171,50 @@ describe('billing settings page', () => {
     rerender(await BillingSettingsPage());
 
     expect(screen.getByText('Annulé à échéance')).toBeTruthy();
+    expect(
+      screen.getByText('Annulation programmée Pro 15/08/2026'),
+    ).toBeTruthy();
+  });
+
+  it('renders the cancellation banner after the Stripe refresh updates local billing state', async () => {
+    mockRefreshBillingSubscriptionFromStripeForProfile.mockImplementation(
+      async () => {
+        mockGetProfileBillingUsage.mockResolvedValue(
+          createBillingUsage({
+            subscription: {
+              cancelAtPeriodEnd: true,
+              currentPeriodEnd: new Date('2026-06-30T00:00:00.000Z'),
+              plan: 'PRO',
+              stripeCustomerId: 'cus_123',
+              subscriptionStatus: 'ACTIVE',
+            },
+          }),
+        );
+
+        return true;
+      },
+    );
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: new Date('2026-06-30T00:00:00.000Z'),
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(
+      mockRefreshBillingSubscriptionFromStripeForProfile,
+    ).toHaveBeenCalledWith('profile-1');
+    expect(
+      screen.getByText('Annulation programmée Pro 30/06/2026'),
+    ).toBeTruthy();
   });
 
   it('passes the active plan to the plan comparison section', async () => {

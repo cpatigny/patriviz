@@ -16,6 +16,7 @@ import { prisma } from '@/lib/prisma';
 import { getPlanForStripePriceId } from './billing-plans';
 import {
   createStripeWebhookEventInTransaction,
+  upsertBillingSubscription,
   upsertBillingSubscriptionInTransaction,
 } from './billing-repository';
 
@@ -89,6 +90,32 @@ export async function processStripeWebhookEvent(
     }
 
     return { ignored: false, processed: true };
+  });
+}
+
+/**
+ * Synchronizes one Stripe subscription into the local billing row outside the
+ * webhook idempotency path.
+ *
+ * @param subscription Stripe subscription returned by an authenticated action.
+ * @param fallbackProfileId Profile id used when Stripe metadata is absent.
+ * @returns Persisted billing state, or null when no profile can be resolved.
+ */
+export async function syncBillingSubscriptionFromStripeSubscription(
+  subscription: Stripe.Subscription,
+  fallbackProfileId: string,
+) {
+  const normalized = normalizeStripeSubscription(subscription, {
+    fallbackProfileId,
+  });
+
+  if (!normalized) {
+    return null;
+  }
+
+  return upsertBillingSubscription({
+    ...normalized,
+    lastStripeSyncAt: new Date(),
   });
 }
 
@@ -178,7 +205,7 @@ function normalizeStripeSubscription(
       : PrismaBillingPlan.FREE;
 
   return {
-    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    cancelAtPeriodEnd: isSubscriptionScheduledForCancellation(subscription),
     currentPeriodEnd: getSubscriptionCurrentPeriodEnd(subscription),
     plan,
     priceId,
@@ -249,9 +276,31 @@ function getSubscriptionPriceId(subscription: Stripe.Subscription) {
 }
 
 function getSubscriptionCurrentPeriodEnd(subscription: Stripe.Subscription) {
-  const periodEnd = subscription.items.data[0]?.current_period_end;
+  const subscriptionWithPeriodEnd = subscription as Stripe.Subscription & {
+    current_period_end?: number | null;
+  };
+  const subscriptionWithCancelAt = subscription as Stripe.Subscription & {
+    cancel_at?: number | null;
+  };
+  const periodEnd =
+    subscription.items.data[0]?.current_period_end ??
+    subscriptionWithPeriodEnd.current_period_end ??
+    subscriptionWithCancelAt.cancel_at;
 
   return typeof periodEnd === 'number' ? new Date(periodEnd * 1000) : null;
+}
+
+function isSubscriptionScheduledForCancellation(
+  subscription: Stripe.Subscription,
+) {
+  const subscriptionWithCancelAt = subscription as Stripe.Subscription & {
+    cancel_at?: number | null;
+  };
+
+  return (
+    subscription.cancel_at_period_end ||
+    typeof subscriptionWithCancelAt.cancel_at === 'number'
+  );
 }
 
 function getStripeId(value: string | { id: string } | null) {

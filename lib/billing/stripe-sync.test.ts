@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const createStripeWebhookEventInTransactionMock = jest.fn();
+const upsertBillingSubscriptionMock = jest.fn();
 const upsertBillingSubscriptionInTransactionMock = jest.fn();
 
 jest.mock('@/lib/prisma', () => ({
@@ -24,6 +25,7 @@ jest.mock('@/lib/config/server-env', () => ({
 jest.mock('./billing-repository', () => ({
   createStripeWebhookEventInTransaction:
     createStripeWebhookEventInTransactionMock,
+  upsertBillingSubscription: upsertBillingSubscriptionMock,
   upsertBillingSubscriptionInTransaction:
     upsertBillingSubscriptionInTransactionMock,
 }));
@@ -37,6 +39,7 @@ describe('stripe webhook sync', () => {
 
   beforeEach(() => {
     createStripeWebhookEventInTransactionMock.mockReset();
+    upsertBillingSubscriptionMock.mockReset();
     upsertBillingSubscriptionInTransactionMock.mockReset();
     stripeMock.subscriptions.retrieve.mockReset();
     createStripeWebhookEventInTransactionMock.mockResolvedValue(true as never);
@@ -124,6 +127,32 @@ describe('stripe webhook sync', () => {
     );
   });
 
+  it('syncs a subscription scheduled for cancellation from cancel_at', async () => {
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        cancelAt: 1_782_777_600,
+        cancelAtPeriodEnd: false,
+        eventId: 'evt_cancel_at',
+        omitItemPeriodEnd: true,
+        priceId: 'price_pro',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        cancelAtPeriodEnd: true,
+        currentPeriodEnd: new Date(1_782_777_600 * 1000),
+        plan: 'PRO',
+        subscriptionStatus: 'ACTIVE',
+      }),
+    );
+  });
+
   it('falls back to FREE for unpaid and deleted subscriptions', async () => {
     const { processStripeWebhookEvent } = await import('./stripe-sync');
 
@@ -166,7 +195,10 @@ describe('stripe webhook sync', () => {
 });
 
 function createSubscriptionEvent(input: {
+  cancelAt?: number;
+  cancelAtPeriodEnd?: boolean;
   eventId: string;
+  omitItemPeriodEnd?: boolean;
   priceId: string;
   status: string;
   type?: string;
@@ -174,13 +206,16 @@ function createSubscriptionEvent(input: {
   return {
     data: {
       object: {
-        cancel_at_period_end: false,
+        ...(input.cancelAt ? { cancel_at: input.cancelAt } : {}),
+        cancel_at_period_end: input.cancelAtPeriodEnd ?? false,
         customer: 'cus_123',
         id: 'sub_123',
         items: {
           data: [
             {
-              current_period_end: 1_780_000_000,
+              ...(input.omitItemPeriodEnd
+                ? {}
+                : { current_period_end: 1_780_000_000 }),
               price: {
                 id: input.priceId,
               },
