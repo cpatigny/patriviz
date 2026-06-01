@@ -8,6 +8,13 @@ const findBillingSubscriptionByProfileIdMock = jest.fn();
 const getStripeClientMock = jest.fn();
 const syncBillingSubscriptionFromStripeSubscriptionMock = jest.fn();
 
+jest.mock('@/lib/config/server-env', () => ({
+  getServerEnv: () => ({
+    STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+    STRIPE_PRO_PRICE_ID: 'price_pro',
+  }),
+}));
+
 jest.mock('./billing-repository', () => ({
   findBillingSubscriptionByProfileId: findBillingSubscriptionByProfileIdMock,
 }));
@@ -23,6 +30,9 @@ jest.mock('./stripe-sync', () => ({
 
 describe('subscription refresh', () => {
   const stripeMock = {
+    subscriptionSchedules: {
+      retrieve: jest.fn(),
+    },
     subscriptions: {
       retrieve: jest.fn(),
     },
@@ -32,13 +42,15 @@ describe('subscription refresh', () => {
     findBillingSubscriptionByProfileIdMock.mockReset();
     getStripeClientMock.mockReset();
     syncBillingSubscriptionFromStripeSubscriptionMock.mockReset();
+    stripeMock.subscriptionSchedules.retrieve.mockReset();
     stripeMock.subscriptions.retrieve.mockReset();
     getStripeClientMock.mockReturnValue(stripeMock);
   });
 
   it('fetches Stripe and syncs the local billing row when a subscription id exists', async () => {
-    const stripeSubscription = { id: 'sub_123' };
+    const stripeSubscription = { id: 'sub_123', schedule: null };
     findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'PRO',
       stripeSubscriptionId: 'sub_123',
     } as never);
     stripeMock.subscriptions.retrieve.mockResolvedValue(
@@ -49,7 +61,10 @@ describe('subscription refresh', () => {
 
     await expect(
       refreshBillingSubscriptionFromStripeForProfile('profile-1'),
-    ).resolves.toBe(true);
+    ).resolves.toEqual({
+      refreshed: true,
+      scheduledPlanChange: null,
+    });
 
     expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith('sub_123');
     expect(
@@ -64,8 +79,56 @@ describe('subscription refresh', () => {
 
     await expect(
       refreshBillingSubscriptionFromStripeForProfile('profile-1'),
-    ).resolves.toBe(false);
+    ).resolves.toEqual({
+      refreshed: false,
+      scheduledPlanChange: null,
+    });
 
     expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
+  });
+
+  it('returns a scheduled downgrade exposed by Stripe subscription schedules', async () => {
+    const stripeSubscription = {
+      id: 'sub_123',
+      schedule: 'sub_sched_123',
+    };
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: 'PRO',
+      stripeSubscriptionId: 'sub_123',
+    } as never);
+    stripeMock.subscriptions.retrieve.mockResolvedValue(
+      stripeSubscription as never,
+    );
+    stripeMock.subscriptionSchedules.retrieve.mockResolvedValue({
+      current_phase: {
+        end_date: 1_782_777_600,
+        start_date: 1_780_099_200,
+      },
+      id: 'sub_sched_123',
+      phases: [
+        {
+          end_date: 1_782_777_600,
+          items: [{ price: 'price_pro' }],
+          start_date: 1_780_099_200,
+        },
+        {
+          items: [{ price: 'price_essential' }],
+          start_date: 1_782_777_600,
+        },
+      ],
+    } as never);
+    const { refreshBillingSubscriptionFromStripeForProfile } =
+      await import('./subscription-refresh');
+
+    await expect(
+      refreshBillingSubscriptionFromStripeForProfile('profile-1'),
+    ).resolves.toEqual({
+      refreshed: true,
+      scheduledPlanChange: {
+        currentPlan: 'PRO',
+        effectiveAt: new Date(1_782_777_600 * 1000),
+        targetPlan: 'ESSENTIAL',
+      },
+    });
   });
 });

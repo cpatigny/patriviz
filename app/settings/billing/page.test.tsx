@@ -74,7 +74,10 @@ describe('billing settings page', () => {
       profile: { id: 'profile-1' },
       userId: 'user-1',
     });
-    mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue(false);
+    mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue({
+      refreshed: false,
+      scheduledPlanChange: null,
+    });
   });
 
   it('renders the free plan state', async () => {
@@ -191,7 +194,10 @@ describe('billing settings page', () => {
           }),
         );
 
-        return true;
+        return {
+          refreshed: true,
+          scheduledPlanChange: null,
+        };
       },
     );
     mockGetProfileBillingUsage.mockResolvedValue(
@@ -214,6 +220,38 @@ describe('billing settings page', () => {
     ).toHaveBeenCalledWith('profile-1');
     expect(
       screen.getByText('Annulation programmée Pro 30/06/2026'),
+    ).toBeTruthy();
+  });
+
+  it('renders a scheduled downgrade banner returned by Stripe refresh', async () => {
+    mockRefreshBillingSubscriptionFromStripeForProfile.mockResolvedValue({
+      refreshed: true,
+      scheduledPlanChange: {
+        currentPlan: 'PRO',
+        effectiveAt: new Date('2026-06-30T00:00:00.000Z'),
+        targetPlan: 'ESSENTIAL',
+      },
+    });
+    mockGetProfileBillingUsage.mockResolvedValue(
+      createBillingUsage({
+        subscription: {
+          cancelAtPeriodEnd: false,
+          currentPeriodEnd: new Date('2026-06-30T00:00:00.000Z'),
+          plan: 'PRO',
+          stripeCustomerId: 'cus_123',
+          subscriptionStatus: 'ACTIVE',
+        },
+      }),
+    );
+    const { default: BillingSettingsPage } = await import('./page');
+
+    render(await BillingSettingsPage());
+
+    expect(screen.getByText('Changement de plan programmé')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Votre plan Pro reste actif jusqu’au 30/06/2026. Le plan Essentiel prendra effet à cette date.',
+      ),
     ).toBeTruthy();
   });
 

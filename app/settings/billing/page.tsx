@@ -52,7 +52,7 @@ export default async function BillingSettingsPage({
     getAuthenticatedAppUser(),
     requireCurrentProfile(),
   ]);
-  await refreshBillingSubscriptionFromStripeForProfile(
+  const billingRefresh = await refreshBillingSubscriptionFromStripeForProfile(
     currentProfile.profile.id,
   );
   const { entitlements, subscription, usage } = await getProfileBillingUsage(
@@ -122,6 +122,13 @@ export default async function BillingSettingsPage({
           <BillingCancellationBanner
             expiresOnLabel={scheduledCancellation.expiresOnLabel}
             planLabel={BILLING_PLAN_LABELS[scheduledCancellation.plan]}
+          />
+        ) : null}
+        {billingRefresh.scheduledPlanChange ? (
+          <BillingScheduledPlanChangeBanner
+            currentPlan={billingRefresh.scheduledPlanChange.currentPlan}
+            effectiveAt={billingRefresh.scheduledPlanChange.effectiveAt}
+            targetPlan={billingRefresh.scheduledPlanChange.targetPlan}
           />
         ) : null}
 
@@ -260,6 +267,24 @@ function BillingCheckoutReturnBanner({
       description={`Vous êtes maintenant sur le plan ${BILLING_PLAN_LABELS[accessPlan]} : ${getBillingLimitSummary({ portfolioAccountLimit, positionLimit, taxHistoryEntryLimit, transactionLimit, valuationLimit })}.`}
       title="Abonnement activé"
       variant="success"
+    />
+  );
+}
+
+function BillingScheduledPlanChangeBanner({
+  currentPlan,
+  effectiveAt,
+  targetPlan,
+}: {
+  currentPlan: BillingPlan;
+  effectiveAt: Date;
+  targetPlan: BillingPlan;
+}) {
+  return (
+    <StatusAlert
+      description={`Votre plan ${BILLING_PLAN_LABELS[currentPlan]} reste actif jusqu’au ${effectiveAt.toLocaleDateString('fr-FR')}. Le plan ${BILLING_PLAN_LABELS[targetPlan]} prendra effet à cette date.`}
+      title="Changement de plan programmé"
+      variant="notice"
     />
   );
 }
