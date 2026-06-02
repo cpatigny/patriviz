@@ -26,6 +26,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 
 import { BillingCancellationBanner } from './billing-cancellation-banner';
 import { BillingPlanCards } from './billing-plan-cards';
+import { BillingPortalButton } from './billing-portal-button';
 
 export const metadata: Metadata = {
   title: 'Facturation',
@@ -149,9 +150,15 @@ export default async function BillingSettingsPage({
                   </CardDescription>
                 </div>
               </div>
-              <div className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-zinc-200">
-                <status.icon aria-hidden="true" className="h-4 w-4" />
-                {status.label}
+              <div className="flex flex-col items-start gap-3 sm:items-end">
+                <div className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-zinc-200">
+                  <status.icon aria-hidden="true" className="h-4 w-4" />
+                  {status.label}
+                </div>
+                {entitlements.hasPaidAccess &&
+                subscription?.stripeCustomerId ? (
+                  <BillingPortalButton />
+                ) : null}
               </div>
             </CardHeader>
 

@@ -103,6 +103,9 @@ describe('billing settings page', () => {
     expect(screen.getByText('0 / 100')).toBeTruthy();
     expect(screen.getByText('Utilisation du plan')).toBeTruthy();
     expect(
+      screen.queryByRole('button', { name: 'Gérer mon abonnement' }),
+    ).toBeNull();
+    expect(
       screen.getByText('Vous approchez de la limite de votre plan.'),
     ).toBeTruthy();
     expect(
@@ -138,6 +141,9 @@ describe('billing settings page', () => {
     expect(screen.getAllByText('12 / illimité').length).toBeGreaterThan(0);
     expect(screen.getAllByText('850 / illimité').length).toBeGreaterThan(0);
     expect(screen.getAllByText('120 / illimité').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Gérer mon abonnement' }),
+    ).toBeTruthy();
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
