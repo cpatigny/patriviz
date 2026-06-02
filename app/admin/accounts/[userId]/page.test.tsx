@@ -184,7 +184,7 @@ describe('AdminAccountDetailPage', () => {
     ).toBeVisible();
     expect(screen.getByText('Owner Profile')).toBeVisible();
     expect(screen.getByText('google (oauth)')).toBeVisible();
-    expect(screen.getByText('Comptes portefeuille')).toBeVisible();
+    expect(screen.getByText('Comptes suivis')).toBeVisible();
     expect(screen.getByText('Historique fiscal')).toBeVisible();
     expect(
       screen.getByText(/Cette page ne montre pas les montants/u),

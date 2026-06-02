@@ -12,10 +12,12 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     renderUpgradeDialog(BILLING_PLANS.free, 'portfolioAccounts');
 
     expect(
-      screen.getByRole('heading', { name: 'Limite de portefeuilles atteinte' }),
+      screen.getByRole('heading', {
+        name: 'Limite de comptes suivis atteinte',
+      }),
     ).toBeVisible();
     expect(
-      screen.getByText(/ajouter davantage de portefeuilles/i),
+      screen.getByText(/ajouter davantage de comptes suivis/i),
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Choisir Essentiel/i }),
@@ -48,10 +50,10 @@ describe('BillingQuotaUpgradeDialogContent', () => {
     renderUpgradeDialog(BILLING_PLANS.essential, 'portfolioAccounts');
 
     expect(
-      screen.getByText(/limite de portefeuilles de votre plan Essentiel/i),
+      screen.getByText(/limite de comptes suivis de votre plan Essentiel/i),
     ).toBeVisible();
     expect(
-      screen.getByText(/autant de portefeuilles que nécessaire/i),
+      screen.getByText(/autant de comptes suivis que nécessaire/i),
     ).toBeVisible();
     expect(screen.getByRole('link', { name: /Passer à Pro/i })).toHaveAttribute(
       'href',

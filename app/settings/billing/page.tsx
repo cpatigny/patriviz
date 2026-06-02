@@ -179,7 +179,7 @@ export default async function BillingSettingsPage({
               <div className="grid gap-4 md:grid-cols-2">
                 <BillingUsageProgress
                   current={usage.portfolioAccountCount}
-                  label="Portefeuilles"
+                  label="Comptes suivis"
                   limit={entitlements.portfolioAccountLimit}
                 />
                 <BillingUsageProgress
@@ -464,9 +464,9 @@ function getBillingLimitSummary({
 }) {
   return [
     formatBillingLimit(
-      'portefeuille',
-      'portefeuilles',
-      'portefeuilles illimités',
+      'compte suivi',
+      'comptes suivis',
+      'comptes suivis illimités',
       portfolioAccountLimit,
     ),
     formatBillingLimit(

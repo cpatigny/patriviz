@@ -6,7 +6,7 @@ export const BILLING_QUOTA_ERROR_MESSAGES = {
   portfolioImports:
     'L’import CSV est réservé aux abonnés Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou passer à Essentiel.',
   portfolioAccounts:
-    'Votre plan actuel ne permet pas d’ajouter plus de portefeuilles. Passez à un plan supérieur depuis la facturation.',
+    'Votre plan actuel ne permet pas d’ajouter plus de comptes suivis. Passez à un plan supérieur depuis la facturation.',
   positions:
     'Votre plan actuel ne permet pas d’ajouter plus de supports. Passez à un plan supérieur depuis la facturation.',
   taxHistoryEntries:

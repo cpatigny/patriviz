@@ -27,7 +27,7 @@ export type BillingQuotaUpgradeReason =
 const BILLING_QUOTA_UPGRADE_COPY = {
   portfolioAccounts: {
     label: 'Limite du plan',
-    title: 'Limite de portefeuilles atteinte',
+    title: 'Limite de comptes suivis atteinte',
   },
   portfolioImports: {
     label: 'Fonctionnalité payante',
@@ -66,7 +66,7 @@ const BILLING_QUOTA_UPGRADE_PLANS = [
     description:
       'Pour suivre plusieurs enveloppes sans quitter le cadre léger.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
       'Supports et opérations illimités',
       'Imports CSV portefeuille et fiscaux inclus',
@@ -75,9 +75,9 @@ const BILLING_QUOTA_UPGRADE_PLANS = [
   },
   {
     description:
-      'Pour suivre un patrimoine étendu, sans limite de portefeuilles, supports, opérations ni valorisations.',
+      'Pour suivre un patrimoine étendu, sans limite de comptes suivis, supports, opérations ni valorisations.',
     features: [
-      'Portefeuilles illimités',
+      'Comptes suivis illimités',
       'Supports et opérations illimités',
       'Valorisations illimitées',
       'Imports CSV portefeuille et fiscaux inclus',
@@ -146,8 +146,8 @@ function getUpgradePlans(currentPlan: BillingPlan) {
 const BILLING_QUOTA_UPGRADE_DESCRIPTIONS = {
   portfolioAccounts: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.essential
-      ? 'Vous avez atteint la limite de portefeuilles de votre plan Essentiel. Passez au plan Pro pour ajouter autant de portefeuilles que nécessaire.'
-      : 'Votre plan gratuit inclut un portefeuille. Passez à une formule payante pour ajouter davantage de portefeuilles.',
+      ? 'Vous avez atteint la limite de comptes suivis de votre plan Essentiel. Passez au plan Pro pour ajouter autant de comptes suivis que nécessaire.'
+      : 'Votre plan gratuit inclut un compte suivi. Passez à une formule payante pour ajouter davantage de comptes suivis.',
   portfolioImports: (currentPlan: BillingPlan) =>
     currentPlan === BILLING_PLANS.free
       ? 'L’import CSV est inclus dans les plans Essentiel et Pro. Vous pouvez continuer en saisie manuelle ou choisir une formule payante.'

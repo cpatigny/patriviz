@@ -40,7 +40,7 @@ test('free users see Essentiel and Pro when their portfolio account limit is rea
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
   const dialog = page.getByRole('dialog', {
-    name: 'Limite de portefeuilles atteinte',
+    name: 'Limite de comptes suivis atteinte',
   });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('Votre plan gratuit inclut')).toBeVisible();
@@ -74,11 +74,11 @@ test('essential users only see Pro when their portfolio account limit is reached
   await page.getByRole('button', { name: 'Ajouter un compte' }).first().click();
 
   const dialog = page.getByRole('dialog', {
-    name: 'Limite de portefeuilles atteinte',
+    name: 'Limite de comptes suivis atteinte',
   });
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByText('Vous avez atteint la limite de portefeuilles'),
+    dialog.getByText('Vous avez atteint la limite de comptes suivis'),
   ).toBeVisible();
   await expect(
     dialog.getByRole('link', { name: 'Passer à Pro' }),

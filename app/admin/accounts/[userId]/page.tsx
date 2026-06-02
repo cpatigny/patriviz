@@ -446,7 +446,7 @@ function AdminAccountDataSummarySection({
     >
       <DetailGrid>
         <DetailItem
-          label="Comptes portefeuille"
+          label="Comptes suivis"
           value={formatCount(account.counts.portfolioAccounts)}
         />
         <DetailItem

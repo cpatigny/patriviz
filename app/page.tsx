@@ -108,9 +108,9 @@ const getPricingCtaHref = (plan?: PaidBillingPlan) => {
 const pricingPlans = [
   {
     ctaLabel: 'Commencer gratuitement',
-    description: 'Pour tester le suivi manuel avec un premier portefeuille.',
+    description: 'Pour tester le suivi manuel avec un premier compte suivi.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].transactionLimit} opérations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
@@ -127,7 +127,7 @@ const pricingPlans = [
     description:
       'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
       'Supports illimités',
       'Opérations illimitées',
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
@@ -143,7 +143,7 @@ const pricingPlans = [
     ctaLabel: 'Choisir Pro',
     description: 'Pour les patrimoines plus étendus ou les historiques denses.',
     features: [
-      'Portefeuilles illimités',
+      'Comptes suivis illimités',
       'Supports illimités',
       'Opérations illimitées',
       'Valorisations illimitées',

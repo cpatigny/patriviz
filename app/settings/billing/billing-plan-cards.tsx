@@ -23,9 +23,9 @@ type BillingPlanCardsProps = {
 
 const BILLING_PLAN_CARD_DATA = [
   {
-    description: 'Pour découvrir Patriviz avec un premier portefeuille.',
+    description: 'Pour découvrir Patriviz avec un premier compte suivi.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} portefeuille`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].portfolioAccountLimit} compte suivi`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].positionLimit} supports`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].transactionLimit} opérations`,
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.free].valuationLimit} valorisations`,
@@ -38,7 +38,7 @@ const BILLING_PLAN_CARD_DATA = [
     description:
       'Pour centraliser plusieurs enveloppes avec un contrôle manuel des données.',
     features: [
-      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} portefeuilles`,
+      `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].portfolioAccountLimit} comptes suivis`,
       'Supports illimités',
       'Opérations illimitées',
       `${BILLING_PLAN_QUOTAS[BILLING_PLANS.essential].valuationLimit} valorisations`,
@@ -51,7 +51,7 @@ const BILLING_PLAN_CARD_DATA = [
     description:
       'Pour les patrimoines étendus, les historiques denses et les usages sans limite.',
     features: [
-      'Portefeuilles illimités',
+      'Comptes suivis illimités',
       'Supports illimités',
       'Opérations illimitées',
       'Valorisations illimitées',
