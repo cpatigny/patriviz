@@ -137,7 +137,7 @@ export function DashboardKpiDetailsCard({
             <div className="space-y-1">
               <CardTitle size="lg">Plus-value latente</CardTitle>
               <CardDescription>
-                Brut, net estimé et ventilation par compte.
+                Brut, net estimé et répartition par compte.
               </CardDescription>
             </div>
             <dl className="grid gap-2 text-sm">
