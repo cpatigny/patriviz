@@ -283,7 +283,7 @@ function PositionValuationSeriesSelector({
     return null;
   }
 
-  const indefiniteArticle = subjectCopy.singular === 'position' ? 'une' : 'un';
+  const indefiniteArticle = 'un';
 
   return (
     <ChartSeriesSelector
@@ -425,63 +425,38 @@ function PositionValuationEmptyState({
         </CardDescription>
       </div>
       <div className="mt-5 flex min-h-[16.25rem] items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 px-6 text-center text-sm text-muted-foreground">
-        Les lignes apparaîtront dès qu’au moins{' '}
-        {subjectCopy.singular === 'position' ? 'une' : 'un'}{' '}
-        {subjectCopy.singular} aura une valeur enregistrée.
+        Les lignes apparaîtront dès qu’au moins un {subjectCopy.singular} aura
+        une valeur enregistrée.
       </div>
     </Card>
   );
 }
 
 function formatNoValuedSubjectTitle(subject: string) {
-  if (subject === 'position') {
-    return 'Aucune position valorisée';
-  }
-
   return `Aucun ${subject} valorisé`;
 }
 
 function formatNoSubjectFound(subject: string) {
-  if (subject === 'position') {
-    return 'Aucune position trouvée.';
-  }
-
   return `Aucun ${subject} trouvé.`;
 }
 
 function formatFollowedSubjectsTitle(
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
 ) {
-  if (subjectCopy.singular === 'position') {
-    return 'Positions suivies';
-  }
-
   return `${subjectCopy.capitalizedPlural} suivis`;
 }
 
 function formatDisplayedSubjectsTrigger(
   subjectCopy: ReturnType<typeof getAccountDetailSubjectCopy>,
 ) {
-  if (subjectCopy.singular === 'position') {
-    return 'Positions affichées';
-  }
-
   return `${subjectCopy.capitalizedPlural} affichés`;
 }
 
 function formatValuedPlural(subject: string, plural: string) {
-  if (subject === 'position') {
-    return 'positions valorisées';
-  }
-
   return `${plural} valorisés`;
 }
 
 function formatSomeSelectedSubjects(subject: string, plural: string) {
-  if (subject === 'position') {
-    return 'Certaines positions sélectionnées';
-  }
-
   return `Certains ${plural} sélectionnés`;
 }
 

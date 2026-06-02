@@ -100,7 +100,7 @@ export function AddPortfolioValuationDialog({
           title={title}
           description={
             description ??
-            "Enregistrez plusieurs valeurs de positions à une même date pour reconstituer l'évolution du compte dans le temps."
+            "Enregistrez plusieurs valeurs de supports à une même date pour reconstituer l'évolution du compte dans le temps."
           }
         />
 

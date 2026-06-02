@@ -29,25 +29,24 @@ export const importKindCopy = {
       },
       {
         column: 'position_label',
-        description:
-          'Nom de la position si vous ne renseignez pas ISIN ou code.',
+        description: 'Nom du support si vous ne renseignez pas ISIN ou code.',
         required: false,
       },
       {
         column: 'isin',
         description:
-          'Identifiant ISIN de la position, recommandé quand disponible.',
+          'Identifiant ISIN du support, recommandé quand disponible.',
         required: false,
       },
       {
         column: 'symbol',
-        description: 'Code court de la position, par exemple CW8 ou BTC.',
+        description: 'Code court du support, par exemple CW8 ou BTC.',
         required: false,
       },
       {
         column: 'value',
         description:
-          'Valeur totale de la position, positive, avec virgule ou point.',
+          'Valeur totale du support, positive, avec virgule ou point.',
         required: true,
       },
       {
@@ -66,13 +65,13 @@ export const importKindCopy = {
     columns: [
       {
         column: 'position_label',
-        description: 'Nom de la position ou du support à créer.',
+        description: 'Nom du support à créer.',
         required: true,
       },
       {
         column: 'asset_type',
         description:
-          'Type de position, par exemple ETF, STOCK, EURO_FUND ou CRYPTO.',
+          'Type de support, par exemple ETF, STOCK, EURO_FUND ou CRYPTO.',
         required: true,
       },
       {
@@ -143,11 +142,11 @@ export const importKindCopy = {
       },
     ],
     description:
-      'Collez un CSV Patriviz de positions. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les doublons par libellé ou ISIN sont bloqués avant création.',
-    fileName: 'patriviz-positions-template.csv',
+      'Collez un CSV Patriviz de supports. Les imports CSV sont inclus avec les plans Essentiel et Pro, et les doublons par libellé ou ISIN sont bloqués avant création.',
+    fileName: 'patriviz-supports-template.csv',
     template:
       'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
-    title: 'Importer des positions',
+    title: 'Importer des supports',
   },
   [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: {
     columns: [
@@ -165,17 +164,17 @@ export const importKindCopy = {
       {
         column: 'position_label',
         description:
-          'Nom de la position concernée pour les opérations liées à une position.',
+          'Nom du support concerné pour les opérations liées à un support.',
         required: false,
       },
       {
         column: 'isin',
-        description: 'Identifiant ISIN pour retrouver la position.',
+        description: 'Identifiant ISIN pour retrouver le support.',
         required: false,
       },
       {
         column: 'symbol',
-        description: 'Code court pour retrouver la position.',
+        description: 'Code court pour retrouver le support.',
         required: false,
       },
       {

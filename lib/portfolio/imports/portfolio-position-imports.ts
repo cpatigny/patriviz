@@ -243,14 +243,14 @@ function getPositionImportNormalizedData(input: {
 
   if (!label || !assetType) {
     return {
-      message: 'Ligne invalide : renseignez un libellé et un type de position.',
+      message: 'Ligne invalide : renseignez un libellé et un type de support.',
       ok: false,
     };
   }
 
   if (!isPortfolioPositionAssetType(assetType)) {
     return {
-      message: 'Ligne invalide : ce type de position n’est pas reconnu.',
+      message: 'Ligne invalide : ce type de support n’est pas reconnu.',
       ok: false,
     };
   }
@@ -262,7 +262,7 @@ function getPositionImportNormalizedData(input: {
     )
   ) {
     return {
-      message: 'Ce type de position n’est pas disponible pour ce compte.',
+      message: 'Ce type de support n’est pas disponible pour ce compte.',
       ok: false,
     };
   }
@@ -336,7 +336,7 @@ function getPositionImportMetadata(record: PortfolioImportCsvRecord):
   ) {
     return {
       message:
-        'Ligne invalide : corrigez les champs spécifiques au type de position.',
+        'Ligne invalide : corrigez les champs spécifiques au type de support.',
       ok: false,
     };
   }
@@ -382,7 +382,7 @@ async function applyPositionImportRows(input: {
 
     if (!normalizedData.success) {
       invalidRows.push({
-        errorMessage: 'Donnée de position normalisée invalide.',
+        errorMessage: 'Donnée de support normalisée invalide.',
         rowId: row.id,
       });
       failedRows += 1;
@@ -434,18 +434,18 @@ async function findPortfolioImportAccountInTransaction(
 
 function getPositionImportApplyErrorMessage(code: string) {
   if (code === 'DUPLICATE_ISIN') {
-    return 'Cet ISIN est déjà utilisé par une autre position de ce compte.';
+    return 'Cet ISIN est déjà utilisé par un autre support de ce compte.';
   }
 
   if (code === 'ASSET_TYPE_NOT_ALLOWED_FOR_ACCOUNT') {
-    return 'Ce type de position n’est pas disponible pour ce compte.';
+    return 'Ce type de support n’est pas disponible pour ce compte.';
   }
 
   if (code === 'SINGLE_BALANCE_POSITION_ALREADY_EXISTS') {
-    return 'Ce compte suit un solde unique et ne peut pas recevoir de position importée.';
+    return 'Ce compte suit un solde unique et ne peut pas recevoir de support importé.';
   }
 
-  return 'Position impossible à créer : vérifiez le libellé, le type et les champs requis.';
+  return 'Support impossible à créer : vérifiez le libellé, le type et les champs requis.';
 }
 
 type PositionDuplicateScope = {
@@ -475,11 +475,11 @@ function getPositionImportDuplicateMessage(
   position: PortfolioPositionImportNormalizedData,
 ) {
   if (position.isin && scope.isins.has(position.isin)) {
-    return 'Une position existe déjà avec cet ISIN sur ce compte.';
+    return 'Un support existe déjà avec cet ISIN sur ce compte.';
   }
 
   if (scope.labels.has(normalizePortfolioImportCsvToken(position.label))) {
-    return 'Une position existe déjà avec ce libellé sur ce compte.';
+    return 'Un support existe déjà avec ce libellé sur ce compte.';
   }
 
   return null;

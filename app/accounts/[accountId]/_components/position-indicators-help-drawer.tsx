@@ -31,13 +31,13 @@ const POSITION_INDICATOR_DETAILS = [
     label: 'Poids',
     fullName: 'Poids dans la poche investie valorisée',
     purpose:
-      'Mesure la concentration de cette ligne par rapport aux autres positions valorisées du compte, liquidités exclues.',
+      'Mesure la concentration de cette ligne par rapport aux autres supports valorisés du compte, liquidités exclues.',
     reading:
-      'Plus le poids est élevé, plus une variation de cette position influence la valeur investie du compte. C’est un indicateur de répartition et de concentration, pas de performance.',
+      'Plus le poids est élevé, plus une variation de ce support influence la valeur investie du compte. C’est un indicateur de répartition et de concentration, pas de performance.',
     example:
-      'Si les positions valorisées totalisent 20 000 € et que cette ligne vaut 5 000 €, son poids est de 25 %.',
+      'Si les supports valorisés totalisent 20 000 € et que cette ligne vaut 5 000 €, son poids est de 25 %.',
     caveat:
-      'Le chiffre exclut les liquidités et dépend des dernières valorisations saisies. Si une position n’a pas de valeur récente, le poids peut être absent.',
+      'Le chiffre exclut les liquidités et dépend des dernières valorisations saisies. Si un support n’a pas de valeur récente, le poids peut être absent.',
   },
   {
     label: 'PRU',
@@ -45,7 +45,7 @@ const POSITION_INDICATOR_DETAILS = [
     purpose:
       'Indique le coût moyen d’acquisition d’une unité encore détenue, calculé à partir des achats et ventes connus.',
     reading:
-      'Il sert à comparer votre prix moyen d’entrée avec la valeur actuelle. Si la valeur actuelle est au-dessus du PRU, la position est en plus-value latente avant fiscalité et frais non modélisés.',
+      'Il sert à comparer votre prix moyen d’entrée avec la valeur actuelle. Si la valeur actuelle est au-dessus du PRU, le support est en plus-value latente avant fiscalité et frais non modélisés.',
     example:
       'Si vous avez acheté 10 titres à 100 € puis 10 titres à 200 €, le PRU est de 150 € par titre avant frais et ventes partielles.',
     caveat:
@@ -71,7 +71,7 @@ const POSITION_INDICATOR_DETAILS = [
     reading:
       'Il répond à la question : “à quel taux annuel équivalent mes flux auraient-ils produit la valeur actuelle ?”. Patriviz affiche une lecture depuis le début et, quand une valorisation proche existe, une lecture sur les 12 derniers mois.',
     example:
-      'Si vous investissez 1 000 € le 1er janvier et que la position vaut 1 100 € un an plus tard, le TRI est proche de 10 %. Si les 1 000 € ont été investis seulement un mois avant la valorisation, le TRI annualisé devient beaucoup plus élevé.',
+      'Si vous investissez 1 000 € le 1er janvier et que le support vaut 1 100 € un an plus tard, le TRI est proche de 10 %. Si les 1 000 € ont été investis seulement un mois avant la valorisation, le TRI annualisé devient beaucoup plus élevé.',
     caveat:
       'Il peut différer fortement du TWR si les achats ou ventes ont eu lieu à des moments très différents. Comme il est annualisé, Patriviz ne l’affiche pas avec moins d’un an d’historique. Le TRI 12 mois demande aussi une valorisation proche d’il y a un an.',
   },
@@ -186,7 +186,7 @@ function PositionIndicatorsDrawerContent({
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-3">
             <p className="text-accent text-xs font-medium uppercase tracking-[0.14em]">
-              Positions
+              Supports
             </p>
             <DrawerTitle className="text-2xl font-semibold tracking-tight text-zinc-100">
               {drawerTitle}
@@ -368,5 +368,5 @@ function getDrawerDescription(
     return focusedDetail.purpose;
   }
 
-  return 'Ces calculs aident à lire la composition, le coût de revient et la performance d’une position. Ils ne remplacent pas les valeurs saisies : ils les interprètent à partir de l’historique disponible.';
+  return 'Ces calculs aident à lire la composition, le coût de revient et la performance d’un support. Ils ne remplacent pas les valeurs saisies : ils les interprètent à partir de l’historique disponible.';
 }

@@ -90,7 +90,7 @@ const getInitialPortfolioImportActionState = (): PortfolioImportActionState =>
 const VALUATION_IMPORT_SUCCESS_MESSAGE =
   'Le fichier est prêt à être vérifié avant application.';
 const POSITION_IMPORT_SUCCESS_MESSAGE =
-  'Les positions sont prêtes à être vérifiées avant création.';
+  'Les supports sont prêts à être vérifiés avant création.';
 const TRANSACTION_IMPORT_SUCCESS_MESSAGE =
   'Les opérations sont prêtes à être vérifiées avant application.';
 const UNSUPPORTED_IMPORT_KIND_MESSAGE =

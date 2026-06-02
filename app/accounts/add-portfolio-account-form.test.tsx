@@ -70,7 +70,7 @@ describe('AddPortfolioAccountForm', () => {
     ).toBeDisabled();
     expect(
       screen.getByText(
-        'Type verrouillé après ajout de positions, opérations ou valorisations.',
+        'Type verrouillé après ajout de supports, opérations ou valorisations.',
       ),
     ).toBeVisible();
   });

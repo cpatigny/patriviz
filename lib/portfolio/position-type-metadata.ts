@@ -265,7 +265,7 @@ export function getPortfolioPositionAssetTypeHelp(assetType: string) {
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.cash) {
-    return 'Utilisez ce type seulement pour une poche de liquidités suivie comme position distincte du solde espèces calculé depuis les opérations.';
+    return 'Utilisez ce type seulement pour une poche de liquidités suivie comme support distinct du solde espèces calculé depuis les opérations.';
   }
 
   if (assetType === PORTFOLIO_POSITION_ASSET_TYPES.other) {

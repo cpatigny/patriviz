@@ -55,7 +55,7 @@ describe('AddPortfolioPositionForm', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('textbox', { name: /Nom de la position/i }),
+        screen.getByRole('textbox', { name: /Nom du support/i }),
       ).toHaveFocus();
     });
   });
@@ -155,7 +155,7 @@ describe('AddPortfolioPositionForm', () => {
             accountKind === PORTFOLIO_ACCOUNT_KINDS.pee ||
             accountKind === PORTFOLIO_ACCOUNT_KINDS.perco
               ? 'Type de support'
-              : 'Type de position',
+              : 'Type de support',
         }),
       ).toHaveTextContent(defaultAssetTypeLabel);
     },
@@ -220,13 +220,13 @@ describe('AddPortfolioPositionForm', () => {
     [
       PORTFOLIO_ACCOUNT_KINDS.pea,
       PORTFOLIO_POSITION_ASSET_TYPES.etf,
-      'Nom de la position',
+      'Nom du support',
       'Amundi MSCI World',
     ],
     [
       PORTFOLIO_ACCOUNT_KINDS.crypto,
       PORTFOLIO_POSITION_ASSET_TYPES.crypto,
-      'Nom de la position',
+      'Nom du support',
       'Bitcoin',
     ],
     [
@@ -367,7 +367,7 @@ describe('AddPortfolioPositionForm', () => {
     );
 
     expect(
-      screen.getByRole('combobox', { name: 'Type de position' }),
+      screen.getByRole('combobox', { name: 'Type de support' }),
     ).toHaveTextContent('Crypto');
     expect(screen.queryByText('ETF')).not.toBeInTheDocument();
   });

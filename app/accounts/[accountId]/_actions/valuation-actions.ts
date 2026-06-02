@@ -67,7 +67,7 @@ const INVALID_VALUE_MESSAGE =
 const INVALID_BATCH_VALUES_MESSAGE =
   'Renseignez au moins une valorisation valide, supérieure à 0 avec 2 décimales maximum';
 const POSITION_NOT_FOUND_MESSAGE =
-  'Une des positions sélectionnées est introuvable';
+  'Un des supports sélectionnés est introuvable';
 const SNAPSHOT_NOT_FOUND_MESSAGE = 'Cette valorisation est introuvable';
 const VALUATION_BEFORE_ACCOUNT_OPENED_MESSAGE =
   'La date de valorisation ne peut pas être antérieure à l’ouverture du compte';

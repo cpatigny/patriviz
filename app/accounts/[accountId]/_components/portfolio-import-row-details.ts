@@ -20,7 +20,7 @@ export function getImportRowDetailItems(
         'Date',
         formatImportDate(readRawData(rawData, 'date')),
       ),
-      createImportDetail('Position', readRawData(rawData, 'position_label')),
+      createImportDetail('Support', readRawData(rawData, 'position_label')),
       createImportDetail('ISIN', readRawData(rawData, 'isin')),
       createImportDetail('Code', readRawData(rawData, 'symbol')),
       createImportDetail(
@@ -35,7 +35,7 @@ export function getImportRowDetailItems(
 
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
     return compactImportDetails([
-      createImportDetail('Position', readRawData(rawData, 'position_label')),
+      createImportDetail('Support', readRawData(rawData, 'position_label')),
       createImportDetail('Type', readRawData(rawData, 'asset_type')),
       createImportDetail('Code', readRawData(rawData, 'symbol')),
       createImportDetail('ISIN', readRawData(rawData, 'isin')),
@@ -83,7 +83,7 @@ export function getImportRowDetailItems(
       'Type',
       formatImportTransactionType(readRawData(rawData, 'type')),
     ),
-    createImportDetail('Position', readRawData(rawData, 'position_label')),
+    createImportDetail('Support', readRawData(rawData, 'position_label')),
     createImportDetail('ISIN', readRawData(rawData, 'isin')),
     createImportDetail('Code', readRawData(rawData, 'symbol')),
     createImportDetail(

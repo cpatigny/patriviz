@@ -147,12 +147,11 @@ describe('portfolio position imports', () => {
           }),
           expect.objectContaining({
             errorMessage:
-              'Une position existe déjà avec ce libellé sur ce compte.',
+              'Un support existe déjà avec ce libellé sur ce compte.',
             status: 'ERROR',
           }),
           expect.objectContaining({
-            errorMessage:
-              'Une position existe déjà avec cet ISIN sur ce compte.',
+            errorMessage: 'Un support existe déjà avec cet ISIN sur ce compte.',
             status: 'ERROR',
           }),
         ],
@@ -189,7 +188,7 @@ describe('portfolio position imports', () => {
         rows: [
           expect.objectContaining({
             errorMessage:
-              'Ce type de position n’est pas disponible pour ce compte.',
+              'Ce type de support n’est pas disponible pour ce compte.',
             status: 'ERROR',
           }),
         ],

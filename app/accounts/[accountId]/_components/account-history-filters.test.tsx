@@ -75,7 +75,7 @@ describe('AccountHistoryFiltersBar', () => {
         optionPlaceholder="Toutes les opérations"
         options={[{ label: 'Versement', value: 'CASH_DEPOSIT' }]}
         searchLabel="Recherche"
-        searchPlaceholder="Position, symbole, note..."
+        searchPlaceholder="Support, symbole, note..."
         onFiltersChange={() => undefined}
         onReset={() => undefined}
       />,
@@ -110,7 +110,7 @@ describe('AccountHistoryFiltersBar', () => {
         <AccountHistoryFiltersBar
           filters={filters}
           searchLabel="Recherche"
-          searchPlaceholder="Position, symbole, note..."
+          searchPlaceholder="Support, symbole, note..."
           onFiltersChange={() => undefined}
           onReset={() => undefined}
         />

@@ -266,19 +266,19 @@ test('authenticated users are guided to archive sold positions and can include t
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   const soldPositionRow = page
     .getByRole('row')
     .filter({ hasText: 'Air Liquide' });
   await expect(soldPositionRow).toContainText(
-    'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+    'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
   );
   await expect(
     page
       .getByRole('row')
       .filter({ hasText: 'Position importée' })
-      .getByText('Position soldée.'),
+      .getByText('Support soldé.'),
   ).toHaveCount(0);
 
   await openAccountDetailTab(page, 'Valorisations');
@@ -292,7 +292,7 @@ test('authenticated users are guided to archive sold positions and can include t
   });
   await expect(valuationDialog).toBeVisible();
   await expect(
-    valuationDialog.getByText('Positions vendues ou soldées', { exact: true }),
+    valuationDialog.getByText('Supports vendus ou soldés', { exact: true }),
   ).toBeVisible();
   await expect(
     valuationDialog.getByLabel('Valeur totale de la ligne pour Air Liquide'),
@@ -309,7 +309,7 @@ test('authenticated users are guided to archive sold positions and can include t
   ).toBeVisible();
 
   await valuationDialog
-    .getByText('Inclure les positions vendues ou soldées')
+    .getByText('Inclure les supports vendus ou soldés')
     .click();
 
   await expect(
@@ -371,7 +371,7 @@ test('authenticated users can filter valuations by search, position and period',
   );
   const positionFilter = page.getByRole('combobox', {
     exact: true,
-    name: 'Position',
+    name: 'Support',
   });
   await expect(async () => {
     await positionFilter.click();
@@ -451,7 +451,7 @@ test('historical valuations stay complete when another position starts later', a
   await page.mouse.wheel(0, 1600);
   await expect(valuationChart).toBeVisible();
   await expect(valuationChart).toContainText('Couverture complète');
-  await page.getByRole('tab', { name: 'Positions' }).click();
+  await page.getByRole('tab', { name: 'Supports' }).click();
   const positionChart = page.locator('[data-slot="card"]').filter({
     has: page.getByText('Valorisation par position', { exact: true }),
   });

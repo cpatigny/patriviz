@@ -145,7 +145,7 @@ export async function createPortfolioPositionAction(
   return actionSuccessState({
     focusField: null,
     labelError: null,
-    message: `Position ajoutée : ${result.position.label}.`,
+    message: `Support ajouté : ${result.position.label}.`,
     position: result.position,
   });
 }
@@ -211,7 +211,7 @@ export async function updatePortfolioPositionAction(
   return actionSuccessState({
     focusField: null,
     labelError: null,
-    message: `Position mise à jour : ${result.position.label}.`,
+    message: `Support mis à jour : ${result.position.label}.`,
     position: result.position,
   });
 }
@@ -250,7 +250,7 @@ export async function deletePortfolioPositionAction(
 
   if (!parsedFormData.ok) {
     return actionErrorState({
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
     });
   }
 
@@ -269,11 +269,11 @@ export async function deletePortfolioPositionAction(
     return actionErrorState({
       message:
         result.code === DELETE_PORTFOLIO_POSITION_ERRORS.linkedHistoryExists
-          ? 'Supprimez d’abord l’historique lié à cette position'
+          ? 'Supprimez d’abord l’historique lié à ce support'
           : result.code ===
               DELETE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked
             ? 'Le solde de ce compte ne peut pas être supprimé séparément. Supprimez le compte archivé si vous ne voulez plus le suivre.'
-            : 'Cette position est introuvable',
+            : 'Ce support est introuvable',
     });
   }
 
@@ -284,7 +284,7 @@ export async function deletePortfolioPositionAction(
 
   return actionSuccessState({
     deletedPositionId: parsedFormData.data.positionId,
-    message: 'Position supprimée',
+    message: 'Support supprimé',
   });
 }
 
@@ -321,7 +321,7 @@ export async function archivePortfolioPositionAction(
 
   if (!parsedFormData.ok) {
     return actionErrorState({
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
     });
   }
 
@@ -341,7 +341,7 @@ export async function archivePortfolioPositionAction(
     });
   }
 
-  return getPortfolioPositionArchiveActionState(result, 'archivée');
+  return getPortfolioPositionArchiveActionState(result, 'archivé');
 }
 
 /**
@@ -377,7 +377,7 @@ export async function restorePortfolioPositionAction(
 
   if (!parsedFormData.ok) {
     return actionErrorState({
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
     });
   }
 
@@ -397,7 +397,7 @@ export async function restorePortfolioPositionAction(
     });
   }
 
-  return getPortfolioPositionArchiveActionState(result, 'restaurée');
+  return getPortfolioPositionArchiveActionState(result, 'restauré');
 }
 
 function readActionScope(formData: FormData, key: string) {
@@ -444,8 +444,8 @@ function getCreatePortfolioPositionFormErrorState(
   if (code === CREATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
     return actionErrorState({
       focusField: 'label',
-      labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
+      labelError: `Le nom du support dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
+      message: `Le nom du support dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
     });
   }
 
@@ -453,7 +453,7 @@ function getCreatePortfolioPositionFormErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: 'Le type de position est invalide',
+      message: 'Le type de support est invalide',
     });
   }
 
@@ -485,14 +485,14 @@ function getCreatePortfolioPositionFormErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
     });
   }
 
   return actionErrorState({
     focusField: 'label',
-    labelError: 'Le nom de la position est requis',
-    message: 'Le nom de la position est requis',
+    labelError: 'Le nom du support est requis',
+    message: 'Le nom du support est requis',
   });
 }
 
@@ -506,8 +506,8 @@ function getUpdatePortfolioPositionFormErrorState(
   if (code === UPDATE_PORTFOLIO_POSITION_FORM_ERRORS.labelTooLong) {
     return actionErrorState({
       focusField: 'label',
-      labelError: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
-      message: `Le nom de la position dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
+      labelError: `Le nom du support dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
+      message: `Le nom du support dépasse ${MAX_PORTFOLIO_POSITION_LABEL_LENGTH} caractères`,
     });
   }
 
@@ -515,7 +515,7 @@ function getUpdatePortfolioPositionFormErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: 'Le type de position est invalide',
+      message: 'Le type de support est invalide',
     });
   }
 
@@ -550,14 +550,14 @@ function getUpdatePortfolioPositionFormErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
     });
   }
 
   return actionErrorState({
     focusField: 'label',
-    labelError: 'Le nom de la position est requis',
-    message: 'Le nom de la position est requis',
+    labelError: 'Le nom du support est requis',
+    message: 'Le nom du support est requis',
   });
 }
 
@@ -578,10 +578,10 @@ function getInvalidMetadataMessage(formData?: FormData) {
       : [];
 
   if (missingFields.length > 0) {
-    return `Renseignez les champs requis pour ce type de position : ${missingFields.join(', ')}.`;
+    return `Renseignez les champs requis pour ce type de support : ${missingFields.join(', ')}.`;
   }
 
-  return 'Corrigez les informations spécifiques à ce type de position : montants positifs, pourcentage entre 0 et 100, dates et textes au format attendu.';
+  return 'Corrigez les informations spécifiques à ce type de support : montants positifs, pourcentage entre 0 et 100, dates et textes au format attendu.';
 }
 
 /**
@@ -614,8 +614,7 @@ function getCreatePortfolioPositionServiceErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message:
-        'Ce type de position n’est pas disponible pour ce type de compte',
+      message: 'Ce type de support n’est pas disponible pour ce type de compte',
     });
   }
 
@@ -632,8 +631,8 @@ function getCreatePortfolioPositionServiceErrorState(
 
   return actionErrorState({
     focusField: 'label',
-    labelError: 'Le nom de la position est requis',
-    message: 'Le nom de la position est requis',
+    labelError: 'Le nom du support est requis',
+    message: 'Le nom du support est requis',
   });
 }
 
@@ -660,7 +659,7 @@ function getUpdatePortfolioPositionServiceErrorState(
       focusField: null,
       labelError: null,
       message:
-        'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
+        'Le type ne peut plus être modifié après ajout d’un historique. Créez un nouveau support si le support doit changer de nature.',
     });
   }
 
@@ -668,8 +667,7 @@ function getUpdatePortfolioPositionServiceErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message:
-        'Ce type de position n’est pas disponible pour ce type de compte',
+      message: 'Ce type de support n’est pas disponible pour ce type de compte',
     });
   }
 
@@ -677,14 +675,14 @@ function getUpdatePortfolioPositionServiceErrorState(
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
     });
   }
 
   return actionErrorState({
     focusField: 'label',
-    labelError: 'Le nom de la position est requis',
-    message: 'Le nom de la position est requis',
+    labelError: 'Le nom du support est requis',
+    message: 'Le nom du support est requis',
   });
 }
 
@@ -692,7 +690,7 @@ function getDuplicateIsinErrorState(): PortfolioPositionFormState {
   return actionErrorState({
     focusField: 'isin',
     labelError: null,
-    message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
+    message: 'Cet ISIN est déjà utilisé par un autre support de ce compte',
   });
 }
 
@@ -700,7 +698,7 @@ function getPortfolioPositionArchiveActionState(
   result:
     | Awaited<ReturnType<typeof archivePortfolioPosition>>
     | Awaited<ReturnType<typeof restorePortfolioPosition>>,
-  label: 'archivée' | 'restaurée',
+  label: 'archivé' | 'restauré',
 ): ArchivePortfolioPositionState {
   if (!result.ok) {
     return actionErrorState({
@@ -708,12 +706,12 @@ function getPortfolioPositionArchiveActionState(
         result.code ===
         ARCHIVE_PORTFOLIO_POSITION_ERRORS.singleBalancePositionLocked
           ? 'Le solde de ce compte ne peut pas être archivé séparément. Archivez le compte si vous ne voulez plus le suivre.'
-          : 'Cette position est introuvable',
+          : 'Ce support est introuvable',
     });
   }
 
   return actionSuccessState({
-    message: `Position ${label} : ${result.position.label}.`,
+    message: `Support ${label} : ${result.position.label}.`,
     position: result.position,
   });
 }

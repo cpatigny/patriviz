@@ -122,7 +122,7 @@ export function AccountDeletionSection({
         >
           <AlertDialogDangerHeader
             title="Supprimer définitivement votre compte ?"
-            description="Cette action supprimera vos comptes, positions, opérations, valorisations et paramètres fiscaux. Votre identité sera anonymisée."
+            description="Cette action supprimera vos comptes, supports, opérations, valorisations et paramètres fiscaux. Votre identité sera anonymisée."
           />
 
           <form action={formAction} className="space-y-5 pt-3">

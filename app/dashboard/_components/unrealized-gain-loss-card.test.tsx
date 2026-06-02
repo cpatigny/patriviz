@@ -142,7 +142,7 @@ describe('UnrealizedGainLossCard', () => {
     );
 
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
-    expect(screen.getByText(/2 positions valoris.es/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 supports valoris.s/i)).toBeInTheDocument();
     expect(screen.getByText(/6 720,00/)).toBeInTheDocument();
     expect(
       screen.getByText(/FCP Europe Small Caps dans .* PEA/),
@@ -481,7 +481,7 @@ describe('UnrealizedGainLossCard', () => {
 
     expect(screen.getByLabelText('Valeur à renseigner')).toBeInTheDocument();
     expect(screen.getByText('Calcul partiel')).toBeInTheDocument();
-    expect(screen.getByText(/1 position valoris.e/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 support valoris./i)).toBeInTheDocument();
     expect(
       screen.getByText(/FCP Europe Small Caps dans .* PEA/),
     ).toBeInTheDocument();

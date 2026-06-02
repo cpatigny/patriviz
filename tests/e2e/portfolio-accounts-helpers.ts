@@ -294,8 +294,8 @@ export function getPositionCreationCopyForAccountKind(
   }
 
   return {
-    dialogName: 'Ajouter une position',
-    triggerName: 'Ajouter une position',
-    typeFieldName: 'Type de position',
+    dialogName: 'Ajouter un support',
+    triggerName: 'Ajouter un support',
+    typeFieldName: 'Type de support',
   };
 }

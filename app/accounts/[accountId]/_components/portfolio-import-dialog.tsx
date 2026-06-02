@@ -499,7 +499,7 @@ function ImportKindField({
             Valorisations
           </SelectItem>
           <SelectItem value={PORTFOLIO_IMPORT_KINDS.positionsCsv}>
-            Positions
+            Supports
           </SelectItem>
           <SelectItem value={PORTFOLIO_IMPORT_KINDS.transactionsCsv}>
             Opérations
@@ -1087,7 +1087,7 @@ function isPortfolioImportKind(
 
 function getPortfolioImportKindLabel(kind: PortfolioImportKind) {
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
-    return 'positions';
+    return 'supports';
   }
 
   if (kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {
@@ -1104,7 +1104,7 @@ function getPortfolioImportAppliedSummary(
   const count = appliedRows.toLocaleString('fr-FR');
 
   if (kind === PORTFOLIO_IMPORT_KINDS.positionsCsv) {
-    return `${count} ${pluralizeFrench('position', appliedRows)} ${pluralizeFrench('créée', appliedRows)}.`;
+    return `${count} ${pluralizeFrench('support', appliedRows)} ${pluralizeFrench('créé', appliedRows)}.`;
   }
 
   if (kind === PORTFOLIO_IMPORT_KINDS.transactionsCsv) {

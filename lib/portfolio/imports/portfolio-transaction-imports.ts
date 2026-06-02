@@ -502,7 +502,7 @@ function resolveImportedTransactionPosition(input: {
   if (!position) {
     return {
       message:
-        'Position introuvable ou ambiguë : renseignez un ISIN, un symbole ou un libellé unique.',
+        'Support introuvable ou ambigu : renseignez un ISIN, un symbole ou un libellé unique.',
       ok: false,
       status: 'NEEDS_RESOLUTION',
     };
@@ -691,20 +691,20 @@ function getTransactionImportApplyErrorMessage(code: string) {
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionNotFound) {
-    return 'La position ciblée est introuvable.';
+    return 'Le support ciblé est introuvable.';
   }
 
   if (code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.duplicatePositionOpening) {
-    return 'Cette position possède déjà un solde initial.';
+    return 'Ce support possède déjà un solde initial.';
   }
 
   if (
     code === CREATE_PORTFOLIO_TRANSACTION_ERRORS.positionOpeningAfterHistory
   ) {
-    return 'Le solde initial doit être daté avant les autres opérations de cette position.';
+    return 'Le solde initial doit être daté avant les autres opérations de ce support.';
   }
 
-  return 'Opération impossible à créer : vérifiez le type, les montants et la position.';
+  return 'Opération impossible à créer : vérifiez le type, les montants et le support.';
 }
 
 function readOptionalImportText(

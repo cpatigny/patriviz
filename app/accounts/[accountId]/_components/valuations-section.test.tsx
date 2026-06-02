@@ -11,7 +11,7 @@ import type {
 import { ValuationHistorySection } from './valuations-section';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
-  AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
+  AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
 }));
 jest.mock('./add-portfolio-valuation-dialog', () => ({
   AddPortfolioValuationDialog: ({
@@ -264,12 +264,12 @@ describe('ValuationHistorySection', () => {
       />,
     );
 
-    expect(document.body).toHaveTextContent('Position archivée');
+    expect(document.body).toHaveTextContent('Support archivé');
     expect(
       screen.queryByRole('button', { name: 'Actions' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Position archivée' }),
+      screen.queryByRole('button', { name: 'Support archivé' }),
     ).toBeNull();
   });
 
@@ -286,7 +286,7 @@ describe('ValuationHistorySection', () => {
 
     expect(screen.getByText('Aucun solde à valoriser')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Ajouter une position' }),
+      screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();
   });
 
@@ -314,7 +314,7 @@ describe('ValuationHistorySection', () => {
     expect(screen.getAllByText('Solde valorisé').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Solde saisi').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Solde').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/position valorisée/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/support valorisé/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Liquidités ·/i)).not.toBeInTheDocument();
   });
 

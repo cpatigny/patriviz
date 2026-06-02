@@ -24,7 +24,7 @@ const ONBOARDING_STEPS = [
   {
     description:
       'Ajoutez les lignes suivies dans ce compte : titres, supports, liquidités ou solde selon le type.',
-    title: 'Ajouter les positions',
+    title: 'Ajouter les supports',
   },
   {
     description:
@@ -47,7 +47,7 @@ const STARTER_PATHS = [
   },
   {
     description:
-      'Créez le compte, puis utilisez les modèles CSV Patriviz pour importer positions, opérations ou valorisations.',
+      'Créez le compte, puis utilisez les modèles CSV Patriviz pour importer supports, opérations ou valorisations.',
     Icon: FileSpreadsheet,
     title: 'Import CSV',
   },
@@ -180,7 +180,7 @@ export function DashboardSetupChecklistSection({
         <DashboardSetupChecklistItem
           complete={setupStatus.hasPosition}
           title="Ligne suivie"
-          description="Une position, un support ou un solde est renseigné."
+          description="Un support ou un solde est renseigné."
         />
         <DashboardSetupChecklistItem
           complete={setupStatus.hasValuation}

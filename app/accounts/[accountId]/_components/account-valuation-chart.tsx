@@ -35,6 +35,7 @@ import type {
   PortfolioAccountKind,
   PortfolioAccountValuationTimelinePoint,
 } from '@/lib/types/portfolio';
+import { getPortfolioAccountBehavior } from '@/lib/portfolio/portfolio-account-behavior';
 import { cn } from '@/lib/utils';
 
 import { getAccountDetailSubjectCopy } from './account-detail-copy';
@@ -49,7 +50,7 @@ const accountValuationChartConfig = {
     color: TOTAL_VALUE_CHART_COLOR,
   },
   positionValueTotal: {
-    label: 'Positions',
+    label: 'Supports',
     color: POSITION_VALUE_CHART_COLOR,
   },
   cashBalance: {
@@ -543,10 +544,6 @@ function ValuationCoverageBadge({
 }
 
 function formatValuedSubject(subject: string, count: number) {
-  if (subject === 'position') {
-    return `${count > 1 ? 'positions' : 'position'} valorisée${count > 1 ? 's' : ''}`;
-  }
-
   return `${subject}${count > 1 ? 's' : ''} valorisé${count > 1 ? 's' : ''}`;
 }
 
@@ -565,6 +562,7 @@ function getAccountValuationChartData(
 
 function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
   const subjectCopy = getAccountDetailSubjectCopy(accountKind);
+  const behavior = getPortfolioAccountBehavior(accountKind);
 
   if (subjectCopy.singular === 'solde') {
     return {
@@ -580,7 +578,7 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
     };
   }
 
-  if (subjectCopy.singular === 'support') {
+  if (behavior.presentationFamily === 'support') {
     return {
       breakdownLabel: subjectCopy.capitalizedPlural,
       emptyChartDescription:
@@ -602,7 +600,7 @@ function getAccountValuationChartCopy(accountKind: PortfolioAccountKind) {
     emptyDescription:
       'Ajoutez une valorisation pour commencer à suivre l’évolution de ce compte.',
     incompleteCoverageDescription:
-      'Certains points ne couvrent pas toutes les positions suivies. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles.',
+      'Certains points ne couvrent pas tous les supports suivis. La courbe reste continue avec les dernières valeurs connues, mais ces dates doivent être lues comme des estimations partielles.',
     showsBreakdown: true,
     title: 'Évolution du compte',
     totalLabel: 'Total du compte',

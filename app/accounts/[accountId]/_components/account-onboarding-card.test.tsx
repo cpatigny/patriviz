@@ -5,7 +5,7 @@ import { PORTFOLIO_ACCOUNT_KINDS } from '@/lib/constants/portfolio';
 import type { PortfolioPositionHoldingSummary } from '@/lib/types/portfolio';
 
 jest.mock('./add-portfolio-position-dialog', () => ({
-  AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
+  AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
 }));
 
 jest.mock('./add-portfolio-valuation-dialog', () => ({
@@ -36,10 +36,10 @@ describe('AccountOnboardingCard', () => {
 
     expect(screen.getByText('Ajouter la première ligne')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Ajouter une position' }),
+      screen.getByRole('button', { name: 'Ajouter un support' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Importer des positions' }),
+      screen.getByRole('button', { name: 'Importer des supports' }),
     ).toBeVisible();
   });
 

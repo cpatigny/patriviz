@@ -633,15 +633,16 @@ function formatExclusionWarning(
   );
   const excludedPositions = unrealizedGainLoss.excludedUnmeasurablePositions;
   const positionCount = unrealizedGainLoss.excludedUnmeasurablePositionsCount;
+  const missingCostBasisSubject = positionCount > 1 ? 'leur' : 'son';
 
   return (
     <div className="space-y-2">
       <p>
-        {positionCount} {formatPositionLabel(positionCount)} valorisée
+        {positionCount} {formatPositionLabel(positionCount)} valorisé
         {positionCount > 1 ? 's' : ''} ({excludedValue}){' '}
-        {positionCount > 1 ? 'ne sont pas incluses' : 'n’est pas incluse'} dans
-        la plus-value latente, car leur prix de revient ne peut pas être
-        retrouvé depuis les opérations.
+        {positionCount > 1 ? 'ne sont pas inclus' : 'n’est pas inclus'} dans la
+        plus-value latente, car {missingCostBasisSubject} prix de revient ne
+        peut pas être retrouvé depuis les opérations.
       </p>
       <ExcludedPositionLocations positions={excludedPositions} />
       <p>
@@ -653,7 +654,7 @@ function formatExclusionWarning(
 }
 
 function formatPositionLabel(count: number) {
-  return count > 1 ? 'positions' : 'position';
+  return count > 1 ? 'supports' : 'support';
 }
 
 function ExcludedPositionLocations({

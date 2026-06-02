@@ -878,7 +878,7 @@ function PositionField({
   return (
     <div className="space-y-2">
       <FormFieldLabel htmlFor={id} optional>
-        Position concernée
+        Support concerné
       </FormFieldLabel>
       <Select
         value={value}

@@ -98,7 +98,7 @@ const ASSET_TYPE_ALLOCATION_DETAILS = {
   euroFunds: 'Supports en euros',
   etf: 'Trackers indiciels',
   funds: 'Fonds, OPCVM, SICAV, FCP',
-  other: 'Positions atypiques hors liquidités',
+  other: 'Supports atypiques hors liquidités',
   realEstate: 'SCPI',
   stocks: 'Actions cotées',
 } as const satisfies Record<AssetTypeAllocationFamily, string>;
@@ -330,7 +330,7 @@ function getAccountAllocationFamilyLabel(
     return 'Supports valorisés';
   }
 
-  return 'Titres et positions';
+  return 'Titres et supports';
 }
 
 function getAccountTypeAllocationFamily(

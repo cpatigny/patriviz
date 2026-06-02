@@ -510,7 +510,7 @@ export function getTaxImportConfig(
       description:
         'Collez un export CSV CTO pour préparer les acquisitions, transferts entrants et prix de revient avant revue.',
       exampleCsv:
-        'date;type;position;montant;quantité;prix unitaire;prix de revient;frais\n2026-01-12;achat;ETF World;1000,00;10;100,00;;2,50\n2026-04-03;cession;ETF World;480,00;;;400,00;1,50',
+        'date;type;support;montant;quantité;prix unitaire;prix de revient;frais\n2026-01-12;achat;ETF World;1000,00;10;100,00;;2,50\n2026-04-03;cession;ETF World;480,00;;;400,00;1,50',
       expectedData:
         'acquisitions, transferts entrants, cessions, PRU, quantités et frais',
       placeholder: 'Date;Type;Montant;Prix de revient;Frais',
@@ -543,10 +543,10 @@ export function getTaxImportConfig(
       description:
         'Collez un export CSV PEE/PERCO pour préparer les versements, produits et dates de disponibilité avant revue.',
       exampleCsv:
-        'date;type;montant;date de disponibilité;position;note\n2026-01-10;versement;1200,00;2031-01-10;PEE World;Participation',
+        'date;type;montant;date de disponibilité;support;note\n2026-01-10;versement;1200,00;2031-01-10;PEE World;Participation',
       expectedData:
         'versements, produits, supports et dates de disponibilité des sommes bloquées',
-      placeholder: 'Date;Type;Montant;Date de disponibilité;Position;Note',
+      placeholder: 'Date;Type;Montant;Date de disponibilité;Support;Note',
       title: 'Importer un historique fiscal épargne salariale',
     };
   }
@@ -868,7 +868,7 @@ function TaxImportRowPreview({
                 Opération
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                Position
+                Support
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 Montant

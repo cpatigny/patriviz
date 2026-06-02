@@ -12,7 +12,7 @@ describe('AccountAllocationCard', () => {
           hasValuationData: true,
           rows: [
             {
-              detail: 'Titres et positions',
+              detail: 'Titres et supports',
               id: 'account-pea',
               label: 'PEA',
               percentage: 54.545,
@@ -55,7 +55,7 @@ describe('AccountAllocationCard', () => {
     ).not.toBeInTheDocument();
     expect(within(rows[0]!).getByText('PEA')).toBeInTheDocument();
     expect(
-      within(rows[0]!).getByText('Titres et positions'),
+      within(rows[0]!).getByText('Titres et supports'),
     ).toBeInTheDocument();
     expect(within(rows[0]!).getByText('54,5 %')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('Assurance-vie')).toBeInTheDocument();

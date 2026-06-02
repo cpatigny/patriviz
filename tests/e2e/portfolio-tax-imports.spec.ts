@@ -493,7 +493,7 @@ test('CTO fiscal import flags unknown position labels during review', async ({
   await expect(page.getByText(/cto-position-e2e\.csv/)).toBeVisible();
   await expect(page.getByText('ETF Inconnu')).toBeVisible();
   await expect(page.getByText('en erreur').first()).toBeVisible();
-  await expect(page.getByText(/Position introuvable/i)).toBeVisible();
+  await expect(page.getByText(/Support introuvable/i)).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Appliquer' }),
   ).not.toBeVisible();

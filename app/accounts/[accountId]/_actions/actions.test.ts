@@ -202,8 +202,8 @@ describe('portfolio position actions', () => {
       createPortfolioPositionAction(initialFormState, formData),
     ).resolves.toEqual({
       focusField: 'label',
-      labelError: 'Le nom de la position est requis',
-      message: 'Le nom de la position est requis',
+      labelError: 'Le nom du support est requis',
+      message: 'Le nom du support est requis',
       status: 'error',
     });
   });
@@ -266,7 +266,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: 'isin',
       labelError: null,
-      message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
+      message: 'Cet ISIN est déjà utilisé par un autre support de ce compte',
       status: 'error',
     });
   });
@@ -289,7 +289,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
       status: 'error',
     });
   });
@@ -312,7 +312,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'Le type de position est invalide',
+      message: 'Le type de support est invalide',
       status: 'error',
     });
   });
@@ -337,7 +337,7 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message:
-        'Renseignez les champs requis pour ce type de position : nominal, coupon annuel, échéance.',
+        'Renseignez les champs requis pour ce type de support : nominal, coupon annuel, échéance.',
       status: 'error',
     });
   });
@@ -471,8 +471,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message:
-        'Ce type de position n’est pas disponible pour ce type de compte',
+      message: 'Ce type de support n’est pas disponible pour ce type de compte',
       status: 'error',
     });
 
@@ -554,7 +553,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'Position mise à jour : Amundi World.',
+      message: 'Support mis à jour : Amundi World.',
       position: {
         id: 'position-1',
         label: 'Amundi World',
@@ -607,7 +606,7 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message:
-        'Le type ne peut plus être modifié après ajout d’un historique. Créez une nouvelle position si le support doit changer de nature.',
+        'Le type ne peut plus être modifié après ajout d’un historique. Créez un nouveau support si le support doit changer de nature.',
       status: 'error',
     });
 
@@ -644,7 +643,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: 'isin',
       labelError: null,
-      message: 'Cet ISIN est déjà utilisé par une autre position de ce compte',
+      message: 'Cet ISIN est déjà utilisé par un autre support de ce compte',
       status: 'error',
     });
   });
@@ -671,7 +670,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
       status: 'error',
     });
   });
@@ -695,7 +694,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
       status: 'error',
     });
 
@@ -721,7 +720,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'Le type de position est invalide',
+      message: 'Le type de support est invalide',
       status: 'error',
     });
   });
@@ -747,7 +746,7 @@ describe('portfolio position actions', () => {
       focusField: null,
       labelError: null,
       message:
-        'Renseignez les champs requis pour ce type de position : prix de retrait.',
+        'Renseignez les champs requis pour ce type de support : prix de retrait.',
       status: 'error',
     });
   });
@@ -796,7 +795,7 @@ describe('portfolio position actions', () => {
     ).resolves.toEqual({
       focusField: null,
       labelError: null,
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
       status: 'error',
     });
   });
@@ -816,7 +815,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'La position ciblée est invalide',
+      message: 'Le support ciblé est invalide',
       status: 'error',
     });
   });
@@ -844,7 +843,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Supprimez d’abord l’historique lié à cette position',
+      message: 'Supprimez d’abord l’historique lié à ce support',
       status: 'error',
     });
   });
@@ -872,7 +871,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Supprimez d’abord l’historique lié à cette position',
+      message: 'Supprimez d’abord l’historique lié à ce support',
       status: 'error',
     });
 
@@ -932,7 +931,7 @@ describe('portfolio position actions', () => {
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
       deletedPositionId: 'position-1',
-      message: 'Position supprimée',
+      message: 'Support supprimé',
       status: 'success',
     });
 
@@ -962,7 +961,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
       status: 'error',
     });
   });
@@ -985,7 +984,7 @@ describe('portfolio position actions', () => {
     await expect(
       deletePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toEqual({
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
       status: 'error',
     });
 
@@ -1029,7 +1028,7 @@ describe('portfolio position actions', () => {
     await expect(
       archivePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toMatchObject({
-      message: 'Position archivée : Amundi World.',
+      message: 'Support archivé : Amundi World.',
       position: {
         id: 'position-1',
         isArchived: true,
@@ -1106,7 +1105,7 @@ describe('portfolio position actions', () => {
     await expect(
       restorePortfolioPositionAction(initialDeleteState, formData),
     ).resolves.toMatchObject({
-      message: 'Position restaurée : Amundi World.',
+      message: 'Support restauré : Amundi World.',
       position: {
         id: 'position-1',
         isArchived: false,

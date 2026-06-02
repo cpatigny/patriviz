@@ -16,7 +16,7 @@ type AccountAllocationCardProps = {
 };
 
 const ACCOUNT_ALLOCATION_HELP =
-  'Chaque compte est classé selon la nature de sa valeur : titres et positions pour les actifs suivis en quantité, supports valorisés pour les enveloppes suivies en montant, solde bancaire pour l’épargne bancaire.';
+  'Chaque compte est classé selon la nature de sa valeur : titres et supports pour les actifs suivis en quantité, supports valorisés pour les enveloppes suivies en montant, solde bancaire pour l’épargne bancaire.';
 
 /**
  * Shows where the latest consolidated wealth value is currently allocated.

@@ -70,14 +70,14 @@ const getInitialDeletePortfolioTransactionState =
 
 const INVALID_TRANSACTION_KIND_MESSAGE = 'Le type d’opération est invalide';
 const INVALID_EXECUTED_AT_MESSAGE = 'La date de l’opération est invalide';
-const SELECT_POSITION_MESSAGE = 'Sélectionnez une position';
+const SELECT_POSITION_MESSAGE = 'Sélectionnez un support';
 const INVALID_AMOUNT_MESSAGE =
   'Le montant doit être supérieur à 0 avec 2 décimales maximum';
 const INVALID_QUANTITY_MESSAGE = 'La quantité doit être supérieure à 0';
 const INVALID_UNIT_PRICE_MESSAGE = 'Le prix unitaire doit être supérieur à 0';
 const INVALID_FEE_AMOUNT_MESSAGE = 'Les frais sont invalides';
 const ACCOUNT_NOT_FOUND_MESSAGE = "Ce compte d'investissement est introuvable";
-const POSITION_NOT_FOUND_MESSAGE = 'Cette position est introuvable';
+const POSITION_NOT_FOUND_MESSAGE = 'Ce support est introuvable';
 const TRANSACTION_NOT_FOUND_MESSAGE = 'Cette opération est introuvable';
 const CREATED_TRANSACTION_MESSAGE_PREFIX = 'Opération ajoutée';
 const UPDATED_TRANSACTION_MESSAGE_PREFIX = 'Opération mise à jour';
@@ -86,9 +86,9 @@ const CREATED_ARBITRAGE_MESSAGE = 'Arbitrage ajouté';
 const LEDGER_INTEGRITY_MESSAGE =
   'Cette modification rendrait une détention négative';
 const DUPLICATE_POSITION_OPENING_MESSAGE =
-  'Cette position possède déjà un solde initial';
+  'Ce support possède déjà un solde initial';
 const POSITION_OPENING_AFTER_HISTORY_MESSAGE =
-  'Le solde initial doit être daté avant les autres opérations de cette position';
+  'Le solde initial doit être daté avant les autres opérations de ce support';
 const TRANSACTION_BEFORE_ACCOUNT_OPENED_MESSAGE =
   'La date de l’opération ne peut pas être antérieure à l’ouverture du compte';
 

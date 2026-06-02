@@ -275,7 +275,7 @@ function TransactionHistoryContent({
         optionPlaceholder="Toutes les opérations"
         options={transactionKindOptions}
         searchLabel="Recherche"
-        searchPlaceholder="Position, symbole, note..."
+        searchPlaceholder="Support, symbole, note..."
         onFiltersChange={historyHandlers.setFilters}
         onReset={historyHandlers.resetFilters}
       />

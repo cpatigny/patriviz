@@ -425,7 +425,7 @@ describe('portfolio import actions', () => {
     await expect(
       stagePortfolioImportCsvAction(undefined, formData),
     ).resolves.toMatchObject({
-      message: 'Les positions sont prêtes à être vérifiées avant création.',
+      message: 'Les supports sont prêts à être vérifiés avant création.',
       status: 'success',
     });
     expect(stagePortfolioPositionsCsvMock).toHaveBeenCalledWith(

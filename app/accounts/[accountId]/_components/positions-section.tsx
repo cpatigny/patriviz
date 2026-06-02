@@ -405,7 +405,7 @@ function PositionImportAndCreateActions({
         canUsePortfolioImports={canUsePortfolioImports}
         currentPlan={currentPlan}
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-        triggerLabel="Importer des positions"
+        triggerLabel="Importer des supports"
       />
       <AddPortfolioPositionDialog
         accountId={accountId}
@@ -1281,7 +1281,7 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
   },
   {
     assetTypes: [PORTFOLIO_POSITION_ASSET_TYPES.crypto],
-    description: 'Positions crypto avec réseau et plateforme.',
+    description: 'Supports crypto avec réseau et plateforme.',
     key: 'crypto',
     title: 'Crypto-actifs',
   },
@@ -1290,7 +1290,7 @@ const POSITION_GROUP_DEFINITIONS: readonly PositionGroupDefinition[] = [
       PORTFOLIO_POSITION_ASSET_TYPES.cash,
       PORTFOLIO_POSITION_ASSET_TYPES.other,
     ],
-    description: 'Liquidités manuelles et positions atypiques.',
+    description: 'Liquidités manuelles et supports atypiques.',
     key: 'other',
     title: 'Autres et liquidités',
   },
@@ -1351,15 +1351,15 @@ function getPositionsSectionCopy(subject: string) {
   }
 
   return {
-    activeSectionTitle: 'Positions suivies',
+    activeSectionTitle: 'Supports suivis',
     activeTabLabel: 'Suivies',
     emptyActiveDescription:
-      "Ajoutez une première position pour commencer à suivre le contenu de ce compte d'investissement.",
-    emptyActiveLabel: 'Positions',
-    emptyActiveTitle: 'Aucune position suivie pour le moment',
+      "Ajoutez un premier support pour commencer à suivre le contenu de ce compte d'investissement.",
+    emptyActiveLabel: 'Supports',
+    emptyActiveTitle: 'Aucun support suivi pour le moment',
     emptyArchivedDescription:
-      "Les positions archivées apparaîtront ici lorsqu'elles ne sont plus suivies mais que leur historique doit rester consultable.",
-    emptyArchivedTitle: 'Aucune position archivée',
+      "Les supports archivés apparaîtront ici lorsqu'ils ne sont plus suivis mais que leur historique doit rester consultable.",
+    emptyArchivedTitle: 'Aucun support archivé',
   };
 }
 
@@ -1442,7 +1442,7 @@ function PositionMobileAccordionItem({
 
       <div className="mt-4 border-t border-border/60 pt-3">
         <AccordionTrigger className="w-auto rounded-md px-0 py-0 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:no-underline">
-          {`Détails ${subjectCopy.singular === 'position' ? 'de la' : 'du'} ${subjectCopy.singular}`}
+          {`Détails du ${subjectCopy.singular}`}
         </AccordionTrigger>
       </div>
 
@@ -1797,12 +1797,8 @@ function formatArchiveHint(
 ) {
   if (!position.hasHoldingHistory) {
     return subject === 'support'
-      ? 'Aucun montant investi enregistré. Ajoutez un versement ou une position initiale si ce support doit apparaître dans le suivi courant.'
-      : 'Aucune détention enregistrée. Ajoutez un achat ou une position initiale si cette ligne doit apparaître dans le suivi courant.';
-  }
-
-  if (subject === 'position') {
-    return 'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.';
+      ? 'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.'
+      : 'Aucune détention enregistrée. Ajoutez un achat ou un solde initial si ce support doit apparaître dans le suivi courant.';
   }
 
   return `${capitalize(subject)} soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.`;
@@ -1813,7 +1809,7 @@ function getPositionValuedHelp(subject: string) {
     return 'Dernière valeur saisie manuellement pour ce support.';
   }
 
-  return 'Dernière valeur saisie manuellement pour cette position.';
+  return 'Dernière valeur saisie manuellement pour ce support.';
 }
 
 function capitalize(value: string) {

@@ -814,7 +814,7 @@ function PortfolioTransactionFormAlerts({
         <StatusAlert
           className="rounded-xl"
           variant="warning"
-          title="Position absente du suivi courant"
+          title="Support absent du suivi courant"
           description={`Cette opération reste liée à ${missingInitialPositionLabel}. Le formulaire conserve le type enregistré sur l'opération pour afficher les bons champs.`}
         />
       ) : null}
@@ -834,7 +834,7 @@ function getMissingInitialPositionLabel(
     return null;
   }
 
-  return initialValues.positionLabel || 'une position qui n’est plus affichée';
+  return initialValues.positionLabel || 'un support qui n’est plus affiché';
 }
 
 function getAccountHistoryDateBoundaryError(

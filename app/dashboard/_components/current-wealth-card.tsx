@@ -52,7 +52,7 @@ type CurrentWealthCardProps = {
 const CURRENT_WEALTH_BREAKDOWN_HELP = {
   balance:
     'Soldes saisis sur les comptes d’épargne bancaire comme Livret A, LDDS, LEP, PEL, CEL ou compte à terme.',
-  cash: 'Liquidités disponibles dans les comptes d’investissement, hors positions valorisées et hors soldes d’épargne bancaire.',
+  cash: 'Liquidités disponibles dans les comptes d’investissement, hors supports valorisés et hors soldes d’épargne bancaire.',
   investments:
     'Valeur des placements suivis, qu’ils soient détenus en quantité ou valorisés en montant.',
 } as const;

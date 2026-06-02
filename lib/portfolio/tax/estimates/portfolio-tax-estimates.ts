@@ -152,7 +152,7 @@ const ASSURANCE_VIE_STANDARD_WARNING =
 const ASSURANCE_VIE_PREMIUM_HISTORY_WARNING =
   'Historique des versements assurance-vie incomplet pour cette estimation : le calcul conserve l’hypothèse simplifiée des versements postérieurs à 2017.';
 const CTO_PARTIAL_WARNING =
-  'Certaines positions ne disposent pas d’un prix de revient fiable.';
+  'Certains supports ne disposent pas d’un prix de revient fiable.';
 const CRYPTO_PARTIAL_WARNING =
   'La fiscalité crypto réelle dépend des cessions imposables et de l’historique complet du portefeuille.';
 const HOUSING_SAVINGS_STANDARD_WARNING =
@@ -1450,7 +1450,7 @@ function createInvestmentCalculationInputs(
   return [
     {
       amountCents: gain.currentValueCents,
-      label: 'Valeur des positions retenue',
+      label: 'Valeur des supports retenue',
     },
     {
       amountCents: gain.costBasisCents,
@@ -3720,7 +3720,7 @@ function getUnrealizedGainCalculationInputs(
 
   return [
     {
-      label: 'Valeur retenue des positions et supports',
+      label: 'Valeur retenue des supports',
       amountCents: moneyAmountToCents(unrealizedGainLoss.currentValueTotal),
     },
     {
@@ -3742,7 +3742,7 @@ function getUnrealizedGainReliabilityWarnings(
   }
 
   return [
-    'Estimation partielle : certaines positions valorisées sont exclues de la plus-value latente car leur prix de revient n’est pas fiable.',
+    'Estimation partielle : certains supports valorisés sont exclus de la plus-value latente car leur prix de revient n’est pas fiable.',
   ];
 }
 

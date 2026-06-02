@@ -450,7 +450,7 @@ function AdminAccountDataSummarySection({
           value={formatCount(account.counts.portfolioAccounts)}
         />
         <DetailItem
-          label="Positions"
+          label="Supports"
           value={formatCount(account.counts.portfolioPositions)}
         />
         <DetailItem

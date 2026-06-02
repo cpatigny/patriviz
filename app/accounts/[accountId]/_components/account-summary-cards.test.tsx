@@ -48,7 +48,7 @@ describe('AccountSummaryCards', () => {
     expect(screen.getByText('Solde saisi au 02/05/2026.')).toBeInTheDocument();
     expect(screen.queryByText('Plus-value latente')).not.toBeInTheDocument();
     expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
-    expect(screen.queryByText(/en positions et/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/en supports et/i)).not.toBeInTheDocument();
   });
 
   it('keeps position and cash wording for investment accounts', () => {
@@ -68,7 +68,7 @@ describe('AccountSummaryCards', () => {
 
     expect(screen.getByText('Liquidités')).toBeInTheDocument();
     expect(screen.getByText('Dernière valorisation')).toBeInTheDocument();
-    expect(screen.getByText(/1 000,00 € en positions/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 000,00 € en supports/i)).toBeInTheDocument();
     expect(screen.queryByText('Valeur nette estimée')).not.toBeInTheDocument();
     expect(screen.getByText('Plus-value nette estimée')).toBeInTheDocument();
     expect(screen.getByText('Plus-value latente')).toBeInTheDocument();
@@ -340,7 +340,7 @@ const accountUnrealizedGainTaxEstimateFixture: PortfolioUnrealizedGainTaxEstimat
     calculationInputs: [
       {
         amountCents: 120000,
-        label: 'Valeur retenue des positions et supports',
+        label: 'Valeur retenue des supports',
       },
       { amountCents: 70000, label: 'Prix de revient retenu' },
     ],

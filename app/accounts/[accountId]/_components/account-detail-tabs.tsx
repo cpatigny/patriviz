@@ -263,5 +263,5 @@ function getPanelLabel(tab: AccountDetailTabValue) {
     return 'Valorisations';
   }
 
-  return 'Positions';
+  return 'Supports';
 }

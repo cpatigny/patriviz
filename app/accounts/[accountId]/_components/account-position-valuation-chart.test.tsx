@@ -20,7 +20,7 @@ describe('AccountPositionValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Valorisation par position')).toBeInTheDocument();
+    expect(screen.getByText('Valorisation par support')).toBeInTheDocument();
     expect(screen.getByText('Amundi MSCI World (CW8)')).toBeInTheDocument();
     expect(screen.getByText('Fonds euro')).toBeInTheDocument();
     expect(screen.queryByText('Total du compte')).not.toBeInTheDocument();
@@ -53,9 +53,9 @@ describe('AccountPositionValuationChart', () => {
       />,
     );
 
-    expect(screen.getByText('Aucune position valorisée')).toBeInTheDocument();
+    expect(screen.getByText('Aucun support valorisé')).toBeInTheDocument();
     expect(
-      screen.getByText(/Les lignes apparaîtront dès qu’au moins une position/i),
+      screen.getByText(/Les lignes apparaîtront dès qu’au moins un support/i),
     ).toBeInTheDocument();
   });
 
@@ -150,9 +150,7 @@ describe('AccountPositionValuationChart', () => {
     expect(screen.queryByText('Position 6')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Masquer Position 5' }));
-    fireEvent.click(
-      screen.getByRole('button', { name: /Positions affichées/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Supports affichés/i }));
     fireEvent.click(screen.getByText('Position 6'));
 
     expect(screen.getAllByText('Position 6').length).toBeGreaterThan(0);

@@ -488,7 +488,7 @@ function PortfolioAccountKindField({
       </Select>
       <p className="text-sm leading-6 text-muted-foreground">
         {kindLocked
-          ? 'Type verrouillé après ajout de positions, opérations ou valorisations.'
+          ? 'Type verrouillé après ajout de supports, opérations ou valorisations.'
           : 'Choisissez l’enveloppe qui correspond au fonctionnement réel de ce compte.'}
       </p>
     </div>

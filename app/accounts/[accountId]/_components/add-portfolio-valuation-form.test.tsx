@@ -130,11 +130,9 @@ describe('AddPortfolioValuationForm', () => {
 
     expect(screen.getByText('Amundi MSCI World ETF')).toBeVisible();
     expect(screen.queryByText('Air Liquide')).not.toBeInTheDocument();
-    expect(screen.getByText('Positions vendues ou soldées')).toBeVisible();
+    expect(screen.getByText('Supports vendus ou soldés')).toBeVisible();
 
-    fireEvent.click(
-      screen.getByText('Inclure les positions vendues ou soldées'),
-    );
+    fireEvent.click(screen.getByText('Inclure les supports vendus ou soldés'));
 
     expect(screen.getByText('Air Liquide')).toBeVisible();
     expect(
@@ -162,7 +160,7 @@ describe('AddPortfolioValuationForm', () => {
 
     expect(screen.getByText('Air Liquide')).toBeVisible();
     expect(
-      screen.queryByText('Positions vendues ou soldées'),
+      screen.queryByText('Supports vendus ou soldés'),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Vendue ou soldée d'après les opérations/),

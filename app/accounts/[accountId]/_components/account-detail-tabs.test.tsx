@@ -16,14 +16,14 @@ describe('AccountDetailTabs', () => {
     const { AccountDetailTabs } = await import('./account-detail-tabs');
     const { container } = render(
       <AccountDetailTabs
-        activePanel={<section>Positions panel</section>}
+        activePanel={<section>Supports panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
       />,
     );
 
-    expect(screen.getByRole('tab', { name: 'Positions' })).toBeVisible();
-    expect(screen.getByText('Positions panel')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Supports' })).toBeVisible();
+    expect(screen.getByText('Supports panel')).toBeInTheDocument();
     expect(container.querySelector('[data-slot="skeleton"]')).toBeNull();
   });
 
@@ -45,7 +45,7 @@ describe('AccountDetailTabs', () => {
     expect(
       screen.getByRole('tabpanel', { name: 'Opérations' }),
     ).toHaveTextContent('Transactions panel');
-    expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Supports' })).toHaveAttribute(
       'aria-selected',
       'false',
     );
@@ -56,7 +56,7 @@ describe('AccountDetailTabs', () => {
 
     render(
       <AccountDetailTabs
-        activePanel={<section>Positions panel</section>}
+        activePanel={<section>Supports panel</section>}
         accountKind="PEA"
         initialTab={ACCOUNT_DETAIL_TAB_VALUES.positions}
       />,
@@ -68,14 +68,14 @@ describe('AccountDetailTabs', () => {
       'aria-selected',
       'true',
     );
-    expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'Supports' })).toHaveAttribute(
       'aria-selected',
       'false',
     );
     expect(
       screen.getByRole('tabpanel', { name: 'Valorisations' }),
     ).toHaveAttribute('aria-busy', 'true');
-    expect(screen.queryByText('Positions panel')).not.toBeInTheDocument();
+    expect(screen.queryByText('Supports panel')).not.toBeInTheDocument();
     expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
   });
 });

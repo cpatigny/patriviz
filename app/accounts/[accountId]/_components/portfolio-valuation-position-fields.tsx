@@ -316,15 +316,7 @@ function getUnheldPositionsWarningDescription(
   plural: string,
 ) {
   if (positionCount === 1) {
-    if (singular === 'position') {
-      return "1 position vendue ou soldée d'après les opérations enregistrées est masquée par défaut. Si elle ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des positions.";
-    }
-
     return `1 ${singular} vendu ou soldé d'après les opérations enregistrées est masqué par défaut. S’il ne doit plus apparaître dans le suivi courant, vous pouvez l'archiver depuis la liste des ${plural}.`;
-  }
-
-  if (singular === 'position') {
-    return `${positionCount} positions vendues ou soldées d'après les opérations enregistrées sont masquées par défaut. Si elles ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des positions.`;
   }
 
   return `${positionCount} ${plural} vendus ou soldés d'après les opérations enregistrées sont masqués par défaut. S’ils ne doivent plus apparaître dans le suivi courant, vous pouvez les archiver depuis la liste des ${plural}.`;
@@ -334,18 +326,10 @@ function formatUnheldPositionsWarningTitle(
   singular: string,
   capitalizedPlural: string,
 ) {
-  if (singular === 'position') {
-    return 'Positions vendues ou soldées';
-  }
-
   return `${capitalizedPlural} vendus ou soldés`;
 }
 
 function formatIncludeUnheldPositionsLabel(singular: string, plural: string) {
-  if (singular === 'position') {
-    return 'Inclure les positions vendues ou soldées';
-  }
-
   return `Inclure les ${plural} vendus ou soldés`;
 }
 

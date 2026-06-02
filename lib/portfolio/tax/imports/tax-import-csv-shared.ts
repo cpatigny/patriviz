@@ -268,7 +268,12 @@ export function readCsvNoteValue(record: CsvRecord) {
  * @returns Raw position field value, or an empty string when absent.
  */
 export function readCsvPositionValue(record: CsvRecord) {
-  return readFirstCsvValue(record, ['position', 'asset', 'instrument']);
+  return readFirstCsvValue(record, [
+    'support',
+    'position',
+    'asset',
+    'instrument',
+  ]);
 }
 
 /**

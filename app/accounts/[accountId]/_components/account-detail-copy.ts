@@ -62,28 +62,15 @@ export function getAccountDetailSubjectCopy(
     };
   }
 
-  if (behavior.presentationFamily === 'support') {
-    return {
-      archivedLabel: 'Support archivé',
-      capitalizedPlural: 'Supports',
-      emptyTitle: 'Aucun support disponible',
-      fieldLabel: 'Support concerné',
-      plural: 'supports',
-      positionColumnLabel: 'Support',
-      rowHeaderLabel: 'Support',
-      singular: 'support',
-    };
-  }
-
   return {
-    archivedLabel: 'Position archivée',
-    capitalizedPlural: 'Positions',
-    emptyTitle: 'Aucune position disponible',
-    fieldLabel: 'Position concernée',
-    plural: 'positions',
-    positionColumnLabel: 'Position',
-    rowHeaderLabel: 'Position',
-    singular: 'position',
+    archivedLabel: 'Support archivé',
+    capitalizedPlural: 'Supports',
+    emptyTitle: 'Aucun support disponible',
+    fieldLabel: 'Support concerné',
+    plural: 'supports',
+    positionColumnLabel: 'Support',
+    rowHeaderLabel: 'Support',
+    singular: 'support',
   };
 }
 
@@ -106,7 +93,7 @@ export function getTransactionsEmptyDescription(
     return 'Commencez par enregistrer les versements, arbitrages, déblocages, distributions ou frais déjà passés sur ce plan.';
   }
 
-  return 'Commencez par enregistrer les versements, retraits, revenus de positions ou frais déjà passés sur ce compte.';
+  return 'Commencez par enregistrer les versements, retraits, revenus de supports ou frais déjà passés sur ce compte.';
 }
 
 /**
@@ -128,7 +115,7 @@ export function getMissingTransactionSubjectDescription(
     return "Ajoutez d'abord un support dans ce plan pour enregistrer un versement, un arbitrage, un déblocage ou une distribution.";
   }
 
-  return 'Créez d’abord une position dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.';
+  return 'Créez d’abord un support dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.';
 }
 
 /**
@@ -142,20 +129,13 @@ export function getAddPortfolioPositionDialogCopy(
 ) {
   const behavior = getPortfolioAccountBehavior(accountKind);
 
-  if (behavior.presentationFamily === 'support') {
-    return {
-      description:
-        'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.',
-      title: 'Ajouter un support',
-      triggerLabel: 'Ajouter un support',
-    };
-  }
-
   return {
     description:
-      "Créez une ligne d'actif pour pouvoir y rattacher ensuite vos opérations de solde initial, d'achat, de vente ou de revenu.",
-    title: 'Ajouter une position',
-    triggerLabel: 'Ajouter une position',
+      behavior.presentationFamily === 'support'
+        ? 'Créez un support du plan pour pouvoir y rattacher ensuite vos versements, arbitrages, déblocages ou distributions.'
+        : "Créez un support pour pouvoir y rattacher ensuite vos opérations de solde initial, d'achat, de vente ou de revenu.",
+    title: 'Ajouter un support',
+    triggerLabel: 'Ajouter un support',
   };
 }
 
@@ -170,26 +150,16 @@ export function getPortfolioPositionFormCopy(
 ) {
   const behavior = getPortfolioAccountBehavior(accountKind);
 
-  if (behavior.presentationFamily === 'support') {
-    return {
-      identificationDescription:
-        'Nommez le support tel qu’il apparaît sur votre relevé du plan.',
-      labelField: 'Nom du support',
-      labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
-      trackingDescription:
-        'Le type de support détermine les champs proposés pour les opérations, les valorisations et les calculs.',
-      typeField: 'Type de support',
-    };
-  }
-
   return {
     identificationDescription:
-      'Nommez la ligne telle que vous voulez la retrouver dans le compte.',
-    labelField: 'Nom de la position',
+      behavior.presentationFamily === 'support'
+        ? 'Nommez le support tel qu’il apparaît sur votre relevé du plan.'
+        : 'Nommez le support tel que vous voulez le retrouver dans le compte.',
+    labelField: 'Nom du support',
     labelPlaceholder: getPortfolioPositionLabelPlaceholder(accountKind),
     trackingDescription:
-      'Le type détermine les champs proposés pour les opérations, les valorisations et les calculs.',
-    typeField: 'Type de position',
+      'Le type de support détermine les champs proposés pour les opérations, les valorisations et les calculs.',
+    typeField: 'Type de support',
   };
 }
 
@@ -219,21 +189,13 @@ export function getPortfolioValuationFormCopy(
     };
   }
 
-  if (behavior.presentationFamily === 'support') {
-    return {
-      includeUnheldDescription:
-        'Utile pour compléter une ancienne date de valorisation du plan.',
-      rowHeaderLabel: 'Support',
-      selectionDescription:
-        'Les supports que les opérations enregistrées indiquent comme sortis ou soldés à ce jour sont masqués par défaut.',
-    };
-  }
-
   return {
     includeUnheldDescription:
-      'Utile pour compléter une ancienne date de valorisation.',
-    rowHeaderLabel: 'Position',
+      behavior.presentationFamily === 'support'
+        ? 'Utile pour compléter une ancienne date de valorisation du plan.'
+        : 'Utile pour compléter une ancienne date de valorisation.',
+    rowHeaderLabel: 'Support',
     selectionDescription:
-      'Les positions que les opérations enregistrées indiquent comme vendues ou soldées à ce jour sont masquées par défaut.',
+      'Les supports que les opérations enregistrées indiquent comme vendus ou soldés à ce jour sont masqués par défaut.',
   };
 }

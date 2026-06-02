@@ -32,7 +32,7 @@ const mockLoadPortfolioPositionAnalysisAction =
   >;
 
 jest.mock('./add-portfolio-position-dialog', () => ({
-  AddPortfolioPositionDialog: () => <button>Ajouter une position</button>,
+  AddPortfolioPositionDialog: () => <button>Ajouter un support</button>,
 }));
 jest.mock('./archive-portfolio-position-button', () => ({
   ArchivePortfolioPositionButton: () => <button>Archiver</button>,
@@ -91,7 +91,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -118,12 +118,12 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Aucune détention enregistrée. Ajoutez un achat ou une position initiale si cette ligne doit apparaître dans le suivi courant.',
+        'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.',
       ).length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(
-        'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
       ),
     ).not.toBeInTheDocument();
   });
@@ -150,7 +150,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.queryByText(
-        'Position soldée. Archivez-la si elle ne doit plus apparaître dans le suivi courant.',
+        'Support soldé. Archivez-le s’il ne doit plus apparaître dans le suivi courant.',
       ),
     ).not.toBeInTheDocument();
   });
@@ -333,7 +333,7 @@ describe('PositionsSection', () => {
     fireEvent.click(valuedHelpButton);
     expect(
       await screen.findByText(
-        'Dernière valeur saisie manuellement pour cette position.',
+        'Dernière valeur saisie manuellement pour ce support.',
       ),
     ).toBeInTheDocument();
     expect(document.body).toHaveTextContent('51 titres');
@@ -449,7 +449,7 @@ describe('PositionsSection', () => {
       .filter(Boolean);
 
     expect(desktopColumnLabels).toEqual([
-      'Position',
+      'Support',
       'Valorisation',
       'Plus-value latente',
       'Performance',
@@ -861,12 +861,12 @@ describe('PositionsSection', () => {
     );
 
     const addButton = screen.getByRole('button', {
-      name: 'Ajouter une position',
+      name: 'Ajouter un support',
     });
     const sectionHeading = screen.getByRole('heading', {
-      name: 'Positions suivies',
+      name: 'Supports suivis',
     });
-    const positionCount = screen.getByText('1 position');
+    const positionCount = screen.getByText('1 support');
     const categoryLabel = screen.getByText(/Titres cot/);
     const table = screen.getByRole('table');
 
@@ -944,7 +944,7 @@ describe('PositionsSection', () => {
 
     expect(
       screen.getAllByText(
-        'Aucun montant investi enregistré. Ajoutez un versement ou une position initiale si ce support doit apparaître dans le suivi courant.',
+        'Aucun montant investi enregistré. Ajoutez un versement ou un solde initial si ce support doit apparaître dans le suivi courant.',
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -977,7 +977,7 @@ describe('PositionsSection', () => {
     expect(document.body).toHaveTextContent('Mouvements nets');
     expect(document.body).toHaveTextContent('Solde valorisé');
     expect(
-      screen.queryByRole('button', { name: 'Ajouter une position' }),
+      screen.queryByRole('button', { name: 'Ajouter un support' }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Actions' }),

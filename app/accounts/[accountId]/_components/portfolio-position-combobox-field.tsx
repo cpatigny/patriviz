@@ -49,9 +49,9 @@ type PortfolioPositionComboboxFieldProps = {
   onValueChange: (positionId: string) => void;
 };
 
-const EMPTY_POSITION_PLACEHOLDER = 'Créez d’abord une position';
-const FILLED_POSITION_EMPTY_STATE = 'Aucune position trouvée';
-const EMPTY_POSITION_EMPTY_STATE = 'Aucune position disponible';
+const EMPTY_POSITION_PLACEHOLDER = 'Créez d’abord un support';
+const FILLED_POSITION_EMPTY_STATE = 'Aucun support trouvé';
+const EMPTY_POSITION_EMPTY_STATE = 'Aucun support disponible';
 
 /**
  * Shared searchable position picker with the same UX contract across account
@@ -66,7 +66,7 @@ export function PortfolioPositionComboboxField({
   id,
   label,
   name = 'positionId',
-  placeholder = 'Rechercher une position',
+  placeholder = 'Rechercher un support',
   positions,
   ref,
   required = false,

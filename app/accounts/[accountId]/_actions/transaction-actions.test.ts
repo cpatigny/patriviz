@@ -399,7 +399,7 @@ describe('portfolio transaction actions', () => {
     ).resolves.toEqual({
       amountError: null,
       focusField: 'positionId',
-      message: 'Sélectionnez une position',
+      message: 'Sélectionnez un support',
       status: 'error',
     });
   });
@@ -1071,7 +1071,7 @@ describe('portfolio transaction actions', () => {
     ).resolves.toEqual({
       amountError: null,
       focusField: 'positionId',
-      message: 'Cette position est introuvable',
+      message: 'Ce support est introuvable',
       status: 'error',
     });
   });

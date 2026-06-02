@@ -334,7 +334,7 @@ describe('portfolio valuation actions', () => {
       createPortfolioValuationSnapshotAction(initialFormState, formData),
     ).resolves.toEqual({
       focusField: 'value',
-      message: 'Une des positions sélectionnées est introuvable',
+      message: 'Un des supports sélectionnés est introuvable',
       status: 'error',
       valueError: null,
     });

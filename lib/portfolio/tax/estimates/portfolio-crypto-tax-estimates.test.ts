@@ -198,7 +198,7 @@ describe('portfolio crypto tax estimates', () => {
     expect(estimate).toMatchObject({
       afterTaxValueCents: 128020,
       calculationInputs: [
-        { amountCents: 150000, label: 'Valeur des positions retenue' },
+        { amountCents: 150000, label: 'Valeur des supports retenue' },
         { amountCents: 80000, label: 'Prix de revient retenu' },
       ],
       estimatedTaxCents: 21980,

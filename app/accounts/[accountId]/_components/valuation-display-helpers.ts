@@ -121,7 +121,7 @@ export function getValuationHistoryCopy(
 
     return {
       emptyDescription:
-        "Enregistrez la valeur d'une position à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte.",
+        "Enregistrez la valeur d'un support à une date donnée, puis ajoutez-en d'autres au fil du temps pour suivre l'évolution globale du compte.",
       emptyTitle: 'Aucune valorisation pour le moment',
     };
   }
@@ -135,8 +135,8 @@ export function getValuationHistoryCopy(
   }
 
   return {
-    emptyDescription: `Une valorisation doit être rattachée à ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular} suivi. Ajoutez ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}, puis revenez ici pour enregistrer sa valeur à une date donnée.`,
-    emptyTitle: `Ajoutez d'abord ${subjectCopy.singular === 'position' ? 'une' : 'un'} ${subjectCopy.singular}`,
+    emptyDescription: `Une valorisation doit être rattachée à un ${subjectCopy.singular} suivi. Ajoutez un ${subjectCopy.singular}, puis revenez ici pour enregistrer sa valeur à une date donnée.`,
+    emptyTitle: `Ajoutez d'abord un ${subjectCopy.singular}`,
   };
 }
 
@@ -145,10 +145,6 @@ export function formatSubjectCount(subject: string, count: number) {
 }
 
 export function formatValuedAdjective(subject: string, count: number) {
-  if (subject === 'position') {
-    return `valorisée${count > 1 ? 's' : ''}`;
-  }
-
   return `valorisé${count > 1 ? 's' : ''}`;
 }
 

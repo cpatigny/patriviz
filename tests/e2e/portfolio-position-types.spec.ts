@@ -37,7 +37,7 @@ test('users can create representative position families with their specific fiel
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   await createPosition(page, {
     label: 'SCPI Corum Origin',
@@ -77,7 +77,7 @@ test('users can create representative position families with their specific fiel
   });
 
   await page.goto(getAccountRoute(cryptoAccount.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   await createPosition(page, {
     label: 'Bitcoin',
@@ -93,7 +93,7 @@ test('users can create representative position families with their specific fiel
   ).toContainText('Crypto');
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   await expect(
     page.getByRole('row').filter({ hasText: 'SCPI Corum Origin' }),
@@ -271,7 +271,7 @@ test('valuation dialogs expose the right valuation meaning for each asset family
     valuationDialog.getByLabel('Valeur de marché de la ligne pour OAT 2032'),
   ).toBeVisible();
   await expect(
-    valuationDialog.getByLabel('Valeur totale de la position pour Bitcoin'),
+    valuationDialog.getByLabel('Valeur totale du support pour Bitcoin'),
   ).toBeVisible();
 });
 
@@ -305,7 +305,7 @@ test('dashboard reflects type-specific income buckets and ignores archived curre
   });
   const archivedPosition = await seedPortfolioPosition({
     accountId: account.id,
-    label: 'Position archivée',
+    label: 'Support archivé',
     assetType: PORTFOLIO_POSITION_ASSET_TYPES.stock,
     isArchived: true,
   });
@@ -411,16 +411,16 @@ async function createPosition(
     typeLabel: string;
   },
 ) {
-  const dialog = page.getByRole('dialog', { name: 'Ajouter une position' });
+  const dialog = page.getByRole('dialog', { name: 'Ajouter un support' });
 
   await expect(dialog).toBeHidden();
   await page
-    .getByRole('button', { name: 'Ajouter une position' })
+    .getByRole('button', { name: 'Ajouter un support' })
     .first()
     .click();
   await expect(dialog).toBeVisible();
-  await dialog.getByLabel('Nom de la position').fill(input.label);
-  await dialog.getByRole('combobox', { name: 'Type de position' }).click();
+  await dialog.getByLabel('Nom du support').fill(input.label);
+  await dialog.getByRole('combobox', { name: 'Type de support' }).click();
   await page
     .getByRole('option', { name: input.typeLabel, exact: true })
     .click();
@@ -435,7 +435,7 @@ async function createPosition(
 
   await dialog.getByRole('button', { name: 'Ajouter' }).click();
   await expect(
-    page.getByText(`Position ajoutée : ${input.label}.`),
+    page.getByText(`Support ajouté : ${input.label}.`),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(
@@ -449,7 +449,7 @@ async function selectTransactionPosition(
   optionName: RegExp,
 ) {
   await dialog
-    .getByRole('combobox', { name: /Position concernée|Support concerné/ })
+    .getByRole('combobox', { name: /Support concerné|Support concerné/ })
     .click();
   await page.getByRole('option', { name: optionName }).click();
 }

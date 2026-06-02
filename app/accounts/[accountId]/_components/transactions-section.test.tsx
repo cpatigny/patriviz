@@ -212,12 +212,12 @@ describe('TransactionsSection', () => {
       />,
     );
 
-    expect(document.body).toHaveTextContent('Position archivée');
+    expect(document.body).toHaveTextContent('Support archivé');
     expect(
       screen.queryByRole('button', { name: 'Actions' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Position archivée' }),
+      screen.queryByRole('button', { name: 'Support archivé' }),
     ).toBeNull();
   });
 

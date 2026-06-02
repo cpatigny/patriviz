@@ -256,15 +256,15 @@ describe('PortfolioImportDialog', () => {
       <PortfolioImportDialog
         accountId="account-1"
         kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-        triggerLabel="Importer des positions"
+        triggerLabel="Importer des supports"
       />,
     );
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Importer des positions' }),
+      screen.getByRole('button', { name: 'Importer des supports' }),
     );
     const dialog = screen.getByRole('dialog', {
-      name: 'Importer des positions',
+      name: 'Importer des supports',
     });
 
     fireEvent.change(
@@ -402,7 +402,7 @@ describe('PortfolioImportDialog', () => {
     expect(await within(dialog).findByLabelText('Prêtes 1')).toBeVisible();
     expect(within(dialog).getByLabelText('À résoudre 1')).toBeVisible();
     expect(within(dialog).getByLabelText('Erreurs 1')).toBeVisible();
-    expect(within(dialog).getByText('Position introuvable')).toBeVisible();
+    expect(within(dialog).getByText('Support introuvable')).toBeVisible();
     expect(within(dialog).getByText('Valeur invalide')).toBeVisible();
 
     fireEvent.click(
@@ -427,7 +427,7 @@ describe('PortfolioImportDialog', () => {
     ).toBeVisible();
     expect(within(dialog).getByText(/2 lignes non appliquées/)).toBeVisible();
     expect(within(dialog).getByText('Lignes non appliquées')).toBeVisible();
-    expect(within(dialog).getByText('Position introuvable')).toBeVisible();
+    expect(within(dialog).getByText('Support introuvable')).toBeVisible();
     expect(
       within(dialog).queryByRole('button', { name: 'Appliquer l’import' }),
     ).not.toBeInTheDocument();
@@ -597,7 +597,7 @@ function createBatchPreview({
         status: PORTFOLIO_IMPORT_ROW_STATUSES.ready,
       },
       {
-        errorMessage: 'Position introuvable',
+        errorMessage: 'Support introuvable',
         id: 'row-needs-resolution',
         rawData: {
           currency: 'EUR',

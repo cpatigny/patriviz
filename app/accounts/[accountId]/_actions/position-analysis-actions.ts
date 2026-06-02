@@ -33,7 +33,7 @@ export type PortfolioPositionAnalysisActionResult =
     };
 
 const POSITION_ANALYSIS_NOT_FOUND_MESSAGE =
-  "Cette position est introuvable ou n'est plus accessible.";
+  "Ce support est introuvable ou n'est plus accessible.";
 
 /**
  * Loads the heavy analysis history for one active position on demand.

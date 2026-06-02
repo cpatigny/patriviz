@@ -128,7 +128,7 @@ export function AccountOnboardingCard({
                 canUsePortfolioImports={canUsePortfolioImports}
                 currentPlan={currentPlan}
                 kind={PORTFOLIO_IMPORT_KINDS.positionsCsv}
-                triggerLabel="Importer des positions"
+                triggerLabel="Importer des supports"
               />
             </>
           )}
@@ -149,14 +149,14 @@ function getAccountOnboardingNextStep({
 }) {
   if (!hasPositions) {
     return {
-      actionLabel: singleBalance ? 'Ajouter un solde' : 'Ajouter une position',
-      actionTitle: singleBalance ? 'Ajouter un solde' : 'Ajouter une position',
+      actionLabel: singleBalance ? 'Ajouter un solde' : 'Ajouter un support',
+      actionTitle: singleBalance ? 'Ajouter un solde' : 'Ajouter un support',
       description: singleBalance
         ? 'Ajoutez le solde actuel pour commencer le suivi de ce compte.'
         : `Ajoutez le premier ${subjectLabel} suivi dans ce compte.`,
       detail: singleBalance
         ? 'Le solde sert de base aux graphiques et aux montants affichés sur le tableau de bord.'
-        : 'Une position peut être un titre, un support, une poche crypto ou une ligne de liquidités selon le type de compte.',
+        : 'Un support peut être un titre, une poche crypto ou une ligne de liquidités selon le type de compte.',
       Icon: BarChart3,
       title: singleBalance ? 'Ajouter le solde' : 'Ajouter la première ligne',
     };

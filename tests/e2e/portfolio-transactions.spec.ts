@@ -116,7 +116,7 @@ test('authenticated users can add a buy operation from an account detail page', 
   });
   await expect(addOperationDialog).toBeVisible();
   await addOperationDialog
-    .getByRole('combobox', { name: 'Position concernée' })
+    .getByRole('combobox', { name: 'Support concerné' })
     .click();
   const positionOption = page
     .locator('[data-slot="combobox-content"]')
@@ -338,7 +338,7 @@ test('authenticated users cannot sell more than the current position quantity', 
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
   await page
     .getByRole('button', { name: 'Vendre Amundi MSCI World ETF' })
     .click();
@@ -360,11 +360,11 @@ test('authenticated users cannot sell more than the current position quantity', 
   await sellDialog.getByLabel('Prix unitaire').fill('100');
 
   await expect(
-    sellDialog.getByText('Vente supérieure à la position détenue'),
+    sellDialog.getByText('Vente supérieure au support détenu'),
   ).toBeVisible();
   await expect(
     sellDialog.getByText(
-      "Vous essayez de vendre plus que la quantité actuellement détenue sur cette position : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
+      "Vous essayez de vendre plus que la quantité actuellement détenue sur ce support : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
     ),
   ).toBeVisible();
 });
@@ -392,7 +392,7 @@ test('authenticated users can open a prefilled buy dialog from a position row sh
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   await page
     .getByRole('button', { name: 'Acheter Amundi MSCI World ETF' })
@@ -731,7 +731,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
 
   await expect(
     page.getByRole('button', { name: 'Acheter Amundi MSCI World ETF' }),
@@ -765,7 +765,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await expect(mobileOperationItem.getByText('Ordre CTO')).toBeVisible();
   await expect(mobileOperationItem.getByText('CW8')).toBeVisible();
 
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
   await page.getByRole('button', { name: 'Détails de la position' }).click();
   const mobilePositionItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
@@ -780,7 +780,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await expect(mobileValuationGroup).toContainText(
     'Valorisation du 15/12/2025',
   );
-  await expect(mobileValuationGroup).toContainText('1 position');
+  await expect(mobileValuationGroup).toContainText('1 support');
   await expect(mobileValuationGroup).toContainText('Amundi MSCI World ETF');
   await expect(mobileValuationGroup).toContainText('1 200,00 €');
 });

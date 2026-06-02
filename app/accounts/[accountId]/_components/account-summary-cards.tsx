@@ -432,7 +432,7 @@ function formatAccountTaxDrawerEyebrow(
 }
 
 function formatTaxMethodMetricLabel(label: string) {
-  if (label === 'Valeur retenue des positions et supports') {
+  if (label === 'Valeur retenue des supports') {
     return 'Valeur retenue';
   }
 

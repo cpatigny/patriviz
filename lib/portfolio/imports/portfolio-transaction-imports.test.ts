@@ -326,7 +326,7 @@ describe('portfolio transaction imports', () => {
       expect.objectContaining({
         rows: [
           expect.objectContaining({
-            errorMessage: 'Cette position possède déjà un solde initial.',
+            errorMessage: 'Ce support possède déjà un solde initial.',
             status: 'ERROR',
           }),
         ],
@@ -403,7 +403,7 @@ describe('portfolio transaction imports', () => {
         rows: [
           expect.objectContaining({
             errorMessage:
-              'Le solde initial doit être daté avant les autres opérations de cette position.',
+              'Le solde initial doit être daté avant les autres opérations de ce support.',
             status: 'ERROR',
           }),
         ],

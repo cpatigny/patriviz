@@ -35,7 +35,7 @@ export function PositionStatusTabs({
   return (
     <div
       role="tablist"
-      aria-label="Statut des positions"
+      aria-label="Statut des supports"
       className={tabsListVariants({ variant: 'compact' })}
     >
       <PositionStatusTab

@@ -281,7 +281,7 @@ async function getValuationImportRowsToApply(input: {
     if (!position) {
       invalidRows.push({
         errorMessage:
-          'Position introuvable : corrigez le CSV ou recréez la position avant application.',
+          'Support introuvable : corrigez le CSV ou recréez le support avant application.',
         rowId: row.id,
       });
       failedRows += 1;
@@ -360,7 +360,7 @@ function resolveImportedPosition(input: {
 
   return {
     message:
-      'Position introuvable ou ambiguë : renseignez un ISIN, un symbole ou un libellé unique.',
+      'Support introuvable ou ambigu : renseignez un ISIN, un symbole ou un libellé unique.',
     ok: false,
   };
 }

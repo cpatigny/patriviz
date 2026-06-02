@@ -539,7 +539,7 @@ async function getTaxLotInputFromImportData({
   if (portfolioPositionId === 'UNMATCHED') {
     return {
       errorMessage:
-        'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+        'Support introuvable : corrigez le libellé de support dans le CSV ou laissez la colonne vide.',
       status: 'error' as const,
     };
   }

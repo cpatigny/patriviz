@@ -55,7 +55,7 @@ describe('AccountTaxImportCard', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Opération' }),
     ).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: 'Position' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Support' })).toBeTruthy();
     expect(screen.getByText('Acquisition')).toBeTruthy();
     expect(screen.getByText('Bitcoin')).toBeTruthy();
     expect(screen.getByText('1000.00')).toBeTruthy();

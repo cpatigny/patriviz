@@ -234,7 +234,7 @@ export function DeletePortfolioAccountLinkedDataWarning({
     <StatusAlert
       variant="warning"
       title="Suppression impossible"
-      description="Ce compte contient des positions, opérations ou valorisations. Conservez-le archivé pour garder l'historique consultable."
+      description="Ce compte contient des supports, opérations ou valorisations. Conservez-le archivé pour garder l'historique consultable."
       className={`rounded-xl !px-4 !py-4 ${className ?? ''}`}
     />
   );

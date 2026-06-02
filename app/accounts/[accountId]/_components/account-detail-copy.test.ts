@@ -51,21 +51,21 @@ describe('account detail copy policy', () => {
     });
   });
 
-  it('uses position wording for security and crypto accounts', () => {
+  it('uses support wording for security and crypto accounts', () => {
     expect(
       getAccountDetailSubjectCopy(PORTFOLIO_ACCOUNT_KINDS.brokerage),
     ).toMatchObject({
-      capitalizedPlural: 'Positions',
-      fieldLabel: 'Position concernée',
-      plural: 'positions',
-      positionColumnLabel: 'Position',
+      capitalizedPlural: 'Supports',
+      fieldLabel: 'Support concerné',
+      plural: 'supports',
+      positionColumnLabel: 'Support',
     });
     expect(
       getPortfolioPositionFormCopy(PORTFOLIO_ACCOUNT_KINDS.crypto),
     ).toMatchObject({
-      labelField: 'Nom de la position',
+      labelField: 'Nom du support',
       labelPlaceholder: 'Bitcoin',
-      typeField: 'Type de position',
+      typeField: 'Type de support',
     });
   });
 });

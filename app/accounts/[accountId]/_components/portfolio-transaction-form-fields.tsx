@@ -109,14 +109,14 @@ function getPortfolioTransactionFieldCopy(
   }
 
   return {
-    emptyHoldingWarningTitle: 'Position non détenue actuellement',
+    emptyHoldingWarningTitle: 'Support non détenu actuellement',
     emptySellHoldingWarning:
-      "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
-    exceedsHoldingWarningTitle: 'Vente supérieure à la position détenue',
+      "Ce support n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
+    exceedsHoldingWarningTitle: 'Vente supérieure au support détenu',
     feeLabel: 'Frais',
     formatExceedsWarning: (holdingLabel, formattedHolding) =>
-      `Vous essayez de vendre plus que la ${holdingLabel} sur cette position : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`,
-    groupLabel: 'Position',
+      `Vous essayez de vendre plus que la ${holdingLabel} sur ce support : ${formattedHolding}. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.`,
+    groupLabel: 'Support',
     holdingLabel: '',
     incomeAmountLabel: 'Montant',
     presentationFamily,
@@ -906,7 +906,7 @@ function getIncomePlaceholder(
     return 'Distribution du support, revenu versé...';
   }
 
-  return 'Dividende Air Liquide, revenu de position...';
+  return 'Dividende Air Liquide, revenu de support...';
 }
 
 function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
@@ -915,7 +915,7 @@ function getPositionOpeningPlaceholder(accountKind: PortfolioAccountKind) {
   }
 
   if (accountKind === 'CRYPTO') {
-    return 'Solde initial de la position avant le début du suivi...';
+    return 'Solde initial du support avant le début du suivi...';
   }
 
   return 'Solde initial de la ligne avant le début du suivi...';
@@ -942,5 +942,5 @@ function getSellPlaceholder(accountKind: PortfolioAccountKind) {
     return 'Vente au comptant, prise de profit...';
   }
 
-  return 'Ordre de vente, allègement de position...';
+  return 'Ordre de vente, allègement de support...';
 }

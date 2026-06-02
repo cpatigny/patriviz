@@ -152,7 +152,7 @@ export const PORTFOLIO_IMPORT_KINDS = {
 } as const;
 
 export const PORTFOLIO_IMPORT_KIND_LABELS = {
-  [PORTFOLIO_IMPORT_KINDS.positionsCsv]: 'Import CSV positions',
+  [PORTFOLIO_IMPORT_KINDS.positionsCsv]: 'Import CSV supports',
   [PORTFOLIO_IMPORT_KINDS.transactionsCsv]: 'Import CSV opérations',
   [PORTFOLIO_IMPORT_KINDS.valuationsCsv]: 'Import CSV valorisations',
 } as const;

@@ -35,7 +35,7 @@ describe('AccountValuationChart', () => {
     );
 
     expect(screen.getByText('Valorisations partielles')).toBeInTheDocument();
-    expect(screen.getByText('1/2 positions valorisées')).toBeInTheDocument();
+    expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
   });
 
   it('applies the selected date range to valuation coverage warnings', () => {
@@ -71,7 +71,7 @@ describe('AccountValuationChart', () => {
 
     expect(screen.getByText('Évolution du solde')).toBeInTheDocument();
     expect(screen.getByText('Solde')).toBeInTheDocument();
-    expect(screen.queryByText('Positions')).not.toBeInTheDocument();
+    expect(screen.queryByText('Supports')).not.toBeInTheDocument();
     expect(screen.queryByText('Liquidités')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Valorisations partielles'),
@@ -92,7 +92,6 @@ describe('AccountValuationChart', () => {
     expect(screen.getByText('Évolution du plan')).toBeInTheDocument();
     expect(screen.getByText('1/2 supports valorisés')).toBeInTheDocument();
     expect(screen.getAllByText('Supports').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Positions')).not.toBeInTheDocument();
   });
 });
 

@@ -128,10 +128,10 @@ test('free users see an upgrade dialog when their support limit is reached', asy
     name: 'Assurance-vie supports gratuits',
     kind: PORTFOLIO_ACCOUNT_KINDS.lifeInsurance,
   });
-  await seedPositionsAtLimit(account.id, 10);
+  await seedSupportsAtLimit(account.id, 10);
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
   await page
     .getByRole('button', { name: 'Ajouter un support' })
     .first()
@@ -261,7 +261,7 @@ test('essential users can exceed free-only limits and use fiscal CSV imports', a
     name: 'Crypto essentiel quotas',
     kind: PORTFOLIO_ACCOUNT_KINDS.crypto,
   });
-  await seedPositionsAtLimit(account.id, 10);
+  await seedSupportsAtLimit(account.id, 10);
   await seedTransactionsAtLimit(account.id, 50);
   await seedTaxLotsAtLimit(account.id, 100);
 
@@ -295,7 +295,7 @@ async function seedPortfolioAccountsAtLimit(profileId: string, count: number) {
   }
 }
 
-async function seedPositionsAtLimit(accountId: string, count: number) {
+async function seedSupportsAtLimit(accountId: string, count: number) {
   for (let index = 1; index <= count; index += 1) {
     await seedPortfolioPosition({
       accountId,

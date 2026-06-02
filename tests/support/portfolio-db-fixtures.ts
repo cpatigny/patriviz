@@ -1496,7 +1496,7 @@ async function getTaxImportFixtureErrorMessage(input: {
   });
 
   if (portfolioPositionId === 'UNMATCHED') {
-    return 'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.';
+    return 'Support introuvable : corrigez le libellé de support dans le CSV ou laissez la colonne vide.';
   }
 
   const duplicateExists = await findDuplicateFixtureTaxLot({

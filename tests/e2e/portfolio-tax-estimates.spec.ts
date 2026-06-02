@@ -1067,7 +1067,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
       .first(),
   ).toBeVisible();
   await expect(
-    partialAccountsDrawer.getByText(/Valeur des positions retenue/i),
+    partialAccountsDrawer.getByText(/Valeur des supports retenue/i),
   ).toBeVisible();
   await expect(
     partialAccountsDrawer.getByText('Prix de revient', { exact: true }),
@@ -1149,7 +1149,7 @@ test('dashboard and account details expose partial tax scenarios for mixed PER, 
   ).toBeVisible();
   await expect(
     partialGainsDrawer
-      .getByText(/Valeur retenue des positions et supports|Valeur retenue/i)
+      .getByText(/Valeur retenue des supports|Valeur retenue/i)
       .first(),
   ).toBeVisible();
   await expect(

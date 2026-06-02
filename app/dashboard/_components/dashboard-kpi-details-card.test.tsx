@@ -50,7 +50,7 @@ describe('DashboardKpiDetailsCard', () => {
               calculationInputs: [
                 {
                   amountCents: 160000,
-                  label: 'Valeur retenue des positions et supports',
+                  label: 'Valeur retenue des supports',
                 },
               ],
               confidence: 'high',

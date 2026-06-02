@@ -66,7 +66,7 @@ describe('CurrentWealthCard', () => {
       screen.getByLabelText('Aide : Placements valorisés'),
     ).toBeInTheDocument();
     expect(screen.getAllByText('120 000,00 €').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Titres et positions')).not.toBeInTheDocument();
+    expect(screen.queryByText('Titres et supports')).not.toBeInTheDocument();
     expect(screen.queryByText('Supports valorisés')).not.toBeInTheDocument();
     expect(screen.getByText('Soldes bancaires')).toBeInTheDocument();
     expect(

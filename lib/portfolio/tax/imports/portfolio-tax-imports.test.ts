@@ -360,7 +360,7 @@ describe('portfolio tax import services', () => {
         rows: [
           expect.objectContaining({
             errorMessage:
-              'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+              'Support introuvable : corrigez le libellé de support dans le CSV ou laissez la colonne vide.',
             status: 'ERROR',
           }),
         ],
@@ -1083,7 +1083,7 @@ describe('portfolio tax import services', () => {
     expect(updatePrismaPortfolioTaxImportRowsStatusMock).toHaveBeenCalledWith(
       expect.objectContaining({
         errorMessage:
-          'Position introuvable : corrigez le libellé de position dans le CSV ou laissez la colonne vide.',
+          'Support introuvable : corrigez le libellé de support dans le CSV ou laissez la colonne vide.',
         rowIds: ['row-1'],
         status: 'ERROR',
       }),

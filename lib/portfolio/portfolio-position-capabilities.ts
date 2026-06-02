@@ -116,7 +116,7 @@ const CRYPTO_CAPABILITIES: PortfolioPositionCapabilities = {
   valuationBasisLabel: 'Contre-valeur totale en euros',
   valuationDescription:
     "Saisissez la contre-valeur totale en euros, pas le prix d'un token.",
-  valuationLabel: 'Valeur totale de la position',
+  valuationLabel: 'Valeur totale du support',
   valuationPlaceholder: '6400',
 };
 
@@ -124,7 +124,7 @@ const NON_INVESTABLE_CAPABILITIES: PortfolioPositionCapabilities = {
   ...AMOUNT_BASED_CAPABILITIES,
   costBasisMethod: 'NONE',
   valuationDescription:
-    'Le solde espèces du compte est déjà déduit des opérations. Valorisez seulement une poche de liquidités que vous suivez volontairement comme position.',
+    'Le solde espèces du compte est déjà déduit des opérations. Valorisez seulement une poche de liquidités que vous suivez volontairement comme support.',
   valuationLabel: 'Poche de liquidités manuelle',
   valuationPlaceholder: '800',
 };

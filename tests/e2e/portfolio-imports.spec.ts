@@ -48,19 +48,19 @@ test('authenticated users can import positions from a CSV preview', async ({
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
   await page
-    .getByRole('tabpanel', { name: 'Positions' })
-    .getByRole('button', { name: 'Importer des positions' })
+    .getByRole('tabpanel', { name: 'Supports' })
+    .getByRole('button', { name: 'Importer des supports' })
     .click();
 
   const dialog = page.getByRole('dialog', {
-    name: 'Importer des positions',
+    name: 'Importer des supports',
   });
   await expect(dialog).toBeVisible();
   const csvText = [
     'position_label;asset_type;symbol;isin;fund_provider;fund_share_class;notes;scpi_share_price;scpi_withdrawal_price;bond_issuer;bond_nominal_value;bond_coupon_rate;bond_maturity_date;crypto_network;crypto_custody',
-    'ETF Import Positions;ETF;EIP;FR001400EIP1;Amundi;C;Import E2E;;;;;;;;',
+    'ETF Import Supports;ETF;EIP;FR001400EIP1;Amundi;C;Import E2E;;;;;;;;',
   ].join('\n');
 
   await dialog.getByLabel('Fichier CSV').setInputFiles({
@@ -83,9 +83,9 @@ test('authenticated users can import positions from a CSV preview', async ({
   await page.goto(
     `${getAccountRoute(account.id)}?e2eRefresh=${Date.now()}&tab=positions`,
   );
-  await expectActiveAccountDetailTab(page, 'Positions');
+  await expectActiveAccountDetailTab(page, 'Supports');
   await expect(
-    page.getByRole('table').getByText('ETF Import Positions'),
+    page.getByRole('table').getByText('ETF Import Supports'),
   ).toBeVisible();
   await expect(page.getByRole('table').getByText('FR001400EIP1')).toBeVisible();
 });
@@ -114,14 +114,14 @@ test('position import preview rejects types incompatible with the account wrappe
   });
 
   await page.goto(getAccountRoute(account.id));
-  await openAccountDetailTab(page, 'Positions');
+  await openAccountDetailTab(page, 'Supports');
   await page
-    .getByRole('tabpanel', { name: 'Positions' })
-    .getByRole('button', { name: 'Importer des positions' })
+    .getByRole('tabpanel', { name: 'Supports' })
+    .getByRole('button', { name: 'Importer des supports' })
     .click();
 
   const dialog = page.getByRole('dialog', {
-    name: 'Importer des positions',
+    name: 'Importer des supports',
   });
   await expect(dialog).toBeVisible();
   const csvText = [
@@ -138,9 +138,7 @@ test('position import preview rejects types incompatible with the account wrappe
 
   await expect(dialog.getByLabel(/Erreurs 1/)).toBeVisible();
   await expect(
-    dialog.getByText(
-      'Ce type de position n’est pas disponible pour ce compte.',
-    ),
+    dialog.getByText('Ce type de support n’est pas disponible pour ce compte.'),
   ).toBeVisible();
 });
 

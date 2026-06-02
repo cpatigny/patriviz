@@ -11,7 +11,7 @@ jest.mock('./account-onboarding-card', () => ({
   AccountOnboardingCard: () => <section data-testid="account-onboarding" />,
 }));
 jest.mock('./positions-section', () => ({
-  PositionsSection: () => <section>Positions</section>,
+  PositionsSection: () => <section>Supports</section>,
 }));
 jest.mock('./transactions-section', () => ({
   TransactionsSection: () => <section>Opérations</section>,

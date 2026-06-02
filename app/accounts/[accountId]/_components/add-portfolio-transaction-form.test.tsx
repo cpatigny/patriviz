@@ -165,7 +165,7 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(screen.getByLabelText('Position concernée')).toBeVisible();
+    expect(screen.getByLabelText('Support concerné')).toBeVisible();
     expect(screen.getByRole('spinbutton', { name: /Montant/i })).toBeVisible();
     expect(screen.queryByLabelText('Prix unitaire')).toBeNull();
   });
@@ -183,10 +183,10 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(screen.getByText('Aucune position disponible')).toBeVisible();
+    expect(screen.getByText('Aucun support disponible')).toBeVisible();
     expect(
       screen.getByText(
-        'Créez d’abord une position dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.',
+        'Créez d’abord un support dans ce compte pour enregistrer un solde initial, un achat, une vente ou un revenu.',
       ),
     ).toBeVisible();
   });
@@ -206,7 +206,7 @@ describe('AddPortfolioTransactionForm', () => {
     );
 
     expect(screen.getByText('Compte')).toBeVisible();
-    expect(screen.getByText('Position')).toBeVisible();
+    expect(screen.getByText('Support')).toBeVisible();
   });
 
   it('uses support wording for employee savings operation choices and notices', () => {
@@ -482,11 +482,11 @@ describe('AddPortfolioTransactionForm', () => {
     });
 
     expect(
-      screen.getByText('Vente supérieure à la position détenue'),
+      screen.getByText('Vente supérieure au support détenu'),
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Vous essayez de vendre plus que la quantité actuellement détenue sur cette position : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
+        "Vous essayez de vendre plus que la quantité actuellement détenue sur ce support : 2. Diminuez la vente ou corrigez d'abord les opérations d'achat et de vente enregistrées.",
       ),
     ).toBeVisible();
   });
@@ -510,10 +510,10 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(screen.getByText('Position non détenue actuellement')).toBeVisible();
+    expect(screen.getByText('Support non détenu actuellement')).toBeVisible();
     expect(
       screen.getByText(
-        "Cette position n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
+        "Ce support n'a pas de détention actuelle. Vérifiez les opérations existantes avant d'enregistrer une vente.",
       ),
     ).toBeVisible();
   });
@@ -572,7 +572,7 @@ describe('AddPortfolioTransactionForm', () => {
     expect(screen.getByText('Libellé')).toBeVisible();
     expect(
       screen.getByPlaceholderText(
-        'Dividende Air Liquide, revenu de position...',
+        'Dividende Air Liquide, revenu de support...',
       ),
     ).toBeVisible();
   });
@@ -749,7 +749,7 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(screen.getByText('Position absente du suivi courant')).toBeVisible();
+    expect(screen.getByText('Support absent du suivi courant')).toBeVisible();
     expect(
       screen.getByText(
         "Cette opération reste liée à SCPI Corum Origin. Le formulaire conserve le type enregistré sur l'opération pour afficher les bons champs.",
@@ -784,7 +784,7 @@ describe('AddPortfolioTransactionForm', () => {
       />,
     );
 
-    expect(screen.getByText('Position absente du suivi courant')).toBeVisible();
+    expect(screen.getByText('Support absent du suivi courant')).toBeVisible();
     expect(screen.getByRole('spinbutton', { name: /Montant/i })).toHaveValue(
       250,
     );
