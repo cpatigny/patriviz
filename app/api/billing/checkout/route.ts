@@ -111,6 +111,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     });
 
     const session = await stripe.checkout.sessions.create({
+      allow_promotion_codes: true,
       billing_address_collection: 'required',
       cancel_url: new URL(
         `${APP_ROUTES.settingsBilling}?checkout=cancelled`,

@@ -117,6 +117,7 @@ describe('billing checkout route', () => {
     });
     expect(stripeMock.checkout.sessions.create).toHaveBeenCalledWith(
       expect.objectContaining({
+        allow_promotion_codes: true,
         billing_address_collection: 'required',
         cancel_url: 'https://patriviz.test/settings/billing?checkout=cancelled',
         client_reference_id: 'profile-1',
