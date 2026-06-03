@@ -109,6 +109,7 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
     notFound: 'NOT_FOUND',
     protectedUser: 'PROTECTED_USER',
     selfBan: 'SELF_BAN',
+    subscriptionCancelFailed: 'SUBSCRIPTION_CANCEL_FAILED',
   },
   deleteAdminAccount: deleteAdminAccountMock,
   forceSignOutAdminAccount: forceSignOutAdminAccountMock,
@@ -387,6 +388,34 @@ describe('updateAdminUserStatusAction', () => {
       status: 'error',
     });
     expect(updateAdminAccountStatusMock).not.toHaveBeenCalled();
+    expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the sensitive auth challenge available when the status update fails', async () => {
+    updateAdminAccountStatusMock.mockResolvedValue({
+      code: 'SUBSCRIPTION_CANCEL_FAILED',
+      ok: false,
+    });
+    const formData = new FormData();
+    formData.set('banReason', ADMIN_BILLING_OPERATION_REASONS.termsViolation);
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set(
+      'refundPolicy',
+      ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+    );
+    formData.set('userId', 'target-user');
+    formData.set('status', USER_STATUSES.banned);
+    const { updateAdminUserStatusAction } = await import('./actions');
+
+    await expect(
+      updateAdminUserStatusAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message:
+        'L’abonnement Stripe n’a pas pu être annulé. Réessayez avant de bannir ce compte.',
+      status: 'error',
+    });
+
+    expect(updateAdminAccountStatusMock).toHaveBeenCalled();
     expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
   });
 

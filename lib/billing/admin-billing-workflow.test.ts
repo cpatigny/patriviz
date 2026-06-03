@@ -41,6 +41,9 @@ jest.mock('./stripe', () => ({
 }));
 
 const stripeMock = {
+  invoicePayments: {
+    list: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
+  },
   refunds: {
     create: jest.fn<(...args: unknown[]) => Promise<unknown>>(),
   },
@@ -81,6 +84,9 @@ describe('admin billing workflow', () => {
     stripeMock.refunds.create.mockResolvedValue({
       currency: 'eur',
       id: 're_123',
+    });
+    stripeMock.invoicePayments.list.mockResolvedValue({
+      data: [],
     });
   });
 
@@ -177,6 +183,66 @@ describe('admin billing workflow', () => {
     expect(stripeMock.refunds.create).not.toHaveBeenCalled();
   });
 
+  it('uses invoice payments when the expanded invoice does not expose a payment intent', async () => {
+    stripeMock.subscriptions.retrieve.mockResolvedValue(
+      createStripeSubscription({
+        latest_invoice: {
+          amount_paid: 600,
+          currency: 'eur',
+          id: 'in_123',
+          payment_intent: null,
+        },
+      }),
+    );
+    stripeMock.subscriptions.cancel.mockResolvedValue(
+      createStripeSubscription(),
+    );
+    stripeMock.invoicePayments.list.mockResolvedValue({
+      data: [
+        {
+          amount_paid: 600,
+          currency: 'eur',
+          payment: {
+            payment_intent: 'pi_invoice_payment',
+            type: 'payment_intent',
+          },
+          status: 'paid',
+        },
+      ],
+    });
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-16T00:00:00.000Z'));
+    const { cancelAdminBillingSubscriptionForProfile } =
+      await import('./admin-billing-workflow');
+
+    await expect(
+      cancelAdminBillingSubscriptionForProfile({
+        action: 'BAN',
+        adminUserId: 'admin-1',
+        reason: 'TERMS_VIOLATION',
+        refundPolicy: 'PRORATED_REFUND',
+        targetProfileId: 'profile-1',
+        targetUserId: 'user-1',
+      }),
+    ).resolves.toMatchObject({
+      canceled: true,
+      ok: true,
+      refundAmountCents: 300,
+      refunded: true,
+    });
+    expect(stripeMock.invoicePayments.list).toHaveBeenCalledWith({
+      invoice: 'in_123',
+      limit: 10,
+      status: 'paid',
+    });
+    expect(stripeMock.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 300,
+        payment_intent: 'pi_invoice_payment',
+      }),
+      { idempotencyKey: 'admin-billing-operation:operation-1:refund' },
+    );
+  });
+
   it('keeps the operation failed when refund creation fails', async () => {
     stripeMock.refunds.create.mockRejectedValue(new Error('refund failed'));
     const { cancelAdminBillingSubscriptionForProfile } =
@@ -226,6 +292,36 @@ describe('admin billing workflow', () => {
     expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
     expect(stripeMock.subscriptions.cancel).not.toHaveBeenCalled();
   });
+
+  it('completes without Stripe calls when a stale canceled free subscription id remains locally', async () => {
+    findBillingSubscriptionByProfileIdMock.mockResolvedValue({
+      plan: BillingPlan.FREE,
+      priceId: 'price_pro',
+      profileId: 'profile-1',
+      stripeCustomerId: 'cus_123',
+      stripeSubscriptionId: 'sub_stale',
+      subscriptionStatus: BillingSubscriptionStatus.CANCELED,
+    });
+    const { cancelAdminBillingSubscriptionForProfile } =
+      await import('./admin-billing-workflow');
+
+    await expect(
+      cancelAdminBillingSubscriptionForProfile({
+        action: 'BAN',
+        adminUserId: 'admin-1',
+        reason: 'TERMS_VIOLATION',
+        refundPolicy: 'PRORATED_REFUND',
+        targetProfileId: 'profile-1',
+        targetUserId: 'user-1',
+      }),
+    ).resolves.toMatchObject({
+      canceled: false,
+      ok: true,
+      refunded: false,
+    });
+    expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(stripeMock.subscriptions.cancel).not.toHaveBeenCalled();
+  });
 });
 
 function createOperation() {
@@ -255,7 +351,7 @@ function createOperation() {
   };
 }
 
-function createStripeSubscription() {
+function createStripeSubscription(overrides: Record<string, unknown> = {}) {
   return {
     customer: 'cus_123',
     id: 'sub_123',
@@ -270,9 +366,11 @@ function createStripeSubscription() {
     latest_invoice: {
       amount_paid: 900,
       currency: 'eur',
+      id: 'in_legacy',
       payment_intent: {
         id: 'pi_123',
       },
     },
+    ...overrides,
   };
 }

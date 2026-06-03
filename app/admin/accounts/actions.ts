@@ -268,7 +268,7 @@ export async function updateAdminUserStatusAction(
     };
   }
 
-  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
+  const sensitiveAuthResult = await checkRecentAdminSensitiveAuth(
     currentProfile.userId,
   );
 
@@ -292,6 +292,11 @@ export async function updateAdminUserStatusAction(
       status: 'error',
     };
   }
+
+  await consumeSensitiveAuthByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId: currentProfile.userId,
+  });
 
   revalidatePath(APP_ROUTES.adminAccounts);
 
@@ -519,20 +524,10 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
       state: UpdateAdminUserRoleState;
     }
 > {
-  const readiness = await findSensitiveAuthReadinessByUserId({
-    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
-    userId,
-  });
+  const readiness = await checkRecentAdminSensitiveAuth(userId);
 
-  if (!readiness) {
-    return {
-      ok: false,
-      state: {
-        message:
-          'Confirmez d’abord votre identité avec Google avant cette action.',
-        status: 'error',
-      },
-    };
+  if (!readiness.ok) {
+    return readiness;
   }
 
   const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId({
@@ -546,6 +541,32 @@ async function consumeRecentAdminSensitiveAuth(userId: string): Promise<
       state: {
         message:
           'La vérification Google a expiré. Confirmez de nouveau votre identité.',
+        status: 'error',
+      },
+    };
+  }
+
+  return { ok: true };
+}
+
+async function checkRecentAdminSensitiveAuth(userId: string): Promise<
+  | { ok: true }
+  | {
+      ok: false;
+      state: UpdateAdminUserRoleState;
+    }
+> {
+  const readiness = await findSensitiveAuthReadinessByUserId({
+    purpose: SENSITIVE_AUTH_PURPOSES.adminUserManagement,
+    userId,
+  });
+
+  if (!readiness) {
+    return {
+      ok: false,
+      state: {
+        message:
+          'Confirmez d’abord votre identité avec Google avant cette action.',
         status: 'error',
       },
     };

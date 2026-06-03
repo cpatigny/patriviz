@@ -93,7 +93,7 @@ export async function cancelAdminBillingSubscriptionForProfile(
     input.targetProfileId,
   );
 
-  if (!subscription?.stripeSubscriptionId) {
+  if (!requiresStripeSubscriptionCancellation(subscription)) {
     operation = await updateAdminBillingOperation(operation.id, {
       status: 'COMPLETED',
     });
@@ -107,11 +107,12 @@ export async function cancelAdminBillingSubscriptionForProfile(
     };
   }
 
+  const stripeSubscriptionId = subscription.stripeSubscriptionId;
   const stripe = getStripeClient();
   const stripeSubscription = await retrieveStripeSubscription({
     operation,
     stripe,
-    stripeSubscriptionId: subscription.stripeSubscriptionId,
+    stripeSubscriptionId,
   });
 
   if (!stripeSubscription.ok) {
@@ -121,7 +122,7 @@ export async function cancelAdminBillingSubscriptionForProfile(
   const canceledSubscription = await cancelStripeSubscription({
     operation,
     stripe,
-    stripeSubscriptionId: subscription.stripeSubscriptionId,
+    stripeSubscriptionId,
   });
 
   if (!canceledSubscription.ok) {
@@ -151,7 +152,7 @@ export async function cancelAdminBillingSubscriptionForProfile(
       priceId: subscription.priceId,
       profileId: input.targetProfileId,
       stripeCustomerId: subscription.stripeCustomerId,
-      stripeSubscriptionId: subscription.stripeSubscriptionId,
+      stripeSubscriptionId,
       subscriptionStatus: BillingSubscriptionStatus.CANCELED,
     });
   } catch (error) {
@@ -178,6 +179,24 @@ export async function cancelAdminBillingSubscriptionForProfile(
     refundAmountCents: refundResult.refundAmountCents,
     refunded: refundResult.refunded,
   };
+}
+
+function requiresStripeSubscriptionCancellation(
+  subscription: Awaited<ReturnType<typeof findBillingSubscriptionByProfileId>>,
+): subscription is NonNullable<
+  Awaited<ReturnType<typeof findBillingSubscriptionByProfileId>>
+> & { stripeSubscriptionId: string } {
+  if (!subscription?.stripeSubscriptionId || subscription.plan === 'FREE') {
+    return false;
+  }
+
+  const completedStatuses: BillingSubscriptionStatus[] = [
+    BillingSubscriptionStatus.CANCELED,
+    BillingSubscriptionStatus.INCOMPLETE_EXPIRED,
+    BillingSubscriptionStatus.NONE,
+  ];
+
+  return !completedStatuses.includes(subscription.subscriptionStatus);
 }
 
 /**
@@ -318,20 +337,35 @@ async function refundStripeSubscriptionProrata({
   }
 
   const invoice = getExpandedLatestInvoice(stripeSubscription);
-  const paymentIntentId = getInvoicePaymentIntentId(invoice);
+  const paymentTarget = await findInvoiceRefundPaymentTarget({
+    invoice,
+    stripe,
+  });
   const refundAmountCents = computeProratedRefundAmountCents({
-    amountPaidCents: invoice?.amount_paid ?? 0,
+    amountPaidCents:
+      paymentTarget?.amountPaidCents ?? invoice?.amount_paid ?? 0,
     currentPeriodEnd: getSubscriptionCurrentPeriodEnd(stripeSubscription),
     currentPeriodStart: getSubscriptionCurrentPeriodStart(stripeSubscription),
     now: new Date(),
   });
 
-  if (!paymentIntentId || refundAmountCents <= 0) {
+  if (refundAmountCents <= 0) {
     return {
       ok: true,
       operation,
       refundAmountCents: 0,
       refunded: false,
+    };
+  }
+
+  if (!paymentTarget) {
+    return {
+      code: ADMIN_BILLING_WORKFLOW_ERRORS.refundFailed,
+      ok: false,
+      operation: await markAdminBillingOperationFailed(operation, {
+        code: ADMIN_BILLING_WORKFLOW_ERRORS.refundFailed,
+        error: new Error('No refundable Stripe payment found for invoice.'),
+      }),
     };
   }
 
@@ -342,16 +376,16 @@ async function refundStripeSubscriptionProrata({
         metadata: {
           adminBillingOperationId: operation.id,
         },
-        payment_intent: paymentIntentId,
+        ...getStripeRefundPaymentTargetParams(paymentTarget),
         reason: 'requested_by_customer',
       },
       { idempotencyKey: `${operation.idempotencyKey}:refund` },
     );
     const updatedOperation = await updateAdminBillingOperation(operation.id, {
       refundAmountCents,
-      refundCurrency: refund.currency ?? invoice?.currency ?? null,
+      refundCurrency: refund.currency ?? paymentTarget.currency,
       status: 'REFUNDED',
-      stripePaymentIntentId: paymentIntentId,
+      stripePaymentIntentId: paymentTarget.paymentIntentId,
       stripeRefundId: refund.id,
     });
 
@@ -371,6 +405,65 @@ async function refundStripeSubscriptionProrata({
       }),
     };
   }
+}
+
+async function findInvoiceRefundPaymentTarget({
+  invoice,
+  stripe,
+}: {
+  invoice: Stripe.Invoice | null;
+  stripe: ReturnType<typeof getStripeClient>;
+}) {
+  if (!invoice?.id) {
+    return null;
+  }
+
+  const legacyPaymentIntentId = getInvoicePaymentIntentId(invoice);
+
+  if (legacyPaymentIntentId) {
+    return {
+      amountPaidCents: invoice.amount_paid,
+      chargeId: null,
+      currency: invoice.currency,
+      paymentIntentId: legacyPaymentIntentId,
+    };
+  }
+
+  const invoicePayments = await stripe.invoicePayments.list({
+    invoice: invoice.id,
+    limit: 10,
+    status: 'paid',
+  });
+  const payment = invoicePayments.data.find((invoicePayment) => {
+    const paymentIntentId = getStripeId(
+      invoicePayment.payment.payment_intent ?? null,
+    );
+    const chargeId = getStripeId(invoicePayment.payment.charge ?? null);
+
+    return (
+      (paymentIntentId || chargeId) && (invoicePayment.amount_paid ?? 0) > 0
+    );
+  });
+
+  if (!payment) {
+    return null;
+  }
+
+  return {
+    amountPaidCents: payment.amount_paid ?? 0,
+    chargeId: getStripeId(payment.payment.charge ?? null),
+    currency: payment.currency,
+    paymentIntentId: getStripeId(payment.payment.payment_intent ?? null),
+  };
+}
+
+function getStripeRefundPaymentTargetParams(input: {
+  chargeId: string | null;
+  paymentIntentId: string | null;
+}) {
+  return input.paymentIntentId
+    ? { payment_intent: input.paymentIntentId }
+    : { charge: input.chargeId ?? '' };
 }
 
 async function markAdminBillingOperationFailed(
