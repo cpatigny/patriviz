@@ -4,6 +4,10 @@ const findBillingSubscriptionByProfileIdMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const getServerEnvMock = jest.fn<(...args: unknown[]) => unknown>();
 const getStripeClientMock = jest.fn<(...args: unknown[]) => unknown>();
+const createAdminBillingOperationMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const updateAdminBillingOperationMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const syncBillingSubscriptionFromStripeSubscriptionMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const upsertBillingSubscriptionMock =
@@ -12,6 +16,11 @@ const prismaUserFindFirstMock =
   jest.fn<(...args: unknown[]) => Promise<unknown>>();
 
 jest.mock('server-only', () => ({}));
+
+jest.mock('./admin-billing-operation-repository', () => ({
+  createAdminBillingOperation: createAdminBillingOperationMock,
+  updateAdminBillingOperation: updateAdminBillingOperationMock,
+}));
 
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: getServerEnvMock,
@@ -57,6 +66,11 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
       STRIPE_PRO_PRICE_ID: 'price_pro',
     });
     getStripeClientMock.mockReturnValue(stripeMock);
+    createAdminBillingOperationMock.mockResolvedValue({
+      id: 'operation-1',
+      idempotencyKey: 'admin-billing-operation:operation-1',
+    });
+    updateAdminBillingOperationMock.mockResolvedValue({});
     prismaUserFindFirstMock.mockResolvedValue({
       email: 'target@example.com',
       id: 'user-1',
@@ -78,36 +92,52 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
 
     await expect(
       grantPermanentFreeSubscriptionToUser({
+        adminUserId: 'admin-1',
         plan: 'PRO',
         userId: 'user-1',
       }),
     ).resolves.toEqual({ ok: true });
 
-    expect(stripeMock.customers.create).toHaveBeenCalledWith({
-      email: 'target@example.com',
-      metadata: {
-        profileId: 'profile-1',
-        userId: 'user-1',
-      },
-      name: 'Target User',
+    expect(createAdminBillingOperationMock).toHaveBeenCalledWith({
+      action: 'GRANT_FREE_FOREVER',
+      adminUserId: 'admin-1',
+      refundPolicy: 'NOT_APPLICABLE',
+      targetProfileId: 'profile-1',
+      targetUserId: 'user-1',
     });
+    expect(stripeMock.customers.create).toHaveBeenCalledWith(
+      {
+        email: 'target@example.com',
+        metadata: {
+          adminBillingOperationId: 'operation-1',
+          profileId: 'profile-1',
+          userId: 'user-1',
+        },
+        name: 'Target User',
+      },
+      { idempotencyKey: 'admin-billing-operation:operation-1:customer' },
+    );
     expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith({
       plan: 'FREE',
       profileId: 'profile-1',
       stripeCustomerId: 'cus_123',
       subscriptionStatus: 'NONE',
     });
-    expect(stripeMock.subscriptions.create).toHaveBeenCalledWith({
-      customer: 'cus_123',
-      discounts: [{ coupon: 'coupon_forever' }],
-      items: [{ price: 'price_pro' }],
-      metadata: {
-        grantedBy: 'ADMIN_FREE_FOREVER',
-        profileId: 'profile-1',
-        selectedPlan: 'PRO',
-        userId: 'user-1',
+    expect(stripeMock.subscriptions.create).toHaveBeenCalledWith(
+      {
+        customer: 'cus_123',
+        discounts: [{ coupon: 'coupon_forever' }],
+        items: [{ price: 'price_pro' }],
+        metadata: {
+          adminBillingOperationId: 'operation-1',
+          grantedBy: 'ADMIN_FREE_FOREVER',
+          profileId: 'profile-1',
+          selectedPlan: 'PRO',
+          userId: 'user-1',
+        },
       },
-    });
+      { idempotencyKey: 'admin-billing-operation:operation-1:subscription' },
+    );
     expect(
       syncBillingSubscriptionFromStripeSubscriptionMock,
     ).toHaveBeenCalledWith({ id: 'sub_123' }, 'profile-1');
@@ -128,6 +158,7 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
 
     await expect(
       grantPermanentFreeSubscriptionToUser({
+        adminUserId: 'admin-1',
         plan: 'ESSENTIAL',
         userId: 'user-1',
       }),
@@ -139,6 +170,7 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
         customer: 'cus_existing',
         items: [{ price: 'price_essential' }],
       }),
+      { idempotencyKey: 'admin-billing-operation:operation-1:subscription' },
     );
   });
 
@@ -153,6 +185,7 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
 
     await expect(
       grantPermanentFreeSubscriptionToUser({
+        adminUserId: 'admin-1',
         plan: 'PRO',
         userId: 'user-1',
       }),
@@ -171,6 +204,7 @@ describe('grantPermanentFreeSubscriptionToUser', () => {
 
     await expect(
       grantPermanentFreeSubscriptionToUser({
+        adminUserId: 'admin-1',
         plan: 'PRO',
         userId: 'user-1',
       }),

@@ -12,6 +12,11 @@ import { getServerEnv, type ServerEnv } from '@/lib/config/server-env';
 import { prisma } from '@/lib/prisma';
 
 import {
+  createAdminBillingOperation,
+  updateAdminBillingOperation,
+  type AdminBillingOperationSummary,
+} from './admin-billing-operation-repository';
+import {
   BILLING_PLANS,
   getStripePriceIdForPlan,
   type PaidBillingPlan,
@@ -32,6 +37,7 @@ export const GRANT_FREE_SUBSCRIPTION_ERRORS = {
 } as const;
 
 type GrantFreeSubscriptionInput = {
+  adminUserId: string;
   plan: PaidBillingPlan;
   userId: string;
 };
@@ -91,11 +97,20 @@ export async function grantPermanentFreeSubscriptionToUser(
     return { code: GRANT_FREE_SUBSCRIPTION_ERRORS.alreadyPaid, ok: false };
   }
 
+  let operation: AdminBillingOperationSummary | null = null;
+
   try {
+    operation = await createAdminBillingOperation({
+      action: 'GRANT_FREE_FOREVER',
+      adminUserId: input.adminUserId,
+      refundPolicy: 'NOT_APPLICABLE',
+      targetProfileId: target.profile.id,
+      targetUserId: target.id,
+    });
     const stripe = getStripeClient();
     const stripeCustomerId =
       existingSubscription?.stripeCustomerId ??
-      (await createStripeCustomerForTarget({ stripe, target }));
+      (await createStripeCustomerForTarget({ operation, stripe, target }));
 
     await persistStripeCustomerIdIfNeeded({
       existingSubscription,
@@ -103,8 +118,9 @@ export async function grantPermanentFreeSubscriptionToUser(
       stripeCustomerId,
     });
 
-    const syncedPlan = await createAndSyncFreeStripeSubscription({
+    const grantResult = await createAndSyncFreeStripeSubscription({
       couponId: env.STRIPE_FREE_FOREVER_COUPON_ID,
+      operation,
       plan: input.plan,
       priceId,
       stripe,
@@ -112,11 +128,34 @@ export async function grantPermanentFreeSubscriptionToUser(
       target,
     });
 
-    return syncedPlan === input.plan
-      ? { ok: true }
-      : { code: GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure, ok: false };
+    if (grantResult.syncedPlan !== input.plan) {
+      await updateAdminBillingOperation(operation.id, {
+        errorCode: GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure,
+        errorMessage:
+          'Stripe subscription sync did not grant the requested plan.',
+        status: 'FAILED',
+      });
+
+      return { code: GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure, ok: false };
+    }
+
+    await updateAdminBillingOperation(operation.id, {
+      status: 'COMPLETED',
+      stripeCustomerId,
+      stripeSubscriptionId: grantResult.stripeSubscriptionId,
+    });
+
+    return { ok: true };
   } catch (error) {
     console.error('Unable to grant permanent free Stripe subscription.', error);
+    if (operation) {
+      await updateAdminBillingOperation(operation.id, {
+        errorCode: GRANT_FREE_SUBSCRIPTION_ERRORS.stripeFailure,
+        errorMessage:
+          error instanceof Error ? error.message : 'Unknown Stripe failure.',
+        status: 'FAILED',
+      });
+    }
 
     return { code: GRANT_FREE_SUBSCRIPTION_ERRORS.stripeFailure, ok: false };
   }
@@ -188,27 +227,33 @@ async function persistStripeCustomerIdIfNeeded({
 }
 
 async function createStripeCustomerForTarget({
+  operation,
   stripe,
   target,
 }: {
+  operation: AdminBillingOperationSummary;
   stripe: ReturnType<typeof getStripeClient>;
   target: GrantableBillingTarget;
 }) {
   const customerPayload = {
     metadata: {
+      adminBillingOperationId: operation.id,
       profileId: target.profile.id,
       userId: target.id,
     },
     ...(target.email ? { email: target.email } : {}),
     ...(target.name ? { name: target.name } : {}),
   };
-  const customer = await stripe.customers.create(customerPayload);
+  const customer = await stripe.customers.create(customerPayload, {
+    idempotencyKey: `${operation.idempotencyKey}:customer`,
+  });
 
   return customer.id;
 }
 
 async function createAndSyncFreeStripeSubscription({
   couponId,
+  operation,
   plan,
   priceId,
   stripe,
@@ -216,27 +261,42 @@ async function createAndSyncFreeStripeSubscription({
   target,
 }: {
   couponId: string;
+  operation: AdminBillingOperationSummary;
   plan: PaidBillingPlan;
   priceId: string;
   stripe: ReturnType<typeof getStripeClient>;
   stripeCustomerId: string;
   target: GrantableBillingTarget;
 }) {
-  const subscription = await stripe.subscriptions.create({
-    customer: stripeCustomerId,
-    discounts: [{ coupon: couponId }],
-    items: [{ price: priceId }],
-    metadata: {
-      grantedBy: 'ADMIN_FREE_FOREVER',
-      profileId: target.profile.id,
-      selectedPlan: plan,
-      userId: target.id,
+  const subscription = await stripe.subscriptions.create(
+    {
+      customer: stripeCustomerId,
+      discounts: [{ coupon: couponId }],
+      items: [{ price: priceId }],
+      metadata: {
+        adminBillingOperationId: operation.id,
+        grantedBy: 'ADMIN_FREE_FOREVER',
+        profileId: target.profile.id,
+        selectedPlan: plan,
+        userId: target.id,
+      },
     },
+    {
+      idempotencyKey: `${operation.idempotencyKey}:subscription`,
+    },
+  );
+  await updateAdminBillingOperation(operation.id, {
+    status: 'PENDING',
+    stripeCustomerId,
+    stripeSubscriptionId: subscription.id,
   });
   const synced = await syncBillingSubscriptionFromStripeSubscription(
     subscription,
     target.profile.id,
   );
 
-  return synced?.plan ?? null;
+  return {
+    stripeSubscriptionId: subscription.id,
+    syncedPlan: synced?.plan ?? null,
+  };
 }

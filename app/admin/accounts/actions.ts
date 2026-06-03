@@ -426,6 +426,7 @@ export async function grantFreeSubscriptionAction(
   }
 
   const result = await grantPermanentFreeSubscriptionToUser({
+    adminUserId: currentProfile.userId,
     plan: parsedFormData.data.plan,
     userId: parsedFormData.data.userId,
   });

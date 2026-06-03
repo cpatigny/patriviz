@@ -498,6 +498,7 @@ describe('grantFreeSubscriptionAction', () => {
     });
 
     expect(grantPermanentFreeSubscriptionToUserMock).toHaveBeenCalledWith({
+      adminUserId: 'current-user',
       plan: 'PRO',
       userId: 'target-user',
     });
