@@ -8,6 +8,10 @@ import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
 import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
 import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
+import type {
+  AdminBillingOperationReason,
+  AdminBillingOperationRefundPolicy,
+} from '@/lib/constants/admin-billing';
 import {
   ACCOUNT_DELETION_CONFIRMATION_TEXT,
   isAccountDeletionConfirmationValid,
@@ -139,8 +143,11 @@ export type UpdateAdminAccountRoleInput = {
 };
 
 export type UpdateAdminAccountStatusInput = {
+  banReason?: AdminBillingOperationReason | null;
   confirmation: string;
   currentUserId: string;
+  internalNote?: string | null;
+  refundPolicy?: AdminBillingOperationRefundPolicy;
   status: UserStatus;
   userId: string;
 };

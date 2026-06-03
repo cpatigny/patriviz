@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import {
+  ADMIN_BILLING_OPERATION_REASONS,
+  ADMIN_BILLING_OPERATION_REFUND_POLICIES,
+} from '@/lib/constants/admin-billing';
 import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
 const requireAuthenticatedAdminAppUserMock = jest.fn<() => Promise<unknown>>();
@@ -331,7 +335,12 @@ describe('updateAdminUserStatusAction', () => {
 
   it('bans a target user after checking admin access and sensitive auth', async () => {
     const formData = new FormData();
+    formData.set('banReason', ADMIN_BILLING_OPERATION_REASONS.termsViolation);
     formData.set('confirmation', 'CONFIRMER');
+    formData.set(
+      'refundPolicy',
+      ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+    );
     formData.set('userId', 'target-user');
     formData.set('status', USER_STATUSES.banned);
     const { updateAdminUserStatusAction } = await import('./actions');
@@ -344,8 +353,11 @@ describe('updateAdminUserStatusAction', () => {
     });
 
     expect(updateAdminAccountStatusMock).toHaveBeenCalledWith({
+      banReason: ADMIN_BILLING_OPERATION_REASONS.termsViolation,
       confirmation: 'CONFIRMER',
       currentUserId: 'current-user',
+      internalNote: null,
+      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
       status: USER_STATUSES.banned,
       userId: 'target-user',
     });
@@ -359,7 +371,12 @@ describe('updateAdminUserStatusAction', () => {
   it('rejects status changes when the sensitive auth window is older than five minutes', async () => {
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue(null);
     const formData = new FormData();
+    formData.set('banReason', ADMIN_BILLING_OPERATION_REASONS.termsViolation);
     formData.set('confirmation', 'CONFIRMER');
+    formData.set(
+      'refundPolicy',
+      ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+    );
     formData.set('userId', 'target-user');
     formData.set('status', USER_STATUSES.banned);
     const { updateAdminUserStatusAction } = await import('./actions');

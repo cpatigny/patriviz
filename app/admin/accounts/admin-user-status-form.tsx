@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Ban, RotateCcw } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
@@ -17,12 +17,29 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { RowActionsMenuItem } from '@/components/ui/row-actions';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  ADMIN_BILLING_NO_REFUND_REASONS,
+  ADMIN_BILLING_OPERATION_REASON_LABELS,
+  ADMIN_BILLING_OPERATION_REASONS,
+  ADMIN_BILLING_OPERATION_REFUND_POLICIES,
+  ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS,
+  type AdminBillingOperationReason,
+  type AdminBillingOperationRefundPolicy,
+} from '@/lib/constants/admin-billing';
 import {
   ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT,
   USER_ROLES,
@@ -221,10 +238,32 @@ function AdminUserStatusConfirmationForm({
   statusAction: StatusAction;
   userId: string;
 }) {
+  const isBan = statusAction.targetStatus === USER_STATUSES.banned;
+  const [banReason, setBanReason] = useState<AdminBillingOperationReason>(
+    ADMIN_BILLING_OPERATION_REASONS.termsViolation,
+  );
+  const [refundPolicy, setRefundPolicy] =
+    useState<AdminBillingOperationRefundPolicy>(
+      ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+    );
+  const isNoRefundException =
+    refundPolicy === ADMIN_BILLING_OPERATION_REFUND_POLICIES.noRefund;
+
   return (
     <form action={formAction} className="mt-5 space-y-5">
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="status" value={statusAction.targetStatus} />
+
+      {isBan ? (
+        <AdminUserBanReasonFields
+          banReason={banReason}
+          isNoRefundException={isNoRefundException}
+          refundPolicy={refundPolicy}
+          setBanReason={setBanReason}
+          setRefundPolicy={setRefundPolicy}
+          userId={userId}
+        />
+      ) : null}
 
       <SensitiveConfirmationField
         confirmationState={confirmationState}
@@ -248,6 +287,135 @@ function AdminUserStatusConfirmationForm({
         </SensitiveConfirmationSubmitButton>
       </AlertDialogFooter>
     </form>
+  );
+}
+
+function AdminUserBanReasonFields({
+  banReason,
+  isNoRefundException,
+  refundPolicy,
+  setBanReason,
+  setRefundPolicy,
+  userId,
+}: {
+  banReason: AdminBillingOperationReason;
+  isNoRefundException: boolean;
+  refundPolicy: AdminBillingOperationRefundPolicy;
+  setBanReason: (reason: AdminBillingOperationReason) => void;
+  setRefundPolicy: (policy: AdminBillingOperationRefundPolicy) => void;
+  userId: string;
+}) {
+  return (
+    <div className="space-y-4 rounded-xl border border-border bg-muted/40 p-4">
+      <div className="space-y-2">
+        <input type="hidden" name="banReason" value={banReason} />
+        <label
+          className="text-sm font-medium text-zinc-200"
+          htmlFor={`ban-reason-${userId}`}
+        >
+          Motif de suspension
+        </label>
+        <Select
+          value={banReason}
+          onValueChange={(value) =>
+            setBanReason(normalizeBanReasonValue(value))
+          }
+        >
+          <SelectTrigger
+            aria-label="Motif de suspension"
+            className="w-full border-border bg-card px-3.5 text-white hover:bg-app-fill-hover"
+            id={`ban-reason-${userId}`}
+            size="lg"
+          >
+            <SelectValue>
+              {ADMIN_BILLING_OPERATION_REASON_LABELS[banReason]}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl border-border bg-card text-white">
+            {Object.values(ADMIN_BILLING_OPERATION_REASONS).map((reason) => (
+              <SelectItem key={reason} value={reason} size="lg">
+                {ADMIN_BILLING_OPERATION_REASON_LABELS[reason]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs leading-5 text-muted-foreground">
+          Cette catégorie pourra être affichée de manière générique à
+          l’utilisateur. La note interne ci-dessous reste privée.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <input type="hidden" name="refundPolicy" value={refundPolicy} />
+        <label
+          className="text-sm font-medium text-zinc-200"
+          htmlFor={`ban-refund-policy-${userId}`}
+        >
+          Traitement de l’abonnement
+        </label>
+        <Select
+          value={refundPolicy}
+          onValueChange={(value) =>
+            setRefundPolicy(normalizeRefundPolicyValue(value))
+          }
+        >
+          <SelectTrigger
+            aria-label="Traitement de l’abonnement"
+            className="w-full border-border bg-card px-3.5 text-white hover:bg-app-fill-hover"
+            id={`ban-refund-policy-${userId}`}
+            size="lg"
+          >
+            <SelectValue>
+              {ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS[refundPolicy]}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="rounded-xl border-border bg-card text-white">
+            <SelectItem
+              value={ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund}
+              size="lg"
+            >
+              {
+                ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS[
+                  ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund
+                ]
+              }
+            </SelectItem>
+            <SelectItem
+              value={ADMIN_BILLING_OPERATION_REFUND_POLICIES.noRefund}
+              size="lg"
+              disabled={!ADMIN_BILLING_NO_REFUND_REASONS.has(banReason)}
+            >
+              {
+                ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS[
+                  ADMIN_BILLING_OPERATION_REFUND_POLICIES.noRefund
+                ]
+              }
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs leading-5 text-muted-foreground">
+          Le prorata est la règle par défaut. L’exception sans remboursement est
+          réservée aux risques de sécurité ou abus de paiement.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <label
+          className="text-sm font-medium text-zinc-200"
+          htmlFor={`ban-internal-note-${userId}`}
+        >
+          Note interne{isNoRefundException ? ' obligatoire' : ' optionnelle'}
+        </label>
+        <Textarea
+          id={`ban-internal-note-${userId}`}
+          name="internalNote"
+          required={isNoRefundException}
+          maxLength={1000}
+          placeholder="Contexte support, éléments vérifiés, référence Stripe ou incident..."
+          className="min-h-24 bg-card text-white"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -448,4 +616,18 @@ function getDisabledStatusActionMessage({
   }
 
   return null;
+}
+
+function normalizeBanReasonValue(value: string | null) {
+  return Object.values(ADMIN_BILLING_OPERATION_REASONS).includes(
+    value as AdminBillingOperationReason,
+  )
+    ? (value as AdminBillingOperationReason)
+    : ADMIN_BILLING_OPERATION_REASONS.termsViolation;
+}
+
+function normalizeRefundPolicyValue(value: string | null) {
+  return value === ADMIN_BILLING_OPERATION_REFUND_POLICIES.noRefund
+    ? ADMIN_BILLING_OPERATION_REFUND_POLICIES.noRefund
+    : ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund;
 }

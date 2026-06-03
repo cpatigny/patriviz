@@ -277,8 +277,11 @@ export async function updateAdminUserStatusAction(
   }
 
   const result = await updateAdminAccountStatus({
+    banReason: parsedFormData.data.banReason,
     confirmation: parsedFormData.data.confirmation,
     currentUserId: currentProfile.userId,
+    internalNote: parsedFormData.data.internalNote,
+    refundPolicy: parsedFormData.data.refundPolicy,
     status: parsedFormData.data.status,
     userId: parsedFormData.data.userId,
   });

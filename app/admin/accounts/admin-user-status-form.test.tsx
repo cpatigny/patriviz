@@ -64,6 +64,28 @@ describe('AdminUserStatusForm', () => {
     ).toBeEnabled();
   });
 
+  it('requires ban reason and subscription handling context in the confirmation dialog', async () => {
+    const { AdminUserStatusForm } = await import('./admin-user-status-form');
+
+    render(
+      <AdminUserStatusForm
+        currentRole={USER_ROLES.user}
+        currentStatus={USER_STATUSES.active}
+        currentUserId="admin-user"
+        sensitiveAuthReady
+        userEmail="viewer@example.com"
+        userId="viewer-user"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bannir' }));
+
+    expect(screen.getByText('Motif de suspension')).toBeVisible();
+    expect(screen.getByText('Traitement de l’abonnement')).toBeVisible();
+    expect(screen.getByText('Remboursement prorata')).toBeVisible();
+    expect(screen.getByText(/Note interne optionnelle/)).toBeVisible();
+  });
+
   it('renders a reactivate action for banned users', async () => {
     const { AdminUserStatusForm } = await import('./admin-user-status-form');
 
