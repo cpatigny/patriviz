@@ -105,12 +105,17 @@ STRIPE_SECRET_KEY=...
 STRIPE_WEBHOOK_SECRET=...
 STRIPE_ESSENTIAL_PRICE_ID=...
 STRIPE_PRO_PRICE_ID=...
+STRIPE_FREE_FOREVER_COUPON_ID=...
 ```
 
 The local plan model is `FREE`, `ESSENTIAL`, and `PRO`. Checkout only accepts a
 plan enum from the browser; Stripe Price IDs are mapped on the server from the
 allowlist above. The Checkout `success_url` is feedback only and never grants
 paid access. Local rights are synchronized only from Stripe webhooks.
+
+`STRIPE_FREE_FOREVER_COUPON_ID` is optional and used only by owner-only admin
+tools to grant a permanent 100% discounted subscription to a known Patriviz
+user. It must be a Stripe Coupon ID, not a public promotion code.
 
 Checkout records legal acceptance evidence before opening Stripe when the
 current Conditions d'utilisation or Politique de confidentialite versions have

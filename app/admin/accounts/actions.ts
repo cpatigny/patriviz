@@ -25,13 +25,21 @@ import {
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
+  GRANT_FREE_SUBSCRIPTION_ERRORS,
+  grantPermanentFreeSubscriptionToUser,
+} from '@/lib/billing/admin-free-subscription';
+import {
   consumeSensitiveAuthByUserId,
   findSensitiveAuthReadinessByUserId,
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { getServerEnv } from '@/lib/config/server-env';
-import { AUTH_PROVIDER_IDS, USER_STATUSES } from '@/lib/constants/auth';
-import { APP_ROUTES } from '@/lib/constants/routes';
+import {
+  AUTH_PROVIDER_IDS,
+  USER_ROLES,
+  USER_STATUSES,
+} from '@/lib/constants/auth';
+import { APP_ROUTES, getAdminAccountRoute } from '@/lib/constants/routes';
 import {
   normalizeSensitiveActionReturnValue,
   SENSITIVE_ACTION_QUERY_PARAM,
@@ -45,6 +53,7 @@ import {
   parseUpdateAdminUserRoleFormData,
   parseUpdateAdminUserStatusFormData,
 } from '@/lib/validation/admin-user-role';
+import { parseGrantFreeSubscriptionFormData } from '@/lib/validation/admin-billing';
 
 export type UpdateAdminUserRoleState = {
   message: string | null;
@@ -54,6 +63,7 @@ export type UpdateAdminUserRoleState = {
 export type UpdateAdminUserStatusState = UpdateAdminUserRoleState;
 export type ForceSignOutAdminUserState = UpdateAdminUserRoleState;
 export type DeleteAdminUserState = UpdateAdminUserRoleState;
+export type GrantFreeSubscriptionState = UpdateAdminUserRoleState;
 
 /**
  * Starts a fresh Google authentication flow before sensitive admin actions.
@@ -360,6 +370,80 @@ export async function forceSignOutAdminUserAction(
 }
 
 /**
+ * Grants a permanent free paid subscription to one user from the admin detail page.
+ *
+ * @param _previousState Previous form state returned by the server action.
+ * @param formData Raw browser form payload.
+ * @returns User-facing outcome for the billing grant action.
+ */
+export async function grantFreeSubscriptionAction(
+  _previousState: GrantFreeSubscriptionState,
+  formData: FormData,
+): Promise<GrantFreeSubscriptionState> {
+  const user = await requireAuthenticatedAdminAppUser();
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'grantFreeSubscriptionAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+    scope: formData.get('userId')?.toString().trim() || undefined,
+  });
+
+  if (!rateLimit.ok) {
+    return {
+      message: rateLimit.message,
+      status: 'error',
+    };
+  }
+
+  if (user.role !== USER_ROLES.owner) {
+    return {
+      message: 'Seul le propriétaire peut offrir un abonnement.',
+      status: 'error',
+    };
+  }
+
+  const parsedFormData = parseGrantFreeSubscriptionFormData(formData);
+
+  if (!parsedFormData.success) {
+    return {
+      message: 'La demande d’abonnement offert est invalide.',
+      status: 'error',
+    };
+  }
+
+  const sensitiveAuthResult = await consumeRecentAdminSensitiveAuth(
+    currentProfile.userId,
+  );
+
+  if (!sensitiveAuthResult.ok) {
+    return sensitiveAuthResult.state;
+  }
+
+  const result = await grantPermanentFreeSubscriptionToUser({
+    plan: parsedFormData.data.plan,
+    userId: parsedFormData.data.userId,
+  });
+
+  if (!result.ok) {
+    return {
+      message: getGrantFreeSubscriptionErrorMessage(result.code),
+      status: 'error',
+    };
+  }
+
+  revalidatePath(APP_ROUTES.adminAccounts);
+  revalidatePath(getAdminAccountRoute(parsedFormData.data.userId));
+
+  return {
+    message: 'Abonnement offert activé.',
+    status: 'success',
+  };
+}
+
+/**
  * Permanently deletes a regular user account from the admin user-detail page.
  *
  * @param _previousState Previous form state returned by the server action.
@@ -552,6 +636,33 @@ function getDeleteAdminUserErrorMessage(
 
   if (code === DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed) {
     return 'L’abonnement Stripe n’a pas pu être annulé. Réessayez avant de supprimer ce compte.';
+  }
+
+  return 'Utilisateur introuvable ou déjà supprimé.';
+}
+
+function getGrantFreeSubscriptionErrorMessage(
+  code:
+    | typeof GRANT_FREE_SUBSCRIPTION_ERRORS.alreadyPaid
+    | typeof GRANT_FREE_SUBSCRIPTION_ERRORS.configurationMissing
+    | typeof GRANT_FREE_SUBSCRIPTION_ERRORS.notFound
+    | typeof GRANT_FREE_SUBSCRIPTION_ERRORS.stripeFailure
+    | typeof GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure,
+) {
+  if (code === GRANT_FREE_SUBSCRIPTION_ERRORS.alreadyPaid) {
+    return 'Ce profil dispose déjà d’un abonnement payant actif.';
+  }
+
+  if (code === GRANT_FREE_SUBSCRIPTION_ERRORS.configurationMissing) {
+    return 'La configuration Stripe pour les abonnements offerts est incomplète.';
+  }
+
+  if (code === GRANT_FREE_SUBSCRIPTION_ERRORS.stripeFailure) {
+    return 'Stripe n’a pas pu créer l’abonnement offert.';
+  }
+
+  if (code === GRANT_FREE_SUBSCRIPTION_ERRORS.syncFailure) {
+    return 'L’abonnement Stripe a été créé, mais la synchronisation locale a échoué.';
   }
 
   return 'Utilisateur introuvable ou déjà supprimé.';

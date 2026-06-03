@@ -52,6 +52,17 @@ export const DELETE_ADMIN_ACCOUNT_ERRORS = {
   subscriptionCancelFailed: 'SUBSCRIPTION_CANCEL_FAILED',
 } as const;
 
+type AdminAccountBillingSubscription = {
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: Date | null;
+  lastStripeSyncAt: Date | null;
+  plan: string;
+  priceId: string | null;
+  stripeCustomerId: string | null;
+  stripeSubscriptionId: string | null;
+  subscriptionStatus: string;
+} | null;
+
 type AdminAccountRecord = {
   id: string;
   email: string | null;
@@ -60,6 +71,7 @@ type AdminAccountRecord = {
     ProfileSummary,
     'taxCapitalLossCarryforwardAmount' | 'taxCapitalLossCarryforwards'
   > & {
+    billingSubscription?: AdminAccountBillingSubscription;
     taxCapitalLossCarryforwardAmount: { toString(): string } | null;
     taxCapitalLossCarryforwards: Array<{
       amount: { toString(): string };
@@ -86,6 +98,7 @@ export type AdminAccountDetail = AdminAccountEntry & {
     provider: string;
     type: string;
   }>;
+  billingSubscription: AdminAccountBillingSubscription;
   counts: {
     portfolioAccounts: number;
     portfolioImportBatches: number;
@@ -277,6 +290,18 @@ export async function findAdminAccountDetailById(
       name: true,
       profile: {
         select: {
+          billingSubscription: {
+            select: {
+              cancelAtPeriodEnd: true,
+              currentPeriodEnd: true,
+              lastStripeSyncAt: true,
+              plan: true,
+              priceId: true,
+              stripeCustomerId: true,
+              stripeSubscriptionId: true,
+              subscriptionStatus: true,
+            },
+          },
           createdAt: true,
           id: true,
           displayName: true,
@@ -327,6 +352,7 @@ export async function findAdminAccountDetailById(
     ...entry,
     adminCount,
     authProviders: user.accounts,
+    billingSubscription: user.profile.billingSubscription,
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
@@ -817,24 +843,35 @@ function isOwnerEmail(
 }
 
 function mapAdminAccountEntry(user: AdminAccountRecord): AdminAccountEntry {
+  const profile = omitBillingSubscription(user.profile);
+
   return {
     email: user.email,
     id: user.id,
     name: user.name,
     profile: {
-      ...user.profile,
-      taxCapitalLossCarryforwards: user.profile.taxCapitalLossCarryforwards.map(
+      ...profile,
+      taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards.map(
         (carryforward) => ({
           ...carryforward,
           amount: carryforward.amount.toString(),
         }),
       ),
       taxCapitalLossCarryforwardAmount:
-        user.profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
+        profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
     },
     role: user.role,
     status: user.status,
   };
+}
+
+function omitBillingSubscription(
+  profile: AdminAccountRecord['profile'],
+): Omit<AdminAccountRecord['profile'], 'billingSubscription'> {
+  const { billingSubscription, ...publicProfile } = profile;
+  void billingSubscription;
+
+  return publicProfile;
 }
 
 async function getAdminAccountDetailCounts(input: {

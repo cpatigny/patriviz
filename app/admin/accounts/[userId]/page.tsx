@@ -41,11 +41,14 @@ import {
   getAdminUserDeletionSensitiveAction,
   getAdminUserExportSensitiveAction,
   getAdminUserForceSignOutSensitiveAction,
+  getAdminUserFreeSubscriptionSensitiveAction,
   getAdminUserRoleSensitiveAction,
   getAdminUserStatusSensitiveAction,
   normalizeSensitiveActionReturnValue,
 } from '@/lib/constants/sensitive-actions';
+import { BILLING_PLAN_LABELS } from '@/lib/billing/billing-plans';
 
+import { AdminFreeSubscriptionForm } from '../admin-free-subscription-form';
 import { AdminUserDeleteForm } from '../admin-user-delete-form';
 import { AdminUserExportButton } from '../admin-user-export-button';
 import { AdminUserForceSignOutForm } from '../admin-user-force-sign-out-form';
@@ -93,7 +96,7 @@ export default async function AdminAccountDetailPage({
   const requestedSensitiveAction = normalizeSensitiveActionReturnValue(
     normalizeSearchParamValue(sensitiveAction),
   );
-  const sensitiveAuthExpiresAt = sensitiveAuthReadiness?.expiresAt ?? null;
+  const sensitiveAuthContext = getSensitiveAuthContext(sensitiveAuthReadiness);
 
   if (!account) {
     notFound();
@@ -130,24 +133,23 @@ export default async function AdminAccountDetailPage({
             currentUserId={currentProfile.userId}
             currentUserRole={adminUser.role}
             requestedSensitiveAction={requestedSensitiveAction}
-            sensitiveAuthExpiresAt={
-              sensitiveAuthReadiness && sensitiveAuthExpiresAt
-                ? sensitiveAuthExpiresAt.toISOString()
-                : null
-            }
-            sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
+            sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
+            sensitiveAuthReady={sensitiveAuthContext.ready}
           />
           <AdminAccountSecuritySection
             account={account}
             currentUserId={currentProfile.userId}
             currentUserRole={adminUser.role}
             requestedSensitiveAction={requestedSensitiveAction}
-            sensitiveAuthExpiresAt={
-              sensitiveAuthReadiness && sensitiveAuthExpiresAt
-                ? sensitiveAuthExpiresAt.toISOString()
-                : null
-            }
-            sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
+            sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
+            sensitiveAuthReady={sensitiveAuthContext.ready}
+          />
+          <AdminAccountBillingSection
+            account={account}
+            currentUserRole={adminUser.role}
+            requestedSensitiveAction={requestedSensitiveAction}
+            sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
+            sensitiveAuthReady={sensitiveAuthContext.ready}
           />
           <AdminAccountDataSummarySection account={account} />
           <AdminAccountPrivacySection
@@ -155,12 +157,8 @@ export default async function AdminAccountDetailPage({
             currentUserId={currentProfile.userId}
             currentUserRole={adminUser.role}
             requestedSensitiveAction={requestedSensitiveAction}
-            sensitiveAuthExpiresAt={
-              sensitiveAuthReadiness && sensitiveAuthExpiresAt
-                ? sensitiveAuthExpiresAt.toISOString()
-                : null
-            }
-            sensitiveAuthReady={Boolean(sensitiveAuthReadiness)}
+            sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
+            sensitiveAuthReady={sensitiveAuthContext.ready}
           />
         </div>
       </AppPage>
@@ -426,6 +424,109 @@ function getAdminAccountManagementCapabilities({
   };
 }
 
+function AdminAccountBillingSection({
+  account,
+  currentUserRole,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+}: {
+  account: AdminAccountDetail;
+  currentUserRole: AdminAccountDetail['role'];
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
+}) {
+  const freeSubscriptionSensitiveAction =
+    getAdminUserFreeSubscriptionSensitiveAction(account.id);
+  const action = getAdminAccountBillingAction({
+    account,
+    currentUserRole,
+    freeSubscriptionSensitiveAction,
+    requestedSensitiveAction,
+    sensitiveAuthExpiresAt,
+    sensitiveAuthReady,
+  });
+  const detailItems = getAdminAccountBillingDetailItems(account);
+
+  return (
+    <AdminTableCard
+      eyebrow="Facturation"
+      title="Abonnement"
+      description="État local de facturation et action propriétaire pour attribuer un abonnement offert permanent via Stripe."
+      actions={action}
+    >
+      <DetailGrid>
+        {detailItems.map((item) => (
+          <DetailItem key={item.label} label={item.label} value={item.value} />
+        ))}
+      </DetailGrid>
+    </AdminTableCard>
+  );
+}
+
+function getAdminAccountBillingAction({
+  account,
+  currentUserRole,
+  freeSubscriptionSensitiveAction,
+  requestedSensitiveAction,
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+}: {
+  account: AdminAccountDetail;
+  currentUserRole: AdminAccountDetail['role'];
+  freeSubscriptionSensitiveAction: string;
+  requestedSensitiveAction: string | null;
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
+}) {
+  if (currentUserRole !== USER_ROLES.owner) {
+    return null;
+  }
+
+  return (
+    <AdminFreeSubscriptionForm
+      currentPlan={account.billingSubscription?.plan ?? 'FREE'}
+      sensitiveActionReturnPath={getAdminAccountRoute(account.id)}
+      sensitiveActionReturnValue={freeSubscriptionSensitiveAction}
+      sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+      sensitiveAuthReady={sensitiveAuthReady}
+      shouldAutoOpen={
+        requestedSensitiveAction === freeSubscriptionSensitiveAction
+      }
+      userEmail={account.email}
+      userId={account.id}
+    />
+  );
+}
+
+function getAdminAccountBillingDetailItems(account: AdminAccountDetail) {
+  const subscription = account.billingSubscription;
+
+  return [
+    {
+      label: 'Plan',
+      value: formatBillingPlanLabel(subscription?.plan),
+    },
+    {
+      label: 'Statut Stripe',
+      value: subscription?.subscriptionStatus ?? 'NONE',
+    },
+    {
+      label: 'Customer Stripe',
+      value: subscription?.stripeCustomerId ?? 'Aucun',
+    },
+    {
+      label: 'Abonnement Stripe',
+      value: subscription?.stripeSubscriptionId ?? 'Aucun',
+    },
+    {
+      label: 'Dernière synchro Stripe',
+      value: formatOptionalDateTime(subscription?.lastStripeSyncAt ?? null),
+    },
+  ];
+}
+
 function AdminAccountDataSummarySection({
   account,
 }: {
@@ -612,6 +713,23 @@ function formatDateTime(value: Date) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(value);
+}
+
+function formatBillingPlanLabel(plan: string | null | undefined) {
+  if (plan && plan in BILLING_PLAN_LABELS) {
+    return BILLING_PLAN_LABELS[plan as keyof typeof BILLING_PLAN_LABELS];
+  }
+
+  return BILLING_PLAN_LABELS.FREE;
+}
+
+function getSensitiveAuthContext(
+  readiness: Awaited<ReturnType<typeof findSensitiveAuthReadinessByUserId>>,
+) {
+  return {
+    expiresAt: readiness?.expiresAt.toISOString() ?? null,
+    ready: Boolean(readiness),
+  };
 }
 
 function normalizeSearchParamValue(value: string | string[] | undefined) {

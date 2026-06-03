@@ -112,6 +112,12 @@ jest.mock('../admin-user-delete-form', () => ({
   ),
 }));
 
+jest.mock('../admin-free-subscription-form', () => ({
+  AdminFreeSubscriptionForm: ({ userId }: { userId: string }) => (
+    <button type="button">Offrir un abonnement {userId}</button>
+  ),
+}));
+
 jest.mock('../admin-user-export-button', () => ({
   AdminUserExportButton: ({ exportHref }: { exportHref: string }) => (
     <a href={exportHref}>Exporter les données</a>
@@ -139,6 +145,16 @@ describe('AdminAccountDetailPage', () => {
     findAdminAccountDetailByIdMock.mockResolvedValue({
       adminCount: 1,
       authProviders: [{ provider: 'google', type: 'oauth' }],
+      billingSubscription: {
+        cancelAtPeriodEnd: false,
+        currentPeriodEnd: null,
+        lastStripeSyncAt: new Date('2026-01-06T10:00:00.000Z'),
+        plan: 'FREE',
+        priceId: null,
+        stripeCustomerId: 'cus_123',
+        stripeSubscriptionId: null,
+        subscriptionStatus: 'NONE',
+      },
       counts: {
         portfolioAccounts: 2,
         portfolioImportBatches: 5,
@@ -184,6 +200,12 @@ describe('AdminAccountDetailPage', () => {
     ).toBeVisible();
     expect(screen.getByText('Owner Profile')).toBeVisible();
     expect(screen.getByText('google (oauth)')).toBeVisible();
+    expect(screen.getByText('Abonnement')).toBeVisible();
+    expect(screen.getByText('Customer Stripe')).toBeVisible();
+    expect(screen.getByText('cus_123')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Offrir un abonnement user-1' }),
+    ).toBeVisible();
     expect(screen.getByText('Comptes suivis')).toBeVisible();
     expect(screen.getByText('Historique fiscal')).toBeVisible();
     expect(

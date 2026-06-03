@@ -20,6 +20,10 @@ const deleteAdminAccountMock =
   jest.fn<
     (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
   >();
+const grantPermanentFreeSubscriptionToUserMock =
+  jest.fn<
+    (input: unknown) => Promise<{ ok: true } | { code: string; ok: false }>
+  >();
 const findSensitiveAuthReadinessByUserIdMock =
   jest.fn<
     (input: {
@@ -108,6 +112,18 @@ jest.mock('@/lib/auth/accounts-admin-repository', () => ({
   updateAdminAccountStatus: updateAdminAccountStatusMock,
 }));
 
+jest.mock('@/lib/billing/admin-free-subscription', () => ({
+  GRANT_FREE_SUBSCRIPTION_ERRORS: {
+    alreadyPaid: 'ALREADY_PAID',
+    configurationMissing: 'CONFIGURATION_MISSING',
+    notFound: 'NOT_FOUND',
+    stripeFailure: 'STRIPE_FAILURE',
+    syncFailure: 'SYNC_FAILURE',
+  },
+  grantPermanentFreeSubscriptionToUser:
+    grantPermanentFreeSubscriptionToUserMock,
+}));
+
 jest.mock('@/lib/auth/sensitive-auth-store', () => ({
   consumeSensitiveAuthByUserId: consumeSensitiveAuthByUserIdMock,
   findSensitiveAuthReadinessByUserId: findSensitiveAuthReadinessByUserIdMock,
@@ -133,6 +149,7 @@ describe('updateAdminUserRoleAction', () => {
     updateAdminAccountStatusMock.mockResolvedValue({ ok: true });
     forceSignOutAdminAccountMock.mockResolvedValue({ ok: true });
     deleteAdminAccountMock.mockResolvedValue({ ok: true });
+    grantPermanentFreeSubscriptionToUserMock.mockResolvedValue({ ok: true });
     findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
       expiresAt: new Date(Date.now() + 300_000),
       verifiedAt: new Date(),
@@ -430,6 +447,87 @@ describe('forceSignOutAdminUserAction', () => {
     });
     expect(forceSignOutAdminAccountMock).not.toHaveBeenCalled();
     expect(consumeSensitiveAuthByUserIdMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('grantFreeSubscriptionAction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'owner@example.com',
+      role: USER_ROLES.owner,
+    });
+    requireCurrentProfileMock.mockResolvedValue({ userId: 'current-user' });
+    grantPermanentFreeSubscriptionToUserMock.mockResolvedValue({ ok: true });
+    findSensitiveAuthReadinessByUserIdMock.mockResolvedValue({
+      expiresAt: new Date(Date.now() + 300_000),
+      verifiedAt: new Date(),
+    });
+    consumeSensitiveAuthByUserIdMock.mockResolvedValue(true);
+  });
+
+  it('grants a permanent free subscription after owner and sensitive auth checks', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('plan', 'PRO');
+    formData.set('userId', 'target-user');
+    const { grantFreeSubscriptionAction } = await import('./actions');
+
+    await expect(
+      grantFreeSubscriptionAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Abonnement offert activé.',
+      status: 'success',
+    });
+
+    expect(grantPermanentFreeSubscriptionToUserMock).toHaveBeenCalledWith({
+      plan: 'PRO',
+      userId: 'target-user',
+    });
+    expect(consumeSensitiveAuthByUserIdMock).toHaveBeenCalledWith({
+      purpose: 'admin-user-management',
+      userId: 'current-user',
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith('/admin/accounts');
+    expect(revalidatePathMock).toHaveBeenCalledWith(
+      '/admin/accounts/target-user',
+    );
+  });
+
+  it('rejects free subscription grants from non-owner admins', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValue({
+      email: 'admin@example.com',
+      role: USER_ROLES.admin,
+    });
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('plan', 'PRO');
+    formData.set('userId', 'target-user');
+    const { grantFreeSubscriptionAction } = await import('./actions');
+
+    await expect(
+      grantFreeSubscriptionAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'Seul le propriétaire peut offrir un abonnement.',
+      status: 'error',
+    });
+    expect(grantPermanentFreeSubscriptionToUserMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid free subscription grant payloads before calling Stripe', async () => {
+    const formData = new FormData();
+    formData.set('confirmation', 'CONFIRMER');
+    formData.set('plan', 'FREE');
+    formData.set('userId', 'target-user');
+    const { grantFreeSubscriptionAction } = await import('./actions');
+
+    await expect(
+      grantFreeSubscriptionAction({ message: null, status: 'idle' }, formData),
+    ).resolves.toEqual({
+      message: 'La demande d’abonnement offert est invalide.',
+      status: 'error',
+    });
+    expect(grantPermanentFreeSubscriptionToUserMock).not.toHaveBeenCalled();
   });
 });
 

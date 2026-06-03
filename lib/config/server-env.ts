@@ -58,6 +58,10 @@ const serverEnvSchema = z.object({
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),
   ),
+  STRIPE_FREE_FOREVER_COUPON_ID: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).optional(),
+  ),
   STRIPE_PRO_PRICE_ID: z.preprocess(
     emptyStringToUndefined,
     z.string().trim().min(1).optional(),
