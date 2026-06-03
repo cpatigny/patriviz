@@ -36,7 +36,8 @@ const authPolicyDependencies = {
       return false;
     }
 
-    const bannedUserCount = await prisma.user.count({
+    const bannedUser = await prisma.user.findFirst({
+      select: { id: true },
       where: {
         deletedAt: null,
         email: normalizedEmail,
@@ -44,7 +45,23 @@ const authPolicyDependencies = {
       },
     });
 
-    return bannedUserCount > 0;
+    if (!bannedUser) {
+      return false;
+    }
+
+    const latestBanOperation = await prisma.adminBillingOperation.findFirst({
+      orderBy: { createdAt: 'desc' },
+      select: { reason: true },
+      where: {
+        action: 'BAN',
+        targetUserId: bannedUser.id,
+      },
+    });
+
+    return {
+      banned: true,
+      reason: latestBanOperation?.reason ?? null,
+    };
   },
   async updateUserRoleByEmail(email: string, role: UserRole) {
     const normalizedEmail = normalizeEmail(email);

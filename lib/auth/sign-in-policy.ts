@@ -2,6 +2,7 @@ import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { ACCESS_DENIED_REDIRECT, APP_ROUTES } from '@/lib/constants/routes';
 import { normalizeEmail } from '@/lib/auth/email';
 import { USER_ROLES } from '@/lib/constants/auth';
+import type { AdminBillingOperationReason } from '@/lib/constants/admin-billing';
 import type { UserRole } from '@/lib/types/auth';
 
 const DEFAULT_ADMIN_ROLE = USER_ROLES.admin;
@@ -27,7 +28,16 @@ export type HasActiveOwner = (excludingEmail: string) => Promise<boolean>;
  * Read contract used before persistence to reject accounts blocked by an
  * administrator.
  */
-export type IsUserBannedByEmail = (email: string) => Promise<boolean>;
+export type UserBanLookupResult =
+  | boolean
+  | {
+      banned: boolean;
+      reason?: AdminBillingOperationReason | null;
+    };
+
+export type IsUserBannedByEmail = (
+  email: string,
+) => Promise<UserBanLookupResult>;
 
 /**
  * Returns true when the incoming email matches the bootstrap admin address from
@@ -93,11 +103,30 @@ export async function resolvePublicSignInResult(
     return true;
   }
 
-  if (await isUserBannedByEmail(normalizedEmail)) {
-    return `${APP_ROUTES.authError}?error=${AUTH_ERROR_CODES.accountBanned}`;
+  const banResult = await isUserBannedByEmail(normalizedEmail);
+
+  if (isBanResultBanned(banResult)) {
+    const params = new URLSearchParams({
+      error: AUTH_ERROR_CODES.accountBanned,
+    });
+    const reason = getBanResultReason(banResult);
+
+    if (reason) {
+      params.set('reason', reason);
+    }
+
+    return `${APP_ROUTES.authError}?${params.toString()}`;
   }
 
   return true;
+}
+
+function isBanResultBanned(result: UserBanLookupResult) {
+  return typeof result === 'boolean' ? result : result.banned;
+}
+
+function getBanResultReason(result: UserBanLookupResult) {
+  return typeof result === 'boolean' ? null : (result.reason ?? null);
 }
 
 /**

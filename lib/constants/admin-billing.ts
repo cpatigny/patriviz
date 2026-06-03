@@ -11,6 +11,27 @@ export const ADMIN_BILLING_OPERATION_REASONS = {
   termsViolation: 'TERMS_VIOLATION',
 } as const;
 
+export const ADMIN_BILLING_OPERATION_ACTIONS = {
+  adminDelete: 'ADMIN_DELETE',
+  ban: 'BAN',
+  grantFreeForever: 'GRANT_FREE_FOREVER',
+  reactivate: 'REACTIVATE',
+} as const;
+
+export type AdminBillingOperationAction =
+  (typeof ADMIN_BILLING_OPERATION_ACTIONS)[keyof typeof ADMIN_BILLING_OPERATION_ACTIONS];
+
+export const ADMIN_BILLING_OPERATION_STATUSES = {
+  completed: 'COMPLETED',
+  failed: 'FAILED',
+  pending: 'PENDING',
+  refunded: 'REFUNDED',
+  stripeCanceled: 'STRIPE_CANCELED',
+} as const;
+
+export type AdminBillingOperationStatus =
+  (typeof ADMIN_BILLING_OPERATION_STATUSES)[keyof typeof ADMIN_BILLING_OPERATION_STATUSES];
+
 export type AdminBillingOperationReason =
   (typeof ADMIN_BILLING_OPERATION_REASONS)[keyof typeof ADMIN_BILLING_OPERATION_REASONS];
 
@@ -34,6 +55,22 @@ export const ADMIN_BILLING_OPERATION_REASON_LABELS = {
   [ADMIN_BILLING_OPERATION_REASONS.securityRisk]: 'Risque de sécurité',
   [ADMIN_BILLING_OPERATION_REASONS.termsViolation]: 'Violation des CGU',
 } as const satisfies Record<AdminBillingOperationReason, string>;
+
+export const ADMIN_BILLING_OPERATION_ACTION_LABELS = {
+  [ADMIN_BILLING_OPERATION_ACTIONS.adminDelete]: 'Suppression admin',
+  [ADMIN_BILLING_OPERATION_ACTIONS.ban]: 'Suspension admin',
+  [ADMIN_BILLING_OPERATION_ACTIONS.grantFreeForever]:
+    'Abonnement offert permanent',
+  [ADMIN_BILLING_OPERATION_ACTIONS.reactivate]: 'Réactivation',
+} as const satisfies Record<AdminBillingOperationAction, string>;
+
+export const ADMIN_BILLING_OPERATION_STATUS_LABELS = {
+  [ADMIN_BILLING_OPERATION_STATUSES.completed]: 'Terminée',
+  [ADMIN_BILLING_OPERATION_STATUSES.failed]: 'Échec',
+  [ADMIN_BILLING_OPERATION_STATUSES.pending]: 'En attente',
+  [ADMIN_BILLING_OPERATION_STATUSES.refunded]: 'Remboursée',
+  [ADMIN_BILLING_OPERATION_STATUSES.stripeCanceled]: 'Stripe annulé',
+} as const satisfies Record<AdminBillingOperationStatus, string>;
 
 export const ADMIN_BILLING_OPERATION_REASON_USER_MESSAGES = {
   [ADMIN_BILLING_OPERATION_REASONS.abuseOrQuotaCircumvention]:

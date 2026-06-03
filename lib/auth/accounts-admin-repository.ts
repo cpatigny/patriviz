@@ -7,6 +7,10 @@ import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
 import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
+import {
+  findAdminBillingOperationsByTargetUserId,
+  type AdminBillingOperationSummary,
+} from '@/lib/billing/admin-billing-operation-repository';
 import { cancelAdminBillingSubscriptionForProfile } from '@/lib/billing/admin-billing-workflow';
 import {
   ADMIN_BILLING_OPERATION_REASONS,
@@ -100,6 +104,7 @@ export type AdminAccountEntry = {
 
 export type AdminAccountDetail = AdminAccountEntry & {
   adminCount: number;
+  adminBillingOperations: AdminBillingOperationSummary[];
   authProviders: Array<{
     provider: string;
     type: string;
@@ -343,11 +348,13 @@ export async function findAdminAccountDetailById(
 
   const [
     adminCount,
+    adminBillingOperations,
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
   ] = await Promise.all([
     getActiveAdminCount(),
+    findAdminBillingOperationsByTargetUserId(user.id, 10),
     getAdminAccountDetailCounts({
       profileId: user.profile.id,
       userId: user.id,
@@ -360,6 +367,7 @@ export async function findAdminAccountDetailById(
   return {
     ...entry,
     adminCount,
+    adminBillingOperations,
     authProviders: user.accounts,
     billingSubscription: user.profile.billingSubscription,
     counts,

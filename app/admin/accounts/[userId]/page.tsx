@@ -47,6 +47,12 @@ import {
   normalizeSensitiveActionReturnValue,
 } from '@/lib/constants/sensitive-actions';
 import { BILLING_PLAN_LABELS } from '@/lib/billing/billing-plans';
+import {
+  ADMIN_BILLING_OPERATION_ACTION_LABELS,
+  ADMIN_BILLING_OPERATION_REASON_LABELS,
+  ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS,
+  ADMIN_BILLING_OPERATION_STATUS_LABELS,
+} from '@/lib/constants/admin-billing';
 
 import { AdminFreeSubscriptionForm } from '../admin-free-subscription-form';
 import { AdminUserDeleteForm } from '../admin-user-delete-form';
@@ -151,6 +157,7 @@ export default async function AdminAccountDetailPage({
             sensitiveAuthExpiresAt={sensitiveAuthContext.expiresAt}
             sensitiveAuthReady={sensitiveAuthContext.ready}
           />
+          <AdminAccountBillingOperationsSection account={account} />
           <AdminAccountDataSummarySection account={account} />
           <AdminAccountPrivacySection
             account={account}
@@ -527,6 +534,85 @@ function getAdminAccountBillingDetailItems(account: AdminAccountDetail) {
   ];
 }
 
+function AdminAccountBillingOperationsSection({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
+  return (
+    <AdminTableCard
+      eyebrow="Audit facturation"
+      title="Opérations administrateur"
+      description="Historique des actions sensibles qui touchent Stripe et l'état local Patriviz. Les échecs restent visibles pour faciliter la réconciliation."
+    >
+      {account.adminBillingOperations.length > 0 ? (
+        <div className="grid gap-3">
+          {account.adminBillingOperations.map((operation) => (
+            <article
+              key={operation.id}
+              className="rounded-[1.25rem] border border-border bg-card px-5 py-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle size="default">
+                    {formatAdminBillingOperationAction(operation.action)}
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Créée le {formatDateTime(operation.createdAt)}
+                  </CardDescription>
+                </div>
+                <Badge
+                  variant={operation.status === 'FAILED' ? 'danger' : 'surface'}
+                >
+                  {formatAdminBillingOperationStatus(operation.status)}
+                </Badge>
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                <CompactDetailItem
+                  label="Motif"
+                  value={formatAdminBillingOperationReason(operation.reason)}
+                />
+                <CompactDetailItem
+                  label="Remboursement"
+                  value={formatAdminBillingRefund(operation)}
+                />
+                <CompactDetailItem
+                  label="Abonnement Stripe"
+                  value={operation.stripeSubscriptionId ?? 'Aucun'}
+                />
+                <CompactDetailItem
+                  label="Refund Stripe"
+                  value={operation.stripeRefundId ?? 'Aucun'}
+                />
+                {operation.errorCode ? (
+                  <CompactDetailItem
+                    label="Erreur"
+                    value={operation.errorCode}
+                  />
+                ) : null}
+                {operation.internalNote ? (
+                  <CompactDetailItem
+                    label="Note interne"
+                    value={operation.internalNote}
+                  />
+                ) : null}
+              </dl>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-[1.5rem] border border-border bg-card px-6 py-5">
+          <CardTitle size="default">Aucune opération enregistrée</CardTitle>
+          <CardDescription className="mt-2 max-w-2xl">
+            Les suspensions, suppressions administrateur et abonnements offerts
+            apparaîtront ici dès qu&apos;une opération durable sera créée.
+          </CardDescription>
+        </div>
+      )}
+    </AdminTableCard>
+  );
+}
+
 function AdminAccountDataSummarySection({
   account,
 }: {
@@ -675,6 +761,19 @@ function DetailItem({ label, value }: { label: string; value: string }) {
   );
 }
 
+function CompactDetailItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="mt-1 break-words font-medium leading-6 text-foreground">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
 function AdminRoleBadge({ role }: { role: AdminAccountDetail['role'] }) {
   return (
     <Badge variant="surface">
@@ -721,6 +820,54 @@ function formatBillingPlanLabel(plan: string | null | undefined) {
   }
 
   return BILLING_PLAN_LABELS.FREE;
+}
+
+function formatAdminBillingOperationAction(action: string) {
+  return (
+    ADMIN_BILLING_OPERATION_ACTION_LABELS[
+      action as keyof typeof ADMIN_BILLING_OPERATION_ACTION_LABELS
+    ] ?? action
+  );
+}
+
+function formatAdminBillingOperationStatus(status: string) {
+  return (
+    ADMIN_BILLING_OPERATION_STATUS_LABELS[
+      status as keyof typeof ADMIN_BILLING_OPERATION_STATUS_LABELS
+    ] ?? status
+  );
+}
+
+function formatAdminBillingOperationReason(reason: string | null) {
+  if (!reason) {
+    return 'Non applicable';
+  }
+
+  return (
+    ADMIN_BILLING_OPERATION_REASON_LABELS[
+      reason as keyof typeof ADMIN_BILLING_OPERATION_REASON_LABELS
+    ] ?? reason
+  );
+}
+
+function formatAdminBillingRefund(
+  operation: AdminAccountDetail['adminBillingOperations'][number],
+) {
+  const policy =
+    ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS[
+      operation.refundPolicy as keyof typeof ADMIN_BILLING_OPERATION_REFUND_POLICY_LABELS
+    ] ?? operation.refundPolicy;
+
+  if (!operation.refundAmountCents || !operation.refundCurrency) {
+    return policy;
+  }
+
+  const amount = new Intl.NumberFormat('fr-FR', {
+    currency: operation.refundCurrency.toUpperCase(),
+    style: 'currency',
+  }).format(operation.refundAmountCents / 100);
+
+  return `${policy} - ${amount}`;
 }
 
 function getSensitiveAuthContext(

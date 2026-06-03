@@ -37,6 +37,8 @@ const cancelAdminBillingSubscriptionForProfileMock = jest.fn<
     | { code: string; ok: false; operation: unknown }
   >
 >();
+const findAdminBillingOperationsByTargetUserIdMock =
+  jest.fn<(targetUserId: string, take?: number) => Promise<unknown[]>>();
 const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioAccountAggregateMock =
@@ -130,6 +132,11 @@ jest.mock('@/lib/auth/account-deletion-repository', () => ({
 jest.mock('@/lib/billing/admin-billing-workflow', () => ({
   cancelAdminBillingSubscriptionForProfile:
     cancelAdminBillingSubscriptionForProfileMock,
+}));
+
+jest.mock('@/lib/billing/admin-billing-operation-repository', () => ({
+  findAdminBillingOperationsByTargetUserId:
+    findAdminBillingOperationsByTargetUserIdMock,
 }));
 
 describe('listAdminAccountPage', () => {
@@ -272,6 +279,13 @@ describe('findAdminAccountDetailById', () => {
     portfolioTaxLotAggregateMock.mockResolvedValue({
       _max: { updatedAt: null },
     });
+    findAdminBillingOperationsByTargetUserIdMock.mockResolvedValue([
+      {
+        action: 'BAN',
+        id: 'operation-1',
+        status: 'COMPLETED',
+      },
+    ]);
   });
 
   it('loads one active user with non-financial admin detail counts', async () => {
@@ -295,8 +309,19 @@ describe('findAdminAccountDetailById', () => {
         },
       },
     });
+    expect(findAdminBillingOperationsByTargetUserIdMock).toHaveBeenCalledWith(
+      'user-1',
+      10,
+    );
     expect(result).toMatchObject({
       adminCount: 1,
+      adminBillingOperations: [
+        {
+          action: 'BAN',
+          id: 'operation-1',
+          status: 'COMPLETED',
+        },
+      ],
       authProviders: [{ provider: 'google', type: 'oauth' }],
       counts: {
         portfolioAccounts: 3,

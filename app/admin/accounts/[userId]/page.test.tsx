@@ -144,6 +144,32 @@ describe('AdminAccountDetailPage', () => {
     });
     findAdminAccountDetailByIdMock.mockResolvedValue({
       adminCount: 1,
+      adminBillingOperations: [
+        {
+          action: 'BAN',
+          adminUserId: 'admin-user',
+          completedAt: new Date('2026-01-07T10:00:00.000Z'),
+          createdAt: new Date('2026-01-07T09:00:00.000Z'),
+          errorCode: null,
+          errorMessage: null,
+          failedAt: null,
+          id: 'operation-1',
+          idempotencyKey: 'admin-billing-operation:operation-1',
+          internalNote: 'Signalement support confirmé.',
+          reason: 'TERMS_VIOLATION',
+          refundAmountCents: 250,
+          refundCurrency: 'eur',
+          refundPolicy: 'PRORATED_REFUND',
+          status: 'COMPLETED',
+          stripeCustomerId: 'cus_123',
+          stripePaymentIntentId: null,
+          stripeRefundId: 're_123',
+          stripeSubscriptionId: 'sub_123',
+          targetProfileId: 'profile-1',
+          targetUserId: 'user-1',
+          updatedAt: new Date('2026-01-07T10:00:00.000Z'),
+        },
+      ],
       authProviders: [{ provider: 'google', type: 'oauth' }],
       billingSubscription: {
         cancelAtPeriodEnd: false,
@@ -203,6 +229,11 @@ describe('AdminAccountDetailPage', () => {
     expect(screen.getByText('Abonnement')).toBeVisible();
     expect(screen.getByText('Customer Stripe')).toBeVisible();
     expect(screen.getByText('cus_123')).toBeVisible();
+    expect(screen.getByText('Opérations administrateur')).toBeVisible();
+    expect(screen.getByText('Suspension admin')).toBeVisible();
+    expect(screen.getByText('Violation des CGU')).toBeVisible();
+    expect(screen.getByText(/2,50/u)).toBeVisible();
+    expect(screen.getByText('Signalement support confirmé.')).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Offrir un abonnement user-1' }),
     ).toBeVisible();

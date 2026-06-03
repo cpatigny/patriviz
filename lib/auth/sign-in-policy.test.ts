@@ -35,6 +35,19 @@ describe('resolvePublicSignInResult', () => {
     ).resolves.toBe('/auth/error?error=AccountBanned');
   });
 
+  it('adds the public ban reason when the lookup returns one', async () => {
+    const isUserBannedByEmail =
+      jest.fn() as jest.MockedFunction<IsUserBannedByEmail>;
+    isUserBannedByEmail.mockResolvedValue({
+      banned: true,
+      reason: 'SECURITY_RISK',
+    });
+
+    await expect(
+      resolvePublicSignInResult(isUserBannedByEmail, 'viewer@example.com'),
+    ).resolves.toBe('/auth/error?error=AccountBanned&reason=SECURITY_RISK');
+  });
+
   it('does not query ban state when the provider email is missing', async () => {
     const isUserBannedByEmail =
       jest.fn() as jest.MockedFunction<IsUserBannedByEmail>;
