@@ -7,10 +7,12 @@ import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
 import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
-import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
-import type {
-  AdminBillingOperationReason,
-  AdminBillingOperationRefundPolicy,
+import { cancelAdminBillingSubscriptionForProfile } from '@/lib/billing/admin-billing-workflow';
+import {
+  ADMIN_BILLING_OPERATION_REASONS,
+  ADMIN_BILLING_OPERATION_REFUND_POLICIES,
+  type AdminBillingOperationReason,
+  type AdminBillingOperationRefundPolicy,
 } from '@/lib/constants/admin-billing';
 import {
   ACCOUNT_DELETION_CONFIRMATION_TEXT,
@@ -500,61 +502,71 @@ export async function updateAdminAccountStatus(
       ok: false;
     }
 > {
-  return prisma.$transaction(async (transaction) => {
-    const targetUser = await transaction.user.findFirst({
-      where: {
-        deletedAt: null,
-        id: input.userId,
-      },
-      select: {
-        email: true,
-        id: true,
-        profileId: true,
-        role: true,
-        status: true,
-      },
+  const targetUser = await prisma.user.findFirst({
+    where: {
+      deletedAt: null,
+      id: input.userId,
+    },
+    select: {
+      email: true,
+      id: true,
+      profileId: true,
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!targetUser) {
+    return {
+      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound,
+      ok: false,
+    };
+  }
+
+  if (input.confirmation !== ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT) {
+    return {
+      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch,
+      ok: false,
+    };
+  }
+
+  if (input.status === USER_STATUSES.banned) {
+    const banRejection = getAdminStatusPolicyRejection({
+      currentUserId: input.currentUserId,
+      targetUser,
     });
 
-    if (!targetUser) {
+    if (banRejection) {
       return {
-        code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound,
+        code: banRejection,
         ok: false,
       };
     }
 
-    if (input.confirmation !== ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT) {
+    const cancellationResult =
+      targetUser.status === input.status
+        ? ({ canceled: false, ok: true } as const)
+        : await cancelAdminBillingSubscriptionForProfile({
+            action: 'BAN',
+            adminUserId: input.currentUserId,
+            internalNote: input.internalNote ?? null,
+            reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
+            refundPolicy:
+              input.refundPolicy ??
+              ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+            targetProfileId: targetUser.profileId,
+            targetUserId: targetUser.id,
+          });
+
+    if (!cancellationResult.ok) {
       return {
-        code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch,
+        code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
         ok: false,
       };
     }
+  }
 
-    if (input.status === USER_STATUSES.banned) {
-      const banRejection = getAdminStatusPolicyRejection({
-        currentUserId: input.currentUserId,
-        targetUser,
-      });
-
-      if (banRejection) {
-        return {
-          code: banRejection,
-          ok: false,
-        };
-      }
-
-      const cancellationResult =
-        targetUser.status === input.status
-          ? ({ canceled: false, ok: true } as const)
-          : await cancelBillingSubscriptionForProfile(targetUser.profileId);
-
-      if (!cancellationResult.ok) {
-        return {
-          code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
-          ok: false,
-        };
-      }
-    }
-
+  return prisma.$transaction(async (transaction) => {
     if (targetUser.status !== input.status) {
       await transaction.user.update({
         where: { id: targetUser.id },
@@ -703,25 +715,38 @@ export async function deleteAdminAccount(
     };
   }
 
-  if (targetUser.id === input.currentUserId) {
+  const policyRejection = getAdminDeletePolicyRejection({
+    currentUserId: input.currentUserId,
+    ownerEmail: input.ownerEmail,
+    targetUser,
+  });
+
+  if (policyRejection) {
     return {
-      code: DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
+      code: policyRejection,
       ok: false,
     };
   }
 
-  if (
-    targetUser.role === USER_ROLES.admin ||
-    targetUser.role === USER_ROLES.owner ||
-    isOwnerEmail(targetUser.email, input.ownerEmail)
-  ) {
+  const cancellationResult = await cancelAdminBillingSubscriptionForProfile({
+    action: 'ADMIN_DELETE',
+    adminUserId: input.currentUserId,
+    internalNote: 'Suppression administrateur du compte utilisateur.',
+    reason: ADMIN_BILLING_OPERATION_REASONS.other,
+    refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+    targetProfileId: targetUser.profileId,
+    targetUserId: targetUser.id,
+  });
+
+  if (!cancellationResult.ok) {
     return {
-      code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
+      code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
       ok: false,
     };
   }
 
   const deletionResult = await deleteUserAccount({
+    cancelBillingSubscription: false,
     email: targetUser.email ?? '',
     profileId: targetUser.profileId,
     userId: targetUser.id,
@@ -742,6 +767,34 @@ export async function deleteAdminAccount(
   }
 
   return { ok: true };
+}
+
+function getAdminDeletePolicyRejection({
+  currentUserId,
+  ownerEmail,
+  targetUser,
+}: {
+  currentUserId: string;
+  ownerEmail: string | null | undefined;
+  targetUser: {
+    email: string | null;
+    id: string;
+    role: UserRole;
+  };
+}) {
+  if (targetUser.id === currentUserId) {
+    return DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion;
+  }
+
+  if (
+    targetUser.role === USER_ROLES.admin ||
+    targetUser.role === USER_ROLES.owner ||
+    isOwnerEmail(targetUser.email, ownerEmail)
+  ) {
+    return DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser;
+  }
+
+  return null;
 }
 
 function getAdminStatusPolicyRejection({

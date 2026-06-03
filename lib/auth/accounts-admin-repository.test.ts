@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import {
+  ADMIN_BILLING_OPERATION_REASONS,
+  ADMIN_BILLING_OPERATION_REFUND_POLICIES,
+} from '@/lib/constants/admin-billing';
 import { USER_ROLES, USER_STATUSES } from '@/lib/constants/auth';
 
 const userCountMock = jest.fn<(input?: unknown) => Promise<number>>();
@@ -12,6 +16,7 @@ const sessionDeleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const deleteUserAccountMock =
   jest.fn<
     (input: {
+      cancelBillingSubscription?: boolean;
       email: string;
       profileId: string;
       userId: string;
@@ -20,12 +25,18 @@ const deleteUserAccountMock =
       | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false }
     >
   >();
-const cancelBillingSubscriptionForProfileMock =
-  jest.fn<
-    (
-      profileId: string,
-    ) => Promise<{ canceled: boolean; ok: true } | { ok: false }>
-  >();
+const cancelAdminBillingSubscriptionForProfileMock = jest.fn<
+  (input: unknown) => Promise<
+    | {
+        canceled: boolean;
+        ok: true;
+        operation: unknown;
+        refundAmountCents: number;
+        refunded: boolean;
+      }
+    | { code: string; ok: false; operation: unknown }
+  >
+>();
 const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioAccountAggregateMock =
@@ -116,8 +127,9 @@ jest.mock('@/lib/auth/account-deletion-repository', () => ({
   deleteUserAccount: deleteUserAccountMock,
 }));
 
-jest.mock('@/lib/billing/subscription-cancellation', () => ({
-  cancelBillingSubscriptionForProfile: cancelBillingSubscriptionForProfileMock,
+jest.mock('@/lib/billing/admin-billing-workflow', () => ({
+  cancelAdminBillingSubscriptionForProfile:
+    cancelAdminBillingSubscriptionForProfileMock,
 }));
 
 describe('listAdminAccountPage', () => {
@@ -318,9 +330,12 @@ describe('findAdminAccountDetailById', () => {
 describe('updateAdminAccountRole', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    cancelBillingSubscriptionForProfileMock.mockResolvedValue({
+    cancelAdminBillingSubscriptionForProfileMock.mockResolvedValue({
       canceled: false,
       ok: true,
+      operation: {},
+      refundAmountCents: 0,
+      refunded: false,
     });
     transactionMock.mockImplementation(async (callback) =>
       callback({
@@ -566,16 +581,26 @@ describe('updateAdminAccountStatus', () => {
       where: { id: 'user-2' },
       data: { status: USER_STATUSES.banned },
     });
-    expect(cancelBillingSubscriptionForProfileMock).toHaveBeenCalledWith(
-      'profile-2',
-    );
+    expect(cancelAdminBillingSubscriptionForProfileMock).toHaveBeenCalledWith({
+      action: 'BAN',
+      adminUserId: 'admin-user',
+      internalNote: null,
+      reason: ADMIN_BILLING_OPERATION_REASONS.other,
+      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+      targetProfileId: 'profile-2',
+      targetUserId: 'user-2',
+    });
     expect(sessionDeleteManyMock).toHaveBeenCalledWith({
       where: { userId: 'user-2' },
     });
   });
 
   it('rejects banning when Stripe subscription cancellation fails', async () => {
-    cancelBillingSubscriptionForProfileMock.mockResolvedValue({ ok: false });
+    cancelAdminBillingSubscriptionForProfileMock.mockResolvedValue({
+      code: 'STRIPE_CANCEL_FAILED',
+      ok: false,
+      operation: {},
+    });
     userFindFirstMock.mockResolvedValue({
       email: 'viewer@example.com',
       id: 'user-2',
@@ -771,6 +796,13 @@ describe('forceSignOutAdminAccount', () => {
 describe('deleteAdminAccount', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    cancelAdminBillingSubscriptionForProfileMock.mockResolvedValue({
+      canceled: false,
+      ok: true,
+      operation: {},
+      refundAmountCents: 0,
+      refunded: false,
+    });
     deleteUserAccountMock.mockResolvedValue({ ok: true });
   });
 
@@ -793,7 +825,17 @@ describe('deleteAdminAccount', () => {
       }),
     ).resolves.toEqual({ ok: true });
 
+    expect(cancelAdminBillingSubscriptionForProfileMock).toHaveBeenCalledWith({
+      action: 'ADMIN_DELETE',
+      adminUserId: 'admin-user',
+      internalNote: 'Suppression administrateur du compte utilisateur.',
+      reason: ADMIN_BILLING_OPERATION_REASONS.other,
+      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+      targetProfileId: 'profile-2',
+      targetUserId: 'user-2',
+    });
     expect(deleteUserAccountMock).toHaveBeenCalledWith({
+      cancelBillingSubscription: false,
       email: 'viewer@example.com',
       profileId: 'profile-2',
       userId: 'user-2',

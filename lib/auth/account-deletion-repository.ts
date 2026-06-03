@@ -20,6 +20,7 @@ import { anonymizeLegalAcceptancesForDeletedAccountInTransaction } from '@/lib/l
 import { prisma } from '@/lib/prisma';
 
 export type DeleteUserAccountInput = {
+  cancelBillingSubscription?: boolean | undefined;
   email: string;
   profileId: string;
   userId: string;
@@ -39,9 +40,10 @@ export type DeleteUserAccountResult =
  */
 export async function deleteUserAccount(input: DeleteUserAccountInput) {
   const deletedAt = new Date();
-  const cancellationResult = await cancelBillingSubscriptionForProfile(
-    input.profileId,
-  );
+  const cancellationResult =
+    input.cancelBillingSubscription === false
+      ? ({ canceled: false, ok: true } as const)
+      : await cancelBillingSubscriptionForProfile(input.profileId);
 
   if (!cancellationResult.ok) {
     return { code: 'subscription-cancel-failed', ok: false } as const;
