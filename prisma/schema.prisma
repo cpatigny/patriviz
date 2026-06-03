@@ -212,6 +212,36 @@ enum LegalAcceptanceSource {
   CHECKOUT
 }
 
+enum AdminBillingOperationAction {
+  BAN
+  ADMIN_DELETE
+  GRANT_FREE_FOREVER
+  REACTIVATE
+}
+
+enum AdminBillingOperationStatus {
+  PENDING
+  STRIPE_CANCELED
+  REFUNDED
+  COMPLETED
+  FAILED
+}
+
+enum AdminBillingOperationReason {
+  SECURITY_RISK
+  TERMS_VIOLATION
+  ABUSE_OR_QUOTA_CIRCUMVENTION
+  FRAUD_OR_PAYMENT_ABUSE
+  LEGAL_OR_COMPLIANCE
+  OTHER
+}
+
+enum AdminBillingOperationRefundPolicy {
+  PRORATED_REFUND
+  NO_REFUND
+  NOT_APPLICABLE
+}
+
 model Profile {
   id                                String                           @id @default(cuid())
   displayName                       String?
@@ -289,6 +319,37 @@ model LegalAcceptance {
   @@index([profileId, userId])
   @@index([subjectHash, acceptedAt])
   @@index([retentionUntil])
+}
+
+model AdminBillingOperation {
+  id                     String                            @id
+  action                 AdminBillingOperationAction
+  status                 AdminBillingOperationStatus       @default(PENDING)
+  reason                 AdminBillingOperationReason?
+  refundPolicy           AdminBillingOperationRefundPolicy @default(NOT_APPLICABLE)
+  internalNote           String?
+  adminUserId            String?
+  targetUserId           String?
+  targetProfileId        String?
+  stripeCustomerId       String?
+  stripeSubscriptionId   String?
+  stripePaymentIntentId  String?
+  stripeRefundId         String?
+  refundAmountCents      Int?
+  refundCurrency         String?
+  errorCode              String?
+  errorMessage           String?
+  idempotencyKey         String                            @unique
+  createdAt              DateTime                          @default(now())
+  updatedAt              DateTime                          @updatedAt
+  completedAt            DateTime?
+  failedAt               DateTime?
+
+  @@index([targetUserId, createdAt])
+  @@index([targetProfileId, createdAt])
+  @@index([action, status])
+  @@index([status, createdAt])
+  @@index([stripeSubscriptionId])
 }
 
 model ProfileCapitalLossCarryforward {
