@@ -31,6 +31,7 @@ export function AppShell({ children, user }: AppShellProps) {
         <div className="mx-auto grid min-h-16 w-full max-w-7xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-3 px-4 py-3 sm:px-6 md:flex md:gap-4 md:py-4 lg:px-10">
           <div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
             <AppShellMobileMenuDeferred
+              billingPlan={user.billingPlan}
               isAdmin={user.isAdmin}
               items={navigationItems}
               role={user.role}
@@ -63,6 +64,7 @@ export function AppShell({ children, user }: AppShellProps) {
           <div className="ml-auto hidden items-center justify-end gap-3 md:flex">
             <ThemeModeSelector />
             <AppUserMenuDeferred
+              billingPlan={user.billingPlan}
               isAdmin={user.isAdmin}
               role={user.role}
               userEmail={user.email}

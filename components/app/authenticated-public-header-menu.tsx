@@ -28,6 +28,7 @@ export function AuthenticatedPublicHeaderMenu({
     <>
       <div className="hidden flex-1 justify-center md:flex">
         <AppShellNav
+          billingPlan={user.billingPlan}
           isAdmin={user.isAdmin}
           mode="desktop"
           items={navigationItems}
@@ -40,6 +41,7 @@ export function AuthenticatedPublicHeaderMenu({
 
       <div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
         <AppShellNav
+          billingPlan={user.billingPlan}
           isAdmin={user.isAdmin}
           mode="mobile"
           items={navigationItems}
@@ -58,6 +60,7 @@ export function AuthenticatedPublicHeaderMenu({
         <ThemeModeSelector />
         <div className="hidden md:flex">
           <AppUserMenu
+            billingPlan={user.billingPlan}
             isAdmin={user.isAdmin}
             role={user.role}
             signOutButton={<SignOutMenuItem />}

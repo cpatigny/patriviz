@@ -7,6 +7,7 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import { getBillingEntitlements } from '@/lib/billing/billing-entitlements';
 import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-repository';
 import { APP_ROUTES } from '@/lib/constants/routes';
@@ -20,6 +21,7 @@ import type { UserRole } from '@/lib/types/auth';
 import { isAdminRole } from './admin';
 
 export type AuthenticatedAppUser = {
+  billingPlan: BillingPlan;
   email: string;
   id: string;
   isAdmin: boolean;
@@ -33,6 +35,7 @@ export type AuthenticatedAppUser = {
 };
 
 type LegalGateState = {
+  billingPlan: BillingPlan;
   globalLegalAcceptanceMode: 'initial' | 'update';
   requiresGlobalLegalAcceptance: boolean;
   requiresSubscriptionLegalAcceptance: boolean;
@@ -129,8 +132,14 @@ async function getLegalGateState(input: {
   profileId: string;
   userId: string;
 }): Promise<LegalGateState> {
+  const billingSubscription = await findBillingSubscriptionByProfileId(
+    input.profileId,
+  );
+  const billingEntitlements = getBillingEntitlements(billingSubscription);
+
   if (!input.includeGlobalLegalAcceptance) {
     return {
+      billingPlan: billingEntitlements.accessPlan,
       globalLegalAcceptanceMode: 'initial',
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: false,
@@ -138,24 +147,20 @@ async function getLegalGateState(input: {
     };
   }
 
-  const [
-    globalLegalAcceptanceStatus,
-    billingSubscription,
-    checkoutLegalAcceptanceStatus,
-  ] = await Promise.all([
-    findAppLegalAcceptanceStatus({
-      profileId: input.profileId,
-      userId: input.userId,
-    }),
-    findBillingSubscriptionByProfileId(input.profileId),
-    findCheckoutLegalAcceptanceStatus({
-      profileId: input.profileId,
-      userId: input.userId,
-    }),
-  ]);
-  const billingEntitlements = getBillingEntitlements(billingSubscription);
+  const [globalLegalAcceptanceStatus, checkoutLegalAcceptanceStatus] =
+    await Promise.all([
+      findAppLegalAcceptanceStatus({
+        profileId: input.profileId,
+        userId: input.userId,
+      }),
+      findCheckoutLegalAcceptanceStatus({
+        profileId: input.profileId,
+        userId: input.userId,
+      }),
+    ]);
 
   return {
+    billingPlan: billingEntitlements.accessPlan,
     globalLegalAcceptanceMode: globalLegalAcceptanceStatus.hasPriorAcceptance
       ? 'update'
       : 'initial',

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -22,9 +23,11 @@ import {
 import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import type { UserRole } from '@/lib/types/auth';
 
 type AppUserMenuProps = {
+  billingPlan: BillingPlan;
   isAdmin: boolean;
   role: UserRole;
   signOutButton: ReactNode;
@@ -36,6 +39,7 @@ type AppUserMenuProps = {
  * Shared desktop user menu for protected app surfaces.
  */
 export function AppUserMenu({
+  billingPlan,
   isAdmin,
   role,
   signOutButton,
@@ -84,9 +88,17 @@ export function AppUserMenu({
         <DropdownMenuSeparator className="mx-0 my-0" />
 
         <div className="p-1">
-          <DropdownMenuItem render={<Link href={APP_ROUTES.settingsBilling} />}>
+          <DropdownMenuItem
+            className="w-full"
+            render={<Link href={APP_ROUTES.settingsBilling} />}
+          >
             <CreditCard aria-hidden="true" className="h-4 w-4" />
             <span>{APP_SHELL_COPY.subscription}</span>
+            <BillingPlanBadge
+              aria-hidden
+              className="ml-auto"
+              plan={billingPlan}
+            />
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
             <Settings aria-hidden="true" className="h-4 w-4" />

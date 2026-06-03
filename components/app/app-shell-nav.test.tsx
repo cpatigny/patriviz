@@ -6,6 +6,7 @@ import {
   APP_SHELL_COPY,
 } from '@/lib/constants/navigation';
 import { USER_ROLES } from '@/lib/constants/auth';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 import { AppShellNav } from './app-shell-nav';
 
@@ -25,6 +26,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -48,6 +50,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -68,6 +71,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="desktop"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -91,6 +95,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="all"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -114,6 +119,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin
         mode="mobile"
         items={APP_NAVIGATION_ITEMS}
@@ -155,6 +161,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="mobile"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -178,6 +185,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="mobile"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
@@ -204,6 +212,7 @@ describe('AppShellNav', () => {
 
     render(
       <AppShellNav
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         mode="mobile"
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}

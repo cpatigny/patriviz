@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import Link from 'next/link';
 
 import type { AuthenticatedAppUser } from '@/lib/auth/app-shell-runtime';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 import { USER_ROLES } from '@/lib/constants/auth';
 import { AUTH_ERROR_CODES } from '@/lib/constants/auth-errors';
 import { LOGIN_COPY } from '@/lib/constants/login';
@@ -85,6 +86,7 @@ describe('LoginPage', () => {
     const { default: LoginPage } = await import('./page');
 
     mockGetOptionalAuthenticatedAppUser.mockResolvedValue({
+      billingPlan: BILLING_PLANS.free,
       email: 'user@example.com',
       id: 'user-id',
       isAdmin: false,

@@ -15,8 +15,9 @@ import {
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
+import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import {
   APP_SHELL_COPY,
   isAppNavigationItemActive,
@@ -45,6 +47,7 @@ const navItemIcons = {
 } as const;
 
 type AppShellMobileMenuClientProps = {
+  billingPlan: BillingPlan;
   isAdmin: boolean;
   items: readonly AppNavigationItem[];
   role: UserRole;
@@ -59,6 +62,7 @@ type AppShellMobileMenuClientProps = {
  * @returns Mobile menu trigger and drawer content.
  */
 export function AppShellMobileMenuClient({
+  billingPlan,
   isAdmin,
   items,
   role,
@@ -124,6 +128,9 @@ export function AppShellMobileMenuClient({
               })}
 
               <MobileMenuLink
+                endAdornment={
+                  <BillingPlanBadge aria-hidden plan={billingPlan} />
+                }
                 href={APP_ROUTES.settingsBilling}
                 icon={CreditCard}
                 label={APP_SHELL_COPY.subscription}
@@ -176,11 +183,13 @@ export function AppShellMobileMenuClient({
 }
 
 function MobileMenuLink({
+  endAdornment,
   href,
   icon: Icon,
   label,
   onNavigate,
 }: {
+  endAdornment?: ReactNode;
   href: string;
   icon: typeof CreditCard;
   label: string;
@@ -194,6 +203,9 @@ function MobileMenuLink({
     >
       <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>{label}</span>
+      {endAdornment ? (
+        <span className="ml-auto shrink-0">{endAdornment}</span>
+      ) : null}
     </Link>
   );
 }

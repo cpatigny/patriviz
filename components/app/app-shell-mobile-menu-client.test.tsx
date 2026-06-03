@@ -6,6 +6,10 @@ import {
   APP_NAVIGATION_ITEMS,
   APP_SHELL_COPY,
 } from '@/lib/constants/navigation';
+import {
+  BILLING_PLAN_LABELS,
+  BILLING_PLANS,
+} from '@/lib/billing/billing-plans';
 
 const mockSignOut =
   jest.fn<(options?: { redirectTo: string }) => Promise<void>>();
@@ -32,6 +36,7 @@ describe('AppShellMobileMenuClient', () => {
 
     render(
       <AppShellMobileMenuClient
+        billingPlan={BILLING_PLANS.pro}
         isAdmin
         items={APP_NAVIGATION_ITEMS}
         role={USER_ROLES.owner}
@@ -50,6 +55,9 @@ describe('AppShellMobileMenuClient', () => {
     ).toBeVisible();
     expect(screen.getByText('Admin Owner')).toBeVisible();
     expect(screen.getByText('admin@example.com')).toBeVisible();
+    expect(
+      screen.getByText(BILLING_PLAN_LABELS[BILLING_PLANS.pro]),
+    ).toBeVisible();
     expect(screen.getByText(USER_ROLE_LABELS[USER_ROLES.owner])).toBeVisible();
     expect(
       screen.getByRole('link', { name: APP_NAVIGATION_ITEMS[2].label }),
@@ -72,6 +80,7 @@ describe('AppShellMobileMenuClient', () => {
 
     render(
       <AppShellMobileMenuClient
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
         role={USER_ROLES.user}
@@ -99,6 +108,7 @@ describe('AppShellMobileMenuClient', () => {
 
     render(
       <AppShellMobileMenuClient
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
         role={USER_ROLES.user}
@@ -128,6 +138,7 @@ describe('AppShellMobileMenuClient', () => {
 
     render(
       <AppShellMobileMenuClient
+        billingPlan={BILLING_PLANS.free}
         isAdmin={false}
         items={APP_NAVIGATION_ITEMS.slice(0, 2)}
         role={USER_ROLES.user}

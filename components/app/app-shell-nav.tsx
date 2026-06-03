@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
 import { PatrivizLogo } from '@/components/app/patriviz-logo';
+import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,6 +31,7 @@ import {
 } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import type { UserRole } from '@/lib/types/auth';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +42,7 @@ const navItemIcons = {
 } as const;
 
 type AppShellNavProps = {
+  billingPlan: BillingPlan;
   isAdmin: boolean;
   mode?: 'all' | 'desktop' | 'mobile';
   items: readonly AppNavigationItem[];
@@ -85,6 +88,7 @@ function AppShellDesktopLinks({
 }
 
 function AppShellMobileMenu({
+  billingPlan,
   isAdmin,
   items,
   pathname,
@@ -150,6 +154,9 @@ function AppShellMobileMenu({
               })}
 
               <MobileMenuLink
+                endAdornment={
+                  <BillingPlanBadge aria-hidden plan={billingPlan} />
+                }
                 href={APP_ROUTES.settingsBilling}
                 icon={CreditCard}
                 label={APP_SHELL_COPY.subscription}
@@ -191,11 +198,13 @@ function AppShellMobileMenu({
 }
 
 function MobileMenuLink({
+  endAdornment,
   href,
   icon: Icon,
   label,
   onNavigate,
 }: {
+  endAdornment?: ReactNode;
   href: string;
   icon: typeof CreditCard;
   label: string;
@@ -209,6 +218,9 @@ function MobileMenuLink({
     >
       <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>{label}</span>
+      {endAdornment ? (
+        <span className="ml-auto shrink-0">{endAdornment}</span>
+      ) : null}
     </Link>
   );
 }

@@ -8,6 +8,8 @@ const mockAuth =
     () => Promise<{ user: { email: string; id: string; name: string } }>
   >();
 const mockUserFindFirst = jest.fn<(args: unknown) => Promise<unknown>>();
+const mockBillingSubscriptionFindUnique =
+  jest.fn<(args: unknown) => Promise<unknown>>();
 
 jest.mock('@/auth', () => ({
   auth: () => mockAuth(),
@@ -15,6 +17,9 @@ jest.mock('@/auth', () => ({
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    billingSubscription: {
+      findUnique: mockBillingSubscriptionFindUnique,
+    },
     user: {
       findFirst: mockUserFindFirst,
     },
@@ -47,6 +52,7 @@ describe('PublicHeaderServer', () => {
       },
       role: USER_ROLES.user,
     });
+    mockBillingSubscriptionFindUnique.mockResolvedValue(null);
 
     render(await PublicHeaderServer());
 

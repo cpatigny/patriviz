@@ -3,6 +3,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
+import {
+  BILLING_PLAN_LABELS,
+  BILLING_PLANS,
+} from '@/lib/billing/billing-plans';
 
 import { AppUserMenu } from './app-user-menu';
 
@@ -10,6 +14,7 @@ describe('AppUserMenu', () => {
   it('shows the owner role label and support link for owner users', async () => {
     render(
       <AppUserMenu
+        billingPlan={BILLING_PLANS.essential}
         isAdmin
         role={USER_ROLES.owner}
         signOutButton={<button type="button">Déconnexion</button>}
@@ -23,6 +28,9 @@ describe('AppUserMenu', () => {
     );
 
     expect(screen.getByText('Propriétaire')).toBeInTheDocument();
+    expect(
+      screen.getByText(BILLING_PLAN_LABELS[BILLING_PLANS.essential]),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Administrateur')).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Support' })).toHaveAttribute(
       'href',

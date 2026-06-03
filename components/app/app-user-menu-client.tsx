@@ -17,6 +17,7 @@ import {
 import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 
+import { BillingPlanBadge } from '@/components/app/billing-plan-badge';
 import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
@@ -28,9 +29,11 @@ import {
 import { USER_ROLES, USER_ROLE_LABELS } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import type { BillingPlan } from '@/lib/billing/billing-plans';
 import type { UserRole } from '@/lib/types/auth';
 
 type AppUserMenuClientProps = {
+  billingPlan: BillingPlan;
   isAdmin: boolean;
   role: UserRole;
   userEmail: string;
@@ -44,6 +47,7 @@ type AppUserMenuClientProps = {
  * @returns User dropdown menu with settings, support, and sign-out actions.
  */
 export function AppUserMenuClient({
+  billingPlan,
   isAdmin,
   role,
   userEmail,
@@ -92,9 +96,17 @@ export function AppUserMenuClient({
         <DropdownMenuSeparator className="mx-0 my-0" />
 
         <div className="p-1">
-          <DropdownMenuItem render={<Link href={APP_ROUTES.settingsBilling} />}>
+          <DropdownMenuItem
+            className="w-full"
+            render={<Link href={APP_ROUTES.settingsBilling} />}
+          >
             <CreditCard aria-hidden="true" className="h-4 w-4" />
             <span>{APP_SHELL_COPY.subscription}</span>
+            <BillingPlanBadge
+              aria-hidden
+              className="ml-auto"
+              plan={billingPlan}
+            />
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={APP_ROUTES.settings} />}>
             <Settings aria-hidden="true" className="h-4 w-4" />

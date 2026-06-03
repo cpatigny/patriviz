@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { APP_ROUTES } from '@/lib/constants/routes';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 const authMock = jest.fn<
   () => Promise<{
@@ -92,6 +93,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toEqual({
+      billingPlan: BILLING_PLANS.free,
       email: 'admin@example.com',
       id: 'admin-user',
       isAdmin: true,
@@ -150,6 +152,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.free,
       globalLegalAcceptanceMode: 'initial',
       name: 'Session Name',
       profileId: 'profile-1',
@@ -189,6 +192,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.pro,
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: true,
       subscriptionLegalAcceptanceMode: 'update',
@@ -213,6 +217,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.free,
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'update',
@@ -237,6 +242,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.pro,
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: false,
       subscriptionLegalAcceptanceMode: 'update',
@@ -261,6 +267,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.essential,
       requiresGlobalLegalAcceptance: false,
       requiresSubscriptionLegalAcceptance: true,
       subscriptionLegalAcceptanceMode: 'initial',
@@ -285,6 +292,7 @@ describe('app shell runtime', () => {
     const { getAuthenticatedAppUser } = await import('./app-shell-runtime');
 
     await expect(getAuthenticatedAppUser()).resolves.toMatchObject({
+      billingPlan: BILLING_PLANS.pro,
       globalLegalAcceptanceMode: 'update',
       requiresGlobalLegalAcceptance: true,
       requiresSubscriptionLegalAcceptance: true,

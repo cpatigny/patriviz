@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 
 import { USER_ROLES } from '@/lib/constants/auth';
 import { APP_SHELL_COPY } from '@/lib/constants/navigation';
+import { BILLING_PLANS } from '@/lib/billing/billing-plans';
 
 jest.mock('next/navigation', () => ({
   usePathname: () => '/',
@@ -20,6 +21,7 @@ describe('AuthenticatedPublicHeaderMenu', () => {
     render(
       <AuthenticatedPublicHeaderMenu
         user={{
+          billingPlan: BILLING_PLANS.free,
           email: 'user@example.com',
           id: 'user-id',
           isAdmin: false,
