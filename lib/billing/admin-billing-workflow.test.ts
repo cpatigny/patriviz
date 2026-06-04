@@ -146,11 +146,17 @@ describe('admin billing workflow', () => {
       { idempotencyKey: 'admin-billing-operation:operation-1:cancel' },
     );
     expect(stripeMock.refunds.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        reason: expect.any(String),
+      }),
+      { idempotencyKey: 'admin-billing-operation:operation-1:refund' },
+    );
+    expect(stripeMock.refunds.create).toHaveBeenCalledWith(
       expect.objectContaining({
         amount: 450,
         payment_intent: 'pi_123',
       }),
-      { idempotencyKey: 'admin-billing-operation:operation-1:refund' },
+      expect.any(Object),
     );
     expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -235,11 +241,17 @@ describe('admin billing workflow', () => {
       status: 'paid',
     });
     expect(stripeMock.refunds.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        reason: expect.any(String),
+      }),
+      { idempotencyKey: 'admin-billing-operation:operation-1:refund' },
+    );
+    expect(stripeMock.refunds.create).toHaveBeenCalledWith(
       expect.objectContaining({
         amount: 300,
         payment_intent: 'pi_invoice_payment',
       }),
-      { idempotencyKey: 'admin-billing-operation:operation-1:refund' },
+      expect.any(Object),
     );
   });
 

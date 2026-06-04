@@ -377,7 +377,6 @@ async function refundStripeSubscriptionProrata({
           adminBillingOperationId: operation.id,
         },
         ...getStripeRefundPaymentTargetParams(paymentTarget),
-        reason: 'requested_by_customer',
       },
       { idempotencyKey: `${operation.idempotencyKey}:refund` },
     );
