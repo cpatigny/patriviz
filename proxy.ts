@@ -24,6 +24,7 @@ import {
 } from '@/lib/rate-limit/responses';
 
 const HOST_MISMATCH_STATUS = 421;
+const HOST_ALLOWLIST_CONFIGURATION_ERROR_STATUS = 503;
 
 function createCspNonce() {
   return Buffer.from(crypto.randomUUID()).toString('base64');
@@ -133,6 +134,14 @@ function enforceAllowedHost(request: NextRequest) {
   const allowedHosts = getConfiguredAllowedHosts(process.env.APP_ALLOWED_HOSTS);
 
   if (!allowedHosts.size) {
+    if (isHostAllowlistRequired()) {
+      return withContentSecurityPolicy(
+        new NextResponse('Host allowlist is not configured.', {
+          status: HOST_ALLOWLIST_CONFIGURATION_ERROR_STATUS,
+        }),
+      );
+    }
+
     return null;
   }
 
@@ -146,6 +155,13 @@ function enforceAllowedHost(request: NextRequest) {
     new NextResponse('Misdirected request.', {
       status: HOST_MISMATCH_STATUS,
     }),
+  );
+}
+
+function isHostAllowlistRequired() {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'production'
   );
 }
 

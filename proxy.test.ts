@@ -43,6 +43,7 @@ async function runProxy(request: ProxyRequest) {
 describe('proxy', () => {
   beforeEach(() => {
     delete process.env.APP_ALLOWED_HOSTS;
+    delete process.env.VERCEL_ENV;
     authWrapperMock.mockReset();
     mockEnforceRateLimit.mockReset();
     mockEnforceRateLimit.mockResolvedValue({
@@ -68,6 +69,23 @@ describe('proxy', () => {
     });
 
     expect(response.status).toBe(421);
+    expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    expect(authWrapperMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed in production when no host allowlist is configured', async () => {
+    process.env.VERCEL_ENV = 'production';
+
+    const response = await runProxy({
+      auth: null,
+      headers: new Headers({
+        host: 'patriviz.test',
+        'x-forwarded-for': '203.0.113.10',
+      }),
+      nextUrl: new URL('https://patriviz.test/dashboard'),
+    });
+
+    expect(response.status).toBe(503);
     expect(mockEnforceRateLimit).not.toHaveBeenCalled();
     expect(authWrapperMock).not.toHaveBeenCalled();
   });
