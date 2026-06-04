@@ -111,6 +111,8 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
+    expect(screen.getByText('+44 k€ cette année')).toBeVisible();
+    expect(screen.queryByText(/YTD/u)).toBeNull();
     expect(screen.queryByText('Dernières saisies')).toBeNull();
     expect(screen.queryByText('Données fiscales')).toBeNull();
     expect(screen.queryByText('À jour')).toBeNull();

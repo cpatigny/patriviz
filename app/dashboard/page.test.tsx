@@ -10,6 +10,14 @@ const countPrismaActivePortfolioPositionsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
 const countPrismaActivePortfolioValuationSnapshotsByProfileIdMock =
   jest.fn<(profileId: string) => Promise<number>>();
+const loadDashboardSecondaryServerDataMock = jest.fn<
+  () => Promise<{
+    annualPerformanceRows: Array<{
+      gainLossAmount: string | null;
+      year: number;
+    }>;
+  }>
+>();
 const mockDashboardKpiSection = jest.fn<(props: unknown) => React.ReactNode>(
   () => <section>KPI section</section>,
 );
@@ -70,6 +78,10 @@ jest.mock('@/lib/portfolio/portfolio-valuation-repository', () => ({
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock,
 }));
 
+jest.mock('./_services/dashboard-server-data', () => ({
+  loadDashboardSecondaryServerData: loadDashboardSecondaryServerDataMock,
+}));
+
 jest.mock('./_components/dashboard-kpi-section', () => ({
   DashboardKpiSection: mockDashboardKpiSection,
 }));
@@ -110,6 +122,14 @@ describe('DashboardPage', () => {
     countPrismaActivePortfolioValuationSnapshotsByProfileIdMock.mockResolvedValue(
       1,
     );
+    loadDashboardSecondaryServerDataMock.mockResolvedValue({
+      annualPerformanceRows: [
+        {
+          gainLossAmount: '44000.00',
+          year: new Date().getUTCFullYear(),
+        },
+      ],
+    });
   });
 
   it('renders the dashboard shell before section data resolves', async () => {
@@ -127,6 +147,7 @@ describe('DashboardPage', () => {
     expect(
       screen.getByRole('link', { name: 'Gérer mes comptes' }),
     ).toHaveAttribute('href', '/accounts');
+    expect(await screen.findByText('+44 k € cette année')).toBeVisible();
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {

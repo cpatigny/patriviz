@@ -308,7 +308,7 @@ function DashboardPreviewScene() {
             </p>
           </div>
           <span className="rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent">
-            +44 k€ YTD
+            +44 k€ cette année
           </span>
         </div>
 
