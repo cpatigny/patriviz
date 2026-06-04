@@ -1134,22 +1134,25 @@ async function validatePortfolioTransactionPositionScope(
     return;
   }
 
-  const position = await transaction.portfolioPosition.findFirst({
-    where: {
-      id: input.portfolioPositionId,
-      portfolioAccountId: input.portfolioAccountId,
-      portfolioAccount: {
-        ...getActivePortfolioAccountOwnershipFilter(input.profileId),
-      },
-      ...(existingPositionId === input.portfolioPositionId
-        ? {}
-        : { isArchived: false }),
-    },
-    select: {
-      assetType: true,
-      id: true,
-    },
-  });
+  const allowArchivedPosition = existingPositionId === input.portfolioPositionId;
+  const positions = await transaction.$queryRaw<
+    Array<{
+      assetType: PortfolioTransactionSummary['assetType'];
+      id: string;
+    }>
+  >`
+    SELECT "PortfolioPosition"."assetType", "PortfolioPosition"."id"
+    FROM "PortfolioPosition"
+    INNER JOIN "PortfolioAccount"
+      ON "PortfolioAccount"."id" = "PortfolioPosition"."portfolioAccountId"
+    WHERE "PortfolioPosition"."id" = ${input.portfolioPositionId}
+      AND "PortfolioPosition"."portfolioAccountId" = ${input.portfolioAccountId}
+      AND "PortfolioAccount"."profileId" = ${input.profileId}
+      AND "PortfolioAccount"."isArchived" = false
+      AND (${allowArchivedPosition} = true OR "PortfolioPosition"."isArchived" = false)
+    FOR UPDATE OF "PortfolioPosition"
+  `;
+  const position = positions[0] ?? null;
 
   if (!position || position.assetType !== input.assetType) {
     throw new PortfolioTransactionPersistenceError(
