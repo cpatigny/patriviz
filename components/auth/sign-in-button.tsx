@@ -77,7 +77,7 @@ export function SignInButton({
         type="submit"
         variant="outline"
         className={cn(
-          'w-full justify-center rounded-xl border-zinc-200 bg-white text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:ring-zinc-400 active:bg-app-action-primary-hover dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:bg-app-action-primary-hover dark:hover:text-zinc-950',
+          'auth-provider-button w-full justify-center rounded-xl border-zinc-200 bg-white text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.08)] transition-colors duration-300 ease-out hover:text-zinc-950 focus-visible:ring-zinc-400 dark:border-zinc-200 dark:bg-white dark:text-zinc-950 dark:hover:text-zinc-950',
           isCompact || isHeader ? 'h-10 px-4 md:w-auto' : 'h-12 px-4',
           isHeader ? 'border-0 dark:border-0' : null,
           isMenu ? 'min-h-12 justify-start px-4' : null,

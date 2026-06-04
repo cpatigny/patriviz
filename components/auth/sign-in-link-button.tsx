@@ -32,11 +32,11 @@ export function SignInLinkButton({
     <Link
       href={APP_ROUTES.login}
       className={cn(
-        'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-5 text-sm font-semibold text-zinc-950 shadow-[0_0.625rem_1.875rem_rgba(15,23,42,0.16)] transition-colors hover:bg-app-action-primary-hover hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40',
-        isHeader ? 'min-h-10 w-auto px-4 shadow-none' : null,
+        'inline-flex items-center gap-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2',
         isMenu
-          ? 'justify-start border-border bg-background/70 px-4 text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:ring-white/20'
-          : null,
+          ? 'min-h-12 w-full justify-start border border-border bg-background/70 px-4 text-zinc-200 shadow-none hover:border-app-border-hover hover:bg-muted hover:text-white focus-visible:ring-white/20'
+          : 'min-h-12 w-full justify-center border border-[var(--app-action-primary-border)] bg-[var(--app-action-primary-surface)] px-5 text-[var(--app-action-primary-text)] hover:bg-app-action-primary-hover hover:text-[var(--app-action-primary-text)] active:bg-app-action-primary-hover focus-visible:ring-[var(--app-action-primary-ring)]',
+        isHeader && !isMenu ? 'min-h-10 w-auto px-4 shadow-none' : null,
         className,
       )}
     >

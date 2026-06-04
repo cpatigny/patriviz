@@ -78,6 +78,19 @@ body {
   font-family: var(--font-manrope), Arial, Helvetica, sans-serif;
 }
 
+.auth-provider-button:hover {
+  background-color: var(--app-auth-button-hover);
+}
+
+.auth-provider-button:active {
+  background-color: var(--app-auth-button-active);
+}
+
+.dark .auth-provider-button:hover,
+.dark .auth-provider-button:active {
+  background-color: var(--app-action-primary-hover);
+}
+
 :root {
   --background: #f5f7fa;
   --foreground: #111827;
@@ -132,6 +145,8 @@ body {
   --app-action-primary-text: #ffffff;
   --app-action-primary-border: transparent;
   --app-action-primary-ring: rgb(8 127 104 / 0.25);
+  --app-auth-button-hover: #e3e7ec;
+  --app-auth-button-active: #d8dde5;
   --app-danger-surface: #fef2f2;
   --app-danger-surface-hover: #fee2e2;
   --app-danger-icon-surface: #fee2e2;
