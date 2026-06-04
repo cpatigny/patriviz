@@ -10,6 +10,7 @@ const userCountMock = jest.fn<(input?: unknown) => Promise<number>>();
 const userFindManyMock = jest.fn<(input: unknown) => Promise<unknown[]>>();
 const userFindFirstMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const userUpdateMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const queryRawMock = jest.fn<(...input: unknown[]) => Promise<unknown[]>>();
 const sessionCountMock = jest.fn<(input: unknown) => Promise<number>>();
 const sessionAggregateMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const sessionDeleteManyMock = jest.fn<(input: unknown) => Promise<unknown>>();
@@ -25,6 +26,18 @@ const deleteUserAccountMock =
       | { code: 'missing-user' | 'subscription-cancel-failed'; ok: false }
     >
   >();
+const deleteUserAccountInTransactionMock = jest.fn<
+  (
+    transaction: unknown,
+    input: {
+      cancelBillingSubscription?: boolean;
+      deletedAt: Date;
+      email: string;
+      profileId: string;
+      userId: string;
+    },
+  ) => Promise<{ ok: true } | { code: 'missing-user'; ok: false }>
+>();
 const cancelAdminBillingSubscriptionForProfileMock = jest.fn<
   (input: unknown) => Promise<
     | {
@@ -69,6 +82,7 @@ const portfolioTaxLotAggregateMock =
 const transactionMock = jest.fn<
   (
     callback: (transaction: {
+      $queryRaw: typeof queryRawMock;
       session: {
         deleteMany: typeof sessionDeleteManyMock;
       };
@@ -127,6 +141,7 @@ jest.mock('@/lib/prisma', () => ({
 
 jest.mock('@/lib/auth/account-deletion-repository', () => ({
   deleteUserAccount: deleteUserAccountMock,
+  deleteUserAccountInTransaction: deleteUserAccountInTransactionMock,
 }));
 
 jest.mock('@/lib/billing/admin-billing-workflow', () => ({
@@ -151,6 +166,7 @@ describe('listAdminAccountPage', () => {
     ]);
     transactionMock.mockImplementation(async (callback) =>
       callback({
+        $queryRaw: queryRawMock,
         user: {
           count: userCountMock,
           findFirst: userFindFirstMock,
@@ -364,6 +380,7 @@ describe('updateAdminAccountRole', () => {
     });
     transactionMock.mockImplementation(async (callback) =>
       callback({
+        $queryRaw: queryRawMock,
         user: {
           count: userCountMock,
           findFirst: userFindFirstMock,
@@ -570,6 +587,7 @@ describe('updateAdminAccountStatus', () => {
     jest.clearAllMocks();
     transactionMock.mockImplementation(async (callback) =>
       callback({
+        $queryRaw: queryRawMock,
         session: {
           deleteMany: sessionDeleteManyMock,
         },
@@ -583,13 +601,15 @@ describe('updateAdminAccountStatus', () => {
   });
 
   it('bans a regular user and clears existing sessions', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'viewer@example.com',
-      id: 'user-2',
-      profileId: 'profile-2',
-      role: USER_ROLES.user,
-      status: USER_STATUSES.active,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'viewer@example.com',
+        id: 'user-2',
+        profileId: 'profile-2',
+        role: USER_ROLES.user,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { updateAdminAccountStatus } =
       await import('./accounts-admin-repository');
 
@@ -618,6 +638,9 @@ describe('updateAdminAccountStatus', () => {
     expect(sessionDeleteManyMock).toHaveBeenCalledWith({
       where: { userId: 'user-2' },
     });
+    const [sqlParts, lockedUserId] = queryRawMock.mock.calls[0] ?? [];
+    expect(String(sqlParts)).toContain('FOR UPDATE');
+    expect(lockedUserId).toBe('user-2');
   });
 
   it('rejects banning when Stripe subscription cancellation fails', async () => {
@@ -626,13 +649,15 @@ describe('updateAdminAccountStatus', () => {
       ok: false,
       operation: {},
     });
-    userFindFirstMock.mockResolvedValue({
-      email: 'viewer@example.com',
-      id: 'user-2',
-      profileId: 'profile-2',
-      role: USER_ROLES.user,
-      status: USER_STATUSES.active,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'viewer@example.com',
+        id: 'user-2',
+        profileId: 'profile-2',
+        role: USER_ROLES.user,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
       await import('./accounts-admin-repository');
 
@@ -652,12 +677,15 @@ describe('updateAdminAccountStatus', () => {
   });
 
   it('rejects banning yourself', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'admin@example.com',
-      id: 'admin-user',
-      role: USER_ROLES.admin,
-      status: USER_STATUSES.active,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'admin@example.com',
+        id: 'admin-user',
+        profileId: 'profile-admin',
+        role: USER_ROLES.admin,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
       await import('./accounts-admin-repository');
 
@@ -676,12 +704,15 @@ describe('updateAdminAccountStatus', () => {
   });
 
   it('rejects banning privileged accounts before demotion', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'other-admin@example.com',
-      id: 'other-admin',
-      role: USER_ROLES.admin,
-      status: USER_STATUSES.active,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'other-admin@example.com',
+        id: 'other-admin',
+        profileId: 'profile-admin',
+        role: USER_ROLES.admin,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { updateAdminAccountStatus, UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS } =
       await import('./accounts-admin-repository');
 
@@ -705,6 +736,7 @@ describe('forceSignOutAdminAccount', () => {
     jest.clearAllMocks();
     transactionMock.mockImplementation(async (callback) =>
       callback({
+        $queryRaw: queryRawMock,
         session: {
           deleteMany: sessionDeleteManyMock,
         },
@@ -829,15 +861,32 @@ describe('deleteAdminAccount', () => {
       refunded: false,
     });
     deleteUserAccountMock.mockResolvedValue({ ok: true });
+    deleteUserAccountInTransactionMock.mockResolvedValue({ ok: true });
+    transactionMock.mockImplementation(async (callback) =>
+      callback({
+        $queryRaw: queryRawMock,
+        session: {
+          deleteMany: sessionDeleteManyMock,
+        },
+        user: {
+          count: userCountMock,
+          findFirst: userFindFirstMock,
+          update: userUpdateMock,
+        },
+      }),
+    );
   });
 
   it('deletes a regular user through the shared account deletion repository', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'viewer@example.com',
-      id: 'user-2',
-      profileId: 'profile-2',
-      role: USER_ROLES.user,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'viewer@example.com',
+        id: 'user-2',
+        profileId: 'profile-2',
+        role: USER_ROLES.user,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { deleteAdminAccount } = await import('./accounts-admin-repository');
 
     await expect(
@@ -859,12 +908,19 @@ describe('deleteAdminAccount', () => {
       targetProfileId: 'profile-2',
       targetUserId: 'user-2',
     });
-    expect(deleteUserAccountMock).toHaveBeenCalledWith({
-      cancelBillingSubscription: false,
-      email: 'viewer@example.com',
-      profileId: 'profile-2',
-      userId: 'user-2',
-    });
+    expect(deleteUserAccountInTransactionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ $queryRaw: queryRawMock }),
+      {
+        cancelBillingSubscription: false,
+        deletedAt: expect.any(Date),
+        email: 'viewer@example.com',
+        profileId: 'profile-2',
+        userId: 'user-2',
+      },
+    );
+    const [sqlParts, lockedUserId] = queryRawMock.mock.calls[0] ?? [];
+    expect(String(sqlParts)).toContain('FOR UPDATE');
+    expect(lockedUserId).toBe('user-2');
   });
 
   it('rejects deletion from non-owner admins before loading the target user', async () => {
@@ -882,17 +938,20 @@ describe('deleteAdminAccount', () => {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.forbidden,
       ok: false,
     });
-    expect(userFindFirstMock).not.toHaveBeenCalled();
-    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+    expect(queryRawMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountInTransactionMock).not.toHaveBeenCalled();
   });
 
   it('rejects deleting the current admin account', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'admin@example.com',
-      id: 'admin-user',
-      profileId: 'profile-admin',
-      role: USER_ROLES.admin,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'admin@example.com',
+        id: 'admin-user',
+        profileId: 'profile-admin',
+        role: USER_ROLES.admin,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
       await import('./accounts-admin-repository');
 
@@ -907,16 +966,19 @@ describe('deleteAdminAccount', () => {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.selfDeletion,
       ok: false,
     });
-    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountInTransactionMock).not.toHaveBeenCalled();
   });
 
   it('rejects deleting privileged accounts before demotion', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'other-admin@example.com',
-      id: 'other-admin',
-      profileId: 'profile-admin',
-      role: USER_ROLES.admin,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'other-admin@example.com',
+        id: 'other-admin',
+        profileId: 'profile-admin',
+        role: USER_ROLES.admin,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
       await import('./accounts-admin-repository');
 
@@ -931,16 +993,19 @@ describe('deleteAdminAccount', () => {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
       ok: false,
     });
-    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountInTransactionMock).not.toHaveBeenCalled();
   });
 
   it('rejects deleting the configured owner account even if its role is stale', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'owner@example.com',
-      id: 'owner-user',
-      profileId: 'profile-owner',
-      role: USER_ROLES.user,
-    });
+    queryRawMock.mockResolvedValue([
+      {
+        email: 'owner@example.com',
+        id: 'owner-user',
+        profileId: 'profile-owner',
+        role: USER_ROLES.user,
+        status: USER_STATUSES.active,
+      },
+    ]);
     const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
       await import('./accounts-admin-repository');
 
@@ -956,16 +1021,10 @@ describe('deleteAdminAccount', () => {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.protectedUser,
       ok: false,
     });
-    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountInTransactionMock).not.toHaveBeenCalled();
   });
 
   it('rejects deletion when confirmation is not exact', async () => {
-    userFindFirstMock.mockResolvedValue({
-      email: 'viewer@example.com',
-      id: 'user-2',
-      profileId: 'profile-2',
-      role: USER_ROLES.user,
-    });
     const { DELETE_ADMIN_ACCOUNT_ERRORS, deleteAdminAccount } =
       await import('./accounts-admin-repository');
 
@@ -980,7 +1039,8 @@ describe('deleteAdminAccount', () => {
       code: DELETE_ADMIN_ACCOUNT_ERRORS.confirmationMismatch,
       ok: false,
     });
-    expect(deleteUserAccountMock).not.toHaveBeenCalled();
+    expect(queryRawMock).not.toHaveBeenCalled();
+    expect(deleteUserAccountInTransactionMock).not.toHaveBeenCalled();
   });
 });
 

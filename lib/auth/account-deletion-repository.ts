@@ -7,6 +7,7 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
 import { deleteBillingSubscriptionByProfileIdInTransaction } from '@/lib/billing/billing-repository';
 import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
 import { deletePrismaPortfolioAccountsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-account-repository';
@@ -49,96 +50,112 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
     return { code: 'subscription-cancel-failed', ok: false } as const;
   }
 
-  const result = await prisma.$transaction(async (transaction) => {
-    const user = await transaction.user.findFirst({
-      where: {
-        deletedAt: null,
-        id: input.userId,
-        profileId: input.profileId,
-      },
-      select: {
-        email: true,
-        id: true,
-        profileId: true,
-      },
-    });
-
-    if (!user) {
-      return { code: 'missing-user', ok: false } as const;
-    }
-
-    await transaction.session.deleteMany({
-      where: { userId: user.id },
-    });
-    await transaction.account.deleteMany({
-      where: { userId: user.id },
-    });
-
-    await transaction.profileCapitalLossCarryforward.deleteMany({
-      where: { profileId: user.profileId },
-    });
-    await deletePrismaPortfolioTaxLotsByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioImportBatchesByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioValuationSnapshotsByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioTransactionsByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioPositionsByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deletePrismaPortfolioAccountsByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await deleteBillingSubscriptionByProfileIdInTransaction(
-      transaction,
-      user.profileId,
-    );
-    await anonymizeLegalAcceptancesForDeletedAccountInTransaction(transaction, {
-      deletedAt,
-      profileId: user.profileId,
-      userId: user.id,
-    });
-
-    await transaction.user.update({
-      where: { id: user.id },
-      data: {
-        deletedAt,
-        email: null,
-        emailVerified: null,
-        image: null,
-        name: null,
-      },
-    });
-    await transaction.profile.update({
-      where: { id: user.profileId },
-      data: {
-        deletedAt,
-        displayName: null,
-        taxCapitalLossCarryforwardAmount: null,
-        taxCapitalLossCarryforwardTaxYear: null,
-        taxHouseholdStatus: null,
-        taxMarginalIncomeRate: null,
-      },
-    });
-
-    return { ok: true } as const;
-  });
+  const result = await prisma.$transaction((transaction) =>
+    deleteUserAccountInTransaction(transaction, { ...input, deletedAt }),
+  );
 
   return result satisfies DeleteUserAccountResult;
+}
+
+/**
+ * Deletes or anonymizes one active user's data inside a caller-owned
+ * transaction.
+ *
+ * @param transaction Prisma transaction client that may already hold policy
+ * locks on the target user.
+ * @param input Current user/profile identity and deletion timestamp.
+ * @returns Success when the active user is still present.
+ */
+export async function deleteUserAccountInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: DeleteUserAccountInput & { deletedAt: Date },
+) {
+  const user = await transaction.user.findFirst({
+    where: {
+      deletedAt: null,
+      id: input.userId,
+      profileId: input.profileId,
+    },
+    select: {
+      email: true,
+      id: true,
+      profileId: true,
+    },
+  });
+
+  if (!user) {
+    return { code: 'missing-user', ok: false } as const;
+  }
+
+  await transaction.session.deleteMany({
+    where: { userId: user.id },
+  });
+  await transaction.account.deleteMany({
+    where: { userId: user.id },
+  });
+
+  await transaction.profileCapitalLossCarryforward.deleteMany({
+    where: { profileId: user.profileId },
+  });
+  await deletePrismaPortfolioTaxLotsByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioTaxImportBatchesByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioImportBatchesByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioValuationSnapshotsByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioTransactionsByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioPositionsByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deletePrismaPortfolioAccountsByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await deleteBillingSubscriptionByProfileIdInTransaction(
+    transaction,
+    user.profileId,
+  );
+  await anonymizeLegalAcceptancesForDeletedAccountInTransaction(transaction, {
+    deletedAt: input.deletedAt,
+    profileId: user.profileId,
+    userId: user.id,
+  });
+
+  await transaction.user.update({
+    where: { id: user.id },
+    data: {
+      deletedAt: input.deletedAt,
+      email: null,
+      emailVerified: null,
+      image: null,
+      name: null,
+    },
+  });
+  await transaction.profile.update({
+    where: { id: user.profileId },
+    data: {
+      deletedAt: input.deletedAt,
+      displayName: null,
+      taxCapitalLossCarryforwardAmount: null,
+      taxCapitalLossCarryforwardTaxYear: null,
+      taxHouseholdStatus: null,
+      taxMarginalIncomeRate: null,
+    },
+  });
+
+  return { ok: true } as const;
 }

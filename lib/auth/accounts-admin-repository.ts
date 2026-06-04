@@ -6,7 +6,7 @@
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import type { ProfileSummary, UserRole, UserStatus } from '@/lib/types/auth';
-import { deleteUserAccount } from '@/lib/auth/account-deletion-repository';
+import { deleteUserAccountInTransaction } from '@/lib/auth/account-deletion-repository';
 import {
   findAdminBillingOperationsByTargetUserId,
   type AdminBillingOperationSummary,
@@ -510,27 +510,6 @@ export async function updateAdminAccountStatus(
       ok: false;
     }
 > {
-  const targetUser = await prisma.user.findFirst({
-    where: {
-      deletedAt: null,
-      id: input.userId,
-    },
-    select: {
-      email: true,
-      id: true,
-      profileId: true,
-      role: true,
-      status: true,
-    },
-  });
-
-  if (!targetUser) {
-    return {
-      code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound,
-      ok: false,
-    };
-  }
-
   if (input.confirmation !== ADMIN_USER_MANAGEMENT_CONFIRMATION_TEXT) {
     return {
       code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.confirmationMismatch,
@@ -538,43 +517,55 @@ export async function updateAdminAccountStatus(
     };
   }
 
-  if (input.status === USER_STATUSES.banned) {
-    const banRejection = getAdminStatusPolicyRejection({
-      currentUserId: input.currentUserId,
-      targetUser,
-    });
-
-    if (banRejection) {
-      return {
-        code: banRejection,
-        ok: false,
-      };
-    }
-
-    const cancellationResult =
-      targetUser.status === input.status
-        ? ({ canceled: false, ok: true } as const)
-        : await cancelAdminBillingSubscriptionForProfile({
-            action: 'BAN',
-            adminUserId: input.currentUserId,
-            internalNote: input.internalNote ?? null,
-            reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
-            refundPolicy:
-              input.refundPolicy ??
-              ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-            targetProfileId: targetUser.profileId,
-            targetUserId: targetUser.id,
-          });
-
-    if (!cancellationResult.ok) {
-      return {
-        code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
-        ok: false,
-      };
-    }
-  }
-
   return prisma.$transaction(async (transaction) => {
+    const targetUser = await lockAdminTargetUserForMutation(
+      transaction,
+      input.userId,
+    );
+
+    if (!targetUser) {
+      return {
+        code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.notFound,
+        ok: false,
+      };
+    }
+
+    if (input.status === USER_STATUSES.banned) {
+      const banRejection = getAdminStatusPolicyRejection({
+        currentUserId: input.currentUserId,
+        targetUser,
+      });
+
+      if (banRejection) {
+        return {
+          code: banRejection,
+          ok: false,
+        };
+      }
+
+      const cancellationResult =
+        targetUser.status === input.status
+          ? ({ canceled: false, ok: true } as const)
+          : await cancelAdminBillingSubscriptionForProfile({
+              action: 'BAN',
+              adminUserId: input.currentUserId,
+              internalNote: input.internalNote ?? null,
+              reason: input.banReason ?? ADMIN_BILLING_OPERATION_REASONS.other,
+              refundPolicy:
+                input.refundPolicy ??
+                ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+              targetProfileId: targetUser.profileId,
+              targetUserId: targetUser.id,
+            });
+
+      if (!cancellationResult.ok) {
+        return {
+          code: UPDATE_ADMIN_ACCOUNT_STATUS_ERRORS.subscriptionCancelFailed,
+          ok: false,
+        };
+      }
+    }
+
     if (targetUser.status !== input.status) {
       await transaction.user.update({
         where: { id: targetUser.id },
@@ -693,26 +684,6 @@ export async function deleteAdminAccount(
     };
   }
 
-  const targetUser = await prisma.user.findFirst({
-    where: {
-      deletedAt: null,
-      id: input.userId,
-    },
-    select: {
-      email: true,
-      id: true,
-      profileId: true,
-      role: true,
-    },
-  });
-
-  if (!targetUser) {
-    return {
-      code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
-      ok: false,
-    };
-  }
-
   if (
     input.confirmation !== ACCOUNT_DELETION_CONFIRMATION_TEXT ||
     !isAccountDeletionConfirmationValid(input.confirmation)
@@ -723,58 +694,97 @@ export async function deleteAdminAccount(
     };
   }
 
-  const policyRejection = getAdminDeletePolicyRejection({
-    currentUserId: input.currentUserId,
-    ownerEmail: input.ownerEmail,
-    targetUser,
-  });
+  return prisma.$transaction(async (transaction) => {
+    const targetUser = await lockAdminTargetUserForMutation(
+      transaction,
+      input.userId,
+    );
 
-  if (policyRejection) {
-    return {
-      code: policyRejection,
-      ok: false,
-    };
-  }
+    if (!targetUser) {
+      return {
+        code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
+        ok: false,
+      };
+    }
 
-  const cancellationResult = await cancelAdminBillingSubscriptionForProfile({
-    action: 'ADMIN_DELETE',
-    adminUserId: input.currentUserId,
-    internalNote: 'Suppression administrateur du compte utilisateur.',
-    reason: ADMIN_BILLING_OPERATION_REASONS.other,
-    refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
-    targetProfileId: targetUser.profileId,
-    targetUserId: targetUser.id,
-  });
+    const policyRejection = getAdminDeletePolicyRejection({
+      currentUserId: input.currentUserId,
+      ownerEmail: input.ownerEmail,
+      targetUser,
+    });
 
-  if (!cancellationResult.ok) {
-    return {
-      code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
-      ok: false,
-    };
-  }
+    if (policyRejection) {
+      return {
+        code: policyRejection,
+        ok: false,
+      };
+    }
 
-  const deletionResult = await deleteUserAccount({
-    cancelBillingSubscription: false,
-    email: targetUser.email ?? '',
-    profileId: targetUser.profileId,
-    userId: targetUser.id,
-  });
+    const cancellationResult = await cancelAdminBillingSubscriptionForProfile({
+      action: 'ADMIN_DELETE',
+      adminUserId: input.currentUserId,
+      internalNote: 'Suppression administrateur du compte utilisateur.',
+      reason: ADMIN_BILLING_OPERATION_REASONS.other,
+      refundPolicy: ADMIN_BILLING_OPERATION_REFUND_POLICIES.proratedRefund,
+      targetProfileId: targetUser.profileId,
+      targetUserId: targetUser.id,
+    });
 
-  if (!deletionResult.ok) {
-    if (deletionResult.code === 'subscription-cancel-failed') {
+    if (!cancellationResult.ok) {
       return {
         code: DELETE_ADMIN_ACCOUNT_ERRORS.subscriptionCancelFailed,
         ok: false,
       };
     }
 
-    return {
-      code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
-      ok: false,
-    };
-  }
+    const deletionResult = await deleteUserAccountInTransaction(transaction, {
+      cancelBillingSubscription: false,
+      deletedAt: new Date(),
+      email: targetUser.email ?? '',
+      profileId: targetUser.profileId,
+      userId: targetUser.id,
+    });
 
-  return { ok: true };
+    if (!deletionResult.ok) {
+      return {
+        code: DELETE_ADMIN_ACCOUNT_ERRORS.notFound,
+        ok: false,
+      };
+    }
+
+    return { ok: true };
+  });
+}
+
+/**
+ * Locks the current target user row before applying ownership-sensitive admin
+ * mutations so role/status checks cannot go stale between validation and write.
+ *
+ * @param transaction Prisma transaction client holding the mutation.
+ * @param userId Target user identifier.
+ * @returns The locked active user row, or null when the user no longer exists.
+ */
+async function lockAdminTargetUserForMutation(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+) {
+  const rows = await transaction.$queryRaw<
+    Array<{
+      email: string | null;
+      id: string;
+      profileId: string;
+      role: UserRole;
+      status: UserStatus;
+    }>
+  >`
+    SELECT "email", "id", "profileId", "role", "status"
+    FROM "User"
+    WHERE "id" = ${userId}
+      AND "deletedAt" IS NULL
+    FOR UPDATE
+  `;
+
+  return rows[0] ?? null;
 }
 
 function getAdminDeletePolicyRejection({
