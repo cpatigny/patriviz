@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ChartNoAxesCombined,
   CircleCheck,
+  FileText,
   LockKeyhole,
   ShieldCheck,
   Sparkles,
@@ -79,15 +80,37 @@ const previewMetrics = [
 ] as const;
 
 const workflowSteps = [
-  'Créez vos enveloppes: PEA, CTO, assurance-vie ou crypto.',
-  'Ajoutez les valeurs et mouvements que vous voulez suivre.',
-  'Visualisez répartition, performance et fiscalité dans un tableau de bord unique.',
+  'Créez vos enveloppes: PEA, CTO, assurance-vie, épargne salariale ou crypto.',
+  'Ajoutez vos supports, mouvements, valorisations et données fiscales utiles.',
+  'Relisez valeur totale, répartition, performance, plus-values et fiscalité estimée.',
 ] as const;
 
-const offerHighlights = [
-  'Commencez sans carte bancaire',
-  'Aucune connexion à votre banque, courtier ou assurance-vie',
-  'Une offre payante seulement pour les usages avancés',
+const realFeatureItems = [
+  {
+    description:
+      'Créez vos enveloppes et classez PEA, CTO, assurance-vie, crypto ou autres comptes suivis manuellement.',
+    icon: WalletCards,
+    title: 'Comptes patrimoniaux',
+  },
+  {
+    description:
+      'Ajoutez les supports détenus, les mouvements et les valorisations que vous voulez historiser.',
+    icon: FileText,
+    title: 'Supports, opérations et valorisations',
+  },
+  {
+    description:
+      'Relisez valeur totale, répartition, évolution, performance, plus-values et fiscalité estimée selon les données renseignées.',
+    icon: ChartNoAxesCombined,
+    title: 'Tableau de bord et fiscalité estimée',
+  },
+] as const;
+
+const trustHighlights = [
+  'Pas d’identifiants bancaires demandés',
+  'Pas de synchronisation automatique',
+  'Données ajoutées, corrigées et supprimées par vous',
+  'Export et suppression du compte depuis l’espace utilisateur',
 ] as const;
 
 const formatMonthlyPrice = (plan: keyof typeof BILLING_PLAN_MONTHLY_PRICES) =>
@@ -198,6 +221,7 @@ export default async function HomePage() {
       <main className="min-h-screen overflow-x-hidden bg-background text-white">
         <HeroSection />
         <ProductPillarsSection />
+        <RealFeaturesSection />
         <UseCasesSection />
         <WorkflowSection />
         <PricingSection />
@@ -234,13 +258,16 @@ function HeroSection() {
               vos comptes.
             </p>
             <p className="mt-4 text-pretty text-lg leading-8 text-zinc-300">
-              Rassemblez vos valeurs, répartitions et estimations fiscales dans
-              une vue personnelle, claire et maîtrisée, sans agrégation
-              automatique.
+              Patriviz centralise vos comptes, supports, mouvements et
+              valorisations dans un tableau de bord manuel, lisible et
+              confidentiel.
             </p>
 
             <div className="mt-8 flex max-w-md flex-col gap-3 sm:flex-row sm:items-center">
-              <SignInLinkButton className="sm:min-w-[16rem]" />
+              <SignInLinkButton
+                className="sm:min-w-[16rem]"
+                label="Commencer gratuitement"
+              />
               <a
                 href="#fonctionnalites"
                 className="inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border bg-background/70 px-5 text-sm font-semibold text-white transition-colors hover:border-app-border-hover hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20"
@@ -251,8 +278,8 @@ function HeroSection() {
             </div>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
-              {LOGIN_COPY.consent} Patriviz ne connecte pas vos comptes
-              bancaires, courtiers ou assurances-vie.
+              Connexion Google. {LOGIN_COPY.consent} Patriviz ne connecte pas
+              vos comptes bancaires, courtiers ou assurances-vie.
             </p>
           </div>
 
@@ -270,13 +297,13 @@ function DashboardPreviewScene() {
       aria-hidden="true"
       className="pointer-events-none hidden min-w-0 min-[75rem]:block"
     >
-      <div className="w-full rounded-[1.75rem] border border-white/10 bg-card p-5 shadow-2xl shadow-black/45">
+      <div className="ml-auto w-full max-w-[35rem] rounded-[1.5rem] border border-white/10 bg-card p-4 shadow-2xl shadow-black/35">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">
               Patriviz
             </p>
-            <p className="mt-2 text-2xl font-semibold text-white">
+            <p className="mt-2 text-xl font-semibold text-white">
               Tableau de bord
             </p>
           </div>
@@ -287,8 +314,8 @@ function DashboardPreviewScene() {
 
         <PreviewMetricCards />
 
-        <div className="grid gap-4 min-[75rem]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <div className="rounded-2xl border border-border bg-background/55 p-5">
+        <div className="grid gap-3 min-[75rem]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div className="rounded-2xl border border-border bg-background/55 p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-white">
                 Évolution du patrimoine
@@ -298,7 +325,7 @@ function DashboardPreviewScene() {
             <PortfolioLineScene />
           </div>
 
-          <div className="rounded-2xl border border-border bg-background/55 p-5">
+          <div className="rounded-2xl border border-border bg-background/55 p-4">
             <p className="text-sm font-medium text-white">Répartition</p>
             <PreviewAllocationRows />
           </div>
@@ -374,7 +401,7 @@ function PreviewMetricCards({ compact = false }: { compact?: boolean }) {
             className={
               compact
                 ? 'mt-2 font-mono text-lg font-semibold tabular-nums text-white'
-                : 'mt-2 font-mono text-xl font-semibold tabular-nums text-white'
+                : 'mt-2 font-mono text-lg font-semibold tabular-nums text-white'
             }
           >
             {metric.value}
@@ -411,7 +438,7 @@ function PortfolioLineScene({ compact = false }: { compact?: boolean }) {
   return (
     <svg
       aria-hidden="true"
-      className={`${compact ? 'mt-4 h-36 sm:h-40' : 'mt-6 h-40'} w-full overflow-visible`}
+      className={`${compact ? 'mt-4 h-36 sm:h-40' : 'mt-5 h-32'} w-full overflow-visible`}
       viewBox={compact ? '0 0 320 120' : '0 0 320 150'}
     >
       {gridLines.map((y) => (
@@ -491,6 +518,40 @@ function ProductPillarsSection() {
   );
 }
 
+function RealFeaturesSection() {
+  return (
+    <section className="border-b border-border">
+      <div className="mx-auto w-full max-w-7xl px-6 py-16 lg:px-10 lg:py-20">
+        <div className="max-w-2xl">
+          <CardLabel>Ce que Patriviz couvre</CardLabel>
+          <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+            Des fonctionnalités concrètes pour remplacer un suivi dispersé.
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
+            La landing montre uniquement les briques réellement présentes dans
+            le produit: comptes, supports, opérations, valorisations,
+            allocation, performance et fiscalité estimée.
+          </p>
+        </div>
+
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          {realFeatureItems.map(({ description, icon: Icon, title }) => (
+            <Card key={title} className="px-6 py-6">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+                <Icon aria-hidden="true" className="h-4.5 w-4.5" />
+              </span>
+              <CardTitle className="mt-5" size="lg">
+                {title}
+              </CardTitle>
+              <CardDescription className="mt-3">{description}</CardDescription>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function UseCasesSection() {
   return (
     <section className="border-b border-border">
@@ -541,11 +602,12 @@ function WorkflowSection() {
         <div>
           <CardLabel>Du suivi brut à la lecture utile</CardLabel>
           <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
-            Un tableau de bord pensé pour vos mises à jour régulières.
+            Un parcours pensé pour vos mises à jour régulières.
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-zinc-400">
-            Ajoutez vos nouvelles valeurs quand vous le souhaitez et suivez
-            l’évolution de votre patrimoine dans le temps.
+            Ajoutez seulement ce qui est utile à votre suivi, corrigez vos
+            données quand nécessaire, puis gardez une lecture stable dans le
+            temps.
           </p>
         </div>
         <div className="grid gap-3">
@@ -573,11 +635,12 @@ function PricingSection() {
         <div className="max-w-2xl">
           <CardLabel>Tarifs</CardLabel>
           <h2 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Une offre gratuite pour tester, puis deux plans selon votre usage.
+            Testez gratuitement, puis choisissez selon le volume de votre suivi.
           </h2>
           <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
-            Les limites sont appliquées par profil. Le plan gratuit reste
-            utilisable pour découvrir Patriviz, sans carte bancaire.
+            Le plan gratuit suffit pour vérifier l’expérience avec un premier
+            compte. Les plans payants débloquent plus d’enveloppes, d’historique
+            et d’imports CSV.
           </p>
         </div>
 
@@ -648,7 +711,8 @@ function PricingSection() {
           />
           <span>
             Paiement sécurisé par Stripe. Annulation possible depuis les
-            paramètres.
+            paramètres. Patriviz n’est pas un service de conseil en
+            investissement.
           </span>
         </p>
       </div>
@@ -662,19 +726,18 @@ function OfferSection() {
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.45fr)] lg:px-10 lg:py-20">
         <Card className="px-6 py-6">
           <CardHeader className="space-y-3">
-            <CardLabel>Offre</CardLabel>
+            <CardLabel>Confidentialité</CardLabel>
             <CardTitle size="xl">
-              Essayez gratuitement, payez seulement si votre suivi devient plus
-              exigeant.
+              Un suivi volontairement manuel pour limiter les accès sensibles.
             </CardTitle>
             <CardDescription size="lg">
-              Patriviz est pensé pour un suivi manuel précis, puis accompagne
-              des besoins plus avancés: historique plus profond, import de
-              fichiers CSV, fiscalité et analyses détaillées.
+              Vous n’avez pas à confier d’identifiants bancaires, de connexion
+              courtier ou d’accès assurance-vie. Les données viennent de vos
+              saisies et des fichiers que vous choisissez d’importer.
             </CardDescription>
           </CardHeader>
           <ul className="mt-6 grid gap-3">
-            {offerHighlights.map((highlight) => (
+            {trustHighlights.map((highlight) => (
               <li key={highlight} className="flex items-start gap-3 text-sm">
                 <CircleCheck
                   aria-hidden="true"
@@ -692,11 +755,11 @@ function OfferSection() {
             Connexion sécurisée
           </CardTitle>
           <CardDescription className="mt-3">
-            Continuez avec Google pour retrouver votre espace Patriviz, puis
-            ajoutez vos comptes, placements et valorisations à votre rythme.
+            Créez votre espace avec Google, ajoutez un premier compte, puis
+            vérifiez concrètement si Patriviz remplace votre suivi actuel.
           </CardDescription>
           <div className="mt-6">
-            <SignInLinkButton label="Se connecter" />
+            <SignInLinkButton label="Commencer gratuitement" />
           </div>
         </Card>
       </div>

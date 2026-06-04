@@ -47,8 +47,24 @@ describe('HomePage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Patriviz' }),
     ).toBeVisible();
+    expect(
+      screen.getAllByRole('link', { name: 'Commencer gratuitement' }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByText('Connexion').length).toBeGreaterThan(0);
     expect(screen.getByText('Pourquoi Patriviz')).toBeVisible();
+    expect(screen.getByText('Ce que Patriviz couvre')).toBeVisible();
+    expect(
+      screen.getByRole('heading', {
+        name: 'Des fonctionnalités concrètes pour remplacer un suivi dispersé.',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('Comptes patrimoniaux')).toBeVisible();
+    expect(
+      screen.getByText('Supports, opérations et valorisations'),
+    ).toBeVisible();
+    expect(
+      screen.getByText('Tableau de bord et fiscalité estimée'),
+    ).toBeVisible();
     expect(screen.getAllByText('Usages').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('heading', {
@@ -60,7 +76,15 @@ describe('HomePage', () => {
         'Découvrez comment Patriviz vous aide à suivre votre patrimoine manuellement, sans connexion bancaire, avec une approche plus structurée qu’un tableur.',
       ),
     ).toBeVisible();
-    expect(screen.getAllByText('Offre').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Confidentialité').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Pas d’identifiants bancaires demandés'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'Export et suppression du compte depuis l’espace utilisateur',
+      ),
+    ).toBeVisible();
     expect(screen.getAllByText('Tarifs').length).toBeGreaterThan(0);
     expect(screen.getByText('Essentiel')).toBeVisible();
     expect(screen.getByText('6 €')).toBeVisible();
@@ -87,6 +111,9 @@ describe('HomePage', () => {
     ).toBeVisible();
     expect(screen.getAllByText('Valeur totale').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Liquidités').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Dernières saisies')).toBeNull();
+    expect(screen.queryByText('Données fiscales')).toBeNull();
+    expect(screen.queryByText('À jour')).toBeNull();
     expect(screen.queryByText('Patrimoine suivi')).toBeNull();
     expect(screen.queryByText('Comptes actifs')).toBeNull();
     expect(
