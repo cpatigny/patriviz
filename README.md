@@ -347,6 +347,14 @@ current no-analytics/no-session-replay posture are documented in
 npm run test:run
 ```
 
+### Git hooks
+
+The pre-commit hook runs fast local checks: `lint-staged`,
+`npm run check:encoding`, and `npm run typecheck`.
+
+The full non-E2E Jest suite runs in the pre-push hook with `npm run test:run`
+and in CI.
+
 ### Fiscal rule checks
 
 ```bash
