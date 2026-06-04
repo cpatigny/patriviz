@@ -31,6 +31,9 @@ describe('PrivacyPolicyPage', () => {
     ).toBeNull();
     expect(screen.getByText('Responsable et contact')).toBeVisible();
     expect(
+      screen.getByText(/Clément Patigny, entrepreneur individuel/u),
+    ).toBeVisible();
+    expect(
       screen.getByText(/ne constituent pas un conseil financier/u),
     ).toBeVisible();
     expect(screen.getByText(/support@patriviz\.com/u)).toBeVisible();
@@ -52,7 +55,10 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
     expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
     expect(archive).toContain(
-      'Les preuves d’acceptation des Conditions générales d’utilisation et de la Politique de confidentialité sont conservées pendant la durée d’utilisation du service.',
+      'Le responsable du traitement est Clément Patigny, entrepreneur individuel éditant le service Patriviz.',
+    );
+    expect(archive).not.toContain(
+      'Le responsable du traitement est l’exploitant du service Patriviz.',
     );
     expect(archive).not.toContain('à configurer en production');
   });

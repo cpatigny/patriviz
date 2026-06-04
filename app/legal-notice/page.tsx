@@ -9,12 +9,71 @@ export const metadata: Metadata = {
   description: 'Mentions légales de Patriviz.',
   robots: {
     index: false,
-    follow: true,
+    follow: false,
   },
 };
 
+const legalNoticeSections = [
+  {
+    label: 'Publication',
+    title: 'Directeur de la publication',
+    description: ['Le directeur de la publication est Clément Patigny.'],
+  },
+  {
+    label: 'Hébergement',
+    title: 'Vercel Inc.',
+    description: [
+      'Le site patriviz.com est hébergé par Vercel Inc.',
+      'Adresse : 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.',
+      'Site : vercel.com. Contact : vercel.com/contact.',
+    ],
+  },
+  {
+    label: 'Données personnelles',
+    title: 'Confidentialité et contact RGPD',
+    description: [
+      'Le responsable du traitement des données personnelles est Clément Patigny, entrepreneur individuel éditant Patriviz.',
+      'Les demandes relatives aux données personnelles peuvent être envoyées à support@patriviz.com.',
+      'Les traitements de données personnelles sont décrits dans la Politique de confidentialité.',
+    ],
+  },
+  {
+    label: 'Propriété intellectuelle',
+    title: 'Contenus et interface',
+    description: [
+      'Sauf mention contraire, les textes, interfaces, éléments graphiques, marques d’usage, logos et contenus publiés sur Patriviz sont réservés.',
+      'Toute reproduction, représentation, adaptation ou réutilisation non autorisée est interdite.',
+    ],
+  },
+  {
+    label: 'Information',
+    title: 'Absence de conseil personnalisé',
+    description: [
+      'Patriviz est un outil de suivi et de visualisation patrimoniale.',
+      'Les informations, calculs et estimations affichés sont fournis à titre indicatif et ne constituent pas un conseil financier, fiscal, juridique ou patrimonial personnalisé.',
+    ],
+  },
+] as const;
+
+const publisherDetails = [
+  ['Service', 'Patriviz'],
+  ['Éditeur', 'Clément Patigny, entrepreneur individuel'],
+  ['SIREN', '105 441 208'],
+  ['SIRET', '105 441 208 00011'],
+  [
+    'Activité',
+    'Programmation informatique, développement et édition d’applications web',
+  ],
+  ['Code APE', '6201Z'],
+  ['Début d’activité', '25 mai 2026'],
+  ['Adresse', '173 rue de Courcelles, 75017 Paris, France'],
+  ['Domiciliataire', 'Hellodom'],
+  ['Email', 'support@patriviz.com'],
+  ['Téléphone', '07 81 41 59 39'],
+] as const;
+
 /**
- * Public legal notice placeholder until operator identity details are finalized.
+ * Public legal notice page for the Patriviz website.
  */
 export default async function LegalNoticePage() {
   return (
@@ -28,8 +87,8 @@ export default async function LegalNoticePage() {
               Mentions légales
             </h1>
             <p className="text-muted-foreground mt-4 max-w-3xl text-base leading-7">
-              Cette page sera complétée avant le lancement public avec les
-              informations d’identification de l’éditeur du service.
+              Informations légales relatives au site patriviz.com et au service
+              Patriviz.
             </p>
           </header>
 
@@ -37,14 +96,40 @@ export default async function LegalNoticePage() {
             <Card className="px-6 py-6">
               <CardLabel>Éditeur</CardLabel>
               <CardTitle className="mt-3" size="lg">
-                Patriviz
+                Patriviz, édité par Clément Patigny
               </CardTitle>
-              <CardDescription className="mt-4" size="lg">
-                Les informations légales complètes de l’éditeur, de
-                l’hébergement et du contact seront ajoutées avant la mise en
-                production publique.
-              </CardDescription>
+              <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+                {publisherDetails.map(([label, value]) => (
+                  <div
+                    className="rounded-lg border border-border/70 bg-muted/30 px-4 py-3"
+                    key={label}
+                  >
+                    <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 text-sm leading-6 text-white">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </Card>
+
+            {legalNoticeSections.map((section) => (
+              <Card className="px-6 py-6" key={section.label}>
+                <CardLabel>{section.label}</CardLabel>
+                <CardTitle className="mt-3" size="lg">
+                  {section.title}
+                </CardTitle>
+                <div className="mt-4 space-y-3">
+                  {section.description.map((paragraph) => (
+                    <CardDescription key={paragraph} size="lg">
+                      {paragraph}
+                    </CardDescription>
+                  ))}
+                </div>
+              </Card>
+            ))}
           </div>
         </div>
       </main>
