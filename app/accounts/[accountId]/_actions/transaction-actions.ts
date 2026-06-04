@@ -12,7 +12,10 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import { assertCanCreatePortfolioTransactions } from '@/lib/billing/billing-usage';
+import {
+  assertCanCreatePortfolioTransactions,
+  withBillingQuotaLock,
+} from '@/lib/billing/billing-usage';
 import { PORTFOLIO_TRANSACTION_KIND_LABELS } from '@/lib/constants/portfolio';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
@@ -201,26 +204,35 @@ export async function createPortfolioArbitrageAction(
     return getTransactionBeforeAccountOpenedState();
   }
 
-  const quota = await assertCanCreatePortfolioTransactions(
+  const result = await withBillingQuotaLock(
     currentProfile.profile.id,
-    2,
+    async () => {
+      const quota = await assertCanCreatePortfolioTransactions(
+        currentProfile.profile.id,
+        2,
+      );
+
+      if (!quota.ok) {
+        return quota;
+      }
+
+      return createPortfolioArbitrage(
+        findAccessiblePortfolioAccountForActions,
+        findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
+        createPrismaPortfolioArbitrage,
+        buildArbitrageServiceInput(
+          currentProfile.profile.id,
+          account.kind,
+          parsedFormData.data,
+        ),
+        listPrismaPortfolioTransactionsByAccountIdForProfile,
+      );
+    },
   );
 
-  if (!quota.ok) {
-    return getPortfolioTransactionQuotaErrorState(quota.message);
+  if (!result.ok && 'message' in result) {
+    return getPortfolioTransactionQuotaErrorState(result.message);
   }
-
-  const result = await createPortfolioArbitrage(
-    findAccessiblePortfolioAccountForActions,
-    findPrismaPortfolioPositionByIdForProfileAndAccountForActions,
-    createPrismaPortfolioArbitrage,
-    buildArbitrageServiceInput(
-      currentProfile.profile.id,
-      account.kind,
-      parsedFormData.data,
-    ),
-    listPrismaPortfolioTransactionsByAccountIdForProfile,
-  );
 
   if (!result.ok) {
     return getPortfolioTransactionServiceErrorState(result.code);
@@ -368,17 +380,6 @@ async function submitPortfolioTransaction(
     return getTransactionBeforeAccountOpenedState();
   }
 
-  if (options.mode === 'create') {
-    const quota = await assertCanCreatePortfolioTransactions(
-      actionContext.profileId,
-      1,
-    );
-
-    if (!quota.ok) {
-      return getPortfolioTransactionQuotaErrorState(quota.message);
-    }
-  }
-
   const transactionInput = buildTransactionServiceInput(
     actionContext,
     parsedFormData.data,
@@ -388,13 +389,24 @@ async function submitPortfolioTransaction(
 
   const result =
     options.mode === 'create'
-      ? await createPortfolioTransaction(
-          findAccessiblePortfolioAccountForActions,
-          findAccessiblePosition,
-          createPrismaPortfolioTransaction,
-          transactionInput,
-          listPrismaPortfolioTransactionsByAccountIdForProfile,
-        )
+      ? await withBillingQuotaLock(actionContext.profileId, async () => {
+          const quota = await assertCanCreatePortfolioTransactions(
+            actionContext.profileId,
+            1,
+          );
+
+          if (!quota.ok) {
+            return quota;
+          }
+
+          return createPortfolioTransaction(
+            findAccessiblePortfolioAccountForActions,
+            findAccessiblePosition,
+            createPrismaPortfolioTransaction,
+            transactionInput,
+            listPrismaPortfolioTransactionsByAccountIdForProfile,
+          );
+        })
       : await updatePortfolioTransaction(
           findAccessiblePortfolioAccountForActions,
           findAccessiblePosition,
@@ -405,6 +417,10 @@ async function submitPortfolioTransaction(
           },
           listPrismaPortfolioTransactionsByAccountIdForProfile,
         );
+
+  if (!result.ok && 'message' in result) {
+    return getPortfolioTransactionQuotaErrorState(result.message);
+  }
 
   if (!result.ok) {
     return getPortfolioTransactionServiceErrorState(result.code);

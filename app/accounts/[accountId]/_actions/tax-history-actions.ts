@@ -6,7 +6,10 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import { assertCanCreateTaxHistoryEntries } from '@/lib/billing/billing-usage';
+import {
+  assertCanCreateTaxHistoryEntries,
+  withBillingQuotaLock,
+} from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
@@ -70,27 +73,36 @@ export async function createPortfolioTaxHistoryAction(
     return getCreateTaxHistoryErrorState(parsedFormData.code);
   }
 
-  const quota = await assertCanCreateTaxHistoryEntries(
+  const { accountId, ...taxLotData } = parsedFormData.data;
+  const createdTaxLot = await withBillingQuotaLock(
     currentProfile.profile.id,
-    1,
+    async () => {
+      const quota = await assertCanCreateTaxHistoryEntries(
+        currentProfile.profile.id,
+        1,
+      );
+
+      if (!quota.ok) {
+        return quota;
+      }
+
+      return createPrismaPortfolioTaxLot({
+        ...getPersistableTaxLotData(taxLotData),
+        metadata: getManualTaxHistoryMetadata(taxLotData),
+        portfolioAccountId: accountId,
+        profileId: currentProfile.profile.id,
+      });
+    },
   );
 
-  if (!quota.ok) {
+  if (createdTaxLot && 'ok' in createdTaxLot && !createdTaxLot.ok) {
     return actionErrorState({
       amountError: null,
       dateError: null,
-      message: quota.message,
+      message: createdTaxLot.message,
       quantityError: null,
     });
   }
-
-  const { accountId, ...taxLotData } = parsedFormData.data;
-  const createdTaxLot = await createPrismaPortfolioTaxLot({
-    ...getPersistableTaxLotData(taxLotData),
-    metadata: getManualTaxHistoryMetadata(taxLotData),
-    portfolioAccountId: accountId,
-    profileId: currentProfile.profile.id,
-  });
 
   if (!createdTaxLot) {
     return actionErrorState({

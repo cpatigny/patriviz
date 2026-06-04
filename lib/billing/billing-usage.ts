@@ -4,6 +4,9 @@
 
 import 'server-only';
 
+import type { Prisma } from '@/lib/generated/prisma/client';
+import { prisma } from '@/lib/prisma';
+
 import { BILLING_QUOTA_ERROR_MESSAGES } from './billing-quota-messages';
 import {
   countBillingQuotaUsage,
@@ -18,9 +21,47 @@ import {
   getBillingEntitlements,
 } from './billing-entitlements';
 
+const BILLING_QUOTA_PROFILE_NOT_FOUND_MESSAGE = 'Profil introuvable.';
+
 export type BillingQuotaCheckResult =
   | { ok: true }
   | { message: string; ok: false };
+
+export type BillingQuotaCheckFailure = Extract<
+  BillingQuotaCheckResult,
+  { ok: false }
+>;
+
+/**
+ * Runs one quota-checked mutation while holding the profile's quota lock.
+ *
+ * PostgreSQL's `FOR NO KEY UPDATE` serializes concurrent quota checks for the
+ * same profile without blocking child-row inserts that only need a foreign-key
+ * key-share lock on `Profile`.
+ *
+ * @param profileId Profile whose quota-sensitive write is about to run.
+ * @param operation Quota check and write to run while concurrent profile writes
+ * wait for a fresh usage count.
+ * @returns The operation result, or a quota-style rejection when the profile no
+ * longer exists.
+ */
+export async function withBillingQuotaLock<T>(
+  profileId: string,
+  operation: () => Promise<T>,
+): Promise<T | BillingQuotaCheckFailure> {
+  return prisma.$transaction(async (transaction) => {
+    const locked = await lockProfileForQuotaCheck(transaction, profileId);
+
+    if (!locked) {
+      return {
+        message: BILLING_QUOTA_PROFILE_NOT_FOUND_MESSAGE,
+        ok: false,
+      } satisfies BillingQuotaCheckFailure;
+    }
+
+    return operation();
+  });
+}
 
 /**
  * Reads effective entitlements and quota usage for one profile.
@@ -40,6 +81,21 @@ export async function getProfileBillingUsage(profileId: string) {
     subscription,
     usage,
   };
+}
+
+async function lockProfileForQuotaCheck(
+  transaction: Prisma.TransactionClient,
+  profileId: string,
+) {
+  const rows = await transaction.$queryRaw<Array<{ id: string }>>`
+    SELECT "id"
+    FROM "Profile"
+    WHERE "id" = ${profileId}
+      AND "deletedAt" IS NULL
+    FOR NO KEY UPDATE
+  `;
+
+  return Boolean(rows[0]);
 }
 
 /**

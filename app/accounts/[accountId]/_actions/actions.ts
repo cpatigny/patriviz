@@ -11,7 +11,10 @@ import {
   actionErrorState,
   actionSuccessState,
 } from '@/lib/actions/action-state';
-import { assertCanCreatePortfolioPositions } from '@/lib/billing/billing-usage';
+import {
+  assertCanCreatePortfolioPositions,
+  withBillingQuotaLock,
+} from '@/lib/billing/billing-usage';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
   archivePrismaPortfolioPosition,
@@ -111,27 +114,36 @@ export async function createPortfolioPositionAction(
     );
   }
 
-  const quota = await assertCanCreatePortfolioPositions(
+  const result = await withBillingQuotaLock(
     currentProfile.profile.id,
-    1,
+    async () => {
+      const quota = await assertCanCreatePortfolioPositions(
+        currentProfile.profile.id,
+        1,
+      );
+
+      if (!quota.ok) {
+        return quota;
+      }
+
+      return createPortfolioPosition(
+        findPrismaPortfolioAccountByIdForProfileForActions,
+        createPrismaPortfolioPosition,
+        {
+          profileId: currentProfile.profile.id,
+          ...parsedFormData.data,
+        },
+      );
+    },
   );
 
-  if (!quota.ok) {
+  if (!result.ok && 'message' in result) {
     return actionErrorState({
       focusField: null,
       labelError: null,
-      message: quota.message,
+      message: result.message,
     });
   }
-
-  const result = await createPortfolioPosition(
-    findPrismaPortfolioAccountByIdForProfileForActions,
-    createPrismaPortfolioPosition,
-    {
-      profileId: currentProfile.profile.id,
-      ...parsedFormData.data,
-    },
-  );
 
   if (!result.ok) {
     return getCreatePortfolioPositionServiceErrorState(result.code);

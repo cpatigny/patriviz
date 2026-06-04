@@ -17,6 +17,7 @@ import {
   assertCanCreatePortfolioTransactions,
   assertCanCreateValuations,
   assertCanUsePortfolioImports,
+  withBillingQuotaLock,
 } from '@/lib/billing/billing-usage';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import type { ProfileSummary } from '@/lib/auth/profile';
@@ -370,13 +371,32 @@ export async function applyPortfolioImportBatchAction(
     return getPortfolioImportErrorState(UNSUPPORTED_IMPORT_KIND_MESSAGE);
   }
 
-  const quota = await getPortfolioImportQuotaCheck({
+  const result = await applyPortfolioImportBatchWithinQuota({
+    accountId,
     batchId,
     kind,
     profileId: currentProfile.profile.id,
   });
 
-  if (!quota.ok) {
+  return handlePortfolioImportApplyResult({
+    accountId,
+    batchId,
+    kind,
+    profile: currentProfile.profile,
+    result,
+  });
+}
+
+async function handlePortfolioImportApplyResult(input: {
+  accountId: string;
+  batchId: string;
+  kind: PortfolioImportKind;
+  profile: ProfileSummary;
+  result: Awaited<ReturnType<typeof applyPortfolioImportBatchWithinQuota>>;
+}): Promise<PortfolioImportActionState> {
+  const { accountId, batchId, kind, profile, result } = input;
+
+  if (!result.ok && 'message' in result) {
     writePortfolioImportLog('portfolio_import.apply_rejected', {
       accountId,
       batchId,
@@ -385,18 +405,11 @@ export async function applyPortfolioImportBatchAction(
     });
 
     return actionErrorState({
-      batch: quota.preview,
+      batch: 'preview' in result ? result.preview : null,
       focusField: null,
-      message: quota.message,
+      message: result.message,
     });
   }
-
-  const result = await applyPortfolioImportBatchByKind({
-    accountId,
-    batchId,
-    kind,
-    profileId: currentProfile.profile.id,
-  });
 
   if (!result.ok) {
     writePortfolioImportLog('portfolio_import.apply_rejected', {
@@ -409,14 +422,11 @@ export async function applyPortfolioImportBatchAction(
     return getPortfolioImportErrorState(INACCESSIBLE_IMPORT_MESSAGE);
   }
 
-  await revalidatePortfolioImportMutationPaths(
-    accountId,
-    currentProfile.profile,
-  );
+  await revalidatePortfolioImportMutationPaths(accountId, profile);
 
   const preview = await loadPortfolioImportBatchPreview({
     batchId,
-    profileId: currentProfile.profile.id,
+    profileId: profile.id,
   });
 
   writePortfolioImportLog('portfolio_import.applied', {
@@ -436,6 +446,27 @@ export async function applyPortfolioImportBatchAction(
       result.failedRows > 0
         ? `${result.appliedRows} ligne(s) appliquée(s). Certaines lignes restent à corriger.`
         : `${result.appliedRows} ligne(s) appliquée(s).`,
+  });
+}
+
+async function applyPortfolioImportBatchWithinQuota(input: {
+  accountId: string;
+  batchId: string;
+  kind: PortfolioImportKind;
+  profileId: string;
+}) {
+  return withBillingQuotaLock(input.profileId, async () => {
+    const quota = await getPortfolioImportQuotaCheck({
+      batchId: input.batchId,
+      kind: input.kind,
+      profileId: input.profileId,
+    });
+
+    if (!quota.ok) {
+      return quota;
+    }
+
+    return applyPortfolioImportBatchByKind(input);
   });
 }
 

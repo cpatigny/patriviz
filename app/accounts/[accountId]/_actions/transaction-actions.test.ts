@@ -152,6 +152,10 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 jest.mock('@/lib/billing/billing-usage', () => ({
   assertCanCreatePortfolioTransactions:
     assertCanCreatePortfolioTransactionsMock,
+  withBillingQuotaLock: async (
+    _profileId: string,
+    operation: () => Promise<unknown>,
+  ) => operation(),
 }));
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
