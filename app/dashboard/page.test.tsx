@@ -147,7 +147,9 @@ describe('DashboardPage', () => {
     expect(
       screen.getByRole('link', { name: 'Gérer mes comptes' }),
     ).toHaveAttribute('href', '/accounts');
-    expect(await screen.findByText('+44 k € cette année')).toBeVisible();
+    const yearPerformanceBadge = await screen.findByText('+44 k € cette année');
+    expect(yearPerformanceBadge).toBeVisible();
+    expect(yearPerformanceBadge).toHaveClass('w-fit', 'self-start');
   });
 
   it('passes profile scope to streamed dashboard sections', async () => {

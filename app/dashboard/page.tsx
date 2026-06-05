@@ -109,7 +109,7 @@ export default async function DashboardPage() {
             </div>
 
             {yearPerformanceBadge ? (
-              <span className="inline-flex shrink-0 items-center rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent sm:mt-10">
+              <span className="inline-flex w-fit max-w-full shrink-0 self-start rounded-full border border-app-divider-accent-soft bg-app-accent-muted px-3 py-1 text-xs font-medium text-accent sm:mt-10">
                 {yearPerformanceBadge}
               </span>
             ) : null}
