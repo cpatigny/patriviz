@@ -352,8 +352,16 @@ npm run test:run
 The pre-commit hook runs fast local checks: `lint-staged`,
 `npm run check:encoding`, and `npm run typecheck`.
 
-The full non-E2E Jest suite runs in the pre-push hook with `npm run test:run`
-and in CI.
+The pre-push hook stays intentionally short and repeats the non-mutating local
+guards: `npm run check:encoding` and `npm run typecheck`.
+
+The full non-E2E Jest suite runs in CI with `npm run test:run` on pushes and
+pull requests. Run it locally before risky changes or when you want the same
+coverage before pushing:
+
+```bash
+npm run test:run
+```
 
 ### Fiscal rule checks
 
