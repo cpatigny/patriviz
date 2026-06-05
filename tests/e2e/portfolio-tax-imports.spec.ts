@@ -662,7 +662,7 @@ test('assurance-vie fiscal import can be staged, reviewed and applied from an ac
     .fill(
       [
         'date;type;montant;support;note',
-        '2026-05-12;produit taxable;800,00;unités de compte;Gain UC',
+        '2026-05-12;produit taxable;800,00;;Gain UC',
       ].join('\n'),
     );
   await prepareTaxImport(page);
@@ -734,8 +734,8 @@ test('assurance-vie fiscal import preserves historical product regimes for estim
     .fill(
       [
         'date;type;montant;support;note',
-        '2016-01-02;prime avant 2017;7000,00;fonds euros;Versement ancien',
-        '2026-02-01;produit avant 2017;3100,00;fonds euros;Gain ancien',
+        '2016-01-02;prime avant 2017;7000,00;Fonds euros import historique;Versement ancien',
+        '2026-02-01;produit avant 2017;3100,00;Fonds euros import historique;Gain ancien',
       ].join('\n'),
     );
   await prepareTaxImport(page);

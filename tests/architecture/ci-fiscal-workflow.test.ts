@@ -14,5 +14,8 @@ describe('CI fiscal workflow coverage', () => {
     expect(workflow).toContain('npm run test:integration');
     expect(workflow).toContain('npm run test:e2e');
     expect(workflow).toContain('npx prisma migrate deploy');
+    expect(workflow).toContain(
+      'APP_ALLOWED_HOSTS: 127.0.0.1:3001,localhost:3001',
+    );
   });
 });

@@ -348,12 +348,12 @@ test('authenticated users can filter valuations by search, position and period',
   await seedPortfolioValuationSnapshot({
     positionId: etfPosition.id,
     value: '1200.00',
-    valuedAt: new Date('2026-05-01T00:00:00.000Z'),
+    valuedAt: new Date('2026-06-01T00:00:00.000Z'),
   });
   await seedPortfolioValuationSnapshot({
     positionId: stockPosition.id,
     value: '900.00',
-    valuedAt: new Date('2026-05-10T00:00:00.000Z'),
+    valuedAt: new Date('2026-06-10T00:00:00.000Z'),
   });
 
   await page.goto(getAccountRoute(account.id));

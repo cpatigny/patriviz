@@ -379,7 +379,7 @@ test('position type is locked in the edit form once history exists', async ({
     .click();
   await page.getByRole('menuitem', { name: 'Modifier' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Modifier le support' });
+  const dialog = page.getByRole('dialog', { name: 'Modifier la position' });
   await expect(
     dialog.getByRole('combobox', { name: 'Type de support' }),
   ).toBeDisabled();
@@ -563,7 +563,10 @@ test('authenticated users can archive and restore a position from an account det
   await page.getByRole('button', { name: 'Restaurer' }).click();
 
   await expect(page.getByText('Support restauré : Air Liquide.')).toBeVisible();
-  await page.getByRole('tab', { name: /Supports/ }).click();
+  await page
+    .getByRole('tablist', { name: 'Statut des supports' })
+    .getByRole('tab', { name: /Supports/ })
+    .click();
   await expect(
     page.getByRole('row').filter({ hasText: 'Air Liquide' }),
   ).toBeVisible();
@@ -780,7 +783,7 @@ test('archived investment accounts with data cannot be permanently deleted', asy
 
   await expect(
     page.getByText(
-      'Ce compte contient des positions, opérations ou valorisations.',
+      'Ce compte contient des supports, opérations ou valorisations.',
     ),
   ).toBeVisible();
   await expect(

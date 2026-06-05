@@ -541,7 +541,7 @@ test('authenticated users can filter account operations by search, kind and peri
     kind: PORTFOLIO_TRANSACTION_KINDS.buy,
     amount: '1026.59',
     description: 'Ordre CW8 long terme',
-    executedAt: new Date('2026-05-01T00:00:00.000Z'),
+    executedAt: new Date('2026-06-01T00:00:00.000Z'),
     portfolioPositionId: position.id,
     assetLabel: position.label,
     assetType: position.assetType,
@@ -556,7 +556,7 @@ test('authenticated users can filter account operations by search, kind and peri
     kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
     amount: '500.00',
     description: 'Virement mensuel',
-    executedAt: new Date('2026-05-10T00:00:00.000Z'),
+    executedAt: new Date('2026-06-10T00:00:00.000Z'),
   });
 
   await page.goto(getAccountRoute(account.id));
@@ -766,7 +766,7 @@ test('account detail pages expose stacked positions and operations on mobile', a
   await expect(mobileOperationItem.getByText('CW8')).toBeVisible();
 
   await openAccountDetailTab(page, 'Supports');
-  await page.getByRole('button', { name: 'Détails de la position' }).click();
+  await page.getByRole('button', { name: 'Détails du support' }).click();
   const mobilePositionItem = activeTabPanel
     .locator('[data-slot="accordion-item"]')
     .first();

@@ -1134,7 +1134,8 @@ async function validatePortfolioTransactionPositionScope(
     return;
   }
 
-  const allowArchivedPosition = existingPositionId === input.portfolioPositionId;
+  const allowArchivedPosition =
+    existingPositionId === input.portfolioPositionId;
   const positions = await transaction.$queryRaw<
     Array<{
       assetType: PortfolioTransactionSummary['assetType'];

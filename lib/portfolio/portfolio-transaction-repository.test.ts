@@ -65,9 +65,8 @@ describe('portfolio transaction repository', () => {
   });
 
   it('locks the linked position row before creating a transaction', async () => {
-    const { createPrismaPortfolioTransaction } = await import(
-      './portfolio-transaction-repository'
-    );
+    const { createPrismaPortfolioTransaction } =
+      await import('./portfolio-transaction-repository');
 
     await expect(
       createPrismaPortfolioTransaction({

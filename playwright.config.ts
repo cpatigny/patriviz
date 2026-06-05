@@ -2,6 +2,7 @@ import './scripts/load-test-env.mjs';
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:3001';
+const e2eAllowedHosts = '127.0.0.1:3001,localhost:3001';
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -15,6 +16,7 @@ export default defineConfig({
     command: 'npm run build && npm run start:test:e2e',
     env: {
       ...process.env,
+      APP_ALLOWED_HOSTS: process.env.APP_ALLOWED_HOSTS ?? e2eAllowedHosts,
       NODE_ENV: 'production',
     },
     url: baseURL,
