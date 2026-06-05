@@ -142,7 +142,7 @@ export function WealthEvolutionChart({
     getWealthEvolutionChartData([latestUnfilteredPoint], accountSeries).at(-1)!;
 
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <WealthEvolutionChartHeader
         currency={currency}
         customTimeRange={customTimeRange}
@@ -346,7 +346,7 @@ function WealthEvolutionChartLegend({
 
 function WealthEvolutionEmptyState() {
   return (
-    <Card className="px-6 py-8">
+    <Card className="min-w-0 overflow-hidden px-6 py-8">
       <div className="max-w-2xl">
         <CardLabel size="md" className="whitespace-nowrap">
           Évolution du patrimoine

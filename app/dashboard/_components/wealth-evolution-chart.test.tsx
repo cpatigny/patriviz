@@ -31,6 +31,9 @@ describe('WealthEvolutionChart', () => {
     expect(screen.getAllByText('Compte 5').length).toBeGreaterThan(0);
     expect(screen.queryByText('Compte 6')).not.toBeInTheDocument();
     expect(
+      screen.getByText('Patrimoine total').closest('[data-slot="card"]'),
+    ).toHaveClass('min-w-0', 'overflow-hidden');
+    expect(
       screen.getByRole('group', { name: 'Période du graphique patrimoine' }),
     ).toBeInTheDocument();
 

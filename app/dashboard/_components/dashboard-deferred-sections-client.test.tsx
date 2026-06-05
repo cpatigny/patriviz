@@ -23,6 +23,7 @@ describe('DashboardDeferredSectionsClient', () => {
 
     expect(wrapper).not.toBeNull();
     expect(wrapper?.className).toContain('grid');
+    expect(wrapper?.className).toContain('min-w-0');
     expect(wrapper?.className).toContain('gap-4');
   });
 });

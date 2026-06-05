@@ -58,7 +58,7 @@ export function DashboardDeferredSectionsLoading({
 }) {
   return (
     <>
-      <Card className="px-5 py-5 sm:px-6">
+      <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">
             <CardLabel size="md">Évolution du patrimoine</CardLabel>
@@ -68,7 +68,7 @@ export function DashboardDeferredSectionsLoading({
           <Skeleton className="h-[17.5rem] w-full rounded-xl" />
         </div>
       </Card>
-      <Card className="px-5 py-5 sm:px-6">
+      <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">
             <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
@@ -78,7 +78,7 @@ export function DashboardDeferredSectionsLoading({
           <Skeleton className="h-[17.5rem] w-full rounded-xl" />
         </div>
       </Card>
-      <Card className="px-5 py-5 sm:px-6">
+      <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
         <div className="space-y-5">
           <div className="space-y-3">
             <CardLabel size="md">Évolution des plus-values</CardLabel>
@@ -100,7 +100,7 @@ export function DashboardDeferredSectionsLoading({
 
 function DashboardDeferredSectionsError({ message }: { message: string }) {
   return (
-    <Card className="px-6 py-6">
+    <Card className="min-w-0 overflow-hidden px-6 py-6">
       <div className="space-y-2">
         <CardLabel>Performance</CardLabel>
         <CardTitle size="lg">Données indisponibles</CardTitle>

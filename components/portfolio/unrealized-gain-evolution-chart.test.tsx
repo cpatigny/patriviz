@@ -33,6 +33,11 @@ describe('UnrealizedGainEvolutionChart', () => {
       screen.getByText(/Le taux est calculé sur le prix d'achat/i),
     ).toBeInTheDocument();
     expect(screen.getAllByText('250,00 €')[0]).toBeInTheDocument();
+    expect(
+      screen
+        .getByText('Évolution des plus-values')
+        .closest('[data-slot="card"]'),
+    ).toHaveClass('min-w-0', 'overflow-hidden');
 
     fireEvent.click(screen.getByRole('button', { name: '%' }));
 

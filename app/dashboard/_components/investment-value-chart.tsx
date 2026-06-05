@@ -89,7 +89,7 @@ export function InvestmentValueChart({
   const gainLossAmount = latestPoint.totalValue - latestPoint.investedValue;
 
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
@@ -165,7 +165,7 @@ export function InvestmentValueChart({
 
 function InvestmentValueEmptyState() {
   return (
-    <Card className="px-6 py-8">
+    <Card className="min-w-0 overflow-hidden px-6 py-8">
       <div className="max-w-2xl">
         <CardLabel size="md">Capital investi et valeur actuelle</CardLabel>
         <CardTitle size="xl" className="mt-3">

@@ -29,7 +29,7 @@ export function DashboardDeferredSectionsClient(
   const { ref, shouldLoad } = useNearViewport<HTMLDivElement>();
 
   return (
-    <div ref={ref} className="grid gap-4 lg:gap-4">
+    <div ref={ref} className="grid min-w-0 gap-4 lg:gap-4">
       {shouldLoad ? (
         <Suspense fallback={<DashboardChartsLoading />}>
           <DeferredDashboardSectionsCharts {...props} />
@@ -47,7 +47,7 @@ function DashboardChartsLoading() {
       <DashboardChartLoadingCard />
       <DashboardChartLoadingCard />
       <DashboardChartLoadingCard />
-      <Card className="px-6 py-6">
+      <Card className="min-w-0 overflow-hidden px-6 py-6">
         <div className="space-y-4">
           <Skeleton className="h-4 w-36 rounded-full" />
           <Skeleton className="h-8 w-48 rounded-full" />
@@ -60,7 +60,7 @@ function DashboardChartsLoading() {
 
 function DashboardChartLoadingCard() {
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <div className="space-y-5">
         <div className="space-y-3">
           <Skeleton className="h-4 w-40 rounded-full" />

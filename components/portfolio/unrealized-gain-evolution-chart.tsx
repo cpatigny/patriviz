@@ -134,7 +134,7 @@ export function UnrealizedGainEvolutionChart({
   }
 
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-2">
           <CardLabel size="md">{copy.label}</CardLabel>
@@ -360,7 +360,7 @@ function UnrealizedGainEvolutionEmptyState({
   const copy = getUnrealizedGainEvolutionChartCopy(scope);
 
   return (
-    <Card className="px-6 py-8">
+    <Card className="min-w-0 overflow-hidden px-6 py-8">
       <div className="max-w-2xl">
         <CardLabel size="md">{copy.label}</CardLabel>
         <CardTitle size="xl" className="mt-3">
@@ -383,7 +383,7 @@ function UnrealizedGainEvolutionLoadingState({
   const copy = getUnrealizedGainEvolutionChartCopy(scope);
 
   return (
-    <Card className="px-5 py-5 sm:px-6">
+    <Card className="min-w-0 overflow-hidden px-5 py-5 sm:px-6">
       <div className="space-y-5">
         <div className="space-y-3">
           <CardLabel size="md">{copy.label}</CardLabel>
@@ -406,7 +406,7 @@ function UnrealizedGainEvolutionErrorState({
   const copy = getUnrealizedGainEvolutionChartCopy(scope);
 
   return (
-    <Card className="px-6 py-6">
+    <Card className="min-w-0 overflow-hidden px-6 py-6">
       <div className="space-y-3">
         <CardLabel size="md">{copy.label}</CardLabel>
         <CardTitle size="lg">Graphique indisponible</CardTitle>

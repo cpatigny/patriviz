@@ -34,6 +34,11 @@ describe('InvestmentValueChart', () => {
       screen.getAllByText('Valeur actuelle des investissements').length,
     ).toBeGreaterThan(0);
     expect(screen.getAllByText('Capital investi').length).toBeGreaterThan(0);
+    expect(
+      screen
+        .getByText('Capital investi et valeur actuelle')
+        .closest('[data-slot="card"]'),
+    ).toHaveClass('min-w-0', 'overflow-hidden');
   });
 });
 

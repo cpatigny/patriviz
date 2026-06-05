@@ -400,6 +400,33 @@ test('dashboard reflects type-specific income buckets and ignores archived curre
   await expect(incomeCard).toContainText('50,00 €');
   await expect(incomeCard).toContainText('Frais');
   await expect(incomeCard).toContainText('10,00 €');
+
+  await page.setViewportSize({ height: 844, width: 390 });
+  await page.goto(APP_ROUTES.dashboard);
+  const wealthChartRangeSelector = page.getByRole('group', {
+    name: 'Période du graphique patrimoine',
+  });
+
+  for (const scrollTop of [600, 1200, 1800, 2400]) {
+    await page.evaluate((top) => {
+      window.scrollTo(0, top);
+    }, scrollTop);
+
+    if ((await wealthChartRangeSelector.count()) > 0) {
+      break;
+    }
+  }
+
+  await wealthChartRangeSelector.scrollIntoViewIfNeeded();
+  await expect(wealthChartRangeSelector).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        clientWidth: document.documentElement.clientWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      })),
+    )
+    .toEqual({ clientWidth: 390, scrollWidth: 390 });
 });
 
 async function createPosition(
