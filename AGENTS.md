@@ -114,3 +114,12 @@ This version has breaking changes - APIs, conventions, and file structure may al
 ## Delivery Hygiene
 
 - Prefer commit messages with a short subject and a brief body explaining intent when the change is more than a trivial one-line fix or formatting-only update.
+
+## Git Workflow
+
+- Treat `main` as the production branch.
+- Do not commit directly to `main` unless the user explicitly asks for a direct production commit.
+- Do not push directly to `main` unless the user explicitly asks for a direct production push.
+- For normal work, create a task branch using the `codex/` prefix, commit there, push the branch, and open a pull request to `main`.
+- Before opening a pull request, run the relevant checks for the change.
+- Vercel production deploys only from `main`, so only merge pull requests after CI is green.
