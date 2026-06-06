@@ -18,6 +18,9 @@ const cancelBillingSubscriptionForProfileMock =
       profileId: string,
     ) => Promise<{ canceled: boolean; ok: true } | { ok: false }>
   >;
+const eraseStripeCustomerForProfileMock = jest.fn() as jest.MockedFunction<
+  (profileId: string) => Promise<{ ok: boolean; status: string }>
+>;
 const transactionMock = {
   account: { deleteMany: jest.fn() as jest.MockedFunction<DeleteManyMock> },
   billingSubscription: {
@@ -75,6 +78,10 @@ jest.mock('@/lib/billing/subscription-cancellation', () => ({
   cancelBillingSubscriptionForProfile: cancelBillingSubscriptionForProfileMock,
 }));
 
+jest.mock('@/lib/billing/stripe-customer-erasure', () => ({
+  eraseStripeCustomerForProfile: eraseStripeCustomerForProfileMock,
+}));
+
 jest.mock('@/lib/config/server-env', () => ({
   getServerEnv: () => ({
     LEGAL_AUDIT_SECRET: 'test-legal-audit-secret-with-enough-length',
@@ -88,6 +95,11 @@ describe('account deletion repository', () => {
     cancelBillingSubscriptionForProfileMock.mockResolvedValue({
       canceled: false,
       ok: true,
+    });
+    eraseStripeCustomerForProfileMock.mockReset();
+    eraseStripeCustomerForProfileMock.mockResolvedValue({
+      ok: true,
+      status: 'deleted',
     });
     userFindFirstMock.mockReset();
     userUpdateMock.mockReset();
@@ -124,6 +136,7 @@ describe('account deletion repository', () => {
     expect(transactionMock.session.deleteMany).toHaveBeenCalledWith({
       where: { userId: 'user-1' },
     });
+    expect(eraseStripeCustomerForProfileMock).toHaveBeenCalledWith('profile-1');
     expect(
       transactionMock.portfolioValuationSnapshot.deleteMany,
     ).toHaveBeenCalledWith({
@@ -220,5 +233,30 @@ describe('account deletion repository', () => {
     });
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
     expect(transactionMock.session.deleteMany).not.toHaveBeenCalled();
+    expect(eraseStripeCustomerForProfileMock).not.toHaveBeenCalled();
+  });
+
+  it('continues local account deletion when best-effort Stripe customer erasure fails', async () => {
+    userFindFirstMock.mockResolvedValue({
+      email: 'owner@example.com',
+      id: 'user-1',
+      profileId: 'profile-1',
+    });
+    eraseStripeCustomerForProfileMock.mockResolvedValue({
+      ok: false,
+      status: 'failed',
+    });
+    const { deleteUserAccount } = await import('./account-deletion-repository');
+
+    await expect(
+      deleteUserAccount({
+        email: 'owner@example.com',
+        profileId: 'profile-1',
+        userId: 'user-1',
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    expect(eraseStripeCustomerForProfileMock).toHaveBeenCalledWith('profile-1');
+    expect(prismaMock.$transaction).toHaveBeenCalled();
   });
 });

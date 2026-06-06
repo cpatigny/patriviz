@@ -9,6 +9,7 @@ import 'server-only';
 
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { deleteBillingSubscriptionByProfileIdInTransaction } from '@/lib/billing/billing-repository';
+import { eraseStripeCustomerForProfile } from '@/lib/billing/stripe-customer-erasure';
 import { cancelBillingSubscriptionForProfile } from '@/lib/billing/subscription-cancellation';
 import { deletePrismaPortfolioAccountsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-account-repository';
 import { deletePrismaPortfolioPositionsByProfileIdInTransaction } from '@/lib/portfolio/portfolio-position-repository';
@@ -49,6 +50,8 @@ export async function deleteUserAccount(input: DeleteUserAccountInput) {
   if (!cancellationResult.ok) {
     return { code: 'subscription-cancel-failed', ok: false } as const;
   }
+
+  await eraseStripeCustomerForProfile(input.profileId);
 
   const result = await prisma.$transaction((transaction) =>
     deleteUserAccountInTransaction(transaction, { ...input, deletedAt }),
