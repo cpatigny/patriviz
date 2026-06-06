@@ -23,6 +23,7 @@ import {
   findCurrentLegalAcceptance,
   recordCurrentLegalAcceptance,
 } from '@/lib/legal/legal-acceptance-repository';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -146,7 +147,11 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Unable to create Stripe Checkout session.', error);
+    captureServerError(error, {
+      event: 'billing.checkout_failed',
+      operation: 'createStripeCheckoutSession',
+      route: '/api/billing/checkout',
+    });
 
     return NextResponse.json(
       { message: getCheckoutErrorMessage(error) },

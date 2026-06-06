@@ -12,6 +12,7 @@ import { findBillingSubscriptionByProfileId } from '@/lib/billing/billing-reposi
 import { getStripeClient } from '@/lib/billing/stripe';
 import { APP_ROUTES } from '@/lib/constants/routes';
 import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -92,7 +93,11 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    console.error('Unable to create Stripe Customer Portal session.', error);
+    captureServerError(error, {
+      event: 'billing.portal_failed',
+      operation: 'createStripeCustomerPortalSession',
+      route: '/api/billing/portal',
+    });
 
     return NextResponse.json(
       { message: getPortalErrorMessage(error) },

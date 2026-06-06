@@ -10,6 +10,7 @@ import {
 } from '@/lib/generated/prisma/client';
 import { getServerEnv, type ServerEnv } from '@/lib/config/server-env';
 import { prisma } from '@/lib/prisma';
+import { captureServerError } from '@/lib/observability/server-error-tracking';
 
 import {
   createAdminBillingOperation,
@@ -147,7 +148,10 @@ export async function grantPermanentFreeSubscriptionToUser(
 
     return { ok: true };
   } catch (error) {
-    console.error('Unable to grant permanent free Stripe subscription.', error);
+    captureServerError(error, {
+      event: 'billing.admin_free_subscription_failed',
+      operation: 'grantPermanentFreeSubscriptionToUser',
+    });
     if (operation) {
       await updateAdminBillingOperation(operation.id, {
         errorCode: GRANT_FREE_SUBSCRIPTION_ERRORS.stripeFailure,
