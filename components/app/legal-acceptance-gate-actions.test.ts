@@ -13,6 +13,8 @@ const recordCurrentAppLegalAcceptanceMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
 const recordCurrentCheckoutLegalAcceptanceMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const createLegalAcceptanceRequestEvidenceMock =
+  jest.fn<(headers: Headers) => unknown>();
 
 type CurrentProfileFixture = {
   profile: { id: string };
@@ -21,6 +23,14 @@ type CurrentProfileFixture = {
 
 jest.mock('next/cache', () => ({
   refresh: refreshMock,
+}));
+
+jest.mock('next/headers', () => ({
+  headers: async () =>
+    new Headers({
+      'user-agent': 'Unit Test Browser',
+      'x-forwarded-for': '203.0.113.10',
+    }),
 }));
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -43,6 +53,11 @@ jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
     recordCurrentCheckoutLegalAcceptanceMock,
 }));
 
+jest.mock('@/lib/legal/legal-acceptance-evidence', () => ({
+  createLegalAcceptanceRequestEvidence:
+    createLegalAcceptanceRequestEvidenceMock,
+}));
+
 describe('acceptGlobalLegalDocumentsAction', () => {
   beforeEach(() => {
     refreshMock.mockReset();
@@ -50,6 +65,11 @@ describe('acceptGlobalLegalDocumentsAction', () => {
     enforceCurrentProfileRateLimitMock.mockReset();
     recordCurrentAppLegalAcceptanceMock.mockReset();
     recordCurrentCheckoutLegalAcceptanceMock.mockReset();
+    createLegalAcceptanceRequestEvidenceMock.mockReset();
+    createLegalAcceptanceRequestEvidenceMock.mockReturnValue({
+      ipHash: 'ip-hash',
+      userAgent: 'Unit Test Browser',
+    });
     requireCurrentProfileMock.mockResolvedValue({
       profile: { id: 'profile-1' },
       userId: 'user-1',
@@ -71,7 +91,9 @@ describe('acceptGlobalLegalDocumentsAction', () => {
       ),
     ).resolves.toMatchObject({ status: 'success' });
     expect(recordCurrentAppLegalAcceptanceMock).toHaveBeenCalledWith({
+      ipHash: 'ip-hash',
       profileId: 'profile-1',
+      userAgent: 'Unit Test Browser',
       userId: 'user-1',
     });
     expect(refreshMock).toHaveBeenCalledTimes(1);
@@ -108,7 +130,9 @@ describe('acceptGlobalLegalDocumentsAction', () => {
       ),
     ).resolves.toMatchObject({ status: 'success' });
     expect(recordCurrentCheckoutLegalAcceptanceMock).toHaveBeenCalledWith({
+      ipHash: 'ip-hash',
       profileId: 'profile-1',
+      userAgent: 'Unit Test Browser',
       userId: 'user-1',
     });
     expect(refreshMock).toHaveBeenCalledTimes(1);

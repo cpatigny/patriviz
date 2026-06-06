@@ -23,6 +23,7 @@ import {
   findCurrentLegalAcceptance,
   recordCurrentLegalAcceptance,
 } from '@/lib/legal/legal-acceptance-repository';
+import { createLegalAcceptanceRequestEvidence } from '@/lib/legal/legal-acceptance-evidence';
 import { captureServerError } from '@/lib/observability/server-error-tracking';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
@@ -94,6 +95,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     if (!legalAcceptance) {
       await recordCurrentLegalAcceptance({
+        ...createLegalAcceptanceRequestEvidence(request.headers),
         profileId: currentProfile.profile.id,
         userId: currentProfile.userId,
       });

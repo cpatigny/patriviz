@@ -1,6 +1,7 @@
 'use server';
 
 import { refresh } from 'next/cache';
+import { headers } from 'next/headers';
 
 import {
   actionErrorState,
@@ -11,6 +12,7 @@ import {
   recordCurrentAppLegalAcceptance,
   recordCurrentCheckoutLegalAcceptance,
 } from '@/lib/legal/legal-acceptance-repository';
+import { createLegalAcceptanceRequestEvidence } from '@/lib/legal/legal-acceptance-evidence';
 import { enforceCurrentProfileRateLimit } from '@/lib/rate-limit/actions';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 
@@ -59,7 +61,10 @@ export async function acceptGlobalLegalDocumentsAction(
     });
   }
 
+  const requestEvidence = createLegalAcceptanceRequestEvidence(await headers());
+
   await recordCurrentAppLegalAcceptance({
+    ...requestEvidence,
     profileId: currentProfile.profile.id,
     userId: currentProfile.userId,
   });
@@ -108,7 +113,10 @@ export async function acceptSubscriptionLegalDocumentsAction(
     });
   }
 
+  const requestEvidence = createLegalAcceptanceRequestEvidence(await headers());
+
   await recordCurrentCheckoutLegalAcceptance({
+    ...requestEvidence,
     profileId: currentProfile.profile.id,
     userId: currentProfile.userId,
   });

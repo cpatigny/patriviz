@@ -11,6 +11,7 @@ const findBillingSubscriptionByProfileIdMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
 const findCurrentLegalAcceptanceMock = jest.fn();
 const recordCurrentLegalAcceptanceMock = jest.fn();
+const createLegalAcceptanceRequestEvidenceMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -32,6 +33,11 @@ jest.mock('@/lib/billing/billing-repository', () => ({
 jest.mock('@/lib/legal/legal-acceptance-repository', () => ({
   findCurrentLegalAcceptance: findCurrentLegalAcceptanceMock,
   recordCurrentLegalAcceptance: recordCurrentLegalAcceptanceMock,
+}));
+
+jest.mock('@/lib/legal/legal-acceptance-evidence', () => ({
+  createLegalAcceptanceRequestEvidence:
+    createLegalAcceptanceRequestEvidenceMock,
 }));
 
 jest.mock('@/lib/config/server-env', () => ({
@@ -62,6 +68,7 @@ describe('billing checkout route', () => {
     upsertBillingSubscriptionMock.mockReset();
     findCurrentLegalAcceptanceMock.mockReset();
     recordCurrentLegalAcceptanceMock.mockReset();
+    createLegalAcceptanceRequestEvidenceMock.mockReset();
     stripeMock.checkout.sessions.create.mockReset();
     stripeMock.customers.create.mockReset();
     requireCurrentProfileMock.mockResolvedValue({
@@ -83,6 +90,10 @@ describe('billing checkout route', () => {
     recordCurrentLegalAcceptanceMock.mockResolvedValue({
       acceptedAt: new Date('2026-05-29T10:00:00.000Z'),
     } as never);
+    createLegalAcceptanceRequestEvidenceMock.mockReturnValue({
+      ipHash: 'ip-hash',
+      userAgent: 'Unit Test Browser',
+    });
     stripeMock.customers.create.mockResolvedValue({ id: 'cus_123' } as never);
     stripeMock.checkout.sessions.create.mockResolvedValue({
       url: 'https://checkout.stripe.test/session',
@@ -132,7 +143,9 @@ describe('billing checkout route', () => {
       }),
     );
     expect(recordCurrentLegalAcceptanceMock).toHaveBeenCalledWith({
+      ipHash: 'ip-hash',
       profileId: 'profile-1',
+      userAgent: 'Unit Test Browser',
       userId: 'user-1',
     });
     expect(upsertBillingSubscriptionMock).toHaveBeenCalledWith(
