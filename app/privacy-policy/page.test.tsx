@@ -51,7 +51,7 @@ describe('PrivacyPolicyPage', () => {
     expect(
       screen.getByText(/Données de paiement et d’abonnement Stripe/u),
     ).toBeVisible();
-    expect(screen.getByText('UptimeRobot')).toBeVisible();
+    expect(screen.queryByText('UptimeRobot')).toBeNull();
     expect(screen.getByText(/opposition, la limitation/u)).toBeVisible();
     expect(screen.getByText(/sauf prolongation permise/u)).toBeVisible();
     expect(archive).toContain(

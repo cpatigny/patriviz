@@ -113,7 +113,7 @@ function HealthEndpointCard() {
         <CardLabel>Endpoints</CardLabel>
         <CardTitle size="lg">Supervision externe</CardTitle>
         <CardDescription>
-          UptimeRobot doit surveiller le endpoint readiness.
+          La supervision externe doit surveiller le endpoint readiness.
         </CardDescription>
       </CardHeader>
 

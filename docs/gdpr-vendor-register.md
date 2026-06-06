@@ -147,37 +147,17 @@ portfolio data.
 | Verification links             | https://developers.google.com/terms/api-services-user-data-policy, https://developers.google.com/identity/protocols/oauth2/policies |
 | TODO before production         | Save OAuth consent screen evidence, scopes, privacy policy URL, authorized domains, and applicable terms/transfer review.           |
 
-### UptimeRobot
-
-| Field                     | Value                                                                                                                                                                            |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status                    | TODO before production                                                                                                                                                           |
-| Role                      | External uptime monitoring for health endpoints                                                                                                                                  |
-| Data categories           | Public URL monitored, uptime status, response code, timing metadata, alert contact details in UptimeRobot account                                                                |
-| Production configuration  | Monitor only public health/readiness endpoints. Do not monitor authenticated URLs or URLs containing tokens, emails, account ids, or personal data.                              |
-| Region and provider terms | TODO: record monitoring region/location model and applicable terms.                                                                                                              |
-| Retention                 | Provider documented by plan/account. TODO: record exact monitor history retention for the selected plan.                                                                         |
-| DPA status                | Provider documented as available; keep account evidence privately if used.                                                                                                       |
-| Transfer mechanism        | TODO: confirm DPA/SCC or applicable transfer mechanism.                                                                                                                          |
-| Subprocessors             | TODO: record provider subprocessor link if available.                                                                                                                            |
-| Deletion handling         | Delete monitors and alert contacts from UptimeRobot when no longer needed.                                                                                                       |
-| Patriviz controls         | Use `/api/health/live` or `/api/health/ready`; no user-specific routes.                                                                                                          |
-| Verification links        | https://uptimerobot.com/privacy/, https://uptimerobot.com/dpa/, https://help.uptimerobot.com/en/articles/11360873-what-is-data-retention-and-how-does-it-work-in-different-plans |
-| TODO before production    | Fill monitor plan, retention, DPA status, alert recipient list, and subprocessor/transfer review.                                                                                |
-
 ## Pre-Launch Checklist
 
 - [ ] Store private evidence for each provider's DPA or applicable processing
       terms.
 - [ ] Record production regions for Neon, Upstash, Sentry, Stripe, Google OAuth
-      where applicable, and UptimeRobot monitoring.
+      where applicable.
 - [ ] Record concrete retention windows for Neon backups, Upstash keys, Sentry
-      events, Stripe billing data, Vercel logs, and UptimeRobot monitor history.
+      events, Stripe billing data, and Vercel logs.
 - [ ] Subscribe to subprocessor update notices for providers that offer them.
 - [ ] Confirm Sentry IP storage is disabled and Session Replay, profiling, user
       feedback, product analytics, and user profiling are disabled.
 - [ ] Confirm Google OAuth scopes are limited to sign-in requirements and the
       OAuth consent screen links the current public privacy policy.
-- [ ] Confirm UptimeRobot monitors only public health endpoints and no
-      user-specific URLs.
 - [ ] Reconcile this register with `docs/privacy-notice.md` before paid launch.
