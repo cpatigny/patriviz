@@ -58,6 +58,10 @@ requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.
 - Run the same Node, package manager, and lockfile versions used in CI.
 - Confirm `npm run typecheck`, `npm run lint`, `npm run test:run`, and
   `npm run build` pass before release.
+- Complete the private GDPR vendor register in
+  [`docs/gdpr-vendor-register.md`](gdpr-vendor-register.md), including provider
+  regions, retention windows, DPA status, subprocessors, transfer mechanisms,
+  and deletion or restore limits.
 
 ## Migrations
 
@@ -186,6 +190,11 @@ operator checklist for export requests, profile deletion or anonymization,
 backup restores, support redaction, and privacy-sensitive incident exceptions.
 Keep the self-service settings export and admin privacy export covered by that
 process before broader production use.
+
+Use [`docs/gdpr-vendor-register.md`](gdpr-vendor-register.md) as the internal
+vendor evidence register. Keep exact provider regions, retention settings, DPA
+evidence, subprocessor subscriptions, and transfer mechanisms there instead of
+adding unnecessary operational detail to the public privacy notice.
 
 ## Production Diagnostics Scripts
 

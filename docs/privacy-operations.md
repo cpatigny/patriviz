@@ -19,6 +19,23 @@ support work. It is operational guidance, not user-facing legal text.
 - Redact personal and financial data before sharing diagnostic output.
 - Keep the public privacy policy and `docs/privacy-notice.md` aligned with real
   production behavior.
+- Keep the internal vendor register in `docs/gdpr-vendor-register.md` aligned
+  with the actual production providers, regions, retention windows, DPAs,
+  subprocessors, and transfer mechanisms.
+
+## Vendor Register
+
+Use [`docs/gdpr-vendor-register.md`](gdpr-vendor-register.md) as the private
+GDPR vendor register for operational proof. It should hold the concrete provider
+configuration and evidence that should not appear in public legal pages, such as
+DPA acceptance records, project regions, retention settings, and subprocessor
+notice subscriptions.
+
+Review the register before paid launch, whenever a provider or plan changes,
+and at least annually. Do not enable a new vendor, analytics-like feature,
+session replay, profiling, user feedback, or longer log retention without
+updating the register and checking whether `docs/privacy-notice.md` also needs
+an update.
 
 ## Export Request Workflow
 
