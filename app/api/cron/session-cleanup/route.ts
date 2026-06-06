@@ -12,14 +12,16 @@ import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
 import { createRateLimitResponse } from '@/lib/rate-limit/responses';
 
+const AUTH_SESSION_CLEANUP_BATCH_LIMIT = 500;
+
 /**
  * Handles the Vercel Cron trigger for expired Auth.js session retention.
  *
  * Vercel Cron only invokes GET routes. This is an intentional exception to the
  * app rule against state-changing GET handlers: the endpoint is not linked from
- * the UI, requires the cron bearer secret, is rate limited, and only deletes
- * sessions whose `expires` timestamp is strictly earlier than the cleanup
- * clock.
+ * the UI, requires the cron bearer secret, is rate limited, and deletes only a
+ * bounded batch of sessions whose `expires` timestamp is strictly earlier than
+ * the cleanup clock.
  *
  * @param request Incoming Vercel cron request.
  * @returns JSON cleanup summary, or 401/503 for rejected configuration.
@@ -61,12 +63,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
 
-  const result = await cleanupExpiredAuthSessions({ now: new Date() });
+  const result = await cleanupExpiredAuthSessions({
+    now: new Date(),
+    take: AUTH_SESSION_CLEANUP_BATCH_LIMIT,
+  });
 
   writeServerLog({
     event: 'auth_session.cleanup_completed',
     fields: {
       deletedSessions: result.deletedSessions,
+      limit: AUTH_SESSION_CLEANUP_BATCH_LIMIT,
     },
     level: 'info',
   });

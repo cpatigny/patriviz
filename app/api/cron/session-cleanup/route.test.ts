@@ -75,11 +75,13 @@ describe('session cleanup cron route', () => {
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(cleanupExpiredAuthSessionsMock).toHaveBeenCalledWith({
       now: expect.any(Date),
+      take: 500,
     });
     expect(writeServerLogMock).toHaveBeenCalledWith({
       event: 'auth_session.cleanup_completed',
       fields: {
         deletedSessions: 4,
+        limit: 500,
       },
       level: 'info',
     });
