@@ -1,15 +1,21 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
-import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { findAdminAccountDetailById } from '@/lib/auth/accounts-admin-repository';
+import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import { getPrivateDataExportCacheHeaders } from '@/lib/auth/data-export-headers';
 import { findProfileDataExport } from '@/lib/auth/data-export-repository';
+import {
+  consumeDataExportDownloadToken,
+  issueDataExportDownloadToken,
+} from '@/lib/auth/data-export-token-store';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   consumeSensitiveAuthByUserId,
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
+import { getAdminAccountExportRoute } from '@/lib/constants/routes';
 import { createHtmlStatusPageResponse } from '@/lib/http/html-status-page';
+import { validateRouteHandlerSameOrigin } from '@/lib/http/same-origin';
 import { getCurrentProfileRateLimitActor } from '@/lib/rate-limit/actions';
 import { enforceRateLimit } from '@/lib/rate-limit/limiter';
 import { RATE_LIMIT_POLICY_NAMES } from '@/lib/rate-limit/policies';
@@ -22,33 +28,40 @@ type AdminAccountExportRouteContext = {
 };
 
 /**
- * Streams one target user's Patriviz data as a JSON attachment for admin
- * privacy operations.
+ * Consumes admin step-up auth and issues a one-time target-user export URL.
  *
- * @param _request Incoming request, unused because the route is path-scoped.
+ * @param request Incoming same-origin request.
  * @param context Dynamic route params containing the target user id.
- * @returns JSON export response for the requested active user.
+ * @returns JSON payload containing the short-lived download URL.
  */
-export async function GET(
-  _request: Request,
+export async function POST(
+  request: NextRequest,
   context: AdminAccountExportRouteContext,
 ): Promise<NextResponse> {
+  const sameOrigin = validateRouteHandlerSameOrigin(request);
+
+  if (!sameOrigin.ok) {
+    return NextResponse.json(
+      { message: sameOrigin.message },
+      { status: sameOrigin.status },
+    );
+  }
+
   const [{ userId }, adminProfile] = await Promise.all([
     context.params,
     requireCurrentProfile({ enforceGlobalLegalAcceptance: true }),
     requireAuthenticatedAdminAppUser(),
   ]);
-  const rateLimit = await enforceRateLimit({
-    action: 'adminAccountDataExport',
-    actor: getCurrentProfileRateLimitActor(adminProfile),
-    actorType: 'profile',
-    policyName: RATE_LIMIT_POLICY_NAMES.adminDataExport,
-    route: '/admin/accounts/[userId]/export',
-    scope: userId,
-  });
+  const rateLimit = await enforceAdminDataExportRateLimit(adminProfile, userId);
 
   if (!rateLimit.ok) {
-    return createRateLimitPageResponse(rateLimit);
+    return NextResponse.json(
+      { message: 'Trop de tentatives. Reessayez plus tard.' },
+      {
+        headers: { 'Retry-After': String(rateLimit.retryAfterSeconds) },
+        status: 429,
+      },
+    );
   }
 
   const sensitiveAuthConsumed = await consumeSensitiveAuthByUserId({
@@ -57,16 +70,93 @@ export async function GET(
   });
 
   if (!sensitiveAuthConsumed) {
-    return createAdminExportErrorPageResponse(
-      'V\u00e9rification requise',
-      'Confirmez votre identit\u00e9 avec Google depuis la page utilisateur avant d\u2019exporter les donn\u00e9es.',
-      403,
+    return NextResponse.json(
+      {
+        message:
+          'Confirmez votre identite depuis la page utilisateur avant cet export.',
+      },
+      { status: 403 },
     );
   }
 
   const account = await findAdminAccountDetailById(userId);
 
   if (!account) {
+    return NextResponse.json(
+      { message: 'Utilisateur introuvable.' },
+      { status: 404 },
+    );
+  }
+
+  const token = await issueDataExportDownloadToken({
+    adminUserId: adminProfile.userId,
+    kind: 'admin',
+    targetProfileId: account.profile.id,
+    targetUserId: account.id,
+  });
+  const downloadUrl = new URL(
+    getAdminAccountExportRoute(account.id),
+    request.url,
+  );
+
+  downloadUrl.searchParams.set('token', token);
+
+  return NextResponse.json({
+    url: `${downloadUrl.pathname}${downloadUrl.search}`,
+  });
+}
+
+/**
+ * Streams one target user's Patriviz data as a JSON attachment for admin
+ * privacy operations when the one-time token matches the admin and target.
+ *
+ * @param request Incoming download request.
+ * @param context Dynamic route params containing the target user id.
+ * @returns JSON export response for the requested active user.
+ */
+export async function GET(
+  request: NextRequest,
+  context: AdminAccountExportRouteContext,
+): Promise<NextResponse> {
+  const [{ userId }, adminProfile] = await Promise.all([
+    context.params,
+    requireCurrentProfile({ enforceGlobalLegalAcceptance: true }),
+    requireAuthenticatedAdminAppUser(),
+  ]);
+  const rateLimit = await enforceAdminDataExportRateLimit(adminProfile, userId);
+
+  if (!rateLimit.ok) {
+    return createRateLimitPageResponse(rateLimit);
+  }
+
+  const token = request.nextUrl.searchParams.get('token');
+
+  if (!token) {
+    return createAdminExportErrorPageResponse(
+      'V\u00e9rification requise',
+      'Lancez l\u2019export depuis la page utilisateur avant de t\u00e9l\u00e9charger les donn\u00e9es.',
+      403,
+    );
+  }
+
+  const grant = await consumeDataExportDownloadToken(token);
+
+  if (
+    !grant ||
+    grant.kind !== 'admin' ||
+    grant.adminUserId !== adminProfile.userId ||
+    grant.targetUserId !== userId
+  ) {
+    return createAdminExportErrorPageResponse(
+      'Lien expir\u00e9',
+      'Relancez l\u2019export depuis la page utilisateur pour obtenir un nouveau lien de t\u00e9l\u00e9chargement.',
+      403,
+    );
+  }
+
+  const account = await findAdminAccountDetailById(userId);
+
+  if (!account || account.profile.id !== grant.targetProfileId) {
     return createAdminExportErrorPageResponse(
       'Utilisateur introuvable',
       'Le compte demand\u00e9 n\u2019existe plus ou n\u2019est pas disponible.',
@@ -96,6 +186,20 @@ export async function GET(
       'Content-Disposition': `attachment; filename="${filename}"`,
       'Content-Type': 'application/json; charset=utf-8',
     },
+  });
+}
+
+function enforceAdminDataExportRateLimit(
+  currentProfile: { profile: { id: string }; userId: string },
+  userId: string,
+) {
+  return enforceRateLimit({
+    action: 'adminAccountDataExport',
+    actor: getCurrentProfileRateLimitActor(currentProfile),
+    actorType: 'profile',
+    policyName: RATE_LIMIT_POLICY_NAMES.adminDataExport,
+    route: '/admin/accounts/[userId]/export',
+    scope: userId,
   });
 }
 

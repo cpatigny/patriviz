@@ -5,7 +5,6 @@
 import {
   AlertTriangle,
   CreditCard,
-  Download,
   Mail,
   ShieldCheck,
   UserRound,
@@ -24,6 +23,7 @@ import { APP_ROUTES } from '@/lib/constants/routes';
 import type { ProfileSummary, UserRole } from '@/lib/types/auth';
 
 import { AccountDeletionSection } from './account-deletion-section';
+import { DataExportButton } from './data-export-button';
 import { ProfileDisplayNameForm } from './profile-display-name-form';
 import { ProfileTaxSettingsForm } from './profile-tax-settings-form';
 
@@ -215,9 +215,18 @@ export function SettingsAdminSection() {
 /**
  * Renders the personal data export entry point.
  *
+ * @param props Sensitive-action reauthentication state.
  * @returns Data export settings card.
  */
-export function SettingsDataExportSection() {
+export function SettingsDataExportSection({
+  sensitiveAuthExpiresAt,
+  sensitiveAuthReady,
+  shouldAutoDownload,
+}: {
+  sensitiveAuthExpiresAt: string | null;
+  sensitiveAuthReady: boolean;
+  shouldAutoDownload: boolean;
+}) {
   return (
     <Card className="px-6 py-6">
       <div className="space-y-4">
@@ -230,12 +239,11 @@ export function SettingsDataExportSection() {
             saisies dans Patriviz.
           </CardDescription>
         </div>
-        <ActionLink
-          href={APP_ROUTES.settingsDataExport}
-          iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-        >
-          Télécharger mes données
-        </ActionLink>
+        <DataExportButton
+          sensitiveAuthExpiresAt={sensitiveAuthExpiresAt}
+          sensitiveAuthReady={sensitiveAuthReady}
+          shouldAutoDownload={shouldAutoDownload}
+        />
       </div>
     </Card>
   );

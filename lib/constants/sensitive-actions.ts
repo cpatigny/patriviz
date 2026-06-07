@@ -7,6 +7,7 @@ export const SENSITIVE_ACTION_RETURN_TO_PARAM = 'returnTo';
 
 export const SETTINGS_ACCOUNT_DELETION_SENSITIVE_ACTION =
   'settings:delete-account';
+export const SETTINGS_DATA_EXPORT_SENSITIVE_ACTION = 'settings:data-export';
 
 const SENSITIVE_ACTION_RETURN_MAX_LENGTH = 160;
 const SENSITIVE_ACTION_RETURN_PATTERN = /^[A-Za-z0-9:_-]+$/;

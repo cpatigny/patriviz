@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type React from 'react';
 
+const assignBrowserLocationMock = jest.fn();
 const clearSensitiveActionReturnFromUrlMock = jest.fn();
 const requestAdminUserManagementReauthActionMock = jest.fn();
 const sensitiveActionDialogMock = jest.fn(
@@ -33,6 +34,10 @@ jest.mock('@/components/security/sensitive-action-return', () => ({
   clearSensitiveActionReturnFromUrl: clearSensitiveActionReturnFromUrlMock,
 }));
 
+jest.mock('@/lib/browser/browser-apis', () => ({
+  assignBrowserLocation: assignBrowserLocationMock,
+}));
+
 jest.mock('./actions', () => ({
   requestAdminUserManagementReauthAction:
     requestAdminUserManagementReauthActionMock,
@@ -48,6 +53,12 @@ describe('AdminUserExportButton', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    global.fetch = jest.fn(async () => ({
+      json: async () => ({
+        url: '/admin/accounts/user-1/export?token=download-token',
+      }),
+      ok: true,
+    })) as unknown as typeof fetch;
   });
 
   it('renders a reauth trigger before sensitive auth is ready', async () => {
@@ -79,15 +90,49 @@ describe('AdminUserExportButton', () => {
     expect(clearSensitiveActionReturnFromUrlMock).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a direct download link once sensitive auth is ready', async () => {
+  it('requests a one-time URL once sensitive auth is ready', async () => {
     const { AdminUserExportButton } =
       await import('./admin-user-export-button');
 
     render(<AdminUserExportButton {...defaultProps} sensitiveAuthReady />);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Exporter les données/i }),
+    );
 
-    expect(
-      screen.getByRole('link', { name: /Exporter les données/i }),
-    ).toHaveAttribute('href', '/admin/accounts/user-1/export');
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/admin/accounts/user-1/export',
+        {
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          method: 'POST',
+        },
+      );
+    });
+    expect(assignBrowserLocationMock).toHaveBeenCalledWith(
+      '/admin/accounts/user-1/export?token=download-token',
+    );
     expect(sensitiveActionDialogMock).not.toHaveBeenCalled();
+  });
+
+  it('auto-starts the tokenized download after a successful reauth return', async () => {
+    const { AdminUserExportButton } =
+      await import('./admin-user-export-button');
+
+    render(
+      <AdminUserExportButton
+        {...defaultProps}
+        sensitiveAuthReady
+        shouldAutoDownload
+      />,
+    );
+
+    await waitFor(() => {
+      expect(assignBrowserLocationMock).toHaveBeenCalledWith(
+        '/admin/accounts/user-1/export?token=download-token',
+      );
+    });
+    expect(clearSensitiveActionReturnFromUrlMock).toHaveBeenCalledTimes(1);
   });
 });

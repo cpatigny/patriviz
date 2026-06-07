@@ -23,6 +23,7 @@ export type SensitiveAuthReadiness = {
 export const SENSITIVE_AUTH_PURPOSES = {
   accountDeletion: 'account-deletion',
   adminUserManagement: 'admin-user-management',
+  dataExport: 'data-export',
 } as const;
 
 export type SensitiveAuthPurpose =

@@ -9,10 +9,14 @@ import { isAdminRole } from '@/lib/auth/admin';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   findSensitiveAuthReadinessByUserId,
+  type SensitiveAuthReadiness,
   SENSITIVE_AUTH_PURPOSES,
 } from '@/lib/auth/sensitive-auth-store';
 import { APP_ROUTES } from '@/lib/constants/routes';
-import { normalizeSensitiveActionReturnValue } from '@/lib/constants/sensitive-actions';
+import {
+  normalizeSensitiveActionReturnValue,
+  SETTINGS_DATA_EXPORT_SENSITIVE_ACTION,
+} from '@/lib/constants/sensitive-actions';
 
 import {
   SettingsAdminSection,
@@ -50,16 +54,21 @@ export default async function SettingsPage({
     requireCurrentProfile(),
   ]);
   const requestedSensitiveAction = normalizeSensitiveActionReturnValue(
-    Array.isArray(sensitiveAction)
-      ? (sensitiveAction[0] ?? null)
-      : (sensitiveAction ?? null),
+    getFirstSearchParamValue(sensitiveAction),
   );
-  const accountDeletionReadiness = await findSensitiveAuthReadinessByUserId({
-    purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
-    userId: currentProfile.userId,
-  });
+  const [accountDeletionReadiness, dataExportReadiness] = await Promise.all([
+    findSensitiveAuthReadinessByUserId({
+      purpose: SENSITIVE_AUTH_PURPOSES.accountDeletion,
+      userId: currentProfile.userId,
+    }),
+    findSensitiveAuthReadinessByUserId({
+      purpose: SENSITIVE_AUTH_PURPOSES.dataExport,
+      userId: currentProfile.userId,
+    }),
+  ]);
   const accountDeletionReauthExpiresAt =
     accountDeletionReadiness?.expiresAt ?? null;
+  const dataExportReauthExpiresAt = dataExportReadiness?.expiresAt ?? null;
   const displayName = currentProfile.profile.displayName ?? user.name;
 
   return (
@@ -113,18 +122,37 @@ export default async function SettingsPage({
 
           {isAdminRole(user.role) ? <SettingsAdminSection /> : null}
 
-          <SettingsDataExportSection />
+          <SettingsDataExportSection
+            sensitiveAuthExpiresAt={formatSensitiveAuthExpiresAt(
+              dataExportReadiness,
+              dataExportReauthExpiresAt,
+            )}
+            sensitiveAuthReady={Boolean(dataExportReadiness)}
+            shouldAutoDownload={
+              requestedSensitiveAction === SETTINGS_DATA_EXPORT_SENSITIVE_ACTION
+            }
+          />
 
           <SettingsSensitiveZoneSection
-            reauthExpiresAt={
-              accountDeletionReadiness && accountDeletionReauthExpiresAt
-                ? accountDeletionReauthExpiresAt.toISOString()
-                : null
-            }
+            reauthExpiresAt={formatSensitiveAuthExpiresAt(
+              accountDeletionReadiness,
+              accountDeletionReauthExpiresAt,
+            )}
             requestedSensitiveAction={requestedSensitiveAction}
           />
         </section>
       </AppPage>
     </AppShell>
   );
+}
+
+function getFirstSearchParamValue(value: string | string[] | undefined) {
+  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
+}
+
+function formatSensitiveAuthExpiresAt(
+  readiness: SensitiveAuthReadiness | null,
+  expiresAt: Date | null,
+) {
+  return readiness && expiresAt ? expiresAt.toISOString() : null;
 }

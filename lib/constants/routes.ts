@@ -18,6 +18,7 @@ export const APP_ROUTES = {
   accountDeletionReauthCallback: '/settings/account-deletion/verified',
   adminSensitiveAuthCallback: '/admin/sensitive-auth/verified',
   settingsDataExport: '/settings/export',
+  settingsDataExportReauthCallback: '/settings/data-export/verified',
   adminAccounts: '/admin/accounts',
   adminOps: '/admin/ops',
   privacy: '/privacy-policy',
