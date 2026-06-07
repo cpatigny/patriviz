@@ -264,23 +264,25 @@ model Profile {
 }
 
 model BillingSubscription {
-  id                   String                    @id @default(cuid())
-  profileId            String                    @unique
-  plan                 BillingPlan               @default(FREE)
-  subscriptionStatus   BillingSubscriptionStatus @default(NONE)
-  stripeCustomerId     String?                   @unique
-  stripeSubscriptionId String?                   @unique
-  priceId              String?
-  currentPeriodEnd     DateTime?
-  cancelAtPeriodEnd    Boolean                   @default(false)
-  lastStripeSyncAt     DateTime?
-  createdAt            DateTime                  @default(now())
-  updatedAt            DateTime                  @updatedAt
-  profile              Profile                   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  id                       String                    @id @default(cuid())
+  profileId                String                    @unique
+  plan                     BillingPlan               @default(FREE)
+  subscriptionStatus       BillingSubscriptionStatus @default(NONE)
+  stripeCustomerId         String?                   @unique
+  stripeSubscriptionId     String?                   @unique
+  priceId                  String?
+  currentPeriodEnd         DateTime?
+  cancelAtPeriodEnd        Boolean                   @default(false)
+  lastStripeSyncAt         DateTime?
+  lastStripeEventCreatedAt DateTime?
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+  profile                  Profile                   @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([plan])
   @@index([subscriptionStatus])
   @@index([priceId])
+  @@index([lastStripeEventCreatedAt])
 }
 
 model StripeWebhookEvent {
@@ -322,28 +324,28 @@ model LegalAcceptance {
 }
 
 model AdminBillingOperation {
-  id                     String                            @id
-  action                 AdminBillingOperationAction
-  status                 AdminBillingOperationStatus       @default(PENDING)
-  reason                 AdminBillingOperationReason?
-  refundPolicy           AdminBillingOperationRefundPolicy @default(NOT_APPLICABLE)
-  internalNote           String?
-  adminUserId            String?
-  targetUserId           String?
-  targetProfileId        String?
-  stripeCustomerId       String?
-  stripeSubscriptionId   String?
-  stripePaymentIntentId  String?
-  stripeRefundId         String?
-  refundAmountCents      Int?
-  refundCurrency         String?
-  errorCode              String?
-  errorMessage           String?
-  idempotencyKey         String                            @unique
-  createdAt              DateTime                          @default(now())
-  updatedAt              DateTime                          @updatedAt
-  completedAt            DateTime?
-  failedAt               DateTime?
+  id                    String                            @id
+  action                AdminBillingOperationAction
+  status                AdminBillingOperationStatus       @default(PENDING)
+  reason                AdminBillingOperationReason?
+  refundPolicy          AdminBillingOperationRefundPolicy @default(NOT_APPLICABLE)
+  internalNote          String?
+  adminUserId           String?
+  targetUserId          String?
+  targetProfileId       String?
+  stripeCustomerId      String?
+  stripeSubscriptionId  String?
+  stripePaymentIntentId String?
+  stripeRefundId        String?
+  refundAmountCents     Int?
+  refundCurrency        String?
+  errorCode             String?
+  errorMessage          String?
+  idempotencyKey        String                            @unique
+  createdAt             DateTime                          @default(now())
+  updatedAt             DateTime                          @updatedAt
+  completedAt           DateTime?
+  failedAt              DateTime?
 
   @@index([targetUserId, createdAt])
   @@index([targetProfileId, createdAt])
