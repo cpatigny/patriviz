@@ -13,6 +13,7 @@ import { createSensitiveAuthRedisKey } from '../../lib/auth/sensitive-auth-keys'
 const TEST_SENSITIVE_AUTH_PURPOSES = [
   'account-deletion',
   'admin-user-management',
+  'data-export',
 ] as const;
 
 const connectionString = process.env.DATABASE_URL;
