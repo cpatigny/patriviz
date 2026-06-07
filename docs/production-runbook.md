@@ -13,27 +13,31 @@ Server runtime validation requires these variables:
 - `AUTH_SECRET`: Auth.js secret generated with strong randomness.
 - `AUTH_GOOGLE_ID`: Google OAuth client id.
 - `AUTH_GOOGLE_SECRET`: Google OAuth client secret.
+- `APP_ALLOWED_HOSTS`: comma-separated hostnames accepted by the app proxy, for
+  example `patriviz.com,www.patriviz.com`.
+- `CRON_SECRET`: bearer token required by the scheduled cleanup endpoints.
+- `LEGAL_AUDIT_SECRET`: long-term stable secret used to HMAC legal acceptance
+  subjects. Changing it breaks the ability to recompute existing subject
+  hashes, so rotation requires a dedicated migration and support strategy.
 - `REDIS_URL`: production Redis connection string used for rate limiting,
   caching, and temporary sensitive-action verification.
+- `STRIPE_SECRET_KEY`: Stripe live secret key.
+- `STRIPE_WEBHOOK_SECRET`: Stripe live webhook signing secret.
+- `STRIPE_ESSENTIAL_PRICE_ID`: Stripe Price ID for the Essentiel plan.
+- `STRIPE_PRO_PRICE_ID`: Stripe Price ID for the Pro plan.
 
 Optional server variables:
 
-- `APP_ALLOWED_HOSTS`: comma-separated hostnames accepted by the app proxy, for
-  example `patriviz.com,www.patriviz.com`. Configure it for production unless
-  equivalent host allowlisting is enforced before requests reach the app.
 - `AUTH_URL`: canonical production app URL when the deployment platform does
   not infer it correctly.
-- `CRON_SECRET`: bearer token required by the scheduled cleanup endpoint. Treat
-  it as required when the Vercel Cron job is enabled.
 - `ADMIN_EMAIL`: one-time bootstrap admin email. Leave unset after the first
   owner has signed in and been persisted unless a deliberate bootstrap path is
   still needed.
 - `SENTRY_DSN`: server-side Sentry DSN for essential error monitoring only.
 - `NEXT_PUBLIC_SENTRY_DSN`: browser-visible Sentry DSN for essential client
   error monitoring only. It is not a secret.
-- `LEGAL_AUDIT_SECRET`: long-term stable secret used to HMAC legal acceptance
-  subjects. Changing it breaks the ability to recompute existing subject
-  hashes, so rotation requires a dedicated migration and support strategy.
+- `STRIPE_FREE_FOREVER_COUPON_ID`: optional Stripe Coupon ID used only by
+  owner-only admin tools that grant a permanent 100% discounted subscription.
 
 Local-only Neon helper variables from `.env.example` are not production runtime
 requirements: `NEON_API_KEY`, `NEON_PROJECT_ID`, and `BRANCH_ID`.

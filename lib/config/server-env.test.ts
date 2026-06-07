@@ -98,7 +98,7 @@ describe('server env validation', () => {
     ).toBe('patriviz.com,www.patriviz.com');
   });
 
-  it('requires Redis in production', () => {
+  it('requires production-only operational configuration', () => {
     expect(() =>
       parseServerEnv({
         AUTH_GOOGLE_ID: 'google-client-id',
@@ -109,7 +109,30 @@ describe('server env validation', () => {
         NODE_ENV: 'production',
         REDIS_URL: '',
       }),
-    ).toThrow('Invalid server environment configuration: REDIS_URL');
+    ).toThrow(
+      'Invalid server environment configuration: APP_ALLOWED_HOSTS, CRON_SECRET, LEGAL_AUDIT_SECRET, REDIS_URL, STRIPE_ESSENTIAL_PRICE_ID, STRIPE_PRO_PRICE_ID, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET',
+    );
+  });
+
+  it('requires paid billing and operational secrets for production readiness', () => {
+    expect(() =>
+      parseServerEnv({
+        APP_ALLOWED_HOSTS: 'patriviz.com,www.patriviz.com',
+        AUTH_GOOGLE_ID: 'google-client-id',
+        AUTH_GOOGLE_SECRET: 'google-client-secret',
+        AUTH_SECRET: 'test-auth-secret',
+        CRON_SECRET: 'test-cron-secret-with-at-least-32-chars',
+        DATABASE_URL:
+          'postgresql://postgres:postgres@127.0.0.1:5433/patriviz_test?schema=public',
+        LEGAL_AUDIT_SECRET: 'test-legal-secret-with-at-least-32-chars',
+        NODE_ENV: 'production',
+        REDIS_URL: 'redis://127.0.0.1:6379',
+        STRIPE_ESSENTIAL_PRICE_ID: 'price_essential',
+        STRIPE_PRO_PRICE_ID: 'price_pro',
+        STRIPE_SECRET_KEY: 'sk_live_test',
+        STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      }),
+    ).not.toThrow();
   });
 
   it('reports invalid server env keys without leaking values', () => {

@@ -38,9 +38,14 @@ jobs:
       AUTH_GOOGLE_ID: test-google-id
       AUTH_GOOGLE_SECRET: test-google-secret
       APP_ALLOWED_HOSTS: 127.0.0.1:3001,localhost:3001
+      CRON_SECRET: test-cron-secret-with-at-least-32-chars
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/patriviz_test?schema=public
       LEGAL_AUDIT_SECRET: test-legal-audit-secret-with-32-chars
       REDIS_URL: redis://127.0.0.1:6379
+      STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
+      STRIPE_PRO_PRICE_ID: price_test_pro
+      STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
 
     steps:
       - name: Checkout
@@ -120,9 +125,14 @@ jobs:
       AUTH_GOOGLE_ID: test-google-id
       AUTH_GOOGLE_SECRET: test-google-secret
       APP_ALLOWED_HOSTS: 127.0.0.1:3001,localhost:3001
+      CRON_SECRET: test-cron-secret-with-at-least-32-chars
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/patriviz_test?schema=public
       LEGAL_AUDIT_SECRET: test-legal-audit-secret-with-32-chars
       REDIS_URL: redis://127.0.0.1:6379
+      STRIPE_ESSENTIAL_PRICE_ID: price_test_essential
+      STRIPE_PRO_PRICE_ID: price_test_pro
+      STRIPE_SECRET_KEY: sk_test_ci_placeholder
+      STRIPE_WEBHOOK_SECRET: whsec_ci_placeholder
 
     steps:
       - name: Checkout
