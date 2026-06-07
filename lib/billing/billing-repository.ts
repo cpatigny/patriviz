@@ -14,6 +14,7 @@ import { prisma } from '@/lib/prisma';
 export type BillingSubscriptionSummary = {
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: Date | null;
+  lastStripeEventCreatedAt: Date | null;
   lastStripeSyncAt: Date | null;
   plan: BillingPlan;
   priceId: string | null;
@@ -26,6 +27,7 @@ export type BillingSubscriptionSummary = {
 export type PersistBillingSubscriptionInput = {
   cancelAtPeriodEnd?: boolean | undefined;
   currentPeriodEnd?: Date | null | undefined;
+  lastStripeEventCreatedAt?: Date | null | undefined;
   lastStripeSyncAt?: Date | null | undefined;
   plan: BillingPlan;
   priceId?: string | null | undefined;
@@ -34,6 +36,10 @@ export type PersistBillingSubscriptionInput = {
   stripeSubscriptionId?: string | null | undefined;
   subscriptionStatus: BillingSubscriptionStatus;
 };
+
+export type OrderedBillingSubscriptionUpsertResult =
+  | { applied: true; subscription: BillingSubscriptionSummary }
+  | { applied: false };
 
 /**
  * Reads the billing subscription row for one profile.
@@ -94,6 +100,76 @@ export async function upsertBillingSubscriptionInTransaction(
     update: getBillingSubscriptionUpdateData(input),
     select: billingSubscriptionSelect,
   });
+}
+
+/**
+ * Applies normalized Stripe webhook state only when the event is not older than
+ * the most recent event already persisted for the billing row.
+ *
+ * @param transaction Prisma transaction client holding webhook idempotence.
+ * @param input Normalized subscription state plus Stripe event creation time.
+ * @returns Whether the event updated local billing state.
+ */
+export async function upsertBillingSubscriptionFromStripeEventInTransaction(
+  transaction: Prisma.TransactionClient,
+  input: PersistBillingSubscriptionInput & { stripeEventCreatedAt: Date },
+): Promise<OrderedBillingSubscriptionUpsertResult> {
+  const updateResult = await transaction.billingSubscription.updateMany({
+    where: {
+      profileId: input.profileId,
+      OR: [
+        { lastStripeEventCreatedAt: null },
+        { lastStripeEventCreatedAt: { lte: input.stripeEventCreatedAt } },
+      ],
+    },
+    data: getBillingSubscriptionUpdateData({
+      ...input,
+      lastStripeEventCreatedAt: input.stripeEventCreatedAt,
+    }),
+  });
+
+  if (updateResult.count > 0) {
+    const subscription = await transaction.billingSubscription.findUnique({
+      where: { profileId: input.profileId },
+      select: billingSubscriptionSelect,
+    });
+
+    if (!subscription) {
+      throw new Error('Updated billing subscription could not be reloaded.');
+    }
+
+    return { applied: true, subscription };
+  }
+
+  const existing = await transaction.billingSubscription.findUnique({
+    where: { profileId: input.profileId },
+    select: { id: true },
+  });
+
+  if (existing) {
+    return { applied: false };
+  }
+
+  try {
+    const subscription = await transaction.billingSubscription.create({
+      data: getBillingSubscriptionCreateData({
+        ...input,
+        lastStripeEventCreatedAt: input.stripeEventCreatedAt,
+      }),
+      select: billingSubscriptionSelect,
+    });
+
+    return { applied: true, subscription };
+  } catch (error) {
+    if (isUniqueConstraintFailure(error)) {
+      return upsertBillingSubscriptionFromStripeEventInTransaction(
+        transaction,
+        input,
+      );
+    }
+
+    throw error;
+  }
 }
 
 /**
@@ -198,6 +274,7 @@ const billingSubscriptionSelect = {
   priceId: true,
   currentPeriodEnd: true,
   cancelAtPeriodEnd: true,
+  lastStripeEventCreatedAt: true,
   lastStripeSyncAt: true,
 } as const;
 
@@ -222,6 +299,7 @@ function getBillingSubscriptionCreateData(
     priceId: input.priceId ?? null,
     currentPeriodEnd: input.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: input.cancelAtPeriodEnd ?? false,
+    lastStripeEventCreatedAt: input.lastStripeEventCreatedAt ?? null,
     lastStripeSyncAt: input.lastStripeSyncAt ?? null,
   } satisfies Prisma.BillingSubscriptionUncheckedCreateInput;
 }
@@ -253,6 +331,9 @@ function getOptionalBillingSubscriptionUpdateFields(
       : {}),
     ...(input.lastStripeSyncAt !== undefined
       ? { lastStripeSyncAt: input.lastStripeSyncAt }
+      : {}),
+    ...(input.lastStripeEventCreatedAt !== undefined
+      ? { lastStripeEventCreatedAt: input.lastStripeEventCreatedAt }
       : {}),
   };
 }

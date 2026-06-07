@@ -1,16 +1,32 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
-import AppErrorPage from './error';
+jest.mock('@/components/errors/status-screen', () => ({
+  StatusScreen: ({
+    actions,
+    description,
+    title,
+  }: {
+    actions: ReactNode;
+    description: string;
+    title: string;
+  }) => (
+    <main>
+      <h1>{title}</h1>
+      <p>{description}</p>
+      {actions}
+    </main>
+  ),
+}));
 
 describe('app error boundary page', () => {
-  it('renders the shared generic error state and logs the error', () => {
-    const consoleErrorSpy = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
+  it('renders the shared generic error state and retries the segment', async () => {
+    const { default: AppErrorPage } = await import('./error');
+    const retryMock = jest.fn();
     const error = new globalThis.Error('boom');
 
-    render(<AppErrorPage error={error} unstable_retry={() => undefined} />);
+    render(<AppErrorPage error={error} unstable_retry={retryMock} />);
 
     expect(
       screen.getByRole('heading', {
@@ -23,8 +39,8 @@ describe('app error boundary page', () => {
         'Désolé, quelque chose s’est mal passé. Revenez à l’accueil ou contactez l’administrateur si le problème persiste.',
       ),
     ).toBeInTheDocument();
-    expect(consoleErrorSpy).toHaveBeenCalledWith(error);
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
-    consoleErrorSpy.mockRestore();
+    expect(retryMock).toHaveBeenCalledTimes(1);
   });
 });

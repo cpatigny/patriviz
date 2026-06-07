@@ -8,6 +8,7 @@ import { signInWithSeededSession } from './auth-helpers';
 import {
   getUserProfileLinkByEmail,
   resetTestAuthState,
+  seedSensitiveAuthReadiness,
   seedPortfolioAccount,
 } from '../support/test-auth-db';
 
@@ -30,11 +31,15 @@ test('authenticated users can download their personal data export', async ({
     name: 'PEA export',
     profileId: user.profileId,
   });
+  await seedSensitiveAuthReadiness({
+    purpose: 'data-export',
+    userId: user.id,
+  });
 
   await page.goto(APP_ROUTES.settings);
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Télécharger mes données' }).click();
+  await page.getByRole('button', { name: 'Télécharger mes données' }).click();
   const download = await downloadPromise;
   const downloadPath = await download.path();
 

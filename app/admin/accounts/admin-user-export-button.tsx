@@ -5,7 +5,7 @@ import { Download } from 'lucide-react';
 
 import { SensitiveActionDialog } from '@/components/security/sensitive-action-dialog';
 import { clearSensitiveActionReturnFromUrl } from '@/components/security/sensitive-action-return';
-import { ActionButton, ActionLink } from '@/components/ui/action';
+import { ActionButton } from '@/components/ui/action';
 import { assignBrowserLocation } from '@/lib/browser/browser-apis';
 
 import { requestAdminUserManagementReauthAction } from './actions';
@@ -34,14 +34,67 @@ export function AdminUserExportButton({
   shouldAutoDownload = false,
 }: AdminUserExportButtonProps) {
   const [requestedOpen, setRequestedOpen] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const requestDownload = useCallback(async () => {
+    setDownloadError(null);
+
+    const response = await fetch(exportHref, {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    });
+
+    if (!response.ok) {
+      setDownloadError(
+        'Export indisponible. Confirmez de nouveau votre identite.',
+      );
+      return;
+    }
+
+    const payload = (await response.json()) as { url?: unknown };
+
+    if (typeof payload.url !== 'string') {
+      setDownloadError('Export indisponible. Relancez le telechargement.');
+      return;
+    }
+
+    assignBrowserLocation(payload.url);
+  }, [exportHref]);
 
   useEffect(() => {
     if (!sensitiveAuthReady || !shouldAutoDownload) {
       return;
     }
 
+    const requestAutoDownload = async () => {
+      const response = await fetch(exportHref, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        setDownloadError(
+          'Export indisponible. Confirmez de nouveau votre identite.',
+        );
+        return;
+      }
+
+      const payload = (await response.json()) as { url?: unknown };
+
+      if (typeof payload.url !== 'string') {
+        setDownloadError('Export indisponible. Relancez le telechargement.');
+        return;
+      }
+
+      assignBrowserLocation(payload.url);
+    };
+
     clearSensitiveActionReturnFromUrl();
-    assignBrowserLocation(exportHref);
+    void requestAutoDownload();
   }, [exportHref, sensitiveAuthReady, shouldAutoDownload]);
 
   const handleOpenChange = (open: boolean) => {
@@ -57,14 +110,22 @@ export function AdminUserExportButton({
 
   if (sensitiveAuthReady) {
     return (
-      <ActionLink
-        href={exportHref}
-        variant="surface"
-        size="compact"
-        iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
-      >
-        Exporter les donn&eacute;es
-      </ActionLink>
+      <div className="space-y-2">
+        <ActionButton
+          onClick={() => void requestDownload()}
+          type="button"
+          variant="surface"
+          size="compact"
+          iconStart={<Download aria-hidden="true" className="h-4 w-4" />}
+        >
+          Exporter les donn&eacute;es
+        </ActionButton>
+        {downloadError ? (
+          <p className="text-app-danger-text text-sm" role="alert">
+            {downloadError}
+          </p>
+        ) : null}
+      </div>
     );
   }
 

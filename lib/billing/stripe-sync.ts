@@ -17,7 +17,7 @@ import { getPlanForStripePriceId } from './billing-plans';
 import {
   createStripeWebhookEventInTransaction,
   upsertBillingSubscription,
-  upsertBillingSubscriptionInTransaction,
+  upsertBillingSubscriptionFromStripeEventInTransaction,
 } from './billing-repository';
 
 export const SUPPORTED_STRIPE_WEBHOOK_EVENTS = new Set([
@@ -83,14 +83,27 @@ export async function processStripeWebhookEvent(
     }
 
     if (normalized) {
-      await upsertBillingSubscriptionInTransaction(transaction, {
-        ...normalized,
-        lastStripeSyncAt: new Date(),
-      });
+      const upsertResult =
+        await upsertBillingSubscriptionFromStripeEventInTransaction(
+          transaction,
+          {
+            ...normalized,
+            lastStripeSyncAt: new Date(),
+            stripeEventCreatedAt: getStripeEventCreatedAt(event),
+          },
+        );
+
+      if (!upsertResult.applied) {
+        return { ignored: true, processed: false };
+      }
     }
 
     return { ignored: false, processed: true };
   });
+}
+
+function getStripeEventCreatedAt(event: Stripe.Event) {
+  return new Date(event.created * 1000);
 }
 
 /**

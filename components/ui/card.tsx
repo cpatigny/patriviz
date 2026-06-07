@@ -9,7 +9,7 @@ const cardVariants = cva('rounded-[1.5rem] border border-border', {
       panel: 'bg-card',
       subtle: 'bg-muted',
       interactive:
-        'bg-card transition-all duration-200 ease-out hover:border-app-border-hover hover:bg-muted',
+        'bg-card transition-[background-color,border-color] duration-200 ease-out hover:border-app-border-hover hover:bg-muted',
     },
   },
   defaultVariants: {

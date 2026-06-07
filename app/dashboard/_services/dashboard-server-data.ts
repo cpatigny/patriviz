@@ -28,6 +28,7 @@ import {
   calculatePortfolioAnnualPerformance,
   selectPortfolioAnnualPerformanceInput,
 } from '@/lib/portfolio/portfolio-annual-performance';
+import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
   calculatePortfolioInvestmentValueTimeline,
   calculatePortfolioUnrealizedGainLoss,
@@ -385,13 +386,22 @@ async function loadDashboardDataSources(
     listDashboardActiveAccounts(profileId),
     listDashboardPositions(profileId),
     listDashboardTransactionAggregates(profileId),
-    listDashboardCalculationTransactions(profileId),
+    recoverPortfolioCalculationRows(
+      listDashboardCalculationTransactions(profileId),
+      'dashboard.transactions',
+    ),
     options.includeFullValuationSnapshots === false
       ? Promise.resolve([])
-      : listDashboardCalculationValuationSnapshots(profileId),
+      : recoverPortfolioCalculationRows(
+          listDashboardCalculationValuationSnapshots(profileId),
+          'dashboard.valuationSnapshots',
+        ),
     listDashboardLatestAccountValuations(profileId),
     listDashboardLatestPositionValuations(profileId),
-    listDashboardTaxLots(profileId),
+    recoverPortfolioCalculationRows(
+      listDashboardTaxLots(profileId),
+      'dashboard.taxLots',
+    ),
   ]);
 
   return {

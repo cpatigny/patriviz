@@ -98,7 +98,9 @@ restricted to persisted admin or owner users.
 
 Paid subscriptions use Stripe Checkout for first purchase and Stripe Customer
 Portal for upgrades, downgrades, cancellations, and payment-method updates.
-Configure these server-side values before enabling paid plans:
+Production readiness requires these server-side values so checkout, customer
+portal, and webhook synchronization cannot deploy with incomplete billing
+configuration:
 
 ```bash
 STRIPE_SECRET_KEY=...

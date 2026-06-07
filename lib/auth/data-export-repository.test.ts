@@ -2,9 +2,44 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const userFindFirstMock = jest.fn<(input: unknown) => Promise<unknown>>();
 const profileFindFirstMock = jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioAccountFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioPositionFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioValuationSnapshotFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioTaxImportBatchFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioTaxImportRowFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioTaxLotFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
+const portfolioTransactionFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
+    portfolioAccount: {
+      findMany: portfolioAccountFindManyMock,
+    },
+    portfolioPosition: {
+      findMany: portfolioPositionFindManyMock,
+    },
+    portfolioTaxImportBatch: {
+      findMany: portfolioTaxImportBatchFindManyMock,
+    },
+    portfolioTaxImportRow: {
+      findMany: portfolioTaxImportRowFindManyMock,
+    },
+    portfolioTaxLot: {
+      findMany: portfolioTaxLotFindManyMock,
+    },
+    portfolioTransaction: {
+      findMany: portfolioTransactionFindManyMock,
+    },
+    portfolioValuationSnapshot: {
+      findMany: portfolioValuationSnapshotFindManyMock,
+    },
     profile: {
       findFirst: profileFindFirstMock,
     },
@@ -18,9 +53,22 @@ describe('findProfileDataExport', () => {
   beforeEach(() => {
     userFindFirstMock.mockReset();
     profileFindFirstMock.mockReset();
+    portfolioAccountFindManyMock.mockReset();
+    portfolioPositionFindManyMock.mockReset();
+    portfolioValuationSnapshotFindManyMock.mockReset();
+    portfolioTaxImportBatchFindManyMock.mockReset();
+    portfolioTaxImportRowFindManyMock.mockReset();
+    portfolioTaxLotFindManyMock.mockReset();
+    portfolioTransactionFindManyMock.mockReset();
+    portfolioPositionFindManyMock.mockResolvedValue([]);
+    portfolioValuationSnapshotFindManyMock.mockResolvedValue([]);
+    portfolioTaxImportBatchFindManyMock.mockResolvedValue([]);
+    portfolioTaxImportRowFindManyMock.mockResolvedValue([]);
+    portfolioTaxLotFindManyMock.mockResolvedValue([]);
+    portfolioTransactionFindManyMock.mockResolvedValue([]);
   });
 
-  it('loads export data only through the current user and profile ownership filters', async () => {
+  it('loads export data through scoped profile queries and paged child collections', async () => {
     userFindFirstMock.mockResolvedValue({
       accounts: [
         {
@@ -39,15 +87,23 @@ describe('findProfileDataExport', () => {
     profileFindFirstMock.mockResolvedValue({
       displayName: 'Owner',
       id: 'profile-1',
-      portfolioAccounts: [
-        {
-          id: 'account-1',
-          name: 'Owner PEA',
-          positions: [{ id: 'position-1', label: 'Owner CW8' }],
-          transactions: [{ id: 'transaction-1', description: 'Owner deposit' }],
-        },
-      ],
+      taxCapitalLossCarryforwards: [],
     });
+    portfolioAccountFindManyMock.mockResolvedValue([
+      {
+        id: 'account-1',
+        name: 'Owner PEA',
+      },
+    ]);
+    portfolioPositionFindManyMock.mockResolvedValue([
+      { id: 'position-1', label: 'Owner CW8' },
+    ]);
+    portfolioValuationSnapshotFindManyMock.mockResolvedValue([
+      { id: 'valuation-1', value: 123 },
+    ]);
+    portfolioTransactionFindManyMock.mockResolvedValue([
+      { id: 'transaction-1', description: 'Owner deposit' },
+    ]);
 
     const { findProfileDataExport } = await import('./data-export-repository');
 
@@ -63,6 +119,13 @@ describe('findProfileDataExport', () => {
           {
             id: 'account-1',
             name: 'Owner PEA',
+            positions: [
+              {
+                id: 'position-1',
+                valuationSnapshots: [{ id: 'valuation-1' }],
+              },
+            ],
+            transactions: [{ id: 'transaction-1' }],
           },
         ],
       },
@@ -90,6 +153,51 @@ describe('findProfileDataExport', () => {
         },
       }),
     );
+    expect(portfolioAccountFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 0,
+        take: 500,
+        where: { profileId: 'profile-1' },
+      }),
+    );
+    expect(portfolioPositionFindManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skip: 0,
+        take: 500,
+        where: { portfolioAccountId: 'account-1' },
+      }),
+    );
+  });
+
+  it('keeps reading pages until a partial page is returned', async () => {
+    userFindFirstMock.mockResolvedValue({ id: 'user-1' });
+    profileFindFirstMock.mockResolvedValue({ id: 'profile-1' });
+    portfolioAccountFindManyMock
+      .mockResolvedValueOnce(
+        Array.from({ length: 500 }, (_, index) => ({
+          id: `account-${index}`,
+        })),
+      )
+      .mockResolvedValueOnce([{ id: 'account-500' }]);
+
+    const { findProfileDataExport } = await import('./data-export-repository');
+
+    const result = await findProfileDataExport({
+      profileId: 'profile-1',
+      userId: 'user-1',
+    });
+
+    expect(result?.profile.portfolioAccounts).toHaveLength(501);
+    expect(result?.profile.portfolioAccounts.at(-1)).toMatchObject({
+      id: 'account-500',
+    });
+    expect(portfolioAccountFindManyMock).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        skip: 500,
+        take: 500,
+      }),
+    );
   });
 
   it('returns null when the requested user is not linked to the requested profile', async () => {
@@ -97,7 +205,6 @@ describe('findProfileDataExport', () => {
     profileFindFirstMock.mockResolvedValue({
       displayName: 'Owner',
       id: 'profile-1',
-      portfolioAccounts: [],
     });
 
     const { findProfileDataExport } = await import('./data-export-repository');
@@ -108,5 +215,6 @@ describe('findProfileDataExport', () => {
         userId: 'other-user',
       }),
     ).resolves.toBeNull();
+    expect(portfolioAccountFindManyMock).not.toHaveBeenCalled();
   });
 });

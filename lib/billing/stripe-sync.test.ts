@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const createStripeWebhookEventInTransactionMock = jest.fn();
 const upsertBillingSubscriptionMock = jest.fn();
-const upsertBillingSubscriptionInTransactionMock = jest.fn();
+const upsertBillingSubscriptionFromStripeEventInTransactionMock = jest.fn();
 
 jest.mock('@/lib/prisma', () => ({
   prisma: {
@@ -26,8 +26,8 @@ jest.mock('./billing-repository', () => ({
   createStripeWebhookEventInTransaction:
     createStripeWebhookEventInTransactionMock,
   upsertBillingSubscription: upsertBillingSubscriptionMock,
-  upsertBillingSubscriptionInTransaction:
-    upsertBillingSubscriptionInTransactionMock,
+  upsertBillingSubscriptionFromStripeEventInTransaction:
+    upsertBillingSubscriptionFromStripeEventInTransactionMock,
 }));
 
 describe('stripe webhook sync', () => {
@@ -40,9 +40,15 @@ describe('stripe webhook sync', () => {
   beforeEach(() => {
     createStripeWebhookEventInTransactionMock.mockReset();
     upsertBillingSubscriptionMock.mockReset();
-    upsertBillingSubscriptionInTransactionMock.mockReset();
+    upsertBillingSubscriptionFromStripeEventInTransactionMock.mockReset();
     stripeMock.subscriptions.retrieve.mockReset();
     createStripeWebhookEventInTransactionMock.mockResolvedValue(true as never);
+    upsertBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
+      {
+        applied: true,
+        subscription: {},
+      } as never,
+    );
   });
 
   it('ignores duplicate webhook events cleanly', async () => {
@@ -59,7 +65,9 @@ describe('stripe webhook sync', () => {
     );
 
     expect(result).toEqual({ ignored: true, processed: false });
-    expect(upsertBillingSubscriptionInTransactionMock).not.toHaveBeenCalled();
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).not.toHaveBeenCalled();
   });
 
   it('syncs upgrade ESSENTIAL to PRO from subscription.updated', async () => {
@@ -74,11 +82,14 @@ describe('stripe webhook sync', () => {
       }) as never,
     );
 
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         plan: 'PRO',
         priceId: 'price_pro',
+        stripeEventCreatedAt: new Date(1_780_000_000 * 1000),
         subscriptionStatus: 'ACTIVE',
       }),
     );
@@ -96,7 +107,9 @@ describe('stripe webhook sync', () => {
       }) as never,
     );
 
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         plan: 'ESSENTIAL',
@@ -118,7 +131,9 @@ describe('stripe webhook sync', () => {
       }) as never,
     );
 
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         plan: 'PRO',
@@ -142,7 +157,9 @@ describe('stripe webhook sync', () => {
       }) as never,
     );
 
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         cancelAtPeriodEnd: true,
@@ -174,7 +191,9 @@ describe('stripe webhook sync', () => {
       }) as never,
     );
 
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenNthCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenNthCalledWith(
       1,
       expect.anything(),
       expect.objectContaining({
@@ -182,7 +201,9 @@ describe('stripe webhook sync', () => {
         subscriptionStatus: 'UNPAID',
       }),
     );
-    expect(upsertBillingSubscriptionInTransactionMock).toHaveBeenNthCalledWith(
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenNthCalledWith(
       2,
       expect.anything(),
       expect.objectContaining({
@@ -192,11 +213,48 @@ describe('stripe webhook sync', () => {
       }),
     );
   });
+
+  it('reports stale subscription events as ignored after idempotence is recorded', async () => {
+    upsertBillingSubscriptionFromStripeEventInTransactionMock.mockResolvedValue(
+      {
+        applied: false,
+      } as never,
+    );
+    const { processStripeWebhookEvent } = await import('./stripe-sync');
+
+    const result = await processStripeWebhookEvent(
+      stripeMock as never,
+      createSubscriptionEvent({
+        created: 1_779_999_900,
+        eventId: 'evt_stale_update',
+        priceId: 'price_essential',
+        status: 'active',
+      }) as never,
+    );
+
+    expect(result).toEqual({ ignored: true, processed: false });
+    expect(createStripeWebhookEventInTransactionMock).toHaveBeenCalledWith(
+      expect.anything(),
+      {
+        stripeEventId: 'evt_stale_update',
+        type: 'customer.subscription.updated',
+      },
+    );
+    expect(
+      upsertBillingSubscriptionFromStripeEventInTransactionMock,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        stripeEventCreatedAt: new Date(1_779_999_900 * 1000),
+      }),
+    );
+  });
 });
 
 function createSubscriptionEvent(input: {
   cancelAt?: number;
   cancelAtPeriodEnd?: boolean;
+  created?: number;
   eventId: string;
   omitItemPeriodEnd?: boolean;
   priceId: string;
@@ -228,6 +286,7 @@ function createSubscriptionEvent(input: {
         status: input.status,
       },
     },
+    created: input.created ?? 1_780_000_000,
     id: input.eventId,
     type: input.type ?? 'customer.subscription.updated',
   };

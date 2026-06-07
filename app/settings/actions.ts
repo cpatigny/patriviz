@@ -18,6 +18,11 @@ import {
   isAccountDeletionConfirmationValid,
 } from '@/lib/auth/account-deletion-policy';
 import { createAccountDeletionReauthChallenge } from '@/lib/auth/account-deletion-reauth-challenge';
+import {
+  DATA_EXPORT_REAUTH_CHALLENGE_COOKIE,
+  DATA_EXPORT_REAUTH_TOKEN_PARAM,
+  createDataExportReauthChallenge,
+} from '@/lib/auth/data-export-reauth-challenge';
 import { requireCurrentProfile } from '@/lib/auth/profile-runtime';
 import {
   consumeSensitiveAuthByUserId,
@@ -252,6 +257,67 @@ export async function requestAccountDeletionReauthAction(formData: FormData) {
   }
 
   cookieStore.set(ACCOUNT_DELETION_REAUTH_CHALLENGE_COOKIE, challenge, {
+    httpOnly: true,
+    maxAge: Math.floor(ACCOUNT_DELETION_REAUTH_WINDOW_MS / 1000),
+    path: APP_ROUTES.settings,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  });
+
+  await signIn(
+    AUTH_PROVIDER_IDS.google,
+    { redirectTo: `${callbackUrl.pathname}${callbackUrl.search}` },
+    {
+      login_hint: currentProfile.email,
+      prompt: 'login',
+    },
+  );
+}
+
+/**
+ * Starts a fresh Google authentication flow before exporting personal data.
+ *
+ * @returns Never resolves in normal operation because Auth.js redirects.
+ */
+export async function requestDataExportReauthAction(formData: FormData) {
+  const currentProfile = await requireCurrentProfile({
+    enforceGlobalLegalAcceptance: true,
+  });
+  const rateLimit = await enforceCurrentProfileRateLimit({
+    action: 'requestDataExportReauthAction',
+    currentProfile,
+    policyName: RATE_LIMIT_POLICY_NAMES.sensitiveMutation,
+  });
+
+  if (!rateLimit.ok) {
+    return;
+  }
+
+  const token = randomUUID();
+  const sensitiveActionReturnValue = normalizeSensitiveActionReturnValue(
+    formData.get(SENSITIVE_ACTION_QUERY_PARAM),
+  );
+  const challenge = createDataExportReauthChallenge({
+    secret: getServerEnv().AUTH_SECRET,
+    token,
+    userId: currentProfile.userId,
+  });
+  const cookieStore = await cookies();
+  const callbackUrl = new URL(
+    APP_ROUTES.settingsDataExportReauthCallback,
+    'http://localhost',
+  );
+
+  callbackUrl.searchParams.set(DATA_EXPORT_REAUTH_TOKEN_PARAM, token);
+
+  if (sensitiveActionReturnValue) {
+    callbackUrl.searchParams.set(
+      SENSITIVE_ACTION_QUERY_PARAM,
+      sensitiveActionReturnValue,
+    );
+  }
+
+  cookieStore.set(DATA_EXPORT_REAUTH_CHALLENGE_COOKIE, challenge, {
     httpOnly: true,
     maxAge: Math.floor(ACCOUNT_DELETION_REAUTH_WINDOW_MS / 1000),
     path: APP_ROUTES.settings,

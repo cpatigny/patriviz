@@ -11,6 +11,7 @@ import {
   listPrismaArchivedPortfolioAccountsByProfileId,
 } from '@/lib/portfolio/portfolio-account-repository';
 import { calculatePortfolioUnrealizedGainLoss } from '@/lib/portfolio/portfolio-performance';
+import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import {
   listPrismaPortfolioPositionsByProfileId,
   type PortfolioPositionSummaryWithAccountId,
@@ -216,7 +217,10 @@ async function getActiveAccountCardMetrics(
     latestPositionValuations,
   ] = await Promise.all([
     listPrismaPortfolioPositionsByProfileId(profileId),
-    listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+    recoverPortfolioCalculationRows(
+      listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+      'accounts-list.active.transactions',
+    ),
     listPrismaPortfolioDashboardTransactionAggregatesByProfileId(profileId),
     listPrismaLatestActivePortfolioAccountValuationsByProfileId(profileId),
     listPrismaLatestActivePortfolioPositionValuationsByProfileId(profileId),
@@ -271,8 +275,14 @@ async function getLegacyAccountCardMetrics(
 ) {
   const [positions, transactions, valuationSnapshots] = await Promise.all([
     listPrismaPortfolioPositionsByProfileId(profileId),
-    listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
-    listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+    recoverPortfolioCalculationRows(
+      listPrismaPortfolioCalculationTransactionsByProfileId(profileId),
+      'accounts-list.legacy.transactions',
+    ),
+    recoverPortfolioCalculationRows(
+      listPrismaPortfolioCalculationValuationSnapshotsByProfileId(profileId),
+      'accounts-list.legacy.valuationSnapshots',
+    ),
   ]);
   const positionsByAccountId = groupRecordsByAccountId(positions);
   const transactionsByAccountId = groupRecordsByAccountId(transactions);

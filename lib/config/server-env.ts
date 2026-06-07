@@ -78,6 +78,17 @@ const serverEnvSchema = z.object({
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
+const REQUIRED_PRODUCTION_ENV_KEYS = [
+  'APP_ALLOWED_HOSTS',
+  'CRON_SECRET',
+  'LEGAL_AUDIT_SECRET',
+  'REDIS_URL',
+  'STRIPE_ESSENTIAL_PRICE_ID',
+  'STRIPE_PRO_PRICE_ID',
+  'STRIPE_SECRET_KEY',
+  'STRIPE_WEBHOOK_SECRET',
+] as const satisfies readonly (keyof ServerEnv)[];
+
 /**
  * Parses server runtime environment variables without exposing their values in
  * error messages.
@@ -92,8 +103,14 @@ export function parseServerEnv(
   const result = serverEnvSchema.safeParse(env);
 
   if (result.success) {
-    if (env.NODE_ENV === 'production' && !result.data.REDIS_URL) {
-      throw new Error('Invalid server environment configuration: REDIS_URL');
+    const missingProductionKeys = getMissingProductionEnvKeys(env, result.data);
+
+    if (missingProductionKeys.length > 0) {
+      throw new Error(
+        `Invalid server environment configuration: ${missingProductionKeys.join(
+          ', ',
+        )}`,
+      );
     }
 
     return result.data;
@@ -108,6 +125,21 @@ export function parseServerEnv(
   throw new Error(
     `Invalid server environment configuration: ${invalidKeys.join(', ')}`,
   );
+}
+
+function getMissingProductionEnvKeys(
+  rawEnv: Record<string, string | undefined>,
+  env: ServerEnv,
+) {
+  if (!isProductionEnvironment(rawEnv)) {
+    return [];
+  }
+
+  return REQUIRED_PRODUCTION_ENV_KEYS.filter((key) => !env[key]).sort();
+}
+
+function isProductionEnvironment(env: Record<string, string | undefined>) {
+  return env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
 }
 
 /**
