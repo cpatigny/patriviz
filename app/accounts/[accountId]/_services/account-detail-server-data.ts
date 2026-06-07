@@ -9,6 +9,7 @@ import {
   calculatePortfolioUnrealizedGainLoss,
   type PortfolioUnrealizedGainLossSummary,
 } from '@/lib/portfolio/portfolio-performance';
+import { recoverPortfolioCalculationRows } from '@/lib/portfolio/portfolio-calculation-row-limit-recovery';
 import { calculatePortfolioPositionMetrics } from '@/lib/portfolio/portfolio-position-metrics';
 import { listPrismaPortfolioPositionsByAccountIdForProfile } from '@/lib/portfolio/portfolio-position-repository';
 import { getPortfolioTransactionKindDisplayLabel } from '@/lib/portfolio/portfolio-position-transaction-rules';
@@ -217,10 +218,13 @@ export function loadAccountDetailServerDataPromises({
       profile.id,
       account.id,
     ),
-    taxLots: listPrismaPortfolioTaxLotsByAccountIdForProfile({
-      accountId: account.id,
-      profileId: profile.id,
-    }),
+    taxLots: recoverPortfolioCalculationRows(
+      listPrismaPortfolioTaxLotsByAccountIdForProfile({
+        accountId: account.id,
+        profileId: profile.id,
+      }),
+      'account-detail.taxLots',
+    ),
     transactionHistoryPresence:
       getPrismaPortfolioTransactionHistoryPresenceByAccountIdForProfile(
         profile.id,
@@ -245,11 +249,13 @@ export function loadAccountDetailServerDataPromises({
       pageSize: ACCOUNT_TRANSACTIONS_PAGE_SIZE,
       profileId: profile.id,
     }),
-    transactions:
+    transactions: recoverPortfolioCalculationRows(
       listPrismaPortfolioCalculationTransactionsByAccountIdForProfile(
         profile.id,
         account.id,
       ),
+      'account-detail.transactions',
+    ),
     valuationHistoryPresence:
       getPrismaPortfolioValuationHistoryPresenceByAccountIdForProfile(
         profile.id,
@@ -277,11 +283,13 @@ export function loadAccountDetailServerDataPromises({
         pageSize: VALUATION_GROUPS_PAGE_SIZE,
         profileId: profile.id,
       }),
-    valuationSnapshots:
+    valuationSnapshots: recoverPortfolioCalculationRows(
       listPrismaPortfolioCalculationValuationSnapshotsByAccountIdForProfile(
         profile.id,
         account.id,
       ),
+      'account-detail.valuationSnapshots',
+    ),
   };
 }
 
