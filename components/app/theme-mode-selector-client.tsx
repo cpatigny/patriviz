@@ -82,14 +82,14 @@ export function ThemeModeSelectorClient({
                 <Sun
                   aria-hidden="true"
                   className={cn(
-                    'h-[1.2rem] w-[1.2rem] transition-all',
+                    'h-[1.2rem] w-[1.2rem] transition-transform',
                     isDarkTheme ? '-rotate-90 scale-0' : 'rotate-0 scale-100',
                   )}
                 />
                 <Moon
                   aria-hidden="true"
                   className={cn(
-                    'absolute h-[1.2rem] w-[1.2rem] transition-all',
+                    'absolute h-[1.2rem] w-[1.2rem] transition-transform',
                     isDarkTheme ? 'rotate-0 scale-100' : 'rotate-90 scale-0',
                   )}
                 />

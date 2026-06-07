@@ -11,6 +11,7 @@ import { ActionLink } from '@/components/ui/action';
 import { APP_ROUTES } from '@/lib/constants/routes';
 
 type StatusScreenProps = {
+  actions?: ReactNode | undefined;
   code?: string | undefined;
   description: string;
   header?: ReactNode;
@@ -39,6 +40,7 @@ function StatusScreenVisual({ code }: { code?: string | undefined }) {
  * states and the global not-found page.
  */
 export function StatusScreen({
+  actions,
   code,
   description,
   header,
@@ -63,14 +65,16 @@ export function StatusScreen({
             </div>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <ActionLink
-                href={APP_ROUTES.home}
-                variant="primary"
-                className="inline-flex justify-center"
-                iconStart={<House aria-hidden="true" className="h-4 w-4" />}
-              >
-                {homeLabel}
-              </ActionLink>
+              {actions ?? (
+                <ActionLink
+                  href={APP_ROUTES.home}
+                  variant="primary"
+                  className="inline-flex justify-center"
+                  iconStart={<House aria-hidden="true" className="h-4 w-4" />}
+                >
+                  {homeLabel}
+                </ActionLink>
+              )}
             </div>
           </div>
         </div>
