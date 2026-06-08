@@ -209,6 +209,30 @@ describe('admin portfolio analytics rebuild action', () => {
 
     expect(rebuildAllMock).not.toHaveBeenCalled();
   });
+
+  it('keeps not-found profile feedback fully user-facing', async () => {
+    rebuildProfileMock.mockResolvedValueOnce({
+      accountsFailed: 0,
+      accountsRebuilt: 0,
+      error: 'Profile is not available.',
+      ok: false,
+      profileId: 'missing-profile',
+      status: 'NOT_FOUND',
+    });
+    const formData = new FormData();
+    formData.set('scope', 'profile');
+    formData.set('profileId', 'missing-profile');
+    const { rebuildPortfolioAnalyticsAggregatesAction } =
+      await import('./actions');
+
+    await expect(
+      rebuildPortfolioAnalyticsAggregatesAction(createIdleState(), formData),
+    ).resolves.toEqual({
+      details: 'Verifiez le profileId saisi.',
+      message: 'Profil introuvable.',
+      status: 'error',
+    });
+  });
 });
 
 function createIdleState() {

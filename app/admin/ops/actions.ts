@@ -124,7 +124,10 @@ async function runPortfolioAnalyticsRebuild(
           status: 'success',
         }
       : {
-          details: result.error,
+          details:
+            result.status === 'NOT_FOUND'
+              ? 'Verifiez le profileId et le accountId saisis.'
+              : result.error,
           message:
             result.status === 'NOT_FOUND'
               ? 'Compte introuvable pour ce profil.'
@@ -146,7 +149,10 @@ async function runPortfolioAnalyticsRebuild(
           status: 'success',
         }
       : {
-          details: `${result.accountsRebuilt} compte(s) recalcule(s), ${result.accountsFailed} echec(s). ${result.error}`,
+          details:
+            result.status === 'NOT_FOUND'
+              ? 'Verifiez le profileId saisi.'
+              : `${result.accountsRebuilt} compte(s) recalcule(s), ${result.accountsFailed} echec(s). ${result.error}`,
           message:
             result.status === 'NOT_FOUND'
               ? 'Profil introuvable.'
