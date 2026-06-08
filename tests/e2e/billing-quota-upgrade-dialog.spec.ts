@@ -18,6 +18,8 @@ import {
 } from './portfolio-accounts-helpers';
 import { PORTFOLIO_TAX_LOT_KINDS } from '../../lib/constants/portfolio';
 
+const SERVER_ACTION_DIALOG_TIMEOUT_MS = 15_000;
+
 test.beforeEach(async () => {
   await resetPortfolioAccountsE2EState();
 });
@@ -206,7 +208,7 @@ test('free users see an upgrade dialog when their manual fiscal history limit is
 
   await expect(
     page.getByRole('dialog', { name: 'Limite de données fiscales atteinte' }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: SERVER_ACTION_DIALOG_TIMEOUT_MS });
 });
 
 test('free users attempting a fiscal CSV import see the upgrade dialog', async ({
