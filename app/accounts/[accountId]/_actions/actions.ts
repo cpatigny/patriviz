@@ -17,6 +17,10 @@ import {
 } from '@/lib/billing/billing-usage';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
 import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import {
   archivePrismaPortfolioPosition,
   countPrismaPortfolioTransactionsForPosition,
   countPrismaPortfolioValuationSnapshotsForPosition,
@@ -149,6 +153,10 @@ export async function createPortfolioPositionAction(
     return getCreatePortfolioPositionServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterPositionMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -215,6 +223,10 @@ export async function updatePortfolioPositionAction(
     return getUpdatePortfolioPositionServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterPositionMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -289,6 +301,10 @@ export async function deletePortfolioPositionAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterPositionMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await invalidatePortfolioCachesForAccount({
     accountId: parsedFormData.data.accountId,
     profile: currentProfile.profile,
@@ -347,6 +363,10 @@ export async function archivePortfolioPositionAction(
   );
 
   if (result.ok) {
+    await recomputePortfolioAnalyticsAfterPositionMutation(
+      currentProfile.profile.id,
+      parsedFormData.data.accountId,
+    );
     await invalidatePortfolioCachesForAccount({
       accountId: parsedFormData.data.accountId,
       profile: currentProfile.profile,
@@ -403,6 +423,10 @@ export async function restorePortfolioPositionAction(
   );
 
   if (result.ok) {
+    await recomputePortfolioAnalyticsAfterPositionMutation(
+      currentProfile.profile.id,
+      parsedFormData.data.accountId,
+    );
     await invalidatePortfolioCachesForAccount({
       accountId: parsedFormData.data.accountId,
       profile: currentProfile.profile,
@@ -414,6 +438,17 @@ export async function restorePortfolioPositionAction(
 
 function readActionScope(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() || undefined;
+}
+
+async function recomputePortfolioAnalyticsAfterPositionMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 function getPortfolioPositionRateLimitErrorState(
