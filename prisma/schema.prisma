@@ -70,6 +70,12 @@ enum PortfolioValuationSource {
   MANUAL
 }
 
+enum PortfolioAnalyticsAggregateStatus {
+  FRESH
+  STALE
+  FAILED
+}
+
 enum TaxHouseholdStatus {
   SINGLE
   COUPLE
@@ -243,22 +249,24 @@ enum AdminBillingOperationRefundPolicy {
 }
 
 model Profile {
-  id                                String                           @id @default(cuid())
-  displayName                       String?
-  taxHouseholdStatus                TaxHouseholdStatus?
-  taxMarginalIncomeRate             TaxMarginalIncomeRate?
-  taxCapitalLossCarryforwardAmount  Decimal?                         @db.Decimal(20, 2)
-  taxCapitalLossCarryforwardTaxYear Int?
-  createdAt                         DateTime                         @default(now())
-  updatedAt                         DateTime                         @updatedAt
-  deletedAt                         DateTime?
-  users                             User[]
-  taxCapitalLossCarryforwards       ProfileCapitalLossCarryforward[]
-  portfolioAccounts                 PortfolioAccount[]
-  portfolioImports                  PortfolioImportBatch[]
-  portfolioTaxImports               PortfolioTaxImportBatch[]
-  billingSubscription               BillingSubscription?
-  legalAcceptances                  LegalAcceptance[]
+  id                                  String                               @id @default(cuid())
+  displayName                         String?
+  taxHouseholdStatus                  TaxHouseholdStatus?
+  taxMarginalIncomeRate               TaxMarginalIncomeRate?
+  taxCapitalLossCarryforwardAmount    Decimal?                             @db.Decimal(20, 2)
+  taxCapitalLossCarryforwardTaxYear   Int?
+  createdAt                           DateTime                             @default(now())
+  updatedAt                           DateTime                             @updatedAt
+  deletedAt                           DateTime?
+  users                               User[]
+  taxCapitalLossCarryforwards         ProfileCapitalLossCarryforward[]
+  portfolioAccounts                   PortfolioAccount[]
+  portfolioAccountAnalyticsAggregates PortfolioAccountAnalyticsAggregate[]
+  portfolioProfileAnalyticsAggregate  PortfolioProfileAnalyticsAggregate?
+  portfolioImports                    PortfolioImportBatch[]
+  portfolioTaxImports                 PortfolioTaxImportBatch[]
+  billingSubscription                 BillingSubscription?
+  legalAcceptances                    LegalAcceptance[]
 
   @@index([deletedAt])
 }
@@ -441,9 +449,69 @@ model PortfolioAccount {
   taxLots                         PortfolioTaxLot[]
   importBatches                   PortfolioImportBatch[]
   taxImportBatches                PortfolioTaxImportBatch[]
+  analyticsAggregate              PortfolioAccountAnalyticsAggregate?
 
   @@index([profileId, kind])
   @@index([profileId, isArchived])
+}
+
+model PortfolioAccountAnalyticsAggregate {
+  id                               String                            @id @default(cuid())
+  profileId                        String
+  portfolioAccountId               String                            @unique
+  status                           PortfolioAnalyticsAggregateStatus @default(STALE)
+  version                          Int
+  computedAt                       DateTime?
+  staleReason                      String?
+  lastError                        String?
+  cashBalance                      Decimal                           @default(0) @db.Decimal(20, 2)
+  latestTotalValue                 Decimal?                          @db.Decimal(20, 2)
+  latestPositionValue              Decimal?                          @db.Decimal(20, 2)
+  latestValuedAt                   DateTime?
+  netCashContributions             Decimal                           @default(0) @db.Decimal(20, 2)
+  incomeTotal                      Decimal                           @default(0) @db.Decimal(20, 2)
+  feesTotal                        Decimal                           @default(0) @db.Decimal(20, 2)
+  unrealizedGainLossAmount         Decimal?                          @db.Decimal(20, 2)
+  unrealizedGainLossRate           Decimal?                          @db.Decimal(20, 8)
+  taxTrackingSummary               Json?
+  unrealizedGainTaxTrackingSummary Json?
+  annualPerformance                Json?
+  createdAt                        DateTime                          @default(now())
+  updatedAt                        DateTime                          @updatedAt
+  profile                          Profile                           @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  portfolioAccount                 PortfolioAccount                  @relation(fields: [portfolioAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, portfolioAccountId])
+  @@index([profileId, status, version])
+  @@index([profileId, computedAt])
+}
+
+model PortfolioProfileAnalyticsAggregate {
+  id                               String                            @id @default(cuid())
+  profileId                        String                            @unique
+  status                           PortfolioAnalyticsAggregateStatus @default(STALE)
+  version                          Int
+  computedAt                       DateTime?
+  staleReason                      String?
+  lastError                        String?
+  cashBalance                      Decimal                           @default(0) @db.Decimal(20, 2)
+  latestTotalValue                 Decimal?                          @db.Decimal(20, 2)
+  latestPositionValue              Decimal?                          @db.Decimal(20, 2)
+  latestValuedAt                   DateTime?
+  netCashContributions             Decimal                           @default(0) @db.Decimal(20, 2)
+  incomeTotal                      Decimal                           @default(0) @db.Decimal(20, 2)
+  feesTotal                        Decimal                           @default(0) @db.Decimal(20, 2)
+  unrealizedGainLossAmount         Decimal?                          @db.Decimal(20, 2)
+  unrealizedGainLossRate           Decimal?                          @db.Decimal(20, 8)
+  taxTrackingSummary               Json?
+  unrealizedGainTaxTrackingSummary Json?
+  annualPerformance                Json?
+  createdAt                        DateTime                          @default(now())
+  updatedAt                        DateTime                          @updatedAt
+  profile                          Profile                           @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, status, version])
+  @@index([profileId, computedAt])
 }
 
 model PortfolioPosition {
