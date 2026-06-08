@@ -74,6 +74,8 @@ const rejectPortfolioTaxImportRowMock =
 const revalidatePathMock = jest.fn();
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<() => Promise<unknown>>();
 const assertCanUseTaxImportsMock =
   jest.fn<
     (
@@ -91,6 +93,15 @@ jest.mock('@/lib/billing/billing-usage', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
 }));
 
 jest.mock('next/cache', () => ({
@@ -124,6 +135,10 @@ describe('portfolio tax import actions', () => {
     rejectPortfolioTaxImportRowMock.mockReset();
     revalidatePathMock.mockReset();
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     assertCanUseTaxImportsMock.mockReset();
     assertCanUseTaxImportsMock.mockResolvedValue({ ok: true });
     requireCurrentProfileMock.mockResolvedValue({

@@ -12,6 +12,10 @@ import type { ProfileSummary } from '@/lib/auth/profile';
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
+import {
   applyPortfolioTaxImportBatch,
   rejectPortfolioTaxImportBatch,
   rejectPortfolioTaxImportRow,
@@ -384,6 +388,10 @@ export async function applyPortfolioTaxImportBatchAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxImportMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -435,6 +443,10 @@ export async function rejectPortfolioTaxImportBatchAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxImportMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -488,6 +500,10 @@ export async function rejectPortfolioTaxImportRowAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterTaxImportMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateTaxImportPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -519,6 +535,17 @@ async function revalidateTaxImportPaths(
   revalidatePath(getAccountRoute(accountId));
   revalidatePath(APP_ROUTES.dashboard);
   revalidatePath(APP_ROUTES.accounts);
+}
+
+async function recomputePortfolioAnalyticsAfterTaxImportMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 async function tryStageCryptoTaxImportCsv(
