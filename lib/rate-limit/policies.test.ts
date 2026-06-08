@@ -5,6 +5,10 @@ import { RATE_LIMIT_POLICIES, RATE_LIMIT_POLICY_NAMES } from './policies';
 describe('rate-limit policies', () => {
   it('keeps production policy values centralized', () => {
     expect(RATE_LIMIT_POLICIES).toEqual({
+      [RATE_LIMIT_POLICY_NAMES.adminAggregateRebuild]: {
+        limit: 3,
+        windowMs: 3_600_000,
+      },
       [RATE_LIMIT_POLICY_NAMES.adminDataExport]: {
         limit: 20,
         windowMs: 3_600_000,
