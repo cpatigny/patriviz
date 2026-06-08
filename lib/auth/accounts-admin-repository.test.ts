@@ -56,6 +56,8 @@ const portfolioAccountCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioAccountAggregateMock =
   jest.fn<(input: unknown) => Promise<unknown>>();
+const portfolioAccountFindManyMock =
+  jest.fn<(input: unknown) => Promise<unknown[]>>();
 const portfolioPositionCountMock =
   jest.fn<(input: unknown) => Promise<number>>();
 const portfolioPositionAggregateMock =
@@ -111,6 +113,7 @@ jest.mock('@/lib/prisma', () => ({
     portfolioAccount: {
       aggregate: portfolioAccountAggregateMock,
       count: portfolioAccountCountMock,
+      findMany: portfolioAccountFindManyMock,
     },
     portfolioPosition: {
       aggregate: portfolioPositionAggregateMock,
@@ -277,6 +280,14 @@ describe('findAdminAccountDetailById', () => {
     portfolioAccountAggregateMock.mockResolvedValue({
       _max: { updatedAt: new Date('2026-01-03T00:00:00.000Z') },
     });
+    portfolioAccountFindManyMock.mockResolvedValue([
+      {
+        id: 'portfolio-account-1',
+        isArchived: false,
+        kind: 'CTO',
+        name: 'Compte titres',
+      },
+    ]);
     portfolioPositionAggregateMock.mockResolvedValue({
       _max: { updatedAt: null },
     });
@@ -325,6 +336,16 @@ describe('findAdminAccountDetailById', () => {
         },
       },
     });
+    expect(portfolioAccountFindManyMock).toHaveBeenCalledWith({
+      orderBy: [{ isArchived: 'asc' }, { createdAt: 'asc' }],
+      select: {
+        id: true,
+        isArchived: true,
+        kind: true,
+        name: true,
+      },
+      where: { profileId: 'user-1-profile' },
+    });
     expect(findAdminBillingOperationsByTargetUserIdMock).toHaveBeenCalledWith(
       'user-1',
       10,
@@ -352,6 +373,14 @@ describe('findAdminAccountDetailById', () => {
       email: 'owner@example.com',
       latestPortfolioActivityAt: new Date('2026-01-04T00:00:00.000Z'),
       latestSessionExpiresAt: new Date('2026-01-05T00:00:00.000Z'),
+      portfolioAccounts: [
+        {
+          id: 'portfolio-account-1',
+          isArchived: false,
+          kind: 'CTO',
+          name: 'Compte titres',
+        },
+      ],
       profileCreatedAt: new Date('2026-01-02T03:04:05.000Z'),
     });
   });
