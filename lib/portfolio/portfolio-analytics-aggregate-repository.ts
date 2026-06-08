@@ -14,6 +14,10 @@ import {
   PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
   type PortfolioAnalyticsAggregateStatus,
 } from './portfolio-analytics-aggregate-constants';
+import type {
+  PortfolioTaxEstimateSummary,
+  PortfolioUnrealizedGainTaxEstimateSummary,
+} from './tax/estimates/portfolio-tax-estimates';
 
 export type PortfolioAnalyticsAggregateProfileTaxSettings = {
   id: string;
@@ -50,7 +54,7 @@ type PersistPortfolioAnalyticsAggregateData = {
 };
 
 export type PortfolioAnalyticsAggregateSummary = {
-  annualPerformance: unknown;
+  annualPerformance: null;
   cashBalance: string;
   computedAt: Date | null;
   feesTotal: string;
@@ -64,10 +68,10 @@ export type PortfolioAnalyticsAggregateSummary = {
   profileId: string;
   staleReason: string | null;
   status: PortfolioAnalyticsAggregateStatus;
-  taxTrackingSummary: unknown;
+  taxTrackingSummary: PortfolioTaxEstimateSummary | null;
   unrealizedGainLossAmount: string | null;
   unrealizedGainLossRate: string | null;
-  unrealizedGainTaxTrackingSummary: unknown;
+  unrealizedGainTaxTrackingSummary: PortfolioUnrealizedGainTaxEstimateSummary | null;
   version: number;
 };
 
@@ -83,6 +87,11 @@ type AccountAggregateInput = {
 
 type ProfileAggregateInput = {
   profileId: string;
+};
+
+export type PortfolioAccountAnalyticsAggregateCoverage = {
+  activeAccountIds: string[];
+  aggregates: PortfolioAccountAnalyticsAggregateSummary[];
 };
 
 /**
@@ -154,6 +163,47 @@ export async function findPrismaPortfolioAnalyticsAggregateProfileTaxSettings(
     ),
     taxCapitalLossCarryforwardAmount:
       profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
+  };
+}
+
+/**
+ * Lists active account ids for one profile together with their usable
+ * account-level analytics aggregates.
+ *
+ * @param input Profile identifier used for account ownership isolation.
+ * @returns Active account ids and the subset that has fresh/current aggregate
+ * rows.
+ */
+export async function listPrismaActivePortfolioAccountAnalyticsAggregateCoverage(
+  input: ProfileAggregateInput,
+): Promise<PortfolioAccountAnalyticsAggregateCoverage> {
+  const accounts = await prisma.portfolioAccount.findMany({
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: {
+      analyticsAggregate: true,
+      id: true,
+    },
+    where: {
+      isArchived: false,
+      profileId: input.profileId,
+    },
+  });
+
+  return {
+    activeAccountIds: accounts.map((account) => account.id),
+    aggregates: accounts.flatMap((account) => {
+      if (
+        !account.analyticsAggregate ||
+        account.analyticsAggregate.status !==
+          PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh ||
+        account.analyticsAggregate.version !==
+          PORTFOLIO_ANALYTICS_AGGREGATE_VERSION
+      ) {
+        return [];
+      }
+
+      return [mapAccountAggregateRecord(account.analyticsAggregate)];
+    }),
   };
 }
 
@@ -481,7 +531,7 @@ function mapAggregateRecord(
   aggregate: PortfolioAnalyticsAggregateRecord,
 ): PortfolioAnalyticsAggregateSummary {
   return {
-    annualPerformance: aggregate.annualPerformance,
+    annualPerformance: null,
     cashBalance: formatDecimalString(aggregate.cashBalance),
     computedAt: aggregate.computedAt,
     feesTotal: formatDecimalString(aggregate.feesTotal),
@@ -497,7 +547,9 @@ function mapAggregateRecord(
     profileId: aggregate.profileId,
     staleReason: aggregate.staleReason,
     status: aggregate.status as PortfolioAnalyticsAggregateStatus,
-    taxTrackingSummary: aggregate.taxTrackingSummary,
+    taxTrackingSummary: mapNullableAggregateJson<PortfolioTaxEstimateSummary>(
+      aggregate.taxTrackingSummary,
+    ),
     unrealizedGainLossAmount: formatNullableDecimalString(
       aggregate.unrealizedGainLossAmount,
     ),
@@ -505,7 +557,9 @@ function mapAggregateRecord(
       aggregate.unrealizedGainLossRate,
     ),
     unrealizedGainTaxTrackingSummary:
-      aggregate.unrealizedGainTaxTrackingSummary,
+      mapNullableAggregateJson<PortfolioUnrealizedGainTaxEstimateSummary>(
+        aggregate.unrealizedGainTaxTrackingSummary,
+      ),
     version: aggregate.version,
   };
 }
@@ -516,6 +570,10 @@ function formatNullableDecimalString(value: DecimalLike | null) {
 
 function formatDecimalString(value: DecimalLike) {
   return value.toString();
+}
+
+function mapNullableAggregateJson<T>(value: unknown): T | null {
+  return value === null ? null : (value as T);
 }
 
 type DecimalLike = {
