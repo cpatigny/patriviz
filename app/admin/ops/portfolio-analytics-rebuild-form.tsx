@@ -6,6 +6,13 @@ import { RefreshCcw } from 'lucide-react';
 import { ActionButton } from '@/components/ui/action';
 import { Input } from '@/components/ui/input';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { StatusAlert } from '@/components/ui/status-alert';
 import { ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES } from '@/lib/validation/admin-portfolio-analytics-rebuild';
 
@@ -52,23 +59,40 @@ export function PortfolioAnalyticsRebuildForm() {
           >
             Scope
           </label>
-          <select
-            className="flex w-full rounded-xl border border-border bg-muted px-3.5 py-3 text-sm text-white outline-none transition-colors hover:bg-app-fill-hover focus-visible:ring-2 focus-visible:ring-white/20"
-            id="portfolio-analytics-rebuild-scope"
-            name="scope"
-            onChange={(event) => setScope(event.target.value as RebuildScope)}
+          <input type="hidden" name="scope" value={scope} />
+          <Select
+            onValueChange={(value) => setScope(normalizeRebuildScope(value))}
             value={scope}
           >
-            <option value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.profile}>
-              Profile
-            </option>
-            <option value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account}>
-              Account
-            </option>
-            <option value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all}>
-              Global
-            </option>
-          </select>
+            <SelectTrigger
+              aria-label="Scope du rebuild"
+              className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
+              id="portfolio-analytics-rebuild-scope"
+              size="lg"
+            >
+              <SelectValue>{getRebuildScopeLabel(scope)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-border bg-card text-white">
+              <SelectItem
+                value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.profile}
+                size="lg"
+              >
+                Profile
+              </SelectItem>
+              <SelectItem
+                value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account}
+                size="lg"
+              >
+                Account
+              </SelectItem>
+              <SelectItem
+                value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all}
+                size="lg"
+              >
+                Global
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-2">
@@ -141,4 +165,28 @@ export function PortfolioAnalyticsRebuildForm() {
       </ActionButton>
     </form>
   );
+}
+
+function normalizeRebuildScope(value: string | null): RebuildScope {
+  if (value === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account) {
+    return value;
+  }
+
+  if (value === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all) {
+    return value;
+  }
+
+  return ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.profile;
+}
+
+function getRebuildScopeLabel(scope: RebuildScope) {
+  if (scope === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account) {
+    return 'Account';
+  }
+
+  if (scope === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all) {
+    return 'Global';
+  }
+
+  return 'Profile';
 }
