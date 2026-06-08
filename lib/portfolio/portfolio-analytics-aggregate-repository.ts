@@ -1,0 +1,459 @@
+/**
+ * @fileoverview Repository for persisted portfolio analytics aggregate rows.
+ *
+ * All account-scoped reads and writes require both `profileId` and
+ * `portfolioAccountId` so callers never rely on an account identifier alone for
+ * ownership isolation.
+ */
+
+import 'server-only';
+
+import { prisma } from '@/lib/prisma';
+import {
+  PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES,
+  PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+  type PortfolioAnalyticsAggregateStatus,
+} from './portfolio-analytics-aggregate-constants';
+
+type PersistPortfolioAnalyticsAggregateData = {
+  annualPerformance?: unknown;
+  cashBalance?: string;
+  feesTotal?: string;
+  incomeTotal?: string;
+  latestPositionValue?: string | null;
+  latestTotalValue?: string | null;
+  latestValuedAt?: Date | null;
+  netCashContributions?: string;
+  taxTrackingSummary?: unknown;
+  unrealizedGainLossAmount?: string | null;
+  unrealizedGainLossRate?: string | null;
+  unrealizedGainTaxTrackingSummary?: unknown;
+};
+
+export type PortfolioAnalyticsAggregateSummary = {
+  annualPerformance: unknown;
+  cashBalance: string;
+  computedAt: Date | null;
+  feesTotal: string;
+  id: string;
+  incomeTotal: string;
+  lastError: string | null;
+  latestPositionValue: string | null;
+  latestTotalValue: string | null;
+  latestValuedAt: Date | null;
+  netCashContributions: string;
+  profileId: string;
+  staleReason: string | null;
+  status: PortfolioAnalyticsAggregateStatus;
+  taxTrackingSummary: unknown;
+  unrealizedGainLossAmount: string | null;
+  unrealizedGainLossRate: string | null;
+  unrealizedGainTaxTrackingSummary: unknown;
+  version: number;
+};
+
+export type PortfolioAccountAnalyticsAggregateSummary =
+  PortfolioAnalyticsAggregateSummary & {
+    portfolioAccountId: string;
+  };
+
+type AccountAggregateInput = {
+  portfolioAccountId: string;
+  profileId: string;
+};
+
+type ProfileAggregateInput = {
+  profileId: string;
+};
+
+/**
+ * Reads one account aggregate within an explicit profile ownership scope.
+ *
+ * @param input Profile and account identifiers used for isolation.
+ * @returns The persisted aggregate row, or null when absent/inaccessible.
+ */
+export async function findPrismaPortfolioAccountAnalyticsAggregate(
+  input: AccountAggregateInput,
+): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
+  const aggregate = await prisma.portfolioAccountAnalyticsAggregate.findFirst({
+    where: {
+      portfolioAccountId: input.portfolioAccountId,
+      profileId: input.profileId,
+    },
+  });
+
+  return aggregate ? mapAccountAggregateRecord(aggregate) : null;
+}
+
+/**
+ * Reads one account aggregate only when it is fresh and matches the current
+ * aggregate schema version.
+ *
+ * @param input Profile and account identifiers used for isolation.
+ * @returns The usable aggregate row, or null when fallback is required.
+ */
+export async function findUsablePrismaPortfolioAccountAnalyticsAggregate(
+  input: AccountAggregateInput,
+): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
+  const aggregate = await prisma.portfolioAccountAnalyticsAggregate.findFirst({
+    where: {
+      portfolioAccountId: input.portfolioAccountId,
+      profileId: input.profileId,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
+      version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+    },
+  });
+
+  return aggregate ? mapAccountAggregateRecord(aggregate) : null;
+}
+
+/**
+ * Reads one profile aggregate by profile scope.
+ *
+ * @param input Profile identifier used for isolation.
+ * @returns The persisted aggregate row, or null when absent.
+ */
+export async function findPrismaPortfolioProfileAnalyticsAggregate(
+  input: ProfileAggregateInput,
+): Promise<PortfolioAnalyticsAggregateSummary | null> {
+  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.findUnique({
+    where: {
+      profileId: input.profileId,
+    },
+  });
+
+  return aggregate ? mapAggregateRecord(aggregate) : null;
+}
+
+/**
+ * Reads one profile aggregate only when it is fresh and matches the current
+ * aggregate schema version.
+ *
+ * @param input Profile identifier used for isolation.
+ * @returns The usable aggregate row, or null when fallback is required.
+ */
+export async function findUsablePrismaPortfolioProfileAnalyticsAggregate(
+  input: ProfileAggregateInput,
+): Promise<PortfolioAnalyticsAggregateSummary | null> {
+  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.findFirst({
+    where: {
+      profileId: input.profileId,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
+      version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+    },
+  });
+
+  return aggregate ? mapAggregateRecord(aggregate) : null;
+}
+
+/**
+ * Upserts a fresh account aggregate after first verifying that the target
+ * account belongs to the requested profile.
+ *
+ * @param input Scoped account identifiers plus aggregate payload.
+ * @returns The fresh aggregate row, or null when the account is inaccessible.
+ */
+export async function upsertFreshPrismaPortfolioAccountAnalyticsAggregate(
+  input: AccountAggregateInput & {
+    computedAt?: Date | undefined;
+    data?: PersistPortfolioAnalyticsAggregateData | undefined;
+  },
+): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.findFirst({
+      select: {
+        id: true,
+      },
+      where: {
+        id: input.portfolioAccountId,
+        profileId: input.profileId,
+      },
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    const aggregate =
+      await transaction.portfolioAccountAnalyticsAggregate.upsert({
+        create: {
+          portfolioAccountId: input.portfolioAccountId,
+          profileId: input.profileId,
+          ...createFreshAggregatePersistenceData(input),
+        },
+        update: createFreshAggregatePersistenceData(input),
+        where: {
+          profileId_portfolioAccountId: {
+            portfolioAccountId: input.portfolioAccountId,
+            profileId: input.profileId,
+          },
+        },
+      });
+
+    return mapAccountAggregateRecord(aggregate);
+  });
+}
+
+/**
+ * Upserts a fresh profile aggregate.
+ *
+ * @param input Profile identifier plus aggregate payload.
+ * @returns The fresh aggregate row.
+ */
+export async function upsertFreshPrismaPortfolioProfileAnalyticsAggregate(
+  input: ProfileAggregateInput & {
+    computedAt?: Date | undefined;
+    data?: PersistPortfolioAnalyticsAggregateData | undefined;
+  },
+): Promise<PortfolioAnalyticsAggregateSummary> {
+  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.upsert({
+    create: {
+      profileId: input.profileId,
+      ...createFreshAggregatePersistenceData(input),
+    },
+    update: createFreshAggregatePersistenceData(input),
+    where: {
+      profileId: input.profileId,
+    },
+  });
+
+  return mapAggregateRecord(aggregate);
+}
+
+/**
+ * Marks account aggregates stale for a single profile.
+ *
+ * @param input Profile scope, account ids, and stale reason.
+ * @returns Number of account aggregate rows updated.
+ */
+export async function markPrismaPortfolioAccountAnalyticsAggregatesStale(input: {
+  portfolioAccountIds: readonly string[];
+  profileId: string;
+  reason: string;
+}) {
+  if (input.portfolioAccountIds.length === 0) {
+    return 0;
+  }
+
+  const result = await prisma.portfolioAccountAnalyticsAggregate.updateMany({
+    data: {
+      staleReason: input.reason,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.stale,
+    },
+    where: {
+      portfolioAccountId: {
+        in: [...new Set(input.portfolioAccountIds)],
+      },
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count;
+}
+
+/**
+ * Marks one profile aggregate stale.
+ *
+ * @param input Profile scope and stale reason.
+ * @returns True when an existing row was marked stale.
+ */
+export async function markPrismaPortfolioProfileAnalyticsAggregateStale(input: {
+  profileId: string;
+  reason: string;
+}) {
+  const result = await prisma.portfolioProfileAnalyticsAggregate.updateMany({
+    data: {
+      staleReason: input.reason,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.stale,
+    },
+    where: {
+      profileId: input.profileId,
+    },
+  });
+
+  return result.count > 0;
+}
+
+/**
+ * Records a failed account aggregate recompute after profile ownership has
+ * been verified.
+ *
+ * @param input Scoped account identifiers plus non-sensitive error message.
+ * @returns The failed aggregate row, or null when the account is inaccessible.
+ */
+export async function markPrismaPortfolioAccountAnalyticsAggregateFailed(
+  input: AccountAggregateInput & {
+    error: string;
+  },
+): Promise<PortfolioAccountAnalyticsAggregateSummary | null> {
+  return prisma.$transaction(async (transaction) => {
+    const account = await transaction.portfolioAccount.findFirst({
+      select: {
+        id: true,
+      },
+      where: {
+        id: input.portfolioAccountId,
+        profileId: input.profileId,
+      },
+    });
+
+    if (!account) {
+      return null;
+    }
+
+    const aggregate =
+      await transaction.portfolioAccountAnalyticsAggregate.upsert({
+        create: {
+          lastError: input.error,
+          portfolioAccountId: input.portfolioAccountId,
+          profileId: input.profileId,
+          status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+          version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+        },
+        update: {
+          lastError: input.error,
+          status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+        },
+        where: {
+          profileId_portfolioAccountId: {
+            portfolioAccountId: input.portfolioAccountId,
+            profileId: input.profileId,
+          },
+        },
+      });
+
+    return mapAccountAggregateRecord(aggregate);
+  });
+}
+
+/**
+ * Records a failed profile aggregate recompute.
+ *
+ * @param input Profile scope plus non-sensitive error message.
+ * @returns The failed aggregate row.
+ */
+export async function markPrismaPortfolioProfileAnalyticsAggregateFailed(input: {
+  error: string;
+  profileId: string;
+}): Promise<PortfolioAnalyticsAggregateSummary> {
+  const aggregate = await prisma.portfolioProfileAnalyticsAggregate.upsert({
+    create: {
+      lastError: input.error,
+      profileId: input.profileId,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+      version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+    },
+    update: {
+      lastError: input.error,
+      status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.failed,
+    },
+    where: {
+      profileId: input.profileId,
+    },
+  });
+
+  return mapAggregateRecord(aggregate);
+}
+
+function createFreshAggregatePersistenceData(input: {
+  computedAt?: Date | undefined;
+  data?: PersistPortfolioAnalyticsAggregateData | undefined;
+}) {
+  return {
+    ...createOptionalAggregatePersistenceData(input.data),
+    computedAt: input.computedAt ?? new Date(),
+    lastError: null,
+    staleReason: null,
+    status: PORTFOLIO_ANALYTICS_AGGREGATE_STATUSES.fresh,
+    version: PORTFOLIO_ANALYTICS_AGGREGATE_VERSION,
+  };
+}
+
+function createOptionalAggregatePersistenceData(
+  data: PersistPortfolioAnalyticsAggregateData | undefined,
+) {
+  return Object.fromEntries(
+    Object.entries(data ?? {}).filter(([, value]) => value !== undefined),
+  );
+}
+
+function mapAccountAggregateRecord(
+  aggregate: PortfolioAccountAnalyticsAggregateRecord,
+): PortfolioAccountAnalyticsAggregateSummary {
+  return {
+    ...mapAggregateRecord(aggregate),
+    portfolioAccountId: aggregate.portfolioAccountId,
+  };
+}
+
+function mapAggregateRecord(
+  aggregate: PortfolioAnalyticsAggregateRecord,
+): PortfolioAnalyticsAggregateSummary {
+  return {
+    annualPerformance: aggregate.annualPerformance,
+    cashBalance: formatDecimalString(aggregate.cashBalance),
+    computedAt: aggregate.computedAt,
+    feesTotal: formatDecimalString(aggregate.feesTotal),
+    id: aggregate.id,
+    incomeTotal: formatDecimalString(aggregate.incomeTotal),
+    lastError: aggregate.lastError,
+    latestPositionValue: formatNullableDecimalString(
+      aggregate.latestPositionValue,
+    ),
+    latestTotalValue: formatNullableDecimalString(aggregate.latestTotalValue),
+    latestValuedAt: aggregate.latestValuedAt,
+    netCashContributions: formatDecimalString(aggregate.netCashContributions),
+    profileId: aggregate.profileId,
+    staleReason: aggregate.staleReason,
+    status: aggregate.status as PortfolioAnalyticsAggregateStatus,
+    taxTrackingSummary: aggregate.taxTrackingSummary,
+    unrealizedGainLossAmount: formatNullableDecimalString(
+      aggregate.unrealizedGainLossAmount,
+    ),
+    unrealizedGainLossRate: formatNullableDecimalString(
+      aggregate.unrealizedGainLossRate,
+    ),
+    unrealizedGainTaxTrackingSummary:
+      aggregate.unrealizedGainTaxTrackingSummary,
+    version: aggregate.version,
+  };
+}
+
+function formatNullableDecimalString(value: DecimalLike | null) {
+  return value === null ? null : formatDecimalString(value);
+}
+
+function formatDecimalString(value: DecimalLike) {
+  return value.toString();
+}
+
+type DecimalLike = {
+  toString(): string;
+};
+
+type PortfolioAnalyticsAggregateRecord = {
+  annualPerformance: unknown;
+  cashBalance: DecimalLike;
+  computedAt: Date | null;
+  feesTotal: DecimalLike;
+  id: string;
+  incomeTotal: DecimalLike;
+  lastError: string | null;
+  latestPositionValue: DecimalLike | null;
+  latestTotalValue: DecimalLike | null;
+  latestValuedAt: Date | null;
+  netCashContributions: DecimalLike;
+  profileId: string;
+  staleReason: string | null;
+  status: string;
+  taxTrackingSummary: unknown;
+  unrealizedGainLossAmount: DecimalLike | null;
+  unrealizedGainLossRate: DecimalLike | null;
+  unrealizedGainTaxTrackingSummary: unknown;
+  version: number;
+};
+
+type PortfolioAccountAnalyticsAggregateRecord =
+  PortfolioAnalyticsAggregateRecord & {
+    portfolioAccountId: string;
+  };
