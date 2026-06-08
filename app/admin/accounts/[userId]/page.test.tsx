@@ -68,6 +68,13 @@ jest.mock('@/components/admin/admin-table-card', () => ({
   ),
 }));
 
+jest.mock('@/components/ui/scroll-area', () => ({
+  ScrollArea: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+  ScrollBar: () => <div data-testid="scrollbar" />,
+}));
+
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
   requireAuthenticatedAdminAppUser: requireAuthenticatedAdminAppUserMock,
 }));
@@ -255,6 +262,12 @@ describe('AdminAccountDetailPage', () => {
     expect(screen.getByText('Historique fiscal')).toBeVisible();
     expect(
       screen.getByText(/Cette page ne montre pas les montants/u),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Comptes portfolio' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('list', { name: 'Comptes portfolio' }),
     ).toBeVisible();
     expect(screen.getByText('Compte titres')).toBeVisible();
     expect(screen.getByText('portfolio-account-1')).toBeVisible();

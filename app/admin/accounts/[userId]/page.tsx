@@ -16,6 +16,7 @@ import { AppShell } from '@/components/app/app-shell';
 import { ActionLink } from '@/components/ui/action';
 import { Badge } from '@/components/ui/badge';
 import { CardDescription, CardTitle } from '@/components/ui/card';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
 import {
   findAdminAccountDetailById,
@@ -687,31 +688,53 @@ function PortfolioAccountIdentifierList({
   }
 
   return (
-    <div className="mt-4 grid gap-3">
-      {account.portfolioAccounts.map((portfolioAccount) => (
-        <article
-          key={portfolioAccount.id}
-          className="rounded-[1.25rem] border border-border bg-card px-5 py-4"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle size="default">{portfolioAccount.name}</CardTitle>
-              <CardDescription className="mt-1">
-                {portfolioAccount.kind}
-              </CardDescription>
-            </div>
-            {portfolioAccount.isArchived ? (
-              <Badge variant="surface">Archivé</Badge>
-            ) : (
-              <Badge variant="surface">Actif</Badge>
-            )}
-          </div>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-            <CompactDetailItem label="Profile ID" value={account.profile.id} />
-            <CompactDetailItem label="Account ID" value={portfolioAccount.id} />
-          </dl>
-        </article>
-      ))}
+    <div className="mt-5 space-y-3">
+      <div>
+        <CardTitle size="default">Comptes portfolio</CardTitle>
+        <CardDescription className="mt-1">
+          Identifiants techniques utiles pour cibler un rebuild account.
+        </CardDescription>
+      </div>
+      <ScrollArea
+        className="max-h-[24rem] rounded-[1.25rem]"
+        contentClassName="min-w-0"
+        viewportClassName="pr-3"
+      >
+        <div aria-label="Comptes portfolio" className="grid gap-3" role="list">
+          {account.portfolioAccounts.map((portfolioAccount) => (
+            <article
+              key={portfolioAccount.id}
+              className="rounded-[1.25rem] border border-border bg-card px-5 py-4"
+              role="listitem"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle size="default">{portfolioAccount.name}</CardTitle>
+                  <CardDescription className="mt-1">
+                    {portfolioAccount.kind}
+                  </CardDescription>
+                </div>
+                {portfolioAccount.isArchived ? (
+                  <Badge variant="surface">Archivé</Badge>
+                ) : (
+                  <Badge variant="surface">Actif</Badge>
+                )}
+              </div>
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                <CompactDetailItem
+                  label="Profile ID"
+                  value={account.profile.id}
+                />
+                <CompactDetailItem
+                  label="Account ID"
+                  value={portfolioAccount.id}
+                />
+              </dl>
+            </article>
+          ))}
+        </div>
+        <ScrollBar />
+      </ScrollArea>
     </div>
   );
 }
