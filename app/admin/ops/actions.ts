@@ -119,19 +119,19 @@ async function runPortfolioAnalyticsRebuild(
 
     return result.ok
       ? {
-          details: '1 compte recalcule.',
-          message: 'Agregat account reconstruit.',
+          details: '1 compte recalculé.',
+          message: 'Agrégat account reconstruit.',
           status: 'success',
         }
       : {
           details:
             result.status === 'NOT_FOUND'
-              ? 'Verifiez le profileId et le accountId saisis.'
+              ? 'Vérifiez le profileId et le accountId saisis.'
               : result.error,
           message:
             result.status === 'NOT_FOUND'
               ? 'Compte introuvable pour ce profil.'
-              : 'Le rebuild account a echoue. Le fallback full-history reste actif.',
+              : 'Le rebuild account a échoué. Le fallback full-history reste actif.',
           status: 'error',
         };
   }
@@ -144,19 +144,19 @@ async function runPortfolioAnalyticsRebuild(
 
     return result.ok
       ? {
-          details: `${result.accountsRebuilt} compte(s) recalcule(s).`,
-          message: 'Agregat profile reconstruit.',
+          details: `${result.accountsRebuilt} compte(s) recalculé(s).`,
+          message: 'Agrégat profile reconstruit.',
           status: 'success',
         }
       : {
           details:
             result.status === 'NOT_FOUND'
-              ? 'Verifiez le profileId saisi.'
-              : `${result.accountsRebuilt} compte(s) recalcule(s), ${result.accountsFailed} echec(s). ${result.error}`,
+              ? 'Vérifiez le profileId saisi.'
+              : `${result.accountsRebuilt} compte(s) recalculé(s), ${result.accountsFailed} échec(s). ${result.error}`,
           message:
             result.status === 'NOT_FOUND'
               ? 'Profil introuvable.'
-              : 'Le rebuild profile a echoue. Le fallback full-history reste actif.',
+              : 'Le rebuild profile a échoué. Le fallback full-history reste actif.',
           status: 'error',
         };
   }
@@ -170,14 +170,14 @@ async function runPortfolioAnalyticsRebuild(
         details: `${result.profilesProcessed} profil(s), ${result.results.reduce(
           (sum, profileResult) => sum + profileResult.accountsRebuilt,
           0,
-        )} compte(s) recalcule(s).`,
-        message: 'Rebuild global termine.',
+        )} compte(s) recalculé(s).`,
+        message: 'Rebuild global terminé.',
         status: 'success',
       }
     : {
-        details: `${result.profilesRebuilt} profil(s) OK, ${result.failedProfiles} profil(s) en echec.`,
+        details: `${result.profilesRebuilt} profil(s) OK, ${result.failedProfiles} profil(s) en échec.`,
         message:
-          'Le rebuild global a termine avec des echecs. Les fallbacks full-history restent actifs.',
+          'Le rebuild global a terminé avec des échecs. Les fallbacks full-history restent actifs.',
         status: 'error',
       };
 }

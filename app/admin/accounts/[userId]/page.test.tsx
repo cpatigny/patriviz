@@ -196,6 +196,20 @@ describe('AdminAccountDetailPage', () => {
       latestPortfolioActivityAt: new Date('2026-01-04T10:00:00.000Z'),
       latestSessionExpiresAt: new Date('2026-01-05T10:00:00.000Z'),
       name: 'Owner',
+      portfolioAccounts: [
+        {
+          id: 'portfolio-account-1',
+          isArchived: false,
+          kind: 'CTO',
+          name: 'Compte titres',
+        },
+        {
+          id: 'portfolio-account-2',
+          isArchived: true,
+          kind: 'PEA',
+          name: 'Ancien PEA',
+        },
+      ],
       profile: {
         displayName: 'Owner Profile',
         id: 'profile-1',
@@ -242,6 +256,10 @@ describe('AdminAccountDetailPage', () => {
     expect(
       screen.getByText(/Cette page ne montre pas les montants/u),
     ).toBeVisible();
+    expect(screen.getByText('Compte titres')).toBeVisible();
+    expect(screen.getByText('portfolio-account-1')).toBeVisible();
+    expect(screen.getByText('Ancien PEA')).toBeVisible();
+    expect(screen.getByText('portfolio-account-2')).toBeVisible();
     expect(
       screen.getByRole('link', { name: /Exporter les données/u }),
     ).toHaveAttribute('href', '/admin/accounts/user-1/export');

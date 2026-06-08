@@ -665,7 +665,54 @@ function AdminAccountDataSummarySection({
           value={formatOptionalDateTime(account.latestPortfolioActivityAt)}
         />
       </DetailGrid>
+      <PortfolioAccountIdentifierList account={account} />
     </AdminTableCard>
+  );
+}
+
+function PortfolioAccountIdentifierList({
+  account,
+}: {
+  account: AdminAccountDetail;
+}) {
+  if (account.portfolioAccounts.length === 0) {
+    return (
+      <div className="mt-4 rounded-[1.25rem] border border-border bg-card px-5 py-4">
+        <CardTitle size="default">Aucun compte portfolio</CardTitle>
+        <CardDescription className="mt-2">
+          Aucun accountId n&apos;est disponible pour ce profil.
+        </CardDescription>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-4 grid gap-3">
+      {account.portfolioAccounts.map((portfolioAccount) => (
+        <article
+          key={portfolioAccount.id}
+          className="rounded-[1.25rem] border border-border bg-card px-5 py-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle size="default">{portfolioAccount.name}</CardTitle>
+              <CardDescription className="mt-1">
+                {portfolioAccount.kind}
+              </CardDescription>
+            </div>
+            {portfolioAccount.isArchived ? (
+              <Badge variant="surface">Archivé</Badge>
+            ) : (
+              <Badge variant="surface">Actif</Badge>
+            )}
+          </div>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+            <CompactDetailItem label="Profile ID" value={account.profile.id} />
+            <CompactDetailItem label="Account ID" value={portfolioAccount.id} />
+          </dl>
+        </article>
+      ))}
+    </div>
   );
 }
 

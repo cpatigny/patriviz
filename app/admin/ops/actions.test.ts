@@ -146,7 +146,7 @@ describe('admin portfolio analytics rebuild action', () => {
         createAccountFormData(),
       ),
     ).resolves.toMatchObject({
-      message: 'Agregat account reconstruit.',
+      message: 'Agrégat account reconstruit.',
       status: 'success',
     });
 
@@ -228,7 +228,7 @@ describe('admin portfolio analytics rebuild action', () => {
     await expect(
       rebuildPortfolioAnalyticsAggregatesAction(createIdleState(), formData),
     ).resolves.toEqual({
-      details: 'Verifiez le profileId saisi.',
+      details: 'Vérifiez le profileId saisi.',
       message: 'Profil introuvable.',
       status: 'error',
     });
