@@ -87,6 +87,8 @@ const deletePrismaPortfolioValuationSnapshotMock =
 const revalidatePathMock = jest.fn() as jest.MockedFunction<RevalidatePathMock>;
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<() => Promise<unknown>>();
 const assertCanCreateValuationsMock = jest.fn();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
@@ -95,6 +97,15 @@ jest.mock('@/lib/auth/profile-runtime', () => ({
 
 jest.mock('@/lib/cache/portfolio-cache-invalidation', () => ({
   invalidatePortfolioCachesForAccount: invalidatePortfolioCachesForAccountMock,
+}));
+
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
 }));
 
 jest.mock('@/lib/billing/billing-usage', () => ({
@@ -157,6 +168,10 @@ describe('portfolio valuation actions', () => {
     assertCanCreateValuationsMock.mockReset();
     assertCanCreateValuationsMock.mockResolvedValue({ ok: true } as never);
     revalidatePathMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
   });
 

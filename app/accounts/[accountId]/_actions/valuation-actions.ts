@@ -21,6 +21,10 @@ import {
 import { invalidatePortfolioCachesForAccount } from '@/lib/cache/portfolio-cache-invalidation';
 import { APP_ROUTES, getAccountRoute } from '@/lib/constants/routes';
 import { findPrismaPortfolioAccountByIdForProfile } from '@/lib/portfolio/portfolio-account-repository';
+import {
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS,
+  recomputePortfolioAnalyticsForTouchedAccounts,
+} from '@/lib/portfolio/portfolio-analytics-aggregate-rebuild';
 import { findPrismaPortfolioPositionByIdForProfileAndAccount } from '@/lib/portfolio/portfolio-position-repository';
 import {
   deletePrismaPortfolioValuationSnapshot,
@@ -163,6 +167,10 @@ export async function createPortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterValuationMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await revalidateValuationMutationPaths(
     parsedFormData.data.accountId,
     currentProfile.profile,
@@ -246,6 +254,10 @@ export async function updatePortfolioValuationSnapshotAction(
     return getPortfolioValuationServiceErrorState(result.code);
   }
 
+  await recomputePortfolioAnalyticsAfterValuationMutation(
+    currentProfile.profile.id,
+    parsedFormData.data.accountId,
+  );
   await revalidateValuationMutationPaths(
     parsedFormData.data.accountId,
     currentProfile.profile,
@@ -326,6 +338,10 @@ export async function deletePortfolioValuationSnapshotAction(
     });
   }
 
+  await recomputePortfolioAnalyticsAfterValuationMutation(
+    currentProfile.profile.id,
+    accountId,
+  );
   await revalidateValuationMutationPaths(accountId, currentProfile.profile);
 
   return actionSuccessState({
@@ -336,6 +352,17 @@ export async function deletePortfolioValuationSnapshotAction(
 
 function readValuationScope(formData: FormData, key: string) {
   return formData.get(key)?.toString().trim() || undefined;
+}
+
+async function recomputePortfolioAnalyticsAfterValuationMutation(
+  profileId: string,
+  accountId: string,
+) {
+  await recomputePortfolioAnalyticsForTouchedAccounts({
+    accountIds: [accountId],
+    profileId,
+    reason: PORTFOLIO_ANALYTICS_REBUILD_REASONS.mutation,
+  });
 }
 
 function getPortfolioValuationRateLimitErrorState(
