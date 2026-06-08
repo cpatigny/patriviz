@@ -1,0 +1,343 @@
+import { describe, expect, it } from '@jest/globals';
+
+import {
+  PORTFOLIO_ACCOUNT_KINDS,
+  PORTFOLIO_POSITION_ASSET_TYPES,
+  PORTFOLIO_TRANSACTION_KINDS,
+  PORTFOLIO_VALUATION_SOURCES,
+} from '@/lib/constants/portfolio';
+import type {
+  PortfolioAccountSummary,
+  PortfolioPositionSummary,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
+import {
+  calculatePortfolioAccountAnalyticsAggregate,
+  calculatePortfolioProfileAnalyticsAggregate,
+  createPortfolioAggregateCurrentWealthTimeline,
+} from './portfolio-analytics-aggregate-service';
+
+const ESTIMATED_AT = new Date('2026-06-08T10:00:00.000Z');
+
+describe('portfolio analytics aggregate service', () => {
+  it('calculates zero account analytics for an empty account', () => {
+    expect(
+      calculatePortfolioAccountAnalyticsAggregate({
+        account: createAccount(),
+        estimatedAt: ESTIMATED_AT,
+        positions: [],
+        taxLots: [],
+        transactions: [],
+        valuationSnapshots: [],
+      }),
+    ).toMatchObject({
+      annualPerformance: null,
+      cashBalance: '0.00',
+      feesTotal: '0.00',
+      incomeTotal: '0.00',
+      latestPositionValue: null,
+      latestTotalValue: null,
+      latestValuedAt: null,
+      netCashContributions: '0.00',
+      portfolioAccountId: 'account-1',
+      taxTrackingSummary: null,
+      unrealizedGainLossAmount: null,
+      unrealizedGainLossRate: null,
+    });
+  });
+
+  it('calculates current cash, contributions, income, fees, and valuation totals', () => {
+    const account = createAccount();
+    const positions = [createPosition()];
+    const transactions = [
+      createTransaction({
+        amount: '1000.00',
+        executedAt: new Date('2026-01-01T00:00:00.000Z'),
+        id: 'deposit-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+      }),
+      createTransaction({
+        amount: '400.00',
+        executedAt: new Date('2026-01-02T00:00:00.000Z'),
+        feeAmount: '5.00',
+        id: 'buy-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.buy,
+        portfolioPositionId: 'position-1',
+        quantity: '4',
+        unitPrice: '100.00',
+      }),
+      createTransaction({
+        amount: '25.00',
+        assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+        executedAt: new Date('2026-02-01T00:00:00.000Z'),
+        id: 'dividend-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.dividend,
+        portfolioPositionId: 'position-1',
+      }),
+      createTransaction({
+        amount: '3.00',
+        executedAt: new Date('2026-02-02T00:00:00.000Z'),
+        id: 'fee-1',
+        kind: PORTFOLIO_TRANSACTION_KINDS.fee,
+      }),
+    ];
+    const valuationSnapshots = [
+      createSnapshot({
+        value: '480.00',
+        valuedAt: new Date('2026-03-01T00:00:00.000Z'),
+      }),
+    ];
+
+    expect(
+      calculatePortfolioAccountAnalyticsAggregate({
+        account,
+        estimatedAt: ESTIMATED_AT,
+        positions,
+        taxLots: [],
+        transactions,
+        valuationSnapshots,
+      }),
+    ).toMatchObject({
+      cashBalance: '622.00',
+      feesTotal: '8.00',
+      incomeTotal: '25.00',
+      latestPositionValue: '480.00',
+      latestTotalValue: '1102.00',
+      latestValuedAt: new Date('2026-03-01T00:00:00.000Z'),
+      netCashContributions: '1000.00',
+      unrealizedGainLossAmount: '80.00',
+    });
+  });
+
+  it('tracks account fiscal summaries with neutral persistence naming', () => {
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({
+        kind: PORTFOLIO_ACCOUNT_KINDS.livretA,
+      }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [
+        createPosition({ assetType: PORTFOLIO_POSITION_ASSET_TYPES.cash }),
+      ],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          portfolioPositionId: 'position-1',
+          value: '1000.00',
+          valuedAt: new Date('2026-01-31T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(aggregate.taxTrackingSummary).toMatchObject({
+      accountEstimates: [
+        {
+          confidence: 'high',
+          estimatedTaxCents: 0,
+          status: 'exempt',
+        },
+      ],
+      grossTotalValueCents: 200000,
+    });
+    expect(aggregate.unrealizedGainTaxTrackingSummary).toMatchObject({
+      accountEstimates: [
+        {
+          estimatedTaxCents: 0,
+          status: 'estimated',
+        },
+      ],
+    });
+  });
+
+  it('calculates profile aggregates from account aggregates', () => {
+    const firstAccount = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({ id: 'account-1', name: 'PEA' }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition({ id: 'position-1' })],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          portfolioPositionId: 'position-1',
+          value: '100.00',
+          valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+    const secondAccount = calculatePortfolioAccountAnalyticsAggregate({
+      account: createAccount({ id: 'account-2', name: 'CTO' }),
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition({ id: 'position-2' })],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '500.00',
+          executedAt: new Date('2026-01-05T00:00:00.000Z'),
+          id: 'deposit-2',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          id: 'snapshot-2',
+          portfolioPositionId: 'position-2',
+          value: '200.00',
+          valuedAt: new Date('2026-03-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(
+      calculatePortfolioProfileAnalyticsAggregate({
+        accountAggregates: [firstAccount, secondAccount],
+      }),
+    ).toMatchObject({
+      cashBalance: '1500.00',
+      latestPositionValue: '300.00',
+      latestTotalValue: '1800.00',
+      latestValuedAt: new Date('2026-03-01T00:00:00.000Z'),
+      netCashContributions: '1500.00',
+    });
+  });
+
+  it('builds a current wealth timeline from calculated account aggregates', () => {
+    const account = createAccount();
+    const aggregate = calculatePortfolioAccountAnalyticsAggregate({
+      account,
+      estimatedAt: ESTIMATED_AT,
+      positions: [createPosition()],
+      taxLots: [],
+      transactions: [
+        createTransaction({
+          amount: '1000.00',
+          executedAt: new Date('2026-01-01T00:00:00.000Z'),
+          id: 'deposit-1',
+          kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+        }),
+      ],
+      valuationSnapshots: [
+        createSnapshot({
+          value: '250.00',
+          valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+        }),
+      ],
+    });
+
+    expect(
+      createPortfolioAggregateCurrentWealthTimeline([
+        {
+          account,
+          aggregate,
+        },
+      ]),
+    ).toMatchObject([
+      {
+        accounts: [
+          {
+            accountId: 'account-1',
+            cashBalance: '1000.00',
+            positionValueTotal: '250.00',
+            totalValue: '1250.00',
+          },
+        ],
+        totalValue: '1250.00',
+      },
+    ]);
+  });
+});
+
+function createAccount(
+  overrides: Partial<PortfolioAccountSummary> = {},
+): PortfolioAccountSummary {
+  return {
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    id: 'account-1',
+    institution: null,
+    isArchived: false,
+    kind: PORTFOLIO_ACCOUNT_KINDS.brokerage,
+    name: 'Compte titres',
+    openedAt: new Date('2020-01-01T00:00:00.000Z'),
+    perContributionDeductibility: null,
+    perDeductedContributionShareBps: null,
+    perAnnuityStartAge: null,
+    perAnnuityType: null,
+    taxExitMode: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function createPosition(
+  overrides: Partial<PortfolioPositionSummary> = {},
+): PortfolioPositionSummary {
+  return {
+    assetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    id: 'position-1',
+    isin: null,
+    isArchived: false,
+    label: 'ETF Monde',
+    symbol: 'CW8',
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function createTransaction(
+  overrides: Partial<PortfolioTransactionSummary> = {},
+): PortfolioTransactionSummary {
+  return {
+    amount: '1000.00',
+    assetIsin: null,
+    assetLabel: null,
+    assetSymbol: null,
+    assetType: null,
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    currency: 'EUR',
+    description: null,
+    executedAt: new Date('2026-01-01T00:00:00.000Z'),
+    feeAmount: null,
+    id: 'transaction-1',
+    kind: PORTFOLIO_TRANSACTION_KINDS.cashDeposit,
+    portfolioPositionId: null,
+    quantity: null,
+    transactionGroupId: null,
+    unitPrice: null,
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    ...overrides,
+  };
+}
+
+function createSnapshot(
+  overrides: Partial<PortfolioValuationSnapshotSummary> = {},
+): PortfolioValuationSnapshotSummary {
+  return {
+    createdAt: new Date('2026-02-01T00:00:00.000Z'),
+    id: 'snapshot-1',
+    portfolioPositionId: 'position-1',
+    positionAssetType: PORTFOLIO_POSITION_ASSET_TYPES.etf,
+    positionLabel: 'ETF Monde',
+    positionSymbol: 'CW8',
+    source: PORTFOLIO_VALUATION_SOURCES.manual,
+    updatedAt: new Date('2026-02-01T00:00:00.000Z'),
+    valuedAt: new Date('2026-02-01T00:00:00.000Z'),
+    value: '100.00',
+    ...overrides,
+  };
+}

@@ -1,0 +1,341 @@
+/**
+ * @fileoverview Pure portfolio analytics aggregate calculations for account
+ * and profile materialized summary rows.
+ */
+
+import type { ProfileSummary } from '@/lib/auth/profile';
+import type {
+  PortfolioAccountSummary,
+  PortfolioPositionSummary,
+  PortfolioTaxLotSummary,
+  PortfolioTransactionSummary,
+  PortfolioValuationSnapshotSummary,
+} from '@/lib/types/portfolio';
+import { calculatePortfolioUnrealizedGainLoss } from './portfolio-performance';
+import {
+  calculatePortfolioAccountValuationTimeline,
+  calculatePortfolioWealthValuationTimeline,
+} from './portfolio-valuations';
+import {
+  addMoneyAmounts,
+  calculatePortfolioAccountCashBalance,
+  calculatePortfolioIncomeAndFees,
+  calculatePortfolioNetCashContributions,
+} from './portfolio-ledger';
+import {
+  calculatePortfolioAccountTaxEstimate,
+  calculatePortfolioTaxEstimate,
+  calculatePortfolioUnrealizedGainTaxEstimate,
+  calculatePortfolioUnrealizedGainTaxEstimateSummary,
+  createPortfolioTaxProfile,
+} from './tax/estimates/portfolio-tax-estimates';
+import type {
+  PortfolioAccountAnalyticsAggregateCalculation,
+  PortfolioAnalyticsAggregateCalculation,
+} from './portfolio-analytics-aggregate-types';
+
+export type CalculatePortfolioAccountAnalyticsAggregateInput = {
+  account: PortfolioAccountSummary;
+  estimatedAt: Date;
+  positions: readonly PortfolioPositionSummary[];
+  profileTaxSettings?: PortfolioAnalyticsAggregateTaxProfileSettings;
+  taxLots: readonly PortfolioTaxLotSummary[];
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+};
+
+export type CalculatePortfolioProfileAnalyticsAggregateInput = {
+  accountAggregates: readonly PortfolioAccountAnalyticsAggregateCalculation[];
+};
+
+/**
+ * Calculates the persisted analytics payload for one account from canonical
+ * portfolio source rows.
+ *
+ * @param input Account metadata and scoped portfolio histories.
+ * @returns Account analytics summary ready for aggregate persistence.
+ */
+export function calculatePortfolioAccountAnalyticsAggregate({
+  account,
+  estimatedAt,
+  positions,
+  profileTaxSettings,
+  taxLots,
+  transactions,
+  valuationSnapshots,
+}: CalculatePortfolioAccountAnalyticsAggregateInput): PortfolioAccountAnalyticsAggregateCalculation {
+  const activePositions = positions.filter((position) => !position.isArchived);
+  const latestAccountValuation = calculatePortfolioAccountValuationTimeline(
+    transactions,
+    valuationSnapshots,
+    activePositions,
+    account.kind,
+    { includeValuationCoverage: false },
+  )[0];
+  const cashBalance = calculatePortfolioAccountCashBalance(transactions);
+  const incomeAndFees = calculatePortfolioIncomeAndFees(transactions);
+  const unrealizedGainLoss = calculatePortfolioUnrealizedGainLoss([
+    {
+      accountKind: account.kind,
+      accountName: account.name,
+      positions: activePositions,
+      transactions,
+      valuationSnapshots,
+    },
+  ]);
+  const taxProfile = createAggregateTaxProfile(profileTaxSettings);
+  const taxTrackingSummary = createAccountTaxTrackingSummary({
+    account,
+    activePositions,
+    estimatedAt,
+    latestTotalValue: latestAccountValuation?.totalValue ?? null,
+    taxLots,
+    taxProfile,
+    transactions,
+    valuationSnapshots,
+  });
+  const unrealizedGainTaxTrackingSummary =
+    createUnrealizedGainTaxTrackingSummary({
+      account,
+      estimatedAt,
+      taxLots,
+      taxProfile,
+      unrealizedGainLoss,
+    });
+
+  return {
+    annualPerformance: null,
+    cashBalance,
+    feesTotal: incomeAndFees.feesTotal,
+    incomeTotal: incomeAndFees.incomeTotal,
+    latestPositionValue: latestAccountValuation?.positionValueTotal ?? null,
+    latestTotalValue: latestAccountValuation?.totalValue ?? null,
+    latestValuedAt: latestAccountValuation?.valuedAt ?? null,
+    netCashContributions: calculatePortfolioNetCashContributions(transactions),
+    portfolioAccountId: account.id,
+    taxTrackingSummary,
+    unrealizedGainLossAmount: unrealizedGainLoss?.amount ?? null,
+    unrealizedGainLossRate: formatNullableRate(unrealizedGainLoss?.rate),
+    unrealizedGainTaxTrackingSummary,
+  };
+}
+
+/**
+ * Calculates the profile aggregate by summing account aggregates already
+ * scoped and computed for the same profile.
+ *
+ * @param input Account aggregate rows that should contribute to the profile.
+ * @returns Profile analytics summary ready for aggregate persistence.
+ */
+export function calculatePortfolioProfileAnalyticsAggregate({
+  accountAggregates,
+}: CalculatePortfolioProfileAnalyticsAggregateInput): PortfolioAnalyticsAggregateCalculation {
+  const latestValuedAt = accountAggregates.reduce<Date | null>(
+    (latestDate, aggregate) => {
+      if (!aggregate.latestValuedAt) {
+        return latestDate;
+      }
+
+      if (!latestDate || aggregate.latestValuedAt > latestDate) {
+        return aggregate.latestValuedAt;
+      }
+
+      return latestDate;
+    },
+    null,
+  );
+  const taxEstimates = accountAggregates.flatMap(
+    (aggregate) => aggregate.taxTrackingSummary?.accountEstimates ?? [],
+  );
+  const unrealizedGainTaxEstimates = accountAggregates.flatMap(
+    (aggregate) =>
+      aggregate.unrealizedGainTaxTrackingSummary?.accountEstimates ?? [],
+  );
+
+  return {
+    annualPerformance: null,
+    cashBalance: sumAggregateMoney(
+      accountAggregates.map((aggregate) => aggregate.cashBalance),
+    ),
+    feesTotal: sumAggregateMoney(
+      accountAggregates.map((aggregate) => aggregate.feesTotal),
+    ),
+    incomeTotal: sumAggregateMoney(
+      accountAggregates.map((aggregate) => aggregate.incomeTotal),
+    ),
+    latestPositionValue: nullableAggregateMoneySum(
+      accountAggregates.map((aggregate) => aggregate.latestPositionValue),
+    ),
+    latestTotalValue: nullableAggregateMoneySum(
+      accountAggregates.map((aggregate) => aggregate.latestTotalValue),
+    ),
+    latestValuedAt,
+    netCashContributions: sumAggregateMoney(
+      accountAggregates.map((aggregate) => aggregate.netCashContributions),
+    ),
+    taxTrackingSummary:
+      taxEstimates.length > 0
+        ? calculatePortfolioTaxEstimate(taxEstimates)
+        : null,
+    unrealizedGainLossAmount: nullableAggregateMoneySum(
+      accountAggregates.map((aggregate) => aggregate.unrealizedGainLossAmount),
+    ),
+    unrealizedGainLossRate: null,
+    unrealizedGainTaxTrackingSummary:
+      unrealizedGainTaxEstimates.length > 0
+        ? calculatePortfolioUnrealizedGainTaxEstimateSummary(
+            unrealizedGainTaxEstimates,
+          )
+        : null,
+  };
+}
+
+/**
+ * Builds a one-point wealth timeline from account aggregates for callers that
+ * need current profile totals without reading raw histories.
+ *
+ * @param accounts Account metadata paired with calculated account aggregates.
+ * @returns Latest wealth timeline point, or an empty timeline when no account
+ * has a current value.
+ */
+export function createPortfolioAggregateCurrentWealthTimeline(
+  accounts: readonly {
+    account: PortfolioAccountSummary;
+    aggregate: PortfolioAccountAnalyticsAggregateCalculation;
+  }[],
+) {
+  const timelines = accounts.flatMap(({ account, aggregate }) => {
+    if (!aggregate.latestTotalValue || !aggregate.latestValuedAt) {
+      return [];
+    }
+
+    return [
+      {
+        accountId: account.id,
+        accountKind: account.kind,
+        accountName: account.name,
+        timeline: [
+          {
+            cashBalance: aggregate.cashBalance,
+            positionValueTotal: aggregate.latestPositionValue ?? '0.00',
+            positions: [],
+            totalValue: aggregate.latestTotalValue,
+            valuationCoverage: {
+              isComplete: true,
+              totalPositionsCount: 0,
+              valuedPositionsCount: 0,
+            },
+            valuedAt: aggregate.latestValuedAt,
+          },
+        ],
+      },
+    ];
+  });
+
+  return calculatePortfolioWealthValuationTimeline(timelines);
+}
+
+type PortfolioAnalyticsAggregateTaxProfileSettings = Pick<
+  ProfileSummary,
+  | 'taxCapitalLossCarryforwardAmount'
+  | 'taxCapitalLossCarryforwardTaxYear'
+  | 'taxCapitalLossCarryforwards'
+  | 'taxHouseholdStatus'
+  | 'taxMarginalIncomeRate'
+>;
+
+function createAggregateTaxProfile(
+  profileTaxSettings: PortfolioAnalyticsAggregateTaxProfileSettings | undefined,
+) {
+  const settings: Partial<PortfolioAnalyticsAggregateTaxProfileSettings> =
+    profileTaxSettings ?? {};
+
+  return createPortfolioTaxProfile({
+    taxCapitalLossCarryforwardAmount: settings.taxCapitalLossCarryforwardAmount,
+    taxCapitalLossCarryforwardTaxYear:
+      settings.taxCapitalLossCarryforwardTaxYear,
+    taxCapitalLossCarryforwards: settings.taxCapitalLossCarryforwards,
+    taxHouseholdStatus: settings.taxHouseholdStatus,
+    taxMarginalIncomeRate: settings.taxMarginalIncomeRate,
+  });
+}
+
+function createAccountTaxTrackingSummary(input: {
+  account: PortfolioAccountSummary;
+  activePositions: readonly PortfolioPositionSummary[];
+  estimatedAt: Date;
+  latestTotalValue: string | null;
+  taxLots: readonly PortfolioTaxLotSummary[];
+  taxProfile: ReturnType<typeof createPortfolioTaxProfile>;
+  transactions: readonly PortfolioTransactionSummary[];
+  valuationSnapshots: readonly PortfolioValuationSnapshotSummary[];
+}) {
+  if (!input.latestTotalValue) {
+    return null;
+  }
+
+  return calculatePortfolioTaxEstimate([
+    calculatePortfolioAccountTaxEstimate({
+      accountId: input.account.id,
+      accountKind: input.account.kind,
+      accountName: input.account.name,
+      estimatedAt: input.estimatedAt,
+      grossValue: input.latestTotalValue,
+      openedAt: input.account.openedAt,
+      perAnnuityStartAge: input.account.perAnnuityStartAge,
+      perAnnuityType: input.account.perAnnuityType,
+      perContributionDeductibility: input.account.perContributionDeductibility,
+      perDeductedContributionShareBps:
+        input.account.perDeductedContributionShareBps,
+      positions: input.activePositions,
+      taxExitMode: input.account.taxExitMode,
+      taxLots: input.taxLots,
+      taxProfile: input.taxProfile,
+      transactions: input.transactions,
+      valuationSnapshots: input.valuationSnapshots,
+    }),
+  ]);
+}
+
+function createUnrealizedGainTaxTrackingSummary(input: {
+  account: PortfolioAccountSummary;
+  estimatedAt: Date;
+  taxLots: readonly PortfolioTaxLotSummary[];
+  taxProfile: ReturnType<typeof createPortfolioTaxProfile>;
+  unrealizedGainLoss: ReturnType<typeof calculatePortfolioUnrealizedGainLoss>;
+}) {
+  return calculatePortfolioUnrealizedGainTaxEstimateSummary([
+    calculatePortfolioUnrealizedGainTaxEstimate({
+      accountId: input.account.id,
+      accountKind: input.account.kind,
+      accountName: input.account.name,
+      estimatedAt: input.estimatedAt,
+      openedAt: input.account.openedAt,
+      perAnnuityStartAge: input.account.perAnnuityStartAge,
+      perAnnuityType: input.account.perAnnuityType,
+      perContributionDeductibility: input.account.perContributionDeductibility,
+      perDeductedContributionShareBps:
+        input.account.perDeductedContributionShareBps,
+      taxExitMode: input.account.taxExitMode,
+      taxLots: input.taxLots,
+      taxProfile: input.taxProfile,
+      unrealizedGainLoss: input.unrealizedGainLoss,
+    }),
+  ]);
+}
+
+function formatNullableRate(rate: number | null | undefined) {
+  return rate === null || rate === undefined ? null : String(rate);
+}
+
+function nullableAggregateMoneySum(values: readonly (string | null)[]) {
+  const presentValues = values.filter(
+    (value): value is string => value !== null,
+  );
+
+  return presentValues.length > 0 ? sumAggregateMoney(presentValues) : null;
+}
+
+function sumAggregateMoney(values: readonly string[]) {
+  return values.reduce((total, value) => addMoneyAmounts(total, value), '0.00');
+}
