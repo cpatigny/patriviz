@@ -106,6 +106,8 @@ const invalidateDashboardCachesForProfileMock =
 const invalidatePortfolioCachesForAccountMock =
   jest.fn<() => Promise<number>>();
 const assertCanCreatePortfolioAccountMock = jest.fn();
+const recomputePortfolioAnalyticsForTouchedAccountsMock =
+  jest.fn<(...args: unknown[]) => Promise<unknown>>();
 
 jest.mock('@/lib/auth/profile-runtime', () => ({
   requireCurrentProfile: requireCurrentProfileMock,
@@ -146,6 +148,15 @@ jest.mock('@/lib/portfolio/portfolio-account-repository', () => ({
     updatePrismaPortfolioAccountTaxAssumptionsMock,
 }));
 
+jest.mock('@/lib/portfolio/portfolio-analytics-aggregate-rebuild', () => ({
+  PORTFOLIO_ANALYTICS_REBUILD_REASONS: {
+    mutation: 'mutation',
+    ownerAdmin: 'owner-admin',
+  },
+  recomputePortfolioAnalyticsForTouchedAccounts:
+    recomputePortfolioAnalyticsForTouchedAccountsMock,
+}));
+
 describe('portfolio account actions', () => {
   const initialFormState: PortfolioAccountFormState = {
     focusField: null,
@@ -175,6 +186,10 @@ describe('portfolio account actions', () => {
     assertCanCreatePortfolioAccountMock.mockResolvedValue({
       ok: true,
     } as never);
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockReset();
+    recomputePortfolioAnalyticsForTouchedAccountsMock.mockResolvedValue({
+      ok: true,
+    });
     revalidatePathMock.mockReset();
     invalidateDashboardCachesForProfileMock.mockResolvedValue(0);
     invalidatePortfolioCachesForAccountMock.mockResolvedValue(0);
@@ -397,6 +412,13 @@ describe('portfolio account actions', () => {
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts');
     expect(revalidatePathMock).toHaveBeenCalledWith('/dashboard');
     expect(revalidatePathMock).toHaveBeenCalledWith('/accounts/account-1');
+    expect(
+      recomputePortfolioAnalyticsForTouchedAccountsMock,
+    ).toHaveBeenCalledWith({
+      accountIds: ['account-1'],
+      profileId: 'profile-1',
+      reason: 'mutation',
+    });
   });
 
   it('blocks account creation when the current plan quota is reached', async () => {
