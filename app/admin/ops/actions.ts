@@ -87,7 +87,7 @@ export async function rebuildPortfolioAnalyticsAggregatesAction(
   if (!parsed.ok) {
     return {
       details: null,
-      message: 'Demande de rebuild invalide.',
+      message: 'Demande de reconstruction invalide.',
       status: 'error',
     };
   }
@@ -120,7 +120,7 @@ async function runPortfolioAnalyticsRebuild(
     return result.ok
       ? {
           details: '1 compte recalculé.',
-          message: 'Agrégat account reconstruit.',
+          message: 'Agrégat de compte reconstruit.',
           status: 'success',
         }
       : {
@@ -131,7 +131,7 @@ async function runPortfolioAnalyticsRebuild(
           message:
             result.status === 'NOT_FOUND'
               ? 'Compte introuvable pour ce profil.'
-              : 'Le rebuild account a échoué. Le fallback full-history reste actif.',
+              : "La reconstruction du compte a échoué. Le recours à l'historique complet reste actif.",
           status: 'error',
         };
   }
@@ -145,7 +145,7 @@ async function runPortfolioAnalyticsRebuild(
     return result.ok
       ? {
           details: `${result.accountsRebuilt} compte(s) recalculé(s).`,
-          message: 'Agrégat profile reconstruit.',
+          message: 'Agrégat de profil reconstruit.',
           status: 'success',
         }
       : {
@@ -156,7 +156,7 @@ async function runPortfolioAnalyticsRebuild(
           message:
             result.status === 'NOT_FOUND'
               ? 'Profil introuvable.'
-              : 'Le rebuild profile a échoué. Le fallback full-history reste actif.',
+              : "La reconstruction du profil a échoué. Le recours à l'historique complet reste actif.",
           status: 'error',
         };
   }
@@ -171,13 +171,13 @@ async function runPortfolioAnalyticsRebuild(
           (sum, profileResult) => sum + profileResult.accountsRebuilt,
           0,
         )} compte(s) recalculé(s).`,
-        message: 'Rebuild global terminé.',
+        message: 'Reconstruction globale terminée.',
         status: 'success',
       }
     : {
         details: `${result.profilesRebuilt} profil(s) OK, ${result.failedProfiles} profil(s) en échec.`,
         message:
-          'Le rebuild global a terminé avec des échecs. Les fallbacks full-history restent actifs.',
+          "La reconstruction globale a terminé avec des échecs. Les recours à l'historique complet restent actifs.",
         status: 'error',
       };
 }

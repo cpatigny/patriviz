@@ -107,15 +107,16 @@ function PortfolioAnalyticsRebuildCard() {
               <RefreshCcw aria-hidden="true" className="h-4.5 w-4.5" />
             </span>
             <div className="space-y-2">
-              <CardLabel>Analytics portfolio</CardLabel>
+              <CardLabel>Agrégats portefeuille</CardLabel>
               <CardTitle id="portfolio-analytics-rebuild-title" size="lg">
-                Rebuild des agregats
+                Reconstruction des agrégats
               </CardTitle>
             </div>
           </div>
           <CardDescription>
-            Reconstruit les resumes materialises account/profile. Les pages
-            gardent leur fallback full-history si un rebuild echoue.
+            Reconstruit les résumés matérialisés des comptes et des profils. Les
+            pages gardent leur recours à l&apos;historique complet si une
+            reconstruction échoue.
           </CardDescription>
         </CardHeader>
         <PortfolioAnalyticsRebuildForm />

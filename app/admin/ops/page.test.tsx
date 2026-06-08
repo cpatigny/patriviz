@@ -31,7 +31,9 @@ jest.mock('@/components/admin/admin-page-header', () => ({
 }));
 
 jest.mock('./portfolio-analytics-rebuild-form', () => ({
-  PortfolioAnalyticsRebuildForm: () => <form>Rebuild form</form>,
+  PortfolioAnalyticsRebuildForm: () => (
+    <form>Formulaire de reconstruction</form>
+  ),
 }));
 
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
@@ -72,7 +74,9 @@ describe('AdminOpsPage', () => {
     expect(screen.getByText('Variables serveur valides')).toBeVisible();
     expect(screen.getByText('Connexion disponible')).toBeVisible();
     expect(screen.getByText('Cache disponible')).toBeVisible();
-    expect(screen.queryByText('Rebuild des agregats')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Reconstruction des agrégats'),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText('Redis répond au ping de readiness.'),
     ).toBeVisible();
@@ -92,7 +96,7 @@ describe('AdminOpsPage', () => {
 
     render(await AdminOpsPage());
 
-    expect(screen.getByText('Rebuild des agregats')).toBeVisible();
-    expect(screen.getByText('Rebuild form')).toBeVisible();
+    expect(screen.getByText('Reconstruction des agrégats')).toBeVisible();
+    expect(screen.getByText('Formulaire de reconstruction')).toBeVisible();
   });
 });

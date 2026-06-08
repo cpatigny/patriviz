@@ -57,7 +57,7 @@ export function PortfolioAnalyticsRebuildForm() {
             className="text-sm font-medium text-zinc-200"
             htmlFor="portfolio-analytics-rebuild-scope"
           >
-            Scope
+            Portée
           </label>
           <input type="hidden" name="scope" value={scope} />
           <Select
@@ -65,7 +65,7 @@ export function PortfolioAnalyticsRebuildForm() {
             value={scope}
           >
             <SelectTrigger
-              aria-label="Scope du rebuild"
+              aria-label="Portée de la reconstruction"
               className="w-full border-border bg-muted px-3.5 text-white hover:bg-app-fill-hover"
               id="portfolio-analytics-rebuild-scope"
               size="lg"
@@ -77,19 +77,19 @@ export function PortfolioAnalyticsRebuildForm() {
                 value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.profile}
                 size="lg"
               >
-                Profile
+                Profil
               </SelectItem>
               <SelectItem
                 value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account}
                 size="lg"
               >
-                Account
+                Compte
               </SelectItem>
               <SelectItem
                 value={ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all}
                 size="lg"
               >
-                Global
+                Globale
               </SelectItem>
             </SelectContent>
           </Select>
@@ -100,7 +100,7 @@ export function PortfolioAnalyticsRebuildForm() {
             className="text-sm font-medium text-zinc-200"
             htmlFor="portfolio-analytics-rebuild-profile-id"
           >
-            Profile ID
+            Identifiant profil
           </label>
           <Input
             autoComplete="off"
@@ -118,7 +118,7 @@ export function PortfolioAnalyticsRebuildForm() {
             className="text-sm font-medium text-zinc-200"
             htmlFor="portfolio-analytics-rebuild-account-id"
           >
-            Account ID
+            Identifiant compte
           </label>
           <Input
             autoComplete="off"
@@ -161,7 +161,7 @@ export function PortfolioAnalyticsRebuildForm() {
         type="submit"
         variant="primary"
       >
-        {pending ? 'Rebuild en cours...' : 'Rebuild analytics'}
+        {pending ? 'Reconstruction en cours...' : 'Reconstruire les agrégats'}
       </ActionButton>
     </form>
   );
@@ -181,12 +181,12 @@ function normalizeRebuildScope(value: string | null): RebuildScope {
 
 function getRebuildScopeLabel(scope: RebuildScope) {
   if (scope === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.account) {
-    return 'Account';
+    return 'Compte';
   }
 
   if (scope === ADMIN_PORTFOLIO_ANALYTICS_REBUILD_SCOPES.all) {
-    return 'Global';
+    return 'Globale';
   }
 
-  return 'Profile';
+  return 'Profil';
 }

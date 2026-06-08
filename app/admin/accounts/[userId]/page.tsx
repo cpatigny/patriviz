@@ -692,7 +692,7 @@ function PortfolioAccountIdentifierList({
       <div>
         <CardTitle size="default">Comptes portfolio</CardTitle>
         <CardDescription className="mt-1">
-          Identifiants techniques utiles pour cibler un rebuild account.
+          Identifiants techniques utiles pour reconstruire un compte précis.
         </CardDescription>
       </div>
       <ScrollArea
@@ -722,11 +722,11 @@ function PortfolioAccountIdentifierList({
               </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                 <CompactDetailItem
-                  label="Profile ID"
+                  label="Identifiant profil"
                   value={account.profile.id}
                 />
                 <CompactDetailItem
-                  label="Account ID"
+                  label="Identifiant compte"
                   value={portfolioAccount.id}
                 />
               </dl>
