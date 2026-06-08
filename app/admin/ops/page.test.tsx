@@ -30,6 +30,12 @@ jest.mock('@/components/admin/admin-page-header', () => ({
   ),
 }));
 
+jest.mock('./portfolio-analytics-rebuild-form', () => ({
+  PortfolioAnalyticsRebuildForm: () => (
+    <form>Formulaire de reconstruction</form>
+  ),
+}));
+
 jest.mock('@/lib/auth/app-shell-runtime', () => ({
   requireAuthenticatedAdminAppUser: requireAuthenticatedAdminAppUserMock,
 }));
@@ -43,6 +49,7 @@ describe('AdminOpsPage', () => {
     jest.clearAllMocks();
     requireAuthenticatedAdminAppUserMock.mockResolvedValue({
       email: 'admin@example.com',
+      role: 'ADMIN',
     });
     runReadinessCheckMock.mockResolvedValue({
       checks: [
@@ -68,6 +75,9 @@ describe('AdminOpsPage', () => {
     expect(screen.getByText('Connexion disponible')).toBeVisible();
     expect(screen.getByText('Cache disponible')).toBeVisible();
     expect(
+      screen.queryByText('Reconstruction des agrégats'),
+    ).not.toBeInTheDocument();
+    expect(
       screen.getByText('Redis répond au ping de readiness.'),
     ).toBeVisible();
 
@@ -75,5 +85,18 @@ describe('AdminOpsPage', () => {
     expect(links[0]).toHaveAttribute('href', '/api/health/live');
     expect(links[1]).toHaveAttribute('href', '/api/health/ready');
     expect(runReadinessCheckMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the portfolio analytics rebuild form only for owners', async () => {
+    requireAuthenticatedAdminAppUserMock.mockResolvedValueOnce({
+      email: 'owner@example.com',
+      role: 'OWNER',
+    });
+    const { default: AdminOpsPage } = await import('./page');
+
+    render(await AdminOpsPage());
+
+    expect(screen.getByText('Reconstruction des agrégats')).toBeVisible();
+    expect(screen.getByText('Formulaire de reconstruction')).toBeVisible();
   });
 });

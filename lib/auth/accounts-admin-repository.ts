@@ -122,7 +122,15 @@ export type AdminAccountDetail = AdminAccountEntry & {
   };
   latestPortfolioActivityAt: Date | null;
   latestSessionExpiresAt: Date | null;
+  portfolioAccounts: AdminAccountPortfolioAccountSummary[];
   profileCreatedAt: Date;
+};
+
+export type AdminAccountPortfolioAccountSummary = {
+  id: string;
+  isArchived: boolean;
+  kind: string;
+  name: string;
 };
 
 export type AdminAccountPage = {
@@ -352,6 +360,7 @@ export async function findAdminAccountDetailById(
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
+    portfolioAccounts,
   ] = await Promise.all([
     getActiveAdminCount(),
     findAdminBillingOperationsByTargetUserId(user.id, 10),
@@ -361,6 +370,7 @@ export async function findAdminAccountDetailById(
     }),
     findLatestPortfolioActivityAt(user.profile.id),
     findLatestSessionExpiresAt(user.id),
+    findAdminPortfolioAccountsByProfileId(user.profile.id),
   ]);
   const entry = mapAdminAccountEntry(user);
 
@@ -373,8 +383,32 @@ export async function findAdminAccountDetailById(
     counts,
     latestPortfolioActivityAt,
     latestSessionExpiresAt,
+    portfolioAccounts,
     profileCreatedAt: user.profile.createdAt,
   };
+}
+
+/**
+ * Lists non-financial portfolio account identifiers for admin support and
+ * operational rebuild diagnostics.
+ *
+ * @param profileId Profile whose portfolio accounts should be listed.
+ * @returns Minimal account metadata without balances, transactions, or labels
+ * from positions.
+ */
+async function findAdminPortfolioAccountsByProfileId(
+  profileId: string,
+): Promise<AdminAccountPortfolioAccountSummary[]> {
+  return prisma.portfolioAccount.findMany({
+    orderBy: [{ isArchived: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      id: true,
+      isArchived: true,
+      kind: true,
+      name: true,
+    },
+    where: { profileId },
+  });
 }
 
 function getActiveAdminCount() {

@@ -1,5 +1,12 @@
 import type { Metadata } from 'next';
-import { Activity, Database, ExternalLink, ServerCog, Zap } from 'lucide-react';
+import {
+  Activity,
+  Database,
+  ExternalLink,
+  RefreshCcw,
+  ServerCog,
+  Zap,
+} from 'lucide-react';
 
 import { AdminPageHeader } from '@/components/admin/admin-page-header';
 import { AppPage } from '@/components/app/app-page';
@@ -14,12 +21,14 @@ import {
 } from '@/components/ui/card';
 import { CardLabel } from '@/components/ui/card-label';
 import { requireAuthenticatedAdminAppUser } from '@/lib/auth/app-shell-runtime';
+import { USER_ROLES } from '@/lib/constants/auth';
 import {
   type HealthCheckResult,
   type HealthCheckStatus,
   type HealthResponseBody,
 } from '@/lib/health/health-checks';
 import { runReadinessCheck } from '@/lib/health/health-readiness-runtime';
+import { PortfolioAnalyticsRebuildForm } from './portfolio-analytics-rebuild-form';
 
 export const metadata: Metadata = {
   title: 'Santé opérationnelle',
@@ -79,8 +88,40 @@ export default async function AdminOpsPage() {
             <HealthCheckCard key={check.name} check={check} />
           ))}
         </section>
+
+        {user.role === USER_ROLES.owner ? (
+          <PortfolioAnalyticsRebuildCard />
+        ) : null}
       </AppPage>
     </AppShell>
+  );
+}
+
+function PortfolioAnalyticsRebuildCard() {
+  return (
+    <section aria-labelledby="portfolio-analytics-rebuild-title">
+      <Card className="px-6 py-6">
+        <CardHeader className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-fill-strong text-zinc-100">
+              <RefreshCcw aria-hidden="true" className="h-4.5 w-4.5" />
+            </span>
+            <div className="space-y-2">
+              <CardLabel>Agrégats portefeuille</CardLabel>
+              <CardTitle id="portfolio-analytics-rebuild-title" size="lg">
+                Reconstruction des agrégats
+              </CardTitle>
+            </div>
+          </div>
+          <CardDescription>
+            Reconstruit les résumés matérialisés des comptes et des profils. Les
+            pages gardent leur recours à l&apos;historique complet si une
+            reconstruction échoue.
+          </CardDescription>
+        </CardHeader>
+        <PortfolioAnalyticsRebuildForm />
+      </Card>
+    </section>
   );
 }
 

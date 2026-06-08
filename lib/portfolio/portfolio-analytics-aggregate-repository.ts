@@ -15,6 +15,25 @@ import {
   type PortfolioAnalyticsAggregateStatus,
 } from './portfolio-analytics-aggregate-constants';
 
+export type PortfolioAnalyticsAggregateProfileTaxSettings = {
+  id: string;
+  taxCapitalLossCarryforwardAmount: string | null;
+  taxCapitalLossCarryforwardTaxYear: number | null;
+  taxCapitalLossCarryforwards: {
+    amount: string;
+    notes: string | null;
+    taxYear: number;
+  }[];
+  taxHouseholdStatus: 'COUPLE' | 'SINGLE' | null;
+  taxMarginalIncomeRate:
+    | 'RATE_0'
+    | 'RATE_11'
+    | 'RATE_30'
+    | 'RATE_41'
+    | 'RATE_45'
+    | null;
+};
+
 type PersistPortfolioAnalyticsAggregateData = {
   annualPerformance?: unknown;
   cashBalance?: string;
@@ -65,6 +84,78 @@ type AccountAggregateInput = {
 type ProfileAggregateInput = {
   profileId: string;
 };
+
+/**
+ * Lists profile ids that currently own at least one non-deleted portfolio
+ * account. This is intentionally profile-scoped for owner-only rebuilds.
+ *
+ * @returns Profile ids in stable order for resumable admin display.
+ */
+export async function listPrismaPortfolioAnalyticsAggregateProfileIds(): Promise<
+  string[]
+> {
+  const profiles = await prisma.profile.findMany({
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true },
+    where: {
+      deletedAt: null,
+      portfolioAccounts: {
+        some: {},
+      },
+    },
+  });
+
+  return profiles.map((profile) => profile.id);
+}
+
+/**
+ * Reads the tax settings required by portfolio aggregate calculations for one
+ * live profile.
+ *
+ * @param profileId Profile identifier used as the only lookup key.
+ * @returns Tax settings, or null when the profile is absent/deleted.
+ */
+export async function findPrismaPortfolioAnalyticsAggregateProfileTaxSettings(
+  profileId: string,
+): Promise<PortfolioAnalyticsAggregateProfileTaxSettings | null> {
+  const profile = await prisma.profile.findFirst({
+    select: {
+      id: true,
+      taxCapitalLossCarryforwards: {
+        orderBy: { taxYear: 'asc' },
+        select: {
+          amount: true,
+          notes: true,
+          taxYear: true,
+        },
+      },
+      taxCapitalLossCarryforwardAmount: true,
+      taxCapitalLossCarryforwardTaxYear: true,
+      taxHouseholdStatus: true,
+      taxMarginalIncomeRate: true,
+    },
+    where: {
+      deletedAt: null,
+      id: profileId,
+    },
+  });
+
+  if (!profile) {
+    return null;
+  }
+
+  return {
+    ...profile,
+    taxCapitalLossCarryforwards: profile.taxCapitalLossCarryforwards.map(
+      (carryforward) => ({
+        ...carryforward,
+        amount: carryforward.amount.toString(),
+      }),
+    ),
+    taxCapitalLossCarryforwardAmount:
+      profile.taxCapitalLossCarryforwardAmount?.toString() ?? null,
+  };
+}
 
 /**
  * Reads one account aggregate within an explicit profile ownership scope.
